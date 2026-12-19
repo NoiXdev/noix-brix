@@ -164,6 +164,29 @@ describe('ChatMessage', () => {
         expect($('[data-slot="chat-state"]')).toBeNull();
     });
 
+    it('keeps its toolbar drawn while it holds an open menu, and until focus comes back', async () => {
+        draw();
+        const toolbar = $('[data-slot="chat-message-toolbar"]')!;
+        // Hidden unless hovered or focused, and drawn while a trigger in it is open or returning.
+        expect(toolbar.className).toContain('invisible');
+        expect(toolbar.className).toContain('has-[[aria-expanded=true]]:visible');
+        expect(toolbar.className).toContain('data-held:visible');
+        const more = $('[data-testid="chat-more"]')!;
+        more.focus();
+        more.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        );
+        await vi.waitFor(() => expect($('[data-testid="chat-copy-text"]')).not.toBeNull());
+        expect(toolbar.hasAttribute('data-held')).toBe(true);
+        document.activeElement!.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
+        await vi.waitFor(() => expect($('[data-testid="chat-copy-text"]')).toBeNull());
+        // Focus goes back to More, and the toolbar is let go once it has.
+        await vi.waitFor(() => expect(document.activeElement).toBe(more));
+        await vi.waitFor(() => expect(toolbar.hasAttribute('data-held')).toBe(false));
+    });
+
     it('draws a later row of a group with its time in the gutter and no name', () => {
         draw({ first: false });
         expect($('[data-slot="chat-message-author"]')).toBeNull();

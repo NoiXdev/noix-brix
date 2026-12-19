@@ -147,6 +147,11 @@ export type ChatStreamProps = Omit<ComponentProps<'div'>, 'children' | 'ref'> &
  * document is visible, at most once a second. `loading` draws skeleton messages; `error` the
  * failed state, with Try again while `onRetry` is given. `className` and the other attributes
  * land on the root.
+ *
+ * SWITCHING. A list drawn empty while not `loading` is a conversation of its own, so its first
+ * message is announced as an arrival. A switch to another conversation must therefore go through
+ * `loading` (or replace the array with the new page in one step): an empty array with `loading`
+ * false, then the new page, reads that page as arrivals.
  */
 export function ChatStream({
     label,
@@ -248,6 +253,13 @@ export function ChatStream({
 
     // ---- The status --------------------------------------------------------------------------
     const [status, setStatus] = useState('');
+    // The status is a loading word while `loading` holds; what was said before is not said again
+    // once it falls (state derived from a prop, set while rendering).
+    const [statusLoading, setStatusLoading] = useState(loading);
+    if (statusLoading !== loading) {
+        setStatusLoading(loading);
+        setStatus('');
+    }
     const statusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const announcer = useRef<ChatAnnouncer | null>(null);
     useEffect(() => {
@@ -458,6 +470,11 @@ export function ChatStream({
         timer?: ReturnType<typeof setTimeout>;
     }>({ at: 0 });
     useEffect(() => () => clearTimeout(seen.current.timer), []);
+    /** Forgets what was seen and the wait: another conversation is drawn. */
+    function resetSeen(): void {
+        clearTimeout(seen.current.timer);
+        seen.current = { at: 0 };
+    }
     function noteSeen(): void {
         const box = scroller.current;
         if (!box || typeof document === 'undefined' || document.visibilityState !== 'visible')
@@ -535,6 +552,8 @@ export function ChatStream({
         place.current = { atBottom: chatAtBottom(box), anchor: captureChatAnchor(box) };
     }
     const drawn = useRef<ChatMessageItem[] | null>(null);
+    /** Whether the empty list last drawn was a conversation of its own, not one still loading. */
+    const emptyShown = useRef(false);
 
     useLayoutEffect(() => {
         const previous = drawn.current;
@@ -549,11 +568,16 @@ export function ChatStream({
         const taken = place.current;
         const beforeKeys = previous.map((message) => message.key);
         const afterKeys = messages.map((message) => message.key);
-        const change = chatListChange(beforeKeys, afterKeys);
+        const change = chatListChange(beforeKeys, afterKeys, { emptyShown: emptyShown.current });
+        emptyShown.current = messages.length === 0 && !loading && !failed;
         const wasAtBottom = taken.atBottom;
         if (change.replaced) {
+            // Nothing of the conversation before may be said or reported after the switch.
+            resetSeen();
+            announcer.current?.reset();
             open();
             remember();
+            noteSeen();
             return;
         }
         if (change.prepended > 0) {
@@ -607,6 +631,12 @@ export function ChatStream({
         noteSeen();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [messages]);
+    // A list that stops loading, or that fails, is not an empty conversation the reader saw. After
+    // the effect above, so a change of both in one render reads what was drawn before it.
+    useLayoutEffect(() => {
+        emptyShown.current = messages.length === 0 && !loading && !failed;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [loading, failed]);
 
     // A conversation reopened at a key scrolls there.
     const scrolledTo = useRef(scrollTo);

@@ -124,6 +124,31 @@ describe('ChatMessage', () => {
         expect($('[data-testid="chat-copy-text"]')).not.toBeNull();
     });
 
+    it('keeps its toolbar drawn while it holds an open menu, and until focus comes back', async () => {
+        draw();
+        const toolbar = $('[data-slot="chat-message-toolbar"]')!;
+        // Hidden unless hovered or focused, and drawn while a trigger in it is open or returning.
+        expect(toolbar.className).toContain('invisible');
+        expect(toolbar.className).toContain('has-[[aria-expanded=true]]:visible');
+        expect(toolbar.className).toContain('data-held:visible');
+        const more = $('[data-testid="chat-more"]')!;
+        act(() => more.focus());
+        act(() => {
+            fireEvent.keyDown(more, { key: 'Enter' });
+        });
+        await vi.waitFor(() => expect($('[data-testid="chat-copy-text"]')).not.toBeNull());
+        expect(toolbar.hasAttribute('data-held')).toBe(true);
+        act(() => {
+            fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+        });
+        await vi.waitFor(() => expect($('[data-testid="chat-copy-text"]')).toBeNull());
+        // Focus goes back to More, and the toolbar is let go once it has.
+        await vi.waitFor(() => expect(document.activeElement).toBe(more));
+        await vi.waitFor(() => expect(toolbar.hasAttribute('data-held')).toBe(false), {
+            timeout: 2000,
+        });
+    });
+
     it('draws a quote as a button that calls onJump', () => {
         const onJump = vi.fn();
         draw({

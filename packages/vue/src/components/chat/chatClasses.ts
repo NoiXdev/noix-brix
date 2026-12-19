@@ -219,9 +219,13 @@ export const CHAT_FAILED_ACTION =
 /** The foot of a message: its delivery state, or the failure. */
 export const CHAT_MESSAGE_FOOT = 'mt-0.5 flex';
 
-/** The toolbar: small buttons on the popover ground, on hover or focus. */
+/**
+ * The toolbar: small buttons on the popover ground, on hover or focus, and while a trigger in it
+ * is open or its panel is handing the focus back (`data-held`): a hidden trigger cannot take the
+ * focus, and the pointer leaves the message for the panel.
+ */
 export const CHAT_TOOLBAR =
-    'invisible absolute -top-3 end-3.5 z-10 flex gap-0.5 rounded-[9px] bg-popover p-0.5 text-popover-foreground shadow-[0_4px_12px_-4px_color-mix(in_oklab,var(--foreground)_22%,transparent)] ring-1 ring-foreground/10 group-hover/chat-message:visible group-focus-within/chat-message:visible';
+    'invisible absolute -top-3 end-3.5 z-10 flex gap-0.5 rounded-[9px] bg-popover p-0.5 text-popover-foreground shadow-[0_4px_12px_-4px_color-mix(in_oklab,var(--foreground)_22%,transparent)] ring-1 ring-foreground/10 group-hover/chat-message:visible group-focus-within/chat-message:visible has-[[aria-expanded=true]]:visible data-held:visible';
 
 /** The toolbar of a message near the stream's top: inside its own top edge. */
 export const CHAT_TOOLBAR_INSIDE = 'top-0.5';

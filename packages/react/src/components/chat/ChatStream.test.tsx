@@ -37,7 +37,7 @@ function stream(props: Partial<ChatStreamProps> = {}) {
         (name: string) =>
         (...payload: unknown[]) =>
             events.push({ name, payload });
-    const draw = (messages: ChatMessageItem[]) => (
+    const draw = (messages: ChatMessageItem[], extra: Partial<ChatStreamProps> = {}) => (
         <ChatStream
             label="Messages in Workshop team"
             me="nora"
@@ -46,6 +46,7 @@ function stream(props: Partial<ChatStreamProps> = {}) {
             locale="en-GB"
             timeZone="Europe/Berlin"
             {...props}
+            {...extra}
             messages={messages}
             onLoadOlder={listen('load-older')}
             onSeen={listen('seen')}
@@ -55,7 +56,8 @@ function stream(props: Partial<ChatStreamProps> = {}) {
     const view = render(draw(props.messages ?? MESSAGES));
     return {
         events,
-        set: (messages: ChatMessageItem[]) => act(() => view.rerender(draw(messages))),
+        set: (messages: ChatMessageItem[], extra: Partial<ChatStreamProps> = {}) =>
+            act(() => view.rerender(draw(messages, extra))),
     };
 }
 
@@ -270,6 +272,59 @@ describe('ChatStream', () => {
         });
         act(() => vi.advanceTimersByTime(1000));
         expect(host.events.filter((event) => event.name === 'seen').at(-1)?.payload).toEqual(['f']);
+    });
+
+    it('says the first message of a conversation that was drawn empty', () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        const host = stream({ messages: [] });
+        host.set([{ key: 'g', author: jonas, date: '2026-12-18T09:00:00Z', text: 'Morning' }]);
+        act(() => vi.advanceTimersByTime(1010));
+        expect($('[role="status"]')!.textContent).toBe('Jonas Brecht: Morning');
+    });
+
+    it('takes a first page after loading as a conversation opened, not as arrivals', () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        const host = stream({ messages: [], loading: true });
+        host.set(MESSAGES, { loading: false });
+        act(() => vi.advanceTimersByTime(1010));
+        expect($('[role="status"]')!.textContent).toBe('');
+    });
+
+    it('drops the burst and the seen wait of a conversation it leaves', () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+        const host = stream();
+        act(() => {
+            fireEvent.scroll(log());
+        });
+        host.set([
+            ...MESSAGES,
+            { key: 'g', author: jonas, date: '2026-12-18T09:00:00Z', text: 'Lunch?' },
+        ]);
+        host.set([
+            { key: 'x', author: pavel, date: '2026-12-18T09:01:00Z', text: 'Other room' },
+            { key: 'y', author: pavel, date: '2026-12-18T09:02:00Z', text: 'Still here' },
+        ]);
+        act(() => vi.advanceTimersByTime(2010));
+        const seen = host.events.filter((event) => event.name === 'seen');
+        expect(seen.map((event) => event.payload[0])).not.toContain('g');
+        expect(seen.at(-1)?.payload).toEqual(['y']);
+        expect($('[role="status"]')!.textContent).toBe('');
+    });
+
+    it('does not say an old sentence again once loading falls', () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        const host = stream();
+        const failedE = MESSAGES.map((message) =>
+            message.key === 'e' ? { ...message, state: 'failed' as const } : message,
+        );
+        host.set(failedE);
+        act(() => vi.advanceTimersByTime(10));
+        expect($('[role="status"]')!.textContent).toBe('Your message was not sent.');
+        host.set(failedE, { loading: true });
+        expect($('[role="status"]')!.textContent).toBe('Loading messages');
+        host.set(failedE, { loading: false });
+        expect($('[role="status"]')!.textContent).toBe('');
     });
 
     it('draws skeleton messages while it loads the first time', () => {

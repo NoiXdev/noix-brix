@@ -61,6 +61,10 @@ import {
  * in the editor emits `cancel` while replying or editing (and cancels the key, so a dialog round
  * it stays open); otherwise it is left to what is around.
  *
+ * DRAFT. An edit that starts fills the box with the message and keeps what was written before;
+ * when `editing` goes back to `null` without a save (a cancel), that draft is given back through
+ * `update:modelValue`. After a save the box is left as the caller sets it.
+ *
  * FOCUS. A reply or an edit that starts moves focus into the editor; `focus()` is exposed for a
  * caller that opens a conversation. Returning focus to the message a cancelled reply came from is
  * the caller's, which knows it.
@@ -181,22 +185,33 @@ const contentAttributes = computed(() => {
     } as Record<string, string>;
 });
 
-// The re-entry latch: set when `submit` goes, cleared by an edit or by `busy` falling.
+/** The draft an edit replaced, and the edit a save was sent for. */
+let draft: string | undefined;
+let saved: ChatKey | undefined;
+
+// The re-entry latch: set when `submit` goes, cleared by an edit or by `busy` falling. Whatever
+// clears it while the edit goes on (a save that failed) also forgets the save, so a cancel after
+// it gives the draft back; an edit that ends in the same change keeps it.
 const latched = ref(false);
+function release(): void {
+    latched.value = false;
+    if (editingKey.value !== undefined) saved = undefined;
+}
 watch(
     () => props.modelValue,
-    () => (latched.value = false),
+    () => release(),
 );
 watch(
     () => props.busy,
     (now, before) => {
-        if (before === true && now !== true) latched.value = false;
+        if (before === true && now !== true) release();
     },
 );
 
 function send(): void {
     if (props.busy || latched.value || !canSend.value) return;
     latched.value = true;
+    saved = editingKey.value;
     emit('submit', {
         body: props.modelValue,
         ...(props.replyTo ? { replyTo: props.replyTo.key } : {}),
@@ -247,9 +262,19 @@ function focus(): void {
     else area?.focus();
 }
 
-// An edit that starts fills the box; a reply or an edit that starts takes the focus.
+// An edit that starts fills the box, and keeps the draft that was there; an edit that ends
+// without a save gives it back. A reply or an edit that starts takes the focus.
 watch(editingKey, (key, before) => {
-    if (key === undefined || key === before || !props.editing) return;
+    if (key === undefined) {
+        const back = before !== undefined && saved !== before ? draft : undefined;
+        draft = undefined;
+        saved = undefined;
+        if (back !== undefined) emit('update:modelValue', back);
+        return;
+    }
+    if (key === before || !props.editing) return;
+    if (before === undefined) draft = props.modelValue;
+    saved = undefined;
     const message = props.editing;
     emit('update:modelValue', message.html ?? `<p>${escapeHtml(message.text ?? '')}</p>`);
 });
@@ -321,7 +346,11 @@ defineExpose({
                             : formatLabel(labels.chatReplyingTo, { name: replyTo?.author ?? '' })
                     }}</span>
                     <span :class="CHAT_COMPOSER_BAR_LINE">{{
-                        editing ? labels.chatEditingHint : replyTo?.text
+                        editing
+                            ? enterSends
+                                ? labels.chatEditingHint
+                                : labels.chatEditingHintModEnter
+                            : replyTo?.text
                     }}</span>
                 </span>
                 <Button

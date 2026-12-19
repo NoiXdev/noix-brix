@@ -195,6 +195,50 @@ describe('ChatComposer', () => {
         expect(wrapper.emitted('cancel')).toHaveLength(1);
     });
 
+    it('gives the draft back when an edit is cancelled, and not after it is saved', async () => {
+        const editing = { key: 'm7', author: 'nora', date: '2026-12-11T09:00:00Z', text: 'Chain' };
+        const wrapper = await at({ modelValue: '<p>Half a thought</p>' });
+        await wrapper.setProps({ editing } as never);
+        expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['<p>Chain</p>']);
+        // The caller cancels: the edit ends without a save, so the draft comes back.
+        await wrapper.setProps({ modelValue: '', editing: null } as never);
+        expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['<p>Half a thought</p>']);
+        await wrapper.setProps({ modelValue: '<p>Half a thought</p>', editing } as never);
+        await wrapper.setProps({ modelValue: '<p>Chain ordered</p>' });
+        await send(wrapper).trigger('click');
+        const count = wrapper.emitted('update:modelValue')!.length;
+        // Saved: the caller ends the edit, and the box is left as the caller sets it.
+        await wrapper.setProps({ modelValue: '', editing: null } as never);
+        expect(wrapper.emitted('update:modelValue')!.length).toBe(count);
+    });
+
+    it('gives the draft back on a cancel after a save that failed', async () => {
+        const editing = { key: 'm7', author: 'nora', date: '2026-12-11T09:00:00Z', text: 'Chain' };
+        const wrapper = await at({ modelValue: '<p>Half a thought</p>' });
+        await wrapper.setProps({ editing } as never);
+        await wrapper.setProps({ modelValue: '<p>Chain ordered</p>', busy: true });
+        await send(wrapper).trigger('click');
+        await wrapper.setProps({ busy: false });
+        // The save failed: the caller keeps the edit, and still reaches the send button.
+        await send(wrapper).trigger('click');
+        await wrapper.setProps({ modelValue: '<p>Chain ordered twice</p>' });
+        // A cancel now is an edit ending without a save.
+        await wrapper.setProps({ modelValue: '', editing: null } as never);
+        expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['<p>Half a thought</p>']);
+    });
+
+    it('names the key that saves on the edit bar', async () => {
+        const editing = { key: 'm7', author: 'nora', date: '2026-12-11T09:00:00Z', text: 'Chain' };
+        const wrapper = await at({ modelValue: '', editing });
+        expect(wrapper.get('[data-slot="chat-composer-bar"]').text()).toContain(
+            'Escape to cancel, Enter to save',
+        );
+        await wrapper.setProps({ enterSends: false });
+        expect(wrapper.get('[data-slot="chat-composer-bar"]').text()).toContain(
+            'Escape to cancel, Ctrl+Enter or Cmd+Enter to save',
+        );
+    });
+
     it('emits edit-last on ArrowUp in an empty box only', async () => {
         const full = await at();
         key(area(full), { key: 'ArrowUp' });

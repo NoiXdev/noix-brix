@@ -129,7 +129,12 @@ type EditorHandle =
  * or editing (and cancels the key); otherwise it is left to what is around.
  *
  * FOCUS. A reply or an edit that starts moves focus into the editor; the `ref`'s `focus()` is for
- * a caller that opens a conversation.
+ * a caller that opens a conversation. Returning focus to the message a cancelled reply came from is
+ * the caller's, which knows it.
+ *
+ * DRAFT. An edit that starts fills the box with the message and keeps what was written before;
+ * when `editing` goes back to `null` without a save (a cancel), that draft is given back through
+ * `onValueChange`. After a save the box is left as the caller sets it.
  *
  * `disabled` fades the box whole and takes the editor out of the tab order. `disabledReason`
  * (which wins over `disabled`) keeps the editor a tab stop, read-only and `aria-disabled`,
@@ -200,21 +205,34 @@ export function ChatComposer({
         ...(over ? { 'aria-invalid': 'true' } : {}),
     };
 
+    /** The draft an edit replaced, and the key a save was sent for. */
+    const draft = useRef<string | undefined>(undefined);
+    const saved = useRef<ChatKey | undefined>(undefined);
+
     // The re-entry latch: set when `onSubmit` goes, cleared by a different body or `busy` falling.
+    // Whatever clears it while the edit goes on (a save that failed) also forgets the save, so a
+    // cancel after it gives the draft back; an edit that ends in the same render keeps it.
     const latched = useRef(false);
     const latchedBody = useRef<string | null>(null);
+    function release(): void {
+        latched.current = false;
+        if (editingKey !== undefined) saved.current = undefined;
+    }
     useEffect(() => {
-        if (body !== latchedBody.current) latched.current = false;
+        if (body !== latchedBody.current) release();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [body]);
     const busyBefore = useRef(busy);
     useEffect(() => {
-        if (busyBefore.current === true && busy !== true) latched.current = false;
+        if (busyBefore.current === true && busy !== true) release();
         busyBefore.current = busy;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [busy]);
 
     function send(): void {
         if (busy || latched.current || !canSend) return;
         latched.current = true;
+        saved.current = editingKey;
         latchedBody.current = body;
         onSubmit?.({
             body,
@@ -257,12 +275,23 @@ export function ChatComposer({
     }
     useImperativeHandle(ref, () => ({ focus }));
 
-    // An edit that starts fills the box.
+    // An edit that starts fills the box, and keeps the draft that was there; an edit that ends
+    // without a save gives it back.
     const editedBefore = useRef(editingKey);
     useEffect(() => {
         const before = editedBefore.current;
         editedBefore.current = editingKey;
-        if (editingKey === undefined || editingKey === before || !editing) return;
+        if (editingKey === undefined) {
+            const back =
+                before !== undefined && saved.current !== before ? draft.current : undefined;
+            draft.current = undefined;
+            saved.current = undefined;
+            if (back !== undefined) setBody(back);
+            return;
+        }
+        if (editingKey === before || !editing) return;
+        if (before === undefined) draft.current = body;
+        saved.current = undefined;
         setBody(editing.html ?? `<p>${escapeHtml(editing.text ?? '')}</p>`);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [editingKey]);
@@ -324,7 +353,11 @@ export function ChatComposer({
                                       })}
                             </span>
                             <span className={CHAT_COMPOSER_BAR_LINE}>
-                                {editing ? labels.chatEditingHint : replyTo?.text}
+                                {editing
+                                    ? enterSends
+                                        ? labels.chatEditingHint
+                                        : labels.chatEditingHintModEnter
+                                    : replyTo?.text}
                             </span>
                         </span>
                         <Button

@@ -12,7 +12,17 @@ import {
     type ChatKey,
     type ChatMessageItem,
 } from '@noix-dev/brix-core';
-import { computed, nextTick, onMounted, onUpdated, ref, useAttrs, useId, watch } from 'vue';
+import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    onUpdated,
+    ref,
+    useAttrs,
+    useId,
+    watch,
+} from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
@@ -247,6 +257,36 @@ function onKeydown(event: KeyboardEvent): void {
     }
 }
 
+/**
+ * The toolbar stays drawn from a panel's closing until the focus has moved on: the engine hands
+ * the focus back to the trigger as the panel goes, and a hidden trigger cannot take it. Let go at
+ * the next focus anywhere, or after a second when nothing takes it.
+ */
+const returning = ref(false);
+let releaseTimer: ReturnType<typeof setTimeout> | undefined;
+function release(): void {
+    returning.value = false;
+    clearTimeout(releaseTimer);
+    releaseTimer = undefined;
+    if (typeof document !== 'undefined') document.removeEventListener('focusin', release, true);
+}
+watch(
+    () => menuOpen.value || pickerOpen.value,
+    (open, was) => {
+        if (open) {
+            release();
+            return;
+        }
+        if (!was || typeof document === 'undefined') return;
+        returning.value = true;
+        document.addEventListener('focusin', release, true);
+        releaseTimer = setTimeout(release, 1000);
+    },
+    { flush: 'sync' },
+);
+onBeforeUnmount(release);
+const held = computed(() => menuOpen.value || pickerOpen.value || returning.value);
+
 const rootAttrs = (): Record<string, unknown> =>
     consumerFirst({ ...attrs, class: undefined }, { onKeydown: onKeydown as Listener });
 </script>
@@ -446,6 +486,7 @@ const rootAttrs = (): Record<string, unknown> =>
                 v-if="!system && !deleted"
                 role="toolbar"
                 data-slot="chat-message-toolbar"
+                :data-held="held ? '' : undefined"
                 :aria-label="name"
                 :class="cn(CHAT_TOOLBAR, nearTop && CHAT_TOOLBAR_INSIDE)"
             >

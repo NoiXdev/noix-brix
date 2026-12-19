@@ -40,6 +40,7 @@ const log = () => $('[role="log"]')!;
 
 function stream(props: Record<string, unknown> = {}, slots: Record<string, unknown> = {}) {
     const messages = ref<ChatMessageItem[]>((props.messages as ChatMessageItem[]) ?? MESSAGES);
+    const live = ref<Record<string, unknown>>({});
     const events: { name: string; payload?: unknown[] }[] = [];
     const listen =
         (name: string) =>
@@ -57,6 +58,7 @@ function stream(props: Record<string, unknown> = {}, slots: Record<string, unkno
                     locale: 'en-GB',
                     timeZone: 'Europe/Berlin',
                     ...props,
+                    ...live.value,
                     messages: messages.value,
                     onLoadOlder: listen('load-older'),
                     onSeen: listen('seen'),
@@ -66,7 +68,7 @@ function stream(props: Record<string, unknown> = {}, slots: Record<string, unkno
             ),
     });
     wrapper = mount(Root, { attachTo: document.body });
-    return { messages, events };
+    return { messages, live, events };
 }
 
 /** Gives the log a size: jsdom lays nothing out. */
@@ -284,6 +286,106 @@ describe('ChatStream', () => {
         log().dispatchEvent(new Event('scroll'));
         vi.advanceTimersByTime(1000);
         expect(host.events.filter((event) => event.name === 'seen').at(-1)?.payload).toEqual(['f']);
+    });
+
+    it('follows a message pushed onto the same array, and counts it while scrolled up', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        const host = stream({ messages: [...MESSAGES] });
+        size(2000, 300, 100);
+        log().dispatchEvent(new Event('scroll'));
+        await settle();
+        host.messages.value.push({
+            key: 'g',
+            author: jonas,
+            date: '2026-12-18T09:00:00Z',
+            text: 'One',
+        });
+        await settle();
+        expect(articles().map((article) => article.dataset.chatKey)).toContain('g');
+        expect($('[data-slot="chat-jump"]')!.textContent!.trim()).toBe('1 new');
+        vi.advanceTimersByTime(1000);
+        await settle();
+        expect($('[role="status"]')!.textContent).toBe('New messages below: 1');
+    });
+
+    it('says the first message of a conversation that was drawn empty', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        const host = stream({ messages: [] });
+        await settle();
+        host.messages.value = [
+            { key: 'g', author: jonas, date: '2026-12-18T09:00:00Z', text: 'Morning' },
+        ];
+        await settle();
+        vi.advanceTimersByTime(1000);
+        await settle();
+        expect($('[role="status"]')!.textContent).toBe('Jonas Brecht: Morning');
+    });
+
+    it('takes a first page after loading as a conversation opened, not as arrivals', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        const host = stream({ messages: [] });
+        host.live.value = { loading: true };
+        await settle();
+        host.messages.value = [...MESSAGES];
+        host.live.value = {};
+        await settle();
+        vi.advanceTimersByTime(1000);
+        await settle();
+        expect($('[role="status"]')!.textContent).toBe('');
+    });
+
+    it('drops the burst and the seen wait of a conversation it leaves', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+        const host = stream();
+        log().dispatchEvent(new Event('scroll'));
+        host.messages.value = [
+            ...MESSAGES,
+            { key: 'g', author: jonas, date: '2026-12-18T09:00:00Z', text: 'Lunch?' },
+        ];
+        await settle();
+        host.messages.value = [
+            { key: 'x', author: pavel, date: '2026-12-18T09:01:00Z', text: 'Other room' },
+            { key: 'y', author: pavel, date: '2026-12-18T09:02:00Z', text: 'Still here' },
+        ];
+        await settle();
+        vi.advanceTimersByTime(2000);
+        await settle();
+        const seen = host.events.filter((event) => event.name === 'seen');
+        expect(seen.map((event) => event.payload?.[0])).not.toContain('g');
+        expect(seen.at(-1)?.payload).toEqual(['y']);
+        expect($('[role="status"]')!.textContent).toBe('');
+    });
+
+    it('does not say an old sentence again once loading falls', async () => {
+        const host = stream();
+        host.messages.value = MESSAGES.map((message) =>
+            message.key === 'e' ? { ...message, state: 'failed' as const } : message,
+        );
+        await settle();
+        await wait();
+        expect($('[role="status"]')!.textContent).toBe('Your message was not sent.');
+        host.live.value = { loading: true };
+        await settle();
+        expect($('[role="status"]')!.textContent).toBe('Loading messages');
+        host.live.value = {};
+        await settle();
+        expect($('[role="status"]')!.textContent).toBe('');
+    });
+
+    it('reads the days against a clock that moves, without now', async () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(Date.parse('2026-12-18T23:58:00Z'));
+        stream({
+            now: undefined,
+            messages: [{ key: 'a', author: jonas, date: '2026-12-18T22:50:00Z', text: 'Late' }],
+            timeZone: 'UTC',
+        });
+        await settle();
+        expect($('[data-slot="chat-day"]')!.textContent!.trim()).toBe('Today');
+        vi.advanceTimersByTime(3 * 60_000);
+        await settle();
+        expect($('[data-slot="chat-day"]')!.textContent!.trim()).toBe('Yesterday');
     });
 
     it('draws skeleton messages while it loads the first time', () => {

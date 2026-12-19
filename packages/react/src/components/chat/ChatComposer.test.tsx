@@ -201,6 +201,47 @@ describe('ChatComposer', () => {
         expect(host.onCancel).toHaveBeenCalledTimes(1);
     });
 
+    it('gives the draft back when an edit is cancelled, and not after it is saved', async () => {
+        const onValueChange = vi.fn();
+        const host = await at({ value: '<p>Half a thought</p>', onValueChange });
+        await host.rerender({ editing: EDITED });
+        expect(onValueChange.mock.calls.at(-1)).toEqual(['<p>Chain &lt;ok&gt;</p>']);
+        // The caller cancels: the edit ends without a save, so the draft comes back.
+        await host.rerender({ value: '', editing: null });
+        expect(onValueChange.mock.calls.at(-1)).toEqual(['<p>Half a thought</p>']);
+        await host.rerender({ value: '<p>Half a thought</p>', editing: EDITED });
+        await host.rerender({ value: '<p>Chain ordered</p>', editing: EDITED });
+        click(host.send());
+        const count = onValueChange.mock.calls.length;
+        // Saved: the caller ends the edit, and the box is left as the caller sets it.
+        await host.rerender({ value: '', editing: null });
+        expect(onValueChange.mock.calls.length).toBe(count);
+    });
+
+    it('gives the draft back on a cancel after a save that failed', async () => {
+        const onValueChange = vi.fn();
+        const host = await at({ value: '<p>Half a thought</p>', onValueChange });
+        await host.rerender({ editing: EDITED });
+        await host.rerender({ editing: EDITED, value: '<p>Chain ordered</p>' });
+        click(host.send());
+        // The save failed: the caller keeps the edit, and the text changes.
+        await host.rerender({ editing: EDITED, value: '<p>Chain ordered twice</p>' });
+        // A cancel now is an edit ending without a save.
+        await host.rerender({ value: '', editing: null });
+        expect(onValueChange.mock.calls.at(-1)).toEqual(['<p>Half a thought</p>']);
+    });
+
+    it('names the key that saves on the edit bar', async () => {
+        const host = await at({ value: '', editing: EDITED });
+        expect(host.get('[data-slot="chat-composer-bar"]')!.textContent).toContain(
+            'Escape to cancel, Enter to save',
+        );
+        await host.rerender({ value: '', editing: EDITED, enterSends: false });
+        expect(host.get('[data-slot="chat-composer-bar"]')!.textContent).toContain(
+            'Escape to cancel, Ctrl+Enter or Cmd+Enter to save',
+        );
+    });
+
     it('calls onEditLast on ArrowUp in an empty box only', async () => {
         const onEditLast = vi.fn();
         const full = await at({ onEditLast });

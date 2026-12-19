@@ -11,7 +11,7 @@ import {
     type ChatKey,
     type ChatMessageItem,
 } from '@noix-dev/brix-core';
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentProps, KeyboardEvent, ReactNode } from 'react';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
@@ -190,6 +190,29 @@ export function ChatMessage({
     const [pickerOpen, setPickerOpen] = useState(false);
     const [chipPickerOpen, setChipPickerOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
+    // The toolbar stays drawn from a panel's closing until the focus has moved on: the engine
+    // hands the focus back to the trigger as the panel goes, and a hidden trigger cannot take it.
+    // Let go at the next focus anywhere, or after a second when nothing takes it.
+    const [returning, setReturning] = useState(false);
+    useEffect(() => {
+        if (!returning) return;
+        const release = () => setReturning(false);
+        document.addEventListener('focusin', release, true);
+        const timer = setTimeout(release, 1000);
+        return () => {
+            document.removeEventListener('focusin', release, true);
+            clearTimeout(timer);
+        };
+    }, [returning]);
+    const changePicker = (open: boolean) => {
+        setPickerOpen(open);
+        setReturning(!open);
+    };
+    const changeMenu = (open: boolean) => {
+        setMenuOpen(open);
+        setReturning(!open);
+    };
+    const held = menuOpen || pickerOpen || returning;
 
     const system = message.kind === 'system';
     const deleted = message.deleted === true;
@@ -460,13 +483,14 @@ export function ChatMessage({
                     <div
                         role="toolbar"
                         data-slot="chat-message-toolbar"
+                        data-held={held ? '' : undefined}
                         aria-label={name}
                         className={cn(CHAT_TOOLBAR, nearTop && CHAT_TOOLBAR_INSIDE)}
                     >
                         {picker ? (
                             <PopoverPanel
                                 open={pickerOpen}
-                                onOpenChange={setPickerOpen}
+                                onOpenChange={changePicker}
                                 side="top"
                                 align="end"
                                 trigger={
@@ -479,7 +503,7 @@ export function ChatMessage({
                                         {SMILE}
                                     </Button>
                                 }
-                                panel={pickerPanel(() => setPickerOpen(false))}
+                                panel={pickerPanel(() => changePicker(false))}
                             />
                         ) : null}
                         <Button
@@ -516,7 +540,7 @@ export function ChatMessage({
                                 <PenLineIcon aria-hidden="true" />
                             </Button>
                         ) : null}
-                        <MenuRoot open={menuOpen} onOpenChange={setMenuOpen}>
+                        <MenuRoot open={menuOpen} onOpenChange={changeMenu}>
                             <MenuTrigger asChild>
                                 <Button
                                     variant="ghost"

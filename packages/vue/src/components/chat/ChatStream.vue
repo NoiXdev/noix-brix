@@ -15,6 +15,7 @@ import {
     formatChatDay,
     formatLabel,
     restoreChatAnchor,
+    subscribeRelativeTimeClock,
     type ChatAnchor,
     type ChatArrival,
     type ChatKey,
@@ -93,6 +94,11 @@ import {
  * `seen` emits the key of the latest message whose bottom has been in view while the document is
  * visible, at most once a second. `loading` draws skeleton messages; `error` the failed state,
  * with Try again while `retry` is listened for. `class` and the other attributes land on the root.
+ *
+ * SWITCHING. A list drawn empty while not `loading` is a conversation of its own, so its first
+ * message is announced as an arrival. A switch to another conversation must therefore go through
+ * `loading` (or replace the array with the new page in one step): an empty array with `loading`
+ * false, then the new page, reads that page as arrivals.
  */
 defineOptions({ inheritAttrs: false });
 
@@ -284,6 +290,12 @@ const typingText = computed(() => chatTypingText(props.typing, labels.value));
 
 // ---- The status ----------------------------------------------------------------------------
 const status = ref('');
+// The status is a loading word while `loading` holds; what was said before is not said again
+// once it falls.
+watch(
+    () => props.loading,
+    () => (status.value = ''),
+);
 function say(text: string): void {
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     status.value = '';
@@ -485,6 +497,15 @@ function noteSeen(): void {
 }
 onBeforeUnmount(() => clearTimeout(seenTimer));
 
+/** Forgets what was seen and the wait: another conversation is drawn. */
+function resetSeen(): void {
+    clearTimeout(seenTimer);
+    seenTimer = undefined;
+    seenWanted = undefined;
+    seenSent = undefined;
+    seenAt = 0;
+}
+
 function onScroll(): void {
     readPlace();
     nearTop();
@@ -522,28 +543,53 @@ const arrivalOf = (message: ChatMessageItem): ChatArrival => ({
         (message.mentions ?? []).some((key) => String(key) === String(props.me)),
 });
 
+/**
+ * What the last change left: the keys, the own messages that had failed, and whether the empty
+ * list was drawn as a conversation. Kept here rather than read from the watcher's old value,
+ * because a message pushed onto the same array, or a state changed in place, has no old value.
+ */
+let drawn = {
+    keys: props.messages.map((message) => message.key),
+    failed: new Set(
+        props.messages.filter((message) => message.state === 'failed').map((m) => m.key),
+    ),
+    emptyShown: props.messages.length === 0 && !props.loading && !failed.value,
+};
+
+// The keys and the states are watched, not the array: a caller that pushes onto the same array
+// is followed, announced and counted as one that gives a new one.
 watch(
-    () => props.messages,
-    (after, previous) => {
-        const beforeKeys = (previous ?? []).map((message) => message.key);
+    () => props.messages.map((message) => `${String(message.key)}\u0000${message.state ?? ''}`),
+    () => {
+        const after = props.messages;
+        const beforeKeys = drawn.keys;
         const afterKeys = after.map((message) => message.key);
-        const change = chatListChange(beforeKeys, afterKeys);
+        const change = chatListChange(beforeKeys, afterKeys, { emptyShown: drawn.emptyShown });
         const box = scroller.value;
         const wasAtBottom = box ? chatAtBottom(box) : true;
         const anchor: ChatAnchor | null =
             box && change.prepended > 0 ? captureChatAnchor(box) : null;
         const hadFocus = holdsFocus();
         const focused = current.value;
-        const failedBefore = new Set(
-            (previous ?? [])
-                .filter((message) => message.state === 'failed')
-                .map((message) => message.key),
-        );
+        const failedBefore = drawn.failed;
+        drawn = {
+            keys: afterKeys,
+            failed: new Set(
+                after.filter((message) => message.state === 'failed').map((m) => m.key),
+            ),
+            emptyShown: after.length === 0 && !props.loading && !failed.value,
+        };
+        if (change.replaced) {
+            // Nothing of the conversation before may be said or reported after the switch.
+            resetSeen();
+            announcer.reset();
+        }
         void nextTick(() => {
             if (props.now === undefined) clock.value = Date.now();
             if (change.replaced) {
                 current.value = null;
                 open();
+                noteSeen();
                 return;
             }
             if (change.prepended > 0) {
@@ -589,6 +635,10 @@ watch(
     },
     { flush: 'pre' },
 );
+// A list that stops loading, or that fails, is not an empty conversation the reader saw.
+watch([() => props.loading, failed], () => {
+    drawn.emptyShown = props.messages.length === 0 && !props.loading && !failed.value;
+});
 
 // A conversation reopened at a key scrolls there.
 watch(
@@ -603,13 +653,19 @@ function onVisibility(): void {
     if (document.visibilityState === 'visible') noteSeen();
 }
 
+let leaveClock: (() => void) | undefined;
 onMounted(() => {
     clock.value = Date.now();
+    // The days are read against a clock that moves, so a stream open across midnight says so.
+    leaveClock = subscribeRelativeTimeClock(60_000, (at: number) => (clock.value = at));
     open();
     noteSeen();
     document.addEventListener('visibilitychange', onVisibility);
 });
-onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisibility));
+onBeforeUnmount(() => {
+    document.removeEventListener('visibilitychange', onVisibility);
+    leaveClock?.();
+});
 
 const retryListeners = () => (listened('onRetry') ? { retry: () => emit('retry') } : {});
 const rootAttrs = (): Record<string, unknown> => ({ ...attrs, class: undefined });
