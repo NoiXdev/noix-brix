@@ -2610,11 +2610,13 @@ it, from the suite:
   both comments families.
 - **A chart redraws for fresh arrays and functions, and nothing enforces the copies.** A chart's
   data and options are memoised on what it is given: `labels`, `values` and `colors` in
-  `BarChart.tsx:99-159`, with `formatValue` in its options (`:193`), and `labels`, `datasets` and
-  `formatValue` in `StackedBarChart.tsx:161-217`. So a parent that writes fresh literals, or a
+  `BarChart.tsx:99-159`, with `formatValue` in its options (`:193`), `labels`, `datasets` and
+  `formatValue` in `StackedBarChart.tsx:169-288` (a fresh `tooltip` string redraws nothing, since
+  the readout is the family's and not chart.js's), and the line chart's `series`, its `area` flags
+  included, in `LineChart.tsx:265-282`. So a parent that writes fresh literals, or a
   fresh formatter, on every render redraws the chart on every render. The README's `Chart` bullet and the docs page's Notes
   advise stable arrays (`useMemo`); nothing in the code prevents the redraw. The lifetime hook
-  takes copies on trust, from its docblock only (`chart/useChartInstance.ts:16-18`).
+  takes copies on trust, from its docblock only (`chart/useChartInstance.ts:18-20`).
   **Repair:** a copy inside the hook if a second caller appears.
 - **The computed description of a bar chart grows with the data and has no cap.** A bar chart
   with `label` and no `summary` describes every bar, and a stacked chart every column with every
@@ -2632,6 +2634,26 @@ it, from the suite:
   but a consumer's DOM snapshot of a page with a chart changes on upgrade. The React charts render
   no such node. Both Vue suites pin the markup with that one comment taken out. **Repair:** none
   planned; a release note says it.
+- **The stacked chart's column readout and the line chart's area were not seen in a browser.** The
+  readout's place beside a column, the casing's knock-out where two lines cross, the dashed sixth
+  series in its casing, a series casing cutting a threshold label, and the plates' fit with the
+  page's font were checked through the options handed to chart.js and the calls the plugins make,
+  in both suites; no screen in any theme, mode or density was looked at by the work that added
+  them (`docs/design/README.md`, "Stage 13: chart column readout and area fill, as built").
+- **The tap-outside listener is the stacked chart's alone.** A tapped readout hides on a press
+  outside the plot through a capture-phase `pointerdown` listener on the document
+  (`chart/StackedBarChart.vue`, `.tsx`); `LineChart` has no tap handling of its own and was left as
+  shipped (the controller's ruling on O4). **Repair:** the same listener in
+  the line chart, if its look is approved for touch.
+- **A stacked chart's status line speaks again after a legend click.** While the keys drive the
+  column readout, a series switched off in the legend changes the readout's total, and the polite
+  status line, which is computed from the readout, announces the column again, as `LineChart`'s
+  does. Pinned in neither suite as wanted or unwanted. **Repair:** announce only on a key, if a
+  caller finds it noisy.
+- **`BarChart`'s readout is left out.** The approved page names a one-row readout for `BarChart`
+  and draws none, so `BarChart` keeps chart.js's own tooltip box, and the family shows two tooltip
+  looks: the stacked chart's readout panel and the bar chart's library box. **Repair:** a mockup of
+  the bar chart's readout, its content and its place beside a sideways bar, then the build.
 - **Upright toned bars were not seen in a browser.** `orientation="vertical"` and `colors` were
   checked through the options and data handed to chart.js, in both suites, and the playground
   blocks were built and rendered in jsdom only; no screen in any theme, mode or density was looked

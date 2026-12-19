@@ -3395,8 +3395,10 @@ As built, in both packages, inside the shipped `chart` door:
 
 - **A whole-column tooltip with a total** on `StackedBarChart`: more rows and a total line on
   chart.js's own tooltip box, which the family has never themed, so it waits for an approved look.
+  Approved and built since: "Stage 13: chart column readout and area fill, as built".
 - **An area fill under a `LineChart` series**: a translucent wash per series under its line, with
-  grounds no contract entry measures.
+  grounds no contract entry measures. Approved and built since: "Stage 13: chart column readout
+  and area fill, as built".
 
 ## SegmentedBar (`stage-3a-data-views.html`, "SegmentedBar")
 
@@ -7276,8 +7278,9 @@ lands.
 
 ## Stage 13: chart column readout and area fill (`stage-13-chart-column-and-area.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: the two held parts of the chart additions, in both packages. `StackedBarChart`'s
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and
+built since (in both packages on 2026-12-19, but `BarChart`'s readout, as built below)**: the two
+held parts of the chart additions, in both packages. `StackedBarChart`'s
 whole-column readout drawn in the line chart's approved `READOUT` panel rather than the chart
 library's own box (b); the one-segment tooltip and `BarChart`'s tooltip following as a one-row
 readout, a look change for every bar chart with no API change, the default staying `segment` (b);
@@ -8123,3 +8126,53 @@ their content.
 - **`KeyValueRows` refuses the prop** rather than leaving it out alone: the Vue component drops
   `moveButtons`, `move-buttons` and `movebuttons` from the attributes it hands on, and the React
   props omit `moveButtons` from the type, as they do `errors`, `rowKey` and `renderDetails`.
+
+## Stage 13: chart column readout and area fill, as built (`stage-13-chart-column-and-area.html`, 2026-12-19)
+
+**Status: built in both packages on 2026-12-19**, but `BarChart`'s readout, which is left out (below).
+`StackedBarChart` takes `tooltip` (`'segment'`, the default, or `'column'`) and draws its readout in
+the line chart's `READOUT` panel, whose strings now live in `chart/chartClasses.ts` with the
+readout's heading, row, swatch, total and the bar charts' plot box. `LineSeries` takes `area`. The
+contract has the five recorded wash indicators the page names (decision 10a), and nothing else.
+
+**What the shipped parts do differently from the page:**
+
+- **`BarChart`'s readout is left out, and needs a mockup.** The page names a one-row readout for
+  `BarChart` and draws none; a look without an approved page is not built (the controller's ruling
+  on O1). `BarChart` keeps chart.js's own tooltip box and its markup as shipped. Only the stacked
+  chart's `segment` mode is drawn as a one-row readout, so the family shows two tooltip looks until
+  `BarChart`'s is approved.
+- **The stacked chart's canvas sits in a plot box** (`stacked-bar-chart-plot`, `BAR_PLOT`), which the
+  readout is placed in, so its rest markup gains one `div`. With `tooltip="column"` and a `label`
+  the box is the chart's one tab stop, `role="img"` with the name and the description; the canvas
+  inside keeps the unnamed `role="img"` the chart wrapper writes, as the line chart's does. Without
+  a `label` the column readout is read by pointer only, the canvas keeps its name, and a
+  development warning says so once.
+- **A missing or non-finite value reads "–"** in the readout, as in the description; chart.js's box
+  wrote `0`, `NaN` or `∞`.
+- **chart.js's recolour of the segment under the pointer is kept** (O2), so in `column` mode one
+  segment is marked while the readout reads the column.
+- **A tap shows the readout and a press outside the plot hides it**: a capture-phase `pointerdown`
+  listener on the document, added while a tapped readout shows. `LineChart` takes no touch handling
+  (O4).
+- **The readout is placed upright only** (`barReadout.ts`): 22px beside the column's centre on the
+  roomier side, 8px below the plot's top. The stacked chart is upright only, so nothing else needs it.
+- **chart.js's filler is handed to the line chart in its `plugins`, never registered** (the
+  controller's ruling on O3), so a chart.js chart of the application's own that sets `fill` does not
+  fill because of brix; `LineChart.filler.test.*` builds one in each package and pins it. The
+  line chart's plugins are four: the crosshair, the thresholds, the casing and the filler.
+- **The draw order is "under the grid"**: the page lists the grid ahead of the washes while saying
+  the washes lie under it. The washes are drawn at `beforeDraw`, then the grid, then the bands, the
+  cased threshold lines and their plates and labels, then each series' casing and line, then the
+  cased crosshair.
+- **The casings**: a series 5px under its 2px line, round joins and caps, broken at its gaps and
+  clipped to the plot grown by 2.5px; a threshold 4.5px under its 1.5px line, butt caps; the
+  crosshair 4px under its 1px line. A label's plate reaches 3px past its text and 1px above it, in
+  the ground, with the band over it where the label sits on its band. All of it is drawn only while
+  a shown series has an area; a line chart with no area hands chart.js the same data and options as
+  before, and its plugins draw the same calls (pinned).
+- **One figure**: the page prints the light washes at 1.10–1.23; the gate reads `--series-1` at 1.24
+  in kingfisher light, so its recorded range is 1.09–1.24. The overall 1.09–1.31 holds.
+
+**Not verified**: none of this was seen on a screen by the work that built it, in any theme, mode or
+density (`docs/residuals.md`).
