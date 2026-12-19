@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it, onTestFinished } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import ChatComposer from './ChatComposer.vue';
 
 /** The real editor: keys are dispatched on the editable area it builds. */
@@ -133,6 +133,30 @@ describe('ChatComposer', () => {
         expect(wrapper.emitted('submit')).toEqual([
             [{ body: '<p>Is the truing stand free?</p>', replyTo: 'm4' }],
         ]);
+    });
+
+    it('moves focus into the editor as a reply or an edit starts', async () => {
+        const wrapper = await at();
+        (document.body as HTMLElement).focus();
+        await wrapper.setProps({
+            replyTo: { key: 'm4', author: 'Jonas Brecht', text: 'Free' },
+        } as never);
+        await flushPromises();
+        // The editor focuses on the next animation frame, which jsdom times at about 16ms.
+        await vi.waitFor(() => expect(area(wrapper).contains(document.activeElement)).toBe(true));
+        (document.activeElement as HTMLElement).blur();
+        await wrapper.setProps({
+            replyTo: null,
+            editing: {
+                key: 'm7',
+                author: { id: 'nora', name: 'Nora' },
+                date: '2026-12-11T09:00:00Z',
+                text: 'Hi',
+            },
+        } as never);
+        await flushPromises();
+        // The editor focuses on the next animation frame, which jsdom times at about 16ms.
+        await vi.waitFor(() => expect(area(wrapper).contains(document.activeElement)).toBe(true));
     });
 
     it('cancels a reply on Escape, cancelling the key, and on the cross', async () => {
