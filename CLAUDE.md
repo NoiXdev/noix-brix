@@ -1000,7 +1000,9 @@ enforced already; and inside a frame that follows the mode, the base style draws
 ring against the page (3.28 at worst, noix light) and a blocked picture's alt text on a 40% `--muted`
 wash (4.57 at worst, kingfisher light). Every one names the family as a site. On paper (a coloured mail
 in dark mode) the family takes the theme's light roles over its light `--background`, so the light
-figures are its figures. Measured by nothing: everything inside a mail that sets its own colours, the
+figures are its figures; where no light rule can be read it takes core's `MESSAGE_PAPER_ROLES`, fixed
+values on white (ink 17.40, link and ring 6.39, muted text 7.00), which no entry measures because no
+theme binds them. Measured by nothing: everything inside a mail that sets its own colours, the
 face's initials (the presence family's hand measurement), and the buttons' dark hovers, washes the
 contract has no entry for, as on every outline and ghost button. The banner's
 info and warning tones were rejected because the ring reads 2.85 and 2.87 on their washes in noix

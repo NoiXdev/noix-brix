@@ -8665,11 +8665,12 @@ both packages, exporting `MessageHeader` and `MessageBody` and the types `Messag
 `MessageAddress` and `MessageScheme`, with no wrapper. Core gains the mail pass
 (`prepareMessageMail`, `resolveMessageScheme`), the frame document (`messageFrameDocument`,
 `messageFramePolicy`, `messageBaseStyle`), the light rule and role reading (`readThemeLightRule`,
-`messageFrameEnvironment`, `readMessageRoles`), the link routing and the height guard
-(`messageLinkRoute`, `handleMessageLinkPress`, `attachMessageFrame`, `measureMessageFrame`,
-`nextFrameHeight`, `messageFrameNavigated`), the header's folds, date and action split
-(`foldRecipients`, `isSelfAddress`, `formatMessageHeaderDate`, `splitMessageActions`), and the
-family's labels, 16 keys of its own and the common `moreActions`, in English, German and Polish. No
+`messageFrameEnvironment`, `readMessageRoles`, `messageFrameLook`, `MESSAGE_PAPER_ROLES`), the
+link routing and the height guard (`messageLinkRoute`, `handleMessageLinkPress`,
+`attachMessageFrame`, `measureMessageFrame`, `nextFrameHeight`, `messageFrameNavigated`,
+`messageFrameTampered`), the header's folds, date and action split (`foldRecipients`,
+`isSelfAddress`, `formatMessageHeaderDate`, `splitMessageActions`), and the family's labels, 17
+keys of its own and the common `moreActions`, in English, German and Polish. No
 contract entry is added; the family is named as a site on the entries it reuses (invariant 3), and
 `control-size.css` gives the recipient toggle a 48px hit height.
 
@@ -8679,29 +8680,63 @@ contract entry is added; the family is named as a site on the entries it reuses 
   (`[data-brix-theme='<theme>']`, exactly) from the CSSOM, grouping rules included and a
   cross-origin sheet skipped, puts its custom properties inline on a hidden probe inside its root,
   reads each role through `color: var(--role)` and removes the probe. With no light rule found the
-  current values are used (a residual). Accent sets are not read.
+  paper takes fixed light values (`MESSAGE_PAPER_ROLES`: a white ground, `#1a1a1a` ink 17.40, a
+  `#0b57d0` link and ring 6.39, `#595959` muted text 7.00, all against the white), never the page's
+  dark roles. Accent sets are not read.
 - **Re-theming** writes the base style again in place, from a `MutationObserver` on `<html>` and on
-  the closest theme element.
+  the closest theme element, and into the document a later rewrite writes; the bound `srcdoc` is
+  left alone, because setting it loads the frame again.
 - **Remote** is everything but `data:`, `blob:` and a mapped `cid:`, a relative address included.
+  Shown, a remote address loads only when it is absolute `https:` (a protocol-relative one resolved
+  to `https:`) and of another origin than the page's; every other one is taken out and boxed as
+  when blocked, and counted. CSS loses every `@import` and `image-set(…)`, counted as one each in
+  both modes (the policy refuses them anyway); CSS whose escapes, undone, name more of these than
+  it shows is dropped whole.
+
+**A reading of B5 for the owner to confirm: the loop guard.** B5 says the frame stops following its
+content after growths "by the same step". The coordinator's ruling goes further, and the shipped
+guard follows it: three growths in a row of any size stop it, so `min-height: 110vh` and
+`calc(100vh + 10%)`, which grow by a larger step each time, are stopped too. Only growths measured
+as the echo of the frame's own resize count, which is what keeps a mail whose pictures load one
+after another from being stopped: a measurement within 250ms of the last growth the page reported
+is an echo, a later one is not. That window is a judgement, not a measurement: pictures that load
+from a cache in quick succession may be taken for echoes, and the frame then scrolls on its own
+rather than growing. The count starts again on a new document and on a new width, which also lets a
+stopped frame follow its content again.
 
 **What the shipped parts do differently from the page** (both packages unless named):
 
 - **`MessageBody` takes `subject`** beside `title`, for the default frame name "Message: {subject}";
   B9 lists `title` only.
-- **The narrow header keeps the actions under the subject.** B6 also moves them under the
-  recipients, left-aligned; that order change is not built.
-- **The date always carries the weekday.** B2's fourth case drops it; not built.
+- **The date always carries the weekday.** B2's fourth case drops it; not built, accepted by the
+  coordinator, because B2's own text says the date is written in full and the mockup is the
+  inconsistent part. For the owner to note.
 - **The banner's slot is a wrapper.** `Callout` writes its own `data-slot`, so
   `data-slot="message-body-banner"` is a `div` around it; the look is unchanged.
 - **No banner while `loading`.** A body still being fetched draws the skeleton alone.
 - **A navigation of the frame is known by the base style.** The plan read the frame's address; the
   shipped check (`messageFrameNavigated`) asks whether the frame's head still holds the base style
-  the page wrote, which reads the same in every engine and in the suites. On a navigation the
-  document is written once more.
+  the page wrote, which reads the same in every engine and in the suites. Every navigation is
+  undone by writing the document again; a rewrite that is itself navigated away gets the empty
+  document. After every load the document is also checked for anything the pass removed
+  (`messageFrameTampered`), and replaced by the empty document, with a status, when one is found.
+- **The pass removes more than the page named**: every `<template>` (a declarative shadow root
+  would otherwise attach in the frame, out of reach of the pass and the link catcher), every nested
+  document (`<iframe>`, `<frame>`, `<frameset>`, `<object>`, `<embed>`, `<applet>`, `<portal>`,
+  counted nowhere; the policy adds `frame-src`, `child-src` and `object-src 'none'`), and scripts
+  and event attributes, which the frame refuses anyway, so the loaded document can be checked for
+  them. A blocked SVG `image` is removed rather than boxed, because an HTML box inside `<svg>`
+  breaks out of it on the frame's parse.
+- **Links**: the catcher takes any `a` or `area` on the press's composed path, in any namespace,
+  and reads an SVG link's animated address first. `link` (`onLink`) carries the parsed address and
+  fires only for an address the page would open or report; a dropped one is kept from the frame
+  without an event.
+- **A "More" row unavailable with a reason** stays focusable, is described by its reason, draws
+  its glyph and words at half strength and chooses nothing. It carries `data-disabled-reason`, not
+  `aria-disabled`: the menu part writes that attribute itself, from `disabled`, in both packages.
 - **The frame's document is written on mount** in React as in Vue, though the React package
   promises no server render: the base style needs the resolved roles.
 - **React only:** "More" opens on the pointer going down (and Enter, Space, ArrowDown), as every
-  composed React menu does (ADR 0023), where the Vue one opens on the click; `inlineImages` is
-  compared by its entries, so a new map with the same entries on every render writes nothing again.
+  composed React menu does (ADR 0023), where the Vue one opens on the click.
 
 **Not verified in a browser** (`docs/residuals.md`, "Message reader: what no browser has seen").

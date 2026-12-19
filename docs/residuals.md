@@ -7231,17 +7231,41 @@ frame; the suites exercise the wiring against a jsdom frame's own blank document
 - **The policy and referrer `<meta>` in a `srcdoc` document** are assumed to be honoured in all
   three engines; not checked. Nor is how the page's own policy and referrer combine with them.
 - **A mail whose root is in `vh` units** while the frame's height is set: the loop guard is held by
-  core's suite only, with three equal growths; no real mail has been seen to stop.
+  core's suite only, with three growths in a row of any size (`100vh` plus a step, `110vh`,
+  `calc(100vh + 10%)`) that each come within 250ms of the last growth; no real mail has been seen
+  to stop, and the 250ms that tells an echo of the frame's own resize from a picture that loaded is
+  a judgement, not a measurement. Pictures that load from a cache in quick succession may be taken
+  for echoes, and the frame then scrolls on its own. The guard is a reading of B5, which said "by
+  the same step", for the owner to confirm (`docs/design/README.md`).
 - **A `ResizeObserver` from the page on the frame's root** is seen in no engine; Safari and Firefox
   in particular.
-- **The light rule's fallback.** With no light rule readable (a cross-origin stylesheet, a theme of
-  another shape) a coloured mail on paper in dark mode takes the dark roles over the light paper;
-  the ink is the mail's own there, but the base style's link and quote would be the dark ones.
+- **The light rule's fallback.** With no light rule readable (a cross-origin stylesheet, a tree with
+  no `data-brix-theme`, a theme of another shape) a coloured mail on paper in dark mode takes fixed
+  light values (`MESSAGE_PAPER_ROLES`): a white ground, `#1a1a1a` ink, a `#0b57d0` link and ring
+  and `#595959` muted text, measured against white at 17.40, 6.39 and 7.00. They are not the
+  theme's, so such a paper looks plainer than one drawn from the theme's light rule; it is never
+  the page's dark ground.
+- **Nested documents are removed, not shown.** The pass takes out every `<iframe>`, `<frame>`,
+  `<frameset>`, `<object>`, `<embed>`, `<applet>` and `<portal>` and counts none of them, so the
+  banner says nothing of them and "Show them" brings none back. Whether a declarative refresh inside
+  one would have run under the sandbox was never checked; there is no such document any more.
+- **A closed shadow root is out of the link catcher's reach.** The catcher reads the press's
+  composed path, which a listener outside a closed shadow tree cannot see into. The pass removes
+  every `<template>`, so no declarative shadow root is written, and the loaded document is checked
+  for an open one; a closed one that a parser made anyway would only be caught as a navigation,
+  after the fact.
+- **The check after load sees what the frame's parser made**, in jsdom by documents filled by hand.
+  Whether any engine parses the written document into something the pass removed (the mutation
+  seam the check exists for) has not been seen; the check has never fired outside the suites.
+- **A "More" row unavailable with a reason** carries `data-disabled-reason` and is described by its
+  reason, but is not `aria-disabled`, because the menu part owns that attribute; how a screen
+  reader announces such a row has not been heard.
 - **Accent sets are not read** into the frame: a role an accent set rebinds keeps the theme's value
   in the mail.
 - **"Open in new tab" from the context menu** on a link in the frame is the browser's, and no
   handler sees it; whether the sandbox lets it through differs by engine and has not been checked.
 - **Row heights at the touch size**, the toggle's 48px hit height included, are read from
   `control-size.css` and not measured.
-- **Focus after "Show them"** moves to the body's wrapper, which has no ring of its own
-  (`outline-none`); not seen with a screen reader.
+- **Focus after "Show them"** moves to the body's wrapper, as B7 asks, and the wrapper has no ring
+  of its own (`outline-none`), so a keyboard user loses the visible cue there; not seen with a
+  screen reader. Kept as the spec says, for the owner: an outset ring on the wrapper would fit.
