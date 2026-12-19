@@ -713,7 +713,7 @@
       "over": "--card",
       "mix": 0.5,
       "min": 4.5,
-      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over a card; data-table/DataTable.vue — the same path and marker on a hovered row of a table on a card; calendar-view/ — the time of an event row on its 50% --muted hover ground, over a card; calendar-view/ — a compact day row's time on its 50% --muted hover ground, over a card; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); calendar-view/calendarClasses.ts — a two-line row's time and detail line on that hover ground, over a card"
+      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over a card; data-table/DataTable.vue — the same path and marker on a hovered row of a table on a card; calendar-view/ — the time of an event row on its 50% --muted hover ground, over a card; calendar-view/ — a compact day row's time on its 50% --muted hover ground, over a card; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); calendar-view/calendarClasses.ts — a two-line row's time and detail line on that hover ground, over a card; card/CardFooter.vue — a linked card's footer text on its opaque rest ground (`CARD_FOOTER_LINKED`, the sRGB composite this entry measures), at rest and under the pointer"
     },
     {
       "text": "--destructive",

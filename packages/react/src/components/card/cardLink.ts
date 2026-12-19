@@ -21,3 +21,11 @@ export const CARD_LINK = 'text-inherit no-underline outline-none after:absolute 
  * it. No layer is given (ADR 0018).
  */
 export const CARD_ACTION_LINKED = 'relative';
+
+/**
+ * A footer in a linked card: its rest composite, a 50% `--muted` wash over `--card`, drawn as one
+ * opaque colour, so the card's hover ground stops at the footer's rule and the footer's secondary
+ * ink stays on the ground the contract measures. Mixed in gamma sRGB, where the gate's wash
+ * mixes, so the drawn and the measured colour are one. A caller's background still wins.
+ */
+export const CARD_FOOTER_LINKED = 'bg-[color-mix(in_srgb,var(--muted)_50%,var(--card))]';

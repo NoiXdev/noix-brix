@@ -11,7 +11,7 @@ import { CardDescription } from './CardDescription';
 import { CardFooter } from './CardFooter';
 import { CardHeader } from './CardHeader';
 import { CardTitle } from './CardTitle';
-import { CARD_LINK, CARD_LINKED } from './cardLink';
+import { CARD_FOOTER_LINKED, CARD_LINK, CARD_LINKED } from './cardLink';
 
 afterEach(cleanup);
 
@@ -657,5 +657,50 @@ describe('Card, link', () => {
         });
         fireEvent.click(container.querySelector(LINK)!, { button: 0 });
         expect(order).toEqual(['navigate', 'click']);
+    });
+
+    const FOOTER = '[data-slot="card-footer"]';
+    const footerOf = (container: Element) => tokens(container.querySelector(FOOTER)!.className);
+    const withFooter = (footerClass?: string) => (
+        <>
+            <CardHeader>
+                <CardTitle>Parts on the shelf</CardTitle>
+            </CardHeader>
+            <CardFooter className={footerClass}>Counted Monday</CardFooter>
+        </>
+    );
+
+    // Fails if: a linked card's footer stays a translucent wash that composites over the hover
+    // ground, where its secondary ink reads under 4.5.
+    it("keeps a linked card's footer on its opaque rest ground", () => {
+        const footer = footerOf(linked({ href: '/parts' }, { body: withFooter() }).container);
+        for (const token of tokens(CARD_FOOTER_LINKED)) expect(footer).toContain(token);
+        expect(footer).not.toContain('bg-muted/50');
+    });
+
+    // Fails if: an unlinked card's footer, or one in an unlinked card nested in a linked one,
+    // takes the linked ground.
+    it("leaves an unlinked card's footer as it was", () => {
+        expect(footerOf(linked({}, { body: withFooter() }).container)).toContain('bg-muted/50');
+        cleanup();
+        const body = (
+            <>
+                <CardTitle>Outer</CardTitle>
+                <Card>
+                    <CardFooter>Counted Monday</CardFooter>
+                </Card>
+            </>
+        );
+        const inner = footerOf(linked({ href: '/parts' }, { body }).container);
+        expect(inner).toContain('bg-muted/50');
+        for (const token of tokens(CARD_FOOTER_LINKED)) expect(inner).not.toContain(token);
+    });
+
+    // Fails if: the family's linked ground outranks a background the caller gave the footer.
+    it("lets a caller's background win on a linked card's footer", () => {
+        const { container } = linked({ href: '/parts' }, { body: withFooter('bg-transparent') });
+        const footer = footerOf(container);
+        expect(footer).toContain('bg-transparent');
+        for (const token of tokens(CARD_FOOTER_LINKED)) expect(footer).not.toContain(token);
     });
 });

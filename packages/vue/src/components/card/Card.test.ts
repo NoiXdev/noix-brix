@@ -11,7 +11,7 @@ import CardDescription from './CardDescription.vue';
 import CardFooter from './CardFooter.vue';
 import CardHeader from './CardHeader.vue';
 import CardTitle from './CardTitle.vue';
-import { CARD_LINK, CARD_LINKED } from './cardLink';
+import { CARD_FOOTER_LINKED, CARD_LINK, CARD_LINKED } from './cardLink';
 
 describe('Card', () => {
     it('composes header, title, description, action, content, and footer', () => {
@@ -624,6 +624,52 @@ describe('Card, link', () => {
         const named = document.getElementById(wrapper.attributes('aria-labelledby')!);
         expect(named).not.toBeNull();
         expect(named!.querySelector(LINK)).not.toBeNull();
+        wrapper.unmount();
+    });
+
+    const FOOTER = '[data-slot="card-footer"]';
+    const withFooter = (footerClass?: string) => () => [
+        h(CardHeader, () => [h(CardTitle, () => 'Parts on the shelf')]),
+        h(CardFooter, { class: footerClass }, () => 'Counted Monday'),
+    ];
+
+    // Fails if: a linked card's footer stays a translucent wash that composites over the hover
+    // ground, where its secondary ink reads under 4.5.
+    it("keeps a linked card's footer on its opaque rest ground", async () => {
+        const wrapper = await linked({ href: '/parts' }, { body: withFooter() });
+        const footer = tokens(wrapper.get(FOOTER).element.className);
+        for (const token of tokens(CARD_FOOTER_LINKED)) expect(footer).toContain(token);
+        expect(footer).not.toContain('bg-muted/50');
+        wrapper.unmount();
+    });
+
+    // Fails if: an unlinked card's footer, or one in an unlinked card nested in a linked one,
+    // takes the linked ground.
+    it("leaves an unlinked card's footer as it was", async () => {
+        const plain = await linked({}, { body: withFooter() });
+        expect(tokens(plain.get(FOOTER).element.className)).toContain('bg-muted/50');
+        plain.unmount();
+        const nested = await linked(
+            { href: '/parts' },
+            {
+                body: () => [
+                    h(CardTitle, () => 'Outer'),
+                    h(Card, () => [h(CardFooter, () => 'Counted Monday')]),
+                ],
+            },
+        );
+        const inner = tokens(nested.get(FOOTER).element.className);
+        expect(inner).toContain('bg-muted/50');
+        for (const token of tokens(CARD_FOOTER_LINKED)) expect(inner).not.toContain(token);
+        nested.unmount();
+    });
+
+    // Fails if: the family's linked ground outranks a background the caller gave the footer.
+    it("lets a caller's background win on a linked card's footer", async () => {
+        const wrapper = await linked({ href: '/parts' }, { body: withFooter('bg-transparent') });
+        const footer = tokens(wrapper.get(FOOTER).element.className);
+        expect(footer).toContain('bg-transparent');
+        for (const token of tokens(CARD_FOOTER_LINKED)) expect(footer).not.toContain(token);
         wrapper.unmount();
     });
 });
