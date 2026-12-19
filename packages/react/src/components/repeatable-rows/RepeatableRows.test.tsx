@@ -1262,7 +1262,7 @@ describe('RepeatableRows: move buttons', () => {
         expect(document.activeElement).toBe(byName('Move row 1 down: Brake pads'));
     });
 
-    it('keeps the focus on the same button of a row whose own node moves', async () => {
+    it('keeps the focus on a row moved up twice, ending on its twin', async () => {
         await make({ moveButtons: true });
         const up = byName('Move row 3 up: Inner tube');
         await focus(up);
@@ -1272,6 +1272,18 @@ describe('RepeatableRows: move buttons', () => {
         await click(document.activeElement!);
         expect(names()).toEqual(['Inner tube', 'Brake pads', 'Chain']);
         expect(document.activeElement).toBe(byName('Move row 1 down: Inner tube'));
+    });
+
+    it('keeps the focus on the same button when the moved row is the node React moves', async () => {
+        await make({ moveButtons: true });
+        const rowA = rows()[0]!;
+        const down = byName('Move row 1 down: Brake pads');
+        await focus(down);
+        await click(down);
+        // For [A, B, C] to [B, A, C] React moves A's own node, the focused one.
+        expect(rows()[1]).toBe(rowA);
+        expect(names()).toEqual(['Chain', 'Brake pads', 'Inner tube']);
+        expect(document.activeElement).toBe(byName('Move row 2 down: Brake pads'));
     });
 
     it('moves with moveButtons and no handle', async () => {
