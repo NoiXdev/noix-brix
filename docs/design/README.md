@@ -7057,8 +7057,9 @@ task list, as built" below.
 
 ## Stage 12: drag and drop across families (`stage-12-drag-and-drop.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: one model across families: native drag and drop with a documented type and a core
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and
+built since (the drop area, the data table's rows and the breadcrumbs' crumbs, in both packages, as
+built below; the message list's drag-out is that family's)**: one model across families: native drag and drop with a documented type and a core
 payload helper (`dragItems.ts`, with a new ADR) for "move these onto that", the pointer engine of
 ADR 0028 kept for reordering inside one family (1a). A `DropArea` that wraps any region, takes files
 and folders from the desktop, walks a dropped folder, filters by `accept`, and while files are over
@@ -7092,7 +7093,8 @@ light (7.89 11.35 8.21 6.04 2.85 7.08), recorded and in the owner's ring bundle 
 `--muted-foreground` reads 4.35. **Not measured**: anything inside the caller's region, and the
 system's own file picture by the pointer.
 
-**What the shipped parts do differently from the page:** none yet; recorded here as the families land.
+**What the shipped parts do differently from the page:** recorded in "Stage 12: drag and drop,
+as built" below.
 
 ## Stage 12: meter, as built (`stage-12-meter.html`, 2026-12-18)
 
@@ -8283,3 +8285,72 @@ empty line, the group's hint bar), `--destructive` on the page, a card and a pop
 line), and the recorded `--border` against a card and against the page (the empty line's dashed
 edge, in a card and on the page). `pnpm
 theme:check` reads them unchanged.
+
+## Stage 12: drag and drop, as built (`stage-12-drag-and-drop.html`, 2026-12-19)
+
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints (the
+approval is recorded under "Stage 12: drag and drop across families" above), and built in both
+packages on 2026-12-19**: core's payload and presence helpers (`dragItems.ts`, ADR 0040), the new
+family `drop-area` (`DropArea`), and the drag and drop half of `DataTable` and `Breadcrumbs`. The
+owner's rulings O1 to O3 hold: `FileUpload` is untouched (O1), the crumb's event is `crumb-drop`
+(React `onCrumbDrop`) and a native `@drop` still reaches the `nav` unchanged (O2), and "Move to…",
+"Upload files" and "Upload a folder" are documented words the caller's own controls say (O3).
+
+What the shipped parts do differently from the page:
+
+- **The item is `DraggedItem`**, not the page's `DragItem`: `{ id, kind, label }`, the same shape.
+- **The counted wordings are number-neutral** (decision 1): "Files read: {count}", "Files not
+  uploaded: {count}" and the drag chip's "Items: {count}", worded the same for every number, as the
+  label contract has no plural forms.
+- **`uploadFiles` and `uploadFolder` live in the drop area's label module**, not in `common.ts`;
+  `moveTo` is in `common.ts` and named by the data table's module. No family draws any of the three
+  (O3): the playgrounds' buttons and dialogs say them.
+- **The hover refusal is for type tokens only.** With an `accept` of MIME types and no `.ext`, a
+  drag whose every item is a typed file `accept` does not name is refused while it hovers; with an
+  extension in `accept` nothing is refused before the drop. There is no "2 of 2" line. A file the
+  hover refused is still sorted if a drop arrives.
+- **The reading count is written at most every 200 ms** and kept out of the status region, which
+  says "Reading folders…" once; the count starts at "Files read: 0".
+- **The dropped shape carries `unwalked` and `unreadable`**, and a refusal has a fifth reason,
+  `unreadable`, beside `type`, `size`, `count` and `folder`. Without `maxBytes` no size is checked.
+- **`clearRefusals()`** takes the refusal lines away before the next drop; the summary line draws no
+  glyph of its own. The refused panel's "no" glyph is a new `BanIcon` in both icon sets.
+- **The area's edge takes the region's radius** with `rounded-[inherit]`, so a region flush with
+  the screen draws a square edge.
+- **The area reads an inner claim in a document listener** for `dragenter`, `dragover` and `drop`,
+  after every inner target has run (the plan named `dragover` and `drop`), and only for an event
+  its own root heard, which each area keeps for itself.
+- **The table's drag classes are a module of their own**, `data-table/dataTableDragClasses.ts`
+  (`ROW_DROP_MARK`, `CELL_DROP_MARK`, `PINNED_CELL_DROP_MARK`, `ROW_DRAGGED`, `DRAG_PREVIEW`,
+  `DRAG_PREVIEW_COUNT`); only the pinned cell's opaque drop wash, `PINNED_CELL_DROP_WASH`, is in
+  `pinned.ts` beside the other pinned washes.
+- **The dashes are drawn by each cell**, as a `before:` pseudo-element with a dashed border, since
+  a table row draws no outline of its own; the pinned actions cell keeps `sticky` and draws the
+  same dashes without `relative`.
+- **The preview's text is written straight into the chip at `dragstart`**, before the payload,
+  because the engine pictures the chip as it stands then; the chip sits outside the table (a `div`
+  in a `tbody` is moved out by the HTML parser), and in a windowed table outside the spacer rows.
+- **The default source is an id of the table's own** (`data-table-<id>`), from the id it already
+  takes; `dragId` names another.
+- **`draggable` is on the body rows only**, never on an expanded row's panel row, which carries the
+  same `data-row-key`. The table finds its own rows by its own first `table` element, so a caller's
+  `data-testid` on the table does not break the drag.
+- **A drop is claimed on the `drop` event too**, with the row's or the crumb's label, so a drop area
+  round the table or the trail hands nothing on for it.
+- **A caller's own muted ink inside a slot is the caller's to switch**: every cell of a marked row
+  takes `--foreground`, but a `text-muted-foreground` the caller wrote inside a cell keeps its ink
+  (4.00 on the wash in kingfisher light) until the caller switches it while `data-drop-target` is
+  on the row; the docblock says so.
+- **Vue's server markup without the new props gains one empty comment**, the anchor of the drag
+  chip's `v-if` at the end of the table's root. No pin holds the table's server markup byte for
+  byte; the React markup is unchanged.
+- **A crumb is found by its position** among the shown links, with no index attribute; the current
+  page, a crumb without a link and a folded crumb are never asked, and a drag over the "…" button
+  opens nothing.
+- **The playgrounds' "Documents" section** draws the trail "Customers › Mara Linden › Job #1042"
+  above the table, and the drop area's page wraps the same table, whose folder rows also take files
+  from the desktop there.
+
+Not built, as the plan says: reordering rows between rows, hover-open of a folder row or of the
+folded crumbs, dragging out to the desktop, a drag preview slot, rows of the card layout as sources
+or targets, and the `TreeNav` changes (`docs/residuals.md`).

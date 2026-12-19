@@ -933,6 +933,17 @@ against the page and a card, the stepper's entries, and the drag preview's count
 `--primary-foreground` on `--primary` and `--popover-foreground` on `--popover`; their sites name
 the family. Figures are the gate's own, indicator path, in all three themes and both dark preludes.
 
+**One more family, and no new entry, arrived with the drop area.** Its 2px dashed edge is
+`--primary` against the page and a card, the stepper's entries (5.79 at worst, noix light), and
+its refused edge `--muted-foreground` against the page and a card, the radio circle's (4.74,
+kingfisher light). Its message panel is `--popover`: the headline is `--foreground` on it (14.11,
+graphite dark), the hint and the count of files read `--muted-foreground` on it (4.73), the upload
+glyph `--primary-on-wash` on its 10% `--primary` tile over it, the refused panel's glyph
+`--destructive` against it (4.90) and the lock `--muted-foreground` against it (4.74). The refusal
+lines under the area are `--destructive` on the page and on a card (4.90, kingfisher light). Every
+one of those was an entry already, and each names the drop area as a site. The caller's region
+under the edge is the caller's.
+
 #### Six pairings this system draws that nothing measures
 
 The rung half of the rule is broken in exactly one place. Its **purpose** — never draw text
@@ -1312,7 +1323,7 @@ pairings, and the figures are not a near miss — they are an order of magnitude
 --border  against a card     1.26 1.32 1.28 1.33 1.26 1.43     (a row rule: the appearance
                                                                 picker's, a row-actions row)
 split-button join divider    2.54 1.93 2.63 1.80 1.98 1.74     (`primary-foreground/35`)
---foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (seventeen declarations, below — a card's
+--foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (nineteen declarations, below — a card's
 --foreground/10 vs the page  1.24 1.24 1.23 1.28 1.23 1.27      own edge is this, not --border)
 --foreground/25 vs the group 1.78 2.23 1.71 2.11 1.70 2.10     (the appearance swatch's ring,
                                                                 over the --muted behind it)
@@ -1339,10 +1350,12 @@ kingfisher's dark `--border` and `--input` are translucent white (`oklch(1 0 0 /
 `/ 15%`), so the gate refuses them outright and **all four** of their figures in that column are
 composited by hand over the ground named — the same refusal `--accent-tint` gets above.
 
-**`--foreground/10` is the edge of every panel and card in the catalogue, and seventeen declarations
-in fourteen files draw it** (re-derived on 2026-12-19, from the grep below, after the line chart's
-readout moved into `chart/chartClasses.ts`, which left both counts as they were; on 2026-12-18 it
-was re-derived after the dashboard grid's edit strip took the panel's hairline, and with it the data table's two card strings and
+**`--foreground/10` is the edge of every panel and card in the catalogue, and nineteen declarations
+in sixteen files draw it** (re-derived on 2026-12-19, from the grep below, after the drop area's
+message panel and the data table's drag chip took the panel's hairline; earlier on 2026-12-19 it
+was re-derived after the line chart's readout moved into `chart/chartClasses.ts`, which left both
+counts as they were; on 2026-12-18 it was re-derived after the dashboard grid's edit strip took the
+panel's hairline, and with it the data table's two card strings and
 the card suite's line, which had arrived since the last recount without one; on 2026-12-14 this paragraph said fourteen in twelve files,
 re-derived after the QR code's plate took the card's hairline; on 2026-12-12 this paragraph said thirteen in eleven files, re-derived
 after the file upload's stored row took a second, top-aligned string for its larger thumbnails; on 2026-12-10 this paragraph
@@ -1362,7 +1375,9 @@ card's edge, `calendar-view/calendarClasses.ts`, the grid's box and the agenda's
 declarations that are a card's edge, `data-table/cardClasses.ts`, a data table's card and the
 card that stands for an empty or a failed list, two declarations that are a card's edge,
 `dashboard-grid/dashboardGridClasses.ts`, a widget's edit strip, which is the panel's look on
-`--popover`, and `qr-code/qrClasses.ts`, the QR code's plate, whose ground
+`--popover`, `drop-area/dropAreaClasses.ts`, the message panel while files are over the area, and
+`data-table/dataTableDragClasses.ts`, the chip pictured under the pointer while rows are dragged,
+both the panel's look on `--popover`, and `qr-code/qrClasses.ts`, the QR code's plate, whose ground
 is the fixed white of ADR 0036 rather than a role, so of the block's two rows only the one against
 the page reads it. `grep -rn 'ring-foreground/10' packages/vue/src`
 is the whole list; it prints thirty-one more lines, a comment in `menuClasses.ts` and one in
@@ -1379,7 +1394,7 @@ than over the panel, and is then read on both of its sides. In light mode `--bac
 `--card` and `--popover` are the same colour in all three themes, so the two rows agree; in
 dark the panel is lighter than the page and the edge reads **lower** against the panel it rings
 (1.13–1.18) than against the page beyond it. A single figure of 1.23–1.32 is what an _inset_
-ring would measure, which is not what any of the seventeen declarations draws.
+ring would measure, which is not what any of the nineteen declarations draws.
 
 **The appearance swatch's ring is the same shape, and the edit that added the row above got it
 wrong first.** `appearance-picker/AppearanceSegment.vue:145` is `ring-foreground/25 … ring-1` on
@@ -1866,10 +1881,10 @@ are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Fifteen kinds of
 site keep `ring-2 ring-inset`, with no offset and no gap — **fifty-five declarations**, out of
-the **one hundred and twenty-eight** lines that grep prints. One more is a declaration but not of a focus ring: the
+the **one hundred and twenty-nine** lines that grep prints. One more is a declaration but not of a focus ring: the
 board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`, `BOARD_COLUMN_OVER`), an
-edge and not this exception. The other seventy-two are not declarations:
-seventy assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+edge and not this exception. The other seventy-three are not declarations:
+seventy-one assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, `Combobox`, the inline snapshot that pins its markup without `creatable`, `DiffView` and `ResultWindow`, three in `JsonViewer`'s, the third the inline snapshot that pins its markup with the toolbar off, two in `TimePicker`'s, an assertion and
 an inline snapshot, three in its field suite's, `TimePicker.field.test.ts`, inline snapshot lines of
@@ -1885,7 +1900,7 @@ suites' pinned markup, three each in `ColourPicker.base.test.ts` and `SearchSele
 and five in `DateTimePicker.base.test.ts`, two snapshot lines in the link door's pin suite,
 `lib/linkDoor.pin.test.ts`, one assertion on a highlighted action row's ring in
 `SearchSelect.actions.test.ts`, one on a flush card's inset ring in `DataTable.cards.test.ts`,
-one on the collapsible tree heading's ring in `TreeNavSection.test.ts`, and two in
+one on a drop-marked stop row's ring in `DataTable.drag.test.ts`, one on the collapsible tree heading's ring in `TreeNavSection.test.ts`, and two in
 `messageListCascade.test.ts`, on the message list's active row ring and on its listbox's own)
 and two comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
@@ -2089,18 +2104,18 @@ the page or the card the list sits on, the recipe's figures above (3.28 at worst
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and twenty-seven** lines: **fifty-five**
+`grep -rn ring-inset packages/react/src` prints **one hundred and twenty-eight** lines: **fifty-five**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's nineteen, one each of the fourth to the eighth, the ninth's
 two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one and the fifteenth's two), the board tray's over-limit edge, which is not a focus ring, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **sixty-eight** lines in the suites, four of them in
+docblock in `AutoFillDialog.tsx`) and **sixty-nine** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in
 `DataTable.test.tsx`, four in `DataTable.tree.test.tsx`, one each in `DataTable.menu.test.tsx` and `RowActions.test.tsx`, two
 in `ColumnMenuOrder.test.tsx`, two in `CalendarView.test.tsx`, one in `ResultWindow.test.tsx`, three in
 `TimePicker.field.test.tsx`, three in `JsonViewer.test.tsx` (the third the inline snapshot of its markup
 with the toolbar off), one in `NotificationList.panel.test.tsx` and eleven in
-the base suites of the colour picker, the search select and the date-time picker (three, three and five), one in `lib/linkDoor.pin.test.tsx`, one in `SearchSelect.actions.test.tsx`, one in `DataTable.cards.test.tsx`, one in `TreeNavSection.test.tsx` and two in `messageListCascade.test.tsx`. The counts above are the
+the base suites of the colour picker, the search select and the date-time picker (three, three and five), one in `lib/linkDoor.pin.test.tsx`, one in `SearchSelect.actions.test.tsx`, one in `DataTable.cards.test.tsx`, one in `DataTable.drag.test.tsx`, one in `TreeNavSection.test.tsx` and two in `messageListCascade.test.tsx`. The counts above are the
 Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot
@@ -2341,6 +2356,11 @@ data ends it, said as a removal. `SortableGroup` carries an item across its list
 packages: ArrowUp and ArrowDown cross into the neighbouring list at a list's end and clamp at the
 group's ends and at a fixed neighbour, ArrowLeft and ArrowRight go to the nearest place of the
 previous or next list in the reading direction, and Home and End stay within the list.
+
+**A native drag adds no key.** A data table row dragged onto a folder row, a crumb or a tree row,
+and files dropped on a `DropArea`, are pointer gestures (ADR 0039); their keyboard way is a row or
+selection action of the caller's ("Move to…", `moveTo`) and the caller's upload buttons
+(`pickFiles`), never a key on the row.
 
 ## Measuring this system in a browser
 

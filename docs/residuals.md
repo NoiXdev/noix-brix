@@ -6646,10 +6646,10 @@ synthetic events. What follows is held by class names and by the suites, and has
 
 - **The drop-marked row's focus ring** reads 2.71 against the drop wash in noix light, under 3:1,
   a recorded entry. It is in the owner's ring bundle (CLAUDE.md), not fixed.
-- **A drag-out from the message list.** That approved page plans its drag on core's pointer
-  engine, which raises no native `dragover`, so the tree would not hear it (ADR 0039). When that
-  slice is planned, its rows also become natively `draggable` for a mouse, or core gains a
-  drop-target registry and `canDrop`'s second argument is widened.
+- **A drag-out from the message list.** The stage-12 drag and drop approval settled it: the
+  message list's drag-out is native and mouse-only, its pointer-engine sketch is withdrawn, and a
+  touch user moves through its selection bar's "Move to…" (ADR 0039). The tree hears a native drag,
+  so nothing is left here for the tree; the drag-out itself is the message list's slice.
 - **No touch drop.** The drawer takes none, and native drag and drop has none on most touch
   screens.
 - **The drag's presence is the family's own.** The depth count, its deferred end at 0 and the
@@ -7046,3 +7046,39 @@ nothing out: the box's height, the rows' and the head's boxes are stubbed in
 - **The group's hint bar is the group root's last child**, so a consumer that makes the group root
   itself a grid puts the bar in a cell of it; the docblock asks for an element of the caller's own
   inside the group.
+
+## Drag and drop: what no browser has seen, and what is left
+
+- **The engines' drag picture.** The chip a dragged row hands to `setDragImage` is pictured by the
+  engine, which applies its own opacity, fade and clipping (a shadow past the chip's box may be
+  cut); none of it has been seen in a browser. Nor has which item types an engine exposes while a
+  drag hovers (`dataTransfer.types` and `items[].type`), which the drop area's hover refusal reads.
+- **The 1000 ms watchdog** (`DRAG_WATCHDOG_MS`) ends a drag the engine lost when no `dragover`
+  arrives; that every engine sends `dragover` more often than that while the pointer rests has not
+  been checked in each engine.
+- **A picture dragged inside the page** may carry `Files` in some engines, and a drop area would
+  then react to it as to a desktop file; unmeasured.
+- **A drop outside every target opens the file in the tab**, as the browser does: the area prevents
+  the drop only over itself.
+- **No touch drag**, by design: a drag that follows a touch press is cancelled, so a finger scrolls
+  the table; the keyboard and touch way is the caller's "Move to…".
+- **A caller's own `text-muted-foreground` in a marked row** reads 4.00 on the drop wash in
+  kingfisher light until the caller switches it while `data-drop-target` is on the row (the
+  docblock says so); every ink the table draws itself turns `--foreground`.
+- **`pickFiles` may not settle** in an engine that raises no `cancel` event on the file input when
+  the picker is dismissed.
+- **The in-page record is cleared on the first `pointermove`**, which assumes engines suppress
+  pointer events in the source document during a native drag. That is unmeasured. Failing it is
+  graceful: a target then reads `null` mid-drag and falls back on the type check (`dragHasItems`),
+  which a caller's `canDrop` already handles.
+- **The tree keeps its own presence.** `TreeNav` counts its drag's entries and leaves itself and
+  reads no `relatedTarget` (the plan supposed it did), so core's `trackDragPresence` is not needed
+  there to stop a flicker; it would only replace the tree's own copy. The tree does not call
+  `claimDrop` yet, so a `DropArea` round a navigation column does not stand back over a folder row
+  that takes files.
+- **The pinned actions cell's hover wash and its drop wash** are two rules on one cell; while a drag
+  is over a row no hover applies, so their order has not been seen to matter.
+- **Vue's server markup without the new props** carries one more empty comment, the anchor of the
+  drag chip's `v-if`; no pin holds the table's server markup byte for byte.
+- **One Vue data table case timed out once under a full parallel run**, the menu suite's "moves
+  focus to the stop when the actions go after an item turned the row off"; it passed when run alone.
