@@ -5,7 +5,6 @@ import {
     dateInvalidFor,
     dateLimitBroken,
     dateLimitText,
-    type DateLimit,
     datePlaceholderFor,
     formatIsoDate,
     isWithin,
@@ -65,13 +64,14 @@ const props = withDefaults(
             modelValue: string;
             /**
              * The earliest date that can be typed or picked, as a plain ISO date `'YYYY-MM-DD'`; no
-             * limit when empty. A `min` after `max` leaves no date to accept.
+             * limit when empty. A `min` after `max` leaves no date to accept. A bound in another
+             * form is still enforced, but a refusal then says the date is invalid.
              */
             min?: string;
             /**
              * The latest date that can be typed or picked, as a plain ISO date `'YYYY-MM-DD'`; no
-             * limit when empty. A bound in another form is still enforced, but a refusal then
-             * says the date is invalid.
+             * limit when empty. A `min` after `max` leaves no date to accept. A bound in another
+             * form is still enforced, but a refusal then says the date is invalid.
              */
             max?: string;
             /** Greys the field out; it cannot be typed into and the calendar does not open. */
@@ -129,16 +129,20 @@ const settings = computed(() =>
 const typedFormat = computed(() => settings.value.format);
 const weekday = computed(() => resolveWeekStart(settings.value.weekStart, settings.value.locale));
 const placeholder = computed(() => datePlaceholderFor(typedFormat.value, labels.value));
-/** Which bound a refused date broke, or none for a typo; the words are made from it at render. */
-const limit = ref<DateLimit | null>(null);
-// Read only while `error` is set, and every commit that sets it sets `limit` first.
-const errorText = computed(
-    () =>
-        (limit.value === null
+/** The refused date as ISO when it lay outside `min` or `max`; `null` for a typo. */
+const refused = ref<string | null>(null);
+// Read only while `error` is set, and every commit that sets it sets `refused` first. The bound it
+// broke is worked out here, from the current `min`, `max`, format and labels.
+const errorText = computed(() => {
+    const broken =
+        refused.value === null ? undefined : dateLimitBroken(refused.value, props.min, props.max);
+    return (
+        (broken === undefined
             ? undefined
-            : dateLimitText(limit.value, props.min, props.max, typedFormat.value, labels.value)) ??
-        dateInvalidFor(typedFormat.value, labels.value),
-);
+            : dateLimitText(broken, props.min, props.max, typedFormat.value, labels.value)) ??
+        dateInvalidFor(typedFormat.value, labels.value)
+    );
+});
 /** The zone whose date is today, or none for the browser's own. */
 const zone = computed(() => resolveTodayZone('DatePicker', props.timeZone));
 const mask = (text: string) => maskDateTyping(text, typedFormat.value);
@@ -172,6 +176,15 @@ watch(typedFormat, () => {
     error.value = false;
 });
 
+// A bound that moves past the date the error refused leaves nothing to refuse: the error goes,
+// the text stays for the next commit, and nothing is emitted, as with a new typed format.
+watch([() => props.min, () => props.max], () => {
+    if (error.value && refused.value !== null && isWithin(refused.value, props.min, props.max)) {
+        refused.value = null;
+        error.value = false;
+    }
+});
+
 function emitValue(iso: string): void {
     current.value = iso;
     text.value = show(iso);
@@ -200,10 +213,7 @@ function commit(): void {
         return;
     }
     if (parsed.kind === 'invalid' || !isWithin(parsed.iso, props.min, props.max)) {
-        limit.value =
-            parsed.kind === 'invalid'
-                ? null
-                : (dateLimitBroken(parsed.iso, props.min, props.max) ?? null);
+        refused.value = parsed.kind === 'invalid' ? null : parsed.iso;
         error.value = true;
         return;
     }

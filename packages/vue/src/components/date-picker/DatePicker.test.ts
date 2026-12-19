@@ -761,6 +761,26 @@ describe('DatePicker limit words follow what is current', () => {
         );
     });
 
+    it('drops the error, without emitting, when a bound moves past the refused date', async () => {
+        for (const next of [
+            { min: '2026-11-01', max: '2026-11-09' },
+            { min: '', max: '2026-11-09' },
+        ]) {
+            const bounds = ref({ min: '2026-11-03', max: '2026-11-09' });
+            const wrapper = mountUnder(ref({}), bounds);
+            await type(wrapper, '02.11.2026');
+            expect(errorText(wrapper).exists()).toBe(true);
+
+            bounds.value = next;
+            await flushPromises();
+            expect(errorText(wrapper).exists()).toBe(false);
+            expect(input(wrapper).attributes('aria-invalid')).toBeUndefined();
+            expect(input(wrapper).element.validationMessage).toBe('');
+            expect(input(wrapper).element.value).toBe('02.11.2026');
+            expect(wrapper.findComponent(DatePicker).emitted('update:modelValue')).toBeUndefined();
+        }
+    });
+
     it('names the current limit when min or max changes while the error shows', async () => {
         const bounds = ref({ min: '2026-11-03', max: '2026-11-09' });
         const wrapper = mountUnder(ref({}), bounds);

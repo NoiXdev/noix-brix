@@ -3169,9 +3169,10 @@ the switch fades itself. That row is now `side="start"`; the settings row below 
 - **A typed date outside `min` or `max` words the limit** (`DatePicker`, issue 151, no mockup: no
   new look). The labels `dateBeforeMin` ("Choose a date on or after {date}.") and `dateAfterMax`
   ("Choose a date on or before {date}.") name the limit in the field's own typed format. The picker
-  keeps which bound was broken (`'min'`, `'max'` or none) and words it at render from the current
-  `min`, `max`, format and labels (core's `dateLimitBroken` and `dateLimitText`), so a language, a
-  label or a bound that changes while the error shows re-words it. A date that does not parse, or
+  keeps the refused date and works out the bound it broke at render from the current `min`,
+  `max`, format and labels (core's `dateLimitBroken` and `dateLimitText`), so a language, a label
+  or a bound that changes while the error shows re-words it. A bound that moves past the refused
+  date drops the error without emitting and leaves the text, as a new typed format drops it. A date that does not parse, or
   that breaks a bound which is not a plain `YYYY-MM-DD` date, keeps `dateInvalid` /
   `dateInvalidFormat`; the model, the kept text and the blocked submit are as before.
   `DateRangePicker` and `DateTimePicker` have no bounds of this kind and are untouched.

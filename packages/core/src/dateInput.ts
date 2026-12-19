@@ -405,8 +405,8 @@ const PLAIN_ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Which bound `iso` breaks: `'min'` when it lies before `min`, `'max'` when it lies after `max`,
- * `undefined` when it lies within the bounds (an empty or missing bound is open) or when the bound
- * it breaks is not a plain `YYYY-MM-DD` date, which no limit words can name.
+ * `undefined` when it lies within the bounds (an empty or missing bound is open). Whatever the
+ * form of the bound; whether it can be named is `dateLimitText`'s question.
  */
 export function dateLimitBroken(
     iso: string,
@@ -414,10 +414,10 @@ export function dateLimitBroken(
     max: string | undefined,
 ): DateLimit | undefined {
     if (min && iso < min) {
-        return PLAIN_ISO_DATE.test(min) ? 'min' : undefined;
+        return 'min';
     }
     if (max && iso > max) {
-        return PLAIN_ISO_DATE.test(max) ? 'max' : undefined;
+        return 'max';
     }
     return undefined;
 }
@@ -445,7 +445,7 @@ export function dateLimitText(
     return formatLabel(limit === 'min' ? labels.dateBeforeMin : labels.dateAfterMax, { date });
 }
 
-/** The words for the limit `iso` breaks, or `undefined` when it breaks none that can be named. */
+/** The words for the limit `iso` breaks, or `undefined` when it breaks none or none that can be named. */
 export function dateLimitFor(
     iso: string,
     min: string | undefined,

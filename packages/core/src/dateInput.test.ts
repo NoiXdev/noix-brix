@@ -576,6 +576,8 @@ describe('dateLimitFor', () => {
             undefined,
         );
         expect(dateLimitFor('2026-03-09', '', '2026-3-5', 'DD.MM.YYYY', EN)).toBe(undefined);
+        expect(dateLimitBroken('2026-03-01', '2026-03-05T10:00', '')).toBe('min');
+        expect(dateLimitBroken('2026-03-09', '', '2026-03-05T10:00')).toBe('max');
         expect(dateLimitBroken('2026-03-01', '2026-03-05', '2026-03-02')).toBe('min');
         expect(dateLimitBroken('2026-03-09', '2026-03-05', '2026-03-07')).toBe('max');
         expect(dateLimitBroken('2026-03-06', '2026-03-05', '2026-03-07')).toBe(undefined);

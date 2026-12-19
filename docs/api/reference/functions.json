@@ -2404,14 +2404,14 @@
             "kind": "function",
             "signature": "(iso: string, min: string | undefined, max: string | undefined) => DateLimit | undefined",
             "value": null,
-            "description": "Which bound `iso` breaks: `'min'` when it lies before `min`, `'max'` when it lies after `max`, `undefined` when it lies within the bounds (an empty or missing bound is open) or when the bound it breaks is not a plain `YYYY-MM-DD` date, which no limit words can name."
+            "description": "Which bound `iso` breaks: `'min'` when it lies before `min`, `'max'` when it lies after `max`, `undefined` when it lies within the bounds (an empty or missing bound is open). Whatever the form of the bound; whether it can be named is `dateLimitText`'s question."
           },
           {
             "name": "dateLimitFor",
             "kind": "function",
             "signature": "(iso: string, min: string | undefined, max: string | undefined, format: DateFormatPattern, labels: DateLimitLabels) => string | undefined",
             "value": null,
-            "description": "The words for the limit `iso` breaks, or `undefined` when it breaks none that can be named."
+            "description": "The words for the limit `iso` breaks, or `undefined` when it breaks none or none that can be named."
           },
           {
             "name": "dateLimitText",

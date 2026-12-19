@@ -1077,6 +1077,34 @@ describe('DatePicker limit words follow what is current', () => {
         );
     });
 
+    it('drops the error, without emitting, when a bound moves past the refused date', () => {
+        for (const next of [
+            ['2026-11-01', '2026-11-09'],
+            ['', '2026-11-09'],
+        ] as const) {
+            const emitted: string[] = [];
+            const show = (min: string, max: string) => (
+                <DatePicker
+                    value="2026-11-05"
+                    min={min}
+                    max={max}
+                    onValueChange={(v) => emitted.push(v)}
+                />
+            );
+            const { container, rerender, unmount } = render(show('2026-11-03', '2026-11-09'));
+            type(input(container), '02.11.2026');
+            expect(errorText(container)).not.toBeNull();
+
+            rerender(show(next[0], next[1]));
+            expect(errorText(container)).toBeNull();
+            expect(input(container).getAttribute('aria-invalid')).toBeNull();
+            expect(input(container).validationMessage).toBe('');
+            expect(input(container).value).toBe('02.11.2026');
+            expect(emitted).toEqual([]);
+            unmount();
+        }
+    });
+
     it('names the current limit when min or max changes while the error shows', () => {
         const { container, rerender } = render(view({}, '2026-11-03', '2026-11-09'));
         type(input(container), '02.11.2026');
