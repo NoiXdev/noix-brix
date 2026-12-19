@@ -199,12 +199,19 @@
             "name": "event-content",
             "props": "CalendarEventScope",
             "description": "In place of an event's title, in every view, in the compact day list (`kind` `day`) and in the \"+n more\" list, inside the title's box: one line, cut with an ellipsis. Not read: give `eventLabel` its words. Drawn again when its event, the reactive state it reads or the slot's function changes, not for a plain value changed in place. Rendering nothing draws an empty title."
+          },
+          {
+            "name": "day-header",
+            "props": "CalendarDayScope",
+            "description": "Read-only content for a day: beside a month cell's number (`kind` `cell`), under a week column's weekday (`column`) and after the day's name in a heading (`heading`). The day is described by it once it has drawn something; nothing in it may take focus."
           }
         ],
         "exposed": []
       }
     ],
     "types": [
+      "CalendarDayKind",
+      "CalendarDayScope",
       "CalendarEvent",
       "CalendarEventKind",
       "CalendarEventScope",
@@ -451,6 +458,15 @@
             "description": "Where `auto` turns compact: a breakpoint name, compact when the viewport is narrower than it, or a media query stating the wide side, compact when it does not match (`'(min-width: 500px)'` is compact under 500px). A name that is not a breakpoint throws.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "dayHeader",
+            "type": "ReactNode | ((scope: CalendarDayScope) => ReactNode)",
+            "required": false,
+            "default": null,
+            "description": "Read-only content for a day: a node, or a function of the day, the view, where it is drawn (`kind`), and whether it is today or outside the month. Drawn beside a month cell's number (`cell`), under a week column's weekday (`column`, every head then 52px) and after the day's name in the agenda's, the \"+n more\" panel's and the compact day list's headings (`heading`), in the family's default look. Its box is hidden from assistive technology, and the day, the column or the heading is described by it once it has drawn something, read after mount; put nothing focusable in it.",
+            "kind": "render",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -460,6 +476,8 @@
       }
     ],
     "types": [
+      "CalendarDayKind",
+      "CalendarDayScope",
       "CalendarEvent",
       "CalendarEventKind",
       "CalendarEventScope",

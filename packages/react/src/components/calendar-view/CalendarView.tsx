@@ -27,6 +27,7 @@ import {
     memo,
     useCallback,
     useEffect,
+    useId,
     useLayoutEffect,
     useMemo,
     useRef,
@@ -57,7 +58,9 @@ import { SegmentedChoice } from '../segmented-choice';
 import { CalendarDayList } from './CalendarDayList';
 import { CalendarStrip } from './CalendarStrip';
 import type {
+    CalendarDayKind,
     CalendarDayListRow,
+    CalendarDayScope,
     CalendarEvent,
     CalendarEventScope,
     CalendarLayout,
@@ -92,6 +95,12 @@ import {
     CALENDAR_DAY,
     CALENDAR_DAY_ALL,
     CALENDAR_DAY_FIRST,
+    CALENDAR_DAY_HEAD,
+    CALENDAR_DAY_HEADER,
+    CALENDAR_COLUMN_DAY_TWO,
+    CALENDAR_COLUMN_HEADER,
+    CALENDAR_HEADING_HEADER,
+    CALENDAR_MORE_HEADING_ROW,
     CALENDAR_DAY_NUMBER,
     CALENDAR_DAY_NUMBER_OUTSIDE,
     CALENDAR_DOT,
@@ -229,6 +238,16 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
      * is compact under 500px). A name that is not a breakpoint throws.
      */
     compactBelow?: BreakpointName | string;
+    /**
+     * Read-only content for a day: a node, or a function of the day, the view, where it is drawn
+     * (`kind`), and whether it is today or outside the month. Drawn beside a month cell's number
+     * (`cell`), under a week column's weekday (`column`, every head then 52px) and after the day's
+     * name in the agenda's, the "+n more" panel's and the compact day list's headings (`heading`),
+     * in the family's default look. Its box is hidden from assistive technology, and the day, the
+     * column or the heading is described by it once it has drawn something, read after mount; put
+     * nothing focusable in it.
+     */
+    dayHeader?: ReactNode | ((scope: CalendarDayScope) => ReactNode);
 };
 
 type EventContent = CalendarViewProps['eventContent'];
@@ -605,7 +624,9 @@ export function CalendarView({
     onNavigate,
     layout = 'auto',
     compactBelow = 'sm',
+    dayHeader,
     className,
+    style,
     ...rest
 }: CalendarViewProps) {
     const labels = useFamilyLabels(CALENDAR_VIEW_LABELS);
@@ -638,6 +659,43 @@ export function CalendarView({
                 "It reads every day in the runtime's own zone instead. Give an IANA name such as Europe/Berlin.",
         );
     });
+
+    // --- the day header ---------------------------------------------------------------------------
+    const rootId = useId();
+    const hasHeader = dayHeader !== undefined;
+    /** The id of a day header's box: one per day and kind, so a cell and its panel's heading differ. */
+    const headId = (day: string, kind: CalendarDayKind) => `${rootId}-head-${day}-${kind}`;
+    /**
+     * The ids of the header boxes that drew something: an element, or text. Read after every
+     * commit, never while rendering; the "+n more" panel is portalled, so the boxes are looked for
+     * in the whole document.
+     */
+    const [headsDrawn, setHeadsDrawn] = useState<ReadonlySet<string>>(() => new Set());
+    const readHeads = useCallback(() => {
+        const found = new Set<string>();
+        if (hasHeader) {
+            for (const box of document.querySelectorAll('[data-slot="calendar-view-day-header"]')) {
+                const drew = [...box.childNodes].some(
+                    (node) =>
+                        node.nodeType === 1 ||
+                        (node.nodeType === 3 && (node.textContent ?? '').trim() !== ''),
+                );
+                if (box.id.startsWith(`${rootId}-head-`) && drew) found.add(box.id);
+            }
+        }
+        setHeadsDrawn((last) =>
+            found.size === last.size && [...found].every((id) => last.has(id)) ? last : found,
+        );
+    }, [hasHeader, rootId]);
+    // A header is read from the page it was drawn on, so the description follows the commit that
+    // drew it; the state changes only when the set of drawn headers does, so it settles at once.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- see the line above
+    useLayoutEffect(readHeads);
+    /** The `aria-describedby` of a day, a column or a heading: its header's id once it drew something. */
+    const describedBy = (day: string, kind: CalendarDayKind) => {
+        const id = headId(day, kind);
+        return headsDrawn.has(id) ? id : undefined;
+    };
 
     // --- the clock -------------------------------------------------------------------------
     const [clock, setClock] = useState(() => Date.now());
@@ -994,6 +1052,17 @@ export function CalendarView({
 
     // --- the "+n more" panels ---------------------------------------------------------------------------
     const [openMore, setOpenMore] = useState<string | null>(null);
+    // The panel draws its heading's header in a portal, once it has opened.
+    useEffect(() => {
+        if (openMore === null) return undefined;
+        const later = setTimeout(readHeads, 0);
+        return () => clearTimeout(later);
+    }, [openMore, readHeads]);
+    /** What the header draws for a day and kind. */
+    const headerOf = (day: string, kind: CalendarDayKind, outside = false): ReactNode =>
+        typeof dayHeader === 'function'
+            ? dayHeader({ day, view, kind, today: day === today, outside })
+            : dayHeader;
     const openFromList = useCallback((event: CalendarEvent) => {
         setOpenMore(null);
         latestOpen.current?.(event);
@@ -1132,6 +1201,9 @@ export function CalendarView({
             data-view={view}
             data-layout={compact ? 'compact' : 'full'}
             className={cn(CALENDAR_ROOT, className)}
+            style={
+                hasHeader ? ({ ...style, '--brix-calendar-head': '52px' } as CSSProperties) : style
+            }
         >
             <div
                 data-slot="calendar-view-toolbar"
@@ -1206,6 +1278,15 @@ export function CalendarView({
                             day: text.dayName(date),
                         })}
                         eventStatus={eventStatus}
+                        header={
+                            hasHeader
+                                ? {
+                                      id: headId(date, 'heading'),
+                                      content: headerOf(date, 'heading'),
+                                      described: describedBy(date, 'heading') !== undefined,
+                                  }
+                                : undefined
+                        }
                         onOpen={openEvent}
                     />
                 </div>
@@ -1261,6 +1342,18 @@ export function CalendarView({
                             ) : null}
                             {row.days.map((cell, col) => {
                                 const isActive = cell.day === activeDay;
+                                const number = (
+                                    <span
+                                        aria-hidden="true"
+                                        className={cn(
+                                            CALENDAR_DAY_NUMBER,
+                                            cell.outside && CALENDAR_DAY_NUMBER_OUTSIDE,
+                                            cell.day === today && CALENDAR_TODAY_RING,
+                                        )}
+                                    >
+                                        {text.dayNumber(cell.day)}
+                                    </span>
+                                );
                                 return (
                                     <div
                                         key={cell.day}
@@ -1277,18 +1370,25 @@ export function CalendarView({
                                             showAllEvents && CALENDAR_DAY_ALL,
                                             col === 0 && !weekNumbers && CALENDAR_DAY_FIRST,
                                         )}
+                                        aria-describedby={describedBy(cell.day, 'cell')}
                                         onFocus={() => setActive(cell.day)}
                                     >
-                                        <span
-                                            aria-hidden="true"
-                                            className={cn(
-                                                CALENDAR_DAY_NUMBER,
-                                                cell.outside && CALENDAR_DAY_NUMBER_OUTSIDE,
-                                                cell.day === today && CALENDAR_TODAY_RING,
-                                            )}
-                                        >
-                                            {text.dayNumber(cell.day)}
-                                        </span>
+                                        {hasHeader ? (
+                                            <div className={CALENDAR_DAY_HEAD}>
+                                                {number}
+                                                <span
+                                                    id={headId(cell.day, 'cell')}
+                                                    data-slot="calendar-view-day-header"
+                                                    data-kind="cell"
+                                                    aria-hidden="true"
+                                                    className={CALENDAR_DAY_HEADER}
+                                                >
+                                                    {headerOf(cell.day, 'cell', cell.outside)}
+                                                </span>
+                                            </div>
+                                        ) : (
+                                            number
+                                        )}
                                         {cell.rows.map((item) => (
                                             <EventButton
                                                 key={String(item.event.id)}
@@ -1353,8 +1453,35 @@ export function CalendarView({
                                                 }
                                                 panel={
                                                     <>
-                                                        <p className={CALENDAR_MORE_HEADING}>
+                                                        <p
+                                                            className={cn(
+                                                                CALENDAR_MORE_HEADING,
+                                                                hasHeader &&
+                                                                    CALENDAR_MORE_HEADING_ROW,
+                                                            )}
+                                                            aria-describedby={describedBy(
+                                                                cell.day,
+                                                                'heading',
+                                                            )}
+                                                        >
                                                             {text.dayName(cell.day)}
+                                                            {hasHeader ? (
+                                                                <span
+                                                                    id={headId(cell.day, 'heading')}
+                                                                    data-slot="calendar-view-day-header"
+                                                                    data-kind="heading"
+                                                                    aria-hidden="true"
+                                                                    className={
+                                                                        CALENDAR_HEADING_HEADER
+                                                                    }
+                                                                >
+                                                                    {headerOf(
+                                                                        cell.day,
+                                                                        'heading',
+                                                                        cell.outside,
+                                                                    )}
+                                                                </span>
+                                                            ) : null}
                                                         </p>
                                                         <ul className={CALENDAR_MORE_LIST}>
                                                             {cell.all.map((item) => (
@@ -1433,12 +1560,16 @@ export function CalendarView({
                                             tabIndex={isActive ? 0 : -1}
                                             className={CALENDAR_COLUMN}
                                             style={{ gridRow: '1', gridColumn: String(col + 1) }}
+                                            aria-describedby={describedBy(day, 'column')}
                                             onFocus={() => setActive(day)}
                                         >
                                             <div className={CALENDAR_COLUMN_HEAD}>
                                                 <div
                                                     aria-hidden="true"
-                                                    className={CALENDAR_COLUMN_DAY}
+                                                    className={cn(
+                                                        CALENDAR_COLUMN_DAY,
+                                                        hasHeader && CALENDAR_COLUMN_DAY_TWO,
+                                                    )}
                                                 >
                                                     {weekdays[col]}
                                                     <b
@@ -1449,6 +1580,17 @@ export function CalendarView({
                                                     >
                                                         {text.dayNumber(day)}
                                                     </b>
+                                                    {hasHeader ? (
+                                                        <span
+                                                            id={headId(day, 'column')}
+                                                            data-slot="calendar-view-day-header"
+                                                            data-kind="column"
+                                                            aria-hidden="true"
+                                                            className={CALENDAR_COLUMN_HEADER}
+                                                        >
+                                                            {headerOf(day, 'column')}
+                                                        </span>
+                                                    ) : null}
                                                 </div>
                                                 <div
                                                     className={CALENDAR_ALL_DAY}
@@ -1589,10 +1731,24 @@ export function CalendarView({
                             data-slot="calendar-view-agenda-day"
                             data-day={entry.day}
                         >
-                            <SubHeading className={CALENDAR_AGENDA_DAY}>
+                            <SubHeading
+                                className={CALENDAR_AGENDA_DAY}
+                                aria-describedby={describedBy(entry.day, 'heading')}
+                            >
                                 {text.dayName(entry.day)}
                                 {entry.day === today ? (
                                     <Badge tone="neutral">{labels.calendarViewTodayLabel}</Badge>
+                                ) : null}
+                                {hasHeader ? (
+                                    <span
+                                        id={headId(entry.day, 'heading')}
+                                        data-slot="calendar-view-day-header"
+                                        data-kind="heading"
+                                        aria-hidden="true"
+                                        className={CALENDAR_HEADING_HEADER}
+                                    >
+                                        {headerOf(entry.day, 'heading')}
+                                    </span>
                                 ) : null}
                             </SubHeading>
                             <ol className={CALENDAR_AGENDA_LIST}>

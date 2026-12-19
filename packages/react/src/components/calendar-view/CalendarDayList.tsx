@@ -22,6 +22,7 @@ import {
     CALENDAR_DAY_ROW_STATUS,
     CALENDAR_DAY_ROW_TIME,
     CALENDAR_DAY_ROW_TITLE,
+    CALENDAR_HEADING_HEADER,
 } from './calendarClasses';
 
 type Heading = 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
@@ -68,6 +69,7 @@ export function CalendarDayList({
     emptyTitle,
     emptyText,
     eventStatus,
+    header,
     onOpen,
 }: {
     /** The chosen day, 'YYYY-MM-DD'. */
@@ -92,15 +94,34 @@ export function CalendarDayList({
     emptyText: string;
     /** The end of a row, inside its button: a node, or a function of the event. */
     eventStatus?: ReactNode | ((scope: { event: CalendarEvent }) => ReactNode);
+    /**
+     * The calendar's day header after the heading's name: its box's id, what it draws, and whether
+     * it drew something (the heading is then described by it). Drawn only when it is given.
+     */
+    header?: { id: string; content: ReactNode; described: boolean };
     /** A row was pressed, or Enter or Space on it: the caller's own event. */
     onOpen: (event: CalendarEvent) => void;
 }) {
     const linkDoor = useLinkDoor();
     return (
         <div data-slot="calendar-view-day-list" data-day={day} className={CALENDAR_DAY_LIST}>
-            <HeadingTag className={cn(CALENDAR_AGENDA_DAY, CALENDAR_DAY_LIST_HEADING)}>
+            <HeadingTag
+                className={cn(CALENDAR_AGENDA_DAY, CALENDAR_DAY_LIST_HEADING)}
+                aria-describedby={header?.described ? header.id : undefined}
+            >
                 {heading}
                 {today ? <Badge tone="neutral">{todayLabel}</Badge> : null}
+                {header === undefined ? null : (
+                    <span
+                        id={header.id}
+                        data-slot="calendar-view-day-header"
+                        data-kind="heading"
+                        aria-hidden="true"
+                        className={CALENDAR_HEADING_HEADER}
+                    >
+                        {header.content}
+                    </span>
+                )}
             </HeadingTag>
             {rows.length === 0 ? (
                 <EmptyState title={emptyTitle} titleAs={emptyTitleAs} description={emptyText} />

@@ -26,6 +26,7 @@ import {
 import {
     computed,
     getCurrentInstance,
+    h,
     nextTick,
     onBeforeUnmount,
     onBeforeUpdate,
@@ -34,6 +35,7 @@ import {
     ref,
     shallowRef,
     toRaw,
+    useId,
     useSlots,
     useTemplateRef,
     watch,
@@ -58,7 +60,9 @@ import CalendarDayList from './CalendarDayList.vue';
 import CalendarEventButton from './CalendarEventButton.vue';
 import CalendarStrip from './CalendarStrip.vue';
 import type {
+    CalendarDayKind,
     CalendarDayListRow,
+    CalendarDayScope,
     CalendarEvent,
     CalendarEventScope,
     CalendarLayout,
@@ -84,6 +88,12 @@ import {
     CALENDAR_DAY,
     CALENDAR_DAY_ALL,
     CALENDAR_DAY_FIRST,
+    CALENDAR_DAY_HEAD,
+    CALENDAR_DAY_HEADER,
+    CALENDAR_COLUMN_DAY_TWO,
+    CALENDAR_COLUMN_HEADER,
+    CALENDAR_HEADING_HEADER,
+    CALENDAR_MORE_HEADING_ROW,
     CALENDAR_DAY_NUMBER,
     CALENDAR_DAY_NUMBER_OUTSIDE,
     CALENDAR_DOT,
@@ -221,6 +231,14 @@ declare const process: { env: { NODE_ENV?: string } };
  * `event-open`; Enter follows it, Space does not, and a modified or middle press is the browser's.
  * Its look, its place in the Tab order and Escape are the button's.
  *
+ * `day-header` draws read-only content for a day: beside a month cell's number, under a week
+ * column's weekday (every head is then 52px), and after the day's name in the agenda's, the "+n
+ * more" panel's and the compact day list's headings, in the family's default look (10.5px or
+ * 11.5px semibold, muted, one line cut with an ellipsis). Its box is hidden from assistive
+ * technology, and the day, the column or the heading is described by it once it has drawn
+ * something, read after mount; put nothing focusable in it.
+ *
+ * @slot day-header { day: string; view: CalendarViewName; kind: CalendarDayKind; today: boolean; outside: boolean } - Read-only content for a day: beside a month cell's number (`kind` `cell`), under a week column's weekday (`column`) and after the day's name in a heading (`heading`). The day is described by it once it has drawn something; nothing in it may take focus.
  * @slot event-status { event: CalendarEvent } - The end of an agenda row, inside its button: a status badge, say, read by its `status`.
  * @slot event-content { event: CalendarEvent; view: CalendarViewName; day: string; kind: CalendarEventKind } - In place of an event's title, in every view, in the compact day list (`kind` `day`) and in the "+n more" list, inside the title's box: one line, cut with an ellipsis. Not read: give `eventLabel` its words. Drawn again when its event, the reactive state it reads or the slot's function changes, not for a plain value changed in place. Rendering nothing draws an empty title.
  */
@@ -293,6 +311,7 @@ const emit = defineEmits<{
 defineSlots<{
     'event-status'?: (scope: { event: CalendarEvent }) => unknown;
     'event-content'?: (scope: CalendarEventScope) => unknown;
+    'day-header'?: (scope: CalendarDayScope) => unknown;
 }>();
 
 const slots = useSlots();
@@ -319,6 +338,60 @@ function drawContent(scope: CalendarEventScope): VNodeChild {
 const Content: FunctionalComponent<{ scope: CalendarEventScope }> = (given) =>
     drawContent(given.scope);
 Content.props = ['scope'];
+
+// --- the day header -----------------------------------------------------------------------------
+
+const rootId = useId();
+/** The id of a day header's box: one per day and kind, so a cell and its panel's heading differ. */
+function headId(day: string, kind: CalendarDayKind): string {
+    return `${rootId}-head-${day}-${kind}`;
+}
+/** The day header's scope. */
+function headScope(day: string, kind: CalendarDayKind, outside = false): CalendarDayScope {
+    return { day, view: view.value, kind, today: day === today.value, outside };
+}
+/**
+ * The ids of the header boxes that drew something: an element, or text. Read after mount and after
+ * every render, never while rendering, so a server and a hydrating client draw the same markup; the
+ * "+n more" panel is portalled, so the boxes are looked for in the whole document.
+ */
+const headsDrawn = shallowRef<ReadonlySet<string>>(new Set());
+function drewSomething(box: Element): boolean {
+    return [...box.childNodes].some(
+        (node) =>
+            node.nodeType === 1 || (node.nodeType === 3 && (node.textContent ?? '').trim() !== ''),
+    );
+}
+function readHeads(): void {
+    if (typeof document === 'undefined') return;
+    const found = new Set<string>();
+    if (slots['day-header']) {
+        for (const box of document.querySelectorAll('[data-slot="calendar-view-day-header"]')) {
+            if (box.id.startsWith(`${rootId}-head-`) && drewSomething(box)) found.add(box.id);
+        }
+    }
+    const last = headsDrawn.value;
+    if (found.size === last.size && [...found].every((id) => last.has(id))) return;
+    headsDrawn.value = found;
+}
+onMounted(readHeads);
+onUpdated(readHeads);
+/** The `aria-describedby` of a day, a column or a heading: its header's id once it drew something. */
+function describedBy(day: string, kind: CalendarDayKind): string | undefined {
+    const id = headId(day, kind);
+    return headsDrawn.value.has(id) ? id : undefined;
+}
+
+/**
+ * A month cell's first row: the number alone, or, while the slot is given, the number and the
+ * header side by side in CALENDAR_DAY_HEAD.
+ */
+const DayHead: FunctionalComponent<{ on: boolean }> = (given, { slots: own }) => {
+    const kids = own.default?.() ?? [];
+    // Without the slot, the number alone: no wrapper and no fragment, the cell's markup of before.
+    return given.on ? h('div', { class: CALENDAR_DAY_HEAD }, kids) : kids[0];
+};
+DayHead.props = ['on'];
 
 const instance = getCurrentInstance();
 const labels = useFamilyLabels(CALENDAR_VIEW_LABELS);
@@ -750,6 +823,10 @@ const subHeading = computed(
 // --- the "+n more" panels ---------------------------------------------------------------------------
 
 const openMore = ref<string | null>(null);
+/** The panel draws its heading's header in a portal, after the calendar's own render. */
+function readHeadsSoon(): void {
+    void nextTick(readHeads);
+}
 
 function setMore(day: string, open: boolean): void {
     if (open) openMore.value = day;
@@ -915,6 +992,7 @@ const emptyText = computed(() =>
         :data-view="view"
         :data-layout="compact ? 'compact' : 'full'"
         :class="CALENDAR_ROOT"
+        :style="$slots['day-header'] ? { '--brix-calendar-head': '52px' } : undefined"
     >
         <div data-slot="calendar-view-toolbar" :class="CALENDAR_TOOLBAR">
             <Button type="button" variant="outline" size="sm" @click="goToday">
@@ -976,8 +1054,13 @@ const emptyText = computed(() =>
                 :rows="dayRows"
                 :empty-title="labels.calendarViewEmptyTitle"
                 :empty-text="formatLabel(labels.calendarViewEmptyDay, { day: text.dayName(date) })"
+                :header-id="$slots['day-header'] ? headId(date, 'heading') : undefined"
+                :header-described="describedBy(date, 'heading') !== undefined"
                 @open="openEvent"
             >
+                <template v-if="$slots['day-header']" #day-header
+                    ><slot name="day-header" v-bind="headScope(date, 'heading')"
+                /></template>
                 <template v-if="$slots['event-status']" #event-status="{ event }"
                     ><slot name="event-status" :event="event"
                 /></template>
@@ -1044,19 +1127,31 @@ const emptyText = computed(() =>
                             col === 0 && !weekNumbers && CALENDAR_DAY_FIRST,
                         )
                     "
+                    :aria-describedby="describedBy(cell.day, 'cell')"
                     @focusin="onDayFocus(cell.day)"
                 >
-                    <span
-                        aria-hidden="true"
-                        :class="
-                            cn(
-                                CALENDAR_DAY_NUMBER,
-                                cell.outside && CALENDAR_DAY_NUMBER_OUTSIDE,
-                                cell.day === today && CALENDAR_TODAY_RING,
-                            )
-                        "
-                        >{{ text.dayNumber(cell.day) }}</span
-                    >
+                    <DayHead :on="!!$slots['day-header']"
+                        ><span
+                            aria-hidden="true"
+                            :class="
+                                cn(
+                                    CALENDAR_DAY_NUMBER,
+                                    cell.outside && CALENDAR_DAY_NUMBER_OUTSIDE,
+                                    cell.day === today && CALENDAR_TODAY_RING,
+                                )
+                            "
+                            >{{ text.dayNumber(cell.day) }}</span
+                        ><span
+                            v-if="$slots['day-header']"
+                            :id="headId(cell.day, 'cell')"
+                            data-slot="calendar-view-day-header"
+                            data-kind="cell"
+                            aria-hidden="true"
+                            :class="CALENDAR_DAY_HEADER"
+                            ><slot
+                                name="day-header"
+                                v-bind="headScope(cell.day, 'cell', cell.outside)" /></span
+                    ></DayHead>
                     <CalendarEventButton
                         v-for="item in cell.rows"
                         :key="String(item.event.id)"
@@ -1102,7 +1197,30 @@ const emptyText = computed(() =>
                             </button>
                         </template>
                         <template #panel>
-                            <p :class="CALENDAR_MORE_HEADING">{{ text.dayName(cell.day) }}</p>
+                            <p
+                                :class="
+                                    cn(
+                                        CALENDAR_MORE_HEADING,
+                                        $slots['day-header'] && CALENDAR_MORE_HEADING_ROW,
+                                    )
+                                "
+                                :aria-describedby="describedBy(cell.day, 'heading')"
+                            >
+                                {{ text.dayName(cell.day)
+                                }}<span
+                                    v-if="$slots['day-header']"
+                                    :id="headId(cell.day, 'heading')"
+                                    data-slot="calendar-view-day-header"
+                                    data-kind="heading"
+                                    aria-hidden="true"
+                                    :class="CALENDAR_HEADING_HEADER"
+                                    @vue:mounted="readHeadsSoon"
+                                    @vue:updated="readHeadsSoon"
+                                    ><slot
+                                        name="day-header"
+                                        v-bind="headScope(cell.day, 'heading', cell.outside)"
+                                /></span>
+                            </p>
                             <ul :class="CALENDAR_MORE_LIST">
                                 <li v-for="item in cell.all" :key="String(item.id)">
                                     <component
@@ -1192,10 +1310,19 @@ const emptyText = computed(() =>
                             :tabindex="day === activeDay ? 0 : -1"
                             :class="CALENDAR_COLUMN"
                             :style="{ gridRow: '1', gridColumn: String(col + 1) }"
+                            :aria-describedby="describedBy(day, 'column')"
                             @focusin="onDayFocus(day)"
                         >
                             <div :class="CALENDAR_COLUMN_HEAD">
-                                <div aria-hidden="true" :class="CALENDAR_COLUMN_DAY">
+                                <div
+                                    aria-hidden="true"
+                                    :class="
+                                        cn(
+                                            CALENDAR_COLUMN_DAY,
+                                            $slots['day-header'] && CALENDAR_COLUMN_DAY_TWO,
+                                        )
+                                    "
+                                >
                                     {{ weekdays[col]
                                     }}<b
                                         :class="
@@ -1205,7 +1332,15 @@ const emptyText = computed(() =>
                                             )
                                         "
                                         >{{ text.dayNumber(day) }}</b
-                                    >
+                                    ><span
+                                        v-if="$slots['day-header']"
+                                        :id="headId(day, 'column')"
+                                        data-slot="calendar-view-day-header"
+                                        data-kind="column"
+                                        aria-hidden="true"
+                                        :class="CALENDAR_COLUMN_HEADER"
+                                        ><slot name="day-header" v-bind="headScope(day, 'column')"
+                                    /></span>
                                 </div>
                                 <div
                                     :class="CALENDAR_ALL_DAY"
@@ -1318,12 +1453,23 @@ const emptyText = computed(() =>
                 data-slot="calendar-view-agenda-day"
                 :data-day="entry.day"
             >
-                <component :is="subHeading" :class="CALENDAR_AGENDA_DAY"
+                <component
+                    :is="subHeading"
+                    :class="CALENDAR_AGENDA_DAY"
+                    :aria-describedby="describedBy(entry.day, 'heading')"
                     >{{ text.dayName(entry.day)
                     }}<Badge v-if="entry.day === today" tone="neutral">{{
                         labels.calendarViewTodayLabel
-                    }}</Badge></component
-                >
+                    }}</Badge
+                    ><span
+                        v-if="$slots['day-header']"
+                        :id="headId(entry.day, 'heading')"
+                        data-slot="calendar-view-day-header"
+                        data-kind="heading"
+                        aria-hidden="true"
+                        :class="CALENDAR_HEADING_HEADER"
+                        ><slot name="day-header" v-bind="headScope(entry.day, 'heading')" /></span
+                ></component>
                 <ol :class="CALENDAR_AGENDA_LIST">
                     <li v-for="piece in entry.pieces" :key="String(piece.event.id)">
                         <component

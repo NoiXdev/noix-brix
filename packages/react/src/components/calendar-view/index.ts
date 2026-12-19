@@ -1,5 +1,7 @@
 export { CalendarView } from './CalendarView';
 export type {
+    CalendarDayKind,
+    CalendarDayScope,
     CalendarEvent,
     CalendarEventKind,
     CalendarEventScope,

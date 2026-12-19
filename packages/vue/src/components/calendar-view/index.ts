@@ -1,5 +1,7 @@
 export { default as CalendarView } from './CalendarView.vue';
 export type {
+    CalendarDayKind,
+    CalendarDayScope,
     CalendarEvent,
     CalendarEventKind,
     CalendarEventScope,

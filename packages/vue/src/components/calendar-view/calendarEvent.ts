@@ -64,6 +64,21 @@ export interface CalendarEventScope {
     kind: CalendarEventKind;
 }
 
+/** Where a day header is drawn: beside a month cell's number, under a week column's weekday, or in a heading. */
+export type CalendarDayKind = 'cell' | 'column' | 'heading';
+
+/** What `day-header` is given: the day, the view, where it is drawn, and whether it is today or outside the month. */
+export interface CalendarDayScope {
+    /** The day, 'YYYY-MM-DD'. */
+    day: string;
+    view: CalendarViewName;
+    kind: CalendarDayKind;
+    /** The day is today in the calendar's zone. */
+    today: boolean;
+    /** The day is of another month in a month view. */
+    outside: boolean;
+}
+
 /** One day of the compact presentation's strip, as the calendar hands it to its private strip. */
 export interface CalendarStripDay {
     day: string;
