@@ -81,3 +81,5 @@ export { default as Trash2Icon } from './Trash2Icon.vue';
 export { default as TableIcon } from './TableIcon.vue';
 export { default as AtSignIcon } from './AtSignIcon.vue';
 export { default as UsersIcon } from './UsersIcon.vue';
+export { default as LocateIcon } from './LocateIcon.vue';
+export { default as MapIcon } from './MapIcon.vue';

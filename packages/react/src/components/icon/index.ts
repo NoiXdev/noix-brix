@@ -81,3 +81,5 @@ export { Trash2Icon } from './Trash2Icon';
 export { TableIcon } from './TableIcon';
 export { AtSignIcon } from './AtSignIcon';
 export { UsersIcon } from './UsersIcon';
+export { LocateIcon } from './LocateIcon';
+export { MapIcon } from './MapIcon';
