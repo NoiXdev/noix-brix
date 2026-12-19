@@ -9,7 +9,7 @@ import {
     Input,
     Label,
 } from '@noix-dev/brix-vue';
-import { BarChart, LineChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
+import { BarChart, type LineSeries, LineChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
 import { onBeforeUnmount, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -64,6 +64,11 @@ const partsSold = partGroups.map(
             }, 0) / 100,
 );
 const euros = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format;
+
+// The bench chart's data with an area under its first series.
+const benchArea: LineSeries[] = benchSeries.map((series, index) =>
+    index === 0 ? { ...series, area: true } : series,
+);
 
 const week = ref('Week 47');
 
@@ -129,9 +134,11 @@ onBeforeUnmount(() => clearInterval(timer));
                 title="Five series, stacked"
                 note="One series per stage, each on its own series role in order, with the legend
                       underneath. Five is the whole palette: a sixth series has to name a role of its
-                      own, and one that does not is refused."
+                      own, and one that does not is refused. The readout reads the whole column, by
+                      pointer or by the arrow keys once the chart has focus, and its total is the
+                      shown series."
             >
-                <Card>
+                <Card class="overflow-visible">
                     <CardHeader>
                         <CardTitle>Jobs by stage</CardTitle>
                         <CardDescription>Every job in the workshop, by mechanic.</CardDescription>
@@ -141,6 +148,7 @@ onBeforeUnmount(() => clearInterval(timer));
                             label="Jobs by stage"
                             :labels="mechanics"
                             :datasets="jobsByStage"
+                            tooltip="column"
                         />
                     </CardContent>
                 </Card>
@@ -204,6 +212,28 @@ onBeforeUnmount(() => clearInterval(timer));
                             label="Bikes in the workshop, today"
                             :timestamps="benchHours"
                             :series="benchSeries"
+                            :thresholds="benchCapacity"
+                            :time-zone="BENCH_ZONE"
+                        />
+                    </CardContent>
+                </Card>
+            </DemoBlock>
+
+            <DemoBlock
+                title="An area under one series"
+                note="The bench chart with an area under On the bench: it fills to zero in a wash of
+                      its series role, each line runs in a casing of the card, and each threshold
+                      label sits on a plate of its own ground."
+            >
+                <Card class="overflow-visible">
+                    <CardHeader>
+                        <CardTitle>Bikes on the bench, today</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <LineChart
+                            label="Bikes on the bench, today"
+                            :timestamps="benchHours"
+                            :series="benchArea"
                             :thresholds="benchCapacity"
                             :time-zone="BENCH_ZONE"
                         />
@@ -314,7 +344,7 @@ onBeforeUnmount(() => clearInterval(timer));
 
 &lt;BarChart label="Hours booked" :labels="names" :values="hours" value-suffix=" h" /&gt;
 &lt;BarChart label="Parts sold" :labels="groups" :values="euros" :format-value="formatEuros" /&gt;
-&lt;StackedBarChart label="Jobs ready" :labels="names" :datasets="[{ label: 'Ready', values: [2, 1, 3] }]" /&gt;
+&lt;StackedBarChart label="Jobs ready" :labels="names" :datasets="[{ label: 'Ready', values: [2, 1, 3] }]" tooltip="column" /&gt;
 &lt;LineChart label="Bikes today" :timestamps="hours" :series="[{ id: 'bench', label: 'On the bench', values }]" /&gt;</code></pre>
             </DemoBlock>
         </template>

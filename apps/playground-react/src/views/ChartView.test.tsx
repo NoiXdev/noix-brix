@@ -86,8 +86,8 @@ describe('the chart page', () => {
         expect(text).toContain('Bikes in the workshop, today');
         expect(text).toContain('No data in this window');
         // One canvas per chart drawn: the bar charts' six (four on cards, one on the page ground,
-        // one by the form field) and three line charts; the empty line chart draws none.
-        expect(container.querySelectorAll('canvas')).toHaveLength(9);
+        // one by the form field) and four line charts; the empty line chart draws none.
+        expect(container.querySelectorAll('canvas')).toHaveLength(10);
     });
 
     it('renders its blocks in the Vue page order', () => {
@@ -99,6 +99,7 @@ describe('the chart page', () => {
             'Upright bars, one tone each',
             'Parts sold, in euros',
             'Line chart',
+            'An area under one series',
             'Past five series',
             'Live',
             'No data',
@@ -114,15 +115,26 @@ describe('the chart page', () => {
     it('names every bar chart', () => {
         const { container } = render(<ChartView />);
 
-        // A line chart names its plot, not its canvas: every other canvas is a bar chart's.
+        // A line chart names its plot, not its canvas, and so does a stacked chart that reads by
+        // column: every other canvas is a bar chart's.
         const bars = [...container.querySelectorAll('canvas')].filter(
-            (canvas) => canvas.closest('[data-slot="line-chart"]') === null,
+            (canvas) =>
+                canvas.closest('[data-slot="line-chart"]') === null &&
+                canvas.closest('[data-slot="stacked-bar-chart-plot"][role="img"]') === null,
         );
-        expect(bars).toHaveLength(6);
+        expect(bars).toHaveLength(5);
         for (const bar of bars) expect(bar.getAttribute('aria-label')).toBeTruthy();
         // Two images with one name cannot be told apart by ear.
         const names = bars.map((bar) => bar.getAttribute('aria-label'));
         expect(new Set(names).size).toBe(names.length);
+    });
+
+    it('reads the stacked chart by column', () => {
+        const { container } = render(<ChartView />);
+
+        const plot = container.querySelector('[data-slot="stacked-bar-chart-plot"][role="img"]');
+        expect(plot?.getAttribute('tabindex')).toBe('0');
+        expect(plot?.getAttribute('aria-label')).toBe('Jobs by stage');
     });
 
     it('declares no open states, so the canvas line speaks for it', async () => {
@@ -131,7 +143,7 @@ describe('the chart page', () => {
         expect(declared.current ?? []).toEqual([]);
         await waitFor(() =>
             expect(document.querySelector('[data-slot="contrast-canvas"]')?.textContent).toContain(
-                '9 canvases',
+                '10 canvases',
             ),
         );
     });

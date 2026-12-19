@@ -59,21 +59,37 @@ describe('the chart page', () => {
         expect(text).toContain('Bikes in the workshop, today');
         expect(text).toContain('No data in this window');
         // One canvas per chart drawn: the bar charts' six (four on cards, one on the page ground,
-        // one by the form field) and three line charts; the empty line chart draws none.
-        expect(page.findAll('canvas')).toHaveLength(9);
+        // one by the form field) and four line charts; the empty line chart draws none.
+        expect(page.findAll('canvas')).toHaveLength(10);
     });
 
     it('names every bar chart', async () => {
         const page = mount(ChartView, { attachTo: document.body });
         await flushPromises();
 
-        // The bar charts' canvases are the `Bar` stubs; a line chart names its plot instead.
-        const bars = page.findAllComponents(BarStub);
-        expect(bars).toHaveLength(6);
+        // The bar charts' canvases are the `Bar` stubs; a line chart names its plot instead, and
+        // so does a stacked chart that reads by column.
+        const bars = page
+            .findAllComponents(BarStub)
+            .filter(
+                (bar) =>
+                    bar.element.closest('[data-slot="stacked-bar-chart-plot"][role="img"]') ===
+                    null,
+            );
+        expect(bars).toHaveLength(5);
         for (const bar of bars) expect(bar.attributes('aria-label')).toBeTruthy();
         // Two images with one name cannot be told apart by ear.
         const names = bars.map((bar) => bar.attributes('aria-label'));
         expect(new Set(names).size).toBe(names.length);
+    });
+
+    it('reads the stacked chart by column', async () => {
+        const page = mount(ChartView, { attachTo: document.body });
+        await flushPromises();
+
+        const plot = page.get('[data-slot="stacked-bar-chart-plot"][role="img"]');
+        expect(plot.attributes('tabindex')).toBe('0');
+        expect(plot.attributes('aria-label')).toBe('Jobs by stage');
     });
 
     it('declares no open states, so the canvas line speaks for it', async () => {
@@ -81,6 +97,6 @@ describe('the chart page', () => {
         await flushPromises();
 
         expect(page.findComponent(FamilyPage).props('openStates') ?? []).toEqual([]);
-        expect(page.find('[data-slot="contrast-canvas"]').text()).toContain('9 canvases');
+        expect(page.find('[data-slot="contrast-canvas"]').text()).toContain('10 canvases');
     });
 });

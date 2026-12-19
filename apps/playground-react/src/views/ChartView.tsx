@@ -9,7 +9,7 @@ import {
     Input,
     Label,
 } from '@noix-dev/brix-react';
-import { BarChart, LineChart, StackedBarChart } from '@noix-dev/brix-react/chart';
+import { BarChart, type LineSeries, LineChart, StackedBarChart } from '@noix-dev/brix-react/chart';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import {
@@ -71,6 +71,11 @@ const partsSold = partGroups.map(
             }, 0) / 100,
 );
 const euros = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format;
+
+// The bench chart's data with an area under its first series, held once so it stays one array.
+const benchArea: LineSeries[] = benchSeries.map((series, index) =>
+    index === 0 ? { ...series, area: true } : series,
+);
 
 // The live chart: a count appended every second while it runs, the oldest dropped after thirty.
 const MINUTE = 60_000;
@@ -137,9 +142,11 @@ export function ChartView() {
                         title="Five series, stacked"
                         note="One series per stage, each on its own series role in order, with the legend
                       underneath. Five is the whole palette: a sixth series has to name a role of its
-                      own, and one that does not is refused."
+                      own, and one that does not is refused. The readout reads the whole column, by
+                      pointer or by the arrow keys once the chart has focus, and its total is the
+                      shown series."
                     >
-                        <Card>
+                        <Card className="overflow-visible">
                             <CardHeader>
                                 <CardTitle>Jobs by stage</CardTitle>
                                 <CardDescription>
@@ -151,6 +158,7 @@ export function ChartView() {
                                     label="Jobs by stage"
                                     labels={mechanics}
                                     datasets={jobsByStage}
+                                    tooltip="column"
                                 />
                             </CardContent>
                         </Card>
@@ -220,6 +228,28 @@ export function ChartView() {
                                     timeZone={BENCH_ZONE}
                                     hiddenSeries={hidden}
                                     onHiddenSeriesChange={setHidden}
+                                />
+                            </CardContent>
+                        </Card>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="An area under one series"
+                        note="The bench chart with an area under On the bench: it fills to zero in a wash of
+                      its series role, each line runs in a casing of the card, and each threshold
+                      label sits on a plate of its own ground."
+                    >
+                        <Card className="overflow-visible">
+                            <CardHeader>
+                                <CardTitle>Bikes on the bench, today</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <LineChart
+                                    label="Bikes on the bench, today"
+                                    timestamps={benchHours}
+                                    series={benchArea}
+                                    thresholds={benchCapacity}
+                                    timeZone={BENCH_ZONE}
                                 />
                             </CardContent>
                         </Card>
@@ -334,7 +364,7 @@ export function ChartView() {
 
 <BarChart label="Hours booked" labels={names} values={hours} valueSuffix=" h" />
 <BarChart label="Parts sold" labels={groups} values={euros} formatValue={formatEuros} />
-<StackedBarChart label="Jobs ready" labels={names} datasets={[{ label: 'Ready', values: [2, 1, 3] }]} />
+<StackedBarChart label="Jobs ready" labels={names} datasets={[{ label: 'Ready', values: [2, 1, 3] }]} tooltip="column" />
 <LineChart label="Bikes today" timestamps={hours} series={[{ id: 'bench', label: 'On the bench', values }]} />`}
                         </code>
                     </pre>
