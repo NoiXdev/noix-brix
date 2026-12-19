@@ -350,7 +350,7 @@
       "on": "--primary",
       "over": "--primary",
       "min": 4.5,
-      "site": "month-navigator/ — the selected day's number on its --primary fill; numeric-keypad/ — the OK key's word on the default button's --primary fill; calendar-view/ — the compact strip's chosen day's number on its --primary fill; data-table/ — the drag preview's count of dragged rows on its --primary fill (DRAG_PREVIEW_COUNT)"
+      "site": "month-navigator/ — the selected day's number on its --primary fill; numeric-keypad/ — the OK key's word on the default button's --primary fill; calendar-view/ — the compact strip's chosen day's number on its --primary fill; data-table/ — the drag preview's count of dragged rows on its --primary fill (DRAG_PREVIEW_COUNT); chat/chatClasses.ts — a conversation row's unread count and mention pill, a pressed reaction chip's count, and the composer's Send"
     },
     {
       "text": "--warning-on-wash",
@@ -358,7 +358,7 @@
       "over": "--background",
       "mix": 0.1,
       "min": 4.5,
-      "site": "button/index.ts — the warning variant at rest, a 10% wash of --warning in both modes under the ink; 6.94 at worst (kingfisher light)"
+      "site": "button/index.ts — the warning variant at rest, a 10% wash of --warning in both modes under the ink; 6.94 at worst (kingfisher light); chat/chatClasses.ts — a mention of the reader in a message, on the warning wash in place of the info one"
     },
     {
       "text": "--warning-on-wash",
@@ -547,14 +547,14 @@
       "on": "--muted",
       "over": "--muted",
       "min": 4.5,
-      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face; month-navigator/ — a day's number inside the shown range's --muted band; recipient-field/ — a known and a group chip's label, glyph and count on the chip's opaque --muted fill, and a hovered suggestion row's second line; tree-nav/ — a tree row's neutral count, and its kebab under the pointer; meter/ — the leading badge, the neutral tone; numeric-keypad/ — a hovered key's digit in light, on the outline button's --muted hover; message-list/messageListClasses.ts — the active row's every ink, the preview, the date, the markers and the thread count included, on its opaque --muted; dashboard-grid/ — a keycap's key in the hint bar; prose/contentRules.ts — a merge field chip's label on its --muted fill, drawn by rich-editor/ and by Prose; prose/Prose.vue — the raw {{token}} chip with `mergeFields: true`; repeatable-rows/ — a move button's chevron under the pointer in light: the ghost button's --foreground on its opaque --muted fill; message-reader/messageReaderClasses.ts — the body's neutral banner's words and its two link-styled buttons, --foreground on the Callout's --muted, and a hovered or open action button's label in light, on the outline and ghost buttons' --muted hover"
+      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face; month-navigator/ — a day's number inside the shown range's --muted band; recipient-field/ — a known and a group chip's label, glyph and count on the chip's opaque --muted fill, and a hovered suggestion row's second line; tree-nav/ — a tree row's neutral count, and its kebab under the pointer; meter/ — the leading badge, the neutral tone; numeric-keypad/ — a hovered key's digit in light, on the outline button's --muted hover; message-list/messageListClasses.ts — the active row's every ink, the preview, the date, the markers and the thread count included, on its opaque --muted; dashboard-grid/ — a keycap's key in the hint bar; prose/contentRules.ts — a merge field chip's label on its --muted fill, drawn by rich-editor/ and by Prose; prose/Prose.vue — the raw {{token}} chip with `mergeFields: true`; repeatable-rows/ — a move button's chevron under the pointer in light: the ghost button's --foreground on its opaque --muted fill; message-reader/messageReaderClasses.ts — the body's neutral banner's words and its two link-styled buttons, --foreground on the Callout's --muted, and a hovered or open action button's label in light, on the outline and ghost buttons' --muted hover; chat/chatClasses.ts — every ink of the active conversation row on its opaque --muted, and a room tile's glyph at rest"
     },
     {
       "text": "--muted-foreground",
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "empty-state/EmptyState.vue; copy/CodeSnippet.vue — secondary text on the page: descriptions, captions and hints; blocking-screen/ — the page form's message and status line; cron-field/CronField.vue — the description and the next runs under the box, on the page; rich-editor/RichEditor.vue — the placeholder, the first line's text in an empty editor on the box's --background; chart/LineChart.vue — a muted threshold's label, with no band, on the page when the chart's ground is the page; slider/ — the end labels under the track and the marker's caption, on the page; frames/FrameListDetail — the back control a stacked frame draws above the detail's heading (`frame-list-detail-back`, PageHeader's BACK look), on the page; recipient-field/ — the status line under the box (the duplicate's line and the count at max), on the page; meter/ — the share; progress-bar/ProgressBar.vue — the share, the readout after the bar and the second line; the list head's total, on the page; message-list/messageListClasses.ts — a resting row's preview, date, glyphs and thread count, and the end's count line, on the page; dashboard-grid/ — the hint bar, the plain view's empty words and the narrow note; sortable-list/SortableGroup — the hint bar under a group that sits on the page, and a grouped empty list's line on the page; data-table/ — a windowed table's stuck head labels on its bg-background (stickySurface 'page') and the cards' loading line (CARDS_MORE) on the page; message-reader/messageReaderClasses.ts — the header's sender address, date, list terms, open addresses, meta line, \"(no subject)\" and the body's empty line; a following body's quote; availability-grid/availabilityGridClasses.ts — the zone and the summary's words, on the page"
+      "site": "empty-state/EmptyState.vue; copy/CodeSnippet.vue — secondary text on the page: descriptions, captions and hints; blocking-screen/ — the page form's message and status line; cron-field/CronField.vue — the description and the next runs under the box, on the page; rich-editor/RichEditor.vue — the placeholder, the first line's text in an empty editor on the box's --background; chart/LineChart.vue — a muted threshold's label, with no band, on the page when the chart's ground is the page; slider/ — the end labels under the track and the marker's caption, on the page; frames/FrameListDetail — the back control a stacked frame draws above the detail's heading (`frame-list-detail-back`, PageHeader's BACK look), on the page; recipient-field/ — the status line under the box (the duplicate's line and the count at max), on the page; meter/ — the share; progress-bar/ProgressBar.vue — the share, the readout after the bar and the second line; the list head's total, on the page; message-list/messageListClasses.ts — a resting row's preview, date, glyphs and thread count, and the end's count line, on the page; dashboard-grid/ — the hint bar, the plain view's empty words and the narrow note; sortable-list/SortableGroup — the hint bar under a group that sits on the page, and a grouped empty list's line on the page; data-table/ — a windowed table's stuck head labels on its bg-background (stickySurface 'page') and the cards' loading line (CARDS_MORE) on the page; message-reader/messageReaderClasses.ts — the header's sender address, date, list terms, open addresses, meta line, \"(no subject)\" and the body's empty line; a following body's quote; availability-grid/availabilityGridClasses.ts — the zone and the summary's words, on the page; chat/chatClasses.ts — a read conversation row's preview and time, a message's time, \"(edited)\", a deleted message's line, the typing line, a day divider's words, the list's group headings, a quote's line and the composer's placeholder"
     },
     {
       "text": "--muted-foreground",
@@ -568,14 +568,14 @@
       "on": "--foreground",
       "over": "--foreground",
       "min": 4.5,
-      "site": "tooltip/Tooltip.vue — the inverted tooltip: --background ink on a --foreground panel; recipient-field/ — the address tooltip on a chip: --background ink on the --foreground panel; tree-nav/ — the full name of a cut-short tree row in its tooltip; numeric-keypad/ — a pressed key's digit or word, --background on the --foreground fill; dashboard-grid/ — the size readout beside a resized widget; data-table/virtualClasses.ts — the Back to top pill's words (BACK_TO_TOP), --background ink on its --foreground fill; availability-grid/availabilityGridClasses.ts — a block's tooltip"
+      "site": "tooltip/Tooltip.vue — the inverted tooltip: --background ink on a --foreground panel; recipient-field/ — the address tooltip on a chip: --background ink on the --foreground panel; tree-nav/ — the full name of a cut-short tree row in its tooltip; numeric-keypad/ — a pressed key's digit or word, --background on the --foreground fill; dashboard-grid/ — the size readout beside a resized widget; data-table/virtualClasses.ts — the Back to top pill's words (BACK_TO_TOP), --background ink on its --foreground fill; availability-grid/availabilityGridClasses.ts — a block's tooltip; chat/chatClasses.ts — the stream's jump pill, --background ink on its --foreground fill"
     },
     {
       "text": "--foreground",
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on; chip/Chip.vue — body ink on the page: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a page; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a page; slider/ — the value above the track, and at the end of a field's label line, on the page; month-navigator/ — a day's number and the title on the page; frames/FrameListDetail — the same back control under the pointer (`hover:text-foreground`), on the page; recipient-field/ — the typed text on the page in light; meter/ — the label and the value, which take the host's ink and so draw --foreground on the page; progress-bar/ProgressBar.vue — the label and the readout above the bar, in the host's ink; message-list/messageListClasses.ts — a resting row's sender and subject, and the selection bar's count, on the page; rich-editor/RichEditorMentionList.vue — the highlighted field row's tile glyph on its --background tile, read at the text floor; repeatable-rows/ — a move button's chevron at rest, on the page; data-table/virtualClasses.ts — the selected count line (SELECTION_COUNT) and Clear selection's word in a table's toolbar on the page; message-reader/messageReaderClasses.ts — the header's subject, sender's name, recipients' names and \"me\"; a following body's text, in the frame's base style; availability-grid/availabilityGridClasses.ts — the toolbar's title and the summary's range, on the page"
+      "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on; chip/Chip.vue — body ink on the page: the resting toggle chip's label, and the ink the description list, the change diff and the radio labels set on a page; pagination/Pagination.vue — the folded page text a narrow pager draws, and its page buttons on a page; slider/ — the value above the track, and at the end of a field's label line, on the page; month-navigator/ — a day's number and the title on the page; frames/FrameListDetail — the same back control under the pointer (`hover:text-foreground`), on the page; recipient-field/ — the typed text on the page in light; meter/ — the label and the value, which take the host's ink and so draw --foreground on the page; progress-bar/ProgressBar.vue — the label and the readout above the bar, in the host's ink; message-list/messageListClasses.ts — a resting row's sender and subject, and the selection bar's count, on the page; rich-editor/RichEditorMentionList.vue — the highlighted field row's tile glyph on its --background tile, read at the text floor; repeatable-rows/ — a move button's chevron at rest, on the page; data-table/virtualClasses.ts — the selected count line (SELECTION_COUNT) and Clear selection's word in a table's toolbar on the page; message-reader/messageReaderClasses.ts — the header's subject, sender's name, recipients' names and \"me\"; a following body's text, in the frame's base style; availability-grid/availabilityGridClasses.ts — the toolbar's title and the summary's range, on the page; chat/chatClasses.ts — a conversation row's name, a message's author and text, an unread row's preview and time, the stream's start title and the composer's typed text"
     },
     {
       "text": "--foreground",
@@ -589,7 +589,7 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "stepper/Stepper.vue; stat-tile/StatTile.vue; pin-field/ — an error step's message and the compact error line, a stat tile's error line, and the PIN field's mismatch message under its second row, on the page; cron-field/CronField.vue — the error line under the box, on the page; recipient-field/ — the error a FormField prints under the field, on the page; prose/contentRules.ts — an unknown merge field chip's token and glyph, in the editor and in Prose, on the page; sortable-list/ — a grouped list's refusal line under the list, on the page; drop-area/dropAreaClasses.ts — the refusal lines under the area, on the page"
+      "site": "stepper/Stepper.vue; stat-tile/StatTile.vue; pin-field/ — an error step's message and the compact error line, a stat tile's error line, and the PIN field's mismatch message under its second row, on the page; cron-field/CronField.vue — the error line under the box, on the page; recipient-field/ — the error a FormField prints under the field, on the page; prose/contentRules.ts — an unknown merge field chip's token and glyph, in the editor and in Prose, on the page; sortable-list/ — a grouped list's refusal line under the list, on the page; drop-area/dropAreaClasses.ts — the refusal lines under the area, on the page; chat/chatClasses.ts — a failed message's \"Not sent.\", the stream's older-messages failure line and the composer's counter over its limit"
     },
     {
       "text": "--destructive",
@@ -618,7 +618,7 @@
       "over": "--background",
       "mix": 0.4,
       "min": 4.5,
-      "site": "timer-chip/TimerChip.vue; session/IdleTimer.vue — the paused chip and the resting idle chip: a 40% --muted wash under the secondary ink, on the page; presence/ — a PresenceChip's until time, its separator and the words of the hidden state, on the same 40% --muted wash over the page; dashboard-grid/ — the empty words in edit mode, on the column guides' 40% --muted wash; message-reader/messageReaderClasses.ts — a blocked picture's alt text in its box on a 40% --muted wash, in a following body's base style"
+      "site": "timer-chip/TimerChip.vue; session/IdleTimer.vue — the paused chip and the resting idle chip: a 40% --muted wash under the secondary ink, on the page; presence/ — a PresenceChip's until time, its separator and the words of the hidden state, on the same 40% --muted wash over the page; dashboard-grid/ — the empty words in edit mode, on the column guides' 40% --muted wash; message-reader/messageReaderClasses.ts — a blocked picture's alt text in its box on a 40% --muted wash, in a following body's base style; chat/chatClasses.ts — the composer bar's quoted line, the footer's hint and the counter under its limit, on the 40% --muted wash"
     },
     {
       "text": "--muted-foreground",
@@ -634,7 +634,7 @@
       "over": "--background",
       "mix": 0.4,
       "min": 4.5,
-      "site": "timer-chip/TimerChip.vue — the paused chip's time, --foreground at weight 600 on the same 40% --muted wash, on the page; copy/CopyField.vue — the field's value: --foreground on its 40% --muted ground over the page; 14.11 at worst, graphite dark; presence/ — a PresenceChip's state word and the name of its face form, on the same 40% --muted wash over the page"
+      "site": "timer-chip/TimerChip.vue — the paused chip's time, --foreground at weight 600 on the same 40% --muted wash, on the page; copy/CopyField.vue — the field's value: --foreground on its 40% --muted ground over the page; 14.11 at worst, graphite dark; presence/ — a PresenceChip's state word and the name of its face form, on the same 40% --muted wash over the page; chat/chatClasses.ts — the composer bar's title and the footer's glyphs, on their 40% --muted wash"
     },
     {
       "text": "--foreground",
@@ -649,7 +649,7 @@
       "on": "--accent",
       "over": "--accent",
       "min": 4.5,
-      "site": "chip/Chip.vue — a hovered toggle chip: --foreground on the --accent hover fill; task-list/TaskTray.vue — the trigger's summary, hovered or open"
+      "site": "chip/Chip.vue — a hovered toggle chip: --foreground on the --accent hover fill; task-list/TaskTray.vue — the trigger's summary, hovered or open; chat/chatClasses.ts — a reaction chip or a ghost toolbar button under the pointer, on --accent"
     },
     {
       "text": "--code-foreground",
@@ -663,14 +663,14 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "change-diff/ChangeDiff.vue — the Show more button, unwashed, on the page; filter-bar/FilterBar.vue — Reset filters, a text link, on the page; 5.79 at worst, noix light; timeline/ — a group's toggle, unwashed, on the page; frames/FrameListDetail.vue — the skip link, on its own --background; message-reader/messageReaderClasses.ts — the header's \"and 3 more\" and \"Show fewer\" toggle; a link in a following body, in the frame's base style"
+      "site": "change-diff/ChangeDiff.vue — the Show more button, unwashed, on the page; filter-bar/FilterBar.vue — Reset filters, a text link, on the page; 5.79 at worst, noix light; timeline/ — a group's toggle, unwashed, on the page; frames/FrameListDetail.vue — the skip link, on its own --background; message-reader/messageReaderClasses.ts — the header's \"and 3 more\" and \"Show fewer\" toggle; a link in a following body, in the frame's base style; chat/chatClasses.ts — the \"New\" divider's word, a link in a message, a failed message's Try again and an own message's \"Read\""
     },
     {
       "text": "--muted-foreground",
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line and the after section's heading (`afterLabel`); menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel; cron-field/CronField.vue — the builder's draft description and next runs, on the dialog's --popover panel; month-navigator/ — the weekday heads, a week number and a chevron at rest; recipient-field/ — a resting suggestion row's address and hint, a section heading, the loading and empty lines and the foot line, on the panel's --popover; meter/ — the share; progress-bar/ProgressBar.vue — the share, the readout after the bar and the second line; the list head's total, on a popover; task-list/TaskList.vue — a row's readout, its second line, the head's and a group's counts and a group's heading on the panel; rich-editor/RichEditorFieldMenu.vue — a field row's {{token}} hint and a group's heading; rich-editor/RichEditorMentionList.vue — the field list's second line; rich-editor/RichEditorActionMenu.vue — a consumer's menu row's hint; sortable-list/ — a grouped empty list's line and the group's hint bar, with surface=\"popover\"; drop-area/dropAreaClasses.ts — the message panel's hint and its count of files read; calendar-view/calendarClasses.ts — the day header in a crowded day's panel heading, on the panel"
+      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line and the after section's heading (`afterLabel`); menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel; cron-field/CronField.vue — the builder's draft description and next runs, on the dialog's --popover panel; month-navigator/ — the weekday heads, a week number and a chevron at rest; recipient-field/ — a resting suggestion row's address and hint, a section heading, the loading and empty lines and the foot line, on the panel's --popover; meter/ — the share; progress-bar/ProgressBar.vue — the share, the readout after the bar and the second line; the list head's total, on a popover; task-list/TaskList.vue — a row's readout, its second line, the head's and a group's counts and a group's heading on the panel; rich-editor/RichEditorFieldMenu.vue — a field row's {{token}} hint and a group's heading; rich-editor/RichEditorMentionList.vue — the field list's second line; rich-editor/RichEditorActionMenu.vue — a consumer's menu row's hint; sortable-list/ — a grouped empty list's line and the group's hint bar, with surface=\"popover\"; drop-area/dropAreaClasses.ts — the message panel's hint and its count of files read; calendar-view/calendarClasses.ts — the day header in a crowded day's panel heading, on the panel; chat/chatClasses.ts — a message toolbar's muted glyphs on its --popover ground"
     },
     {
       "text": "--accent-foreground",
@@ -706,7 +706,7 @@
       "over": "--background",
       "mix": 0.5,
       "min": 4.5,
-      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over the page; data-table/DataTable.vue — a flat tree row's path and a deep row's marker on a hovered row, on the same wash over the page; file-upload/FileUpload.vue — the dropzone's hint on the same wash; message-list/messageListClasses.ts — a hovered or checked row's preview, date, glyphs and thread count on the row's 50% --muted wash over the page; also the empty box's edge on a hovered or checked row, a glyph held to the text floor; rich-editor/RichEditorFieldMenu.vue — the toolbar's \"Field\" word at rest"
+      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over the page; data-table/DataTable.vue — a flat tree row's path and a deep row's marker on a hovered row, on the same wash over the page; file-upload/FileUpload.vue — the dropzone's hint on the same wash; message-list/messageListClasses.ts — a hovered or checked row's preview, date, glyphs and thread count on the row's 50% --muted wash over the page; also the empty box's edge on a hovered or checked row, a glyph held to the text floor; rich-editor/RichEditorFieldMenu.vue — the toolbar's \"Field\" word at rest; chat/chatClasses.ts — a hovered conversation row's read preview, time and glyphs, and the hollow presence ring there, on the row's 50% --muted wash"
     },
     {
       "text": "--muted-foreground",
@@ -830,7 +830,7 @@
       "over": "--background",
       "mix": 0.5,
       "min": 4.5,
-      "site": "file-upload/FileUpload.vue — the dropzone's headline on its 50% --muted ground over the page; rich-editor/RichEditor.vue — a table's header row on the same ground; 13.79 at worst, graphite dark; message-list/messageListClasses.ts — a hovered or checked row's sender and subject on the same ground"
+      "site": "file-upload/FileUpload.vue — the dropzone's headline on its 50% --muted ground over the page; rich-editor/RichEditor.vue — a table's header row on the same ground; 13.79 at worst, graphite dark; message-list/messageListClasses.ts — a hovered or checked row's sender and subject on the same ground; chat/chatClasses.ts — a hovered conversation row's name and an unread row's preview and time, on the row's 50% --muted wash"
     },
     {
       "text": "--foreground",
@@ -969,7 +969,7 @@
       "over": "--background",
       "mix": 0.1,
       "min": 4.5,
-      "site": "the semantic info tone: the badge's `tone=\"info\"` and `stateToneClasses.info`, and the families that draw it (callout/, chip/, blocking-screen/ (the default tile), comments/ (the event row's marker), tabs/ (a toned count tag, the default tone), radio-group/ChoiceCards.vue (a card's badge), stat-tile/ (the badges), timeline/ (the marker), calendar-view/ (the bars) and timer-chip/ (the running chip)), and prose/contentRules.ts's mention atom, drawn by rich-editor/ and restated by comments/CommentMessage.vue — the info tone's ink on a 10% wash of --info over the page. Unbound, --info and --info-on-wash read as --primary and --primary-on-wash, so this is the first pair's figure"
+      "site": "the semantic info tone: the badge's `tone=\"info\"` and `stateToneClasses.info`, and the families that draw it (callout/, chip/, blocking-screen/ (the default tile), comments/ (the event row's marker), tabs/ (a toned count tag, the default tone), radio-group/ChoiceCards.vue (a card's badge), stat-tile/ (the badges), timeline/ (the marker), calendar-view/ (the bars) and timer-chip/ (the running chip)), and prose/contentRules.ts's mention atom, drawn by rich-editor/ and restated by comments/CommentMessage.vue — the info tone's ink on a 10% wash of --info over the page. Unbound, --info and --info-on-wash read as --primary and --primary-on-wash, so this is the first pair's figure; chat/chatClasses.ts — a mention of someone else in a message (the comment body's rule)"
     },
     {
       "text": "--info-on-wash",
@@ -1029,7 +1029,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "month-navigator/ — a day's number and the title in a popover: --foreground on --popover, 14.11 at worst (graphite dark). The date fields' panel draws the same day there and is a site too: date-picker/CalendarPanel.vue; task-list/TaskList.vue — a task's name, its state word and the head's title on the tray's panel; drop-area/dropAreaClasses.ts — the message panel's headline; recurrence-field/RecurrenceField.vue and cron-field/CronField.vue — in light, the builder dialog's typed fields (the interval, the number of times, the last date; the cron builder's rows), whose transparent field box shows the panel: --foreground on --popover"
+      "site": "month-navigator/ — a day's number and the title in a popover: --foreground on --popover, 14.11 at worst (graphite dark). The date fields' panel draws the same day there and is a site too: date-picker/CalendarPanel.vue; task-list/TaskList.vue — a task's name, its state word and the head's title on the tray's panel; drop-area/dropAreaClasses.ts — the message panel's headline; recurrence-field/RecurrenceField.vue and cron-field/CronField.vue — in light, the builder dialog's typed fields (the interval, the number of times, the last date; the cron builder's rows), whose transparent field box shows the panel: --foreground on --popover; chat/chatClasses.ts — a message toolbar's glyphs on its --popover ground"
     },
     {
       "text": "--foreground",
@@ -1296,7 +1296,7 @@
       "ink": "--border",
       "against": "--background",
       "min": 3,
-      "site": "tabs/Tabs.vue:109 — the resting pill's edge; pagination/Pagination.vue:206 — the pager's container; keycap/Keycap.vue — a key's edge, read on the page; frames/FrameListDetail — the 1px rule between the list pane and the detail pane (the list pane's `border-e`, and a resizable frame's separator at rest), read on the page; numeric-keypad/ — a key's resting edge, the outline button's (light), read against the page; message-list/messageListClasses.ts — the rule under each row and the thread count's ring, decoration, read on the page; dashboard-grid/ — the empty box's dashed edge in the plain view, read against the page; sortable-list/SortableList — a grouped empty list's dashed edge, read against the page; message-reader/messageReaderClasses.ts — the rule under the header",
+      "site": "tabs/Tabs.vue:109 — the resting pill's edge; pagination/Pagination.vue:206 — the pager's container; keycap/Keycap.vue — a key's edge, read on the page; frames/FrameListDetail — the 1px rule between the list pane and the detail pane (the list pane's `border-e`, and a resizable frame's separator at rest), read on the page; numeric-keypad/ — a key's resting edge, the outline button's (light), read against the page; message-list/messageListClasses.ts — the rule under each row and the thread count's ring, decoration, read on the page; dashboard-grid/ — the empty box's dashed edge in the plain view, read against the page; sortable-list/SortableList — a grouped empty list's dashed edge, read against the page; message-reader/messageReaderClasses.ts — the rule under the header; chat/chatClasses.ts — the day and new dividers' rules, a reaction chip's and an attachment's edge, and a muted row's outlined count",
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
       "recorded": [1.26, 1.57]
@@ -1506,13 +1506,13 @@
       "ink": "--success",
       "against": "--muted",
       "min": 3,
-      "site": "toast/ToastHost.vue — the countdown bar read against the --muted track it runs along; month-navigator/ — a mark's dot on the --muted band; meter/ — a bar's fill, in `tone=\"success\"`, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; availability-grid/availabilityGridClasses.ts — the suggestion's outline outside working hours"
+      "site": "toast/ToastHost.vue — the countdown bar read against the --muted track it runs along; month-navigator/ — a mark's dot on the --muted band; meter/ — a bar's fill, in `tone=\"success\"`, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; availability-grid/availabilityGridClasses.ts — the suggestion's outline outside working hours; chat/chatClasses.ts — an available presence badge on the active conversation row, against its --muted"
     },
     {
       "ink": "--primary",
       "against": "--muted",
       "min": 3,
-      "site": "toast/ToastHost.vue — the task bar read against its --muted track; confirm-dialog/ConfirmDialog.vue — the dialog's bar on the same track; rich-editor/RichEditor.vue — an upload's bar on the same track, and its spinner's --primary arc, read against full --muted as the lower bound of the 40% --muted block it sits on; slider/ — the filled part (`bg-primary`) and a thumb's 2px --primary edge, read against the --muted track; meter/ — a bar's fill, by default, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the active row's 3px bar, its unread dot and its checked box, against its opaque --muted; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); rich-editor/RichEditor.vue — a selected merge field chip's 2px ring, against the chip's own fill; calendar-view/calendarClasses.ts — the 2px --primary ring of a lifted neutral block (`CALENDAR_LIFTED`), against the block's opaque --muted; availability-grid/availabilityGridClasses.ts — an edge and the now line outside working hours, where no block is under them"
+      "site": "toast/ToastHost.vue — the task bar read against its --muted track; confirm-dialog/ConfirmDialog.vue — the dialog's bar on the same track; rich-editor/RichEditor.vue — an upload's bar on the same track, and its spinner's --primary arc, read against full --muted as the lower bound of the 40% --muted block it sits on; slider/ — the filled part (`bg-primary`) and a thumb's 2px --primary edge, read against the --muted track; meter/ — a bar's fill, by default, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the active row's 3px bar, its unread dot and its checked box, against its opaque --muted; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); rich-editor/RichEditor.vue — a selected merge field chip's 2px ring, against the chip's own fill; calendar-view/calendarClasses.ts — the 2px --primary ring of a lifted neutral block (`CALENDAR_LIFTED`), against the block's opaque --muted; availability-grid/availabilityGridClasses.ts — an edge and the now line outside working hours, where no block is under them; chat/chatClasses.ts — the active conversation row's bar and its count pill, against its opaque --muted"
     },
     {
       "ink": "--destructive",
@@ -1524,7 +1524,7 @@
       "ink": "--destructive",
       "against": "--muted",
       "min": 3,
-      "site": "toast/ToastHost.vue — the countdown bar of an error that was given a duration, read against the --muted track it runs along; slider/ — an invalid thumb's 2px --destructive edge, read against the --muted track it sits on; month-navigator/ — a mark's dot on the --muted band; meter/ — a bar's fill, in `tone=\"danger\"`, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep"
+      "site": "toast/ToastHost.vue — the countdown bar of an error that was given a duration, read against the --muted track it runs along; slider/ — an invalid thumb's 2px --destructive edge, read against the --muted track it sits on; month-navigator/ — a mark's dot on the --muted band; meter/ — a bar's fill, in `tone=\"danger\"`, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; chat/chatClasses.ts — a busy presence badge on the active conversation row, against its --muted"
     },
     {
       "ink": "--muted",
@@ -1560,7 +1560,7 @@
       "ink": "--primary",
       "against": "--background",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; blocking-screen/ — the 28px spinner's arc on the page form; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on the page; 5.79 at worst, noix light; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line between the rows, on the page; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on the page; slider/ — a thumb's 2px --primary edge, read against its own --background face and against the page; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on the page; numeric-keypad/ — the OK key's --primary shape, read against the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the unread dot and a checked box on a resting row, against the page; dashboard-grid/ — the lifted widget's 2px --primary edge and the drop slot's 2px dashed edge between the guides, read against the page; rich-editor/RichEditor.vue — a selected merge field chip's 2px ring, against the editor's ground; sortable-list/SortableGroup — the pointer copy's 2px lifted edge where the copy, drawn in the group's root, passes over the page; sortable-list/SortableList — a grouped list's target bar and the dashed slot of an empty list under a pointer drag, on the page; drop-area/dropAreaClasses.ts — the 2px dashed edge while files are over the area, on the page; data-table/ — the drop mark's dashed 2px edge, outer side, on the page; breadcrumbs/ — a drop-marked crumb's dashed edge, outer side; availability-grid/availabilityGridClasses.ts — a handle's 2px edge against its own face, the slider's thumb"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; blocking-screen/ — the 28px spinner's arc on the page form; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on the page; 5.79 at worst, noix light; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line between the rows, on the page; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on the page; slider/ — a thumb's 2px --primary edge, read against its own --background face and against the page; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on the page; numeric-keypad/ — the OK key's --primary shape, read against the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the unread dot and a checked box on a resting row, against the page; dashboard-grid/ — the lifted widget's 2px --primary edge and the drop slot's 2px dashed edge between the guides, read against the page; rich-editor/RichEditor.vue — a selected merge field chip's 2px ring, against the editor's ground; sortable-list/SortableGroup — the pointer copy's 2px lifted edge where the copy, drawn in the group's root, passes over the page; sortable-list/SortableList — a grouped list's target bar and the dashed slot of an empty list under a pointer drag, on the page; drop-area/dropAreaClasses.ts — the 2px dashed edge while files are over the area, on the page; data-table/ — the drop mark's dashed 2px edge, outer side, on the page; breadcrumbs/ — a drop-marked crumb's dashed edge, outer side; availability-grid/availabilityGridClasses.ts — a handle's 2px edge against its own face, the slider's thumb; chat/chatClasses.ts — an own message's 3px edge, the \"New\" divider's rule, the read ticks and a count pill's shape, against the page"
     },
     {
       "ink": "--warning",
@@ -1578,7 +1578,7 @@
       "ink": "--success",
       "against": "--background",
       "min": 3,
-      "site": "copy/CopyButton.vue — the tick that replaces the copy glyph for two seconds, read against the page; 5.48 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); presence/ — an Avatar's available badge, read through the cut-out round it on the page; meter/ — the fill's top and bottom edge, in `tone=\"success\"`, where the track is as thick as the fill, on the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep"
+      "site": "copy/CopyButton.vue — the tick that replaces the copy glyph for two seconds, read against the page; 5.48 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); presence/ — an Avatar's available badge, read through the cut-out round it on the page; meter/ — the fill's top and bottom edge, in `tone=\"success\"`, where the track is as thick as the fill, on the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; chat/chatClasses.ts — an available presence badge on a conversation row at rest, against the page"
     },
     {
       "ink": "--success",
@@ -1596,7 +1596,7 @@
       "ink": "--muted-foreground",
       "against": "--background",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; cron-field/CronField.vue — the field box's resting edge, on the page; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on the page when the chart's ground is the page; slider/ — the marker's 2px tick and a step tick, on the page; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on the page; frames/FrameListDetail — the separator's 4×28px grip at rest, on the page; recipient-field/ — the box's resting and read-only --muted-foreground edge, read against the page; meter/ — the fill's top and bottom edge, in `tone=\"neutral\"`, where the track is as thick as the fill, on the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the empty box's edge on a resting row, against the page; drop-area/dropAreaClasses.ts — the refused 2px dashed edge, on the page; data-table/cardClasses.ts — the cards' loading spinner (CARDS_MORE_SPINNER, border-current in --muted-foreground), read against the page; message-reader/messageReaderClasses.ts — the meta line's glyphs, and a blocked box's dashed edge seen from outside"
+      "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; cron-field/CronField.vue — the field box's resting edge, on the page; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on the page when the chart's ground is the page; slider/ — the marker's 2px tick and a step tick, on the page; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on the page; frames/FrameListDetail — the separator's 4×28px grip at rest, on the page; recipient-field/ — the box's resting and read-only --muted-foreground edge, read against the page; meter/ — the fill's top and bottom edge, in `tone=\"neutral\"`, where the track is as thick as the fill, on the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the empty box's edge on a resting row, against the page; drop-area/dropAreaClasses.ts — the refused 2px dashed edge, on the page; data-table/cardClasses.ts — the cards' loading spinner (CARDS_MORE_SPINNER, border-current in --muted-foreground), read against the page; message-reader/messageReaderClasses.ts — the meta line's glyphs, and a blocked box's dashed edge seen from outside; chat/chatClasses.ts — a quote's 2px edge, the hollow presence ring and the composer's resting edge, against the page"
     },
     {
       "ink": "--destructive",
@@ -1608,7 +1608,7 @@
       "ink": "--destructive",
       "against": "--background",
       "min": 3,
-      "site": "nav/ — the menu button's urgent dot, read against the page's top bar; timeline/Timeline.vue — the compact density's 8px dot of a danger entry, read against the page; 4.90 at worst, kingfisher light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; slider/ — an invalid thumb's 2px --destructive edge, on the page; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on the page; recipient-field/ — the invalid box's --destructive edge, read against the page; meter/ — the fill's top and bottom edge, in `tone=\"danger\"`, where the track is as thick as the fill, on the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; prose/contentRules.ts — an unknown merge field chip's edge, on the page; availability-grid/availabilityGridClasses.ts — an invalid handle's edge against its face"
+      "site": "nav/ — the menu button's urgent dot, read against the page's top bar; timeline/Timeline.vue — the compact density's 8px dot of a danger entry, read against the page; 4.90 at worst, kingfisher light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; slider/ — an invalid thumb's 2px --destructive edge, on the page; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on the page; recipient-field/ — the invalid box's --destructive edge, read against the page; meter/ — the fill's top and bottom edge, in `tone=\"danger\"`, where the track is as thick as the fill, on the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; prose/contentRules.ts — an unknown merge field chip's edge, on the page; availability-grid/availabilityGridClasses.ts — an invalid handle's edge against its face; chat/chatClasses.ts — a busy presence badge at rest, a failed message's alert glyph and the composer's invalid edge, against the page"
     },
     {
       "ink": "--muted-foreground",
@@ -1626,7 +1626,7 @@
       "ink": "--muted-foreground",
       "against": "--muted",
       "min": 3,
-      "site": "result-window/ — the command palette's icon tile: a glyph, a graphic, read against the tile's --muted fill; file-upload/FileUpload.vue and file-preview/FilePreview.vue — the file glyph drawn in place of a picture, read against the --muted well; blocking-screen/ — the neutral tile's glyph, the reconnecting state's, on its --muted tile; toast/ToastHost.vue — a neutral toast's countdown bar, read against the --muted track it runs along; settings/SettingsListItem.vue — an item's glyph in a list of rows, read against its --muted tile; slider/ — the marker's 2px tick where it crosses the --muted track; month-navigator/ — a mark's dot on the --muted band; recipient-field/ — a group's face glyph in a suggestion row, read against the face's --muted fill; meter/ — a bar's fill, in `tone=\"neutral\"`, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the empty box's edge on the active row, against its --muted; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); prose/contentRules.ts — a merge field chip's braces glyph on its fill; rich-editor/RichEditorMentionList.vue — the field list's tile glyph at rest; availability-grid/availabilityGridClasses.ts — the same fill and edge outside working hours, against --muted"
+      "site": "result-window/ — the command palette's icon tile: a glyph, a graphic, read against the tile's --muted fill; file-upload/FileUpload.vue and file-preview/FilePreview.vue — the file glyph drawn in place of a picture, read against the --muted well; blocking-screen/ — the neutral tile's glyph, the reconnecting state's, on its --muted tile; toast/ToastHost.vue — a neutral toast's countdown bar, read against the --muted track it runs along; settings/SettingsListItem.vue — an item's glyph in a list of rows, read against its --muted tile; slider/ — the marker's 2px tick where it crosses the --muted track; month-navigator/ — a mark's dot on the --muted band; recipient-field/ — a group's face glyph in a suggestion row, read against the face's --muted fill; meter/ — a bar's fill, in `tone=\"neutral\"`, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the empty box's edge on the active row, against its --muted; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); prose/contentRules.ts — a merge field chip's braces glyph on its fill; rich-editor/RichEditorMentionList.vue — the field list's tile glyph at rest; availability-grid/availabilityGridClasses.ts — the same fill and edge outside working hours, against --muted; chat/chatClasses.ts — the hollow presence ring on the active conversation row, against its --muted"
     },
     {
       "ink": "--muted-foreground",
@@ -1693,7 +1693,7 @@
       "ink": "--muted-foreground",
       "against": "--accent",
       "min": 3,
-      "site": "multi-select/MultiSelect.vue — the empty option box on the highlighted row, read against its --accent fill; 4.35 at worst, kingfisher light; task-list/TaskTray.vue — the trigger's glyph, hovered or open"
+      "site": "multi-select/MultiSelect.vue — the empty option box on the highlighted row, read against its --accent fill; 4.35 at worst, kingfisher light; task-list/TaskTray.vue — the trigger's glyph, hovered or open; chat/chatClasses.ts — the add-reaction chip's glyphs under the pointer, against --accent"
     },
     {
       "ink": "--primary",
@@ -1705,7 +1705,7 @@
       "ink": "--warning",
       "against": "--background",
       "min": 3,
-      "site": "tag-input/TagInput.vue — the 2px ring on the recipe's gap that marks the chip a duplicate repeats, read against the page; 5.02 at worst, every theme in light; timeline/Timeline.vue — the compact density's 8px dot of a warning entry, read against the page; 5.02 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; presence/ — an Avatar's away badge, read through the cut-out round it on the page; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against the page; meter/ — the fill's top and bottom edge, in `tone=\"warning\"`, where the track is as thick as the fill, on the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the flag star on a resting row, against the page"
+      "site": "tag-input/TagInput.vue — the 2px ring on the recipe's gap that marks the chip a duplicate repeats, read against the page; 5.02 at worst, every theme in light; timeline/Timeline.vue — the compact density's 8px dot of a warning entry, read against the page; 5.02 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; presence/ — an Avatar's away badge, read through the cut-out round it on the page; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against the page; meter/ — the fill's top and bottom edge, in `tone=\"warning\"`, where the track is as thick as the fill, on the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the flag star on a resting row, against the page; chat/chatClasses.ts — an away presence badge on a conversation row at rest, against the page"
     },
     {
       "ink": "--success",
@@ -1797,13 +1797,13 @@
       "ink": "--warning",
       "against": "--muted",
       "min": 3,
-      "site": "toast/ToastHost.vue — a warning toast's countdown bar, read against the --muted track it runs along; month-navigator/ — a mark's dot on the --muted band; meter/ — a bar's fill, in `tone=\"warning\"`, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the flag star on the active row, against its --muted; availability-grid/availabilityGridClasses.ts — an out-of-office block outside working hours, against --muted"
+      "site": "toast/ToastHost.vue — a warning toast's countdown bar, read against the --muted track it runs along; month-navigator/ — a mark's dot on the --muted band; meter/ — a bar's fill, in `tone=\"warning\"`, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the flag star on the active row, against its --muted; availability-grid/availabilityGridClasses.ts — an out-of-office block outside working hours, against --muted; chat/chatClasses.ts — an away presence badge on the active conversation row, against its --muted"
     },
     {
       "ink": "--muted",
       "against": "--background",
       "min": 3,
-      "site": "slider/ — the track (`bg-muted`), read against the page it lies on; meter/ — the empty part of every bar, on the page; progress-bar/ProgressBar.vue — the track, the same part; message-list/messageListClasses.ts — the active row's fill and the skeleton rows' bars, a tint the bar carries the cue for; prose/contentRules.ts — a merge field chip's fill, on the page; data-table/ — a reserved row's skeleton bars (reserveRows, the Skeleton line), read against the page; message-reader/messageReaderClasses.ts — the neutral banner's fill and the body's skeleton",
+      "site": "slider/ — the track (`bg-muted`), read against the page it lies on; meter/ — the empty part of every bar, on the page; progress-bar/ProgressBar.vue — the track, the same part; message-list/messageListClasses.ts — the active row's fill and the skeleton rows' bars, a tint the bar carries the cue for; prose/contentRules.ts — a merge field chip's fill, on the page; data-table/ — a reserved row's skeleton bars (reserveRows, the Skeleton line), read against the page; message-reader/messageReaderClasses.ts — the neutral banner's fill and the body's skeleton; chat/chatClasses.ts — the active conversation row's fill, the skeleton rows and a room tile's ground",
       "enforced": false,
       "why": "A slider's track is a faint tint of the page by design, the shape of the toast's track against its panel and the skeleton's block against its card: --muted reads 1.09 to 1.31 against --background in all three themes and both modes, under 3:1 everywhere. The thumb and the filled part carry the value, and the end labels say how far the range goes; the entry is recorded so that a theme binding --muted to the page's own value (1.00, a track nobody can see) does not pass unnoticed.",
       "recorded": [1.09, 1.31]
@@ -1943,19 +1943,19 @@
       "ink": "--ring",
       "against": "--popover",
       "min": 3,
-      "site": "month-navigator/ — the same inset ring in a popover: --ring against --popover, 3.28 at worst (noix light); the date fields' panel draws it there too (date-picker/CalendarPanel.vue); numeric-keypad/ — a key's outset focus ring on its --background gap, read against a popover; task-list/TaskList.vue — the inset focus ring of a head action, a row action and Show all on the panel; dashboard-grid/ — the move handle's outset focus ring and the caller's strip buttons' rings over the edit strip's --popover"
+      "site": "month-navigator/ — the same inset ring in a popover: --ring against --popover, 3.28 at worst (noix light); the date fields' panel draws it there too (date-picker/CalendarPanel.vue); numeric-keypad/ — a key's outset focus ring on its --background gap, read against a popover; task-list/TaskList.vue — the inset focus ring of a head action, a row action and Show all on the panel; dashboard-grid/ — the move handle's outset focus ring and the caller's strip buttons' rings over the edit strip's --popover; chat/chatClasses.ts — a message toolbar button's inset focus ring on the toolbar's --popover"
     },
     {
       "ink": "--ring",
       "against": "--muted",
       "min": 3,
-      "site": "month-navigator/ — the inset focus ring of a day inside the shown range's --muted band: --ring against --muted, 3.01 at worst (noix light); table/TableRow.vue — a body row's inset focus ring (the data table's ROW_FOCUS_RING) on a chosen row's opaque --muted (`data-[state=selected]:bg-muted`), the list row stage 10 draws in a FrameListDetail's list pane; message-list/messageListClasses.ts — the inset focus ring on the active row while the list holds keyboard focus (MESSAGE_LIST_ROW_FOCUS), on its opaque --muted; message-reader/messageReaderClasses.ts — the outer side of the banner buttons' outset ring on the neutral banner's --muted"
+      "site": "month-navigator/ — the inset focus ring of a day inside the shown range's --muted band: --ring against --muted, 3.01 at worst (noix light); table/TableRow.vue — a body row's inset focus ring (the data table's ROW_FOCUS_RING) on a chosen row's opaque --muted (`data-[state=selected]:bg-muted`), the list row stage 10 draws in a FrameListDetail's list pane; message-list/messageListClasses.ts — the inset focus ring on the active row while the list holds keyboard focus (MESSAGE_LIST_ROW_FOCUS), on its opaque --muted; message-reader/messageReaderClasses.ts — the outer side of the banner buttons' outset ring on the neutral banner's --muted; chat/chatClasses.ts — the active conversation row's inset focus ring while the list holds keyboard focus, on its --muted"
     },
     {
       "ink": "--ring",
       "against": "--background",
       "min": 3,
-      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page; recipient-field/ — the box's focus ring and a remove button's ring, on its --background gap, read against the page beyond it; numeric-keypad/ — a key's outset focus ring on its --background gap, read against the page; task-list/TaskTray.vue — the trigger's outset focus ring beyond its gap; calendar-view/ — a compact day row's outset focus ring beyond its --background gap; message-list/messageListClasses.ts — the outset ring of the head's, the selection bar's and the end's buttons, against the page; dashboard-grid/ — a move or resize handle's outset focus ring, read against the page beyond the gap; chart/ — a stacked chart's plot, its outset focus ring (tooltip=\"column\" with a label); message-reader/messageReaderClasses.ts — the outset ring of every header and banner control, and of a link inside a following frame"
+      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page; recipient-field/ — the box's focus ring and a remove button's ring, on its --background gap, read against the page beyond it; numeric-keypad/ — a key's outset focus ring on its --background gap, read against the page; task-list/TaskTray.vue — the trigger's outset focus ring beyond its gap; calendar-view/ — a compact day row's outset focus ring beyond its --background gap; message-list/messageListClasses.ts — the outset ring of the head's, the selection bar's and the end's buttons, against the page; dashboard-grid/ — a move or resize handle's outset focus ring, read against the page beyond the gap; chart/ — a stacked chart's plot, its outset focus ring (tooltip=\"column\" with a label); message-reader/messageReaderClasses.ts — the outset ring of every header and banner control, and of a link inside a following frame; chat/chatClasses.ts — a focused message's inset ring, and the outset ring of the jump pill, a reaction chip, a quote, the stream's buttons and the composer's box"
     },
     {
       "ink": "--muted",
@@ -2134,7 +2134,7 @@
       "over": "--background",
       "against": "--primary",
       "min": 3,
-      "site": "message-list/messageListClasses.ts — the unread dot and a checked box on a hovered or checked row: the row's 50% --muted wash over the page, spelled as the ink, read against the --primary shape as the ground; 8.95 12.00 9.25 6.32 5.57 7.42 in house order, 5.57 at worst (noix light)"
+      "site": "message-list/messageListClasses.ts — the unread dot and a checked box on a hovered or checked row: the row's 50% --muted wash over the page, spelled as the ink, read against the --primary shape as the ground; 8.95 12.00 9.25 6.32 5.57 7.42 in house order, 5.57 at worst (noix light); chat/chatClasses.ts — a conversation row's count pill on a hovered row, against the row's 50% --muted wash"
     },
     {
       "ink": "--muted",
@@ -2142,7 +2142,7 @@
       "over": "--background",
       "against": "--warning",
       "min": 3,
-      "site": "message-list/messageListClasses.ts — the flag star on a hovered or checked row: the same wash spelled as the ink, read against the --warning star; 4.81 9.53 4.81 8.78 4.83 9.10 in house order, 4.81 at worst (kingfisher and graphite light)"
+      "site": "message-list/messageListClasses.ts — the flag star on a hovered or checked row: the same wash spelled as the ink, read against the --warning star; 4.81 9.53 4.81 8.78 4.83 9.10 in house order, 4.81 at worst (kingfisher and graphite light); chat/chatClasses.ts — an away presence badge on a hovered conversation row, its cut showing the row's 50% --muted wash"
     },
     {
       "ink": "--muted",
@@ -2169,7 +2169,7 @@
       "over": "--background",
       "against": "--ring",
       "min": 3,
-      "site": "dashboard-grid/ — a move or resize handle's outset focus ring where it reaches past the widget onto a guide (the resize handle in its corner, the move handle at the strip's start); the wash named as the ink and the ring as the ground. The thinnest is noix light, the --ring the owner's ring bundle already holds"
+      "site": "dashboard-grid/ — a move or resize handle's outset focus ring where it reaches past the widget onto a guide (the resize handle in its corner, the move handle at the strip's start); the wash named as the ink and the ring as the ground. The thinnest is noix light, the --ring the owner's ring bundle already holds; chat/chatClasses.ts — the outset focus ring of the composer's footer and bar buttons on their 40% --muted wash"
     },
     {
       "ink": "--series-1",
@@ -2355,6 +2355,22 @@
       "enforced": false,
       "why": "A hatch is texture inside a block whose dashed edge is drawn at full strength and is enforced; the stripes carry nothing alone. The entry is there to catch a theme that moves the card until the hatch vanishes.",
       "recorded": [1.57, 2.06]
+    },
+    {
+      "ink": "--muted",
+      "alpha": 0.5,
+      "over": "--background",
+      "against": "--success",
+      "min": 3,
+      "site": "chat/chatClasses.ts — an available presence badge on a hovered conversation row: the badge's cut shows the row's 50% --muted wash over the page, spelled as the ink, read against the --success badge as the ground; 5.25 9.24 5.26 8.51 5.27 8.83 in house order, 5.25 at worst (kingfisher light)"
+    },
+    {
+      "ink": "--muted",
+      "alpha": 0.5,
+      "over": "--background",
+      "against": "--destructive",
+      "min": 3,
+      "site": "chat/chatClasses.ts — a busy, in a meeting or do not disturb presence badge on a hovered conversation row: the same wash spelled as the ink, read against the --destructive badge; 4.70 6.18 6.30 5.70 5.47 6.78 in house order, 4.70 at worst (kingfisher light)"
     }
   ]
 }

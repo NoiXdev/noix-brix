@@ -113,7 +113,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **114**
-`pairs`, ink on a ground at 4.5:1, **130** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **132** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -1052,6 +1052,30 @@ and a popover are the warning tone's entries, the third, fourth and twenty-fourt
 sites now name the button (6.94 at worst, kingfisher light). A reason's fade, `bg-warning/5` under
 the ink at half strength with no hover, is no entry, as for every variant. Figures are the gate's
 own, pair path, in all three themes and both dark preludes.
+
+**Two indicators arrived with the chat family**, the hundred-and-thirty-first and
+hundred-and-thirty-second of `indicators`, both enforced at 3:1 and spelled the wash as the ink and the
+badge as the ground, as the message list's entries are: a presence badge on a hovered conversation
+row, whose cut shows the row's 50% `--muted` wash over the page, against `--success` (available,
+5.25 9.24 5.26 8.51 5.27 8.83 in house order) and against `--destructive` (busy, in a meeting or do
+not disturb, 4.70 6.18 6.30 5.70 5.47 6.78), kingfisher light the thinnest of both. The page counted
+five new entries; two were the message list's, which landed first (the 50% wash against `--primary`,
+the count on a hovered row, and against `--warning`, the away badge), and the third, the composer's
+footer ring on its 40% `--muted` wash, is the dashboard grid's guide ring entry, the
+hundred-and-eleventh; all three name the family as a site. Everything else the family reads by was
+an entry already and names it: the inks on the page, on the row's 50% wash and on the active row's
+opaque `--muted` (whose muted inks switch to `--foreground`, because `--muted-foreground` there
+reads 4.34 in kingfisher light), the count's `--primary-foreground` on `--primary`, the "New"
+divider's `--primary-on-wash` word and `--primary` rule, the mention washes (the info wash for
+someone else, the warning wash for the reader), `--destructive` on the page, the jump pill's
+`--background` on `--foreground`, the toolbar's inks on `--popover`, the composer bar's and
+footer's inks on their 40% wash, the badges against the page and against `--muted`, the own edge
+against the page, the quote's `--muted-foreground` edge, and the rings against the page, `--muted`
+and `--popover` (3.01 at worst, the active row's inset ring in noix light). Not measured: emoji,
+which are colour pictures; a face's initials (the presence family's hand measurement); the
+mention list's highlighted row's ring, the rich editor's own recorded `--ring` against `--accent`
+(2.90 in noix light, the owner's ring bundle); and the pairings inside the caller's heads. Figures
+are the gate's own, indicator path, in all three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 
