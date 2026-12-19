@@ -7450,8 +7450,9 @@ with it.
   caller's content and says nothing of a map it does not know.
 - **"Fill both boxes" is said when focus leaves the two boxes, or on Enter**, not on a Tab from one
   box to the other, so a person typing latitude then longitude is never refused half way.
-- **Use this location is disabled while the draft is empty or a refusal stands** in the dialog's
-  boxes, and goes through the confirm guard.
+- **Use this location is disabled while a refusal stands** in the dialog's boxes, or while they and
+  the draft hold nothing. A press reads text still in the boxes first, as Enter does, because a
+  press takes no focus; it goes through the confirm guard.
 - **A caller's `aria-invalid` marks both boxes**; a refusal marks the box it is about.
 - **The label text** that names the dialog and the Clear button is the surrounding `FormField`'s
   label, else the field's `aria-label`.
