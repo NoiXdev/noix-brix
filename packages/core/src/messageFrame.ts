@@ -33,8 +33,10 @@ export function messageLinkRoute(href: string): MessageLinkRoute {
 /** What {@link attachMessageFrame} calls back with. */
 export interface MessageFrameHandlers {
     /**
-     * A link in the mail was pressed. Called before anything is done with it; the caller cancels
-     * it with `event.preventDefault()`, and the frame never follows it either way.
+     * A link in the mail that the page would open (`http:`, `https:`) or report (`mailto:`) was
+     * pressed, with its parsed address. Called before anything is done with it; the caller cancels
+     * it with `event.preventDefault()`, and the frame never follows it either way. A dropped link (a
+     * relative address, `javascript:`, any other scheme) and an in-mail anchor are not reported.
      */
     link: (detail: { href: string; event: MouseEvent }) => void;
     /** The frame's content has a new height, in px. `stopped`: the loop guard let it scroll. */
@@ -43,49 +45,91 @@ export interface MessageFrameHandlers {
     open?: (href: string) => void;
 }
 
-/** The anchor a press landed in, if any. */
-function pressedLink(event: Event): HTMLAnchorElement | HTMLAreaElement | null {
-    const target = event.target as { closest?: (selector: string) => Element | null } | null;
-    const found =
-        typeof target?.closest === 'function' ? target.closest('a[href], area[href]') : null;
-    return (found as HTMLAnchorElement | HTMLAreaElement | null) ?? null;
+/** The XLink namespace, which an SVG link may name its address in. */
+const XLINK = 'http://www.w3.org/1999/xlink';
+
+/** Whether a node is an `a` or an `area` element, in any namespace. */
+function isLink(node: EventTarget): node is Element {
+    const element = node as Partial<Element>;
+    return (
+        typeof element.getAttribute === 'function' &&
+        (element.localName === 'a' || element.localName === 'area')
+    );
+}
+
+/**
+ * The link a press landed in, if any: the first `a` or `area` on the event's composed path, so a
+ * press inside a shadow tree (retargeted to its host) and an SVG link are found too.
+ */
+function pressedLink(event: Event): Element | null {
+    const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+    for (const node of path) if (isLink(node)) return node;
+    let node = event.target as Partial<Element> | null;
+    while (node && typeof node.getAttribute === 'function') {
+        if (isLink(node as Element)) return node as Element;
+        node = (node.parentElement ?? null) as Partial<Element> | null;
+    }
+    return null;
+}
+
+/**
+ * A link's address as it is now: an SVG link's animated value first (an animation can set it with
+ * no attribute at all), then its `href`, then its `xlink:href`. `''` when it has none.
+ */
+function linkAddress(link: Element): string {
+    const animated = (link as unknown as { href?: { animVal?: unknown } }).href;
+    if (animated && typeof animated === 'object' && typeof animated.animVal === 'string') {
+        if (animated.animVal.trim() !== '') return animated.animVal.trim();
+    }
+    return (link.getAttribute('href') ?? link.getAttributeNS(XLINK, 'href') ?? '').trim();
 }
 
 /** Scrolls the mail's `#id` or `name` target into view; the page around it scrolls with it. */
 function scrollToAnchor(doc: Document, href: string): void {
-    const id = decodeURIComponent(href.trim().slice(1));
+    let id: string;
+    try {
+        id = decodeURIComponent(href.slice(1));
+    } catch {
+        id = href.slice(1);
+    }
     if (id === '') return;
     const target = doc.getElementById(id) ?? doc.getElementsByName(id)[0] ?? null;
     target?.scrollIntoView({ block: 'start' });
 }
 
 /**
- * Handles one press in the frame's document: a press on a link is reported, then always kept from
- * the frame, then opened by the page unless the report cancelled it. A middle press (`auxclick`)
- * and a modified one take the same path. Exported for the suites; {@link attachMessageFrame} uses it.
+ * Handles one press in the frame's document: a press on any link is always kept from the frame. An
+ * in-mail anchor scrolls; an address the page would open or report is reported with its parsed
+ * address, then opened by the page unless the report cancelled it; any other is dropped unreported.
+ * A middle press (`auxclick`) and a modified one take the same path. Exported for the suites;
+ * {@link attachMessageFrame} uses it.
  */
 export function handleMessageLinkPress(event: MouseEvent, handlers: MessageFrameHandlers): void {
     if (event.type === 'auxclick' && event.button !== 1) return;
     const link = pressedLink(event);
     if (link === null) return;
-    const href = (link.getAttribute('href') ?? '').trim();
+    const href = linkAddress(link);
     const route = messageLinkRoute(href);
     if (route === 'anchor') {
         event.preventDefault();
         scrollToAnchor(link.ownerDocument, href);
         return;
     }
-    handlers.link({ href, event });
+    if (route === 'drop') {
+        event.preventDefault();
+        return;
+    }
+    const address = new URL(href).href;
+    handlers.link({ href: address, event });
     const cancelled = event.defaultPrevented;
     event.preventDefault();
     if (cancelled || route !== 'open') return;
     const open =
         handlers.open ??
-        ((address: string) => {
-            if (typeof window !== 'undefined')
-                window.open(address, '_blank', 'noopener,noreferrer');
+        ((target: string) => {
+            if (typeof window !== 'undefined') window.open(target, '_blank', 'noopener,noreferrer');
         });
-    open(href);
+    open(address);
 }
 
 /** The height the frame's content asks for: its root's box and any horizontal scrollbar. */
@@ -97,11 +141,20 @@ export function measureMessageFrame(doc: Document): number {
 }
 
 /**
+ * How soon after the frame's own growth a measurement counts as its echo, in ms. A mail sized to
+ * its window answers the page's resize within a frame or two; a picture that loads takes longer.
+ */
+const ECHO_WINDOW_MS = 250;
+
+/**
  * Attaches the page to a frame whose document has loaded: link presses are caught in the capture
  * phase, and the content is measured now and whenever it resizes (a `ResizeObserver` of the page's
- * on the frame's root, where the page has one), starting the loop guard from `initialHeight`.
- * Returns the function that detaches all of it. A frame whose document cannot be read (not loaded,
- * not same-origin) attaches nothing. Call it on every `load`, after {@link messageFrameNavigated}.
+ * on the frame's root, where the page has one), starting the loop guard from `initialHeight`. A
+ * growth measured within a moment of the last growth the page reported counts as its echo
+ * ({@link nextFrameHeight}); once the guard stops, the frame scrolls on its own until its width
+ * changes. Returns the function that detaches all of it. A frame whose document cannot be read (not
+ * loaded, not same-origin) attaches nothing. Call it on every `load`, after
+ * {@link messageFrameNavigated} and {@link messageFrameTampered}.
  */
 export function attachMessageFrame(
     frame: HTMLIFrameElement,
@@ -114,31 +167,73 @@ export function attachMessageFrame(
     doc.addEventListener('click', onPress, true);
     doc.addEventListener('auxclick', onPress, true);
 
-    let state: FrameHeightState = { height: initialHeight, step: 0, run: 0 };
-    let observer: ResizeObserver | null = null;
+    const root = doc.documentElement;
+    const now = () => (typeof performance === 'undefined' ? Date.now() : performance.now());
+    let state: FrameHeightState = {
+        height: initialHeight,
+        run: 0,
+        width: root.clientWidth,
+        stopped: false,
+    };
+    let grewAt = -Infinity;
     const measure = () => {
-        const next = nextFrameHeight(state, measureMessageFrame(doc));
+        const wasStopped = state.stopped;
+        const next = nextFrameHeight(state, measureMessageFrame(doc), {
+            width: root.clientWidth,
+            own: now() - grewAt <= ECHO_WINDOW_MS,
+        });
+        if (next.height > state.height && !next.stopped) grewAt = now();
         state = next.state;
-        if (next.stopped) {
-            observer?.disconnect();
-            observer = null;
-            doc.documentElement.style.overflowY = 'auto';
-        }
+        if (next.stopped !== wasStopped) root.style.overflowY = next.stopped ? 'auto' : '';
         handlers.height(next.height, next.stopped);
     };
     measure();
     const Observer = typeof ResizeObserver === 'undefined' ? undefined : ResizeObserver;
-    if (Observer && doc.documentElement.style.overflowY !== 'auto') {
-        observer = new Observer(() => measure());
-        observer.observe(doc.documentElement);
-    }
+    const observer = Observer ? new Observer(() => measure()) : null;
+    observer?.observe(root);
 
     return () => {
         doc.removeEventListener('click', onPress, true);
         doc.removeEventListener('auxclick', onPress, true);
         observer?.disconnect();
-        observer = null;
     };
+}
+
+/** What the pass never leaves in a mail, and the frame's document must therefore never hold. */
+const NEVER_IN_THE_FRAME =
+    'script, template, iframe, frame, frameset, object, embed, applet, portal, base, link';
+
+/**
+ * Whether a frame's written document, once loaded, holds anything the pass removed or the frame
+ * refuses: a `<script>`, a `<template>`, a nested document, a `<base>`, a `<link>`, a `<meta>` past
+ * the policy and the referrer rule, an element with a shadow root, or an `on…` attribute. The frame
+ * parses the document again after the pass, and a parser that reads it differently could make one
+ * appear; the caller then writes an empty document instead. A frame it cannot read is tampered.
+ */
+export function messageFrameTampered(frame: HTMLIFrameElement): boolean {
+    let doc: Document | null = null;
+    try {
+        doc = frame.contentDocument;
+    } catch {
+        return true;
+    }
+    if (doc === null) return true;
+    const policy = doc.head?.firstElementChild;
+    if (policy?.getAttribute('http-equiv')?.toLowerCase() !== 'content-security-policy') {
+        return true;
+    }
+    if (doc.querySelector(NEVER_IN_THE_FRAME) !== null) return true;
+    const head = Array.from(doc.head.children).slice(0, 2);
+    for (const meta of Array.from(doc.querySelectorAll('meta'))) {
+        if (!head.includes(meta)) return true;
+    }
+    for (const element of Array.from(doc.querySelectorAll('*'))) {
+        if (element.shadowRoot) return true;
+        for (const attribute of Array.from(element.attributes)) {
+            if (attribute.name.toLowerCase().startsWith('on')) return true;
+        }
+    }
+    return false;
 }
 
 /**

@@ -21,6 +21,7 @@ const messageReader = {
     messageReaderBlockedImage: 'Blocked image',
     messageReaderFrameTitle: 'Message: {subject}',
     messageReaderEmpty: 'This message has no content.',
+    messageReaderUnsafe: 'This message could not be shown safely.',
     moreActions,
 } satisfies Partial<UiLabels>;
 

@@ -15,5 +15,6 @@
   "messageReaderShown": "Bilder angezeigt",
   "messageReaderBlockedImage": "Blockiertes Bild",
   "messageReaderFrameTitle": "Nachricht: {subject}",
-  "messageReaderEmpty": "Diese Nachricht hat keinen Inhalt."
+  "messageReaderEmpty": "Diese Nachricht hat keinen Inhalt.",
+  "messageReaderUnsafe": "Diese Nachricht konnte nicht sicher angezeigt werden."
 }

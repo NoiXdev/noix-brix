@@ -3,6 +3,7 @@ import {
     attachMessageFrame,
     handleMessageLinkPress,
     messageFrameNavigated,
+    messageFrameTampered,
     messageLinkRoute,
 } from './messageFrame';
 
@@ -67,7 +68,7 @@ describe('attachMessageFrame', () => {
         expect(open).not.toHaveBeenCalled();
     });
 
-    it('reports mailto without opening it, and drops a relative address', () => {
+    it('reports mailto without opening it, and drops a relative address unreported', () => {
         const frame = frameWith(
             '<a href="mailto:orders@parts.example">Mail</a><a href="/x">Rel</a>',
         );
@@ -77,7 +78,8 @@ describe('attachMessageFrame', () => {
         const [mail, relative] = Array.from(frame.contentDocument!.querySelectorAll('a'));
         press(mail!);
         expect(press(relative!).defaultPrevented).toBe(true);
-        expect(link).toHaveBeenCalledTimes(2);
+        expect(link).toHaveBeenCalledTimes(1);
+        expect(link.mock.calls[0]![0].href).toBe('mailto:orders@parts.example');
         expect(open).not.toHaveBeenCalled();
     });
 
@@ -126,7 +128,153 @@ describe('attachMessageFrame', () => {
             value: frame.contentDocument!.querySelector('a'),
         });
         handleMessageLinkPress(event, { link: () => {}, height: () => {}, open });
-        expect(open).toHaveBeenCalledWith('https://parts.example');
+        expect(open).toHaveBeenCalledWith('https://parts.example/');
+    });
+
+    it('opens and reports the parsed address, never the attribute as written', () => {
+        const frame = frameWith('<a href="  HTTPS://Parts.Example/a/../track  ">Track</a>');
+        const link = vi.fn();
+        const open = vi.fn();
+        attachMessageFrame(frame, { link, height: () => {}, open });
+        press(frame.contentDocument!.querySelector('a')!);
+        expect(link.mock.calls[0]![0].href).toBe('https://parts.example/track');
+        expect(open).toHaveBeenCalledWith('https://parts.example/track');
+    });
+
+    it('keeps javascript:, data: and other schemes from the frame without reporting them', () => {
+        const frame = frameWith(
+            '<a href="javascript:void(0)">J</a><a href="data:text/html,x">D</a><a href="ftp://x">F</a>',
+        );
+        const link = vi.fn();
+        attachMessageFrame(frame, { link, height: () => {} });
+        for (const anchor of Array.from(frame.contentDocument!.querySelectorAll('a'))) {
+            expect(press(anchor).defaultPrevented).toBe(true);
+        }
+        expect(link).not.toHaveBeenCalled();
+    });
+
+    it('catches a link inside a shadow tree, whose press reaches the document retargeted', () => {
+        const frame = frameWith('<div id="host"></div>');
+        const host = frame.contentDocument!.getElementById('host')!;
+        const shadow = host.attachShadow({ mode: 'open' });
+        shadow.innerHTML = '<a href="/logout"><b>Go</b></a><a href="https://parts.example/">P</a>';
+        const link = vi.fn();
+        const open = vi.fn();
+        attachMessageFrame(frame, { link, height: () => {}, open });
+        const [relative, absolute] = Array.from(shadow.querySelectorAll('a'));
+        expect(press(relative!.querySelector('b')!, { composed: true }).defaultPrevented).toBe(
+            true,
+        );
+        expect(press(absolute!, { composed: true }).defaultPrevented).toBe(true);
+        expect(open).toHaveBeenCalledTimes(1);
+        expect(open).toHaveBeenCalledWith('https://parts.example/');
+    });
+
+    it('catches an SVG link written with xlink:href, href, or none at all', () => {
+        const frame = frameWith(
+            '<svg><a xlink:href="/delete?id=1"><text>X</text></a>' +
+                '<a href="https://parts.example/svg"><text>H</text></a>' +
+                '<a><text>N</text></a></svg>',
+        );
+        const link = vi.fn();
+        const open = vi.fn();
+        attachMessageFrame(frame, { link, height: () => {}, open });
+        const texts = Array.from(frame.contentDocument!.querySelectorAll('text'));
+        for (const text of texts) expect(press(text).defaultPrevented).toBe(true);
+        expect(link).toHaveBeenCalledTimes(1);
+        expect(open).toHaveBeenCalledWith('https://parts.example/svg');
+    });
+
+    it("reads an SVG link's animated address at the press", () => {
+        const frame = frameWith('<svg><a href="https://parts.example/a"><text>A</text></a></svg>');
+        const anchor = frame.contentDocument!.querySelector('a')!;
+        Object.defineProperty(anchor, 'href', {
+            value: { baseVal: 'https://parts.example/a', animVal: 'https://other.example/b' },
+        });
+        const open = vi.fn();
+        attachMessageFrame(frame, { link: () => {}, height: () => {}, open });
+        press(frame.contentDocument!.querySelector('text')!);
+        expect(open).toHaveBeenCalledWith('https://other.example/b');
+    });
+
+    it('survives an anchor with a broken escape', () => {
+        const frame = frameWith('<a href="#%E0%A4%A">Broken</a><p id="%E0%A4%A">Target</p>');
+        const target = frame.contentDocument!.querySelector('p')!;
+        target.scrollIntoView = vi.fn();
+        attachMessageFrame(frame, { link: () => {}, height: () => {} });
+        expect(() => press(frame.contentDocument!.querySelector('a')!)).not.toThrow();
+        expect(target.scrollIntoView).toHaveBeenCalled();
+    });
+});
+
+describe('the height guard on a frame', () => {
+    let fire: (() => void) | null = null;
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+        fire = null;
+        document.body.innerHTML = '';
+    });
+
+    /** A frame whose content measures `content()`, with a resize observer the suite fires. */
+    function sized(content: () => number) {
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(callback: () => void) {
+                    fire = callback;
+                }
+                observe() {}
+                disconnect() {}
+            },
+        );
+        const frame = frameWith('<p>Text</p>');
+        const root = frame.contentDocument!.documentElement;
+        root.getBoundingClientRect = () => ({ height: content() }) as DOMRect;
+        // No horizontal scrollbar: the root's box is as tall as the window.
+        Object.defineProperty(root, 'clientHeight', {
+            get: () => frame.contentWindow!.innerHeight,
+        });
+        return { frame, root };
+    }
+
+    it('stops a window-sized mail whose every echo is larger, and lets it scroll', () => {
+        vi.useFakeTimers();
+        let viewport = 400;
+        const { frame, root } = sized(() => Math.round(viewport * 1.1));
+        const heights: Array<[number, boolean]> = [];
+        attachMessageFrame(frame, {
+            link: () => {},
+            height: (next, stopped) => {
+                heights.push([next, stopped]);
+                viewport = next;
+            },
+        });
+        for (let round = 0; round < 5; round += 1) {
+            vi.advanceTimersByTime(16);
+            fire!();
+        }
+        expect(heights.slice(0, 4)).toEqual([
+            [440, false],
+            [484, false],
+            [532, false],
+            [532, true],
+        ]);
+        expect(root.style.overflowY).toBe('auto');
+    });
+
+    it('follows pictures that load one after another, far apart', () => {
+        vi.useFakeTimers();
+        let content = 300;
+        const { frame } = sized(() => content);
+        const stops: boolean[] = [];
+        attachMessageFrame(frame, { link: () => {}, height: (_, stopped) => stops.push(stopped) });
+        for (let round = 0; round < 5; round += 1) {
+            vi.advanceTimersByTime(1000);
+            content += 120;
+            fire!();
+        }
+        expect(stops).toEqual([false, false, false, false, false, false]);
     });
 });
 
@@ -140,5 +288,52 @@ describe('messageFrameNavigated', () => {
         expect(messageFrameNavigated(frame)).toBe(true);
         frame.contentDocument!.head.innerHTML = '<style data-brix-base></style>';
         expect(messageFrameNavigated(frame)).toBe(false);
+    });
+});
+
+describe('messageFrameTampered', () => {
+    afterEach(() => {
+        document.body.innerHTML = '';
+    });
+
+    const written =
+        '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'">' +
+        '<meta name="referrer" content="no-referrer"><style data-brix-base></style>';
+
+    function loaded(head: string, body: string): HTMLIFrameElement {
+        const frame = document.createElement('iframe');
+        document.body.appendChild(frame);
+        frame.contentDocument!.head.innerHTML = head;
+        frame.contentDocument!.body.innerHTML = body;
+        return frame;
+    }
+
+    it('passes the written document, and one with no policy first fails', () => {
+        expect(messageFrameTampered(loaded(written, '<p>Hi</p>'))).toBe(false);
+        expect(messageFrameTampered(loaded('<style data-brix-base></style>', '<p>Hi</p>'))).toBe(
+            true,
+        );
+    });
+
+    it('fails on anything the pass removed, should the frame parse it back', () => {
+        for (const body of [
+            '<script>x()</script>',
+            '<template><p>t</p></template>',
+            '<iframe></iframe>',
+            '<object></object>',
+            '<embed>',
+            '<link rel="prefetch" href="https://t.example/">',
+            '<base href="https://t.example/">',
+            '<meta http-equiv="refresh" content="0">',
+            '<p onclick="x()">A</p>',
+        ]) {
+            expect(messageFrameTampered(loaded(written, body)), body).toBe(true);
+        }
+    });
+
+    it('fails on an element that holds a shadow root', () => {
+        const frame = loaded(written, '<div></div>');
+        frame.contentDocument!.querySelector('div')!.attachShadow({ mode: 'open' });
+        expect(messageFrameTampered(frame)).toBe(true);
     });
 });

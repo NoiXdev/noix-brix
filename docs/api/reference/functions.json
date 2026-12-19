@@ -4200,14 +4200,14 @@
             "kind": "function",
             "signature": "(frame: HTMLIFrameElement, handlers: MessageFrameHandlers, initialHeight?: number) => () => void",
             "value": null,
-            "description": "Attaches the page to a frame whose document has loaded: link presses are caught in the capture phase, and the content is measured now and whenever it resizes (a `ResizeObserver` of the page's on the frame's root, where the page has one), starting the loop guard from `initialHeight`. Returns the function that detaches all of it. A frame whose document cannot be read (not loaded, not same-origin) attaches nothing. Call it on every `load`, after {@link messageFrameNavigated}."
+            "description": "Attaches the page to a frame whose document has loaded: link presses are caught in the capture phase, and the content is measured now and whenever it resizes (a `ResizeObserver` of the page's on the frame's root, where the page has one), starting the loop guard from `initialHeight`. A growth measured within a moment of the last growth the page reported counts as its echo ({@link nextFrameHeight}); once the guard stops, the frame scrolls on its own until its width changes. Returns the function that detaches all of it. A frame whose document cannot be read (not loaded, not same-origin) attaches nothing. Call it on every `load`, after {@link messageFrameNavigated} and {@link messageFrameTampered}."
           },
           {
             "name": "handleMessageLinkPress",
             "kind": "function",
             "signature": "(event: MouseEvent, handlers: MessageFrameHandlers) => void",
             "value": null,
-            "description": "Handles one press in the frame's document: a press on a link is reported, then always kept from the frame, then opened by the page unless the report cancelled it. A middle press (`auxclick`) and a modified one take the same path. Exported for the suites; {@link attachMessageFrame} uses it."
+            "description": "Handles one press in the frame's document: a press on any link is always kept from the frame. An in-mail anchor scrolls; an address the page would open or report is reported with its parsed address, then opened by the page unless the report cancelled it; any other is dropped unreported. A middle press (`auxclick`) and a modified one take the same path. Exported for the suites; {@link attachMessageFrame} uses it."
           },
           {
             "name": "measureMessageFrame",
@@ -4222,6 +4222,13 @@
             "signature": "(frame: HTMLIFrameElement) => boolean",
             "value": null,
             "description": "Whether a frame that just loaded holds something other than its written document: a navigation the pass should have made impossible. The written document is known by its base style (`style[data-brix-base]`, which the mail cannot reach from the page); a document the page cannot read at all is a navigation too. The caller then writes the document again. A frame with no `srcdoc` yet is not a navigation."
+          },
+          {
+            "name": "messageFrameTampered",
+            "kind": "function",
+            "signature": "(frame: HTMLIFrameElement) => boolean",
+            "value": null,
+            "description": "Whether a frame's written document, once loaded, holds anything the pass removed or the frame refuses: a `<script>`, a `<template>`, a nested document, a `<base>`, a `<link>`, a `<meta>` past the policy and the referrer rule, an element with a shadow root, or an `on…` attribute. The frame parses the document again after the pass, and a parser that reads it differently could make one appear; the caller then writes an empty document instead. A frame it cannot read is tampered."
           },
           {
             "name": "messageLinkRoute",
@@ -4244,7 +4251,7 @@
             "kind": "constant",
             "signature": "number",
             "value": "3",
-            "description": "How many growths in a row by the same step stop the frame from following its content."
+            "description": "How many growths in a row, each the echo of the frame's own resize, stop the frame following."
           },
           {
             "name": "MESSAGE_FRAME_ROLES",
@@ -4252,6 +4259,13 @@
             "signature": "readonly [\"--foreground\", \"--muted-foreground\", \"--primary-on-wash\", \"--ring\", \"--muted\", \"--background\", \"--border\"]",
             "value": null,
             "description": "The roles the frame's base style is written with, each as a resolved colour."
+          },
+          {
+            "name": "MESSAGE_PAPER_ROLES",
+            "kind": "constant",
+            "signature": "Readonly<MessageRoles>",
+            "value": null,
+            "description": "The light paper's roles where no light rule of the theme can be read (a stylesheet of another origin, a tree with no `data-brix-theme`): fixed light values, never the page's dark roles, which would put a mail's own dark ink on a dark ground. Measured against the white ground with the tokens package's contrast maths: the ink 17.40, the muted text 7.00, the link and the focus ring 6.39, and the muted text on the blocked box's ground 6.71; the quote's edge reads 1.54, and is decoration beside the quote's muted text."
           },
           {
             "name": "messageBaseStyle",
@@ -4275,25 +4289,32 @@
             "description": "Where a message body sits: whether its page is dark, and the theme it is drawn in."
           },
           {
+            "name": "messageFrameLook",
+            "kind": "function",
+            "signature": "(host: HTMLElement, mail: PreparedMail, scheme: MessageScheme) => MessageFrameLook",
+            "value": null,
+            "description": "How a prepared mail is drawn inside `host`: with the resolved `scheme`, a mail on a dark page that goes on paper takes the theme's light roles (read from its light rule) or, where none can be read, {@link MESSAGE_PAPER_ROLES}; every other mail takes the roles `host` sees, in the page's mode when it follows and in light otherwise. Reads the document: call it after mount."
+          },
+          {
             "name": "messageFramePolicy",
             "kind": "function",
             "signature": "(remoteContent: boolean) => string",
             "value": null,
-            "description": "The policy the frame's document carries, as a `<meta http-equiv=\"Content-Security-Policy\">`: nothing is fetched but inline styles and `data:` and `blob:` pictures and fonts, no form is sent and no `<base>` applies; while `remoteContent` is on, `https:` pictures too."
+            "description": "The policy the frame's document carries, as a `<meta http-equiv=\"Content-Security-Policy\">`: nothing is fetched but inline styles and `data:` and `blob:` pictures and fonts, no frame, worker or plug-in loads, no form is sent and no `<base>` applies; while `remoteContent` is on, `https:` pictures too."
           },
           {
             "name": "nextFrameHeight",
             "kind": "function",
-            "signature": "(state: FrameHeightState, measured: number) => { height: number; stopped: boolean; state: FrameHeightState; }",
+            "signature": "(state: FrameHeightState, measured: number, measurement: { width: number; own: boolean; }) => { height: number; stopped: boolean; state: FrameHeightState; }",
             "value": null,
-            "description": "The frame's next height after a measurement of its content, with the loop guard: a mail sized to its window (`min-height: 100vh`, a `height: 100%` chain with padding) grows the frame, which grows the window, without end. When the height grows on three measurements in a row by the same step the guard stops: the height stays where it was and the frame scrolls on its own."
+            "description": "The frame's next height after a measurement of its content, with the loop guard. A mail sized to its window (`min-height: 100vh`, `110vh`, `calc(100vh + 10%)`, a `height: 100%` chain with padding) grows the frame, which grows the window, without end, by the same step or by a larger one each time. So the guard counts growths of any size that are `own`, measured as the echo of the frame's own resize, and on the third in a row it stops: the height stays where it was and the frame scrolls on its own. A growth that is not an echo (a picture that loaded) and anything but a growth start the count again, and so does a new `width`, which also lets a stopped frame follow its content again. A new document starts from a fresh state."
           },
           {
             "name": "prepareMessageMail",
             "kind": "function",
             "signature": "(mail: { html?: string | null; text?: string | null; }, options: MessageMailOptions) => PreparedMail | null",
             "value": null,
-            "description": "Reads a received mail and makes it ready for the frame. With `html` that has content the mail is parsed with `DOMParser` (which runs and fetches nothing) and treated: every `<meta>`, `<base>` and `<link>` is removed; each `cid:` picture found in `inlineImages` takes its address, and an unmapped one becomes the blocked box; and while `remoteContent` is off every remote picture address is taken out and counted (an `img`, `input[type=image]` or SVG `image` becomes the blocked box; a `srcset`, a `poster` and a `background` attribute are removed; a `url(…)` in a style attribute or a `<style>` becomes `none`). Remote is anything but `data:`, `blob:` and a mapped `cid:`: a relative address would resolve against the page. Nothing else is touched. With no HTML, `text` that has content is a plain-text mail. Neither: `null`."
+            "description": "Reads a received mail and makes it ready for the frame. With `html` that has content the mail is parsed with `DOMParser` (which runs and fetches nothing) and treated:"
           },
           {
             "name": "readMessageRoles",
@@ -4319,6 +4340,7 @@
         ],
         "types": [
           "FrameHeightState",
+          "MessageFrameLook",
           "MessageMailOptions",
           "MessageRoles",
           "MessageScheme",

@@ -937,5 +937,6 @@
   "messageReaderShown": "Obrazy wyświetlone",
   "messageReaderBlockedImage": "Zablokowany obraz",
   "messageReaderFrameTitle": "Wiadomość: {subject}",
-  "messageReaderEmpty": "Ta wiadomość nie ma treści."
+  "messageReaderEmpty": "Ta wiadomość nie ma treści.",
+  "messageReaderUnsafe": "Tej wiadomości nie można bezpiecznie wyświetlić."
 }

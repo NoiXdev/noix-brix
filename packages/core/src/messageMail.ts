@@ -7,10 +7,11 @@
  * HTML from acting exists once.
  *
  * NONE OF THIS CLEANS THE MAIL. The pass removes what would break the frame's own promises (a
- * `<meta>` refresh or referrer rule, a `<base>`, a `<link>` that could reach the network, and while
- * remote pictures are blocked every remote picture address) and nothing else. Scripts, event
- * attributes and `javascript:` addresses are left for the frame to refuse: the sandbox runs nothing
- * and the policy allows no script. Cleaning the HTML with an allow list stays the caller's.
+ * `<meta>` refresh or referrer rule, a `<base>`, a `<link>` that could reach the network, a
+ * template that could carry a shadow root, a nested document, and every remote picture address the
+ * reader has not allowed), and scripts and event attributes, which the frame refuses anyway, so
+ * that the loaded document can be checked for them. `javascript:` addresses are left for the page
+ * to drop: the frame follows no link. Cleaning the HTML with an allow list stays the caller's.
  */
 
 /** Whether a message body follows the page's mode, sits on a light paper, or is decided per mail. */
@@ -24,7 +25,7 @@ export interface PreparedMail {
     document: Document | null;
     /** The plain text, for a `text` mail; `''` for an HTML one. */
     text: string;
-    /** How many remote pictures the pass took out; 0 while remote content is allowed. */
+    /** How many remote picture addresses the pass took out, while blocked and while shown. */
     blocked: number;
     /** Whether the mail sets colours of its own (an attribute, a style attribute or a `<style>`). */
     coloured: boolean;
@@ -34,12 +35,18 @@ export interface PreparedMail {
 
 /** What {@link prepareMessageMail} takes besides the mail. */
 export interface MessageMailOptions {
-    /** Whether remote pictures are allowed to load. Off: every remote picture address is taken out. */
+    /** Whether remote pictures may load. Off: every remote picture address is taken out. */
     remoteContent?: boolean;
     /** Each `cid:` reference's `blob:` or `data:` address, by the reference without its scheme. */
     inlineImages?: Readonly<Record<string, string>>;
     /** The words a blocked picture with no alt text is named by. */
     blockedImageLabel: string;
+    /**
+     * The address the frame's document resolves against: the page's (`document.baseURI`). While
+     * remote content is shown, a picture of this origin is dropped as if blocked. Without it no
+     * address is known to be the page's, so pass it wherever a document is at hand.
+     */
+    pageUrl?: string;
 }
 
 /** Whether an address loads nothing from a server: a `data:` or a `blob:` address. */
@@ -52,8 +59,8 @@ function isCidAddress(value: string): boolean {
     return /^\s*cid:/i.test(value);
 }
 
-/** `url(…)` with any address but `data:` and `blob:`. */
-const REMOTE_URL = /url\(\s*(['"]?)(?!\s*(?:data|blob):)[^)]*\)/gi;
+/** The elements that would open a document of their own inside the frame. */
+const NESTED_CONTENT = 'iframe, frame, frameset, object, embed, applet, portal';
 
 /** A colour or a background declared in CSS text. */
 const COLOUR_DECLARATION = /(?:^|[\s;{])(?:color|background(?:-color|-image)?)\s*:/i;
@@ -61,6 +68,8 @@ const COLOUR_DECLARATION = /(?:^|[\s;{])(?:color|background(?:-color|-image)?)\s
 const DARK_DECLARATION = /color-scheme\s*:[^;}]*\bdark\b/i;
 /** The attributes an old mail sets its colours with. */
 const COLOUR_ATTRIBUTES = ['bgcolor', 'color', 'text', 'link', 'vlink', 'alink'];
+/** The XLink namespace, which an SVG `image` may name its address in. */
+const XLINK = 'http://www.w3.org/1999/xlink';
 
 /** The glyph a blocked picture's box draws: an image with a stroke through it. */
 const BLOCKED_GLYPH =
@@ -103,28 +112,18 @@ function replaceWithBlockedBox(image: Element, label: string): void {
     image.replaceWith(box);
 }
 
-/** Removes the remote addresses of a `srcset`, keeping `data:` and `blob:` entries; true if any. */
-function stripSrcset(element: Element): boolean {
-    const value = element.getAttribute('srcset');
-    if (value === null) return false;
-    const kept = value
-        .split(',')
-        .map((entry) => entry.trim())
-        .filter((entry) => entry !== '' && isLocalAddress(entry));
-    if (kept.length === value.split(',').filter((part) => part.trim() !== '').length) return false;
-    if (kept.length === 0) element.removeAttribute('srcset');
-    else element.setAttribute('srcset', kept.join(', '));
-    return true;
-}
+/**
+ * What the pass makes of one picture address: `keep` it as the given text, or `drop` it, counted
+ * (`remote`) or not (an unmapped `cid:` reference, which names a part the message does not hold).
+ */
+type Verdict = { keep: string } | { drop: 'remote' | 'cid' };
 
-/** Replaces the remote `url(…)` of a stretch of CSS with `none`; returns the text and the count. */
-function stripCssUrls(css: string): { css: string; count: number } {
-    let count = 0;
-    const result = css.replace(REMOTE_URL, () => {
-        count += 1;
-        return 'none';
-    });
-    return { css: result, count };
+/** What one pass judges every address by. */
+interface Judge {
+    blocking: boolean;
+    inlineImages: Readonly<Record<string, string>> | undefined;
+    /** The origin the frame's document resolves addresses against, or `null` when unknown. */
+    origin: string | null;
 }
 
 /** Maps a `cid:` address through `inlineImages`, or `null` when the map has no part for it. */
@@ -137,6 +136,125 @@ function mapCid(
     return mapped !== undefined && isLocalAddress(mapped) ? mapped : null;
 }
 
+/**
+ * A shown remote address as it may load: an absolute `https:` address, or a protocol-relative one
+ * resolved to `https:`, whose origin is not the page's. `null` for anything else: a relative or a
+ * same-origin address would reach the page's own server with its cookies, and `http:` or another
+ * scheme is not allowed by the policy at all.
+ */
+function shownAddress(value: string, origin: string | null): string | null {
+    const trimmed = value.trim();
+    const absolute = trimmed.startsWith('//') ? `https:${trimmed}` : trimmed;
+    if (!/^https:/i.test(absolute)) return null;
+    let url: URL;
+    try {
+        url = new URL(absolute);
+    } catch {
+        return null;
+    }
+    if (origin !== null && url.origin === origin) return null;
+    return url.href;
+}
+
+/** Judges one picture address. */
+function judge(value: string, rules: Judge): Verdict {
+    if (isLocalAddress(value)) return { keep: value };
+    if (isCidAddress(value)) {
+        const mapped = mapCid(value, rules.inlineImages);
+        return mapped === null ? { drop: 'cid' } : { keep: mapped };
+    }
+    if (rules.blocking) return { drop: 'remote' };
+    const shown = shownAddress(value, rules.origin);
+    return shown === null ? { drop: 'remote' } : { keep: shown };
+}
+
+/** Judges every address of a `srcset`, keeping what may load; returns how many remote it dropped. */
+function treatSrcset(element: Element, rules: Judge): number {
+    const value = element.getAttribute('srcset');
+    if (value === null) return 0;
+    let dropped = 0;
+    const kept: string[] = [];
+    for (const entry of value.split(',').map((part) => part.trim())) {
+        if (entry === '') continue;
+        const [address = '', ...descriptor] = entry.split(/\s+/);
+        const verdict = judge(address, rules);
+        if ('keep' in verdict) kept.push([verdict.keep, ...descriptor].join(' '));
+        else if (verdict.drop === 'remote') dropped += 1;
+    }
+    if (kept.length === 0) element.removeAttribute('srcset');
+    else element.setAttribute('srcset', kept.join(', '));
+    return dropped > 0 ? 1 : 0;
+}
+
+/** Turns CSS escapes into the characters they stand for, so that `u\72l(` reads as `url(`. */
+function unescapeCss(css: string): string {
+    return css
+        .replace(/\\([0-9a-f]{1,6})\s?/gi, (_, hex: string) => {
+            const code = parseInt(hex, 16);
+            return code === 0 || code > 0x10ffff ? '�' : String.fromCodePoint(code);
+        })
+        .replace(/\\([^\n0-9a-f])/gi, '$1');
+}
+
+/** `url(…)`, with the address quoted or not. */
+const CSS_URL = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*?))\s*\)/gi;
+/** An `@import` rule, of a string or a `url()`. */
+const CSS_IMPORT = /@import\s[^;]*;?/gi;
+
+/**
+ * Treats a stretch of CSS: every `@import` is removed and counted (the policy refuses it either
+ * way), every `image-set(…)` is replaced by `none` and counted, and each `url(…)` keeps what may
+ * load or becomes `none`. CSS that spells an address with escapes is not read past: when the text
+ * with its escapes undone names more of these than the text as written, the whole stretch is
+ * dropped, and the difference counted. Returns the text and the count.
+ */
+function treatCss(css: string, rules: Judge): { css: string; count: number } {
+    const plain = unescapeCss(css);
+    if (plain !== css) {
+        const names = (text: string) => (text.match(/url\(|@import|image-set\(/gi) ?? []).length;
+        const hidden = names(plain) - names(css);
+        if (hidden > 0) return { css: '', count: hidden };
+    }
+    let count = 0;
+    let result = css.replace(CSS_IMPORT, () => {
+        count += 1;
+        return '';
+    });
+    result = replaceImageSets(result, () => {
+        count += 1;
+        return 'none';
+    });
+    result = result.replace(CSS_URL, (whole, double?: string, single?: string, bare?: string) => {
+        const address = double ?? single ?? bare ?? '';
+        const verdict = judge(address, rules);
+        if ('keep' in verdict) return verdict.keep === address ? whole : `url("${verdict.keep}")`;
+        if (verdict.drop === 'remote') count += 1;
+        return 'none';
+    });
+    return { css: result, count };
+}
+
+/** Replaces each `image-set(…)` (and its `-webkit-` twin), with its nested parentheses. */
+function replaceImageSets(css: string, replacement: () => string): string {
+    const pattern = /(?:-webkit-)?image-set\(/gi;
+    let result = '';
+    let from = 0;
+    for (let match = pattern.exec(css); match !== null; match = pattern.exec(css)) {
+        if (match.index < from) continue;
+        let depth = 1;
+        let index = match.index + match[0].length;
+        while (index < css.length && depth > 0) {
+            if (css[index] === '(') depth += 1;
+            else if (css[index] === ')') depth -= 1;
+            index += 1;
+        }
+        result += css.slice(from, match.index) + replacement();
+        from = index;
+        pattern.lastIndex = index;
+    }
+    return result + css.slice(from);
+}
+
 /** Whether a mail declares a dark scheme in a `<meta name="color-scheme">`. */
 function metaDeclaresDark(doc: Document): boolean {
     return Array.from(doc.querySelectorAll('meta[name]')).some(
@@ -146,16 +264,41 @@ function metaDeclaresDark(doc: Document): boolean {
     );
 }
 
+/** The origin of the address the frame's document resolves against, or `null`. */
+function originOf(pageUrl: string | undefined): string | null {
+    if (pageUrl === undefined) return null;
+    try {
+        const origin = new URL(pageUrl).origin;
+        return origin === 'null' ? null : origin;
+    } catch {
+        return null;
+    }
+}
+
 /**
  * Reads a received mail and makes it ready for the frame. With `html` that has content the mail is
- * parsed with `DOMParser` (which runs and fetches nothing) and treated: every `<meta>`, `<base>`
- * and `<link>` is removed; each `cid:` picture found in `inlineImages` takes its address, and an
- * unmapped one becomes the blocked box; and while `remoteContent` is off every remote picture
- * address is taken out and counted (an `img`, `input[type=image]` or SVG `image` becomes the blocked
- * box; a `srcset`, a `poster` and a `background` attribute are removed; a `url(…)` in a style
- * attribute or a `<style>` becomes `none`). Remote is anything but `data:`, `blob:` and a mapped
- * `cid:`: a relative address would resolve against the page. Nothing else is touched. With no HTML,
- * `text` that has content is a plain-text mail. Neither: `null`.
+ * parsed with `DOMParser` (which runs and fetches nothing) and treated:
+ *
+ * - every `<meta>`, `<base>` and `<link>` is removed, and every `<template>` with its content (a
+ *   template can carry a declarative shadow root, which the parse here never attaches and the
+ *   frame's would, out of reach of every other step);
+ * - every `<script>` and every `on…` attribute is removed, which the frame would refuse to run
+ *   anyway, so that the document the frame loads can be checked for them afterwards;
+ * - every `<iframe>`, `<frame>`, `<frameset>`, `<object>`, `<embed>`, `<applet>` and `<portal>` is
+ *   removed and counted nowhere: a mail has no use for a document inside it, which the pass could
+ *   not treat and the page could not catch links in;
+ * - every picture address is judged: `data:` and `blob:` stay, a `cid:` reference takes its
+ *   address from `inlineImages` or is dropped, and every other address is remote. While
+ *   `remoteContent` is off every remote one is dropped. While it is on, only an absolute `https:`
+ *   address whose origin is not `pageUrl`'s may stay (a protocol-relative one is resolved to
+ *   `https:` first): a relative or a same-origin address would reach the page's own server with
+ *   its cookies, so it is dropped as if blocked;
+ * - a dropped `img`, `input[type=image]` becomes the blocked box, an SVG `image` is removed, and
+ *   `srcset`, `poster` and `background` lose the address; CSS keeps a `url(…)` that may load and
+ *   loses the rest, and loses every `@import` and `image-set(…)`, which the policy refuses.
+ *
+ * `blocked` counts the remote addresses dropped, in both modes. Nothing else is touched. With no
+ * HTML, `text` that has content is a plain-text mail. Neither: `null`.
  */
 export function prepareMessageMail(
     mail: { html?: string | null; text?: string | null },
@@ -176,75 +319,82 @@ export function prepareMessageMail(
     }
     const doc = new DOMParser().parseFromString(html, 'text/html');
     const declaresDarkMeta = metaDeclaresDark(doc);
-    for (const element of Array.from(doc.querySelectorAll('meta, base, link'))) element.remove();
+    for (const element of Array.from(doc.querySelectorAll(`meta, base, link, template`))) {
+        element.remove();
+    }
+    for (const element of Array.from(doc.querySelectorAll(NESTED_CONTENT))) element.remove();
+    for (const element of Array.from(doc.querySelectorAll('script'))) element.remove();
+    for (const element of Array.from(doc.querySelectorAll('*'))) {
+        for (const attribute of Array.from(element.attributes)) {
+            if (/^on/i.test(attribute.name)) element.removeAttribute(attribute.name);
+        }
+    }
 
-    const blocking = options.remoteContent !== true;
+    const rules: Judge = {
+        blocking: options.remoteContent !== true,
+        inlineImages: options.inlineImages,
+        origin: originOf(options.pageUrl),
+    };
     const label = options.blockedImageLabel;
     let blocked = 0;
 
     for (const image of Array.from(doc.querySelectorAll('img, input[type="image" i]'))) {
+        blocked += treatSrcset(image, rules);
         const src = image.getAttribute('src');
-        if (src !== null && isCidAddress(src)) {
-            const mapped = mapCid(src, options.inlineImages);
-            if (mapped === null) {
-                replaceWithBlockedBox(image, label);
-                continue;
-            }
-            image.setAttribute('src', mapped);
+        if (src === null || src.trim() === '') continue;
+        const verdict = judge(src, rules);
+        if ('keep' in verdict) {
+            if (verdict.keep !== src) image.setAttribute('src', verdict.keep);
+            continue;
         }
-        if (!blocking) continue;
-        const current = image.getAttribute('src');
-        const remoteSrc = current !== null && current.trim() !== '' && !isLocalAddress(current);
-        const remoteSet = stripSrcset(image);
-        if (remoteSrc) {
-            replaceWithBlockedBox(image, label);
-            blocked += 1;
-        } else if (remoteSet) {
-            blocked += 1;
+        replaceWithBlockedBox(image, label);
+        if (verdict.drop === 'remote') blocked += 1;
+    }
+    for (const source of Array.from(doc.querySelectorAll('source'))) {
+        blocked += treatSrcset(source, rules);
+        const src = source.getAttribute('src');
+        if (src === null) continue;
+        const verdict = judge(src, rules);
+        if ('keep' in verdict) source.setAttribute('src', verdict.keep);
+        else {
+            source.removeAttribute('src');
+            if (verdict.drop === 'remote') blocked += 1;
         }
     }
-    if (blocking) {
-        for (const source of Array.from(doc.querySelectorAll('source'))) {
-            if (stripSrcset(source)) blocked += 1;
-            const src = source.getAttribute('src');
-            if (src !== null && !isLocalAddress(src)) {
-                source.removeAttribute('src');
-                blocked += 1;
+    for (const name of ['poster', 'background']) {
+        for (const element of Array.from(doc.querySelectorAll(`[${name}]`))) {
+            const verdict = judge(element.getAttribute(name) ?? '', rules);
+            if ('keep' in verdict) element.setAttribute(name, verdict.keep);
+            else {
+                element.removeAttribute(name);
+                if (verdict.drop === 'remote') blocked += 1;
             }
         }
-        for (const element of Array.from(doc.querySelectorAll('[poster]'))) {
-            if (!isLocalAddress(element.getAttribute('poster') ?? '')) {
-                element.removeAttribute('poster');
-                blocked += 1;
-            }
+    }
+    for (const image of Array.from(doc.querySelectorAll('image'))) {
+        const href = image.getAttribute('href') ?? image.getAttributeNS(XLINK, 'href');
+        if (href === null) continue;
+        const verdict = judge(href, rules);
+        if ('keep' in verdict) {
+            image.removeAttributeNS(XLINK, 'href');
+            image.setAttribute('href', verdict.keep);
+            continue;
         }
-        for (const element of Array.from(doc.querySelectorAll('[background]'))) {
-            if (!isLocalAddress(element.getAttribute('background') ?? '')) {
-                element.removeAttribute('background');
-                blocked += 1;
-            }
-        }
-        for (const image of Array.from(doc.querySelectorAll('image'))) {
-            const href = image.getAttribute('href') ?? image.getAttribute('xlink:href');
-            if (href !== null && !isLocalAddress(href)) {
-                replaceWithBlockedBox(image, label);
-                blocked += 1;
-            }
-        }
-        for (const element of Array.from(doc.querySelectorAll('[style]'))) {
-            const stripped = stripCssUrls(element.getAttribute('style') ?? '');
-            if (stripped.count > 0) {
-                element.setAttribute('style', stripped.css);
-                blocked += stripped.count;
-            }
-        }
-        for (const style of Array.from(doc.querySelectorAll('style'))) {
-            const stripped = stripCssUrls(style.textContent ?? '');
-            if (stripped.count > 0) {
-                style.textContent = stripped.css;
-                blocked += stripped.count;
-            }
-        }
+        // An HTML box inside an `<svg>` would break out of it on the frame's parse: drop it.
+        image.remove();
+        if (verdict.drop === 'remote') blocked += 1;
+    }
+    for (const element of Array.from(doc.querySelectorAll('[style]'))) {
+        const css = element.getAttribute('style') ?? '';
+        const treated = treatCss(css, rules);
+        if (treated.css !== css) element.setAttribute('style', treated.css);
+        blocked += treated.count;
+    }
+    for (const style of Array.from(doc.querySelectorAll('style'))) {
+        const css = style.textContent ?? '';
+        const treated = treatCss(css, rules);
+        if (treated.css !== css) style.textContent = treated.css;
+        blocked += treated.count;
     }
 
     const styles = [
@@ -288,8 +438,9 @@ export type MessageRoles = Record<(typeof MESSAGE_FRAME_ROLES)[number], string>;
 
 /**
  * The policy the frame's document carries, as a `<meta http-equiv="Content-Security-Policy">`:
- * nothing is fetched but inline styles and `data:` and `blob:` pictures and fonts, no form is sent
- * and no `<base>` applies; while `remoteContent` is on, `https:` pictures too.
+ * nothing is fetched but inline styles and `data:` and `blob:` pictures and fonts, no frame, worker
+ * or plug-in loads, no form is sent and no `<base>` applies; while `remoteContent` is on, `https:`
+ * pictures too.
  */
 export function messageFramePolicy(remoteContent: boolean): string {
     return [
@@ -297,6 +448,9 @@ export function messageFramePolicy(remoteContent: boolean): string {
         "style-src 'unsafe-inline'",
         `img-src data: blob:${remoteContent ? ' https:' : ''}`,
         'font-src data:',
+        "frame-src 'none'",
+        "child-src 'none'",
+        "object-src 'none'",
         "form-action 'none'",
         "base-uri 'none'",
     ].join('; ');
@@ -513,37 +667,94 @@ export function readMessageRoles(
     return roles;
 }
 
+/**
+ * The light paper's roles where no light rule of the theme can be read (a stylesheet of another
+ * origin, a tree with no `data-brix-theme`): fixed light values, never the page's dark roles, which
+ * would put a mail's own dark ink on a dark ground. Measured against the white ground with the
+ * tokens package's contrast maths: the ink 17.40, the muted text 7.00, the link and the focus ring
+ * 6.39, and the muted text on the blocked box's ground 6.71; the quote's edge reads 1.54, and is
+ * decoration beside the quote's muted text.
+ */
+export const MESSAGE_PAPER_ROLES: Readonly<MessageRoles> = Object.freeze({
+    '--foreground': '#1a1a1a',
+    '--muted-foreground': '#595959',
+    '--primary-on-wash': '#0b57d0',
+    '--ring': '#0b57d0',
+    '--muted': '#f2f2f2',
+    '--background': '#ffffff',
+    '--border': '#d0d0d0',
+});
+
+/** How a prepared mail is drawn where it sits: on paper or not, its scheme, and its roles. */
+export interface MessageFrameLook {
+    paper: boolean;
+    colorScheme: 'light' | 'dark';
+    roles: MessageRoles;
+}
+
+/**
+ * How a prepared mail is drawn inside `host`: with the resolved `scheme`, a mail on a dark page
+ * that goes on paper takes the theme's light roles (read from its light rule) or, where none can be
+ * read, {@link MESSAGE_PAPER_ROLES}; every other mail takes the roles `host` sees, in the page's
+ * mode when it follows and in light otherwise. Reads the document: call it after mount.
+ */
+export function messageFrameLook(
+    host: HTMLElement,
+    mail: PreparedMail,
+    scheme: MessageScheme,
+): MessageFrameLook {
+    const env = messageFrameEnvironment(host);
+    const resolved = resolveMessageScheme(mail, scheme);
+    const paper = resolved === 'paper' && env.dark;
+    const colorScheme = env.dark && resolved === 'follow' ? 'dark' : 'light';
+    if (!paper) return { paper, colorScheme, roles: readMessageRoles(host, null) };
+    const light = env.theme ? readThemeLightRule(host.ownerDocument, env.theme) : null;
+    const roles = light === null ? { ...MESSAGE_PAPER_ROLES } : readMessageRoles(host, light);
+    return { paper, colorScheme, roles };
+}
+
 /** What the height guard remembers between measurements. */
 export interface FrameHeightState {
     /** The last height set. */
     height: number;
-    /** The step of the last growth, or 0 after anything but a growth. */
-    step: number;
-    /** How many growths in a row were by that same step. */
+    /** How many growths in a row were echoes of the frame's own resize. */
     run: number;
+    /** The width the run was counted at; a new width starts the guard again. */
+    width: number;
+    /** Whether the guard has stopped following the content. */
+    stopped: boolean;
 }
 
-/** How many growths in a row by the same step stop the frame from following its content. */
+/** How many growths in a row, each the echo of the frame's own resize, stop the frame following. */
 export const MESSAGE_FRAME_LOOP_LIMIT = 3;
 
 /**
- * The frame's next height after a measurement of its content, with the loop guard: a mail sized to
- * its window (`min-height: 100vh`, a `height: 100%` chain with padding) grows the frame, which
- * grows the window, without end. When the height grows on three measurements in a row by the same
- * step the guard stops: the height stays where it was and the frame scrolls on its own.
+ * The frame's next height after a measurement of its content, with the loop guard. A mail sized to
+ * its window (`min-height: 100vh`, `110vh`, `calc(100vh + 10%)`, a `height: 100%` chain with
+ * padding) grows the frame, which grows the window, without end, by the same step or by a larger
+ * one each time. So the guard counts growths of any size that are `own`, measured as the echo of
+ * the frame's own resize, and on the third in a row it stops: the height stays where it was and the
+ * frame scrolls on its own. A growth that is not an echo (a picture that loaded) and anything but a
+ * growth start the count again, and so does a new `width`, which also lets a stopped frame follow
+ * its content again. A new document starts from a fresh state.
  */
 export function nextFrameHeight(
     state: FrameHeightState,
     measured: number,
+    measurement: { width: number; own: boolean },
 ): { height: number; stopped: boolean; state: FrameHeightState } {
+    const current =
+        measurement.width === state.width
+            ? state
+            : { height: state.height, run: 0, width: measurement.width, stopped: false };
+    if (current.stopped) return { height: current.height, stopped: true, state: current };
     const height = Math.max(0, Math.ceil(measured));
-    const step = height - state.height;
-    if (step <= 0) {
-        return { height, stopped: false, state: { height, step: 0, run: 0 } };
+    if (height <= current.height || !measurement.own) {
+        return { height, stopped: false, state: { ...current, height, run: 0 } };
     }
-    const run = step === state.step ? state.run + 1 : 1;
+    const run = current.run + 1;
     if (run >= MESSAGE_FRAME_LOOP_LIMIT) {
-        return { height: state.height, stopped: true, state: { ...state, run } };
+        return { height: current.height, stopped: true, state: { ...current, run, stopped: true } };
     }
-    return { height, stopped: false, state: { height, step, run } };
+    return { height, stopped: false, state: { ...current, height, run } };
 }

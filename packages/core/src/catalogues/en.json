@@ -937,5 +937,6 @@
   "messageReaderShown": "Images shown",
   "messageReaderBlockedImage": "Blocked image",
   "messageReaderFrameTitle": "Message: {subject}",
-  "messageReaderEmpty": "This message has no content."
+  "messageReaderEmpty": "This message has no content.",
+  "messageReaderUnsafe": "This message could not be shown safely."
 }

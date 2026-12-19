@@ -1949,6 +1949,8 @@ export interface UiLabels {
     messageReaderFrameTitle: string;
     /** A message body's line when the message has neither HTML nor text. */
     messageReaderEmpty: string;
+    /** A message body's status when the loaded message held what the frame refuses, and was cleared. */
+    messageReaderUnsafe: string;
 }
 
 /**

@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
     MESSAGE_FRAME_ROLES,
+    MESSAGE_PAPER_ROLES,
     messageBaseStyle,
     messageFrameDocument,
     messageFrameEnvironment,
+    messageFrameLook,
     messageFramePolicy,
     type MessageRoles,
     nextFrameHeight,
@@ -114,7 +116,8 @@ describe('prepareMessageMail', () => {
         expect(doc.querySelector('td')?.getAttribute('style')).toBe('background-image:none');
         expect(doc.querySelector('[background], [poster], source[srcset], img[srcset]')).toBeNull();
         expect(doc.querySelector('image')).toBeNull();
-        expect(doc.querySelectorAll('[data-brix-blocked]')).toHaveLength(2);
+        expect(doc.querySelector('svg')?.innerHTML).toBe('');
+        expect(doc.querySelectorAll('[data-brix-blocked]')).toHaveLength(1);
     });
 
     it('takes nothing out while remote content is allowed', () => {
@@ -126,6 +129,123 @@ describe('prepareMessageMail', () => {
         expect(mail.document!.querySelector('img')?.getAttribute('src')).toBe(
             'https://x.example/a.png',
         );
+    });
+
+    it('removes every template, so no declarative shadow root reaches the frame', () => {
+        const mail = prepare(
+            '<p>x</p><div><template shadowrootmode="open"><meta http-equiv="refresh" ' +
+                'content="0;url=https://t.example/"><img src="https://t.example/p.gif">' +
+                '<a href="/logout">go</a></template><template shadowroot="closed"><p>y</p>' +
+                '</template></div>',
+        );
+        const out = mail.document!.body.outerHTML;
+        expect(mail.document!.querySelector('template')).toBeNull();
+        expect(out).not.toContain('t.example');
+        expect(out).not.toContain('shadowroot');
+    });
+
+    it('removes every nested document, counting none of it', () => {
+        const mail = prepare(
+            '<iframe srcdoc="&lt;meta http-equiv=refresh content=\'0;url=https://t.example/\'&gt;"></iframe>' +
+                '<frameset><frame src="https://t.example/f"></frameset>' +
+                '<object data="https://t.example/o"></object><embed src="https://t.example/e">' +
+                '<applet code="x"></applet><portal src="https://t.example/p"></portal><p>Kept</p>',
+        );
+        expect(mail.blocked).toBe(0);
+        expect(
+            mail.document!.querySelector('iframe, frame, frameset, object, embed, applet, portal'),
+        ).toBeNull();
+        expect(mail.document!.body.textContent).toBe('Kept');
+    });
+
+    it('removes scripts and event attributes, so the loaded frame can be checked for them', () => {
+        const mail = prepare(
+            '<p onclick="x()" ONmouseover="y()" title="t">A</p><script>z()</script>',
+        );
+        expect(mail.document!.body.innerHTML).toBe('<p title="t">A</p>');
+    });
+
+    it('while shown, keeps only https: pictures of another origin', () => {
+        const mail = prepareMessageMail(
+            {
+                html:
+                    '<img src="https://parts.example/a.png"><img src="//cdn.example/b.png">' +
+                    '<img src="/api/read?id=1"><img src="pixel.gif">' +
+                    '<img src="https://app.example/c.png"><img src="http://parts.example/d.png">' +
+                    '<img src="ftp://parts.example/e.png">',
+            },
+            {
+                remoteContent: true,
+                blockedImageLabel: label,
+                pageUrl: 'https://app.example/inbox/1',
+            },
+        )!;
+        const sources = Array.from(mail.document!.querySelectorAll('img')).map((i) =>
+            i.getAttribute('src'),
+        );
+        expect(sources).toEqual(['https://parts.example/a.png', 'https://cdn.example/b.png']);
+        expect(mail.blocked).toBe(5);
+        expect(mail.document!.querySelectorAll('[data-brix-blocked]')).toHaveLength(5);
+    });
+
+    it('while shown, judges every other kind of address the same way', () => {
+        const mail = prepareMessageMail(
+            {
+                html:
+                    '<style>.a{background:url(/x.png)}.b{background:url("https://parts.example/b.png")}</style>' +
+                    '<div style="background:url(//app.example/x)">A</div>' +
+                    '<table background="/t.png"><tr><td>T</td></tr></table>' +
+                    '<video poster="https://parts.example/p.png"></video>' +
+                    '<picture><source srcset="/a.webp 1x, https://parts.example/a.webp 2x"></picture>' +
+                    '<img src="data:image/png;base64,AA" srcset="http://parts.example/2x.png 2x">' +
+                    '<svg><image href="/s.png"></image><image xlink:href="https://parts.example/s.png"></image></svg>',
+            },
+            {
+                remoteContent: true,
+                blockedImageLabel: label,
+                pageUrl: 'https://app.example/inbox/1',
+            },
+        )!;
+        const doc = mail.document!;
+        expect(doc.querySelector('style')?.textContent).toBe(
+            '.a{background:none}.b{background:url("https://parts.example/b.png")}',
+        );
+        expect(doc.querySelector('div')?.getAttribute('style')).toBe('background:none');
+        expect(doc.querySelector('[background]')).toBeNull();
+        expect(doc.querySelector('video')?.getAttribute('poster')).toBe(
+            'https://parts.example/p.png',
+        );
+        expect(doc.querySelector('source')?.getAttribute('srcset')).toBe(
+            'https://parts.example/a.webp 2x',
+        );
+        expect(doc.querySelector('img')?.hasAttribute('srcset')).toBe(false);
+        expect(
+            Array.from(doc.querySelectorAll('image')).map((i) => i.getAttribute('href')),
+        ).toEqual(['https://parts.example/s.png']);
+        expect(mail.blocked).toBe(6);
+    });
+
+    it('counts @import, image-set and an address spelled with escapes, and maps cid: in CSS', () => {
+        const mail = prepare(
+            '<style>@import "https://t.example/a.css";p{color:red}</style>' +
+                '<p style="background:image-set(url(https://t.example/a.png) 1x, &quot;https://t.example/b.png&quot; 2x)">A</p>' +
+                '<p style="background:u\\72l(https://t.example/c.png)">B</p>' +
+                '<p style="content:&quot;\\201C&quot;">C</p>' +
+                '<table background="cid:band@mail"><tr><td style="background:url(cid:gone@mail)">D</td></tr></table>',
+            false,
+            { 'band@mail': 'blob:https://app.example/band' },
+        );
+        const doc = mail.document!;
+        expect(doc.querySelector('style')?.textContent).toBe('p{color:red}');
+        const [a, b, c] = Array.from(doc.querySelectorAll('p'));
+        expect(a!.getAttribute('style')).toBe('background:none');
+        expect(b!.getAttribute('style')).toBe('');
+        expect(c!.getAttribute('style')).toBe('content:"\\201C"');
+        expect(doc.querySelector('table')?.getAttribute('background')).toBe(
+            'blob:https://app.example/band',
+        );
+        expect(doc.querySelector('td')?.getAttribute('style')).toBe('background:none');
+        expect(mail.blocked).toBe(3);
     });
 
     it('finds colours of its own in an attribute, a style attribute or a style', () => {
@@ -173,7 +293,8 @@ describe('resolveMessageScheme', () => {
 describe('the frame document', () => {
     it('writes the policy exactly, with https: pictures only while shown', () => {
         expect(messageFramePolicy(false)).toBe(
-            "default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'",
+            "default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; " +
+                "frame-src 'none'; child-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'",
         );
         expect(messageFramePolicy(true)).toContain('img-src data: blob: https:;');
     });
@@ -290,38 +411,114 @@ describe('reading the theme', () => {
         expect(seen[0]).toBe('var(--foreground)|#20262b');
         expect(host.children).toHaveLength(0);
     });
+
+    it('draws paper on fixed light roles where no light rule can be read, never the dark ones', () => {
+        document.body.innerHTML = '<div class="dark"><div id="host"></div></div>';
+        const host = document.getElementById('host')!;
+        const coloured = prepare('<p style="color:#222">Hi</p>');
+        const look = messageFrameLook(host, coloured, 'auto');
+        expect(look).toEqual({ paper: true, colorScheme: 'light', roles: MESSAGE_PAPER_ROLES });
+        expect(MESSAGE_PAPER_ROLES['--background']).toBe('#ffffff');
+        expect(MESSAGE_PAPER_ROLES['--foreground']).toBe('#1a1a1a');
+        const style = messageBaseStyle(look.roles, look.colorScheme, look.paper);
+        expect(style).toContain('--brix-background:#ffffff');
+        expect(style).toContain(':where(html){background:var(--brix-background)}');
+    });
+
+    it("takes the theme's light rule for paper where it can be read, and follows otherwise", () => {
+        const style = document.createElement('style');
+        style.textContent = "[data-brix-theme='harbor'] { --background: #fdfdfd; }";
+        document.head.appendChild(style);
+        document.body.innerHTML =
+            '<div class="dark" data-brix-theme="harbor"><div id="host"></div></div>';
+        const host = document.getElementById('host')!;
+        const seen: string[] = [];
+        const original = window.getComputedStyle;
+        window.getComputedStyle = ((element: Element) => {
+            seen.push((element as HTMLElement).style.getPropertyValue('--background'));
+            return { color: 'rgb(9, 9, 9)' } as CSSStyleDeclaration;
+        }) as typeof window.getComputedStyle;
+        try {
+            const look = messageFrameLook(host, prepare('<p style="color:#222">Hi</p>'), 'auto');
+            expect(look.paper).toBe(true);
+            expect(look.roles['--background']).toBe('rgb(9, 9, 9)');
+            expect(seen[0]).toBe('#fdfdfd');
+            const plain = messageFrameLook(host, prepare('<p>Hi</p>'), 'auto');
+            expect(plain).toMatchObject({ paper: false, colorScheme: 'dark' });
+        } finally {
+            window.getComputedStyle = original;
+        }
+    });
 });
 
 describe('nextFrameHeight', () => {
-    it('follows the content up and down', () => {
-        let state = { height: 0, step: 0, run: 0 };
-        let next = nextFrameHeight(state, 300.2);
-        expect(next).toMatchObject({ height: 301, stopped: false });
-        state = next.state;
-        next = nextFrameHeight(state, 200);
-        expect(next).toMatchObject({ height: 200, stopped: false });
-    });
+    const fresh = (height: number) => ({ height, run: 0, width: 600, stopped: false });
+    const echo = { width: 600, own: true };
 
-    it('stops on the third growth in a row by the same step and keeps the last height', () => {
-        let state = { height: 400, step: 0, run: 0 };
+    /** A window-sized mail: each height the frame takes makes its content `grow(height)` tall. */
+    function loop(grow: (height: number) => number) {
+        let state = fresh(400);
         const heights: number[] = [];
         let stopped = false;
-        for (let round = 0; round < 3 && !stopped; round += 1) {
-            const next = nextFrameHeight(state, state.height + 40);
+        for (let round = 0; round < 12 && !stopped; round += 1) {
+            const next = nextFrameHeight(state, grow(state.height), echo);
             heights.push(next.height);
             stopped = next.stopped;
             state = next.state;
         }
+        return { heights, stopped, state };
+    }
+
+    it('follows the content up and down', () => {
+        let next = nextFrameHeight(fresh(0), 300.2, { width: 600, own: false });
+        expect(next).toMatchObject({ height: 301, stopped: false });
+        next = nextFrameHeight(next.state, 200, echo);
+        expect(next).toMatchObject({ height: 200, stopped: false });
+    });
+
+    it('stops on the third echo in a row that grows by the same step, keeping the last height', () => {
+        const { heights, stopped } = loop((height) => height + 40);
         expect(heights).toEqual([440, 480, 480]);
         expect(stopped).toBe(true);
     });
 
-    it('does not stop on growths by different steps', () => {
-        let state = { height: 100, step: 0, run: 0 };
+    it('stops a mail of min-height: 110vh, which grows by a larger step each time', () => {
+        const { heights, stopped } = loop((height) => Math.round(height * 1.1));
+        expect(heights).toEqual([440, 484, 484]);
+        expect(stopped).toBe(true);
+    });
+
+    it('stops a mail of min-height: calc(100vh + 10%), and stays stopped', () => {
+        const { heights, stopped, state } = loop((height) => height + Math.ceil(height / 10) + 3);
+        expect(heights).toHaveLength(3);
+        expect(stopped).toBe(true);
+        expect(nextFrameHeight(state, 9000, echo)).toMatchObject({ height: 491, stopped: true });
+    });
+
+    it('does not stop on pictures that load one after another, which are no echo', () => {
+        let state = fresh(100);
         for (const measured of [140, 190, 230, 300, 310]) {
-            const next = nextFrameHeight(state, measured);
+            const next = nextFrameHeight(state, measured, { width: 600, own: false });
             expect(next.stopped).toBe(false);
             state = next.state;
         }
+        expect(state.height).toBe(310);
+    });
+
+    it('starts the count again after anything but a growth', () => {
+        let state = fresh(400);
+        for (const measured of [440, 480, 470, 510, 550]) {
+            const next = nextFrameHeight(state, measured, echo);
+            expect(next.stopped).toBe(false);
+            state = next.state;
+        }
+    });
+
+    it('follows the content again once the width changes', () => {
+        const { state } = loop((height) => height * 2);
+        expect(state.stopped).toBe(true);
+        const next = nextFrameHeight(state, 900, { width: 480, own: true });
+        expect(next).toMatchObject({ height: 900, stopped: false });
+        expect(next.state).toMatchObject({ run: 0, width: 480, stopped: false });
     });
 });

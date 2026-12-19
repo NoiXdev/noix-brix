@@ -439,7 +439,9 @@ describe('package exports', () => {
             'messageBaseStyle',
             'messageFrameDocument',
             'messageFrameEnvironment',
+            'messageFrameLook',
             'messageFrameNavigated',
+            'messageFrameTampered',
             'messageFramePolicy',
             'messageLinkRoute',
             'nextFrameHeight',
@@ -457,7 +459,8 @@ describe('package exports', () => {
         expect(barrel.MESSAGE_FRAME_LOOP_LIMIT).toBe(3);
         expect(barrel.MESSAGE_RECIPIENT_LISTS).toEqual(['to', 'cc', 'bcc']);
         expect(barrel.MESSAGE_FRAME_ROLES).toHaveLength(7);
-        expect(Object.keys(barrel.MESSAGE_READER_LABELS)).toHaveLength(17);
+        expect(Object.keys(barrel.MESSAGE_PAPER_ROLES)).toEqual([...barrel.MESSAGE_FRAME_ROLES]);
+        expect(Object.keys(barrel.MESSAGE_READER_LABELS)).toHaveLength(18);
         expect(barrel.MESSAGE_READER_LABELS.messageReaderMore).toBe('and {count} more');
     });
 
