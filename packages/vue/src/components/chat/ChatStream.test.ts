@@ -182,7 +182,7 @@ describe('ChatStream', () => {
         last.focus();
         await press(last, 'F10', { shiftKey: true });
         await settle();
-        expect(document.querySelector('[data-slot="chat-copy-text"]')).not.toBeNull();
+        expect(document.querySelector('[data-testid="chat-copy-text"]')).not.toBeNull();
     });
 
     it('says one arrival from someone else, after the burst window', async () => {

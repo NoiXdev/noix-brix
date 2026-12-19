@@ -1577,7 +1577,7 @@ const ROWS: Row[] = [
         event: 'keydown',
         init: { key: 'F10', shiftKey: true },
         effect: (event) => event.defaultPrevented,
-        applied: () => document.querySelector('[data-slot="chat-copy-text"]') !== null,
+        applied: () => document.querySelector('[data-testid="chat-copy-text"]') !== null,
         veto: 'none',
     },
     {

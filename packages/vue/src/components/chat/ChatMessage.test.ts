@@ -62,7 +62,7 @@ describe('ChatMessage', () => {
         await nextTick();
         expect($('[role="article"]')!.getAttribute('tabindex')).toBe('-1');
         expect($('[data-slot="chat-body"] a')!.getAttribute('tabindex')).toBe('-1');
-        expect($('[data-slot="chat-reply"]')!.getAttribute('tabindex')).toBe('-1');
+        expect($('[data-testid="chat-reply"]')!.getAttribute('tabindex')).toBe('-1');
         await wrapper!.setProps({ tabbable: true });
         await nextTick();
         await nextTick();
@@ -97,13 +97,20 @@ describe('ChatMessage', () => {
 
     it('emits reply, and edit only for an own message', async () => {
         const host = draw();
-        expect($('[data-slot="chat-edit"]')).toBeNull();
-        $('[data-slot="chat-reply"]')!.click();
+        expect($('[data-testid="chat-edit"]')).toBeNull();
+        $('[data-testid="chat-reply"]')!.click();
         expect(host.emitted('reply')).toEqual([['m7']]);
         wrapper!.unmount();
         const own = draw({ own: true });
-        $('[data-slot="chat-edit"]')!.click();
+        $('[data-testid="chat-edit"]')!.click();
         expect(own.emitted('edit')).toEqual([['m7']]);
+    });
+
+    it('keeps the button slot on its toolbar buttons, which the touch size reads', () => {
+        draw({ own: true });
+        for (const name of ['chat-reply', 'chat-edit', 'chat-more']) {
+            expect($(`[data-testid="${name}"]`)!.getAttribute('data-slot')).toBe('button');
+        }
     });
 
     it('draws a quote as a button that emits jump', () => {

@@ -490,7 +490,7 @@ const rootAttrs = (): Record<string, unknown> =>
                 <Button
                     variant="ghost"
                     size="icon-sm"
-                    data-slot="chat-reply"
+                    data-testid="chat-reply"
                     :aria-label="labels.chatReply"
                     :class="CHAT_TOOLBAR_BUTTON"
                     @click="emit('reply', message.key)"
@@ -513,7 +513,7 @@ const rootAttrs = (): Record<string, unknown> =>
                     v-if="own"
                     variant="ghost"
                     size="icon-sm"
-                    data-slot="chat-edit"
+                    data-testid="chat-edit"
                     :aria-label="labels.chatEdit"
                     :class="CHAT_TOOLBAR_BUTTON"
                     @click="emit('edit', message.key)"
@@ -525,7 +525,7 @@ const rootAttrs = (): Record<string, unknown> =>
                         <Button
                             variant="ghost"
                             size="icon-sm"
-                            data-slot="chat-more"
+                            data-testid="chat-more"
                             :aria-label="labels.moreActions"
                             :class="CHAT_TOOLBAR_BUTTON"
                         >
@@ -533,17 +533,17 @@ const rootAttrs = (): Record<string, unknown> =>
                         </Button>
                     </MenuTrigger>
                     <MenuContent align="end">
-                        <MenuItem data-slot="chat-copy-text" @select="copyText">{{
+                        <MenuItem data-testid="chat-copy-text" @select="copyText">{{
                             labels.chatCopyText
                         }}</MenuItem>
-                        <MenuItem v-if="link" data-slot="chat-copy-link" @select="copyLink">{{
+                        <MenuItem v-if="link" data-testid="chat-copy-link" @select="copyLink">{{
                             labels.chatCopyLink
                         }}</MenuItem>
                         <slot name="message-menu" :message="message" />
                         <template v-if="own">
                             <MenuSeparator />
                             <MenuItem
-                                data-slot="chat-delete"
+                                data-testid="chat-delete"
                                 @select="emit('delete', message.key)"
                                 >{{ labels.chatDelete }}</MenuItem
                             >
