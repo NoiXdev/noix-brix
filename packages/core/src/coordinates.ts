@@ -1,0 +1,130 @@
+/**
+ * A place on the globe in decimal degrees: `lat` from -90 to 90 and `lng` from -180 to 180. The
+ * location field's value is one of these, or `null` while it is empty.
+ */
+export interface LocationPoint {
+    /** The latitude in decimal degrees, from -90 to 90. */
+    lat: number;
+    /** The longitude in decimal degrees, from -180 to 180. */
+    lng: number;
+}
+
+/** Which of the two coordinates a box holds. */
+export type CoordinateAxis = 'lat' | 'lng';
+
+/** What a box's text reads as: nothing, a decimal number, or text that is no number. */
+export type CoordinateReading =
+    | { kind: 'empty' }
+    | { kind: 'unreadable' }
+    | { kind: 'number'; value: number; decimals: number };
+
+/** How the browser's geolocation said it could not find a position. */
+export type LocateErrorCode = 'denied' | 'unavailable' | 'timeout';
+
+/** The precision a location field writes when it is given none: six places, about 11 cm. */
+export const DEFAULT_COORDINATE_PRECISION = 6;
+
+// A sign (the minus sign U+2212 too), digits, and a fraction after one point or one comma.
+const DECIMAL = /^([+\-−]?)(\d*)(?:[.,](\d+))?$/;
+
+/**
+ * Reads a box's text as decimal degrees. A point and a lone comma are both a decimal mark
+ * (`50,9375`); a sign, the minus sign included, may lead. Empty text is `empty`; anything else
+ * that is not one decimal number, a second comma or an exponent included, is `unreadable`. The
+ * range is not checked here: `coordinateInRange` does that.
+ */
+export function parseCoordinate(text: string): CoordinateReading {
+    const trimmed = text.trim();
+    if (trimmed === '') return { kind: 'empty' };
+    const match = DECIMAL.exec(trimmed);
+    if (!match) return { kind: 'unreadable' };
+    const [, sign, whole, fraction] = match;
+    if (whole === '' && fraction === undefined) return { kind: 'unreadable' };
+    const value = Number(`${whole === '' ? '0' : whole}.${fraction ?? '0'}`);
+    const signed = sign === '-' || sign === '−' ? -value : value;
+    return { kind: 'number', value: signed === 0 ? 0 : signed, decimals: fraction?.length ?? 0 };
+}
+
+/**
+ * Splits pasted text into a latitude and a longitude, or `null` when it is not a pair. The
+ * separators, in order: a semicolon, a tab, a comma followed by whitespace, whitespace; failing
+ * those, a single comma between two point decimals (`50.937531,6.960279`), or the second of
+ * three commas (`50,9375,6,9602`). A pair is exactly two parts that each read as a number; the
+ * parts are returned as text, for the boxes to show and read.
+ */
+export function parseCoordinatePair(text: string): [string, string] | null {
+    const trimmed = text.trim();
+    if (trimmed === '') return null;
+    let parts: string[] | null = null;
+    for (const separator of [/\s*;\s*/, /\t+/, /,\s+/, /\s+/]) {
+        if (separator.test(trimmed)) {
+            parts = trimmed.split(separator);
+            break;
+        }
+    }
+    if (parts === null) {
+        const commas = trimmed.split(',');
+        if (commas.length === 2 && commas.every((part) => part.includes('.'))) parts = commas;
+        else if (commas.length === 4)
+            parts = [commas.slice(0, 2).join(','), commas.slice(2).join(',')];
+    }
+    if (parts === null || parts.length !== 2) return null;
+    const [lat, lng] = parts.map((part) => part.trim()) as [string, string];
+    const reads = (part: string) => parseCoordinate(part).kind === 'number';
+    return reads(lat) && reads(lng) ? [lat, lng] : null;
+}
+
+/** `precision` held to a whole number of decimal places from 0 to 8; not a number gives 6. */
+export function clampPrecision(precision: number): number {
+    if (!Number.isFinite(precision)) return DEFAULT_COORDINATE_PRECISION;
+    return Math.min(8, Math.max(0, Math.floor(precision)));
+}
+
+/** A coordinate rounded to `precision` decimal places, half away from zero. */
+export function roundCoordinate(value: number, precision: number): number {
+    const places = clampPrecision(precision);
+    const factor = 10 ** places;
+    const rounded =
+        (Math.sign(value) * Math.round(Math.abs(value) * factor + Number.EPSILON)) / factor;
+    return rounded === 0 ? 0 : rounded;
+}
+
+/**
+ * A coordinate as a box writes it: rounded to `precision`, with a point, in its shortest form
+ * (`51.2`, not `51.200000`), never with an exponent and never as `-0`.
+ */
+export function formatCoordinate(value: number, precision: number): string {
+    const places = clampPrecision(precision);
+    const rounded = roundCoordinate(value, places);
+    const fixed = rounded.toFixed(places);
+    const short = places === 0 ? fixed : fixed.replace(/0+$/, '').replace(/\.$/, '');
+    return short === '-0' ? '0' : short;
+}
+
+/** Whether `value` is a finite coordinate inside its axis's range, the ends included. */
+export function coordinateInRange(axis: CoordinateAxis, value: number): boolean {
+    const limit = axis === 'lat' ? 90 : 180;
+    return Number.isFinite(value) && value >= -limit && value <= limit;
+}
+
+/** Whether `value` is a location a field can hold: two finite numbers, each in its range. */
+export function holdableLocation(value: unknown): value is LocationPoint {
+    if (typeof value !== 'object' || value === null) return false;
+    const { lat, lng } = value as Record<string, unknown>;
+    return (
+        typeof lat === 'number' &&
+        typeof lng === 'number' &&
+        coordinateInRange('lat', lat) &&
+        coordinateInRange('lng', lng)
+    );
+}
+
+/**
+ * The name of a geolocation error's numeric code: 1 is `denied`, 3 is `timeout`, and every other
+ * code, 2 included, is `unavailable`.
+ */
+export function locateErrorCode(code: number): LocateErrorCode {
+    if (code === 1) return 'denied';
+    if (code === 3) return 'timeout';
+    return 'unavailable';
+}

@@ -47,6 +47,7 @@ import { MESSAGE_LIST_LABELS } from './labels/message-list';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
 import { MONTH_NAVIGATOR_LABELS } from './labels/month-navigator';
 import { NUMERIC_KEYPAD_LABELS } from './labels/numeric-keypad';
+import { LOCATION_FIELD_LABELS } from './labels/location-field';
 import { TREE_NAV_LABELS } from './labels/tree-nav';
 import { NAV_LABELS } from './labels/nav';
 import { NOTIFICATION_LIST_LABELS } from './labels/notification-list';
@@ -1860,6 +1861,52 @@ export interface UiLabels {
     numericKeypadMinimum: string;
     /** Said politely after a `NumericKeypad`'s value changes, never the digit; takes `{count}`. */
     numericKeypadCount: string;
+    /** A `LocationField`'s latitude input's name. */
+    locationFieldLatitude: string;
+    /** A `LocationField`'s longitude input's name. */
+    locationFieldLongitude: string;
+    /** The short name drawn at the start of a `LocationField`'s latitude box, hidden from assistive technology. */
+    locationFieldLatitudeShort: string;
+    /** The short name drawn at the start of a `LocationField`'s longitude box, hidden from assistive technology. */
+    locationFieldLongitudeShort: string;
+    /** The unit appended to each `LocationField` input's name. */
+    locationFieldUnit: string;
+    /** A `LocationField`'s refusal of a latitude out of range. */
+    locationFieldLatitudeRange: string;
+    /** A `LocationField`'s refusal of a longitude out of range. */
+    locationFieldLongitudeRange: string;
+    /** A `LocationField`'s refusal of text that is no number; takes `{example}`. */
+    locationFieldUnreadable: string;
+    /** A `LocationField`'s refusal of one coordinate without the other. */
+    locationFieldBoth: string;
+    /** A `LocationField`'s status line after a rounding; takes `{precision}` and `{typed}`. */
+    locationFieldRounded: string;
+    /** A `LocationField`'s status line after a pasted pair filled both boxes. */
+    locationFieldPasted: string;
+    /** A `LocationField`'s "Use my location" button. */
+    locationFieldLocate: string;
+    /** A `LocationField`'s status line while the browser looks for the position. */
+    locationFieldLocating: string;
+    /** A `LocationField`'s status line after the browser found the position; takes `{accuracy}` in metres. */
+    locationFieldLocated: string;
+    /** The first sentence of a `LocationField`'s failure line when location access was refused. */
+    locationFieldDenied: string;
+    /** The first sentence of a `LocationField`'s failure line when no position could be found. */
+    locationFieldUnavailable: string;
+    /** The first sentence of a `LocationField`'s failure line when finding the position took too long. */
+    locationFieldTimeout: string;
+    /** The second sentence of a `LocationField`'s failure line, without a map. */
+    locationFieldTypeInstead: string;
+    /** The second sentence of a `LocationField`'s failure line, with a map. */
+    locationFieldTypeOrPick: string;
+    /** A `LocationField`'s button that opens the map in a dialog. */
+    locationFieldPickOnMap: string;
+    /** The button in a `LocationField`'s map dialog that hands the point back. */
+    locationFieldApply: string;
+    /** A `LocationField`'s clear button. */
+    locationFieldClear: string;
+    /** Said politely after a `LocationField`'s clear button emptied it. */
+    locationFieldCleared: string;
 }
 
 /**
@@ -1955,6 +2002,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...MESSAGE_LIST_LABELS,
     ...DROP_AREA_LABELS,
     ...NUMERIC_KEYPAD_LABELS,
+    ...LOCATION_FIELD_LABELS,
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the

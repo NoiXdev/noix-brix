@@ -2880,6 +2880,78 @@
         "types": ["KeypadKey"]
       },
       {
+        "id": "coordinates",
+        "title": "Coordinates",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "clampPrecision",
+            "kind": "function",
+            "signature": "(precision: number) => number",
+            "value": null,
+            "description": "`precision` held to a whole number of decimal places from 0 to 8; not a number gives 6."
+          },
+          {
+            "name": "coordinateInRange",
+            "kind": "function",
+            "signature": "(axis: CoordinateAxis, value: number) => boolean",
+            "value": null,
+            "description": "Whether `value` is a finite coordinate inside its axis's range, the ends included."
+          },
+          {
+            "name": "DEFAULT_COORDINATE_PRECISION",
+            "kind": "constant",
+            "signature": "number",
+            "value": "6",
+            "description": "The precision a location field writes when it is given none: six places, about 11 cm."
+          },
+          {
+            "name": "formatCoordinate",
+            "kind": "function",
+            "signature": "(value: number, precision: number) => string",
+            "value": null,
+            "description": "A coordinate as a box writes it: rounded to `precision`, with a point, in its shortest form (`51.2`, not `51.200000`), never with an exponent and never as `-0`."
+          },
+          {
+            "name": "holdableLocation",
+            "kind": "function",
+            "signature": "(value: unknown) => value is LocationPoint",
+            "value": null,
+            "description": "Whether `value` is a location a field can hold: two finite numbers, each in its range."
+          },
+          {
+            "name": "locateErrorCode",
+            "kind": "function",
+            "signature": "(code: number) => LocateErrorCode",
+            "value": null,
+            "description": "The name of a geolocation error's numeric code: 1 is `denied`, 3 is `timeout`, and every other code, 2 included, is `unavailable`."
+          },
+          {
+            "name": "parseCoordinate",
+            "kind": "function",
+            "signature": "(text: string) => CoordinateReading",
+            "value": null,
+            "description": "Reads a box's text as decimal degrees. A point and a lone comma are both a decimal mark (`50,9375`); a sign, the minus sign included, may lead. Empty text is `empty`; anything else that is not one decimal number, a second comma or an exponent included, is `unreadable`. The range is not checked here: `coordinateInRange` does that."
+          },
+          {
+            "name": "parseCoordinatePair",
+            "kind": "function",
+            "signature": "(text: string) => [string, string] | null",
+            "value": null,
+            "description": "Splits pasted text into a latitude and a longitude, or `null` when it is not a pair. The separators, in order: a semicolon, a tab, a comma followed by whitespace, whitespace; failing those, a single comma between two point decimals (`50.937531,6.960279`), or the second of three commas (`50,9375,6,9602`). A pair is exactly two parts that each read as a number; the parts are returned as text, for the boxes to show and read."
+          },
+          {
+            "name": "roundCoordinate",
+            "kind": "function",
+            "signature": "(value: number, precision: number) => number",
+            "value": null,
+            "description": "A coordinate rounded to `precision` decimal places, half away from zero."
+          }
+        ],
+        "types": ["CoordinateAxis", "CoordinateReading", "LocateErrorCode", "LocationPoint"]
+      },
+      {
         "id": "json-filter",
         "title": "Json filter",
         "family": null,
@@ -3324,6 +3396,13 @@
             "description": "The labels the JSON viewer family reads, with their English defaults."
           },
           {
+            "name": "LOCATION_FIELD_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the location field family reads, with their English defaults."
+          },
+          {
             "name": "LOG_VIEWER_LABELS",
             "kind": "constant",
             "signature": null,
@@ -3714,6 +3793,7 @@
           "ImageCropDialogUiLabels",
           "ImageUploadUiLabels",
           "JsonViewerLabels",
+          "LocationFieldLabels",
           "LogViewerLabels",
           "MessageListLabels",
           "MeterLabels",

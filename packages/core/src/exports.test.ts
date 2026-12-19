@@ -460,6 +460,49 @@ describe('package exports', () => {
         ]);
     });
 
+    it("offers the coordinates' reading and writing and the location field's labels from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'parseCoordinate',
+            'parseCoordinatePair',
+            'clampPrecision',
+            'roundCoordinate',
+            'formatCoordinate',
+            'coordinateInRange',
+            'holdableLocation',
+            'locateErrorCode',
+        ] as const) {
+            expect(typeof barrel[name]).toBe('function');
+        }
+        expect(barrel.DEFAULT_COORDINATE_PRECISION).toBe(6);
+        expect(Object.keys(barrel.LOCATION_FIELD_LABELS)).toEqual([
+            'cancel',
+            'locationFieldLatitude',
+            'locationFieldLongitude',
+            'locationFieldLatitudeShort',
+            'locationFieldLongitudeShort',
+            'locationFieldUnit',
+            'locationFieldLatitudeRange',
+            'locationFieldLongitudeRange',
+            'locationFieldUnreadable',
+            'locationFieldBoth',
+            'locationFieldRounded',
+            'locationFieldPasted',
+            'locationFieldLocate',
+            'locationFieldLocating',
+            'locationFieldLocated',
+            'locationFieldDenied',
+            'locationFieldUnavailable',
+            'locationFieldTimeout',
+            'locationFieldTypeInstead',
+            'locationFieldTypeOrPick',
+            'locationFieldPickOnMap',
+            'locationFieldApply',
+            'locationFieldClear',
+            'locationFieldCleared',
+        ]);
+    });
+
     it('offers the toast clock from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.startToastClock).toBe('function');
