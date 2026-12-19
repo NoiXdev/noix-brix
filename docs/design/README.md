@@ -6926,8 +6926,8 @@ approval), and the rest in "Stage 12: dashboard grid, as built" below.
 
 ## Stage 12: connected sortable lists (`stage-12-sortable-connected.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: two additions to `SortableList` in both packages. A wrapping `SortableGroup` (provide
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and built
+since ("Stage 12: connected sortable lists, as built" below)**: two additions to `SortableList` in both packages. A wrapping `SortableGroup` (provide
 and inject in Vue, a context in React) that lists join with a `listId`, holding the group's one
 pointer engine, its keyboard carry, its `onMove` and its live regions; two fixed levels by
 composition, an outer list whose rows hold inner lists in one group; ArrowUp and ArrowDown crossing
@@ -6955,7 +6955,7 @@ refusal line on a card). The handle's ring at 3.28 in noix light is the recipe's
 `--muted-foreground` reads 4.35 in kingfisher light; the mark is a bar.
 
 **What the shipped parts do differently from the page:** the drop line over the copy (ruled at
-approval); the rest none yet, recorded here as the family lands.
+approval); the rest is in "Stage 12: connected sortable lists, as built" below.
 
 ## Stage 12: calendar view on a phone (`stage-12-calendar-phone.html`, 2026-12-18)
 
@@ -8176,3 +8176,90 @@ contract has the five recorded wash indicators the page names (decision 10a), an
 
 **Not verified**: none of this was seen on a screen by the work that built it, in any theme, mode or
 density (`docs/residuals.md`).
+
+## Stage 12: connected sortable lists, as built (`stage-12-sortable-connected.html`, 2026-12-19)
+
+**Status: built in both packages on 2026-12-19**: `SortableGroup`, a new component of the
+`sortable-list` family, and three additions to `SortableList` (`listId`, `emptyText`, and a nested
+list under a row's line through the Vue `list` slot or the React `renderList` prop). Core adds
+`groupPlaces`, `nearestGroupPlace` and `groupTarget` (`reorder.ts`) and nine labels;
+`control-size.css` reaches the family. ADR 0043 records the shape.
+
+**What shipped, as the page's decisions were adopted:**
+
+- **Decision 1, a wrapping owner.** A list joins the nearest `SortableGroup` with a `listId`; one
+  without a `listId`, or with no group round it, is the shipped list, unchanged. The group holds
+  the one carry, the one pointer engine (`axis: 'both'`, so a bench beside another is reached), the
+  polite and the assertive live region, the hint bar and the Escape guard. Its lists are read in
+  document order every time (`compareDocumentPosition`), never in the order they joined. The keys
+  are `Symbol.for('noix.brix.sortable-group')` and `Symbol.for('noix.brix.sortable-group.react')`
+  (invariant 7).
+- **Decision 2, two levels by composition.** A row that draws a nested list takes
+  `SORTABLE_ROW_NESTS` (`flex-wrap gap-y-0.5 pb-1.5`, the plan's decision 14) and draws the list in
+  `<div data-slot="sortable-list-nested" class="basis-full ps-7">`. Every query a list makes of its
+  own rows, handles and move buttons is scoped to its own `ul` (`:scope >`), so an outer list never
+  reads an inner list's rows. A section's pointer copy is its line only: no inline height.
+- **Decision 3, the keys.** ArrowUp and ArrowDown move one place and cross into the neighbouring
+  list at a list's end; ArrowLeft and ArrowRight go to the nearest place of the previous or next
+  list in the reading direction (read from the group root); Home and End stay within the list.
+  After a crossing the carried row is scrolled into view (the plan's decision 12).
+- **Decision 4, `accepts`.** The keys pass a refusing list by. **A pointer over it targets the
+  item's home place**, which is this build's reading of the page's "the nearest place that
+  accepts": no line is drawn in the refusing list, and a release there lands home and asks
+  nothing (the engine's `constrain` never returns `null`, so no `refused` cancel is reached).
+- **Decision 5, `onMove`.** Every drop that changes a place, within one list too, and every press
+  on a move button (with `from` equal to `to`) asks `onMove`; a grouped list calls no `onReorder`.
+  A string refuses: the item goes back, the focus stays on its handle, the reason is said
+  assertively and drawn under the list that refused for 6 seconds or until the next lift. A
+  pending answer shows the item where it was dropped and starts no carry and no drag; a rejected
+  one is said as a cancel.
+- **Decision 7, the touch size**, in "Touch" below.
+
+**The drop line over the copy, by paint order (the controller's ruling at approval).** The copy is
+drawn before every element that can hold a drop line, so the line, in the same `z-10` layer and
+later in tree order, paints over it. In a group the copy is the group root's first child, placed
+against the root, which takes `relative` while a pointer drags (`SORTABLE_GROUP_DRAGGING`), so a
+`Card`'s `overflow-hidden` round a list does not clip it. **The ruling reaches the ungrouped list
+too**: its copy `li` moved from the `ul`'s last child to its first, with no change of geometry.
+It holds while nothing between the line and the copy makes a stacking context
+(`docs/residuals.md`).
+
+**Strings:** the refusal line is `mt-1 px-1 text-[12.5px] text-destructive`, the board's string
+plus `mt-1`, the 4px the page's line sits below its list (the plan's decision 13). The empty line is
+an `li` in the board's dashed shape at a row's height, and the drag's empty slot the board's dashed
+`--primary` slot at `min-h-10`. The target bar is `SORTABLE_LIST_TARGET`, drawn for every carry in a
+group, by the keys and by a pointer, its own list included.
+
+**Touch.** At `data-brix-control-size="touch"` a row and its copy are 56px with 18px type, the
+handle 48 × 48, the empty line and the slot 56px, and a nested list's indent 52px. **The fixed lock
+takes the handle's box too**, one selector beyond the page's four, so a fixed row's content lines
+up with a free one's. The handle's and the lock's box is a `min-width` and `min-height`, not the
+plan's `width` and `height`, because the hit-target suite holds every target to a floor. The rules
+reach every `SortableList`, grouped or not.
+
+**Where the code won over the page or the plan:**
+
+- React's row prop is `renderItem`, as shipped, and the nested one `renderList`, not the sketch's
+  `item=` and `list=`. Vue's slot is `list`.
+- `SortableMove` and `SortableMoveAnswer` live in each package's `sortable-list/sortableItem.ts`,
+  as the board's `BoardMove` lives in `board/types.ts`, not in core.
+- The core helper is `groupTarget(lists, at, key, home, dir)`, not the sketch's signature.
+- The board's strings are restated in `sortableListClasses.ts`; parity follows no constant across
+  directories.
+- **ArrowUp and ArrowDown clamp at a fixed entry end** (decision 4 read strictly): a list whose
+  first row is fixed offers no place above it, so ArrowDown from the list above stays rather than
+  skipping that list; ArrowLeft and ArrowRight are the way past it.
+- The group names itself with `role="group"` and `aria-label`, because none of the contract's
+  sentences has a place for the group's label.
+- The React context module is `sortableGroupContext.ts`, because `sortableGroup.ts` would resolve
+  to `SortableGroup.tsx` on a case-insensitive filesystem (the shape "For React contributors"
+  records). Its context has one member the Vue one keeps empty, `itemsChanged`: a React list says
+  after each change of its items that the group should look for its carried item, where the Vue
+  group watches the items itself.
+
+**Contract:** no new entry. The new parts are sites of the entries that hold them, found by ink and
+ground: `--primary` against a card, a popover and the page (the target bar, the empty slot, the
+copy's lifted edge over the page), `--muted-foreground` on the page, a card and a popover (the
+empty line, the group's hint bar), `--destructive` on the page, a card and a popover (the refusal
+line), and the recorded `--border` against a card (the empty line's dashed edge). `pnpm
+theme:check` reads them unchanged.

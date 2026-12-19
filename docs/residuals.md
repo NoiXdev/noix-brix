@@ -7011,3 +7011,26 @@ nothing out: the box's height, the rows' and the head's boxes are stubbed in
 - **One React playground case timed out once under a full parallel run**, the code editor page's
   "lists the job card's three problems under its editor" (5.7s); it passed when run alone.
   Nothing in this slice touches that page.
+
+## Connected sortable lists: what no browser and no screen reader has seen
+
+- **Nothing of the group has been seen in a browser**, only in jsdom, and the playground's `?dev`
+  walk of the two new sections ("Connected lists" and "Sections") has not been run: the copy drawn
+  in the group's root over two cards, the target bar, the dashed slot, the 56px touch rows and
+  right-to-left.
+- **The drop line paints over the copy by tree order alone.** The copy and the line share `z-10`,
+  and the line wins because it comes later. A consumer wrapper between them with `isolation`, a
+  `transform`, a `filter` or an opacity under 1 makes a stacking context and traps the line under
+  the copy. The ghost row's `opacity-40` is one, and no line is drawn on it. Not seen in a browser.
+- **No announcement has been heard** in VoiceOver or NVDA: the pick-up, each step with its list's
+  name, the 300 ms rest of a pointer drag, the drop, a cancel, the assertive refusal and a removal.
+  They are asserted in jsdom only.
+- **The outer list targets by row midpoints**, so over a tall section a pointer drag of a section
+  lands before or after it by the section's middle, which can be far from the pointer.
+- **A list whose entry end is fixed blocks ArrowUp and ArrowDown** from the neighbouring list; the
+  keys stay, and ArrowLeft and ArrowRight are the way past it.
+- **Item ids are unique across a group, and nothing checks it**: two lists holding the same id find
+  the first one.
+- **The group's hint bar is the group root's last child**, so a consumer that makes the group root
+  itself a grid puts the bar in a cell of it; the docblock asks for an element of the caller's own
+  inside the group.

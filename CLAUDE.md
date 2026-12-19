@@ -1516,7 +1516,10 @@ after it do not see each other's overrides. If the dependency tree ever resolves
 hoisted differently, a `link:` beside a registry install), a module-level `Symbol()` gives
 each copy its own key, `inject` falls back to the English defaults, and the application's
 own wording disappears with no error anywhere. Do not "modernise" it. The language provider
-(`packages/vue/src/language.ts`) takes its key from the same registry, for the same reason.
+(`packages/vue/src/language.ts`) takes its key from the same registry, for the same reason, and
+so does `SortableGroup`: its lists inject `Symbol.for('noix.brix.sortable-group')`, and the React
+group keeps its context on `globalThis` under `Symbol.for('noix.brix.sortable-group.react')`, so a
+second copy of the package still finds the group round its lists.
 
 ### 8. `@source` lives in the package that owns the components, relative to itself
 
@@ -2314,7 +2317,10 @@ Escape is theirs; any other way of leaving the handle, into such a control too, 
 Space or Enter acts once (`isHeldCarryKey`). A press that lifts moves the focus to the handle.
 The carry belongs to the carried item's id, never to the array it was lifted from
 (`placeCarried`): a parent's re-render or a new array keeps it, and only the item leaving the
-data ends it, said as a removal.
+data ends it, said as a removal. `SortableGroup` carries an item across its lists, in both
+packages: ArrowUp and ArrowDown cross into the neighbouring list at a list's end and clamp at the
+group's ends and at a fixed neighbour, ArrowLeft and ArrowRight go to the nearest place of the
+previous or next list in the reading direction, and Home and End stay within the list.
 
 ## Measuring this system in a browser
 
