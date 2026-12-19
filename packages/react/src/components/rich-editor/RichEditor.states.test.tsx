@@ -277,6 +277,133 @@ describe('RichEditor submit', () => {
     });
 });
 
+describe('RichEditor submitKey', () => {
+    it('sends on a plain Enter with enter, and inserts nothing', async () => {
+        const onSubmit = vi.fn();
+        const { area, editor } = await mountEditor({
+            defaultValue: '<p>Rear wheel</p>',
+            submitKey: 'enter',
+            onSubmit,
+        });
+        act(() => {
+            editor().commands.focus('end');
+        });
+        const event = press(area(), { key: 'Enter' });
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+        expect(event.defaultPrevented).toBe(true);
+        expect(editor().getHTML()).toBe('<p>Rear wheel</p>');
+    });
+
+    it('still sends on Ctrl+Enter and leaves Shift+Enter to the editor', async () => {
+        const onSubmit = vi.fn();
+        const { area, editor } = await mountEditor({
+            defaultValue: '<p>Rear wheel</p>',
+            submitKey: 'enter',
+            onSubmit,
+        });
+        act(() => {
+            editor().commands.focus('end');
+        });
+        press(area(), { key: 'Enter', ctrlKey: true });
+        act(() => {
+            press(area(), { key: 'Enter', shiftKey: true });
+        });
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+        expect(editor().getHTML()).toBe('<p>Rear wheel<br></p>');
+    });
+
+    it('does not send during a composition, by the flag or by key code 229', async () => {
+        const onSubmit = vi.fn();
+        const { area } = await mountEditor({
+            defaultValue: '<p>Rear wheel</p>',
+            submitKey: 'enter',
+            onSubmit,
+        });
+        press(area(), { key: 'Enter', isComposing: true });
+        press(area(), { key: 'Enter', keyCode: 229 });
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it('lets the mention list take Enter while it is open', async () => {
+        const onSubmit = vi.fn();
+        const people: readonly RichEditorMentionItem[] = [{ id: 'jb', label: 'Jonas Brandt' }];
+        const { area, editor } = await mountEditor({
+            defaultValue: '<p></p>',
+            submitKey: 'enter',
+            onSubmit,
+            mentions: { items: async () => people },
+        });
+        act(() => {
+            editor().commands.focus('end');
+            editor().commands.insertContent('@jo');
+        });
+        await settle();
+        expect(document.body.querySelector('[role="listbox"]')).not.toBeNull();
+        act(() => {
+            press(area(), { key: 'Enter' });
+        });
+        await settle();
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(editor().getHTML()).toContain('data-type="mention"');
+    });
+
+    it('leaves Enter to a code block, which keeps a second line', async () => {
+        const onSubmit = vi.fn();
+        const { area, editor } = await mountEditor({
+            defaultValue: '<pre><code>wheel</code></pre>',
+            submitKey: 'enter',
+            onSubmit,
+        });
+        act(() => {
+            editor().commands.focus('end');
+        });
+        act(() => {
+            press(area(), { key: 'Enter' });
+        });
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(editor().getHTML()).toBe('<pre><code>wheel\n</code></pre><p></p>');
+    });
+
+    it('leaves Enter to a list, which adds an item, and sends once an empty item has left it', async () => {
+        const onSubmit = vi.fn();
+        const { area, editor } = await mountEditor({
+            defaultValue: '<ul><li><p>Chain</p></li></ul>',
+            submitKey: 'enter',
+            onSubmit,
+        });
+        act(() => {
+            editor().commands.focus('end');
+        });
+        act(() => {
+            press(area(), { key: 'Enter' });
+        });
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(editor().getHTML()).toBe('<ul><li><p>Chain</p></li><li><p></p></li></ul><p></p>');
+        act(() => {
+            press(area(), { key: 'Enter' });
+        });
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(editor().getHTML()).toMatch(/^<ul><li><p>Chain<\/p><\/li><\/ul><p><\/p>/);
+        act(() => {
+            press(area(), { key: 'Enter' });
+        });
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads the key live', async () => {
+        const onSubmit = vi.fn();
+        const { area, rerender } = await mountEditor({
+            defaultValue: '<p>Rear wheel</p>',
+            onSubmit,
+        });
+        press(area(), { key: 'Enter' });
+        expect(onSubmit).not.toHaveBeenCalled();
+        await rerender({ defaultValue: '<p>Rear wheel</p>', onSubmit, submitKey: 'enter' });
+        press(area(), { key: 'Enter' });
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe('RichEditor escape', () => {
     it('calls onEscape and does not cancel the key', async () => {
         const onEscape = vi.fn();

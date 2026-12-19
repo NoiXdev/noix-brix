@@ -3,6 +3,14 @@ import { type AnyExtension, Editor } from '@tiptap/core';
 import { type RefObject, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { editorKit, roundTrips } from './kit';
 
+/** What the key handler reads of the editor's view: a composition, and where the caret is. */
+export interface KeyView {
+    composing: boolean;
+    state: {
+        selection: { $from: { depth: number; node(depth: number): { type: { name: string } } } };
+    };
+}
+
 /** What the editor is built from and held to, as of the latest commit. */
 export interface EditorInputs {
     /** The parent's document, or `undefined` while the editor keeps its own. */
@@ -45,7 +53,7 @@ export interface EditorInputs {
      * A key in the editable area, before the library's own keys: true cancels it and stops them.
      * Read when a key arrives. The library hands no key to an area that is not editable.
      */
-    onKeyDown: (view: { composing: boolean }, event: KeyboardEvent) => boolean;
+    onKeyDown: (view: KeyView, event: KeyboardEvent) => boolean;
 }
 
 /** Whether a document is one empty text block, the state the placeholder is drawn in. */
@@ -160,7 +168,7 @@ export function useEditorInstance(inputs: EditorInputs): {
                 ? { ...attributes, 'data-empty': '' }
                 : attributes;
         },
-        handleKeyDown: (view: { composing: boolean }, event: KeyboardEvent) =>
+        handleKeyDown: (view: KeyView, event: KeyboardEvent) =>
             latestRef.current.onKeyDown(view, event),
     }));
 

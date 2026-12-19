@@ -220,6 +220,101 @@ describe('RichEditor submit', () => {
     });
 });
 
+describe('RichEditor submitKey', () => {
+    it('sends on a plain Enter with enter, and inserts nothing', async () => {
+        const wrapper = await mountEditor({ modelValue: '<p>Rear wheel</p>', submitKey: 'enter' });
+        const editor = editorOf(wrapper);
+        editor.commands.focus('end');
+        const event = press(area(wrapper), { key: 'Enter' });
+        await flushPromises();
+        expect(wrapper.emitted('submit')).toHaveLength(1);
+        expect(event.defaultPrevented).toBe(true);
+        expect(editor.getHTML()).toBe('<p>Rear wheel</p>');
+    });
+
+    it('still sends on Ctrl+Enter and leaves Shift+Enter to the editor', async () => {
+        const wrapper = await mountEditor({ modelValue: '<p>Rear wheel</p>', submitKey: 'enter' });
+        const editor = editorOf(wrapper);
+        editor.commands.focus('end');
+        press(area(wrapper), { key: 'Enter', ctrlKey: true });
+        const shift = press(area(wrapper), { key: 'Enter', shiftKey: true });
+        await flushPromises();
+        expect(wrapper.emitted('submit')).toHaveLength(1);
+        expect(shift.defaultPrevented).toBe(true);
+        expect(editor.getHTML()).toBe('<p>Rear wheel<br></p>');
+    });
+
+    it('does not send during a composition, by the flag or by key code 229', async () => {
+        const wrapper = await mountEditor({ modelValue: '<p>Rear wheel</p>', submitKey: 'enter' });
+        press(area(wrapper), { key: 'Enter', isComposing: true });
+        press(area(wrapper), { key: 'Enter', keyCode: 229 });
+        expect(wrapper.emitted('submit')).toBeUndefined();
+    });
+
+    it('lets the mention list take Enter while it is open', async () => {
+        const people: readonly RichEditorMentionItem[] = [{ id: 'jb', label: 'Jonas Brandt' }];
+        const wrapper = await mountEditor({
+            modelValue: '<p></p>',
+            submitKey: 'enter',
+            mentions: { items: async () => people },
+        });
+        const editor = editorOf(wrapper);
+        editor.commands.focus('end');
+        editor.commands.insertContent('@jo');
+        await flushPromises();
+        await settle();
+        expect(document.body.querySelector('[role="listbox"]')).not.toBeNull();
+        press(area(wrapper), { key: 'Enter' });
+        await flushPromises();
+        await settle();
+        expect(wrapper.emitted('submit')).toBeUndefined();
+        expect(editor.getHTML()).toContain('data-type="mention"');
+    });
+
+    it('leaves Enter to a code block, which keeps a second line', async () => {
+        const wrapper = await mountEditor({
+            modelValue: '<pre><code>wheel</code></pre>',
+            submitKey: 'enter',
+        });
+        const editor = editorOf(wrapper);
+        editor.commands.focus('end');
+        press(area(wrapper), { key: 'Enter' });
+        await flushPromises();
+        expect(wrapper.emitted('submit')).toBeUndefined();
+        expect(editor.getHTML()).toBe('<pre><code>wheel\n</code></pre><p></p>');
+    });
+
+    it('leaves Enter to a list, which adds an item, and sends once an empty item has left it', async () => {
+        const wrapper = await mountEditor({
+            modelValue: '<ul><li><p>Chain</p></li></ul>',
+            submitKey: 'enter',
+        });
+        const editor = editorOf(wrapper);
+        editor.commands.focus('end');
+        press(area(wrapper), { key: 'Enter' });
+        await flushPromises();
+        expect(wrapper.emitted('submit')).toBeUndefined();
+        expect(editor.getHTML()).toBe('<ul><li><p>Chain</p></li><li><p></p></li></ul><p></p>');
+        press(area(wrapper), { key: 'Enter' });
+        await flushPromises();
+        expect(wrapper.emitted('submit')).toBeUndefined();
+        expect(editor.getHTML()).toMatch(/^<ul><li><p>Chain<\/p><\/li><\/ul><p><\/p>/);
+        press(area(wrapper), { key: 'Enter' });
+        await flushPromises();
+        expect(wrapper.emitted('submit')).toHaveLength(1);
+    });
+
+    it('reads the key live', async () => {
+        const wrapper = await mountEditor({ modelValue: '<p>Rear wheel</p>' });
+        editorOf(wrapper).commands.focus('end');
+        press(area(wrapper), { key: 'Enter' });
+        expect(wrapper.emitted('submit')).toBeUndefined();
+        await wrapper.setProps({ submitKey: 'enter' });
+        press(area(wrapper), { key: 'Enter' });
+        expect(wrapper.emitted('submit')).toHaveLength(1);
+    });
+});
+
 describe('RichEditor escape', () => {
     it('emits on Escape and does not cancel the key', async () => {
         const wrapper = await mountEditor({ modelValue: '<p>Rear wheel</p>' });

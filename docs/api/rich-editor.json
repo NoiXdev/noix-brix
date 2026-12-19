@@ -154,6 +154,15 @@
             "description": "The text cannot be edited but can be selected and copied; the toolbar is disabled, as the editor's locked state disables it, and nothing is emitted: no `update:modelValue`, no `escape`, no `submit` (the library hands no key to an area that is not editable). Live, both ways. A value the presets' failure locked stays locked whatever this says.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "submitKey",
+            "type": "'mod-enter' | 'enter'",
+            "required": false,
+            "default": null,
+            "description": "The key that sends. `mod-enter` (the default): Ctrl+Enter or Cmd+Enter, and a plain Enter breaks the paragraph. `enter`: a plain Enter sends as well, except in a code block (a new line) or a list (a new item, and on an empty item, leaving the list), Shift+Enter breaks the line, and Ctrl+Enter or Cmd+Enter still sends. Either way, not during a composition and not while the mention list is open. Live.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
@@ -167,7 +176,7 @@
           {
             "name": "submit",
             "payload": "event: KeyboardEvent",
-            "description": "Ctrl+Enter or Cmd+Enter (without Alt or Shift) in the editable area: the key is cancelled and nothing is inserted. Plain Enter is unchanged. Not during a composition, not while the mention list is open (its Enter inserts the active option), and not while `readonly`.",
+            "description": "Ctrl+Enter or Cmd+Enter (without Alt or Shift) in the editable area, and with `submitKey` `enter` a plain Enter too, except in a code block or a list, where it stays a new line or a new item: the key is cancelled and nothing is inserted. Otherwise a plain Enter is unchanged. Not during a composition, not while the mention list is open (its Enter inserts the active option), and not while `readonly`.",
             "source": "brix"
           },
           {
@@ -438,8 +447,17 @@
             "type": "(event: KeyboardEvent) => void",
             "required": false,
             "default": null,
-            "description": "Ctrl+Enter or Cmd+Enter (without Alt or Shift) in the editable area: the key is cancelled and nothing is inserted. Plain Enter is unchanged. Not during a composition, not while the mention list is open (its Enter inserts the active option), and not while `readonly`.",
+            "description": "Ctrl+Enter or Cmd+Enter (without Alt or Shift) in the editable area, and with `submitKey` `enter` a plain Enter too, except in a code block or a list, where it stays a new line or a new item: the key is cancelled and nothing is inserted. Otherwise a plain Enter is unchanged. Not during a composition, not while the mention list is open (its Enter inserts the active option), and not while `readonly`.",
             "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "submitKey",
+            "type": "'mod-enter' | 'enter'",
+            "required": false,
+            "default": "'mod-enter'",
+            "description": "The key that sends. `mod-enter` (the default): Ctrl+Enter or Cmd+Enter, and a plain Enter breaks the paragraph. `enter`: a plain Enter sends as well, except in a code block (a new line) or a list (a new item, and on an empty item, leaving the list), Shift+Enter breaks the line, and Ctrl+Enter or Cmd+Enter still sends. Either way, not during a composition and not while the mention list is open. Live.",
+            "kind": "prop",
             "source": "brix"
           },
           {

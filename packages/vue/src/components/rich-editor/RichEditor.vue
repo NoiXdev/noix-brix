@@ -126,7 +126,8 @@ type PresetRuntime = typeof import('./presetRuntime');
  * text in `--muted-foreground` on the box's `--background`; neither attribute nor the rule is
  * there without it. `readonly` makes the text not editable (it can still be selected and copied)
  * and disables the toolbar, as the locked state above does; nothing is emitted while it holds.
- * `escape` and `submit` report Escape and Ctrl+Enter or Cmd+Enter in the editable area.
+ * `escape` and `submit` report Escape and Ctrl+Enter or Cmd+Enter (with `submitKey` `enter`, a
+ * plain Enter too) in the editable area.
  *
  * **`update:modelValue` is the editor's own edits only.** A value arriving from outside re-seeds
  * the document with `emitUpdate: false`, so a parent that resets the field is not told what it
@@ -234,6 +235,14 @@ const props = defineProps<
          * ways. A value the presets' failure locked stays locked whatever this says.
          */
         readonly?: boolean;
+        /**
+         * The key that sends. `mod-enter` (the default): Ctrl+Enter or Cmd+Enter, and a plain Enter
+         * breaks the paragraph. `enter`: a plain Enter sends as well, except in a code block (a
+         * new line) or a list (a new item, and on an empty item, leaving the list), Shift+Enter
+         * breaks the line, and Ctrl+Enter or Cmd+Enter still sends. Either way, not during a composition and not while
+         * the mention list is open. Live.
+         */
+        submitKey?: 'mod-enter' | 'enter';
         class?: HTMLAttributes['class'];
     } & /* @vue-ignore */ ElementPassThrough
 >();
@@ -262,9 +271,11 @@ const emit = defineEmits<{
      */
     (e: 'escape', event: KeyboardEvent): void;
     /**
-     * Ctrl+Enter or Cmd+Enter (without Alt or Shift) in the editable area: the key is cancelled
-     * and nothing is inserted. Plain Enter is unchanged. Not during a composition, not while the
-     * mention list is open (its Enter inserts the active option), and not while `readonly`.
+     * Ctrl+Enter or Cmd+Enter (without Alt or Shift) in the editable area, and with `submitKey`
+     * `enter` a plain Enter too, except in a code block or a list, where it stays a new line or
+     * a new item: the key is cancelled and nothing is inserted. Otherwise a plain Enter is
+     * unchanged. Not during a composition, not while the mention list is open (its Enter
+     * inserts the active option), and not while `readonly`.
      */
     (e: 'submit', event: KeyboardEvent): void;
 }>();
@@ -392,14 +403,39 @@ function editorProps() {
             placeholderText() !== undefined && isBlank(state.doc)
                 ? { ...attributes, 'data-empty': '' }
                 : attributes,
-        handleKeyDown: (view: { composing: boolean }, event: KeyboardEvent) =>
-            reportKey(view, event),
+        handleKeyDown: (view: KeyView, event: KeyboardEvent) => reportKey(view, event),
     };
 }
 
-/** Escape and Ctrl/Cmd+Enter, reported; true only where the key is the editor's to cancel. */
-function reportKey(view: { composing: boolean }, event: KeyboardEvent): boolean {
-    if (event.isComposing || view.composing) return false;
+/** What the key handler reads of the editor's view: a composition, and where the caret is. */
+interface KeyView {
+    composing: boolean;
+    state: {
+        selection: { $from: { depth: number; node(depth: number): { type: { name: string } } } };
+    };
+}
+
+/**
+ * Whether a plain Enter belongs to the block the caret is in: a code block takes it as a new
+ * line and a list item as a new item (or, on an empty item, as leaving the list), so with
+ * `submitKey` `enter` it is not a send there.
+ */
+function enterStaysInBlock(view: KeyView): boolean {
+    const { $from } = view.state.selection;
+    for (let depth = $from.depth; depth > 0; depth -= 1) {
+        const name = $from.node(depth).type.name;
+        if (name === 'codeBlock' || name === 'listItem' || name === 'taskItem') return true;
+    }
+    return false;
+}
+
+/**
+ * Escape and Ctrl/Cmd+Enter (with `submitKey` `enter`, a plain Enter too, except in a code block
+ * or a list), reported; true only where the key is the editor's to cancel. Key code 229 is a key
+ * an input method holds.
+ */
+function reportKey(view: KeyView, event: KeyboardEvent): boolean {
+    if (event.isComposing || view.composing || event.keyCode === 229) return false;
     const listOpen = anyListOpen();
     if (event.key === 'Escape') {
         if (!listOpen && !linkOpen.value) emit('escape', event);
@@ -411,6 +447,19 @@ function reportKey(view: { composing: boolean }, event: KeyboardEvent): boolean 
         !event.altKey &&
         !event.shiftKey &&
         !listOpen
+    ) {
+        emit('submit', event);
+        return true;
+    }
+    if (
+        props.submitKey === 'enter' &&
+        event.key === 'Enter' &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !event.shiftKey &&
+        !listOpen &&
+        !enterStaysInBlock(view)
     ) {
         emit('submit', event);
         return true;
