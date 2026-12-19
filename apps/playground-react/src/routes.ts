@@ -65,6 +65,7 @@ import { SpinnerView } from './views/SpinnerView';
 import { SearchFieldView } from './views/SearchFieldView';
 import { FilterBarView } from './views/FilterBarView';
 import { MessageListView } from './views/MessageListView';
+import { MessageReaderView } from './views/MessageReaderView';
 import { LabelView } from './views/LabelView';
 import { MenuView } from './views/MenuView';
 import { MorphSelectView } from './views/MorphSelectView';
@@ -216,6 +217,7 @@ export const routes: FamilyRoute[] = [
     { path: '/search-field', family: 'search-field', view: SearchFieldView },
     { path: '/filter-bar', family: 'filter-bar', view: FilterBarView },
     { path: '/message-list', family: 'message-list', view: MessageListView },
+    { path: '/message-reader', family: 'message-reader', view: MessageReaderView },
     { path: '/label', family: 'label', view: LabelView },
     { path: '/menu', family: 'menu', view: MenuView },
     { path: '/morph-select', family: 'morph-select', view: MorphSelectView },

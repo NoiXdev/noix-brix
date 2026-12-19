@@ -862,6 +862,16 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   Escape on the list clears a selection: the key is cancelled but not stopped, so your
   `onKeyDown` on the list still hears it, already cancelled (the Vue family stops it). The guard
   is the listbox's alone, so Escape on the head's box or the clear button clears nothing.
+- `MessageHeader` and `MessageBody`, with the types `MessageAction`, `MessageAddress` and
+  `MessageScheme`: one received message in two parts, composed by the caller with no wrapper.
+  `MessageHeader` draws the `subject` as a heading (`headingLevel`), the sender (`from`, `face`),
+  the `date`, the `to`, `cc` and `bcc` lists folded after `collapseAfter` names with one toggle
+  (`expanded`, `onExpandedChange`, `defaultExpanded`), an `attachments` count with `meta`, and
+  `actions` as data that fold into "More" and call `onAction` with their key. `MessageBody` draws
+  the `html` (never cleaned by the family: clean it first) or the `text` in a frame sandboxed to
+  `allow-same-origin` alone, with remote pictures taken out until `remoteContent`, a banner that
+  calls `onShowRemote`, links reported through `onLink` and opened by the page, `onBlocked`, a
+  `scheme` for dark mode, `loading`, and a height that follows the content.
 - `SearchField`: a search input in the field box, with a clear button while there is text. `value`
   with `defaultValue` and `onValueChange`; `onSearch` gets the query a quarter of a second after
   the last key (`debounce`), at once on Enter, and `''` at once when the text is cleared, by the

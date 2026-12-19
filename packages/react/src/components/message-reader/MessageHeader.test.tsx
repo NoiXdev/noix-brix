@@ -1,0 +1,200 @@
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { MessageAddress } from '@noix-dev/brix-core';
+import { MessageHeader, type MessageHeaderProps } from './MessageHeader';
+import type { MessageAction } from './types';
+
+const NOW = Date.parse('2026-12-18T10:00:00Z');
+const FROM: MessageAddress = { name: 'Mara Linden', address: 'mara@spokeworks.example' };
+const TO: MessageAddress[] = [
+    { name: 'Bench desk', address: 'bench@spokeworks.example' },
+    { name: 'Tomás Oyelaran', address: 'tomas@spokeworks.example' },
+    { name: 'Hannah Voss', address: 'hannah@spokeworks.example' },
+    { name: 'Lena Hartwig', address: 'lena@spokeworks.example' },
+    { address: 'parts@spokeworks.example' },
+];
+const ACTIONS: MessageAction[] = [
+    { key: 'reply', label: 'Reply' },
+    { key: 'reply-all', label: 'Reply all' },
+    { key: 'forward', label: 'Forward' },
+    { key: 'archive', label: 'Archive' },
+    { key: 'print', label: 'Print' },
+    { key: 'delete', label: 'Delete', iconOnly: true },
+];
+
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+});
+
+function draw(props: Partial<MessageHeaderProps> = {}) {
+    return render(
+        <MessageHeader
+            subject="Gravel bike: chain still skipping"
+            from={FROM}
+            to={TO}
+            now={NOW}
+            date="2026-12-18T08:42:00Z"
+            locale="en-GB"
+            timeZone="Europe/Berlin"
+            {...props}
+        />,
+    ).container.firstElementChild as HTMLElement;
+}
+
+describe('MessageHeader', () => {
+    it('draws the subject as an h2 by default, at the level asked for, and an empty one muted', () => {
+        expect(draw().querySelector('[data-slot="message-header-subject"]')!.tagName).toBe('H2');
+        cleanup();
+        expect(draw({ headingLevel: 1 }).querySelector('h1')!.textContent).toBe(
+            'Gravel bike: chain still skipping',
+        );
+        cleanup();
+        const empty = draw({ subject: '  ' }).querySelector(
+            '[data-slot="message-header-subject"]',
+        )!;
+        expect(empty.textContent).toBe('(no subject)');
+        expect(empty.classList.contains('italic')).toBe(true);
+    });
+
+    it('draws the sender, a decorative face and the date as a time element', () => {
+        const header = draw();
+        expect(header.textContent).toContain('Mara Linden');
+        expect(header.textContent).toContain('mara@spokeworks.example');
+        expect(header.querySelector('[data-slot="avatar"]')!.getAttribute('aria-hidden')).toBe(
+            'true',
+        );
+        const time = header.querySelector('time')!;
+        expect(time.getAttribute('datetime')).toBe('2026-12-18T08:42:00.000Z');
+        expect(time.textContent).toContain('09:42');
+    });
+
+    it('folds a long list after three names with one toggle that opens every list', () => {
+        function Host() {
+            const [expanded, setExpanded] = useState(false);
+            return (
+                <MessageHeader
+                    from={FROM}
+                    to={TO}
+                    cc={[{ name: 'Samuel Okonkwo', address: 'sam@spokeworks.example' }]}
+                    expanded={expanded}
+                    onExpandedChange={setExpanded}
+                />
+            );
+        }
+        const header = render(<Host />).container;
+        const toggle = header.querySelector('[data-slot="message-header-more"]')!;
+        expect(toggle.textContent).toBe('and 2 more');
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        const ids = [...header.querySelectorAll('dd')].map((dd) => dd.id);
+        expect(toggle.getAttribute('aria-controls')).toBe(ids.join(' '));
+        expect(header.textContent).not.toContain('Lena Hartwig');
+        fireEvent.click(toggle);
+        const open = header.querySelector('[data-slot="message-header-more"]')!;
+        expect(open).toBe(toggle);
+        expect(open.textContent).toBe('Show fewer');
+        expect(open.getAttribute('aria-expanded')).toBe('true');
+        expect(header.textContent).toContain('Lena Hartwig <lena@spokeworks.example>');
+        expect(header.querySelectorAll('[data-slot="message-header-more"]')).toHaveLength(1);
+    });
+
+    it('ends a folded list without the toggle in a hidden count, and draws the reader as "me"', () => {
+        const header = draw({
+            self: 'bench@spokeworks.example',
+            cc: [
+                { name: 'Samuel Okonkwo', address: 'sam@spokeworks.example' },
+                { name: 'Ida Brenner', address: 'ida@spokeworks.example' },
+                { name: 'Jonas Field', address: 'jonas@spokeworks.example' },
+                { name: 'Priya Nair', address: 'priya@spokeworks.example' },
+            ],
+        });
+        const [to, cc] = [...header.querySelectorAll('dd')];
+        expect(to!.querySelector('[data-slot="message-header-more"]')).toBeNull();
+        expect(to!.querySelector('.sr-only')!.textContent).toBe(', and 2 more');
+        expect(to!.textContent!.startsWith('me,')).toBe(true);
+        expect(cc!.querySelector('[data-slot="message-header-more"]')!.textContent).toBe(
+            'and 3 more',
+        );
+    });
+
+    it('draws only the lists it is given, and the attachment count in the meta line', () => {
+        const header = draw({ to: [], attachments: 3 });
+        expect(header.querySelector('dl')).toBeNull();
+        expect(header.querySelector('[data-slot="message-header-meta"]')!.textContent).toBe(
+            'Attachments: 3',
+        );
+        cleanup();
+        expect(draw().querySelector('[data-slot="message-header-meta"]')).toBeNull();
+    });
+
+    it('draws five actions and the rest in More, and calls onAction with the key', () => {
+        const onAction = vi.fn();
+        const header = draw({ actions: ACTIONS, onAction });
+        const keys = [
+            ...header.querySelectorAll('[data-slot="message-header-actions"] [data-action]'),
+        ].map((button) => button.getAttribute('data-action'));
+        expect(keys).toEqual(['reply', 'reply-all', 'forward', 'archive', 'print', 'more']);
+        const more = header.querySelector('[data-action="more"]')!;
+        expect(more.getAttribute('aria-label')).toBe('More actions');
+        fireEvent.click(header.querySelector('[data-action="reply"]')!);
+        expect(onAction).toHaveBeenCalledWith('reply');
+        fireEvent.click(more);
+        expect(document.querySelector('[role="menu"]')).toBeNull();
+        fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+        const item = document.querySelector('[role="menuitem"][data-action="delete"]')!;
+        expect(item).not.toBeNull();
+    });
+
+    it('names an icon-only action by its label and keeps a reasoned one focusable', () => {
+        const header = draw({
+            actions: [
+                { key: 'delete', label: 'Delete', iconOnly: true },
+                { key: 'forward', label: 'Forward', disabledReason: 'Attachments too large' },
+            ],
+        });
+        expect(header.querySelector('[data-action="delete"]')!.getAttribute('aria-label')).toBe(
+            'Delete',
+        );
+        const forward = header.querySelector('[data-action="forward"]')!;
+        expect(forward.hasAttribute('disabled')).toBe(false);
+        expect(forward.getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it('folds the actions to one and More when its own width is narrow', () => {
+        let callback: ResizeObserverCallback | undefined;
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(cb: ResizeObserverCallback) {
+                    callback = cb;
+                }
+                observe() {}
+                disconnect() {}
+            },
+        );
+        const header = draw({ actions: ACTIONS });
+        act(() =>
+            callback!(
+                [{ contentRect: { width: 360 } } as ResizeObserverEntry],
+                {} as ResizeObserver,
+            ),
+        );
+        const keys = [
+            ...header.querySelectorAll('[data-slot="message-header-actions"] [data-action]'),
+        ].map((button) => button.getAttribute('data-action'));
+        expect(keys).toEqual(['reply', 'more']);
+        expect(header.getAttribute('data-narrow')).toBe('');
+    });
+
+    it('hands other props and className to the root, and keeps its own slot', () => {
+        const header = draw({
+            id: 'reader-head',
+            className: 'mb-2',
+            ...({ 'data-slot': 'other' } as object),
+        });
+        expect(header.id).toBe('reader-head');
+        expect(header.classList.contains('mb-2')).toBe(true);
+        expect(header.getAttribute('data-slot')).toBe('message-header');
+    });
+});

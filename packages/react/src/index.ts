@@ -98,6 +98,8 @@ export { ActiveFilters, FilterBar, ResultCount } from './components/filter-bar';
 export type { ActiveFilter } from './components/filter-bar';
 export { MessageList, MessageListHead } from './components/message-list';
 export type { MessageListItem } from './components/message-list';
+export { MessageBody, MessageHeader } from './components/message-reader';
+export type { MessageAction, MessageAddress, MessageScheme } from './components/message-reader';
 export { StatTile, StatSummary } from './components/stat-tile';
 export type { StatTileTrend, StatTileState } from './components/stat-tile';
 export { Stepper } from './components/stepper';

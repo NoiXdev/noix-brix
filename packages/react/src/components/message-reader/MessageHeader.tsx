@@ -1,0 +1,427 @@
+import { Fragment, createElement, useEffect, useId, useRef, useState } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import {
+    MESSAGE_HEADER_COLLAPSE_AFTER,
+    MESSAGE_HEADER_NARROW,
+    MESSAGE_HEADER_VISIBLE_ACTIONS,
+    MESSAGE_READER_LABELS,
+    foldRecipients,
+    formatLabel,
+    formatMessageHeaderDate,
+    isSelfAddress,
+    splitMessageActions,
+    type MessageAddress,
+    type MessageReaderLabels,
+    type MessageRecipientList,
+} from '@noix-dev/brix-core';
+import { useUiLanguage } from '../../language';
+import { cn } from '../../lib/cn';
+import { useFamilyLabels } from '../../lib/familyLabels';
+import { useControllableState } from '../../lib/useControllableState';
+import { Button } from '../button';
+import { EllipsisIcon } from '../icon';
+import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
+import { Avatar } from '../presence';
+import {
+    MESSAGE_HEADER,
+    MESSAGE_HEADER_ACTIONS,
+    MESSAGE_HEADER_ADDRESS,
+    MESSAGE_HEADER_DATE,
+    MESSAGE_HEADER_FROM,
+    MESSAGE_HEADER_LIST,
+    MESSAGE_HEADER_META,
+    MESSAGE_HEADER_META_ITEM,
+    MESSAGE_HEADER_MORE,
+    MESSAGE_HEADER_NAME,
+    MESSAGE_HEADER_RECIPIENT_ADDRESS,
+    MESSAGE_HEADER_RECIPIENTS,
+    MESSAGE_HEADER_SELF,
+    MESSAGE_HEADER_SUBJECT,
+    MESSAGE_HEADER_SUBJECT_EMPTY,
+    MESSAGE_HEADER_TERM,
+    MESSAGE_HEADER_TOP,
+    MESSAGE_HEADER_WHO,
+    MESSAGE_READER_HIDDEN,
+} from './messageReaderClasses';
+import type { MessageAction } from './types';
+
+export type MessageHeaderProps = Omit<ComponentProps<'div'>, 'children'> & {
+    /** The subject. Empty draws "(no subject)". */
+    subject?: string;
+    /** The subject's heading level, 1 to 6. The look is the same at every level. */
+    headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
+    /** The sender. */
+    from: MessageAddress;
+    /** A picture address for the sender's face; without it, the initials. */
+    face?: string | null;
+    /** The To list, drawn when given and not empty. */
+    to?: MessageAddress[];
+    /** The Cc list, drawn when given and not empty. */
+    cc?: MessageAddress[];
+    /** The Bcc list. The caller gives it only where the reader may see it. */
+    bcc?: MessageAddress[];
+    /** The reader's own address or addresses, drawn as "me". */
+    self?: string | string[];
+    /** How many names each list shows while folded. */
+    collapseAfter?: number;
+    /** Whether every recipient list is open. */
+    expanded?: boolean;
+    /** Called with the next value when the toggle is pressed. */
+    onExpandedChange?: (expanded: boolean) => void;
+    /** The first value while `expanded` is not given. */
+    defaultExpanded?: boolean;
+    /** When the message arrived, as a `Date`, epoch milliseconds or an ISO string. */
+    date?: Date | number | string;
+    /** The present, which decides what "today" is. Read from the clock when left out. */
+    now?: Date | number | string;
+    /** BCP 47 tag for the date. Left out: the provider's language, else the page's. */
+    locale?: string;
+    /** IANA zone the calendar day is read in. Left out: the runtime's. */
+    timeZone?: string;
+    /** Replaces the date's text; the `dateTime` stays the ISO time. */
+    formatDate?: (date: Date, context: { now: Date; locale: string; timeZone?: string }) => string;
+    /** The number of attachments, for the meta line; 0 draws none. */
+    attachments?: number;
+    /** The actions, in order. */
+    actions?: MessageAction[];
+    /** How many actions are buttons before "More", icon-only ones counted. */
+    visibleActions?: number;
+    /** Called with an action's key when it is pressed, from the row or from "More". */
+    onAction?: (key: string) => void;
+    /** Extra items for the meta line: a label, a folder name, the body's blocked state. */
+    meta?: ReactNode;
+};
+
+const EMPTY: MessageAction[] = [];
+const readClock = (): number => Date.now();
+const toMs = (value: Date | number | string): number =>
+    value instanceof Date ? value.getTime() : new Date(value).getTime();
+
+/** One recipient as drawn: its separator, its words and their look, and its address when open. */
+function names(
+    shown: readonly MessageAddress[],
+    self: string | string[] | undefined,
+    expanded: boolean,
+    labels: MessageReaderLabels,
+) {
+    return shown.map((recipient, index) => {
+        const name = recipient.name?.trim() ?? '';
+        const isSelf = isSelfAddress(recipient.address, self);
+        const label = isSelf ? labels.messageReaderSelf : name || recipient.address;
+        const className = isSelf
+            ? MESSAGE_HEADER_SELF
+            : name === ''
+              ? MESSAGE_HEADER_RECIPIENT_ADDRESS
+              : undefined;
+        const named = isSelf || name !== '';
+        return {
+            key: `${index}-${recipient.address}`,
+            separator: index > 0 ? ', ' : '',
+            label,
+            className,
+            address: expanded && named ? `<${recipient.address}>` : null,
+        };
+    });
+}
+
+/**
+ * What is known about one received message, drawn above its body: the subject as the heading, the
+ * sender with a face, the date, the To, Cc and Bcc lists, an attachment count, and the caller's
+ * actions.
+ *
+ * THE SUBJECT is a heading, `h2` by default (`headingLevel` 1 to 6), drawn the same at every level
+ * and never cut. An empty one is the label contract's "(no subject)", muted and italic.
+ *
+ * THE SENDER is the presence family's `Avatar` at `md` (`sm` when the header is narrow), with no
+ * presence badge and `aria-hidden`, the name at weight 600 and the address under it. A sender with
+ * no name is its address alone, and its face is a "?". `face` is a picture address for the face.
+ *
+ * THE DATE is a `<time dateTime>` in full ("Wed 18 Dec 2026, 09:42"), or the time and the
+ * runtime's word for today on the day of `now`, in the language of `locale`, the provider or the
+ * page; `formatDate` replaces its text.
+ *
+ * THE RECIPIENTS are a `<dl>` of To, Cc and Bcc, each drawn only when given and not empty. Folded
+ * (`expanded`, `onExpandedChange`, `defaultExpanded`; `false`), each list shows its first
+ * `collapseAfter` names (3) and one link-styled toggle, "and N more" with the hidden count over
+ * every list, opens all of them, with each address beside its name; "Show fewer" folds them again.
+ * The toggle sits at the end of the last list that folds and keeps its focus as its words change;
+ * it names the lists it opens with `aria-controls`. Every other folded list ends in a visually
+ * hidden ", and N more", so it is not read as complete. An address in `self` is drawn as "me".
+ * Addresses are text, not links.
+ *
+ * THE META LINE holds the attachment count ("Attachments: 3", with a clip glyph) and `meta`; with
+ * neither it is not drawn.
+ *
+ * THE ACTIONS are data, `{ key, label, icon?, disabled?, disabledReason?, iconOnly? }`: the first
+ * `visibleActions` (5, icon-only ones counted) are outline buttons at size `sm`, or ghost icon
+ * buttons with `iconOnly`, and the rest go in a ghost "More actions" menu, which opens on the
+ * pointer going down. Below 480px of the header's own width the actions fold to the first and
+ * "More", the face drops to `sm` and the indent goes. Pressing one calls `onAction` with its key.
+ * There is no destructive look: a delete is a ghost icon button. A disabled action with a reason
+ * stays focusable and says why.
+ *
+ * Other props and `className` land on the root. The width is read after mount.
+ */
+export function MessageHeader({
+    subject = '',
+    headingLevel = 2,
+    from,
+    face = null,
+    to,
+    cc,
+    bcc,
+    self,
+    collapseAfter = MESSAGE_HEADER_COLLAPSE_AFTER,
+    expanded: expandedProp,
+    onExpandedChange,
+    defaultExpanded,
+    date: dateProp,
+    now,
+    locale: localeProp,
+    timeZone,
+    formatDate,
+    attachments = 0,
+    actions = EMPTY,
+    visibleActions = MESSAGE_HEADER_VISIBLE_ACTIONS,
+    onAction,
+    meta,
+    className,
+    ...rest
+}: MessageHeaderProps) {
+    const labels = useFamilyLabels(MESSAGE_READER_LABELS);
+    const provided = useUiLanguage();
+    // The prop, the provided language, the page's `<html lang>`, the runtime's. Read while
+    // rendering, as the package promises no server.
+    const locale =
+        localeProp ||
+        provided ||
+        (typeof document !== 'undefined' ? document.documentElement.lang : '') ||
+        new Intl.DateTimeFormat().resolvedOptions().locale;
+    const uid = useId();
+    const listId = (list: MessageRecipientList) => `message-header-${uid}-${list}`;
+
+    const [expanded, setExpanded] = useControllableState<boolean>({
+        value: expandedProp,
+        defaultValue: defaultExpanded ?? false,
+        onChange: onExpandedChange,
+    });
+
+    const root = useRef<HTMLDivElement>(null);
+    const [narrow, setNarrow] = useState(false);
+    useEffect(() => {
+        const element = root.current;
+        if (typeof ResizeObserver === 'undefined' || !element) return;
+        const observer = new ResizeObserver((entries) => {
+            const width = entries[0]?.contentRect.width ?? 0;
+            setNarrow(width > 0 && width < MESSAGE_HEADER_NARROW);
+        });
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, []);
+
+    // The present: the given `now`, else the clock read at the first render.
+    const [clock] = useState(readClock);
+    const givenNow = now === undefined ? Number.NaN : toMs(now);
+    const nowMs = Number.isFinite(givenNow) ? givenNow : clock;
+
+    const hasSubject = subject.trim() !== '';
+    const senderName = from.name?.trim() ?? '';
+
+    let date: { text: string; iso: string } | null = null;
+    if (dateProp !== undefined) {
+        const formatted = formatMessageHeaderDate(dateProp, { now: nowMs, locale, timeZone });
+        if (formatted !== null) {
+            const text = formatDate
+                ? formatDate(new Date(formatted.iso), { now: new Date(nowMs), locale, timeZone })
+                : formatted.text;
+            date = { text, iso: formatted.iso };
+        }
+    }
+
+    const folded = foldRecipients({ to, cc, bcc }, collapseAfter, expanded);
+    const terms: Record<MessageRecipientList, string> = {
+        to: labels.messageReaderTo,
+        cc: labels.messageReaderCc,
+        bcc: labels.messageReaderBcc,
+    };
+    const listIds = folded.lists.map((list) => listId(list.list)).join(' ');
+    const toggleText = expanded
+        ? labels.messageReaderShowFewer
+        : formatLabel(labels.messageReaderMore, { count: folded.hidden });
+
+    const split = splitMessageActions(actions, narrow ? 1 : visibleActions);
+    const hasMeta = attachments > 0 || (meta !== undefined && meta !== null && meta !== false);
+
+    return (
+        <div
+            {...rest}
+            ref={root}
+            data-slot="message-header"
+            data-narrow={narrow ? '' : undefined}
+            className={cn(MESSAGE_HEADER, className)}
+        >
+            <div className={MESSAGE_HEADER_TOP}>
+                {createElement(
+                    `h${headingLevel}`,
+                    {
+                        'data-slot': 'message-header-subject',
+                        className: cn(
+                            MESSAGE_HEADER_SUBJECT,
+                            !hasSubject && MESSAGE_HEADER_SUBJECT_EMPTY,
+                        ),
+                    },
+                    hasSubject ? subject : labels.messageReaderNoSubject,
+                )}
+                {actions.length > 0 && (
+                    <div data-slot="message-header-actions" className={MESSAGE_HEADER_ACTIONS}>
+                        {split.shown.map((action) => {
+                            const Icon = action.icon;
+                            return (
+                                <Button
+                                    key={action.key}
+                                    type="button"
+                                    variant={action.iconOnly ? 'ghost' : 'outline'}
+                                    size={action.iconOnly ? 'icon-sm' : 'sm'}
+                                    aria-label={action.iconOnly ? action.label : undefined}
+                                    disabled={action.disabled && !action.disabledReason}
+                                    disabledReason={action.disabledReason || undefined}
+                                    data-action={action.key}
+                                    onClick={() => onAction?.(action.key)}
+                                >
+                                    {Icon && <Icon aria-hidden="true" />}
+                                    {!action.iconOnly && action.label}
+                                </Button>
+                            );
+                        })}
+                        {split.more.length > 0 && (
+                            <MenuRoot>
+                                <MenuTrigger asChild>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        data-action="more"
+                                        aria-label={labels.moreActions}
+                                    >
+                                        <EllipsisIcon />
+                                    </Button>
+                                </MenuTrigger>
+                                <MenuContent>
+                                    {split.more.map((action) => {
+                                        const Icon = action.icon;
+                                        return (
+                                            <MenuItem
+                                                key={action.key}
+                                                disabled={
+                                                    action.disabled ||
+                                                    Boolean(action.disabledReason)
+                                                }
+                                                data-action={action.key}
+                                                onSelect={() => onAction?.(action.key)}
+                                            >
+                                                {Icon && <Icon aria-hidden="true" />}
+                                                <span>{action.label}</span>
+                                                {action.disabledReason && (
+                                                    <span className={menuItemHintClass}>
+                                                        {action.disabledReason}
+                                                    </span>
+                                                )}
+                                            </MenuItem>
+                                        );
+                                    })}
+                                </MenuContent>
+                            </MenuRoot>
+                        )}
+                    </div>
+                )}
+            </div>
+            <div className={MESSAGE_HEADER_FROM}>
+                <Avatar
+                    name={senderName || from.address}
+                    src={face}
+                    initials={senderName === '' ? '?' : undefined}
+                    size={narrow ? 'sm' : 'md'}
+                    decorative
+                />
+                <span className={MESSAGE_HEADER_WHO}>
+                    <span className={MESSAGE_HEADER_NAME}>{senderName || from.address}</span>
+                    {senderName !== '' && (
+                        <span className={MESSAGE_HEADER_ADDRESS}>{from.address}</span>
+                    )}
+                </span>
+                {date && (
+                    <time dateTime={date.iso} className={MESSAGE_HEADER_DATE}>
+                        {date.text}
+                    </time>
+                )}
+            </div>
+            {folded.lists.length > 0 && (
+                <dl data-slot="message-header-recipients" className={MESSAGE_HEADER_RECIPIENTS}>
+                    {folded.lists.map((entry) => (
+                        <Fragment key={entry.list}>
+                            <dt className={MESSAGE_HEADER_TERM}>{terms[entry.list]}</dt>
+                            <dd id={listId(entry.list)} className={MESSAGE_HEADER_LIST}>
+                                {names(entry.shown, self, expanded, labels).map((item) => (
+                                    <span key={item.key}>
+                                        {item.separator}
+                                        <span className={item.className}>{item.label}</span>
+                                        {item.address && (
+                                            <>
+                                                {' '}
+                                                <span className={MESSAGE_HEADER_RECIPIENT_ADDRESS}>
+                                                    {item.address}
+                                                </span>
+                                            </>
+                                        )}
+                                    </span>
+                                ))}
+                                {entry.hidden > 0 && entry.list !== folded.toggle && (
+                                    <span className={MESSAGE_READER_HIDDEN}>
+                                        {`, ${formatLabel(labels.messageReaderMore, { count: entry.hidden })}`}
+                                    </span>
+                                )}
+                                {entry.list === folded.toggle && (
+                                    <>
+                                        {' '}
+                                        <button
+                                            type="button"
+                                            data-slot="message-header-more"
+                                            aria-expanded={expanded ? 'true' : 'false'}
+                                            aria-controls={listIds}
+                                            className={MESSAGE_HEADER_MORE}
+                                            onClick={() => setExpanded(!expanded)}
+                                        >
+                                            {toggleText}
+                                        </button>
+                                    </>
+                                )}
+                            </dd>
+                        </Fragment>
+                    ))}
+                </dl>
+            )}
+            {hasMeta && (
+                <div data-slot="message-header-meta" className={MESSAGE_HEADER_META}>
+                    {attachments > 0 && (
+                        <span className={MESSAGE_HEADER_META_ITEM}>
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                                focusable="false"
+                            >
+                                <path d="m20 11.5-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" />
+                            </svg>
+                            {formatLabel(labels.messageReaderAttachments, { count: attachments })}
+                        </span>
+                    )}
+                    {meta}
+                </div>
+            )}
+        </div>
+    );
+}

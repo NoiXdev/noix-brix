@@ -99,6 +99,8 @@ describe('the root barrel', () => {
             'MenuSubContent',
             'MenuSubTrigger',
             'MenuTrigger',
+            'MessageBody',
+            'MessageHeader',
             'MessageList',
             'MessageListHead',
             'Meter',
@@ -903,6 +905,7 @@ describe('the README', () => {
         )[0]!;
         const directoryOf: Record<string, string> = {
             'auto-fill-dialog': 'autofill',
+            'message-header': 'message-reader',
             'settings-row': 'settings',
         };
         const listed = [...section.matchAll(/^- `([A-Z][A-Za-z0-9]*)`/gm)]

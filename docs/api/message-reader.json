@@ -6,7 +6,7 @@
   "summary": "One received message in two parts: a header with its subject, sender, date, recipients and actions, and a body that draws its HTML or plain text in a sandboxed frame sized to its content.",
   "playground": {
     "vue": "/message-reader",
-    "react": null
+    "react": "/message-reader"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -324,5 +324,345 @@
     "types": ["MessageAction", "MessageAddress", "MessageScheme"],
     "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport { MessageBody, MessageHeader, type MessageAction } from '@noix-dev/brix-vue';\n\nconst actions: MessageAction[] = [\n    { key: 'reply', label: 'Reply' },\n    { key: 'forward', label: 'Forward' },\n    { key: 'archive', label: 'Archive' },\n];\nconst html =\n    '<p>On the first climb the chain jumped twice.</p><img src=\"https://spokeworks.example/chain.jpg\" alt=\"The chain\">';\nconst remote = ref(false);\nconst pressed = ref('');\n</script>\n\n<template>\n    <article>\n        <MessageHeader\n            subject=\"Gravel bike: chain still skipping\"\n            :from=\"{ name: 'Mara Linden', address: 'mara@spokeworks.example' }\"\n            :to=\"[{ name: 'Bench desk', address: 'bench@spokeworks.example' }]\"\n            date=\"2026-12-18T08:42:00Z\"\n            :actions=\"actions\"\n            @action=\"(key) => (pressed = key)\"\n        />\n        <MessageBody\n            :html=\"html\"\n            subject=\"Gravel bike: chain still skipping\"\n            :remote-content=\"remote\"\n            @show-remote=\"remote = true\"\n        />\n    </article>\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "MessageBody",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A received message's HTML, or its plain text, drawn inside a sandboxed frame that runs nothing, fetches nothing until the reader allows remote pictures, opens links only through the page, and is as tall as its content, so the page scrolls once.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "html",
+            "type": "string | null",
+            "required": false,
+            "default": "null",
+            "description": "The mail's HTML part. Wins over `text`. Never cleaned by the family.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "text",
+            "type": "string | null",
+            "required": false,
+            "default": "null",
+            "description": "The mail's plain-text part, drawn when there is no HTML.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "inlineImages",
+            "type": "Record<string, string>",
+            "required": false,
+            "default": null,
+            "description": "Each `cid:` reference's `blob:` or `data:` address, by the reference.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "remoteContent",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether remote pictures load. Off: they are taken out and the banner offers them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "allowAlways",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether the banner offers \"Always for this sender\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "scheme",
+            "type": "MessageScheme",
+            "required": false,
+            "default": "'auto'",
+            "description": "`auto` decides per mail; `follow` and `paper` force the dark-mode treatment.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the skeleton: the message is still being fetched.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "subject",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The subject, for the frame's name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The frame's whole name, in place of \"Message: {subject}\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onShowRemote",
+            "type": "(detail: { always: boolean }) => void",
+            "required": false,
+            "default": null,
+            "description": "A banner button was pressed: the reader asks for the remote pictures.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onLink",
+            "type": "(detail: { href: string; event: globalThis.MouseEvent }) => void",
+            "required": false,
+            "default": null,
+            "description": "A link in the mail was pressed; `event.preventDefault()` keeps the page from opening it.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onBlocked",
+            "type": "(count: number) => void",
+            "required": false,
+            "default": null,
+            "description": "The number of remote pictures taken out, after each write.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "MessageHeader",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "What is known about one received message, drawn above its body: the subject as the heading, the sender with a face, the date, the To, Cc and Bcc lists, an attachment count, and the caller's actions.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "subject",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The subject. Empty draws \"(no subject)\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "headingLevel",
+            "type": "1 | 2 | 3 | 4 | 5 | 6",
+            "required": false,
+            "default": "2",
+            "description": "The subject's heading level, 1 to 6. The look is the same at every level.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "from",
+            "type": "MessageAddress",
+            "required": true,
+            "default": null,
+            "description": "The sender.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "face",
+            "type": "string | null",
+            "required": false,
+            "default": "null",
+            "description": "A picture address for the sender's face; without it, the initials.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "to",
+            "type": "MessageAddress[]",
+            "required": false,
+            "default": null,
+            "description": "The To list, drawn when given and not empty.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "cc",
+            "type": "MessageAddress[]",
+            "required": false,
+            "default": null,
+            "description": "The Cc list, drawn when given and not empty.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "bcc",
+            "type": "MessageAddress[]",
+            "required": false,
+            "default": null,
+            "description": "The Bcc list. The caller gives it only where the reader may see it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "self",
+            "type": "string | string[]",
+            "required": false,
+            "default": null,
+            "description": "The reader's own address or addresses, drawn as \"me\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "collapseAfter",
+            "type": "number",
+            "required": false,
+            "default": "MESSAGE_HEADER_COLLAPSE_AFTER",
+            "description": "How many names each list shows while folded.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "expanded",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether every recipient list is open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onExpandedChange",
+            "type": "(expanded: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the next value when the toggle is pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultExpanded",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "The first value while `expanded` is not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "date",
+            "type": "Date | number | string",
+            "required": false,
+            "default": null,
+            "description": "When the message arrived, as a `Date`, epoch milliseconds or an ISO string.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "Date | number | string",
+            "required": false,
+            "default": null,
+            "description": "The present, which decides what \"today\" is. Read from the clock when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "BCP 47 tag for the date. Left out: the provider's language, else the page's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "IANA zone the calendar day is read in. Left out: the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatDate",
+            "type": "(date: Date, context: { now: Date; locale: string; timeZone?: string }) => string",
+            "required": false,
+            "default": null,
+            "description": "Replaces the date's text; the `dateTime` stays the ISO time.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "attachments",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "The number of attachments, for the meta line; 0 draws none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "MessageAction[]",
+            "required": false,
+            "default": "EMPTY",
+            "description": "The actions, in order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "visibleActions",
+            "type": "number",
+            "required": false,
+            "default": "MESSAGE_HEADER_VISIBLE_ACTIONS",
+            "description": "How many actions are buttons before \"More\", icon-only ones counted.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onAction",
+            "type": "(key: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with an action's key when it is pressed, from the row or from \"More\".",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "meta",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Extra items for the meta line: a label, a folder name, the body's blocked state.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["MessageAction", "MessageAddress", "MessageScheme"],
+    "example": "import { useState } from 'react';\nimport { MessageBody, MessageHeader, type MessageAction } from '@noix-dev/brix-react';\n\nconst ACTIONS: MessageAction[] = [\n    { key: 'reply', label: 'Reply' },\n    { key: 'forward', label: 'Forward' },\n    { key: 'archive', label: 'Archive' },\n];\nconst HTML =\n    '<p>On the first climb the chain jumped twice.</p><img src=\"https://spokeworks.example/chain.jpg\" alt=\"The chain\">';\n\nexport function Example() {\n    const [remote, setRemote] = useState(false);\n    const [, setPressed] = useState('');\n    return (\n        <article>\n            <MessageHeader\n                subject=\"Gravel bike: chain still skipping\"\n                from={{ name: 'Mara Linden', address: 'mara@spokeworks.example' }}\n                to={[{ name: 'Bench desk', address: 'bench@spokeworks.example' }]}\n                date=\"2026-12-18T08:42:00Z\"\n                actions={ACTIONS}\n                onAction={setPressed}\n            />\n            <MessageBody\n                html={HTML}\n                subject=\"Gravel bike: chain still skipping\"\n                remoteContent={remote}\n                onShowRemote={() => setRemote(true)}\n            />\n        </article>\n    );\n}\n"
+  }
 }
