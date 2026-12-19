@@ -1,0 +1,10 @@
+/** Free and busy time of people and resources side by side, with a proposed meeting to move. */
+export { default as AvailabilityGrid } from './AvailabilityGrid.vue';
+export type {
+    AvailabilityBlock,
+    AvailabilityDraft,
+    AvailabilityRow,
+    AvailabilityRowScope,
+    AvailabilitySuggestion,
+} from './types';
+export type { AvailabilityTone } from './availabilityGridClasses';

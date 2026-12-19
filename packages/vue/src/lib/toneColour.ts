@@ -25,13 +25,14 @@ import type { ColourTone, DerivedToneShape } from '../components/badge';
 declare const process: { env: { NODE_ENV?: string } };
 
 /** The families that take a colour tone, as a development message names them. */
-export type ToneFamily = 'Badge' | 'Chip' | 'CalendarView';
+export type ToneFamily = 'Badge' | 'Chip' | 'CalendarView' | 'AvailabilityGrid';
 
 /** What each family draws in place of a tone it cannot use, the end of every refusal it says. */
 const INSTEAD: Record<ToneFamily, string> = {
     Badge: 'The badge is drawn with no tone.',
     Chip: 'The chip is drawn in the neutral tone.',
     CalendarView: 'The event is drawn in the neutral tone.',
+    AvailabilityGrid: 'The block is drawn in the neutral tone.',
 };
 
 /**

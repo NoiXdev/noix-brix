@@ -33,6 +33,18 @@
     "source": "brix",
     "tests": 1
   },
+  "availability-grid": {
+    "composes": {
+      "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2747, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core"],
+    "files": 5,
+    "fixed": 0,
+    "lines": 2236,
+    "roles": 62,
+    "source": "brix",
+    "tests": 1
+  },
   "badge": {
     "composes": {},
     "deps": ["class-variance-authority"],

@@ -1,0 +1,221 @@
+{
+  "schema": 1,
+  "family": "availability-grid",
+  "title": "Availability grid",
+  "group": "Date & time",
+  "summary": "Free and busy time of people and resources side by side, with a proposed meeting to move.",
+  "playground": {
+    "vue": "/availability-grid",
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "AvailabilityGrid",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "Free and busy time of people and resources side by side, with a proposed meeting to move: one row per person or resource (a name, a secondary line and an avatar), the hours of one or more days as columns in the zone the caller gives, each row's busy time drawn as blocks, and the proposed range drawn across every row. It answers one question, when these people and these places can meet, and computes nothing about calendars: the caller gives the blocks, the working hours and any suggestion; the grid draws, counts who is free in the range (`availabilitySummary`) and moves the range.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "rows",
+            "type": "readonly AvailabilityRow[]",
+            "required": true,
+            "default": null,
+            "description": "One per person or resource, in the order drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "date",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The first day shown, 'YYYY-MM-DD'; today in `timeZone` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "days",
+            "type": "number",
+            "required": false,
+            "default": "1",
+            "description": "How many days the timeline shows, 1 to 7.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hours",
+            "type": "readonly [number, number]",
+            "required": false,
+            "default": "() => [7, 19] as const",
+            "description": "The hours of each day the timeline shows, `[start, end]` in whole hours.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "compactHours",
+            "type": "readonly [number, number]",
+            "required": false,
+            "default": "() => [8, 18] as const",
+            "description": "The hours the phone's bars show.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The IANA zone every time is drawn and read in, and printed; the runtime's when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "draft",
+            "type": "AvailabilityDraft | null",
+            "required": false,
+            "default": "null",
+            "description": "The proposed meeting; `null` draws none (read-only).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "snap",
+            "type": "number",
+            "required": false,
+            "default": "15",
+            "description": "The minutes every move snaps to: a divisor of 60 from 5 to 60, else 15.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "suggestion",
+            "type": "AvailabilitySuggestion | null",
+            "required": false,
+            "default": "null",
+            "description": "The caller's computed suggestion, drawn dashed with \"Use this time\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "string | number",
+            "required": false,
+            "default": "undefined",
+            "description": "Where the now line is drawn, an instant; the clock when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The handles and buttons fade and take nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "invalid",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The range cannot be booked: the handles draw the slider's invalid edge, and both sliders carry `aria-invalid`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "'auto' | 'full' | 'compact'",
+            "required": false,
+            "default": "'auto'",
+            "description": "`auto` turns compact below `compactBelow` (full on the server and the first frame); `full` and `compact` always.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "compactBelow",
+            "type": "BreakpointName | string",
+            "required": false,
+            "default": "'sm'",
+            "description": "Where `auto` turns compact: a breakpoint name, or a media query stating the wide side.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The language days and times are written in; the provided one, else the document's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "titleAs",
+            "type": "'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'h2'",
+            "description": "The toolbar title's element.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:date", "v-model:draft"],
+        "events": [
+          {
+            "name": "update:date",
+            "payload": "date: string",
+            "description": "The day the reader asked for.",
+            "source": "brix"
+          },
+          {
+            "name": "update:draft",
+            "payload": "draft: AvailabilityDraft",
+            "description": "The range the reader moved, placed or took from the suggestion.",
+            "source": "brix"
+          },
+          {
+            "name": "suggestion-use",
+            "payload": "suggestion: AvailabilitySuggestion",
+            "description": "\"Use this time\" was pressed; the suggestion as given.",
+            "source": "brix"
+          },
+          {
+            "name": "retry",
+            "payload": "id: string",
+            "description": "\"Try again\" on an error row; its id.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "row",
+            "props": "{ row: AvailabilityRow }",
+            "description": "Replaces the name cell's two lines (not the avatar, and not the row's name for a screen reader)."
+          },
+          {
+            "name": "empty",
+            "props": "",
+            "description": "Replaces the empty state's title and text."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [
+      "AvailabilityBlock",
+      "AvailabilityDraft",
+      "AvailabilityRow",
+      "AvailabilityRowScope",
+      "AvailabilitySuggestion",
+      "AvailabilityTone"
+    ],
+    "example": "<script setup lang=\"ts\">\nimport { AvailabilityGrid, type AvailabilityDraft, type AvailabilityRow } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst date = ref('2026-12-10');\nconst draft = ref<AvailabilityDraft | null>({\n    start: '2026-12-10T15:00:00+01:00',\n    end: '2026-12-10T16:00:00+01:00',\n});\nconst rows: AvailabilityRow[] = [\n    {\n        id: 'jonas',\n        name: 'Jonas Weber',\n        secondary: 'Mechanic',\n        presence: 'meeting',\n        blocks: [{ start: '2026-12-10T09:00:00+01:00', end: '2026-12-10T10:30:00+01:00' }],\n        workingHours: [{ start: '2026-12-10T09:00:00+01:00', end: '2026-12-10T17:00:00+01:00' }],\n    },\n    {\n        id: 'booth',\n        name: 'Paint booth',\n        kind: 'resource',\n        blocks: [\n            {\n                start: '2026-12-10T15:30:00+01:00',\n                end: '2026-12-10T16:30:00+01:00',\n                kind: 'tentative',\n                title: 'Frame respray',\n            },\n        ],\n    },\n];\n</script>\n\n<template>\n    <AvailabilityGrid v-model:date=\"date\" v-model:draft=\"draft\" :rows=\"rows\" />\n</template>\n"
+  },
+  "react": null
+}

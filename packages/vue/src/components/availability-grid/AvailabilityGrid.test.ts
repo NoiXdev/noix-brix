@@ -1,0 +1,539 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { h } from 'vue';
+import AvailabilityGrid from './AvailabilityGrid.vue';
+import {
+    AVAILABILITY_BLOCK_TENTATIVE,
+    AVAILABILITY_HANDLE_INVALID,
+    AVAILABILITY_OUT_OF_OFFICE,
+} from './availabilityGridClasses';
+import type { AvailabilityRow } from './types';
+
+const at = (time: string, day = '2026-12-10') => `${day}T${time}:00+01:00`;
+const ZONE = 'Europe/Berlin';
+
+const rows: AvailabilityRow[] = [
+    {
+        id: 'jonas',
+        name: 'Jonas Weber',
+        secondary: 'Mechanic, frames',
+        presence: 'meeting',
+        blocks: [
+            { start: at('09:00'), end: at('10:30') },
+            { start: at('15:00'), end: at('15:30'), title: 'Brake bleed #1045' },
+        ],
+        workingHours: [{ start: at('09:00'), end: at('17:00') }],
+    },
+    {
+        id: 'mara',
+        name: 'Mara Linden',
+        secondary: 'Mechanic, wheels',
+        presence: 'available',
+        blocks: [
+            { start: at('15:30'), end: at('16:30'), kind: 'tentative', title: 'Wheel truing' },
+        ],
+    },
+    {
+        id: 'ida',
+        name: 'Ida Roth',
+        secondary: 'Front desk',
+        blocks: [{ start: at('07:00'), end: at('12:00'), kind: 'out-of-office' }],
+    },
+    { id: 'nils', name: 'Nils Berg', secondary: 'Apprentice', access: 'no-permission' },
+    { id: 'booth', name: 'Paint booth', kind: 'resource', initials: 'PB', blocks: [] },
+];
+
+const draft = { start: at('15:00'), end: at('16:00') };
+
+const rect = (left: number, top: number, width: number, height: number) =>
+    ({
+        left,
+        top,
+        width,
+        height,
+        right: left + width,
+        bottom: top + height,
+        x: left,
+        y: top,
+        toJSON: () => ({}),
+    }) as DOMRect;
+
+let layout: MockInstance;
+/** jsdom lays nothing out: every timeline is 672px wide (12 hours at 56px) from x 238. */
+beforeEach(() => {
+    layout = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element,
+    ) {
+        const slot = (this as HTMLElement).dataset?.slot;
+        if (slot === 'availability-grid-axis' || slot === 'availability-grid-timeline') {
+            return rect(238, 0, 672, 48);
+        }
+        return rect(0, 0, 0, 0);
+    });
+});
+
+let wrapper: VueWrapper | undefined;
+afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    layout.mockRestore();
+    vi.useRealTimers();
+    document.body.innerHTML = '';
+});
+
+function draw(props: Record<string, unknown> = {}, slots: Record<string, unknown> = {}) {
+    wrapper = mount(AvailabilityGrid, {
+        props: {
+            rows,
+            date: '2026-12-10',
+            timeZone: ZONE,
+            locale: 'en-GB',
+            now: at('10:40'),
+            draft,
+            layout: 'full',
+            ...props,
+        },
+        slots: slots as never,
+        attachTo: document.body,
+    });
+    return wrapper;
+}
+
+const $ = (selector: string) => document.querySelector<HTMLElement>(selector);
+const $$ = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
+const has = (element: Element, value: string) =>
+    value.split(' ').every((token) => element.classList.contains(token));
+const handle = (which: 'time' | 'length') => $(`[data-slot="availability-grid-draft-${which}"]`)!;
+
+function pointer(type: string, x: number) {
+    return new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 1,
+        pointerType: 'mouse',
+        isPrimary: true,
+        button: 0,
+        buttons: type === 'pointerup' ? 0 : 1,
+        clientX: x,
+        clientY: 20,
+    });
+}
+
+describe('AvailabilityGrid, the table', () => {
+    it('is a table named by its caption, with the two column headers', () => {
+        draw();
+        const table = $('[role="table"]')!;
+        const caption = document.getElementById(table.getAttribute('aria-labelledby')!)!;
+        expect(caption.textContent).toBe(
+            'Free and busy time, Thursday, 10 December 2026, times in Central European Time',
+        );
+        expect($$('[role="columnheader"]').map((cell) => cell.textContent?.trim())).toEqual([
+            'People and resources',
+            expect.stringContaining('Free and busy time'),
+        ]);
+        expect($('[data-slot="availability-grid-axis"]')!.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('prints the toolbar: the day, the zone and the three day buttons', () => {
+        draw();
+        const toolbar = $('[data-slot="availability-grid-toolbar"]')!;
+        expect(toolbar.textContent).toContain('Today');
+        expect(toolbar.querySelector('h2')!.textContent).toBe('Thursday, 10 December 2026');
+        expect(toolbar.textContent).toContain('Times in Central European Time');
+        expect(toolbar.querySelector('[aria-label="Previous day"]')).not.toBeNull();
+        expect(toolbar.querySelector('[aria-label="Next day"]')).not.toBeNull();
+    });
+
+    it('names each row by its name, secondary line and presence word', () => {
+        draw();
+        // What a screen reader reads: the text outside every aria-hidden part.
+        const read = (node: Node): string =>
+            node instanceof HTMLElement && node.getAttribute('aria-hidden') === 'true'
+                ? ''
+                : node.nodeType === Node.TEXT_NODE
+                  ? (node.textContent ?? '')
+                  : [...node.childNodes].map(read).join('');
+        const heads = $$('[role="rowheader"]').map((cell) =>
+            read(cell).replace(/\s+/g, ' ').trim(),
+        );
+        expect(heads[0]).toBe('Jonas Weber, Mechanic, frames, In a meeting');
+        expect(heads[4]).toBe('Paint booth');
+        expect($$('[data-slot="record-avatar"]')).toHaveLength(1);
+    });
+
+    it("says a row's blocks and hours in time order, and how it stands over the range", () => {
+        draw();
+        const cells = $$('[role="cell"]').map(
+            (cell) => cell.querySelector('.sr-only:last-child')!.textContent,
+        );
+        expect(cells[0]).toBe(
+            'Busy 09:00 to 10:30. Working hours 09:00 to 17:00. Busy 15:00 to 15:30, Brake bleed #1045. Busy during the proposed meeting.',
+        );
+        expect(cells[1]).toBe(
+            'Tentative 15:30 to 16:30, Wheel truing. Tentative during the proposed meeting.',
+        );
+        expect(cells[3]).toBe('No permission to see this calendar');
+        expect(cells[4]).toBe('Free during the proposed meeting.');
+    });
+
+    it('draws a busy block in the neutral fill, tentative dashed and out of office in warning', () => {
+        draw();
+        const blocks = $$('[data-slot="availability-grid-block"]');
+        expect(blocks.map((block) => block.dataset.kind)).toEqual([
+            'busy',
+            'busy',
+            'tentative',
+            'out-of-office',
+        ]);
+        expect(has(blocks[0]!, 'bg-muted-foreground text-card')).toBe(true);
+        expect(has(blocks[2]!, AVAILABILITY_BLOCK_TENTATIVE)).toBe(true);
+        expect(has(blocks[3]!, AVAILABILITY_OUT_OF_OFFICE)).toBe(true);
+        expect(blocks[3]!.querySelector('svg')).not.toBeNull();
+        // 09:00 to 10:30 is 120 to 210 minutes of 720.
+        expect(blocks[0]!.style.insetInlineStart).toBe(`${(120 / 720) * 100}%`);
+        // A 90-minute block is 84px wide: wide enough for its word; a 30-minute one is not.
+        expect(blocks[0]!.textContent).toBe('Busy');
+        expect(blocks[1]!.textContent).toBe('');
+        // A block is no tab stop and is hidden: its words are the row's cell.
+        for (const block of blocks) {
+            expect(block.hasAttribute('tabindex')).toBe(false);
+            expect(block.getAttribute('aria-hidden')).toBe('true');
+        }
+    });
+
+    it('draws a state tone a caller gives a block', () => {
+        draw({
+            rows: [
+                {
+                    id: 'x',
+                    name: 'X',
+                    blocks: [{ start: at('09:00'), end: at('11:00'), tone: 'danger' }],
+                },
+            ],
+        });
+        expect(
+            has($('[data-slot="availability-grid-block"]')!, 'bg-destructive text-background'),
+        ).toBe(true);
+    });
+
+    it('draws the time outside working hours under the blocks', () => {
+        draw();
+        const off = $$('[data-slot="availability-grid-row"]')[0]!.querySelectorAll<HTMLElement>(
+            '[data-slot="availability-grid-off-hours"]',
+        );
+        expect([...off].map((piece) => [piece.style.insetInlineStart, piece.style.width])).toEqual([
+            ['0%', `${(120 / 720) * 100}%`],
+            [`${(600 / 720) * 100}%`, `${(120 / 720) * 100}%`],
+        ]);
+    });
+
+    it('draws the rows that show no blocks, and calls retry for an error row', async () => {
+        const w = draw({
+            rows: [
+                { id: 'a', name: 'A', access: 'no-permission' },
+                { id: 'b', name: 'B', access: 'loading' },
+                { id: 'c', name: 'C', access: 'error' },
+            ],
+        });
+        const states = $$('[data-slot="availability-grid-row"]').map((row) => row.dataset.access);
+        expect(states).toEqual(['no-permission', 'loading', 'error']);
+        expect($('[data-slot="availability-grid-row"]')!.textContent).toContain(
+            'No permission to see this calendar',
+        );
+        expect($$('[data-slot="skeleton"]').length).toBeGreaterThan(0);
+        const retry = [...document.querySelectorAll('button')].find(
+            (b) => b.textContent?.trim() === 'Try again',
+        )!;
+        retry.click();
+        await flushPromises();
+        expect(w.emitted('retry')).toEqual([['c']]);
+        expect(w.emitted('update:draft')).toBeUndefined();
+        expect($('[data-slot="availability-grid-summary"]')!.textContent).toContain(
+            '0 free, 0 busy, 0 tentative, 3 not shown',
+        );
+    });
+
+    it('draws the empty state with no rows, and the slot in its place', () => {
+        draw({ rows: [] });
+        expect($('[data-slot="availability-grid"]')!.textContent).toContain('No one added yet');
+        expect($('[role="table"]')).toBeNull();
+        wrapper?.unmount();
+        draw({ rows: [] }, { empty: () => h('p', 'Pick someone') });
+        expect($('[data-slot="availability-grid"]')!.textContent).toContain('Pick someone');
+    });
+
+    it('replaces the name lines with the row slot, and keeps the name for a screen reader', () => {
+        draw({}, { row: ({ row }: { row: AvailabilityRow }) => h('b', row.name.toUpperCase()) });
+        const head = $('[role="rowheader"]')!;
+        expect(head.textContent).toContain('JONAS WEBER');
+        expect(head.querySelector('.sr-only')!.textContent).toBe('Jonas Weber, Mechanic, frames');
+    });
+
+    it('draws the now line in today only', async () => {
+        draw();
+        expect($('[data-slot="availability-grid-now"]')!.style.insetInlineStart).toBe(
+            `${(220 / 720) * 100}%`,
+        );
+        await wrapper!.setProps({ date: '2026-12-11' });
+        expect($('[data-slot="availability-grid-now"]')).toBeNull();
+    });
+});
+
+describe('AvailabilityGrid, the range', () => {
+    it('prints the summary and draws the band, the edges and two sliders', () => {
+        draw();
+        expect(
+            $('[data-slot="availability-grid-summary"]')!.textContent?.replace(/\s+/g, ' '),
+        ).toContain('15:00–16:00 · 2 free, 1 busy, 1 tentative, 1 not shown');
+        expect($('[data-slot="availability-grid-band"]')!.textContent).toBe('15:00–16:00');
+        const group = $('[data-slot="availability-grid-draft"]')!;
+        expect(group.getAttribute('role')).toBe('group');
+        expect(group.getAttribute('aria-label')).toBe('Proposed meeting');
+        expect(handle('time').getAttribute('role')).toBe('slider');
+        expect(handle('time').getAttribute('aria-label')).toBe('Meeting time');
+        expect(handle('time').getAttribute('aria-valuetext')).toBe(
+            '15:00 to 16:00, Thursday 10 December',
+        );
+        expect(handle('time').getAttribute('aria-valuenow')).toBe('480');
+        expect(handle('time').getAttribute('aria-valuemax')).toBe('660');
+        expect(handle('length').getAttribute('aria-valuetext')).toBe('Length 1:00, until 16:00');
+        expect(handle('length').getAttribute('aria-valuemin')).toBe('15');
+        expect(handle('length').getAttribute('aria-valuemax')).toBe('240');
+        expect($('[data-slot="availability-grid-start-edge"]')).not.toBeNull();
+    });
+
+    it('draws no range, no handles and no summary without a draft', () => {
+        draw({ draft: null });
+        expect($('[data-slot="availability-grid-draft"]')).toBeNull();
+        expect($('[data-slot="availability-grid-summary"]')).toBeNull();
+        expect($('[data-slot="availability-grid-band"]')).toBeNull();
+    });
+
+    it('moves the whole range with the time handle, one snap per key', async () => {
+        const w = draw();
+        handle('time').dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+        );
+        handle('time').dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }),
+        );
+        handle('time').dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+        expect(w.emitted('update:draft')).toEqual([
+            [{ start: '2026-12-10T15:15:00+01:00', end: '2026-12-10T16:15:00+01:00' }],
+            [{ start: '2026-12-10T14:00:00+01:00', end: '2026-12-10T15:00:00+01:00' }],
+            [{ start: '2026-12-10T18:00:00+01:00', end: '2026-12-10T19:00:00+01:00' }],
+        ]);
+    });
+
+    it('moves the end with the length handle, and leaves a modified key to the browser', async () => {
+        const w = draw();
+        const shorter = new KeyboardEvent('keydown', {
+            key: 'ArrowDown',
+            bubbles: true,
+            cancelable: true,
+        });
+        handle('length').dispatchEvent(shorter);
+        expect(shorter.defaultPrevented).toBe(true);
+        const alt = new KeyboardEvent('keydown', {
+            key: 'ArrowLeft',
+            altKey: true,
+            bubbles: true,
+            cancelable: true,
+        });
+        handle('length').dispatchEvent(alt);
+        expect(alt.defaultPrevented).toBe(false);
+        expect(w.emitted('update:draft')).toEqual([
+            [{ start: '2026-12-10T15:00:00+01:00', end: '2026-12-10T15:45:00+01:00' }],
+        ]);
+    });
+
+    it('moves nothing at an end', () => {
+        const w = draw({ draft: { start: at('18:00'), end: at('19:00') } });
+        handle('time').dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+        );
+        handle('length').dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+        expect(w.emitted('update:draft')).toBeUndefined();
+    });
+
+    it('places the range where a row is pressed, its length kept', async () => {
+        const w = draw();
+        // 238 + 126px is 2h15m into the day: 09:15.
+        const timeline = $('[data-slot="availability-grid-timeline"]')!;
+        timeline.dispatchEvent(
+            new MouseEvent('click', { bubbles: true, clientX: 238 + 126, button: 0 }),
+        );
+        expect(w.emitted('update:draft')).toEqual([
+            [{ start: '2026-12-10T09:15:00+01:00', end: '2026-12-10T10:15:00+01:00' }],
+        ]);
+    });
+
+    it('drags the band, emits once when the drag ends, and draws the move meanwhile', async () => {
+        const w = draw();
+        const band = $('[data-slot="availability-grid-band"]')!;
+        band.dispatchEvent(pointer('pointerdown', 238 + 480 * (672 / 720)));
+        await flushPromises();
+        window.dispatchEvent(pointer('pointermove', 238 + 540 * (672 / 720)));
+        await flushPromises();
+        expect(w.emitted('update:draft')).toBeUndefined();
+        expect(handle('time').getAttribute('aria-valuenow')).toBe('540');
+        window.dispatchEvent(pointer('pointerup', 238 + 540 * (672 / 720)));
+        await flushPromises();
+        expect(w.emitted('update:draft')).toEqual([
+            [{ start: '2026-12-10T16:00:00+01:00', end: '2026-12-10T17:00:00+01:00' }],
+        ]);
+    });
+
+    it('puts the range back on Escape during a drag and emits nothing', async () => {
+        const w = draw();
+        handle('length').dispatchEvent(pointer('pointerdown', 238 + 540 * (672 / 720)));
+        await flushPromises();
+        window.dispatchEvent(pointer('pointermove', 238 + 600 * (672 / 720)));
+        await flushPromises();
+        expect(handle('length').hasAttribute('data-dragging')).toBe(true);
+        handle('length').dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+        );
+        await flushPromises();
+        window.dispatchEvent(pointer('pointerup', 238 + 600 * (672 / 720)));
+        await flushPromises();
+        expect(w.emitted('update:draft')).toBeUndefined();
+        expect(handle('length').getAttribute('aria-valuenow')).toBe('60');
+    });
+
+    it('drags one edge alone from the rows', async () => {
+        const w = draw();
+        const edge = $('[data-slot="availability-grid-start-edge"]')!;
+        edge.dispatchEvent(pointer('pointerdown', 238 + 480 * (672 / 720)));
+        await flushPromises();
+        window.dispatchEvent(pointer('pointermove', 238 + 420 * (672 / 720)));
+        await flushPromises();
+        window.dispatchEvent(pointer('pointerup', 238 + 420 * (672 / 720)));
+        await flushPromises();
+        expect(w.emitted('update:draft')).toEqual([
+            [{ start: '2026-12-10T14:00:00+01:00', end: '2026-12-10T16:00:00+01:00' }],
+        ]);
+    });
+
+    it('fades a disabled grid and takes nothing', async () => {
+        const w = draw({ disabled: true });
+        expect(handle('time').hasAttribute('tabindex')).toBe(false);
+        expect(handle('time').getAttribute('aria-disabled')).toBe('true');
+        handle('time').dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+        );
+        $('[data-slot="availability-grid-timeline"]')!.dispatchEvent(
+            new MouseEvent('click', { bubbles: true, clientX: 300, button: 0 }),
+        );
+        expect(w.emitted('update:draft')).toBeUndefined();
+        expect($('[data-slot="availability-grid-start-edge"]')).toBeNull();
+    });
+
+    it('draws the invalid edge on both sliders', () => {
+        draw({ invalid: true });
+        expect(handle('time').getAttribute('aria-invalid')).toBe('true');
+        expect(handle('length').getAttribute('aria-invalid')).toBe('true');
+        expect(has(handle('time'), AVAILABILITY_HANDLE_INVALID)).toBe(true);
+    });
+
+    it('draws no handles for a range off the shown hours, and still counts it', () => {
+        draw({ draft: { start: at('20:00'), end: at('21:00') } });
+        expect($('[data-slot="availability-grid-draft"]')).toBeNull();
+        expect($('[data-slot="availability-grid-summary"]')!.textContent).toContain('20:00–21:00');
+    });
+
+    it('says the summary once the range rests for 500ms', async () => {
+        vi.useFakeTimers();
+        draw();
+        await wrapper!.setProps({ draft: { start: at('13:00'), end: at('14:00') } });
+        const status = $('[data-slot="availability-grid-status"]')!;
+        expect(status.textContent).toBe('');
+        vi.advanceTimersByTime(500);
+        await flushPromises();
+        expect(status.textContent).toBe('13:00 to 14:00: 4 free, 0 busy, 0 tentative, 1 not shown');
+    });
+});
+
+describe('AvailabilityGrid, the toolbar and the suggestion', () => {
+    it('turns the day and carries the range with it', async () => {
+        const w = draw();
+        (document.querySelector('[aria-label="Next day"]') as HTMLElement).click();
+        await flushPromises();
+        expect(w.emitted('update:date')).toEqual([['2026-12-11']]);
+        expect(w.emitted('update:draft')).toEqual([
+            [{ start: '2026-12-11T15:00:00+01:00', end: '2026-12-11T16:00:00+01:00' }],
+        ]);
+    });
+
+    it('goes to today', async () => {
+        const w = draw({ date: '2026-12-14' });
+        const today = [...document.querySelectorAll('button')].find(
+            (b) => b.textContent?.trim() === 'Today',
+        )!;
+        today.click();
+        expect(w.emitted('update:date')).toEqual([['2026-12-10']]);
+    });
+
+    it('draws the suggestion and moves the range there with Use this time', async () => {
+        const suggestion = { start: at('13:00'), end: at('14:00') };
+        const w = draw({ suggestion });
+        expect($('[data-slot="availability-grid-suggestion"]')!.textContent).toBe(
+            'Everyone free: 13:00 to 14:00',
+        );
+        expect($('[data-slot="availability-grid-suggested"]')!.textContent).toBe('Everyone free');
+        const use = [...document.querySelectorAll('button')].find(
+            (b) => b.textContent?.trim() === 'Use this time',
+        )!;
+        use.click();
+        await flushPromises();
+        expect(w.emitted('update:draft')).toEqual([
+            [{ start: suggestion.start, end: suggestion.end }],
+        ]);
+        expect(w.emitted('suggestion-use')).toEqual([[suggestion]]);
+        expect(document.activeElement).toBe(handle('time'));
+    });
+
+    it('keeps the suggestion without its button when read-only', () => {
+        draw({
+            draft: null,
+            suggestion: { start: at('13:00'), end: at('14:00'), label: 'Next free hour' },
+        });
+        expect($('[data-slot="availability-grid-suggestion"]')!.textContent).toBe(
+            'Next free hour: 13:00 to 14:00',
+        );
+        expect(
+            [...document.querySelectorAll('button')].some((b) =>
+                b.textContent?.includes('Use this time'),
+            ),
+        ).toBe(false);
+    });
+});
+
+describe('AvailabilityGrid, on a phone', () => {
+    it('draws one bar per row and the four buttons under the box', async () => {
+        const w = draw({ layout: 'compact' });
+        expect($('[data-slot="availability-grid"]')!.dataset.layout).toBe('compact');
+        expect($('[data-slot="availability-grid-draft"]')).toBeNull();
+        const controls = $('[data-slot="availability-grid-controls"]')!;
+        expect([...controls.children].map((part) => part.textContent?.trim())).toEqual([
+            'Earlier',
+            '15:00–16:00',
+            'Later',
+            'Shorter',
+            '1:00',
+            'Longer',
+        ]);
+        const later = [...controls.querySelectorAll('button')].find(
+            (b) => b.textContent?.trim() === 'Later',
+        )!;
+        later.click();
+        const longer = [...controls.querySelectorAll('button')].find(
+            (b) => b.textContent?.trim() === 'Longer',
+        )!;
+        longer.click();
+        expect(w.emitted('update:draft')).toEqual([
+            [{ start: '2026-12-10T15:15:00+01:00', end: '2026-12-10T16:15:00+01:00' }],
+            [{ start: '2026-12-10T15:00:00+01:00', end: '2026-12-10T16:15:00+01:00' }],
+        ]);
+    });
+});

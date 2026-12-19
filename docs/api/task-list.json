@@ -90,15 +90,15 @@
             "source": "brix"
           },
           {
-            "name": "remove",
-            "payload": "id: string",
-            "description": "A finished task's Remove was pressed, or `clearDoneAfter` ran out: the caller removes it.",
-            "source": "brix"
-          },
-          {
             "name": "retry",
             "payload": "id: string",
             "description": "A failed or cancelled task's Try again was pressed.",
+            "source": "brix"
+          },
+          {
+            "name": "remove",
+            "payload": "id: string",
+            "description": "A finished task's Remove was pressed, or `clearDoneAfter` ran out: the caller removes it.",
             "source": "brix"
           },
           {
@@ -265,15 +265,15 @@
             "source": "brix"
           },
           {
-            "name": "remove",
-            "payload": "id: string",
-            "description": "A finished task's Remove was pressed, or `clearDoneAfter` ran out: the caller removes it.",
-            "source": "brix"
-          },
-          {
             "name": "retry",
             "payload": "id: string",
             "description": "A failed or cancelled task's Try again was pressed.",
+            "source": "brix"
+          },
+          {
+            "name": "remove",
+            "payload": "id: string",
+            "description": "A finished task's Remove was pressed, or `clearDoneAfter` ran out: the caller removes it.",
             "source": "brix"
           },
           {

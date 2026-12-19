@@ -130,6 +130,7 @@ import PageHeader from './components/page-header/PageHeader.vue';
 import DetailLayout from './components/detail-layout/DetailLayout.vue';
 import SectionNav from './components/section-nav/SectionNav.vue';
 import CalendarView from './components/calendar-view/CalendarView.vue';
+import AvailabilityGrid from './components/availability-grid/AvailabilityGrid.vue';
 import MonthNavigator from './components/month-navigator/MonthNavigator.vue';
 import ColourPicker from './components/colour-picker/ColourPicker.vue';
 import IconPicker from './components/icon-picker/IconPicker.vue';
@@ -2497,6 +2498,8 @@ const DOCUMENT_LEVEL: Record<string, string> = {
 
 /** No own handler on any element a consumer's listener reaches (measured below). */
 const NO_OWN_HANDLER: Record<string, string> = {
+    'availability-grid':
+        "The root is a bare div: a consumer listener lands there alone. The toolbar's buttons, the handles' keydown and pointerdown, the band's and the edges' pointerdown, a row's click and the retry button's click are on internal elements no consumer listener reaches; a drag's own listeners are the pointer engine's, on the window.",
     badge: 'One span with no listener; a consumer listener is its only one.',
     'blocking-screen':
         "The page form's root has no listener of its own. The overlay's hold (core's blockDocument) listens on window, and on the layer only after the consumer's listeners are bound.",
@@ -2759,6 +2762,17 @@ describe('where a part has no own handler', () => {
                 h(ResultWindowTrigger, { label: 'Search', keys: ['K'], ...onAll(NO_OWN_EVENTS) }),
         },
         session: { idle: () => h(IdleTimer, { remainingMs: 1000, ...onAll(NO_OWN_EVENTS) }) },
+        'availability-grid': {
+            grid: () =>
+                h(AvailabilityGrid, {
+                    rows: [{ id: 'a', name: 'Jonas Weber' }],
+                    date: '2026-12-09',
+                    timeZone: 'UTC',
+                    draft: { start: '2026-12-09T10:00:00Z', end: '2026-12-09T11:00:00Z' },
+                    layout: 'full',
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+        },
         'calendar-view': {
             month: () =>
                 h(CalendarView, {
@@ -3235,6 +3249,7 @@ describe('the families', () => {
 
     it('the list of parts with no own handler is exactly this', () => {
         expect(Object.keys(NO_OWN_HANDLER).sort()).toEqual([
+            'availability-grid',
             'badge',
             'blocking-screen',
             'build-stamp',

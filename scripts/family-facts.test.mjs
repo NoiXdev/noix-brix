@@ -46,6 +46,7 @@ describe('familyFacts, over the real tree', () => {
             'address-field',
             'appearance-picker',
             'autofill',
+            'availability-grid',
             'badge',
             'blocking-screen',
             'board',

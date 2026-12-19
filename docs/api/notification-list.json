@@ -237,15 +237,15 @@
             "source": "brix"
           },
           {
-            "name": "unread",
-            "payload": "id: string",
-            "description": "A read row was marked unread by its own button (with `unreadable`).",
-            "source": "brix"
-          },
-          {
             "name": "retry",
             "payload": "",
             "description": "\"Try again\" was pressed, after the error line. Drawn only for a listener.",
+            "source": "brix"
+          },
+          {
+            "name": "unread",
+            "payload": "id: string",
+            "description": "A read row was marked unread by its own button (with `unreadable`).",
             "source": "brix"
           },
           {

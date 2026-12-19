@@ -263,6 +263,15 @@ export {
     type MessageScheme,
 } from './components/message-reader';
 export {
+    AvailabilityGrid,
+    type AvailabilityBlock,
+    type AvailabilityDraft,
+    type AvailabilityRow,
+    type AvailabilityRowScope,
+    type AvailabilitySuggestion,
+    type AvailabilityTone,
+} from './components/availability-grid';
+export {
     StatTile,
     StatSummary,
     type StatTileTrend,

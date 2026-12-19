@@ -1,0 +1,205 @@
+<script setup lang="ts">
+import { AvailabilityGrid, FormField, Input, type AvailabilityDraft } from '@noix-dev/brix-vue';
+import { ref } from 'vue';
+import DemoBlock from '../components/DemoBlock.vue';
+import FamilyPage from '../components/FamilyPage.vue';
+import {
+    availabilityDay,
+    availabilityDraft,
+    availabilityNow,
+    availabilityRows,
+    availabilityStateRows,
+    availabilitySuggestion,
+    availabilityWeekRows,
+    availabilityZone,
+} from '../fixtures/availability';
+
+const date = ref(availabilityDay);
+const draft = ref<AvailabilityDraft | null>({ ...availabilityDraft });
+const used = ref('none yet');
+const weekDate = ref(availabilityDay);
+const weekDraft = ref<AvailabilityDraft | null>({ ...availabilityDraft });
+const phoneDraft = ref<AvailabilityDraft | null>({ ...availabilityDraft });
+const retried = ref('none yet');
+const subject = ref('Frame respray, #1052');
+const formDraft = ref<AvailabilityDraft | null>({ ...availabilityDraft });
+</script>
+
+<template>
+    <FamilyPage
+        family="availability-grid"
+        crumb="Date & time · Availability grid"
+        title="Availability grid"
+        lead="Free and busy time of people and resources side by side, with a proposed meeting to
+              move: two handles, a band to drag, and a summary of who is free."
+    >
+        <template #variants>
+            <DemoBlock
+                title="One day"
+                note="The proposed meeting is 15:00 to 16:00; the suggestion, 13:00 to 14:00, is the
+                      next hour everyone shown is free. Use this time moves the range there."
+            >
+                <AvailabilityGrid
+                    v-model:date="date"
+                    v-model:draft="draft"
+                    :rows="availabilityRows"
+                    :suggestion="availabilitySuggestion"
+                    :now="availabilityNow"
+                    :time-zone="availabilityZone"
+                    locale="en-GB"
+                    layout="full"
+                    data-testid="availability-grid-day"
+                    @suggestion-use="used = `${$event.start} to ${$event.end}`"
+                />
+                <p class="text-muted-foreground mt-2 text-sm">Suggestion used: {{ used }}</p>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Several days"
+                note="Three days at 40px an hour, scrolled sideways under the names; a day's first
+                      hour is its name."
+            >
+                <AvailabilityGrid
+                    v-model:date="weekDate"
+                    v-model:draft="weekDraft"
+                    :rows="availabilityWeekRows"
+                    :days="3"
+                    :now="availabilityNow"
+                    :time-zone="availabilityZone"
+                    locale="en-GB"
+                    layout="full"
+                    data-testid="availability-grid-days"
+                />
+            </DemoBlock>
+
+            <DemoBlock
+                title="On a phone"
+                note="One bar per row fits 08:00 to 18:00 to the width; Earlier, Later, Shorter and
+                      Longer move the range."
+            >
+                <div class="max-w-[375px]">
+                    <AvailabilityGrid
+                        v-model:draft="phoneDraft"
+                        :date="availabilityDay"
+                        :rows="availabilityRows"
+                        :now="availabilityNow"
+                        :time-zone="availabilityZone"
+                        locale="en-GB"
+                        layout="compact"
+                        data-testid="availability-grid-phone"
+                    />
+                </div>
+            </DemoBlock>
+        </template>
+
+        <template #states>
+            <DemoBlock
+                title="Rows that show no blocks"
+                note="Loading, an error with Try again, and no permission; each counts as not shown."
+            >
+                <AvailabilityGrid
+                    :date="availabilityDay"
+                    :draft="availabilityDraft"
+                    :rows="availabilityStateRows"
+                    :now="availabilityNow"
+                    :time-zone="availabilityZone"
+                    locale="en-GB"
+                    layout="full"
+                    data-testid="availability-grid-states"
+                    @retry="retried = $event"
+                />
+                <p class="text-muted-foreground mt-2 text-sm">Last retry: {{ retried }}</p>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Read-only, disabled and invalid"
+                note="Without a draft the grid is a picture; disabled fades the handles; invalid draws
+                      the slider's invalid edge."
+            >
+                <div class="grid gap-6">
+                    <AvailabilityGrid
+                        :date="availabilityDay"
+                        :rows="availabilityRows.slice(0, 2)"
+                        :now="availabilityNow"
+                        :time-zone="availabilityZone"
+                        locale="en-GB"
+                        layout="full"
+                        data-testid="availability-grid-read-only"
+                    />
+                    <AvailabilityGrid
+                        :date="availabilityDay"
+                        :draft="availabilityDraft"
+                        :rows="availabilityRows.slice(0, 2)"
+                        :now="availabilityNow"
+                        :time-zone="availabilityZone"
+                        locale="en-GB"
+                        layout="full"
+                        disabled
+                    />
+                    <AvailabilityGrid
+                        :date="availabilityDay"
+                        :draft="availabilityDraft"
+                        :rows="availabilityRows.slice(0, 2)"
+                        :now="availabilityNow"
+                        :time-zone="availabilityZone"
+                        locale="en-GB"
+                        layout="full"
+                        invalid
+                    />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock title="No one added yet" note="The empty state, restated small in the box.">
+                <AvailabilityGrid
+                    :date="availabilityDay"
+                    :rows="[]"
+                    :time-zone="availabilityZone"
+                    locale="en-GB"
+                    layout="full"
+                />
+            </DemoBlock>
+        </template>
+
+        <template #form>
+            <DemoBlock
+                title="Beside a subject field"
+                note="The grid is the form's time: its draft is the value the form submits."
+            >
+                <div class="grid gap-4">
+                    <FormField v-slot="{ id }" label="Subject" class="w-80">
+                        <Input :id="id" v-model="subject" />
+                    </FormField>
+                    <AvailabilityGrid
+                        v-model:draft="formDraft"
+                        :date="availabilityDay"
+                        :rows="availabilityRows.slice(0, 3)"
+                        :now="availabilityNow"
+                        :time-zone="availabilityZone"
+                        locale="en-GB"
+                        layout="full"
+                        title-as="h3"
+                        data-testid="availability-grid-form"
+                    />
+                    <p class="text-muted-foreground text-sm">
+                        {{ subject }}: {{ formDraft?.start }} to {{ formDraft?.end }}
+                    </p>
+                </div>
+            </DemoBlock>
+        </template>
+
+        <template #usage>
+            <DemoBlock title="Usage">
+                <pre
+                    class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
+                ><code>import { AvailabilityGrid } from '@noix-dev/brix-vue';
+
+&lt;AvailabilityGrid v-model:date="date" v-model:draft="draft" :rows="rows"
+    :suggestion="suggestion" time-zone="Europe/Berlin" @suggestion-use="book" /&gt;
+
+A row is `{ id, name, secondary?, kind?, presence?, access?, blocks?, workingHours? }`;
+a block is `{ start, end, kind?, title?, tone? }`. `draft` is two instants; the grid
+emits a new one once per key, button or drag, and counts who is free in it.</code></pre>
+            </DemoBlock>
+        </template>
+    </FamilyPage>
+</template>

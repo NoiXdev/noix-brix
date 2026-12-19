@@ -12,6 +12,7 @@ import {
     AddressField,
     AppearancePicker,
     AutoFillDialog,
+    AvailabilityGrid,
     Avatar,
     AvatarGroup,
     Badge,
@@ -243,6 +244,10 @@ function noop(): void {}
     <AutoFillDialog v-bind="need(AutoFillDialog)" @click="noop" />
     <AutoFillDialog v-bind="need(AutoFillDialog)" @focus="noop" />
     <AutoFillDialog v-bind="need(AutoFillDialog)" :portal-target="null" />
+    <AvailabilityGrid v-bind="need(AvailabilityGrid)" id="x" />
+    <AvailabilityGrid v-bind="need(AvailabilityGrid)" title="x" />
+    <AvailabilityGrid v-bind="need(AvailabilityGrid)" @click="noop" />
+    <AvailabilityGrid v-bind="need(AvailabilityGrid)" @focus="noop" />
     <Badge v-bind="need(Badge)" id="x" />
     <Badge v-bind="need(Badge)" title="x" />
     <Badge v-bind="need(Badge)" @click="noop" />

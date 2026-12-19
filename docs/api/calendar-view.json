@@ -210,18 +210,18 @@
             "source": "brix"
           }
         ],
-        "models": ["v-model:view", "v-model:date"],
+        "models": ["v-model:date", "v-model:view"],
         "events": [
-          {
-            "name": "update:view",
-            "payload": "view: CalendarViewName",
-            "description": "The view the reader asked for.",
-            "source": "brix"
-          },
           {
             "name": "update:date",
             "payload": "date: string",
             "description": "The day the reader asked for, any day of the range to show.",
+            "source": "brix"
+          },
+          {
+            "name": "update:view",
+            "payload": "view: CalendarViewName",
+            "description": "The view the reader asked for.",
             "source": "brix"
           },
           {
