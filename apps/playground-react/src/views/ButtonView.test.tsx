@@ -26,7 +26,7 @@ describe('the button page', () => {
             expect(anchor.getAttribute('href')).toBe('#/');
             expect(anchor.querySelector('button')).toBeNull();
         }
-        // Seven variants twice in the first block and twice in the states block, one glyph
+        // Eight variants twice in the first block and twice in the states block, one glyph
         // button more per variant, and the rest of the page.
         expect(container.querySelectorAll('button[data-slot="button"]').length).toBeGreaterThan(40);
     });

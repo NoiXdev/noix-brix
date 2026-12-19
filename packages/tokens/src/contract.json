@@ -357,7 +357,8 @@
       "on": "--warning",
       "over": "--background",
       "mix": 0.1,
-      "min": 4.5
+      "min": 4.5,
+      "site": "button/index.ts — the warning variant at rest, a 10% wash of --warning in both modes under the ink; 6.94 at worst (kingfisher light)"
     },
     {
       "text": "--warning-on-wash",
@@ -365,7 +366,7 @@
       "over": "--card",
       "mix": 0.1,
       "min": 4.5,
-      "site": "calendar-view/calendarClasses.ts — a week block's detail, in the tone's ink on its 10% wash over a card"
+      "site": "calendar-view/calendarClasses.ts — a week block's detail, in the tone's ink on its 10% wash over a card; button/index.ts — the warning variant at rest on a card"
     },
     {
       "text": "--warning-foreground",
@@ -531,7 +532,7 @@
       "over": "--popover",
       "mix": 0.1,
       "min": 4.5,
-      "site": "badge/index.ts; chip/Chip.vue — the warning tone on a popover panel: a 10% wash of --warning over --popover; toast/ToastHost.vue — a warning toast's glyph badge, the same wash under the same ink"
+      "site": "badge/index.ts; chip/Chip.vue — the warning tone on a popover panel: a 10% wash of --warning over --popover; toast/ToastHost.vue — a warning toast's glyph badge, the same wash under the same ink; button/index.ts — the warning variant at rest on a dialog's panel, 8.25 at worst (graphite dark)"
     },
     {
       "text": "--destructive-on-wash",
@@ -1237,6 +1238,33 @@
       "mix": 0.35,
       "min": 4.5,
       "site": "availability-grid/availabilityGridClasses.ts — the same title outside working hours, where the translucent hatch lies over --muted; 11.83 7.60 10.14 6.15 9.92 6.21 in house order, 6.15 at worst (graphite dark)"
+    },
+    {
+      "text": "--warning-on-wash",
+      "on": "--warning",
+      "over": "--background",
+      "mix": 0.2,
+      "modes": { "dark": { "mix": 0.3 } },
+      "min": 4.5,
+      "site": "button/index.ts — the warning variant hovered, a 20% wash of --warning (30% in dark) over the page; 6.04 6.26 6.04 5.55 6.04 5.82 in house order, 5.55 at worst (graphite dark). Unlike the destructive hover, it holds 4.5 in all six theme/mode pairs, so it is enforced"
+    },
+    {
+      "text": "--warning-on-wash",
+      "on": "--warning",
+      "over": "--card",
+      "mix": 0.2,
+      "modes": { "dark": { "mix": 0.3 } },
+      "min": 4.5,
+      "site": "button/index.ts — the warning variant hovered, a 20% wash of --warning (30% in dark) over a card; 6.04 5.45 6.04 5.08 6.04 5.26 in house order, 5.08 at worst (graphite dark). Unlike the destructive hover, it holds 4.5 in all six theme/mode pairs, so it is enforced"
+    },
+    {
+      "text": "--warning-on-wash",
+      "on": "--warning",
+      "over": "--popover",
+      "mix": 0.2,
+      "modes": { "dark": { "mix": 0.3 } },
+      "min": 4.5,
+      "site": "button/index.ts — the warning variant hovered, a 20% wash of --warning (30% in dark) over a popover panel; 6.04 5.45 6.04 5.08 6.04 5.26 in house order, 5.08 at worst (graphite dark). Unlike the destructive hover, it holds 4.5 in all six theme/mode pairs, so it is enforced"
     }
   ],
   "indicators": [

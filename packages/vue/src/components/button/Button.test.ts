@@ -44,6 +44,7 @@ describe('Button', () => {
             'secondary',
             'ghost',
             'destructive',
+            'warning',
             'link',
             'brand',
         ] as const) {
@@ -79,6 +80,22 @@ describe('Button', () => {
         expect(classes).toContain('bg-destructive/10');
         expect(classes).toContain('dark:bg-destructive/10');
         expect(classes).not.toContain('dark:bg-destructive/20');
+    });
+
+    // The warning variant is the destructive recipe in the warning role (stage 14, `contract.json`):
+    // rest is the badge's and the callout's own entries, and the hover's two entries hold the 20%
+    // wash (30% in dark) at 4.5 in every theme and mode, which the destructive hover does not.
+    // Pinning the classes keeps the entries true to what is drawn.
+    it('draws the warning variant as a 10% warning wash under the gated wash ink', () => {
+        const classes = mount(Button, { props: { variant: 'warning' } }).classes();
+        expect(classes).toContain('bg-warning/10');
+        expect(classes).toContain('dark:bg-warning/10');
+        expect(classes).toContain('text-warning-on-wash');
+        expect(classes).not.toContain('text-warning');
+        expect(classes.filter((c) => c.includes('hover:')).sort()).toEqual([
+            'dark:hover:bg-warning/30',
+            'hover:bg-warning/20',
+        ]);
     });
 
     // PARKED, deliberately pinned. The destructive hover wash (20% light, 30% dark) deepens under
@@ -958,6 +975,7 @@ describe('Button: disabled with a reason', () => {
         'secondary',
         'ghost',
         'destructive',
+        'warning',
         'link',
         'brand',
     ] as const;
@@ -969,6 +987,7 @@ describe('Button: disabled with a reason', () => {
         secondary: ['bg-secondary/50', 'bg-secondary'],
         ghost: ['text-foreground/50', 'hover:bg-muted'],
         destructive: ['bg-destructive/5', 'bg-destructive/10'],
+        warning: ['bg-warning/5', 'bg-warning/10'],
         link: ['text-primary/50', 'text-primary'],
         brand: ['text-primary-foreground/50', 'text-primary-foreground'],
     };

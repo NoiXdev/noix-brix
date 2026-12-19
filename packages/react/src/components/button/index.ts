@@ -19,7 +19,7 @@ export { Button } from './Button';
 // whole indication here, with a `ring-ring/50` halo at 1.79-3.92 behind it.
 /**
  * The class recipe of `Button`: call it with a `variant` (default, outline, secondary, ghost,
- * destructive, link or brand) and a `size` (default, xs, sm, lg, xl or one of the four icon
+ * destructive, warning, link or brand) and a `size` (default, xs, sm, lg, xl or one of the four icon
  * sizes), both `default` when left out, to give another element a button's look.
  */
 export const buttonVariants = cva(
@@ -60,6 +60,21 @@ export const buttonVariants = cva(
                 // a variant with no visible focus. The fill and the ink carry the variant.
                 destructive:
                     'bg-destructive/10 hover:bg-destructive/20 dark:bg-destructive/10 text-destructive-on-wash dark:hover:bg-destructive/30',
+                // The destructive variant's recipe in the warning role: a 10% wash of `--warning`
+                // under `--warning-on-wash`, the ink and the wash the warning badge and the callout
+                // already draw, for an action that goes ahead despite a warning ("Save anyway").
+                // Rest is held by the warning tone's entries (6.94 at worst over the page and a
+                // panel, kingfisher light). Unlike the destructive hover, this hover clears 4.5 in
+                // every theme and mode: `--warning-on-wash` sits further from its wash, so the
+                // 20% (30% in dark) wash reads 5.08 at worst (graphite dark over a panel, 6.04 in
+                // every light mode). It still lowers the label's contrast under the pointer, in
+                // the direction the destructive hover does; should the parked destructive hover
+                // take another treatment, this variant takes the same one, so the two stay one
+                // family. The two hover entries are in `contract.json`. The focus ring is the
+                // base recipe's, for the destructive variant's reason, and a reason's fade is in
+                // `busy.ts`.
+                warning:
+                    'bg-warning/10 hover:bg-warning/20 dark:bg-warning/10 text-warning-on-wash dark:hover:bg-warning/30',
                 link: 'text-primary underline-offset-4 hover:underline',
                 // The one marketing-weight variant: full-width entry surfaces, sign-in
                 // above all.

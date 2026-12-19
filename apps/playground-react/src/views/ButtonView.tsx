@@ -12,6 +12,7 @@ const variants: Variant[] = [
     'secondary',
     'ghost',
     'destructive',
+    'warning',
     'link',
     'brand',
 ];
@@ -116,7 +117,7 @@ export function ButtonView() {
             family="button"
             crumb="Display · Button"
             title="Button"
-            lead="Seven variants and nine sizes on the role tokens, so every one of them follows the
+            lead="Eight variants and nine sizes on the role tokens, so every one of them follows the
               theme and the colour mode. Only the `brand` variant carries a gradient, and it is
               built from the gated primary pair rather than from a palette value."
             variants={
@@ -124,7 +125,7 @@ export function ButtonView() {
                     <DemoBlock
                         title="Every variant"
                         note="Each variant, plain and with a glyph. `link` has no fill by design;
-                      `destructive` is a tinted wash, not a solid red."
+                      `destructive` and `warning` are tinted washes, not solid fills."
                     >
                         <div className="grid gap-3">
                             {variants.map((variant) => (

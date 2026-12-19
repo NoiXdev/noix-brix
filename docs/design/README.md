@@ -8857,3 +8857,30 @@ timeline, so it measures every grip against the same 0 to `total` minutes.
 counts it), so the reader moves it back with the day buttons or "Use this time"; a consumer's
 `{ wash, ink }` or colour tone on a block is drawn and not measured. Both are in
 `docs/residuals.md`.
+
+## Stage 14: button warning, as built (`stage-14-button-warning.html`, 2026-12-19)
+
+**Status: built in both packages on 2026-12-19**, as Option A with hover A1, the owner's choice:
+`variant="warning"` on `Button`, the destructive variant's class string with the warning role,
+`bg-warning/10 hover:bg-warning/20 dark:bg-warning/10 text-warning-on-wash
+dark:hover:bg-warning/30`, in every theme. No theme falls back to the solid pair: the wash clears
+4.5 everywhere (6.94 at worst at rest, 5.08 at worst hovered, graphite dark over a panel).
+
+**What it touches.** `buttonVariants` in both packages; `REASON_FADE` in `busy.ts`, which is typed
+by variant and so would not compile without the new key: `bg-warning/5` under `text-warning-on-wash/50`
+with the hover restated, as the destructive fade does; the `variant` doc line; both playgrounds'
+Button pages, whose variant matrix lists it. `loading`, `asChild`, every size and the focus ring are
+the base recipe's and need nothing of their own. The split button takes its variant from `Button`
+and so accepts it.
+
+**The contract.** Rest is no new entry: the warning tone's three entries over the page, a card and
+a popover name the button as a site. Hover is three new entries (the hundred-and-twelfth to the
+hundred-and-fourteenth of `pairs`), `--warning-on-wash` on `--warning` at 0.2, 0.3 in dark, over the
+page, a card and a popover, enforced at 4.5, where the destructive hover entries are recorded under
+their floor. The figures are in CLAUDE.md, invariant 3.
+
+**Deviations from the page.** None in the look. The page's open item stands: A1 lowers the label's
+contrast under the pointer (8.25 to 5.08 in graphite dark over a panel), as the destructive hover
+does. If the parked destructive-hover decision lands on another treatment, the warning variant takes
+the same one; the pin in each `Button` suite names exactly the two hover classes, so that change is
+visible.
