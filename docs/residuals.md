@@ -7076,8 +7076,15 @@ nothing out: the box's height, the rows' and the head's boxes are stubbed in
   there to stop a flicker; it would only replace the tree's own copy. The tree does not call
   `claimDrop` yet, so a `DropArea` round a navigation column does not stand back over a folder row
   that takes files.
-- **The pinned actions cell's hover wash and its drop wash** are two rules on one cell; while a drag
-  is over a row no hover applies, so their order has not been seen to matter.
+- **The pinned actions cell's drop wash names the row's attribute twice**
+  (`[tr[data-drop-target][data-drop-target]>&]`). With it named once it tied in specificity with
+  the hover, chosen and menu-open washes, which Tailwind emits later, so a chosen or menu-open row
+  that was drop-marked kept its muted wash in that one cell, a seam at the row's end (and an
+  earlier revision of this line said the order had not been seen to matter). `pinnedCascade.test`
+  in each package compiles the cell's strings and resolves its background for a drop-marked row
+  that is also chosen, has its menu open or is under the pointer, in both rule orders. Whether an
+  engine reports `:hover` on a row during a native drag is still unmeasured; the drop wash wins
+  either way.
 - **Vue's server markup without the new props** carries one more empty comment, the anchor of the
   drag chip's `v-if`; no pin holds the table's server markup byte for byte.
 - **One Vue data table case timed out once under a full parallel run**, the menu suite's "moves

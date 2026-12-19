@@ -62,9 +62,25 @@ export const PINNED_CELL_SELECTED_WASH =
     '[tr[data-state=selected]>&]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]';
 
 /**
+ * The held wash on a flush table's pinned actions cell while its row's menu is open, whose opaque
+ * card fill would otherwise leave a seam at the row's end: the mix the hover and chosen washes
+ * take, selected by the row's own `data-menu-open`. `DataTable` writes it only while the menu is
+ * open, like the row's. Not exported from the family's index.
+ */
+export const PINNED_CELL_MENU_OPEN_WASH =
+    '[tr[data-menu-open]>&]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]';
+
+/**
  * The class a pinned body cell adds in a table whose rows take drops, so that it takes a
  * drop-marked row's wash instead of staying card-coloured beside it: the 10% `--primary` tint of
  * `ROW_DROP_MARK` mixed onto the card, selected by the row's own `data-drop-target`.
+ *
+ * The attribute is named twice on purpose. The hover, chosen and menu-open washes select
+ * `tr:hover`, `tr[data-state=selected]` and `tr[data-menu-open]`, each of the same specificity as
+ * a single `tr[data-drop-target]`, and Tailwind emits those later, so a drop-marked row that was
+ * also chosen, had its menu open or was under the pointer kept its muted wash in this cell. The
+ * repeated attribute adds one attribute's weight and wins in either order
+ * (`pinnedCascade.test.ts`).
  */
 export const PINNED_CELL_DROP_WASH =
-    '[tr[data-drop-target]>&]:bg-[color-mix(in_oklab,var(--primary)_10%,var(--card))]';
+    '[tr[data-drop-target][data-drop-target]>&]:bg-[color-mix(in_oklab,var(--primary)_10%,var(--card))]';

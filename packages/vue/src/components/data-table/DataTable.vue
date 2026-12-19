@@ -117,6 +117,7 @@ import {
     PINNED_CELL,
     PINNED_CELL_DROP_WASH,
     PINNED_CELL_HOVER_WASH,
+    PINNED_CELL_MENU_OPEN_WASH,
     PINNED_CELL_SELECTED_WASH,
     PINNED_CELL_WASH,
 } from './pinned';
@@ -1155,12 +1156,6 @@ const SELECTED_ROW_WASH = 'data-[state=selected]:bg-muted/50';
 // the row only while its menu is open, beside `data-menu-open`, so a resting row's class list is
 // the one it always had.
 const MENU_OPEN_ROW_WASH = 'data-[menu-open]:bg-muted/50';
-
-// The same held wash on a flush table's pinned actions cell, whose opaque card fill would
-// otherwise leave a seam at the row's end: the mix `pinned.ts` gives the hover and chosen washes,
-// selected by the row's own `data-menu-open`. Written only while the menu is open, like the row's.
-const PINNED_CELL_MENU_OPEN_WASH =
-    '[tr[data-menu-open]>&]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]';
 
 // The focus ring of an activatable row is the control-state recipe's inset form, for the reason
 // `SortableHead` gives: the table's box scrolls sideways and clips the inline axis, so an outset
