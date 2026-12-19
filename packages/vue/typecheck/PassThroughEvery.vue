@@ -77,6 +77,7 @@ import {
     Keycap,
     Label,
     LimitedTextarea,
+    LocationField,
     LogViewer,
     MenuCheckboxItem,
     MenuContent,
@@ -599,6 +600,10 @@ function noop(): void {}
     <Label v-bind="need(Label)" title="x" />
     <Label v-bind="need(Label)" @click="noop" />
     <Label v-bind="need(Label)" @focus="noop" />
+    <LocationField v-bind="need(LocationField)" id="x" />
+    <LocationField v-bind="need(LocationField)" title="x" />
+    <LocationField v-bind="need(LocationField)" @click="noop" />
+    <LocationField v-bind="need(LocationField)" @focus="noop" />
     <LogViewer v-bind="need(LogViewer)" id="x" />
     <LogViewer v-bind="need(LogViewer)" title="x" />
     <LogViewer v-bind="need(LogViewer)" @click="noop" />

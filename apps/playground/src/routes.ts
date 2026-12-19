@@ -175,6 +175,12 @@ export const routes = [
         component: () => import('./views/RecurrenceFieldView.vue'),
     },
     {
+        path: '/location-field',
+        name: 'location-field',
+        meta: { nav: 'Location field' },
+        component: () => import('./views/LocationFieldView.vue'),
+    },
+    {
         path: '/cron-field',
         name: 'cron-field',
         meta: { nav: 'Cron field' },

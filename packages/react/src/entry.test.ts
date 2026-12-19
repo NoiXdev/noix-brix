@@ -84,6 +84,7 @@ describe('the root barrel', () => {
             'Label',
             'LimitedTextarea',
             'LinkDoorProvider',
+            'LocationField',
             'LogViewer',
             'MenuCheckboxItem',
             'MenuContent',

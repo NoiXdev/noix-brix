@@ -76,6 +76,7 @@ import { PinFieldView } from './views/PinFieldView';
 import { NumericKeypadView } from './views/NumericKeypadView';
 import { CronFieldView } from './views/CronFieldView';
 import { DurationFieldView } from './views/DurationFieldView';
+import { LocationFieldView } from './views/LocationFieldView';
 import { MoneyFieldView } from './views/MoneyFieldView';
 import { PopoverPanelView } from './views/PopoverPanelView';
 import { RatingView } from './views/RatingView';
@@ -226,6 +227,7 @@ export const routes: FamilyRoute[] = [
     { path: '/pin-field', family: 'pin-field', view: PinFieldView },
     { path: '/numeric-keypad', family: 'numeric-keypad', view: NumericKeypadView },
     { path: '/duration-field', family: 'duration-field', view: DurationFieldView },
+    { path: '/location-field', family: 'location-field', view: LocationFieldView },
     { path: '/cron-field', family: 'cron-field', view: CronFieldView },
     { path: '/money-field', family: 'money-field', view: MoneyFieldView },
     { path: '/popover-panel', family: 'popover-panel', view: PopoverPanelView },

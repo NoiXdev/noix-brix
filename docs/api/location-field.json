@@ -1,0 +1,323 @@
+{
+  "schema": 1,
+  "family": "location-field",
+  "title": "Location field",
+  "group": "Controls",
+  "summary": "A field for a place's coordinates: latitude and longitude as two typed boxes that work with no map, with range checks, a precision, an optional \"Use my location\", a clear button and a slot for a map the application brings.",
+  "playground": {
+    "vue": "/location-field",
+    "react": "/location-field"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "LocationField",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A field for a place's coordinates: latitude and longitude as two typed boxes, usable with no map at all. Its value is `{ lat, lng }` in decimal degrees, or `null` while it is empty. A box reads a point or a lone comma as the decimal mark (`50,9375`) and always writes a point; a pair pasted into either box (`50.937531, 6.960279`, or split by a semicolon, a tab or a space) fills both and says so. The value is written on blur of a box after an edit and on Enter, only when both boxes read and are in range (latitude -90 to 90, longitude -180 to 180), rounded to `precision` decimal places (6 by default), which the status line says when it rounds.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "LocationPoint | null",
+            "required": false,
+            "default": "undefined",
+            "description": "The place, `null` while empty. Leave it out and the field keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "precision",
+            "type": "number",
+            "required": false,
+            "default": "6",
+            "description": "Decimal places written and emitted, 0 to 8.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locate",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws \"Use my location\" where the browser offers geolocation, after mount.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locateOptions",
+            "type": "{ timeout?: number; maximumAge?: number; highAccuracy?: boolean }",
+            "required": false,
+            "default": "undefined",
+            "description": "Handed to the browser's geolocation as they are; `timeout` is 10000 unless given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "mapLayout",
+            "type": "'dialog' | 'inline'",
+            "required": false,
+            "default": "'dialog'",
+            "description": "Where the `map` slot is drawn: behind a button in a dialog, or under the boxes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Greys the field out and draws its actions disabled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readonly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows the place without letting it change, and draws no actions.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "{ lat?: string; lng?: string }",
+            "required": false,
+            "default": "undefined",
+            "description": "Shown in an empty box.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Posts `name[lat]` and `name[lng]` through hidden inputs.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "form",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The form the hidden inputs post into, by its id.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labels",
+            "type": "Partial<LocationFieldLabels>",
+            "required": false,
+            "default": "undefined",
+            "description": "Replaces words of the label contract, member by member.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: LocationPoint | null",
+            "description": "Called with the place, or `null`, when a commit writes a new one.",
+            "source": "brix"
+          },
+          {
+            "name": "refusal-change",
+            "payload": "message: string | null",
+            "description": "Called with a refusal's message, and with `null` when the next keystroke clears it.",
+            "source": "brix"
+          },
+          {
+            "name": "locate-error",
+            "payload": "code: LocateErrorCode",
+            "description": "Called with the reason after the field drew its line for a failed \"Use my location\".",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "map",
+            "props": "LocationFieldMapSlotProps",
+            "description": "What draws the map; given the point, a way to set it, `disabled` and the label text."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["LocationFieldMapSlotProps"],
+    "example": "<script setup lang=\"ts\">\nimport { FormField, LocationField } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst pickUp = ref<{ lat: number; lng: number } | null>({ lat: 50.937531, lng: 6.960279 });\nconst refusal = ref<string | null>(null);\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Pick-up point\" :error=\"refusal ?? undefined\">\n        <LocationField v-bind=\"attrs\" v-model=\"pickUp\" locate @refusal-change=\"refusal = $event\" />\n    </FormField>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "LocationField",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A field for a place's coordinates: latitude and longitude as two typed boxes, usable with no map at all. Its value is `{ lat, lng }` in decimal degrees, or `null` while it is empty. A box reads a point or a lone comma as the decimal mark (`50,9375`) and always writes a point; a pair pasted into either box (`50.937531, 6.960279`, or split by a semicolon, a tab or a space) fills both and says so. The value is written on blur of a box after an edit and on Enter, only when both boxes read and are in range (latitude -90 to 90, longitude -180 to 180), rounded to `precision` decimal places (6 by default), which the status line says when it rounds.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "LocationPoint | null",
+            "required": false,
+            "default": null,
+            "description": "The place, `null` while empty. Leave it out and the field keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "LocationPoint | null",
+            "required": false,
+            "default": "null",
+            "description": "The starting place while `value` is left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: LocationPoint | null) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the place, or `null`, when a commit writes a new one.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRefusalChange",
+            "type": "(message: string | null) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with a refusal's message, and with `null` when the next keystroke clears it.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onLocateError",
+            "type": "(code: LocateErrorCode) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the reason after the field drew its line for a failed \"Use my location\".",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "precision",
+            "type": "number",
+            "required": false,
+            "default": "6",
+            "description": "Decimal places written and emitted, 0 to 8.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locate",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws \"Use my location\" where the browser offers geolocation, after mount.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locateOptions",
+            "type": "{ timeout?: number; maximumAge?: number; highAccuracy?: boolean }",
+            "required": false,
+            "default": null,
+            "description": "Handed to the browser's geolocation as they are; `timeout` is 10000 unless given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "mapLayout",
+            "type": "'dialog' | 'inline'",
+            "required": false,
+            "default": "'dialog'",
+            "description": "Where `map` is drawn: behind a button in a dialog, or under the boxes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "map",
+            "type": "ReactNode | ((props: LocationFieldMapSlotProps) => ReactNode)",
+            "required": false,
+            "default": null,
+            "description": "What draws the map; given the point, a way to set it, `disabled` and the label text.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Greys the field out and draws its actions disabled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readOnly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows the place without letting it change, and draws no actions.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "{ lat?: string; lng?: string }",
+            "required": false,
+            "default": null,
+            "description": "Shown in an empty box.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Posts `name[lat]` and `name[lng]` through hidden inputs.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "form",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The form the hidden inputs post into, by its id.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labels",
+            "type": "Partial<LocationFieldLabels>",
+            "required": false,
+            "default": null,
+            "description": "Replaces words of the label contract, member by member.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["LocationFieldMapSlotProps"],
+    "example": "import { FormField, LocationField } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [pickUp, setPickUp] = useState<{ lat: number; lng: number } | null>({\n        lat: 50.937531,\n        lng: 6.960279,\n    });\n    const [refusal, setRefusal] = useState<string | null>(null);\n    return (\n        <FormField label=\"Pick-up point\" error={refusal ?? undefined}>\n            {(field) => (\n                <LocationField\n                    {...field.attrs}\n                    value={pickUp}\n                    onValueChange={setPickUp}\n                    locate\n                    onRefusalChange={setRefusal}\n                />\n            )}\n        </FormField>\n    );\n}\n"
+  }
+}

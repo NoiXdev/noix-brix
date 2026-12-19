@@ -96,6 +96,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/pin-field', family: 'pin-field' },
     { path: '/numeric-keypad', family: 'numeric-keypad' },
     { path: '/duration-field', family: 'duration-field' },
+    { path: '/location-field', family: 'location-field' },
     { path: '/cron-field', family: 'cron-field' },
     { path: '/money-field', family: 'money-field' },
     { path: '/popover-panel', family: 'popover-panel' },

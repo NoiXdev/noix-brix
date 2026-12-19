@@ -785,6 +785,14 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   said under the box. Text it cannot read, and a value out of range, stays as typed and is reported
   through `onRefusalChange`, for a `FormField`'s `error`. Core's `parseDuration` and
   `formatDuration` read and write the same forms.
+- `LocationField`: a place's latitude and longitude as two typed boxes, usable with no map.
+  `value` is `{ lat, lng }` in decimal degrees or `null`, with `defaultValue` and `onValueChange`.
+  A comma reads as a decimal mark and a pasted pair fills both boxes; the point is written on blur
+  and on Enter, rounded to `precision` (6), once both boxes read and are in range. A refusal is
+  reported through `onRefusalChange`. `locate` draws "Use my location" where the browser offers
+  geolocation, with `onLocateError`; Clear empties both boxes. `map` is a node or a render prop for
+  a map you bring, drawn in a dialog or, with `mapLayout="inline"`, under the boxes. `name` posts
+  `name[lat]` and `name[lng]`.
 - `CronField`: a text field for a cron expression, five fields or a shorthand such as `@daily`.
   `value` is the text as typed, with `defaultValue` and `onValueChange`; it is never rewritten,
   except by the builder's Apply. It validates while typing, draws an error line naming the field

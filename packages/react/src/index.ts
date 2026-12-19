@@ -224,6 +224,8 @@ export { PinField } from './components/pin-field';
 export { NumericKeypad } from './components/numeric-keypad';
 export { Prose, ProseTable } from './components/prose';
 export { DurationField } from './components/duration-field';
+export { LocationField } from './components/location-field';
+export type { LocationFieldMapSlotProps } from './components/location-field';
 export { CronField } from './components/cron-field';
 export { MoneyField } from './components/money-field';
 export { Combobox } from './components/combobox';

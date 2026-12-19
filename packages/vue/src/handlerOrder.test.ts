@@ -25,6 +25,7 @@ import Switch from './components/switch/Switch.vue';
 import SwitchField from './components/switch/SwitchField.vue';
 import PinField from './components/pin-field/PinField.vue';
 import NumericKeypad from './components/numeric-keypad/NumericKeypad.vue';
+import LocationField from './components/location-field/LocationField.vue';
 import DurationField from './components/duration-field/DurationField.vue';
 import CronField from './components/cron-field/CronField.vue';
 import RecurrenceField from './components/recurrence-field/RecurrenceField.vue';
@@ -1969,6 +1970,18 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'location-field',
+        part: 'the Clear button',
+        mount: () =>
+            h(LocationField, {
+                'aria-label': 'Pick-up point',
+                modelValue: { lat: 1, lng: 2 },
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-slot="location-field"] button'),
+        event: 'click',
+    },
+    {
         family: 'numeric-keypad',
         part: 'a key',
         mount: () => h(NumericKeypad, { modelValue: '', ...on('click') }),
@@ -2376,6 +2389,8 @@ const ANCESTOR: Record<string, string> = {
         'The dropzone inside acts; a consumer listener lands on the root around the dropzone.',
     nav: 'Each row acts; a consumer listener lands on the column around the rows.',
     pagination: 'The page buttons act; a consumer listener lands on the root around them.',
+    'location-field':
+        'The Clear, locate and map buttons act; a consumer listener lands on the group around them.',
     'numeric-keypad': 'Each key acts; a consumer listener lands on the group around the keys.',
     'pin-field':
         'Each box acts; a consumer listener lands on the group around the boxes. With variant single the one input takes it, and has a row above. With confirm the second row takes none.',
@@ -3130,6 +3145,7 @@ describe('the families', () => {
             'empty-state',
             'filter-bar',
             'image-upload',
+            'location-field',
             'log-viewer',
             'message-list',
             'nav',
