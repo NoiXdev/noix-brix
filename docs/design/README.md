@@ -7283,8 +7283,8 @@ built since (in both packages on 2026-12-19, but `BarChart`'s readout, as built 
 held parts of the chart additions, in both packages. `StackedBarChart`'s
 whole-column readout drawn in the line chart's approved `READOUT` panel rather than the chart
 library's own box (b); the one-segment tooltip and `BarChart`'s tooltip following as a one-row
-readout, a look change for every bar chart with no API change, the default staying `segment` (b);
-rows in series order, bottom first (a); no mark on the read column (a); the line chart's keyboard
+readout, a look change for every bar chart with no API change, the default staying `segment` (b)
+(not built, see the as-built section below); rows in series order, bottom first (a); no mark on the read column (a); the line chart's keyboard
 model, one tab stop, the arrows and a polite status line, which needs `label` (a). A per-series
 `area` on `LineChart`: a 1.5px casing of the ground under every line drawn over a wash, plates under
 the threshold labels and the washes drawn first (b); a 10% wash; the area filling to zero, the

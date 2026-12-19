@@ -2650,6 +2650,12 @@ it, from the suite:
   status line, which is computed from the readout, announces the column again, as `LineChart`'s
   does. Pinned in neither suite as wanted or unwanted. **Repair:** announce only on a key, if a
   caller finds it noisy.
+- **A stacked chart reads visibility one render early after its `datasets` change.** The readout's
+  rows and total ask chart.js `isDatasetVisible` while rendering (`chart/StackedBarChart.vue`,
+  `.tsx`), and on a `datasets` change that render runs before chart.js has the new data, so for one
+  render a readout that is open shows the visibility of the series as they were. The next redraw
+  corrects it. Pinned in neither suite. **Repair:** read the visibility from chart.js after its
+  update (a bump of the same revision the legend click makes), if a caller sees it.
 - **`BarChart`'s readout is left out.** The approved page names a one-row readout for `BarChart`
   and draws none, so `BarChart` keeps chart.js's own tooltip box, and the family shows two tooltip
   looks: the stacked chart's readout panel and the bar chart's library box. **Repair:** a mockup of

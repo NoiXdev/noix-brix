@@ -904,10 +904,15 @@ the card until a wash vanishes or becomes a colour of its own. Every line drawn 
 the ground its entry measures, by its casing of the ground: the series lines (the `series` entry),
 the threshold lines (the thirty-fifth and thirty-sixth of `indicators`) and the crosshair (the
 thirty-ninth); the threshold labels keep theirs by their plates (the fifty-third, fifty-fourth and
-twenty-eighth of `pairs`). Not measured: a wash in a caller's `role`, a wash over another ground,
+twenty-eighth of `pairs`), and a warning or danger label the plugin flips off its band, which then
+sits on the bare card, by the seventy-third and seventy-fourth (`--warning-on-wash` and
+`--destructive-on-wash` plain on `--card`), whose sites name it. Not measured: a wash in a caller's `role`, a wash over another ground,
 and four or five overlapping washes. The stacked chart's readout, which arrived beside it, is the
 seventieth of `pairs`, whose site now names it, with the `series` entry for its swatches, and the
-rule above its total the forty-seventh of `indicators` (recorded). Figures are the gate's own, indicator path, in all
+rule above its total the forty-seventh of `indicators` (recorded). The swatches sit on the readout's
+`--popover` while the `series` entry is read against `--card`; the shipped themes bind the two to one
+value, and a theme that parts them is not measured. Both plots' outset focus ring is the
+eighty-third of `indicators`, `--ring` against `--card`, whose site names them. Figures are the gate's own, indicator path, in all
 three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures

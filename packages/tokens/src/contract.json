@@ -906,14 +906,14 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a warning state, plain on the card"
+      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a warning state, plain on the card; chart/LineChart.vue — a threshold label off its band"
     },
     {
       "text": "--destructive-on-wash",
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a danger state, plain on the card"
+      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a danger state, plain on the card; chart/LineChart.vue — a threshold label off its band"
     },
     {
       "text": "--success-on-wash",
@@ -1866,7 +1866,7 @@
       "ink": "--ring",
       "against": "--card",
       "min": 3,
-      "site": "month-navigator/ — the inset focus ring of a day, a week number and a chevron on a card (the date components' first kind): --ring against --card, 3.28 at worst (noix light); data-table/cardClasses.ts — a flush card's inset focus ring (ROW_FOCUS_RING) on a card at rest; recipient-field/ — the box's focus ring and a remove button's ring, read against a card; numeric-keypad/ — a key's outset focus ring on its --background gap, read against a card; calendar-view/ — a compact strip day's inset focus ring on the card at rest, and a compact day row's outset ring beyond its gap, on a card; dashboard-grid/ — the resize handle's outset focus ring over a card"
+      "site": "month-navigator/ — the inset focus ring of a day, a week number and a chevron on a card (the date components' first kind): --ring against --card, 3.28 at worst (noix light); data-table/cardClasses.ts — a flush card's inset focus ring (ROW_FOCUS_RING) on a card at rest; recipient-field/ — the box's focus ring and a remove button's ring, read against a card; numeric-keypad/ — a key's outset focus ring on its --background gap, read against a card; calendar-view/ — a compact strip day's inset focus ring on the card at rest, and a compact day row's outset ring beyond its gap, on a card; dashboard-grid/ — the resize handle's outset focus ring over a card; chart/LineChart.vue, chart/StackedBarChart.vue — the plot's outset focus ring on its --background gap, read against a card"
     },
     {
       "ink": "--ring",
