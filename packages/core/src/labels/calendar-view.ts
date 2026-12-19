@@ -52,6 +52,7 @@ const calendarView = {
     calendarViewCarryCancelled: 'Cancelled. {event} is back on {day}, {time}.',
     calendarViewHintDay: 'day',
     calendarViewHintEnd: 'end',
+    calendarViewNewEvent: 'New event',
     sortableListHintMove,
     sortableListHintDrop,
     sortableListHintCancel,

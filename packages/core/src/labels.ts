@@ -431,6 +431,8 @@ export interface UiLabels {
     calendarViewHintDay: string;
     /** The hint bar's word beside Shift with Up and Down during a carry. */
     calendarViewHintEnd: string;
+    /** The words under a range of empty time being marked for a new event. */
+    calendarViewNewEvent: string;
     /** The hidden word beside a stat tile's dash when it has no value. */
     statTileNoValue: string;
     /** What a loading stat tile announces; takes `{label}`, the tile's own label. */

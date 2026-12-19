@@ -52,6 +52,16 @@ export interface CalendarEventChange {
     by: 'pointer' | 'key';
 }
 
+/** A range of empty time marked by a drag, or the one step a press on empty time names. */
+export interface CalendarRangeSelect {
+    /** The range's start and end, as ISO strings with the zone's offset. */
+    start: string;
+    end: string;
+    /** The day the range is on. */
+    day: string;
+    by: 'drag' | 'click';
+}
+
 /** The views: a month, a week, its work days, one day, and the week's agenda. */
 export type CalendarViewName = 'month' | 'week' | 'workweek' | 'day' | 'agenda';
 

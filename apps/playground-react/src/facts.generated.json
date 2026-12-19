@@ -104,12 +104,12 @@
       "icon": { "deps": [], "files": 76, "fixed": 0, "lines": 2457, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 21,
+    "files": 24,
     "fixed": 0,
-    "lines": 8137,
-    "roles": 66,
+    "lines": 8629,
+    "roles": 69,
     "source": "brix",
-    "tests": 14
+    "tests": 16
   },
   "callout": {
     "composes": {

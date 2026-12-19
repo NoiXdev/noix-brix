@@ -441,6 +441,7 @@
   "calendarViewCarryCancelled": "Abgebrochen. {event} ist zurück auf {day}, {time}.",
   "calendarViewHintDay": "Tag",
   "calendarViewHintEnd": "Ende",
+  "calendarViewNewEvent": "Neuer Termin",
   "statTileNoValue": "Keine Daten",
   "statTileLoading": "{label} wird geladen",
   "statTileError": "Dieser Wert konnte nicht geladen werden",

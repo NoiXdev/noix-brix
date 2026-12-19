@@ -187,7 +187,16 @@
             "type": "number",
             "required": false,
             "default": "15",
-            "description": "The minutes a move or a resize snaps to: a divisor of 60 from 5 to 60, else 15.",
+            "description": "The minutes a move, a resize, a mark or a pressed slot snaps to: a divisor of 60 from 5 to 60, else 15.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selectable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets the reader mark a range of empty time in the hours views by dragging, or press one step of it; `range-select` says which.",
             "kind": "prop",
             "source": "brix"
           },
@@ -238,6 +247,12 @@
             "payload": "change: CalendarEventChange",
             "description": "An editable event was dropped somewhere new: the caller moves it by giving new `events`.",
             "source": "brix"
+          },
+          {
+            "name": "range-select",
+            "payload": "range: CalendarRangeSelect",
+            "description": "A range of empty time was marked, or one step of it pressed; the mark stays until a new `events` array or the next press.",
+            "source": "brix"
           }
         ],
         "slots": [
@@ -270,6 +285,7 @@
       "CalendarLayout",
       "CalendarLayoutName",
       "CalendarRange",
+      "CalendarRangeSelect",
       "CalendarViewName"
     ],
     "example": "<script setup lang=\"ts\">\nimport { CalendarView, type CalendarEvent } from '@noix-dev/brix-vue/calendar-view';\nimport { ref } from 'vue';\n\nconst date = ref('2026-12-09');\nconst events: CalendarEvent[] = [\n    { id: 1, title: 'Service, Mara Linden', start: '2026-12-08T09:00:00+01:00', tone: 'success' },\n    {\n        id: 2,\n        title: 'Wheel build',\n        start: '2026-12-09T11:30:00+01:00',\n        end: '2026-12-09T13:00:00+01:00',\n    },\n    { id: 3, title: 'Supplier visit', start: '2026-12-11', allDay: true, tone: 'info' },\n    { id: 4, title: 'Pick-up #1042', start: '2026-12-15T16:30:00+01:00' },\n];\n</script>\n\n<template>\n    <CalendarView v-model:date=\"date\" :events=\"events\" />\n</template>\n"
@@ -471,8 +487,26 @@
             "type": "number",
             "required": false,
             "default": "15",
-            "description": "The minutes a move or a resize snaps to: a divisor of 60 from 5 to 60, else 15.",
+            "description": "The minutes a move, a resize, a mark or a pressed slot snaps to: a divisor of 60 from 5 to 60, else 15.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selectable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets the reader mark a range of empty time in the hours views by dragging, or press one step of it; `onRangeSelect` says which.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRangeSelect",
+            "type": "(range: CalendarRangeSelect) => void",
+            "required": false,
+            "default": null,
+            "description": "Called when a range of empty time was marked, or one step of it pressed; the mark stays until a new `events` array or the next press.",
+            "kind": "callback",
             "source": "brix"
           },
           {
@@ -591,6 +625,7 @@
       "CalendarLayout",
       "CalendarLayoutName",
       "CalendarRange",
+      "CalendarRangeSelect",
       "CalendarViewName"
     ],
     "example": "import { CalendarView, type CalendarEvent } from '@noix-dev/brix-react/calendar-view';\nimport { useState } from 'react';\n\nconst events: CalendarEvent[] = [\n    { id: 1, title: 'Service, Mara Linden', start: '2026-12-08T09:00:00+01:00', tone: 'success' },\n    {\n        id: 2,\n        title: 'Wheel build',\n        start: '2026-12-09T11:30:00+01:00',\n        end: '2026-12-09T13:00:00+01:00',\n    },\n    { id: 3, title: 'Supplier visit', start: '2026-12-11', allDay: true, tone: 'info' },\n    { id: 4, title: 'Pick-up #1042', start: '2026-12-15T16:30:00+01:00' },\n];\n\nexport function Example() {\n    const [date, setDate] = useState('2026-12-09');\n    return <CalendarView date={date} onDateChange={setDate} events={events} />;\n}\n"

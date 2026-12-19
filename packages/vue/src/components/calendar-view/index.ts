@@ -9,6 +9,7 @@ export type {
     CalendarLayout,
     CalendarLayoutName,
     CalendarRange,
+    CalendarRangeSelect,
     CalendarViewName,
 } from './calendarEvent';
 

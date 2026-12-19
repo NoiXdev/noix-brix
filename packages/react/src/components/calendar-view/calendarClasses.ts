@@ -380,6 +380,17 @@ export const CALENDAR_HINT =
 export const CALENDAR_HINT_GROUP = 'inline-flex items-center gap-1.5';
 
 /**
+ * A range of empty time being marked: the drop mark's look (a 10% `--primary` wash inside a 2px
+ * dashed `--primary` edge, `TREE_NAV_ROW_DROP`), in `--foreground`, over a block's inset and with
+ * a block's text; the pointer passes through it.
+ */
+export const CALENDAR_MARK =
+    'pointer-events-none absolute inset-x-[3px] overflow-hidden rounded-[5px] bg-primary/10 px-1.5 py-[3px] text-[11.5px] leading-[15px] text-foreground outline-2 -outline-offset-2 outline-dashed outline-primary';
+
+/** The marked range's time, in bold over the words. */
+export const CALENDAR_MARK_TIME = 'block truncate font-semibold tabular-nums';
+
+/**
  * A block's detail, under its time, in the block's own tone ink at weight 400: as many whole lines
  * as fit, the count written as `--brix-block-lines` (`blockLines`, less the title and the time).
  */

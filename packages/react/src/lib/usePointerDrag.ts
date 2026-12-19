@@ -1,5 +1,6 @@
 import {
     createPointerDrag,
+    type DragPressOptions,
     type DragState,
     type PointerDrag,
     type PointerDragOptions,
@@ -30,8 +31,11 @@ export type FamilyPointerDragOptions = PointerDragOptions & {
 export interface FamilyPointerDrag {
     /** The engine's state, as last rendered. */
     state: DragState;
-    /** A handle's `onPointerDown`: the event's `currentTarget` is the handle the drag is held by. */
-    press(event: ReactPointerEvent<HTMLElement>, id: string): void;
+    /**
+     * A handle's `onPointerDown`: the event's `currentTarget` is the handle the drag is held by.
+     * `options` are the engine's own (`origin`, for a press that starts on no item).
+     */
+    press(event: ReactPointerEvent<HTMLElement>, id: string, options?: DragPressOptions): void;
     /** Ends a press, or a drag with the reason `cancel` (which calls `onCancel`). */
     cancel(): void;
     /** Reads the containers and every rect again, after the family drew something that moves. */
@@ -102,8 +106,8 @@ export function usePointerDrag(
     });
     return {
         state,
-        press(event, id) {
-            engine.current?.press(event.nativeEvent, id, event.currentTarget);
+        press(event, id, pressOptions) {
+            engine.current?.press(event.nativeEvent, id, event.currentTarget, pressOptions);
         },
         cancel: () => engine.current?.cancel(),
         remeasure: () => engine.current?.remeasure(),

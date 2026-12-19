@@ -33,6 +33,7 @@
   "calendarViewCarryCancelled": "Abgebrochen. {event} ist zurück auf {day}, {time}.",
   "calendarViewHintDay": "Tag",
   "calendarViewHintEnd": "Ende",
+  "calendarViewNewEvent": "Neuer Termin",
   "sortableListHintMove": "verschieben",
   "sortableListHintDrop": "ablegen",
   "sortableListHintCancel": "abbrechen",

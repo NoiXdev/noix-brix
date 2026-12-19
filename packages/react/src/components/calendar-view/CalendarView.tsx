@@ -68,6 +68,7 @@ import { PopoverPanel } from '../popover-panel';
 import { SegmentedChoice } from '../segmented-choice';
 import { CalendarDayList } from './CalendarDayList';
 import { CalendarHint } from './CalendarHint';
+import { CalendarMark } from './CalendarMark';
 import { CalendarStrip } from './CalendarStrip';
 import type {
     CalendarDayKind,
@@ -76,6 +77,7 @@ import type {
     CalendarEvent,
     CalendarEventChange,
     CalendarEventScope,
+    CalendarRangeSelect,
     CalendarLayout,
     CalendarRange,
     CalendarStripDay,
@@ -224,8 +226,12 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     onDayOpen?: (day: string) => void;
     /** Lets the reader move a timed block of the hours views and change its end, by pointer (and by keyboard); `onEventChange` says where. An event's own `editable: false`, and `state: 'cancelled'`, keep it still. */
     editable?: boolean;
-    /** The minutes a move or a resize snaps to: a divisor of 60 from 5 to 60, else 15. */
+    /** The minutes a move, a resize, a mark or a pressed slot snaps to: a divisor of 60 from 5 to 60, else 15. */
     step?: number;
+    /** Lets the reader mark a range of empty time in the hours views by dragging, or press one step of it; `onRangeSelect` says which. */
+    selectable?: boolean;
+    /** Called when a range of empty time was marked, or one step of it pressed; the mark stays until a new `events` array or the next press. */
+    onRangeSelect?: (range: CalendarRangeSelect) => void;
     /** Called once an editable event is dropped somewhere new: the caller moves it by giving new `events`. */
     onEventChange?: (change: CalendarEventChange) => void;
     /**
@@ -685,6 +691,16 @@ function ListRow({
     );
 }
 
+/** The id a press on empty time takes in the drag engine, which no event has. */
+const MARK = '__mark';
+
+/** A range of empty time being marked, or marked last: its day and its start and end minutes. */
+interface MarkRange {
+    day: string;
+    start: number;
+    end: number;
+}
+
 /** Where the keyboard carries an event, and where it was picked up. */
 interface Carry {
     id: string;
@@ -796,6 +812,14 @@ const DEFAULT_VIEWS: CalendarViewName[] = ['month', 'week', 'agenda'];
  * `onEventChange`; the caller moves the event. The carry follows the event's id, so a new `events`
  * array keeps it and the event leaving `events` ends it.
  *
+ * `selectable` lets the reader mark a range of empty time in a day column of the same views: a
+ * press on empty time that travels (4px for a mouse or a pen, a 250 ms hold for a finger) marks
+ * from the step under the press to the step under the pointer, in that column only, and the
+ * release reports it to `onRangeSelect` as ISO strings with the zone's offset and `by: 'drag'`. A press that
+ * does not travel reports the one step under it, `by: 'click'`. The mark, the range in bold over
+ * "New event", is hidden from assistive technology and stays until a new `events` array or the
+ * next press. The keyboard creates through the caller's own button and `onDayOpen`.
+ *
  * The compact presentation is for a phone: the toolbar without the view switch, titled by the
  * chosen day's month, then a strip of the chosen day's week over that day's list. `layout="auto"`
  * draws it below `compactBelow` (narrower than 640px by default), `"compact"` always and `"full"`
@@ -841,6 +865,8 @@ export function CalendarView({
     editable = false,
     step = 15,
     onEventChange,
+    selectable = false,
+    onRangeSelect,
     onDayOpen,
     eventStatus,
     showAllEvents = false,
@@ -1368,6 +1394,10 @@ export function CalendarView({
         };
     };
     const lanes = week?.lanes ?? 0;
+    /** The mark's handlers, which are drawn after the drag engine's options read them. */
+    const markToRef = useRef<(state: DragState) => void>(() => {});
+    const selectMarkRef = useRef<(by: CalendarRangeSelect['by']) => void>(() => {});
+    const putMarkRef = useRef<(next: MarkRange | null) => void>(() => {});
 
     // --- editing -------------------------------------------------------------------------------
     const stepWarned = useRef(false);
@@ -1468,7 +1498,7 @@ export function CalendarView({
     };
     const drag = usePointerDrag(gridRef, {
         containers: () => {
-            if (!editable || !week) return [];
+            if (!(editable || selectable) || !week) return [];
             return week.days.flatMap((day) => {
                 const body = bodies.current.get(day);
                 if (!body) return [];
@@ -1483,13 +1513,22 @@ export function CalendarView({
         axis: 'both',
         cursor: 'grabbing',
         onChange: (state) => {
-            if (state.phase === 'dragging') propose(state);
+            if (state.phase !== 'dragging') return;
+            if (state.id === MARK) markToRef.current(state);
+            else propose(state);
         },
         onDrop: ({ id }) => {
+            if (id === MARK) return selectMarkRef.current('drag');
             dropAt(id);
             pressKind.current = 'move';
         },
-        onCancel: () => {
+        onCancel: ({ id, reason }) => {
+            if (id === MARK) {
+                // Released outside every column: the range drawn is the one marked.
+                if (reason === 'outside') selectMarkRef.current('drag');
+                else putMarkRef.current(null);
+                return;
+            }
             putProposal(null);
             pressKind.current = 'move';
         },
@@ -1558,6 +1597,105 @@ export function CalendarView({
         element.replaceChildren(...picture.childNodes);
         writeCopyTime(element, copyTime);
     };
+    // --- marking empty time ----------------------------------------------------------------------
+    const [mark, setMark] = useState<MarkRange | null>(null);
+    const markRef = useRef<MarkRange | null>(null);
+    const putMark = (next: MarkRange | null) => {
+        markRef.current = next;
+        setMark(next);
+    };
+    /** The step a mark started on. */
+    const markFrom = useRef(0);
+    // A new events array is the caller's answer: the mark it was asked about goes.
+    const [markEvents, setMarkEvents] = useState(events);
+    if (markEvents !== events) {
+        setMarkEvents(events);
+        setMark(null);
+    }
+    useLayoutEffect(() => {
+        markRef.current = mark;
+    });
+
+    /** The step of empty time under `y`, clamped to the shown hours. */
+    const stepAt = (day: string, y: number): number | null => {
+        const raw = minutesAt(day, y);
+        if (raw === null) return null;
+        const low = firstHour * 60;
+        const high = Math.max(low, Math.min(24 * 60, lastHour * 60) - editStep);
+        return Math.min(high, Math.max(low, Math.floor(raw / editStep) * editStep));
+    };
+    const onEmpty = (event: { target: EventTarget | null }) =>
+        !(event.target instanceof Element) ||
+        event.target.closest('[data-slot="calendar-view-event"]') === null;
+
+    /** A press in a day's hours: the mark goes, and on empty time a new one may start. */
+    const pressHours = (event: ReactPointerEvent<HTMLElement>, day: string) => {
+        putMark(null);
+        if (!selectable || !onEmpty(event)) return;
+        const body = bodies.current.get(day);
+        const from = stepAt(day, event.clientY);
+        if (!body || from === null) return;
+        markFrom.current = from;
+        const box = body.getBoundingClientRect();
+        const top = box.top + ((from - firstHour * 60) * 40) / 60;
+        const height = (editStep * 40) / 60;
+        drag.press(event, MARK, {
+            origin: {
+                container: day,
+                rect: {
+                    left: box.left,
+                    right: box.right,
+                    top,
+                    bottom: top + height,
+                    width: box.width,
+                    height,
+                },
+            },
+        });
+    };
+    /** The range from the step a mark started on to the step under the pointer, in its own column. */
+    const markTo = (state: DragState) => {
+        const day = state.from?.container;
+        if (!day || !state.point) return;
+        const raw = minutesAt(day, state.point.y);
+        if (raw === null) return;
+        const low = firstHour * 60;
+        const high = Math.min(24 * 60, lastHour * 60);
+        let start = markFrom.current;
+        let end = markFrom.current + editStep;
+        if (raw >= end) end = Math.min(high, Math.ceil(raw / editStep) * editStep);
+        else if (raw < start) start = Math.max(low, Math.floor(raw / editStep) * editStep);
+        putMark({ day, start, end });
+    };
+    /** The ISO start and end of a range of minutes on a day, in the zone. */
+    const rangeOf = (range: MarkRange) => {
+        const start = calendarMoved(
+            { id: MARK, start: `${range.day}T00:00:00Z` },
+            { day: range.day, minutes: range.start },
+            zone,
+        ).start;
+        return calendarResized({ id: MARK, start }, range.end, zone);
+    };
+    const selectMark = (by: CalendarRangeSelect['by']) => {
+        const range = markRef.current;
+        if (!range) return;
+        onRangeSelect?.({ ...rangeOf(range), day: range.day, by });
+    };
+    /** A press on empty time that did not travel: the one step under it. */
+    const clickHours = (event: MouseEvent<HTMLElement>, day: string) => {
+        if (!selectable || !onEmpty(event)) return;
+        const start = stepAt(day, event.clientY);
+        if (start === null) return;
+        putMark({ day, start, end: start + editStep });
+        selectMark('click');
+    };
+    useLayoutEffect(() => {
+        markToRef.current = markTo;
+        selectMarkRef.current = selectMark;
+        putMarkRef.current = putMark;
+    });
+    const markTime = mark ? calendarEventTime({ id: MARK, ...rangeOf(mark) }, text, allDay) : '';
+
     // --- the keyboard carry ----------------------------------------------------------------------
     /** The keyboard's carry, drawn from the carried event's id rather than from the events array. */
     const [carryState, setCarryState] = useState<Carry | null>(null);
@@ -2454,6 +2592,8 @@ export function CalendarView({
                                                 style={{
                                                     height: `${(lastHour - firstHour) * 40}px`,
                                                 }}
+                                                onPointerDown={(event) => pressHours(event, day)}
+                                                onClick={(event) => clickHours(event, day)}
                                             >
                                                 {blocks.map((block) => {
                                                     const box = blockBox(block.top, block.height);
@@ -2511,6 +2651,24 @@ export function CalendarView({
                                                         />
                                                     );
                                                 })}
+                                                {mark !== null && mark.day === day ? (
+                                                    <CalendarMark
+                                                        time={markTime}
+                                                        label={labels.calendarViewNewEvent}
+                                                        top={
+                                                            blockBox(
+                                                                mark.start,
+                                                                mark.end - mark.start,
+                                                            ).top
+                                                        }
+                                                        height={
+                                                            blockBox(
+                                                                mark.start,
+                                                                mark.end - mark.start,
+                                                            ).height
+                                                        }
+                                                    />
+                                                ) : null}
                                                 {proposal !== null &&
                                                 proposal.day === day &&
                                                 copyBox &&

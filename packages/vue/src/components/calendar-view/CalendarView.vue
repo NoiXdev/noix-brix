@@ -68,6 +68,7 @@ import { SegmentedChoice } from '../segmented-choice';
 import CalendarDayList from './CalendarDayList.vue';
 import CalendarEventButton from './CalendarEventButton.vue';
 import CalendarHint from './CalendarHint.vue';
+import CalendarMark from './CalendarMark.vue';
 import CalendarStrip from './CalendarStrip.vue';
 import type {
     CalendarDayKind,
@@ -75,6 +76,7 @@ import type {
     CalendarDayScope,
     CalendarEvent,
     CalendarEventChange,
+    CalendarRangeSelect,
     CalendarEventScope,
     CalendarLayout,
     CalendarRange,
@@ -277,6 +279,14 @@ declare const process: { env: { NODE_ENV?: string } };
  * `event-change`; the caller moves the event. The carry follows the event's id, so a new `events`
  * array keeps it and the event leaving `events` ends it.
  *
+ * `selectable` lets the reader mark a range of empty time in a day column of the same views: a
+ * press on empty time that travels (4px for a mouse or a pen, a 250 ms hold for a finger) marks
+ * from the step under the press to the step under the pointer, in that column only, and the
+ * release reports it to `range-select` as ISO strings with the zone's offset and `by: 'drag'`. A press that
+ * does not travel reports the one step under it, `by: 'click'`. The mark, the range in bold over
+ * "New event", is hidden from assistive technology and stays until a new `events` array or the
+ * next press. The keyboard creates through the caller's own button and `day-open`.
+ *
  * `day-header` draws read-only content for a day: beside a month cell's number, under a week
  * column's weekday (every head is then 52px), and after the day's name in the agenda's, the "+n
  * more" panel's and the compact day list's headings, in the family's default look (10.5px or
@@ -327,8 +337,10 @@ const props = withDefaults(
             compactBelow?: BreakpointName | string;
             /** Lets the reader move a timed block of the hours views and change its end, by pointer (and by keyboard); `event-change` says where. An event's own `editable: false`, and `state: 'cancelled'`, keep it still. */
             editable?: boolean;
-            /** The minutes a move or a resize snaps to: a divisor of 60 from 5 to 60, else 15. */
+            /** The minutes a move, a resize, a mark or a pressed slot snaps to: a divisor of 60 from 5 to 60, else 15. */
             step?: number;
+            /** Lets the reader mark a range of empty time in the hours views by dragging, or press one step of it; `range-select` says which. */
+            selectable?: boolean;
             /** Makes an event a link: an in-app path (one leading `/`) goes to the application's link door, else its `RouterLink`, anything else is a plain anchor. A linked event emits no `event-open`; Enter follows it, Space does not, and a modified or middle press is the browser's. Its look, its place in the Tab order and Escape are the button's. `''` and `undefined` are no link. */
             eventHref?: (event: CalendarEvent) => string | undefined;
         } & /* @vue-ignore */ ElementPassThrough
@@ -351,6 +363,7 @@ const props = withDefaults(
         eventHref: undefined,
         editable: false,
         step: 15,
+        selectable: false,
         layout: 'auto',
         compactBelow: 'sm',
     },
@@ -369,6 +382,8 @@ const emit = defineEmits<{
     'day-open': [day: string];
     /** An editable event was dropped somewhere new: the caller moves it by giving new `events`. */
     'event-change': [change: CalendarEventChange];
+    /** A range of empty time was marked, or one step of it pressed; the mark stays until a new `events` array or the next press. */
+    'range-select': [range: CalendarRangeSelect];
 }>();
 
 defineSlots<{
@@ -1089,7 +1104,7 @@ function dropAt(id: string): void {
 const drag = usePointerDrag(gridRef, {
     containers: () => {
         const shown = week.value;
-        if (!props.editable || !shown) return [];
+        if (!(props.editable || props.selectable) || !shown) return [];
         return shown.days.flatMap((day) => {
             const body = bodies.get(day);
             if (!body) return [];
@@ -1104,13 +1119,22 @@ const drag = usePointerDrag(gridRef, {
     axis: 'both',
     cursor: 'grabbing',
     onChange: (state) => {
-        if (state.phase === 'dragging') propose(state);
+        if (state.phase !== 'dragging') return;
+        if (state.id === MARK) markTo(state);
+        else propose(state);
     },
     onDrop: ({ id }) => {
+        if (id === MARK) return selectMark('drag');
         dropAt(id);
         pressKind = 'move';
     },
-    onCancel: () => {
+    onCancel: ({ id, reason }) => {
+        if (id === MARK) {
+            // Released outside every column: the range drawn is the one marked.
+            if (reason === 'outside') selectMark('drag');
+            else mark.value = null;
+            return;
+        }
         proposal.value = null;
         pressKind = 'move';
     },
@@ -1211,6 +1235,113 @@ watch(
     },
     { flush: 'post' },
 );
+
+// --- marking empty time ----------------------------------------------------------------------
+
+/** The id a press on empty time takes in the drag engine, which no event has. */
+const MARK = '__mark';
+/** A range of empty time being marked, or marked last: its day and its start and end minutes. */
+const mark = shallowRef<{ day: string; start: number; end: number } | null>(null);
+/** The step a mark started on. */
+let markFrom = 0;
+// A new events array is the caller's answer: the mark it was asked about goes.
+watch(
+    () => props.events,
+    () => {
+        mark.value = null;
+    },
+);
+
+/** The step of empty time under `y`, clamped to the shown hours. */
+function stepAt(day: string, y: number): number | null {
+    const raw = minutesAt(day, y);
+    if (raw === null) return null;
+    const step = editStep.value;
+    const low = firstHour.value * 60;
+    const high = Math.max(low, Math.min(24 * 60, lastHour.value * 60) - step);
+    return Math.min(high, Math.max(low, Math.floor(raw / step) * step));
+}
+const onEmpty = (event: Event) =>
+    !(event.target instanceof Element) ||
+    event.target.closest('[data-slot="calendar-view-event"]') === null;
+
+/** A press in a day's hours: the mark goes, and on empty time a new one may start. */
+function pressHours(event: PointerEvent, day: string): void {
+    mark.value = null;
+    if (!props.selectable || !onEmpty(event)) return;
+    const body = bodies.get(day);
+    const from = stepAt(day, event.clientY);
+    if (!body || from === null) return;
+    markFrom = from;
+    const box = body.getBoundingClientRect();
+    const top = box.top + ((from - firstHour.value * 60) * 40) / 60;
+    const height = (editStep.value * 40) / 60;
+    drag.press(event, MARK, {
+        origin: {
+            container: day,
+            rect: {
+                left: box.left,
+                right: box.right,
+                top,
+                bottom: top + height,
+                width: box.width,
+                height,
+            },
+        },
+    });
+}
+
+/** The range from the step a mark started on to the step under the pointer, in its own column. */
+function markTo(state: DragState): void {
+    const day = state.from?.container;
+    if (!day || !state.point) return;
+    const raw = minutesAt(day, state.point.y);
+    if (raw === null) return;
+    const step = editStep.value;
+    const low = firstHour.value * 60;
+    const high = Math.min(24 * 60, lastHour.value * 60);
+    let start = markFrom;
+    let end = markFrom + step;
+    if (raw >= end) end = Math.min(high, Math.ceil(raw / step) * step);
+    else if (raw < start) start = Math.max(low, Math.floor(raw / step) * step);
+    mark.value = { day, start, end };
+}
+
+/** The ISO start and end of a range of minutes on a day, in the zone. */
+function rangeOf(range: { day: string; start: number; end: number }) {
+    const start = calendarMoved(
+        { id: MARK, start: `${range.day}T00:00:00Z` },
+        { day: range.day, minutes: range.start },
+        zone.value,
+    ).start;
+    return calendarResized({ id: MARK, start }, range.end, zone.value);
+}
+
+function selectMark(by: CalendarRangeSelect['by']): void {
+    const range = mark.value;
+    if (!range) return;
+    emit('range-select', { ...rangeOf(range), day: range.day, by });
+}
+
+/** A press on empty time that did not travel: the one step under it. */
+function clickHours(event: MouseEvent, day: string): void {
+    if (!props.selectable || !onEmpty(event)) return;
+    const start = stepAt(day, event.clientY);
+    if (start === null) return;
+    mark.value = { day, start, end: start + editStep.value };
+    selectMark('click');
+}
+
+/** The mark's range, as a block prints its time. */
+const markTime = computed(() => {
+    const range = mark.value;
+    if (!range) return '';
+    return calendarEventTime(
+        { id: MARK, ...rangeOf(range) },
+        text.value,
+        labels.value.calendarViewAllDay,
+    );
+});
 
 // --- the keyboard carry ----------------------------------------------------------------------
 
@@ -2095,6 +2226,8 @@ const emptyText = computed(() =>
                                 :ref="(element) => setBody(day, element)"
                                 :class="CALENDAR_HOURS_BODY"
                                 :style="{ height: `${(lastHour - firstHour) * 40}px` }"
+                                @pointerdown="(event: PointerEvent) => pressHours(event, day)"
+                                @click="(event: MouseEvent) => clickHours(event, day)"
                             >
                                 <CalendarEventButton
                                     v-for="block in hourBlocks(col)"
@@ -2139,6 +2272,13 @@ const emptyText = computed(() =>
                                         (event: PointerEvent, resize: boolean) =>
                                             pressBlock(event, String(block.event.id), resize)
                                     "
+                                />
+                                <CalendarMark
+                                    v-if="mark !== null && mark.day === day"
+                                    :time="markTime"
+                                    :label="labels.calendarViewNewEvent"
+                                    :top="blockBox(mark.start, mark.end - mark.start).top"
+                                    :height="blockBox(mark.start, mark.end - mark.start).height"
                                 />
                                 <div
                                     v-if="proposal !== null && proposal.day === day && copyLook"

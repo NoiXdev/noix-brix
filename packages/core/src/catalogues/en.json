@@ -441,6 +441,7 @@
   "calendarViewCarryCancelled": "Cancelled. {event} is back on {day}, {time}.",
   "calendarViewHintDay": "day",
   "calendarViewHintEnd": "end",
+  "calendarViewNewEvent": "New event",
   "statTileNoValue": "No data",
   "statTileLoading": "Loading {label}",
   "statTileError": "This figure could not be loaded",

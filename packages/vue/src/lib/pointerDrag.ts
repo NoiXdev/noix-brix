@@ -1,5 +1,6 @@
 import {
     createPointerDrag,
+    type DragPressOptions,
     type DragState,
     type PointerDrag,
     type PointerDragOptions,
@@ -10,8 +11,11 @@ import { onBeforeUnmount, shallowRef, watch, type Ref, type ShallowRef } from 'v
 export interface FamilyPointerDrag {
     /** The engine's state, replaced on every change. */
     state: ShallowRef<DragState>;
-    /** A handle's `pointerdown`: the event's `currentTarget` is the handle the drag is held by. */
-    press(event: PointerEvent, id: string): void;
+    /**
+     * A handle's `pointerdown`: the event's `currentTarget` is the handle the drag is held by.
+     * `options` are the engine's own (`origin`, for a press that starts on no item).
+     */
+    press(event: PointerEvent, id: string, options?: DragPressOptions): void;
     /** Ends a press, or a drag with the reason `cancel` (which calls `onCancel`). */
     cancel(): void;
     /** Reads the containers and every rect again, after the family drew something that moves. */
@@ -64,9 +68,9 @@ export function usePointerDrag(
     });
     return {
         state,
-        press(event, id) {
+        press(event, id, pressOptions) {
             if (event.currentTarget instanceof HTMLElement) {
-                engine.press(event, id, event.currentTarget);
+                engine.press(event, id, event.currentTarget, pressOptions);
             }
         },
         cancel: () => engine.cancel(),
