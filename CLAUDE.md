@@ -113,7 +113,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **107**
-`pairs`, ink on a ground at 4.5:1, **111** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **116** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -893,6 +893,22 @@ the grip against `--popover`, the resize glyph against a card, the rings against
 and a popover, the hint bar's keycaps, the size readout, the muted words on the page and on the
 guides' wash, and the empty box's recorded `--border` edge). Figures are the gate's own, indicator
 path, in all three themes and both dark preludes.
+
+**Five indicators arrived with the line chart's area**, the hundred-and-twelfth to the
+hundred-and-sixteenth of `indicators`, all recorded and none enforced: each series' 10% wash over a
+card, read against the card, one entry per role. In house order `--series-1` reads 1.24 1.10 1.23
+1.10 1.23 1.09, `--series-2` 1.19 1.14 1.19 1.15 1.19 1.14, `--series-3` 1.16 1.19 1.16 1.20 1.16
+1.20, `--series-4` 1.13 1.23 1.13 1.25 1.13 1.24 and `--series-5` 1.10 1.29 1.10 1.31 1.10 1.30. An
+area is a faint tint of its ground by design, and the entries are there to catch a theme that moves
+the card until a wash vanishes or becomes a colour of its own. Every line drawn over a wash keeps
+the ground its entry measures, by its casing of the ground: the series lines (the `series` entry),
+the threshold lines (the thirty-fifth and thirty-sixth of `indicators`) and the crosshair (the
+thirty-ninth); the threshold labels keep theirs by their plates (the fifty-third, fifty-fourth and
+twenty-eighth of `pairs`). Not measured: a wash in a caller's `role`, a wash over another ground,
+and four or five overlapping washes. The stacked chart's readout, which arrived beside it, is the
+seventieth of `pairs`, whose site now names it, with the `series` entry for its swatches, and the
+rule above its total the forty-seventh of `indicators` (recorded). Figures are the gate's own, indicator path, in all
+three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 

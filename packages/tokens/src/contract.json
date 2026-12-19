@@ -883,7 +883,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "blocking-screen/ — the overlay's title and logo: the panel's own --popover-foreground ink on its --popover ground; cron-field/CronField.vue — the builder's live expression, the panel's own ink on the panel; recipient-field/ — a suggestion row's label on the panel's --popover; meter/ — the label and the value, which take the host's ink: a popover's own --popover-foreground; progress-bar/ProgressBar.vue — the label and the readout above the bar, in the host's ink; rich-editor/RichEditorFieldMenu.vue, RichEditorActionMenu.vue — a menu row's label on the panel"
+      "site": "blocking-screen/ — the overlay's title and logo: the panel's own --popover-foreground ink on its --popover ground; cron-field/CronField.vue — the builder's live expression, the panel's own ink on the panel; recipient-field/ — a suggestion row's label on the panel's --popover; meter/ — the label and the value, which take the host's ink: a popover's own --popover-foreground; progress-bar/ProgressBar.vue — the label and the readout above the bar, in the host's ink; rich-editor/RichEditorFieldMenu.vue, RichEditorActionMenu.vue — a menu row's label on the panel; chart/ — the readout of a stacked chart and a line chart: its heading, names, values and total"
     },
     {
       "text": "--foreground",
@@ -1567,7 +1567,7 @@
       "ink": "--border",
       "against": "--popover",
       "min": 3,
-      "site": "dialog/ — the bottom sheet's grab handle, read against the --popover panel",
+      "site": "dialog/ — the bottom sheet's grab handle, read against the --popover panel; chart/ — the rule above a stacked chart's total in its readout",
       "enforced": false,
       "why": "The bottom sheet's grab handle, a 40 by 4px bar of `--border` on the sheet's `--popover` panel, as the date field's private sheet already draws it. It reads 1.26 to 1.43 across the three themes and both modes, under 3:1 everywhere. The handle is decoration, `aria-hidden`: the close button, Escape and the scrim are what close the sheet, so nothing depends on seeing it. It is measured to catch a theme that bound `--border` to the panel's own value (1.00, a handle with no extent), and raising it to 3:1 would be one more edge in the palette decision on resting edges (CLAUDE.md, invariant 3).",
       "recorded": [1.26, 1.43]
@@ -1884,7 +1884,7 @@
       "ink": "--ring",
       "against": "--background",
       "min": 3,
-      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page; recipient-field/ — the box's focus ring and a remove button's ring, on its --background gap, read against the page beyond it; numeric-keypad/ — a key's outset focus ring on its --background gap, read against the page; task-list/TaskTray.vue — the trigger's outset focus ring beyond its gap; calendar-view/ — a compact day row's outset focus ring beyond its --background gap; message-list/messageListClasses.ts — the outset ring of the head's, the selection bar's and the end's buttons, against the page; dashboard-grid/ — a move or resize handle's outset focus ring, read against the page beyond the gap"
+      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page; recipient-field/ — the box's focus ring and a remove button's ring, on its --background gap, read against the page beyond it; numeric-keypad/ — a key's outset focus ring on its --background gap, read against the page; task-list/TaskTray.vue — the trigger's outset focus ring beyond its gap; calendar-view/ — a compact day row's outset focus ring beyond its --background gap; message-list/messageListClasses.ts — the outset ring of the head's, the selection bar's and the end's buttons, against the page; dashboard-grid/ — a move or resize handle's outset focus ring, read against the page beyond the gap; chart/ — a stacked chart's plot, its outset focus ring (tooltip=\"column\" with a label)"
     },
     {
       "ink": "--muted",
@@ -2099,6 +2099,61 @@
       "against": "--ring",
       "min": 3,
       "site": "dashboard-grid/ — a move or resize handle's outset focus ring where it reaches past the widget onto a guide (the resize handle in its corner, the move handle at the strip's start); the wash named as the ink and the ring as the ground. The thinnest is noix light, the --ring the owner's ring bundle already holds"
+    },
+    {
+      "ink": "--series-1",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "enforced": false,
+      "why": "An area is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the wash only says how much. Recorded so that a theme that moves the card until a wash vanishes, or turns into a colour of its own, is named.",
+      "site": "chart/LineChart.vue — a series' area (`area`), its 10% wash of --series-1 over the card, read against the card",
+      "recorded": [1.09, 1.24]
+    },
+    {
+      "ink": "--series-2",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "enforced": false,
+      "why": "An area is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the wash only says how much. Recorded so that a theme that moves the card until a wash vanishes, or turns into a colour of its own, is named.",
+      "site": "chart/LineChart.vue — a series' area (`area`), its 10% wash of --series-2 over the card, read against the card",
+      "recorded": [1.14, 1.19]
+    },
+    {
+      "ink": "--series-3",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "enforced": false,
+      "why": "An area is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the wash only says how much. Recorded so that a theme that moves the card until a wash vanishes, or turns into a colour of its own, is named.",
+      "site": "chart/LineChart.vue — a series' area (`area`), its 10% wash of --series-3 over the card, read against the card",
+      "recorded": [1.16, 1.2]
+    },
+    {
+      "ink": "--series-4",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "enforced": false,
+      "why": "An area is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the wash only says how much. Recorded so that a theme that moves the card until a wash vanishes, or turns into a colour of its own, is named.",
+      "site": "chart/LineChart.vue — a series' area (`area`), its 10% wash of --series-4 over the card, read against the card",
+      "recorded": [1.13, 1.25]
+    },
+    {
+      "ink": "--series-5",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "enforced": false,
+      "why": "An area is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the wash only says how much. Recorded so that a theme that moves the card until a wash vanishes, or turns into a colour of its own, is named.",
+      "site": "chart/LineChart.vue — a series' area (`area`), its 10% wash of --series-5 over the card, read against the card",
+      "recorded": [1.1, 1.31]
     }
   ]
 }
