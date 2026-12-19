@@ -384,32 +384,6 @@ describe('SortableList in a SortableGroup', () => {
             'Press Space or Enter to pick up. Arrow keys move. Space or Enter drops. Escape cancels. Left and right arrows move to another list.',
         );
     });
-
-    it('a pointer press on a grouped handle starts no drag of the list’s own', async () => {
-        await make();
-        const target = handle('#1040 Gear tune');
-        const init = {
-            bubbles: true,
-            cancelable: true,
-            pointerId: 1,
-            isPrimary: true,
-            button: 0,
-            buttons: 1,
-            pointerType: 'mouse',
-        };
-        await act(async () => {
-            target.dispatchEvent(
-                new PointerEvent('pointerdown', { ...init, clientX: 10, clientY: 10 }),
-            );
-            window.dispatchEvent(
-                new PointerEvent('pointermove', { ...init, clientX: 10, clientY: 80 }),
-            );
-        });
-        expect(document.querySelector('[data-slot="sortable-list-copy"]')).toBeNull();
-        await act(async () => {
-            window.dispatchEvent(new PointerEvent('pointerup', { ...init, buttons: 0 }));
-        });
-    });
 });
 
 describe('SortableList in a SortableGroup, nested', () => {

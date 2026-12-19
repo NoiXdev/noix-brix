@@ -5,14 +5,18 @@ import {
     carryEscapeGuard,
     carryPlaceOf,
     carryPlaceOfTarget,
+    dragCopyOf,
     formatLabel,
     groupTarget,
     isHeldCarryKey,
     moveItem,
+    nearestGroupPlace,
     placeCarried,
     reorderKeyAction,
     reorderTarget,
     type CarryPlace,
+    type DragPlace,
+    type DragTarget,
     type ReorderKey,
     type SortableGroupKey,
     type SortableGroupList,
@@ -20,6 +24,9 @@ import {
 } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, provide, ref, shallowRef, useId, watch } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
+import { cn } from '../../lib/cn';
+import { usePointerDrag } from '../../lib/pointerDrag';
+import { GripVerticalIcon } from '../icon';
 import { Keycap } from '../keycap';
 import {
     SORTABLE_GROUP_KEY,
@@ -27,7 +34,17 @@ import {
     type SortableGroupEntry,
 } from './sortableGroup';
 import type { SortableItem, SortableMove, SortableMoveAnswer } from './sortableItem';
-import { SORTABLE_HINT, SORTABLE_HINT_GROUP } from './sortableListClasses';
+import {
+    SORTABLE_CONTENT,
+    SORTABLE_COPY,
+    SORTABLE_FIXED,
+    SORTABLE_GROUP_DRAGGING,
+    SORTABLE_HINT,
+    SORTABLE_HINT_GROUP,
+    SORTABLE_ROW,
+    SORTABLE_ROW_LIFTED,
+    SORTABLE_ROW_SURFACE,
+} from './sortableListClasses';
 
 /**
  * Connects sortable lists, so that an item moves from one to another by the keys and by a
@@ -48,6 +65,13 @@ import { SORTABLE_HINT, SORTABLE_HINT_GROUP } from './sortableListClasses';
  * direction, and Home and End stay within the list; every step is said with the list's name, in
  * one polite live region of the group's. The group's hint bar is drawn under its content while
  * the keys carry, so lay the lists out in an element of your own inside the group.
+ *
+ * One pointer engine drags an item between all the lists (core's `createPointerDrag`, ADR 0028),
+ * on both axes, so a list beside another is reached. The row stays where it was as a ghost, the
+ * list it would land in takes the target bar and the drop line, or the dashed slot when it is
+ * empty, and the copy is drawn in the group's root, so a card around a list does not clip it.
+ * Over a list that does not accept the item, or that has no free place, the drop lands where the
+ * item came from and asks nothing.
  */
 const props = withDefaults(
     defineProps<
@@ -96,6 +120,8 @@ interface GroupCarry {
     label: string;
     home: { list: string; index: number };
     at: { list: string; place: CarryPlace };
+    /** Where it was lifted, told by its neighbours: where a pointer drag's ghost stays. */
+    homePlace: CarryPlace;
     by: 'key' | 'pointer';
 }
 const carry = shallowRef<GroupCarry | null>(null);
@@ -225,6 +251,7 @@ function lift(list: string, item: SortableItem, index: number, by: GroupCarry['b
         label: item.label,
         home: { list, index: from },
         at: { list, place: carryPlaceOf(items, from, idOf) },
+        homePlace: carryPlaceOf(items, from, idOf),
         by,
     };
     say(
@@ -252,7 +279,10 @@ function cancelledLine(current: GroupCarry): string {
 function cancel(focus: boolean): void {
     const current = carry.value;
     if (current === null) return;
+    stopRest();
     carry.value = null;
+    // A pointer drag ends with it; the engine's own outcome then finds no carry to end.
+    if (current.by === 'pointer') drag.cancel();
     say(cancelledLine(current));
     if (focus) refocus(current.id);
 }
@@ -301,6 +331,7 @@ async function ask(
 async function drop(focus: boolean): Promise<void> {
     const current = carry.value;
     if (current === null) return;
+    stopRest();
     const found = findItem(current.id);
     if (found === null) return;
     const index = atIndex(current);
@@ -454,6 +485,7 @@ function moveBy(list: string, item: SortableItem, which: 'up' | 'down'): void {
         label: item.label,
         home: { list, index },
         at: { list, place: carryPlaceOf(moved, target, idOf) },
+        homePlace: carryPlaceOf(items, index, idOf),
         by: 'key',
     };
     const done = formatLabel(labels.value.sortableListMovedIn, {
@@ -482,9 +514,11 @@ watch(gone, (isGone) => {
     const current = carry.value;
     if (!isGone || current === null) return;
     carry.value = null;
+    if (current.by === 'pointer') drag.cancel();
     say(formatLabel(labels.value.sortableListRemoved, { label: current.label }));
-    const place = current.at.place;
-    const list = current.at.list;
+    // Its row is where the rows show it: the preview place, or a pointer drag's ghost.
+    const place = current.by === 'pointer' ? current.homePlace : current.at.place;
+    const list = current.by === 'pointer' ? current.home.list : current.at.list;
     void nextTick(() => {
         const lost = document.activeElement;
         if (lost !== null && lost !== document.body && lost.isConnected) return;
@@ -516,7 +550,191 @@ watch(
 onBeforeUnmount(() => {
     guard.dispose();
     clearTimeout(refusalTimer);
+    stopRest();
 });
+
+/** How long the pointer rests on one target before a pointer drag says it. */
+const POINTER_REST_MS = 300;
+let restTimer: ReturnType<typeof setTimeout> | undefined;
+/** Says a pointer drag's target once the pointer has rested on it, not on every row it crosses. */
+function sayAtRest(text: string): void {
+    stopRest();
+    restTimer = setTimeout(() => say(text), POINTER_REST_MS);
+}
+function stopRest(): void {
+    clearTimeout(restTimer);
+    restTimer = undefined;
+}
+
+/** A carry as the engine reads it before the drag has begun: the item and where it was pressed. */
+const pressedCarry = (id: string, from: DragPlace): GroupCarry => ({
+    id,
+    label: '',
+    home: { list: from.container, index: from.index },
+    at: { list: from.container, place: { after: null, before: null, slot: from.index } },
+    homePlace: { after: null, before: null, slot: from.index },
+    by: 'pointer',
+});
+
+/** Whether two targets name the same place. */
+const sameTarget = (a: DragTarget | null, b: DragTarget | null) =>
+    a?.index === b?.index && a?.before === b?.before && a?.container === b?.container;
+
+/** The carried item's place follows the drop line, said as the keys say a move. */
+function followPointer(target: DragTarget): void {
+    const current = carry.value;
+    if (current?.by !== 'pointer') return;
+    const next = {
+        ...current,
+        at: { list: target.container, place: placeIn(current, target.container, target.index) },
+    };
+    carry.value = next;
+    sayAtRest(
+        formatLabel(labels.value.sortableListMovedIn, {
+            list: labelOf(target.container),
+            position: target.index + 1,
+            count: countIn(next, target.container),
+        }),
+    );
+}
+
+const drag = usePointerDrag(root, {
+    axis: 'both',
+    // Every list, in document order: a nested list is its outer row, so a pointer over a
+    // section's heading is over that section's list.
+    containers: () =>
+        ordered().flatMap((entry) => {
+            const element = entry.list();
+            if (element === null) return [];
+            const rows = entry.items().flatMap((item) => {
+                const row = rowOf(item.id);
+                return row === null ? [] : [{ id: item.id, element: row }];
+            });
+            const outer = element.closest('[data-slot="sortable-list-item"]') ?? element;
+            return [{ id: entry.id, element: outer, items: rows }];
+        }),
+    // Never a refusal: over a list with no place for the item, it lands where it came from.
+    constrain: (target, id, from) => {
+        const current = carry.value?.id === id ? carry.value : pressedCarry(id, from);
+        const home = homeOf(current);
+        const list = groupLists(current).find((entry) => entry.id === target.container);
+        const index = list === undefined ? null : nearestGroupPlace(list, target.index, home);
+        return index === null
+            ? { container: home.list, index: home.index }
+            : { container: target.container, index };
+    },
+    onChange: (state, previous) => {
+        if (state.phase !== 'dragging' || state.id === null) return;
+        if (previous.phase !== 'dragging') {
+            const found = findItem(state.id);
+            if (found === null) return;
+            if (carry.value !== null) cancel(false);
+            lift(found.list, found.item, found.index, 'pointer');
+            const handle = handleOf(state.id);
+            if (handle !== null && document.activeElement !== handle) handle.focus();
+            // The first move may already be past a neighbour.
+            const target = state.target;
+            if (
+                target !== null &&
+                (target.container !== found.list || target.index !== found.index)
+            ) {
+                followPointer(target);
+            }
+        } else if (state.target !== null && !sameTarget(state.target, previous.target)) {
+            followPointer(state.target);
+        }
+    },
+    onDrop: ({ id, to }) => {
+        const current = carry.value;
+        if (current?.by !== 'pointer' || current.id !== id) return;
+        carry.value = {
+            ...current,
+            at: { list: to.container, place: placeIn(current, to.container, to.index) },
+        };
+        void drop(true);
+    },
+    onCancel: ({ id, reason }) => {
+        const current = carry.value;
+        if (current?.by !== 'pointer' || current.id !== id) return;
+        // The Escape is stopped; its repeats are too, as for a carry the keys ended.
+        if (reason === 'escape') guard.holdEscape();
+        cancel(true);
+    },
+});
+
+// A caller that changes the items under a drag moves rows: the engine measures them again.
+watch(
+    () => entries.value.map((entry) => entry.items()),
+    () => {
+        if (drag.state.value.phase === 'dragging') void nextTick(() => drag.remeasure());
+    },
+);
+
+const pointerDragging = computed(
+    () => carry.value?.by === 'pointer' && drag.state.value.phase === 'dragging',
+);
+/** The list a pointer drag would land in. */
+const pointerTarget = computed(() =>
+    pointerDragging.value ? (drag.state.value.target ?? null) : null,
+);
+
+function press(event: PointerEvent, _list: string, id: string): void {
+    // No drag starts while a move waits for its answer.
+    if (pending.value !== null) return;
+    drag.press(event, id);
+}
+
+/** Where a list draws a pointer drag's line: under the row it lands after, or over the first. */
+function dropLineFor(list: string, items: readonly SortableItem[]) {
+    const target = pointerTarget.value;
+    const current = carry.value;
+    if (target === null || current === null || target.container !== list) return null;
+    const place = carryPlaceOfTarget(
+        items.filter((item) => item.id !== current.id),
+        target,
+        idOf,
+    );
+    if (place.after !== null) return { id: place.after, edge: 'after' as const };
+    return place.before === null ? null : { id: place.before, edge: 'before' as const };
+}
+
+/** The copy under the pointer, placed against the group's root: the row at the press, moved. */
+const copyStyle = computed(() => {
+    const { origin, translate } = drag.state.value;
+    const element = root.value;
+    const current = carry.value;
+    if (!pointerDragging.value || origin === null || element === null || current === null) {
+        return null;
+    }
+    const box = element.getBoundingClientRect();
+    const nests = rowOf(current.id)?.querySelector(':scope > [data-slot="sortable-list-nested"]');
+    return {
+        left: `${origin.left - box.left + translate.x}px`,
+        top: `${origin.top - box.top + translate.y}px`,
+        width: `${origin.width}px`,
+        // A row that holds a list is copied as its line only, which sizes itself.
+        ...(nests == null ? { height: `${origin.height}px` } : {}),
+    };
+});
+const copySurface = computed(() => {
+    const current = carry.value;
+    return current === null ? 'card' : (entryOf(current.home.list)?.surface() ?? 'card');
+});
+
+/**
+ * The copy's content: a picture of the dragged row's, built once when the copy appears (core's
+ * `dragCopyOf`), never the list's `item` slot rendered a second time.
+ */
+const copyHost = ref<HTMLElement | null>(null);
+watch(
+    copyHost,
+    (host) => {
+        const id = carry.value?.id;
+        const source = id === undefined ? undefined : rowOf(id)?.querySelector(':scope > div');
+        if (host !== null && source != null) host.replaceChildren(...dragCopyOf(source).childNodes);
+    },
+    { flush: 'post' },
+);
 
 const context: SortableGroupContext = {
     register(entry) {
@@ -529,18 +747,29 @@ const context: SortableGroupContext = {
     carriedId: () => carry.value?.id ?? null,
     liftedIn: (list, id) =>
         carry.value?.by === 'key' && carry.value.id === id && carry.value.at.list === list,
-    ghostIn: () => false,
-    targeted: (list) => carry.value?.by === 'key' && carry.value.at.list === list,
-    dropLineFor: () => null,
-    slotFor: () => false,
+    ghostIn: (list, id) =>
+        pointerDragging.value && carry.value?.id === id && carry.value.home.list === list,
+    targeted: (list) =>
+        carry.value?.by === 'key'
+            ? carry.value.at.list === list
+            : pointerTarget.value?.container === list,
+    dropLineFor,
+    slotFor: (list) => {
+        const current = carry.value;
+        const entry = entryOf(list);
+        if (pointerTarget.value?.container !== list || current === null || entry === undefined) {
+            return false;
+        }
+        return list !== current.home.list && entry.items().every((item) => item.id === current.id);
+    },
     refusalFor: (list) => (refusal.value?.list === list ? refusal.value.text : null),
-    pointerDragging: () => false,
+    pointerDragging: () => pointerDragging.value,
     // Vue watches the items itself (`gone` above).
     itemsChanged: () => undefined,
     keydown,
     click,
     blur,
-    press: () => undefined,
+    press,
     moveBy,
     instructionsId: `${uid}-instructions`,
 };
@@ -553,8 +782,27 @@ provide(SORTABLE_GROUP_KEY, context);
         role="group"
         :aria-label="props.label"
         data-slot="sortable-group"
-        :class="props.class"
+        :class="cn(props.class, pointerDragging ? SORTABLE_GROUP_DRAGGING : undefined)"
     >
+        <!-- First, so that a drop line, later in tree order, paints over it in the same layer. -->
+        <div
+            v-if="copyStyle !== null"
+            data-slot="sortable-list-copy"
+            aria-hidden="true"
+            inert
+            :class="
+                cn(
+                    SORTABLE_ROW,
+                    SORTABLE_ROW_SURFACE[copySurface],
+                    SORTABLE_ROW_LIFTED,
+                    SORTABLE_COPY,
+                )
+            "
+            :style="copyStyle"
+        >
+            <span :class="SORTABLE_FIXED"><GripVerticalIcon /></span>
+            <div ref="copyHost" :class="SORTABLE_CONTENT" />
+        </div>
         <slot />
         <span :id="`${uid}-instructions`" class="sr-only"
             >{{ labels.sortableListInstructions }} {{ labels.sortableListGroupInstructions }}</span
