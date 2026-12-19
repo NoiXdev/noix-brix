@@ -105,15 +105,15 @@
             "source": "brix"
           },
           {
-            "name": "select",
-            "payload": "opens: string, row: ResultRow",
-            "description": "A row was chosen, by Enter or by a press: emitted with what it opens, and the row itself.",
-            "source": "brix"
-          },
-          {
             "name": "update:query",
             "payload": "query: string",
             "description": "Called with the field's text after every change.",
+            "source": "brix"
+          },
+          {
+            "name": "select",
+            "payload": "opens: string, row: ResultRow",
+            "description": "A row was chosen, by Enter or by a press: emitted with what it opens, and the row itself.",
             "source": "brix"
           }
         ],

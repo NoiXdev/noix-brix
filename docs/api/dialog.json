@@ -162,15 +162,15 @@
             "source": "brix"
           },
           {
-            "name": "openAutoFocus",
-            "payload": "event: Event",
-            "description": "Fires once the content has mounted and the dialog is about to focus its first focusable element — the close X. A caller that wants the focus elsewhere (a destructive dialog putting it on the way out) calls preventDefault() here and focuses its own element.",
-            "source": "brix"
-          },
-          {
             "name": "discard",
             "payload": "",
             "description": "With `confirmDiscard`: the reader answered \"Discard\". Emitted with no argument, before the `update:open` with `false` that asks to close.",
+            "source": "brix"
+          },
+          {
+            "name": "openAutoFocus",
+            "payload": "event: Event",
+            "description": "Fires once the content has mounted and the dialog is about to focus its first focusable element — the close X. A caller that wants the focus elsewhere (a destructive dialog putting it on the way out) calls preventDefault() here and focuses its own element.",
             "source": "brix"
           }
         ],

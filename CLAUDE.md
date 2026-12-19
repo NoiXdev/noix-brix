@@ -2025,13 +2025,15 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 `--background` and `--card` are the same colour in all three themes (1.00), and in dark they
 are **1.08–1.10** apart.
 
-**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Fifteen kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **fifty-five declarations**, out of
-the **one hundred and twenty-nine** lines that grep prints. Two more are declarations but not of a
+**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Sixteen kinds of
+site keep `ring-2 ring-inset`, with no offset and no gap — **fifty-eight declarations**, out of
+the **one hundred and thirty-three** lines that grep prints. Three more are declarations but not of a
 focus ring: the board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`,
-`BOARD_COLUMN_OVER`), an edge, and the calendar view's tentative dot
+`BOARD_COLUMN_OVER`), an edge, the calendar view's tentative dot
 (`calendar-view/calendarClasses.ts`, `CALENDAR_DOT_TENTATIVE`), a 1.5px ring that draws the dot
-hollow; neither is this exception. The other seventy-two are not declarations:
+hollow, and a muted conversation's outlined count (`chat/chatClasses.ts`,
+`CONVERSATION_LIST_COUNT_MUTED`), the message list's thread count's 1px `--border` ring; none of
+them is this exception. The other seventy-two are not declarations:
 seventy assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, `Combobox`, the inline snapshot that pins its markup without `creatable`, `DiffView` and `ResultWindow`, three in `JsonViewer`'s, the third the inline snapshot that pins its markup with the toolbar off, two in `TimePicker`'s, an assertion and
@@ -2248,6 +2250,18 @@ active row's opaque `--muted` (`--ring` against `--muted`, the month navigator's
 worst, noix light, whose site names the row). `messageListCascade.test.ts` (and its React twin)
 compiles the strings and resolves both rings in both rule orders. The listbox's ring is drawn on
 the page or the card the list sits on, the recipe's figures above (3.28 at worst, noix light).
+
+**The sixteenth kind is three declarations in one family**: the chat stream's message
+(`CHAT_MESSAGE`, `chat/chatClasses.ts`), its system line (`CHAT_SYSTEM`) and a message toolbar's
+buttons (`CHAT_TOOLBAR_BUTTON`, which turns the `Button`'s outset ring inset and drops its gap
+through tailwind-merge). The stream is one tab stop with a roving `tabindex` on its messages and
+system lines, inside a scroller, where an outset ring and its gap would clip at its edges, and a
+message is drawn edge to edge with the next one; a toolbar sits on a message's top edge, where an
+outset ring would land on the message above. The message's and the line's ink is `--ring` over the
+page or the card the stream sits on, which a message never washes (the approved page draws no row
+wash), so the recipe's figures above are theirs (3.28 at worst, noix light); the toolbar's is
+`--ring` against its `--popover` ground, the same 3.28. The conversation list adds no declaration:
+its rows and its listbox draw the message list's strings, the fifteenth kind's.
 
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches

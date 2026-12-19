@@ -1,0 +1,614 @@
+{
+  "schema": 1,
+  "family": "chat",
+  "title": "Chat",
+  "group": "Application",
+  "summary": "Chat: a list of conversations, the stream of one conversation's messages, as rows with the face and the name once per group, and one message with its reactions, its quote, its delivery state and its toolbar.",
+  "playground": {
+    "vue": "/chat",
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "ChatMessage",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "One message as the stream draws it, in `CommentMessage`'s grammar at the card density: a 34px gutter (the face on a group's `first` row, the time on hover or focus on the rows after it), the author at 700 with the time beside the name, and the body as sanitised HTML (`html`, which the caller sanitises) or plain text with `BODY_CLASS`'s rules restated. A mention whose `data-id` is `me` takes the warning wash in place of the info one. An `own` message carries the 3px `--primary` edge at its start; `showState` draws its delivery state (a glyph and a word, never colour alone), and a failed one \"Not sent.\" with Try again and Delete (`resend`, `discard`).",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "message",
+            "type": "ChatMessageItem",
+            "required": true,
+            "default": null,
+            "description": "The message.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "first",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "The first row of a group: the face and the name are drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "own",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The reader's own message: the edge, Edit and Delete.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "me",
+            "type": "ChatKey",
+            "required": false,
+            "default": "undefined",
+            "description": "The reader's id, for a mention of the reader.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "showState",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the delivery state; else it is in the description only.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tabbable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "The roving tab stop: the message is `tabindex` 0 and its controls are reachable.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "before",
+            "type": "readonly string[]",
+            "required": false,
+            "default": "undefined",
+            "description": "Words the description starts with: the day, \"New\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "nearTop",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the toolbar inside the message's top edge, near the stream's top.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "linkFor",
+            "type": "(message: ChatMessageItem) => string | undefined",
+            "required": false,
+            "default": "undefined",
+            "description": "A link to the message, for More's Copy link.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "BCP 47 tag. Left out: the provided language, else the page's, else the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "IANA zone the time is read in. Left out: the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "delete",
+            "payload": "key: ChatKey",
+            "description": "Delete, own messages only: the message's key. The caller confirms.",
+            "source": "brix"
+          },
+          {
+            "name": "reply",
+            "payload": "key: ChatKey",
+            "description": "Reply: the message's key.",
+            "source": "brix"
+          },
+          {
+            "name": "edit",
+            "payload": "key: ChatKey",
+            "description": "Edit, own messages only: the message's key.",
+            "source": "brix"
+          },
+          {
+            "name": "resend",
+            "payload": "key: ChatKey",
+            "description": "A failed message's Try again.",
+            "source": "brix"
+          },
+          {
+            "name": "discard",
+            "payload": "key: ChatKey",
+            "description": "A failed message's Delete.",
+            "source": "brix"
+          },
+          {
+            "name": "jump",
+            "payload": "key: ChatKey",
+            "description": "The quote: the key of the message it answers.",
+            "source": "brix"
+          },
+          {
+            "name": "react",
+            "payload": "key: ChatKey, emoji: string",
+            "description": "A reaction chip, or the picker's choice: the message's key and the emoji.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "reaction-picker",
+            "props": "{ message: ChatMessageItem; react: (emoji: string) => void; close: () => void; }",
+            "description": "What React and the add chip open: given the message, `react(emoji)` and `close()`."
+          },
+          {
+            "name": "message-menu",
+            "props": "{ message: ChatMessageItem }",
+            "description": "The caller's items in More, given the message."
+          },
+          {
+            "name": "body",
+            "props": "{ message: ChatMessageItem }",
+            "description": "The body drawn by the caller, given the message."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "ChatStream",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The messages of one conversation, oldest first, as rows (never bubbles): core's `chatGroups` puts a day divider before each calendar day and the \"new\" divider before the first message after `lastSeen` that someone else wrote, and draws the face and the name once per group (one author, each message within `groupWithin` minutes of the one before, nothing between). System lines are `CommentEventRow`. Each message is a `ChatMessage`; the latest own message and any own message still sending or failed draw their delivery state.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The log's name: \"Messages in Workshop team\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "messages",
+            "type": "ChatMessageItem[]",
+            "required": true,
+            "default": null,
+            "description": "The loaded messages, oldest first.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "me",
+            "type": "ChatKey",
+            "required": false,
+            "default": "undefined",
+            "description": "The reader's id.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "lastSeen",
+            "type": "ChatKey | null",
+            "required": false,
+            "default": "undefined",
+            "description": "The key of the last message the reader had seen; the \"new\" divider follows it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "typing",
+            "type": "readonly string[]",
+            "required": false,
+            "default": "() => []",
+            "description": "The names of who is typing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupWithin",
+            "type": "number",
+            "required": false,
+            "default": "5",
+            "description": "Minutes between two messages of one group, at most.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "scrollTo",
+            "type": "ChatKey | null",
+            "required": false,
+            "default": "undefined",
+            "description": "A key to open at: scrolled to and focused when the list is new.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hasOlder",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Older messages exist: the top draws Load older messages.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadingOlder",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Older messages are loading: the spinner, and `aria-busy` on the log.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "olderError",
+            "type": "boolean | string",
+            "required": false,
+            "default": "false",
+            "description": "Older messages failed to load; a string replaces the line.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "autoLoad",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Emits `load-older` by itself when the top scrolls near.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The first load (skeleton messages), or with messages a reload (`aria-busy`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "boolean | string",
+            "required": false,
+            "default": "false",
+            "description": "The stream failed to load; a string is the failed state's description.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "Date | number | string",
+            "required": false,
+            "default": "undefined",
+            "description": "The present the day dividers are read against. Left out: the clock.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "linkFor",
+            "type": "(message: ChatMessageItem) => string | undefined",
+            "required": false,
+            "default": "undefined",
+            "description": "A link to a message, for More's Copy link.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "BCP 47 tag. Left out: the provided language, else the page's, else the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "IANA zone the days and times are read in. Left out: the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "The failed state's Try again, drawn only while this is listened for.",
+            "source": "brix"
+          },
+          {
+            "name": "delete",
+            "payload": "key: ChatKey",
+            "description": "Delete, `me`'s messages only. The caller confirms.",
+            "source": "brix"
+          },
+          {
+            "name": "reply",
+            "payload": "key: ChatKey",
+            "description": "Reply: the message's key.",
+            "source": "brix"
+          },
+          {
+            "name": "edit",
+            "payload": "key: ChatKey",
+            "description": "Edit, `me`'s messages only.",
+            "source": "brix"
+          },
+          {
+            "name": "resend",
+            "payload": "key: ChatKey",
+            "description": "A failed message's Try again.",
+            "source": "brix"
+          },
+          {
+            "name": "discard",
+            "payload": "key: ChatKey",
+            "description": "A failed message's Delete.",
+            "source": "brix"
+          },
+          {
+            "name": "jump",
+            "payload": "key: ChatKey",
+            "description": "A quote: the original's key. A loaded original is also scrolled to and focused.",
+            "source": "brix"
+          },
+          {
+            "name": "react",
+            "payload": "key: ChatKey, emoji: string",
+            "description": "A reaction chip, or the picker's choice: the message's key and the emoji.",
+            "source": "brix"
+          },
+          {
+            "name": "load-older",
+            "payload": "",
+            "description": "Load older messages, Try again at the top, or with `autoLoad` the top scrolled near.",
+            "source": "brix"
+          },
+          {
+            "name": "seen",
+            "payload": "key: ChatKey",
+            "description": "The latest message seen while the document is visible, at most once a second.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "message-menu",
+            "props": "{ message: ChatMessageItem }",
+            "description": "The caller's items in a message's More menu."
+          },
+          {
+            "name": "reaction-picker",
+            "props": "{ message: ChatMessageItem; react: (emoji: string) => void; close: () => void; }",
+            "description": "What a message's React and add chip open."
+          },
+          {
+            "name": "start",
+            "props": "",
+            "description": "The start of the conversation, drawn when nothing older exists."
+          },
+          {
+            "name": "body",
+            "props": "{ message: ChatMessageItem }",
+            "description": "A message's body drawn by the caller."
+          }
+        ],
+        "exposed": [
+          {
+            "name": "scrollToBottom",
+            "type": "() => void",
+            "description": "Scrolls to the bottom."
+          },
+          {
+            "name": "focusMessage",
+            "type": "(key: ChatKey) => void",
+            "description": "Scrolls to a loaded message and focuses it."
+          }
+        ]
+      },
+      {
+        "name": "ConversationList",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The conversations of a chat, as a single-select listbox in the message list's grammar: one **active** row, the conversation open beside it (`v-model:active`, the listbox's `aria-activedescendant`). A row draws the face (a direct conversation's person with their presence badge, a group's two faces, a room's tile with the caller's `icon` slot), the name, the time of the last message, its author and preview, and the markers: a muted conversation's bell, the @ pill of a mention of the reader and the unread count (\"99+\" above 99). Unread is three cues: the count, the name at 700, the preview and the time in `--foreground`; a muted conversation takes the weight and the colour away and outlines its count.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The listbox's name: \"Chats\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "conversations",
+            "type": "ChatConversationItem[]",
+            "required": true,
+            "default": null,
+            "description": "The conversations, in the order they are drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The first load (skeleton rows), or with rows a reload (`aria-busy` only).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "boolean | string",
+            "required": false,
+            "default": "false",
+            "description": "The list failed to load; a string is the failed state's description.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyTitle",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The empty state's title; \"No conversations\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The empty state's description.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "Date | number | string",
+            "required": false,
+            "default": "undefined",
+            "description": "The present the times are read against. Left out: the shared clock.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "BCP 47 tag. Left out: the provided language, else the page's, else the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "IANA zone the calendar day is read in. Left out: the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "active",
+            "type": "ChatKey | null",
+            "required": false,
+            "default": "null",
+            "description": "The key of the open conversation, or `null`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "query",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The search text. Bound, the family draws the search field in the head.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:active", "v-model:query"],
+        "events": [
+          {
+            "name": "open",
+            "payload": "key: ChatKey",
+            "description": "Enter on the active row, or a press on a row: emitted with its key.",
+            "source": "brix"
+          },
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "The failed state's Try again, drawn only while this is listened for.",
+            "source": "brix"
+          },
+          {
+            "name": "update:active",
+            "payload": "value: ChatKey | null",
+            "description": "Emitted with the new value when `active` changes.",
+            "source": "brix"
+          },
+          {
+            "name": "update:query",
+            "payload": "value: string | undefined",
+            "description": "Emitted with the new value when `query` changes.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "head",
+            "props": "",
+            "description": "The caller's buttons beside the search: a \"new conversation\" button."
+          },
+          {
+            "name": "empty",
+            "props": "",
+            "description": "The empty state, in place of the built-in one."
+          },
+          {
+            "name": "icon",
+            "props": "{ conversation: ChatConversationItem }",
+            "description": "A room's glyph, given the conversation; a speech bubble when not given."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [
+      "ChatAttachment",
+      "ChatAuthor",
+      "ChatConversationItem",
+      "ChatDeliveryState",
+      "ChatFace",
+      "ChatKey",
+      "ChatMessageItem",
+      "ChatQuote",
+      "ChatReaction"
+    ],
+    "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport {\n    ChatStream,\n    ConversationList,\n    type ChatConversationItem,\n    type ChatKey,\n    type ChatMessageItem,\n} from '@noix-dev/brix-vue';\n\nconst conversations: ChatConversationItem[] = [\n    { key: 'team', name: 'Workshop team', kind: 'room', unread: 2 },\n    { key: 'mara', name: 'Mara Linden', kind: 'direct' },\n];\nconst mara = { id: 'mara', name: 'Mara Linden' };\nconst messages = ref<ChatMessageItem[]>([\n    { key: 'm1', author: mara, date: '2026-12-18T08:30:00Z', text: 'Is the gravel bike ready?' },\n    {\n        key: 'm2',\n        author: { id: 'me', name: 'Nora Albers' },\n        date: '2026-12-18T08:32:00Z',\n        text: 'Thursday at nine.',\n        state: 'read',\n    },\n]);\nconst active = ref<ChatKey | null>('mara');\n</script>\n\n<template>\n    <ConversationList\n        v-model:active=\"active\"\n        label=\"Conversations\"\n        :conversations=\"conversations\"\n    />\n    <ChatStream label=\"Messages with Mara Linden\" :messages=\"messages\" me=\"me\" />\n</template>\n"
+  },
+  "react": null
+}

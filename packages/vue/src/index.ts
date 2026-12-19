@@ -256,6 +256,20 @@ export { SearchField } from './components/search-field';
 export { ActiveFilters, FilterBar, ResultCount, type ActiveFilter } from './components/filter-bar';
 export { MessageList, MessageListHead, type MessageListItem } from './components/message-list';
 export {
+    ChatMessage,
+    ChatStream,
+    ConversationList,
+    type ChatAttachment,
+    type ChatAuthor,
+    type ChatConversationItem,
+    type ChatDeliveryState,
+    type ChatFace,
+    type ChatKey,
+    type ChatMessageItem,
+    type ChatQuote,
+    type ChatReaction,
+} from './components/chat';
+export {
     MessageBody,
     MessageHeader,
     type MessageAction,

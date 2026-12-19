@@ -117,6 +117,8 @@ import TaskList from './components/task-list/TaskList.vue';
 import TaskTray from './components/task-list/TaskTray.vue';
 import MessageList from './components/message-list/MessageList.vue';
 import MessageListHead from './components/message-list/MessageListHead.vue';
+import ChatStream from './components/chat/ChatStream.vue';
+import ConversationList from './components/chat/ConversationList.vue';
 import MessageBody from './components/message-reader/MessageBody.vue';
 import MessageHeader from './components/message-reader/MessageHeader.vue';
 import SaveBar from './components/save-bar/SaveBar.vue';
@@ -2250,6 +2252,45 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'chat',
+        part: "the conversation list's keys",
+        mount: () =>
+            h(ConversationList, {
+                label: 'Chats',
+                conversations: [{ key: 'c1', name: 'Workshop team', kind: 'room' }],
+                ...on('keydown'),
+            }),
+        acting: (root) => $(root, '[data-slot="conversation-list"] [role="listbox"]'),
+        event: 'keydown',
+        init: { key: 'ArrowDown' },
+    },
+    {
+        family: 'chat',
+        part: "the stream's keys",
+        mount: () =>
+            h(ChatStream, {
+                label: 'Messages',
+                messages: [
+                    {
+                        key: 'm1',
+                        author: { id: 'a', name: 'Mara Linden' },
+                        date: '2026-12-18T08:00:00Z',
+                        text: 'Chain',
+                    },
+                    {
+                        key: 'm2',
+                        author: { id: 'a', name: 'Mara Linden' },
+                        date: '2026-12-18T08:01:00Z',
+                        text: 'Fixed',
+                    },
+                ],
+                ...on('keydown'),
+            }),
+        acting: (root) => $(root, '[data-slot="chat-message"][data-chat-key="m2"]'),
+        event: 'keydown',
+        init: { key: 'ArrowUp' },
+    },
+    {
         family: 'message-reader',
         part: "the header's recipient toggle",
         mount: () =>
@@ -2397,6 +2438,7 @@ const ANCESTOR: Record<string, string> = {
     disclosure: 'The summary button acts; a consumer listener lands on the root around it.',
     'empty-state':
         'The built-in reset and retry buttons act; a consumer listener lands on the block around them.',
+    chat: "The conversation list's listbox and its rows, and the stream's messages and their controls, act; a consumer listener lands on the root around them.",
     'message-reader':
         "The header's toggle and its action buttons, and the body's banner buttons, act; a consumer listener lands on the header's or the body's root around them, never on the frame.",
     'message-list':
@@ -3181,6 +3223,7 @@ describe('the families', () => {
             'card',
             'change-diff',
             'chart',
+            'chat',
             'chip',
             'code-editor',
             'comments',

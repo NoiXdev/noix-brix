@@ -31,6 +31,8 @@ import {
     CardHeader,
     CardTitle,
     ChangeDiff,
+    ChatMessage,
+    ChatStream,
     Checkbox,
     Chip,
     ChipGroup,
@@ -45,6 +47,7 @@ import {
     CommentThread,
     ConfirmDialog,
     ContextMenu,
+    ConversationList,
     CopyButton,
     CopyField,
     CronField,
@@ -327,6 +330,18 @@ function noop(): void {}
     <StackedBarChart v-bind="need(StackedBarChart)" title="x" />
     <StackedBarChart v-bind="need(StackedBarChart)" @click="noop" />
     <StackedBarChart v-bind="need(StackedBarChart)" @focus="noop" />
+    <ChatMessage v-bind="need(ChatMessage)" id="x" />
+    <ChatMessage v-bind="need(ChatMessage)" title="x" />
+    <ChatMessage v-bind="need(ChatMessage)" @click="noop" />
+    <ChatMessage v-bind="need(ChatMessage)" @focus="noop" />
+    <ChatStream v-bind="need(ChatStream)" id="x" />
+    <ChatStream v-bind="need(ChatStream)" title="x" />
+    <ChatStream v-bind="need(ChatStream)" @click="noop" />
+    <ChatStream v-bind="need(ChatStream)" @focus="noop" />
+    <ConversationList v-bind="need(ConversationList)" id="x" />
+    <ConversationList v-bind="need(ConversationList)" title="x" />
+    <ConversationList v-bind="need(ConversationList)" @click="noop" />
+    <ConversationList v-bind="need(ConversationList)" @focus="noop" />
     <Checkbox v-bind="need(Checkbox)" id="x" />
     <Checkbox v-bind="need(Checkbox)" title="x" />
     <Checkbox v-bind="need(Checkbox)" @click="noop" />

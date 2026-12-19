@@ -182,6 +182,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Notification list', 'notification-list'),
             shipped('Task list', 'task-list'),
             shipped('Comments', 'comments'),
+            shipped('Chat', 'chat'),
             shipped('Result window', 'result-window'),
             shipped('Build stamp', 'build-stamp'),
             shipped('Status dot', 'status-dot'),

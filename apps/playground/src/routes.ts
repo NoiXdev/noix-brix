@@ -97,6 +97,12 @@ export const routes = [
         component: () => import('./views/CommentsView.vue'),
     },
     {
+        path: '/chat',
+        name: 'chat',
+        meta: { nav: 'Chat' },
+        component: () => import('./views/ChatView.vue'),
+    },
+    {
         path: '/result-window',
         name: 'result-window',
         meta: { nav: 'Result window' },
