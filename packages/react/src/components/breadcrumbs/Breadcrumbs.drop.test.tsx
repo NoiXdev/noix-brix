@@ -1,4 +1,4 @@
-import { claimedDrop } from '@noix-dev/brix-core';
+import { claimDrop, claimedDrop } from '@noix-dev/brix-core';
 import { act, cleanup, render } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -121,6 +121,26 @@ describe('Breadcrumbs, dropping on a crumb', () => {
         });
         expect(drop.defaultPrevented).toBe(true);
         expect(onCrumbDrop).toHaveBeenCalledTimes(1);
+    });
+
+    it('a target inside a crumb that took the drag is the only target: the crumb is not marked', () => {
+        const onCrumbDrop = vi.fn();
+        draw({ canDrop: () => true, onCrumbDrop });
+        // A stand-in for a drop target drawn inside the crumb: it claims every drag that reaches it.
+        const link = crumb('Customers');
+        for (const type of ['dragenter', 'dragover', 'drop']) {
+            link.addEventListener(type, (event) => {
+                event.preventDefault();
+                claimDrop(event as DragEvent, 'Spoke box');
+            });
+        }
+        const data = transfer();
+        fire(link, 'dragenter', data);
+        const over = fire(link, 'dragover', data);
+        expect(claimedDrop(over)).toEqual({ name: 'Spoke box' });
+        expect(document.querySelector('[data-drop-target]')).toBeNull();
+        fire(link, 'drop', data);
+        expect(onCrumbDrop).not.toHaveBeenCalled();
     });
 
     it("a consumer's native drop listener still receives the native event", () => {

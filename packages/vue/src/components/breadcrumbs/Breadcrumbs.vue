@@ -61,6 +61,8 @@ import type { BreadcrumbItem, FoldStage } from './trail';
  * index and the drop's own native event, which the caller reads (`readDragItems`,
  * `readDroppedFiles`). A folded crumb, in the "…" menu, takes nothing, and a drag over the "…"
  * button opens nothing. A consumer's own `@dragover` and `@drop` reach the `nav` and run first.
+ * A drag that something inside the trail claimed or prevented, the consumer's own handler on the
+ * `nav` included, is that target's alone: no crumb is marked and no drop is handed on.
  *
  * The attributes you pass and `class` land on the `nav`. `aria-label` comes from `label` and
  * `aria-current` is never taken from you: a consumer able to set it could mark a second page.
@@ -204,6 +206,13 @@ function onDragHover(given: Event, entering: boolean): void {
     presence ??= trackDragPresence(clearMark);
     if (entering) presence.enter();
     else presence.over();
+    // A target inside the trail that took the drag, or a consumer's own handler on the nav, has
+    // answered it, so the innermost target wins: the trail marks no crumb, claims nothing and
+    // refuses nothing.
+    if (claimedDrop(event) !== null || event.defaultPrevented) {
+        marked.value = null;
+        return;
+    }
     const index = dropCrumbOf(event);
     const item = index === null ? undefined : props.items[index];
     if (index !== null && item && props.canDrop(item, index, event)) {
@@ -214,9 +223,6 @@ function onDragHover(given: Event, entering: boolean): void {
         return;
     }
     marked.value = null;
-    // A target inside the trail that took the drag, or a consumer's own handler on the nav, has
-    // answered it: no crumb is not a refusal then.
-    if (claimedDrop(event) !== null || event.defaultPrevented) return;
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
 }
 function ownDragenter(given: Event): void {
@@ -231,6 +237,10 @@ function ownDragleave(): void {
 function ownDrop(given: Event): void {
     const event = given as DragEvent;
     if (!props.canDrop) return;
+    if (claimedDrop(event) !== null || event.defaultPrevented) {
+        endMark();
+        return;
+    }
     const index = dropCrumbOf(event);
     const item = index === null ? undefined : props.items[index];
     if (index !== null && item && index === marked.value) {
