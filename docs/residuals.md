@@ -262,9 +262,12 @@ link, and its pseudo-element covers the card. The record of what is drawn is
 - **A Vue title written on its own line keeps a space before the arrow.** Vue's whitespace
   condensing turns `<CardTitle>` + newline + words + newline into " words " (checked with
   `compileTemplate`), so the arrow sits after a space and the joiner: the gap is a space plus
-  0.3em, and the line can break at that space, leaving the arrow alone. JSX trims that whitespace.
-  It depends on how the caller writes the title, not on the package. **Repair:** write the words on
-  the title's line, or the family trims trailing whitespace of the slot, which is the owner's call.
+  0.3em, where React draws 0.3em, so the two packages draw a different gap for the same shape of
+  source. JSX trims that whitespace. Whether the line can break at that space is not verified, and
+  by UAX #14 it should not (LB11, no break before a word joiner, outranks LB18, a break after a
+  space). It depends on how the caller writes the title, not on the package; the `arrow` docblock
+  says to write the words on the `CardTitle` tag's line. **Repair:** that, or the family trims the
+  slot's trailing whitespace, which is the owner's call.
 
 ### Row selection leaves nine things open
 

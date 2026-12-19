@@ -61,7 +61,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Draws an arrow after the title's words, inside the link. Read only while the card is a link; ignored otherwise.",
+            "description": "Draws an arrow after the title's words, inside the link. Read only while the card is a link; ignored otherwise. Write the title's words on the `CardTitle` tag's line, so no space is left before the arrow.",
             "kind": "prop",
             "source": "brix"
           }
@@ -261,7 +261,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Draws an arrow after the title's words, inside the link. Read only while the card is a link; ignored otherwise.",
+            "description": "Draws an arrow after the title's words, inside the link. Read only while the card is a link; ignored otherwise. Write the title's words on the `CardTitle` tag's line, so no space is left before the arrow.",
             "kind": "prop",
             "source": "brix"
           },

@@ -60,7 +60,8 @@ const props = withDefaults(
             href?: string;
             /**
              * Draws an arrow after the title's words, inside the link. Read only while the card is a
-             * link; ignored otherwise.
+             * link; ignored otherwise. Write the title's words on the `CardTitle` tag's line, so no
+             * space is left before the arrow.
              */
             arrow?: boolean;
         } & /* @vue-ignore */ ElementPassThrough
