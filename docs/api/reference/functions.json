@@ -4490,6 +4490,13 @@
             "description": "What a row's cell says, in time order: its blocks and its working hours, a block before the hours that start with it. Nothing for a row that does not show its calendar, or for a span that cannot be read."
           },
           {
+            "name": "availabilityShift",
+            "kind": "function",
+            "signature": "<T extends AvailabilitySpan>(range: T, days: number, timeZone?: string) => T | { start: string; end: string; }",
+            "value": null,
+            "description": "A range moved by `days` whole days in `timeZone`, each end keeping its wall time (a day the clocks change on keeps 15:00 at 15:00): ISO strings with the zone's offset. A range that cannot be read is returned as it is."
+          },
+          {
             "name": "availabilitySnap",
             "kind": "function",
             "signature": "(snap: number) => number",
@@ -4502,6 +4509,13 @@
             "signature": "(rows: readonly AvailabilityRowLike[], draft: AvailabilitySpan | null | undefined) => AvailabilitySummary",
             "value": null,
             "description": "Who is free over `draft`: a row that does not show its calendar (`access` other than `shown`) is not shown; a row with a busy or out-of-office block overlapping the range is busy; a row whose every overlapping block is tentative is tentative; every other row is free. Time outside a row's working hours does not make it busy. A block that only touches the range does not overlap it."
+          },
+          {
+            "name": "availabilityZoneName",
+            "kind": "function",
+            "signature": "(locale: string, timeZone: string | undefined, at: string | number) => string",
+            "value": null,
+            "description": "The long name of `timeZone` in `locale` at an instant (\"Central European Time\"), the zone's id when `Intl` gives no name, and `''` with no zone (a server cannot know the reader's)."
           }
         ],
         "types": [

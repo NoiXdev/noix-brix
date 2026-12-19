@@ -8,8 +8,10 @@ import {
     availabilityPlace,
     availabilityRange,
     availabilityRowEntries,
+    availabilityShift,
     availabilitySnap,
     availabilitySummary,
+    availabilityZoneName,
     type AvailabilityRowLike,
 } from './availabilityGrid';
 
@@ -336,5 +338,38 @@ describe('availabilityRowEntries', () => {
         expect(
             availabilityRowEntries({ id: 'x', access: 'error', blocks: rows[0]!.blocks }),
         ).toEqual([]);
+    });
+});
+
+describe('availabilityShift', () => {
+    it('moves a range by whole days, its wall times kept across a change of the clocks', () => {
+        expect(availabilityShift({ start: at('15:00'), end: at('16:00') }, 1, ZONE)).toEqual({
+            start: '2026-12-11T15:00:00+01:00',
+            end: '2026-12-11T16:00:00+01:00',
+        });
+        expect(
+            availabilityShift(
+                { start: '2026-03-28T10:00:00+01:00', end: '2026-03-28T11:00:00+01:00' },
+                1,
+                ZONE,
+            ),
+        ).toEqual({ start: '2026-03-29T10:00:00+02:00', end: '2026-03-29T11:00:00+02:00' });
+    });
+
+    it('leaves a range it cannot read as it is', () => {
+        const odd = { start: 'soon', end: at('16:00') };
+        expect(availabilityShift(odd, 1, ZONE)).toBe(odd);
+    });
+});
+
+describe('availabilityZoneName', () => {
+    it("writes the zone's long name in the language", () => {
+        expect(availabilityZoneName('en', ZONE, at('10:00'))).toBe('Central European Time');
+        expect(availabilityZoneName('de', ZONE, at('10:00'))).toBe('Mitteleuropäische Zeit');
+    });
+
+    it('falls back to the id for a zone it cannot name, and is empty without one', () => {
+        expect(availabilityZoneName('en', 'Nowhere/Else', at('10:00'))).toBe('Nowhere/Else');
+        expect(availabilityZoneName('en', undefined, at('10:00'))).toBe('');
     });
 });

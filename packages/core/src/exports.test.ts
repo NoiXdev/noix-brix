@@ -438,8 +438,10 @@ describe('package exports', () => {
             'availabilityPlace',
             'availabilityRange',
             'availabilityRowEntries',
+            'availabilityShift',
             'availabilitySnap',
             'availabilitySummary',
+            'availabilityZoneName',
         ]) {
             expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
         }

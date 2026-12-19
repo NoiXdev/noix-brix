@@ -9,7 +9,15 @@
  * midnight (`[0, 24]`, `continuous`); otherwise every move stays inside the day the range starts
  * on.
  */
-import { addDays, calendarDate, calendarSnap, zonedDay, zonedInstant } from './calendarView';
+import {
+    addDays,
+    calendarDate,
+    calendarSnap,
+    zonedDay,
+    zonedInstant,
+    zonedMinutes,
+} from './calendarView';
+import { isTimeZone } from './zonedTime';
 
 const MINUTE = 60_000;
 
@@ -406,4 +414,44 @@ export function availabilityRowEntries(row: AvailabilityRowLike): AvailabilityEn
                 a.order - b.order,
         )
         .map(({ entry }) => entry);
+}
+
+/**
+ * A range moved by `days` whole days in `timeZone`, each end keeping its wall time (a day the clocks
+ * change on keeps 15:00 at 15:00): ISO strings with the zone's offset. A range that cannot be read
+ * is returned as it is.
+ */
+export function availabilityShift<T extends AvailabilitySpan>(
+    range: T,
+    days: number,
+    timeZone?: string,
+): T | { start: string; end: string } {
+    const from = msOf(range.start);
+    const to = msOf(range.end);
+    if (!Number.isFinite(from) || !Number.isFinite(to) || !Number.isInteger(days)) return range;
+    const moved = (ms: number) =>
+        zonedInstant(addDays(zonedDay(ms, timeZone), days), zonedMinutes(ms, timeZone), timeZone);
+    return { start: moved(from), end: moved(to) };
+}
+
+/**
+ * The long name of `timeZone` in `locale` at an instant ("Central European Time"), the
+ * zone's id when `Intl` gives no name, and `''` with no zone (a server cannot know the reader's).
+ */
+export function availabilityZoneName(
+    locale: string,
+    timeZone: string | undefined,
+    at: string | number,
+): string {
+    if (timeZone === undefined) return '';
+    if (!isTimeZone(timeZone)) return timeZone;
+    const ms = msOf(at);
+    try {
+        const part = new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: 'longGeneric' })
+            .formatToParts(Number.isFinite(ms) ? ms : 0)
+            .find((piece) => piece.type === 'timeZoneName');
+        return part?.value ?? timeZone;
+    } catch {
+        return timeZone;
+    }
 }
