@@ -7177,7 +7177,7 @@ tone were re-checked in `badge/index.ts` before the leading mark restated them, 
 ## Stage 13: availability grid (`stage-13-availability-grid.html`, 2026-12-18)
 
 **Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and built
-since ("Stage 13: message reader, as built" below)**: a new family, `AvailabilityGrid`, in the date-and-time group of both packages, one row
+since ("Stage 13: availability grid, as built" below)**: a new family, `AvailabilityGrid`, in the date-and-time group of both packages, one row
 per person or resource across the hours of one or more days, the caller supplying every block and
 any suggestion, in the barrel with its time maths from core only, importing no date library; a
 block drawn in its tone's dot fill at full strength (A); busy in the neutral tone (A); the meeting range's 10% wash in the head band only, across the rows two 2px `--primary` edges
@@ -8784,3 +8784,44 @@ the schemes match and such an address is dropped as the page's own, so this cost
   focus.
 
 **Not verified in a browser** (`docs/residuals.md`, "Message reader: what no browser has seen").
+
+## Stage 13: availability grid, as built (`stage-13-availability-grid.html`, 2026-12-19)
+
+**Status: built in both packages on 2026-12-19**, from the approved page with every recommendation
+(A) the page prints: a new family, `availability-grid`, in the barrel of both packages, exporting
+`AvailabilityGrid` and the types `AvailabilityRow`, `AvailabilityBlock`, `AvailabilityDraft`,
+`AvailabilitySuggestion`, `AvailabilityRowScope` and `AvailabilityTone`. It imports nothing from
+`date-picker/` or `calendar-view/`: the calendar's toolbar, now line and hour strings are restated in
+`availabilityGridClasses.ts`, and its time maths come from core (`availabilityAxis`,
+`availabilityPieces`, `availabilityRange`, `availabilityInstant`, `availabilityKeyMove`,
+`availabilityDrag`, `availabilityPlace`, `availabilitySnap`, `availabilitySummary`,
+`availabilityRowEntries`, `availabilityShift`, `availabilityZoneName`), with the family's labels in
+English, German and Polish. The contract gains the three pairs and two indicators A7 named
+(invariant 3); `control-size.css` gives the touch size a 28px thumb, a taller head and 28px bars.
+
+**The page's open item, settled in code.** The drag is the shared pointer engine every other drag
+family uses (`usePointerDrag`, Vue and React), the calendar's editing included; nothing is shared
+with the calendar beyond it. The engine is bound to the scroller, with one container, the head's
+timeline, so it measures every grip against the same 0 to `total` minutes.
+
+**Deviations from the page:**
+
+- **The summary's counts are joined by commas**, "2 free, 1 busy, 1 tentative, 1 not shown", where
+  the page separates them with "·". The same sentence is what the status line speaks once the range
+  rests, and a middle dot reads as nothing or as "dot". The "·" stays between the range and the
+  counts, where nothing speaks it.
+- **Slots the page does not name**: `availability-grid-axis` (the head's timeline),
+  `-band`, `-suggested` (the head's wash with its words), `-bar` (a phone's row),
+  `-start-edge` and `-end-edge` (the edges' grips across the rows), `-scroller`, `-table`, `-title`
+  and `-status`, so a suite and a caller can reach each part.
+- **The scroller pays the focus ring's room with padding alone** (CLAUDE.md, "Focus"): `py-1`, and
+  18px of timeline at each end, a touch thumb's radius and its ring.
+- **A block's title is drawn only when the block is 64px wide or more**; a narrower block keeps its
+  words in the tooltip and in the row's cell.
+- **"Use this time" moves the focus to the time handle**, so a keyboard user lands on the range it
+  just moved.
+
+**Not built**: a draft off the shown hours draws neither edges nor handles (the summary still
+counts it), so the reader moves it back with the day buttons or "Use this time"; a consumer's
+`{ wash, ink }` or colour tone on a block is drawn and not measured. Both are in
+`docs/residuals.md`.

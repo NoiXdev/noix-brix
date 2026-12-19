@@ -7326,3 +7326,28 @@ frame; the suites exercise the wiring against a jsdom frame's own blank document
 - **Focus after "Show them"** moves to the body's wrapper, as B7 asks, and the wrapper has no ring
   of its own (`outline-none`), so a keyboard user loses the visible cue there; not seen with a
   screen reader. Kept as the spec says, for the owner: an outset ring on the wrapper would fit.
+
+## Availability grid: what no browser has seen, and what is left
+
+Every item here was settled in jsdom only, which lays nothing out; the suites stub the timelines'
+boxes.
+
+- **Nothing of the family has been seen in a browser**: the drag of the band, the handles and the
+  edges, the click that places the range, the 28px touch thumbs, the sticky name column over the
+  edge layer while the timeline scrolls, the hatch of a tentative block, and whether the arbitrary
+  classes (`[scroll-padding-inline:…]`, `size-(--brix-slider-thumb)`, the `--brix-availability-hour`
+  lines) compile as written. The playground's instrument has not walked the page.
+- **A draft off the shown hours or days draws no handles**, so it cannot be moved by keyboard until
+  the day buttons bring it back or "Use this time" replaces it; the summary still counts it.
+- **A grid with no `timeZone` draws times in the runtime's zone**, which on the server is the
+  server's: a server-rendered page shows the server's hours until it hydrates, and the zone's name
+  is left out of the caption until then.
+- **A consumer's tone on a block** (`{ wash, ink }`, or a colour) is drawn as the badge draws it and
+  is measured by no entry, as everywhere else (invariant 3).
+- **The touch size's handles are 28px**, under the 48px the control-size targets ask; the row is no
+  48px target either. The page approved the 28px thumb; a larger hit area is the owner's.
+- **`pnpm api` reorders the events** in five data files it did not otherwise change (calendar view,
+  notification list, result window, stat tile, task list). The order comes from the component
+  reader and was stable across runs here; the files were committed as written.
+- **The docs site is behind**: `npm run brix:sync` in the docs repository has not been run for this
+  family, so its "Docs" link answers 404 until it is.
