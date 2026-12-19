@@ -25,10 +25,10 @@ would be shared by every request the process serves.
   the six doors that were shown clean: `calendar-view`, `date-picker`, `date-range-picker`,
   `date-time-picker`, `qr-code` and `rich-editor` (`DOORS_COVERED`; `qr-code` since the amendment
   of 2026-12-14). Every other door is client-only:
-  `chart`, `code-editor`, `comment-composer`, `image-crop-dialog` and `image-upload`
-  (`DOORS_CLIENT_ONLY`, with the first error each one gave). `comment-composer` is client-only
-  because nothing measured it: it has no example of its own, and the `comments` example imports
-  the barrel. The crop dialog and the image field cannot even be imported where there is no
+  `chart`, `chat-composer`, `code-editor`, `comment-composer`, `image-crop-dialog` and
+  `image-upload` (`DOORS_CLIENT_ONLY`, with the first error each one gave). `comment-composer` is
+  client-only because nothing measured it: it has no example of its own, and the `comments`
+  example imports the barrel; `chat-composer` likewise, as the `chat` example imports the barrel. The crop dialog and the image field cannot even be imported where there is no
   `HTMLElement`, because the cropper library defines custom elements when it loads.
 - **It is held by two suites over the usage examples**, beside the examples in
   `packages/vue/examples/` and sharing `serverHarness.ts`:

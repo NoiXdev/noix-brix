@@ -1747,7 +1747,7 @@ an accent set all change the same utility at runtime.
 
 It also means the `exports` map **is** the public API, that a syntax a consumer's toolchain
 cannot read is a breaking change, and that `src/index.ts` is the only door for the families in the barrel and **not** for
-thirteen — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
+fourteen — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
 from the number written here before, because it was stale by three the first time anyone checked.
 `DatePicker`, `DateRangePicker` and `DateTimePicker` ship as `@noix-dev/brix-vue/date-picker`,
 `@noix-dev/brix-vue/date-range-picker` and `@noix-dev/brix-vue/date-time-picker`, and carry
@@ -1778,7 +1778,12 @@ its typed trigger reuses two of the five, `@tiptap/suggestion` and `@tiptap/pm`;
 Field menu and a consumer's toolbar menu are reached by `import()` only, because the menus draw the
 menu family (ADR 0014's amendment of 2026-12-18). Proven, not argued:
 exporting it from `src/index.ts` on purpose reddens `pnpm proof` (measured 2026-12-02).
-`CommentMessage` and `CommentThread`, its siblings, reach no library and are in the barrel. The rich editor's content rules live in the barrel family `prose` (`prose/contentRules.ts`, which imports nothing), and the editor imports them from there: a door family may import a barrel family's module, never the other way round, so the proof needs no exemption (ADR 0014's amendment of 2026-12-10).
+`CommentMessage` and `CommentThread`, its siblings, reach no library and are in the barrel.
+`ChatComposer` ships as `@noix-dev/brix-vue/chat-composer` and is a door of the comment composer's
+kind (stage 13's approved page, decision 1): it renders `RichEditor`, and its door module is one
+module of the barrel family `chat` (`chat/composer.ts`), whose `ConversationList`, `ChatStream` and
+`ChatMessage` reach no library and are in the barrel. The proof's graph check catches it through
+the editor's directory, and its first application renders it through the door. The rich editor's content rules live in the barrel family `prose` (`prose/contentRules.ts`, which imports nothing), and the editor imports them from there: a door family may import a barrel family's module, never the other way round, so the proof needs no exemption (ADR 0014's amendment of 2026-12-10).
 `CalendarView` ships as `@noix-dev/brix-vue/calendar-view` and is a door of the same kind: it
 imports the week-start rule from `date-picker/CalendarPanel.vue`, which carries the date library,
 and declares no peer of its own. ADR 0014 decides this and its

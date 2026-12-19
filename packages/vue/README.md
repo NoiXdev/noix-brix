@@ -154,7 +154,7 @@ layers; in place, an ancestor with `overflow: hidden` clips them.
 
 Every family in the root barrel renders under a server and hydrates without a warning, and so do
 the `calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker`, `month-navigator`,
-`qr-code`, `recurrence-field` and `rich-editor` paths. `chart`, `code-editor`, `comment-composer`, `image-crop-dialog` and `image-upload` are
+`qr-code`, `recurrence-field` and `rich-editor` paths. `chart`, `chat-composer`, `code-editor`, `comment-composer`, `image-crop-dialog` and `image-upload` are
 client-only: render them, and import the last two, on the client only.
 
 Give the language, so the server writes dates, numbers and money in it:
@@ -203,6 +203,17 @@ A preset whose packages are missing leaves the editor without the presets, repor
 `console.error` and emits `preset-error`, once. The editor is then editable only when its value loses nothing
 without the presets; a value that holds a mention, a table or a picture is shown read-only and
 never reported back, so the next keystroke cannot save those away.
+
+The two composers are built on the rich editor, so each is behind a path of its own and needs the
+editor's packages and nothing more. The conversation list, the stream and a single message draw
+no editor and come from the root barrel.
+
+```vue
+<script setup lang="ts">
+import { ChatComposer } from '@noix-dev/brix-vue/chat-composer';
+import { CommentComposer } from '@noix-dev/brix-vue/comment-composer';
+</script>
+```
 
 The QR code is another. It draws its code with a small generator, which is an optional peer too:
 

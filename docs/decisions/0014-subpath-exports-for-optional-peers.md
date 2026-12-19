@@ -431,3 +431,24 @@ navigator's reason: a barrel that reached the family would reach `CalendarPanel.
 **Not measured for this door.** No run exported `RecurrenceField` from either barrel on purpose, so
 the claim that the graph checks catch it rests on the date fields' runs, which reach the libraries
 through the same file.
+
+## Amendment (2026-12-19): the chat composer door, a door for what it imports
+
+`@noix-dev/brix-vue/chat-composer` exports `ChatComposer`, and the barrel does not name it. It is
+`comment-composer`'s kind: it carries no library and declares no peer, and it renders
+`RichEditor`, whose tiptap packages are optional peers. Its door module is one module of the
+barrel family `chat` (`chat/composer.ts`), as the comment composer's is of `comments`:
+`ConversationList`, `ChatStream` and `ChatMessage` reach no library and stay in the barrel, and the
+types the composer takes are exported from there. Stage 13's approved page decided it (decision
+1); a composer on a plain text area in the barrel was weighed there and not chosen, because the
+page draws mentions in the box.
+
+The Vue door is client-only (ADR 0034): the `chat` example imports the barrel, so no suite renders
+the composer under a server. The proof's first Vue application imports it from its subpath and
+renders it, with a family witness written in `ChatComposer.vue` alone, its footer's `data-slot`,
+`chat-composer-foot`. The bare application needs no new line: a barrel that reached the composer
+would reach the editor's directory, which its graph check already names.
+
+**Not measured for this door.** No run exported `ChatComposer` from the barrel on purpose; the
+claim that the graph check catches it rests on the comment composer's run of 2026-12-02, which
+reached the editor through the same import.

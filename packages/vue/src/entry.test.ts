@@ -7,6 +7,7 @@ import * as recurrenceField from './components/recurrence-field';
 import * as chart from './components/chart';
 import * as codeEditor from './components/code-editor';
 import * as commentComposer from './components/comments/composer';
+import * as chatComposer from './components/chat/composer';
 import * as datePicker from './components/date-picker';
 import * as dateRangePicker from './components/date-range-picker';
 import * as dateTimePicker from './components/date-time-picker';
@@ -380,6 +381,39 @@ describe('the comment composer door', () => {
         const barrel = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
         expect(barrel).toMatch(/CommentMessage/);
         expect(barrel).toMatch(/CommentThread/);
+    });
+});
+
+// The chat composer is the comment composer's kind: no library of its own, and behind a door for
+// the rich editor it renders. Its three siblings stay in the barrel.
+describe('the chat composer door', () => {
+    it('exports exactly ChatComposer on its subpath', () => {
+        expect(Object.keys(chatComposer)).toEqual(['ChatComposer']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        expect(pkg.exports['./chat-composer']).toBe('./src/components/chat/composer.ts');
+    });
+
+    it('reaches the editor family and names no library itself', () => {
+        const source = readFileSync(resolve(__dirname, 'components/chat/ChatComposer.vue'), 'utf8');
+        expect(source).toMatch(/from '\.\.\/rich-editor'/);
+        expect(source).not.toMatch(/@tiptap/);
+    });
+
+    it('is not reachable from the root barrel, by key or by name', () => {
+        expect('ChatComposer' in barrel).toBe(false);
+        const source = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        expect(source).not.toMatch(/ChatComposer|chat\/composer/);
+        const family = readFileSync(resolve(__dirname, 'components/chat/index.ts'), 'utf8');
+        expect(family).not.toMatch(/ChatComposer|\.\/composer|ChatComposer\.vue/);
+    });
+
+    it('leaves the list, the stream and the message in the root barrel', () => {
+        expect(Object.keys(barrel)).toEqual(
+            expect.arrayContaining(['ConversationList', 'ChatStream', 'ChatMessage']),
+        );
     });
 });
 

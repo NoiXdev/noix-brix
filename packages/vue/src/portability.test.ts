@@ -428,20 +428,29 @@ describe('portability', () => {
          * Allowing `ring-0` everywhere would let any future component strip a control's focus
          * ring with nothing noticing, which is the regression this rule exists to catch (the
          * owner's decision, 2026-12-02).
+         *
+         * **`ChatComposer` is the second, and the only other.** Its approved page (stage 13, C5)
+         * draws `CommentComposer`'s box around a `RichEditor`, so it hands the editor's box and
+         * ring over the same way; its class string lives in `chat/chatClasses.ts`, and
+         * `ChatComposer.test.ts` asserts the merged list. Each file is held to its one removal.
          */
-        const MAY_REMOVE_A_RING = 'components/comments/CommentComposer.vue';
+        const MAY_REMOVE_A_RING = [
+            'components/comments/CommentComposer.vue',
+            'components/chat/chatClasses.ts',
+        ];
 
         it('gives every focus ring the recipe width, and no other', () => {
             let checked = 0;
-            let removals = 0;
+            const removals = new Map(MAY_REMOVE_A_RING.map((file) => [file, 0]));
             for (const file of componentFiles) {
                 for (const token of classTokens(markup(file))) {
                     const width = /focus[\w-]*:ring-(\d+)$/.exec(token);
                     if (width === null) {
                         continue;
                     }
-                    if (width[1] === '0' && file.endsWith(MAY_REMOVE_A_RING)) {
-                        removals += 1;
+                    const exempt = MAY_REMOVE_A_RING.find((name) => file.endsWith(name));
+                    if (width[1] === '0' && exempt !== undefined) {
+                        removals.set(exempt, removals.get(exempt)! + 1);
                         continue;
                     }
                     checked += 1;
@@ -451,7 +460,8 @@ describe('portability', () => {
             expect(checked).toBeGreaterThan(8);
             // The exemption is held to being USED. A composer that stops handing its box over
             // leaves a carve-out behind that quietly covers the next component in that file.
-            expect(removals, `${MAY_REMOVE_A_RING}: the ring exemption is no longer used`).toBe(1);
+            for (const [file, count] of removals)
+                expect(count, `${file}: the ring exemption is no longer used once`).toBe(1);
         });
     });
 });

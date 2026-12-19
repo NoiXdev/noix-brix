@@ -32,6 +32,8 @@
 #   @noix-dev/brix-vue/comment-composer         the comment composer: behind a door because it IMPORTS
 #                                       the rich editor's family, not because it carries a
 #                                       library itself — as ImageUpload does for the cropper
+#   @noix-dev/brix-vue/chat-composer            the chat composer: behind a door for the comment
+#                                       composer's reason
 #                                        every one of them an optional peer (ADR 0014)
 #   @noix-dev/brix-vue/styles.css                the Tailwind source declaration
 #   @noix-dev/brix-core                      the barrel (through ./appearance's twin below)
@@ -662,6 +664,8 @@ import { RichEditor } from '@noix-dev/brix-vue/rich-editor';
 // The one door that carries no library of its own: it reaches tiptap only through the rich
 // editor's family, which is exactly why exporting it from the barrel reddens `pnpm proof`.
 import { CommentComposer } from '@noix-dev/brix-vue/comment-composer';
+// The chat composer's door, the comment composer's kind: it reaches tiptap through the rich editor.
+import { ChatComposer } from '@noix-dev/brix-vue/chat-composer';
 // The QR code, through its own subpath: the door that carries `uqr`, installed in this application
 // (declared above); the scenario at the end does not declare it. The family loads the generator
 // with `import()`, so it arrives in a chunk of its own.
@@ -748,6 +752,7 @@ createApp({
                     { key: 'shared', label: 'Shared inside', reach: 1 },
                 ],
             }),
+            h(ChatComposer, { modelValue: '', label: 'Message Workshop team' }),
             h('span', SYNTAX_ROLES.length),
             h(QrCode, { value: 'https://example.test/pair', label: 'Code for the workshop app' }),
             // The data table's parts (ADR 0022), all fourteen, through the root barrel with no
@@ -911,6 +916,9 @@ grep -q 'ProseMirror' "${JS_FILES[@]}" ||
     fail "built JS has no editor library: the tiptap packages did not reach the bundle through their door"
 grep -q 'comment-composer' "${JS_FILES[@]}" ||
     fail "built JS has no comment composer: @noix-dev/brix-vue/comment-composer did not carry the family"
+# The chat composer's witness is its footer's `data-slot`, written only in `ChatComposer.vue`.
+grep -q 'chat-composer-foot' "${JS_FILES[@]}" ||
+    fail "built JS has no chat composer: @noix-dev/brix-vue/chat-composer did not carry the family"
 # The QR code door, with a witness from the family and one from its library. The family's is the
 # skeleton's `data-slot`, written in exactly one shipped file (checked on the source tree here); the
 # library's is a sentence `uqr` writes in its error for a value that is neither a string nor bytes,

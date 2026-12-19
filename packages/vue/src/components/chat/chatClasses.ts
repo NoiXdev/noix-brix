@@ -260,13 +260,16 @@ export const CHAT_COMPOSER_BAR_LINE = 'truncate text-muted-foreground';
  * focus ring instead, so the ring the editor gives up is removed where the composer draws it.
  */
 export const CHAT_COMPOSER_EDITOR =
-    'rounded-none border-0 [&>[role=group]]:hidden [&_[contenteditable]]:min-h-10 [&_[contenteditable]]:px-3 [&_[contenteditable]]:py-[9px] [&_[contenteditable]]:text-[13.5px] [&_[contenteditable]]:leading-[1.45]';
+    'rounded-none border-0 focus-within:ring-0 focus-within:ring-offset-0 [&>[role=group]]:hidden [&_[contenteditable]]:min-h-10 [&_[contenteditable]]:px-3 [&_[contenteditable]]:py-[9px] [&_[contenteditable]]:text-[13.5px] [&_[contenteditable]]:leading-[1.45]';
 
 /** `disabledReason`: the half on the editor's words and on the buttons, never on the box. */
 export const CHAT_COMPOSER_FADED = 'opacity-50';
 
 /** The staged attachments. */
 export const CHAT_COMPOSER_ATTACHMENTS = 'flex flex-wrap gap-2 px-3 pb-2.5';
+
+/** One staged file: the attachment and its remove button side by side. */
+export const CHAT_COMPOSER_STAGED = 'flex items-center gap-1';
 
 /** The footer: the buttons, the hint, the counter and Send, on the 40% --muted wash. */
 export const CHAT_COMPOSER_FOOT =

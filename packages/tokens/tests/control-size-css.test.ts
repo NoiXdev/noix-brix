@@ -741,7 +741,7 @@ describe('control size CSS beside a page density', () => {
         ).toEqual({ display: 'inline-flex', 'align-items': 'center', 'min-height': '3rem' });
     });
 
-    it("pins the chat family's touch rules: a 64px conversation row and 36px reaction chips", () => {
+    it("pins the chat family's touch rules: a 64px row, 36px reaction chips, 18px composer text", () => {
         // Density names neither part, so neither needs a twin; the message list's row strings the
         // conversation list shares carry no density rule under its own slot.
         const declared = (selector: string) =>
@@ -759,7 +759,11 @@ describe('control size CSS beside a page density', () => {
             'font-size': '0.875rem',
             'line-height': '1.25rem',
         });
-        expect(naming(['conversation-list-row', 'chat-reactions'])).toEqual([]);
+        expect(declared(`${T}[data-slot='chat-composer'] [contenteditable]`)).toEqual({
+            'font-size': '1.125rem',
+            'line-height': '1.5rem',
+        });
+        expect(naming(['conversation-list-row', 'chat-reactions', 'chat-composer'])).toEqual([]);
     });
 
     it("needs no twin for a data table's card parts, on which density sets only spacing", () => {

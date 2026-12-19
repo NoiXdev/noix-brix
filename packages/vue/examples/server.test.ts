@@ -211,6 +211,7 @@ describe('the server suite itself', () => {
         ]);
         expect(Object.keys(DOORS_CLIENT_ONLY)).toEqual([
             'chart',
+            'chat-composer',
             'code-editor',
             'comment-composer',
             'image-crop-dialog',

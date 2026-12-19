@@ -31,6 +31,7 @@ describe('the chat page', () => {
             'A message in every state',
             'Older messages',
             'First load, empty and failed',
+            "The composer's states",
         ]) {
             expect(page.text()).toContain(title);
         }
@@ -75,5 +76,38 @@ describe('the chat page', () => {
         vi.advanceTimersByTime(600);
         await flushPromises();
         expect(count()).toBe(14);
+    });
+
+    it('replies from a message, sends from the composer, and the stream takes the message', async () => {
+        const page = mount(ChatView, { attachTo: document.body });
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        const frame = () => page.find('[data-testid="chat-frame"]');
+        const count = () => frame().findAll('[role="article"]').length;
+        const before = count();
+        await frame().find('[role="article"] [aria-label="Reply"]').trigger('click');
+        await flushPromises();
+        const composer = () => page.find('[data-testid="frame-composer"]');
+        expect(composer().find('[data-slot="chat-composer-bar"]').text()).toContain('Replying to');
+        const inFrame = page
+            .findAllComponents({ name: 'ChatComposer' })
+            .find((c) => c.attributes('data-testid') === 'frame-composer')!;
+        inFrame.vm.$emit('update:modelValue', '<p>On it</p>');
+        await flushPromises();
+        await composer().find('[data-testid="chat-composer-send"]').trigger('click');
+        await flushPromises();
+        expect(count()).toBe(before + 1);
+        expect(composer().find('[data-slot="chat-composer-bar"]').exists()).toBe(false);
+        expect(page.find('[data-testid="chat-log"]').text()).toContain('send');
+    });
+
+    it('draws the composer over its limit, with a reason, and disabled', async () => {
+        const page = mount(ChatView, { attachTo: document.body });
+        await flushPromises();
+        const box = (id: string) =>
+            page.find(`[data-testid="${id}"] [data-slot="chat-composer-box"]`);
+        expect(box('composer-over').attributes('aria-invalid')).toBe('true');
+        expect(page.find('[data-testid="composer-reason"]').text()).toContain('You left this room');
+        expect(box('composer-disabled').classes()).toContain('opacity-50');
     });
 });

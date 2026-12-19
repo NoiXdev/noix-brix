@@ -11,7 +11,16 @@
   "vue": {
     "package": "@noix-dev/brix-vue",
     "importPath": "@noix-dev/brix-vue",
-    "peers": [],
+    "peers": [
+      "@tiptap/extension-image",
+      "@tiptap/extension-link",
+      "@tiptap/extension-mention",
+      "@tiptap/extension-table",
+      "@tiptap/pm",
+      "@tiptap/starter-kit",
+      "@tiptap/suggestion",
+      "@tiptap/vue-3"
+    ],
     "components": [
       {
         "name": "ChatMessage",
@@ -595,6 +604,185 @@
           }
         ],
         "exposed": []
+      },
+      {
+        "name": "ChatComposer",
+        "importPath": "@noix-dev/brix-vue/chat-composer",
+        "peers": [
+          "@tiptap/extension-image",
+          "@tiptap/extension-link",
+          "@tiptap/extension-mention",
+          "@tiptap/extension-table",
+          "@tiptap/pm",
+          "@tiptap/starter-kit",
+          "@tiptap/suggestion",
+          "@tiptap/vue-3"
+        ],
+        "description": "The box a chat message is written in: `CommentComposer`'s box, a header bar while replying or editing, a `RichEditor` without its toolbar (with `mentions`, the editor's own list), the staged files, and a footer of the caller's `actions`, the hint, the counter and Send.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The message as HTML.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The editor's name and placeholder: \"Message Workshop team\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "mentions",
+            "type": "RichEditorMentions",
+            "required": false,
+            "default": "undefined",
+            "description": "The rich editor's mention list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "replyTo",
+            "type": "ChatQuote | null",
+            "required": false,
+            "default": "null",
+            "description": "The message being answered: draws the bar.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "editing",
+            "type": "ChatMessageItem | null",
+            "required": false,
+            "default": "null",
+            "description": "The reader's message being edited: draws the bar and fills the box.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "attachments",
+            "type": "readonly ChatAttachment[]",
+            "required": false,
+            "default": "() => []",
+            "description": "The files the caller has taken for the next message.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "limit",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "Characters of the HTML, as the server measures them. With it, a counter.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "enterSends",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Enter sends and Shift+Enter breaks the line; false on a phone.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hint",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws \"Enter to send, Shift+Enter for a new line\" in the footer.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "busy",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The caller's in-flight flag: nothing is sent while it is true.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Fades the box whole and makes the editor read-only.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabledReason",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Why the reader cannot write here; wins over `disabled` and keeps the editor a stop.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "html: string",
+            "description": "The message as HTML, on every edit, and the edited message's text as an edit starts.",
+            "source": "brix"
+          },
+          {
+            "name": "cancel",
+            "payload": "",
+            "description": "Escape in the editor, or the bar's cross: cancel the reply or the edit.",
+            "source": "brix"
+          },
+          {
+            "name": "submit",
+            "payload": "payload: { body: string; replyTo?: ChatKey; editing?: ChatKey }",
+            "description": "Send or Save: the body, the key being answered, and while editing the edited key.",
+            "source": "brix"
+          },
+          {
+            "name": "edit-last",
+            "payload": "",
+            "description": "ArrowUp in an empty box: edit the reader's latest message.",
+            "source": "brix"
+          },
+          {
+            "name": "attach",
+            "payload": "",
+            "description": "The attach button, drawn while this is listened for and not editing.",
+            "source": "brix"
+          },
+          {
+            "name": "remove-attachment",
+            "payload": "attachment: ChatAttachment, index: number",
+            "description": "A staged file's remove button: the file and its place.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "actions",
+            "props": "",
+            "description": "The caller's buttons at the footer's start (an emoji button)."
+          }
+        ],
+        "exposed": [
+          {
+            "name": "focus",
+            "type": "() => void",
+            "description": "Focuses the editor's writing area."
+          }
+        ]
       }
     ],
     "types": [

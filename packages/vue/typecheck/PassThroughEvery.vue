@@ -203,6 +203,7 @@ import {
 } from '../src/index';
 import { CalendarView } from '../src/components/calendar-view/index';
 import { BarChart, LineChart, StackedBarChart } from '../src/components/chart/index';
+import { ChatComposer } from '../src/components/chat/composer';
 import { CodeEditor } from '../src/components/code-editor/index';
 import { CommentComposer } from '../src/components/comments/composer';
 import { DatePicker, UntilDatePicker } from '../src/components/date-picker/index';
@@ -330,6 +331,10 @@ function noop(): void {}
     <StackedBarChart v-bind="need(StackedBarChart)" title="x" />
     <StackedBarChart v-bind="need(StackedBarChart)" @click="noop" />
     <StackedBarChart v-bind="need(StackedBarChart)" @focus="noop" />
+    <ChatComposer v-bind="need(ChatComposer)" id="x" />
+    <ChatComposer v-bind="need(ChatComposer)" title="x" />
+    <ChatComposer v-bind="need(ChatComposer)" @click="noop" />
+    <ChatComposer v-bind="need(ChatComposer)" @focus="noop" />
     <ChatMessage v-bind="need(ChatMessage)" id="x" />
     <ChatMessage v-bind="need(ChatMessage)" title="x" />
     <ChatMessage v-bind="need(ChatMessage)" @click="noop" />

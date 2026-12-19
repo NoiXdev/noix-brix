@@ -404,6 +404,7 @@ const FIELD = "[data-brix-page-shape] [data-slot='form-section'] [data-slot='for
 
 /** Type, glyphs, edges and the inner inputs: nothing here is a box a press is aimed at. */
 const NOT_A_TARGET = new Set([
+    "[data-slot='chat-composer'] [contenteditable]",
     "[data-slot='form-field-hint']",
     // The value at the end of a field's label line is read, not pressed.
     "[data-slot='form-field-label-end']",

@@ -11,6 +11,7 @@
     ".": "./src/index.ts",
     "./calendar-view": "./src/components/calendar-view/index.ts",
     "./chart": "./src/components/chart/index.ts",
+    "./chat-composer": "./src/components/chat/composer.ts",
     "./code-editor": "./src/components/code-editor/index.ts",
     "./comment-composer": "./src/components/comments/composer.ts",
     "./date-picker": "./src/components/date-picker/index.ts",

@@ -29,9 +29,10 @@ const NOT_A_DOOR = new Set(['.', './styles.css', './package.json']);
  * The door families, read from `package.json`'s `exports`: each subpath that is not the barrel,
  * the stylesheet or the manifest, mapped to the component directory its target sits in. A door
  * that is the directory's own `index.ts` takes the whole family. A door that is one module of a
- * barrel family's directory (`./comment-composer`, `comments/composer.ts`) takes that family's
- * example only if the example imports the door; the `comments` example imports none, so the
- * family stays in the barrel and the door has no example.
+ * barrel family's directory (`./comment-composer`, `comments/composer.ts`, or `./chat-composer`,
+ * `chat/composer.ts`) takes that family's
+ * example only if the example imports the door; the `comments` and `chat` examples import none,
+ * so those families stay in the barrel and their doors have no example.
  */
 function doorFamilies(): ReadonlySet<string> {
     const found = new Set<string>();
@@ -192,6 +193,11 @@ export const DOORS_CLIENT_ONLY: Record<string, ClientOnlyDoor> = {
             'renders in node; hydrating throws RangeError: Maximum call stack size exceeded ' +
             "(chart.js's Animator: its frame helper is fixed when the module loads, and it first " +
             'loaded while the server phase hid window)',
+    },
+    'chat-composer': {
+        why:
+            'no example of its own: the chat example imports the barrel, not this door, so no ' +
+            'suite renders it',
     },
     'code-editor': {
         node: 'clean',

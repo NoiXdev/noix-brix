@@ -382,8 +382,8 @@ Every family in the root barrel of `@noix-dev/brix-vue` renders under a server a
 without a warning ([ADR 0034](decisions/0034-vue-server-rendering.md)). So do eight doors:
 `calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker`, `month-navigator`,
 `qr-code`, `recurrence-field` and `rich-editor`. The
-other doors are client-only: `chart`, `code-editor`, `comment-composer`, `image-crop-dialog` and
-`image-upload`. The crop dialog and the image field cannot even be imported where there is no
+other doors are client-only: `chart`, `chat-composer`, `code-editor`, `comment-composer`,
+`image-crop-dialog` and `image-upload`. The crop dialog and the image field cannot even be imported where there is no
 `HTMLElement`, so import them on the client only, for example as an async component that is
 rendered once the page has mounted:
 

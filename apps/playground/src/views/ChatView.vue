@@ -6,7 +6,9 @@ import {
     MenuItem,
     type ChatKey,
     type ChatMessageItem,
+    type ChatQuote,
 } from '@noix-dev/brix-vue';
+import { ChatComposer } from '@noix-dev/brix-vue/chat-composer';
 import { computed, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -22,8 +24,8 @@ import {
 /**
  * The approved page of stage 13 (`docs/design/stage-13-chat.html`): the list and the stream in a
  * list–detail frame, the stream's states, older messages that load and fail once, arrivals while
- * scrolled up, and the list's states. Every day and time is read against one fixed present. The
- * composer is behind its own door and is shown on this page once it ships.
+ * scrolled up, the list's states, and the composer, which is behind its own door, under the
+ * stream and in its own states. Every day and time is read against one fixed present.
  */
 const now = CHAT_NOW;
 const me = CHAT_ME;
@@ -71,6 +73,77 @@ function arrive(): void {
     ];
 }
 
+// The composer under the stream: a reply, an edit of the reader's own message, and a send.
+const NORA = { id: me, name: 'Nora Albers' };
+const draft = ref('');
+const replyTo = ref<ChatQuote | null>(null);
+const editing = ref<ChatMessageItem | null>(null);
+const mentions = {
+    items: async (query: string) =>
+        ['Jonas Brecht', 'Ingrid Sorokin', 'Pavel Idris', 'Mara Linden']
+            .filter((name) => name.toLowerCase().includes(query.toLowerCase()))
+            .map((label) => ({ id: label.toLowerCase().replace(' ', '-'), label })),
+};
+function startReply(key: ChatKey): void {
+    const message = messages.value.find((m) => m.key === key);
+    if (message === undefined) return;
+    editing.value = null;
+    replyTo.value = {
+        key,
+        author: message.author?.name ?? '',
+        text: message.text ?? '',
+    };
+    log.value = `reply ${String(key)}`;
+}
+function startEdit(key: ChatKey): void {
+    replyTo.value = null;
+    editing.value = messages.value.find((m) => m.key === key) ?? null;
+    log.value = `edit ${String(key)}`;
+}
+function editLast(): void {
+    const mine = messages.value.filter((m) => m.author?.id === me && !m.deleted);
+    const last = mine.at(-1);
+    if (last !== undefined) startEdit(last.key);
+}
+function cancelComposer(): void {
+    replyTo.value = null;
+    editing.value = null;
+    draft.value = '';
+    log.value = 'cancel';
+}
+let sent = 0;
+function submit(payload: { body: string; replyTo?: ChatKey; editing?: ChatKey }): void {
+    const text = payload.body
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    if (payload.editing !== undefined) {
+        messages.value = messages.value.map((m) =>
+            m.key === payload.editing ? { ...m, html: payload.body, text, edited: now } : m,
+        );
+    } else {
+        sent += 1;
+        const quoted = replyTo.value;
+        messages.value = [
+            ...messages.value,
+            {
+                key: `mine-${sent}`,
+                author: NORA,
+                date: new Date(Date.parse(now) + sent * 1000).toISOString(),
+                html: payload.body,
+                text,
+                state: 'sent',
+                ...(quoted ? { replyTo: quoted } : {}),
+            },
+        ];
+    }
+    log.value = payload.editing !== undefined ? `save ${String(payload.editing)}` : 'send';
+    replyTo.value = null;
+    editing.value = null;
+    draft.value = '';
+}
+const overDraft = ref('<p>The rear hub needs new bearings, and the chain is worn past 0.75.</p>');
+
 // Older messages: six at a time, the second page failing once.
 const PAGE = 6;
 const older = ref<ChatMessageItem[]>(chatStateMessages.slice(0, 2));
@@ -103,7 +176,7 @@ function loadOlder(): void {
         lead="Conversations between people: a list of them, and the messages of one as rows with
               the face and the name once per group, never bubbles. The stream follows new messages
               only at the bottom, keeps its place when older ones load, and says what arrived in a
-              status of its own. The composer is behind its own door."
+              status of its own. The composer, behind its own door, sends on Enter."
     >
         <template #variants>
             <DemoBlock
@@ -168,6 +241,34 @@ function loadOlder(): void {
                         :loading-older="olderBusy"
                         :older-error="olderFailed"
                         @load-older="loadOlder"
+                    />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="The composer's states"
+                note="Over its limit the box takes the invalid edge and Send is off; with a reason
+                      the editor stays a tab stop, read-only, and the reason is printed under it;
+                      disabled fades the box whole."
+            >
+                <div class="grid max-w-2xl gap-4">
+                    <ChatComposer
+                        v-model="overDraft"
+                        data-testid="composer-over"
+                        label="Message Mara Linden"
+                        :limit="40"
+                    />
+                    <ChatComposer
+                        data-testid="composer-reason"
+                        model-value=""
+                        label="Message Old stock room"
+                        disabled-reason="You left this room. Ask Jonas to add you again."
+                    />
+                    <ChatComposer
+                        data-testid="composer-disabled"
+                        model-value=""
+                        label="Message Workshop team"
+                        disabled
                     />
                 </div>
             </DemoBlock>
@@ -253,26 +354,41 @@ function loadOlder(): void {
                             </h2>
                         </template>
                         <template #detail>
-                            <ChatStream
-                                class="h-full"
-                                :label="`Messages in ${conversation?.name ?? ''}`"
-                                :messages="messages"
-                                :me="me"
-                                last-seen="c6"
-                                :typing="['Ingrid Sorokin']"
-                                :now="now"
-                                @react="react"
-                                @reply="(key) => (log = `reply ${String(key)}`)"
-                                @edit="(key) => (log = `edit ${String(key)}`)"
-                                @delete="(key) => (log = `delete ${String(key)}`)"
-                                @jump="(key) => (log = `jump ${String(key)}`)"
-                            >
-                                <template #message-menu="{ message }">
-                                    <MenuItem @select="log = `pin ${String(message.key)}`"
-                                        >Pin message</MenuItem
-                                    >
-                                </template>
-                            </ChatStream>
+                            <div class="flex h-full flex-col">
+                                <ChatStream
+                                    class="min-h-0 flex-1"
+                                    :label="`Messages in ${conversation?.name ?? ''}`"
+                                    :messages="messages"
+                                    :me="me"
+                                    last-seen="c6"
+                                    :typing="['Ingrid Sorokin']"
+                                    :now="now"
+                                    @react="react"
+                                    @reply="startReply"
+                                    @edit="startEdit"
+                                    @delete="(key) => (log = `delete ${String(key)}`)"
+                                    @jump="(key) => (log = `jump ${String(key)}`)"
+                                >
+                                    <template #message-menu="{ message }">
+                                        <MenuItem @select="log = `pin ${String(message.key)}`"
+                                            >Pin message</MenuItem
+                                        >
+                                    </template>
+                                </ChatStream>
+                                <ChatComposer
+                                    v-model="draft"
+                                    data-testid="frame-composer"
+                                    class="p-3"
+                                    :label="`Message ${conversation?.name ?? ''}`"
+                                    :mentions="mentions"
+                                    :reply-to="replyTo"
+                                    :editing="editing"
+                                    @submit="submit"
+                                    @cancel="cancelComposer"
+                                    @edit-last="editLast"
+                                    @attach="log = 'attach'"
+                                />
+                            </div>
                         </template>
                     </FrameListDetail>
                 </div>
@@ -304,7 +420,9 @@ function loadOlder(): void {
     :has-older="hasOlder"
     @load-older="loadOlder"
     @seen="markSeen"
-/&gt;</code></pre>
+/&gt;
+&lt;!-- import { ChatComposer } from '@noix-dev/brix-vue/chat-composer' --&gt;
+&lt;ChatComposer v-model="draft" label="Message Workshop team" :reply-to="replyTo" @submit="send" /&gt;</code></pre>
             </DemoBlock>
         </template>
     </FamilyPage>

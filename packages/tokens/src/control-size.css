@@ -489,6 +489,12 @@
     font-size: 0.875rem;
     line-height: 1.25rem;
 }
+/* The composer (C6): its footer buttons and Send are buttons, 48px by the button rule above, and
+   the text written in it is 18px, the touch size's field text. */
+[data-brix-control-size='touch'] [data-slot='chat-composer'] [contenteditable] {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+}
 
 /* ---- Switch: 56 x 32 wherever it is drawn -----------------------------------
    Its thumb is 28px, 2px in at rest and 26px further when on. Both are exact sizes, not
