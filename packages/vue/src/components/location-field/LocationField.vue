@@ -82,10 +82,14 @@ defineOptions({ inheritAttrs: false });
  * layers stay below the page's overlays). Without the slot neither is drawn.
  *
  * The root is a group, named by the `FormField`'s label through `v-bind="attrs"`; its label text
- * also names the dialog and the Clear button. `class`, `style`, `id`, `aria-labelledby` and every
- * other attribute and listener land on the root; `aria-describedby` and `aria-invalid` go to both
- * inputs. `name` posts `name[lat]` and `name[lng]` through hidden inputs, each the written number
- * or the empty string, and `form` goes on both. Announcements go through one polite live region.
+ * also names the dialog and the Clear button. `id` goes on the latitude input, so the label
+ * focuses it when pressed; `class`, `style`, `aria-labelledby` and every other attribute and
+ * listener land on the root; `aria-describedby`, `aria-required` and `aria-invalid` go to both
+ * inputs. While a refusal of the field's own stands, only the box it is about is invalid and the
+ * given `aria-invalid` (which a `FormField` sets when its error is that refusal) is not read;
+ * with none standing, it marks both. `name` posts `name[lat]` and `name[lng]` through hidden
+ * inputs, each the written number or the empty string, and `form` goes on both. Announcements go
+ * through one polite live region, and the map dialog has one of its own.
  */
 const props = withDefaults(
     defineProps<
@@ -184,13 +188,19 @@ const hasMap = () => Boolean(slots.map);
 const rootAttrs = computed(() =>
     Object.fromEntries(
         Object.entries(attrs).filter(
-            ([key]) => !['class', 'aria-describedby', 'aria-invalid'].includes(key),
+            ([key]) =>
+                !['class', 'id', 'aria-describedby', 'aria-invalid', 'aria-required'].includes(key),
         ),
     ),
 );
 const givenInvalid = computed(
     () => attrs['aria-invalid'] === 'true' || attrs['aria-invalid'] === true,
 );
+const givenRequired = computed(
+    () => attrs['aria-required'] === 'true' || attrs['aria-required'] === true,
+);
+/** The `id` goes on the latitude input, so a `FormField`'s label focuses it when pressed. */
+const latId = computed(() => (typeof attrs.id === 'string' ? attrs.id : undefined));
 
 // --- The status lines and the live region. ---
 
@@ -209,8 +219,15 @@ const describedBy = computed(
             .join(' ') || undefined,
 );
 
+/**
+ * Writes a sentence into the live region. The same sentence twice in a row is told apart by a
+ * trailing no-break space, so the region's text changes and the sentence is read again.
+ */
+function sayInto(region: { value: string }, line: string): void {
+    region.value = region.value === line ? `${line}\u00a0` : line;
+}
 function say(line: string): void {
-    announcement.value = line;
+    sayInto(announcement, line);
 }
 
 function onBoxStatus(lines: string[]): void {
@@ -343,6 +360,8 @@ const clearName = computed(() =>
 
 function clearNow(): void {
     if (locked.value) return;
+    // A locate still under way is dropped: its answer must not refill what was just cleared.
+    asked += 1;
     boxes.value?.clear();
     locateLine.value = null;
     setValue(null);
@@ -359,6 +378,27 @@ const draftRefusal = ref<string | null>(null);
 const draftLines = ref<string[]>([]);
 const draftFilled = ref(false);
 const draftBoxes = ref<{ commit: () => LocationPoint | null | undefined } | null>(null);
+const draftErrorId = useId();
+const draftStatusId = useId();
+const draftAnnouncement = ref('');
+/** The dialog's inputs are described by its refusal and its lines, as the field's are by its. */
+const draftDescribedBy = computed(
+    () =>
+        [
+            draftRefusal.value ? draftErrorId : undefined,
+            draftLines.value.length > 0 ? draftStatusId : undefined,
+        ]
+            .filter(Boolean)
+            .join(' ') || undefined,
+);
+function onDraftRefusal(message: string | null): void {
+    draftRefusal.value = message;
+    if (message) sayInto(draftAnnouncement, message);
+}
+function onDraftStatus(lines: string[]): void {
+    draftLines.value = lines;
+    if (lines.length > 0) sayInto(draftAnnouncement, lines.join(' '));
+}
 /** Apply waits for a point: one in the draft, or text in its boxes that Apply reads first. */
 const canApply = computed(
     () => draftRefusal.value === null && (draft.value !== null || draftFilled.value),
@@ -372,12 +412,19 @@ function openDialog(): void {
     draftRefusal.value = null;
     draftLines.value = [];
     draftFilled.value = false;
+    draftAnnouncement.value = '';
     guard.release();
     open.value = true;
 }
 
+// A field that turns disabled or read-only shuts its dialog and drops the draft.
 watch(locked, (now) => {
-    if (now) open.value = false;
+    if (!now) return;
+    open.value = false;
+    draft.value = null;
+    draftRefusal.value = null;
+    draftLines.value = [];
+    draftFilled.value = false;
 });
 
 function setDraft(point: LocationPoint | null): void {
@@ -429,6 +476,8 @@ function setFromMap(point: LocationPoint | null): void {
             :disabled="props.disabled"
             :readonly="props.readonly"
             :invalid="givenInvalid"
+            :required="givenRequired"
+            :lat-id="latId"
             :placeholder="props.placeholder"
             :described-by="describedBy"
             @update:model-value="setValue"
@@ -569,22 +618,23 @@ function setFromMap(point: LocationPoint | null): void {
                     :readonly="false"
                     :invalid="false"
                     :placeholder="props.placeholder"
+                    :described-by="draftDescribedBy"
                     @update:model-value="draft = $event"
-                    @refusal-change="draftRefusal = $event"
-                    @status="draftLines = $event"
+                    @refusal-change="onDraftRefusal"
+                    @status="onDraftStatus"
                     @filled="draftFilled = $event"
                 />
-                <p v-if="draftRefusal" role="alert" :class="LOCATION_FIELD_DIALOG_ERROR">
+                <p v-if="draftRefusal" :id="draftErrorId" :class="LOCATION_FIELD_DIALOG_ERROR">
                     {{ draftRefusal }}
                 </p>
-                <p
-                    v-for="line in draftLines"
-                    :key="line"
-                    role="status"
-                    :class="LOCATION_FIELD_STATUS"
-                >
-                    {{ line }}
-                </p>
+                <div v-if="draftLines.length > 0" :id="draftStatusId" class="grid gap-1">
+                    <p v-for="line in draftLines" :key="line" :class="LOCATION_FIELD_STATUS">
+                        {{ line }}
+                    </p>
+                </div>
+                <span role="status" aria-live="polite" class="sr-only">{{
+                    draftAnnouncement
+                }}</span>
                 <slot
                     name="map"
                     :value="draft"

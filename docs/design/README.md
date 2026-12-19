@@ -7453,7 +7453,16 @@ with it.
 - **Use this location is disabled while a refusal stands** in the dialog's boxes, or while they and
   the draft hold nothing. A press reads text still in the boxes first, as Enter does, because a
   press takes no focus; it goes through the confirm guard.
-- **A caller's `aria-invalid` marks both boxes**; a refusal marks the box it is about.
+- **A caller's `aria-invalid` marks both boxes only while no refusal of the field's own stands**;
+  a refusal marks the box it is about and the given `aria-invalid` is then not read, because a
+  `FormField` whose error is the refusal sets it (page E1 wins over plan O2 there).
+- **The `id` goes on the latitude input**, not on the group, so a `FormField`'s label points at an
+  input and focuses latitude when pressed; the group stays named by the label. `aria-required`
+  goes to both inputs, as `aria-describedby` does.
+- **The map dialog has one polite live region of its own**, mounted with the dialog, and its
+  inputs are described by its refusal and its lines. A sentence said twice in a row is told apart
+  by a trailing no-break space, in the field's region and the dialog's, so it is read again.
+- **Clear drops a locate still under way**, so a late answer refills nothing.
 - **The label text** that names the dialog and the Clear button is the surrounding `FormField`'s
   label, else the field's `aria-label`.
 - **An unreadable box's example** is its placeholder, else `12.5`.
@@ -7465,7 +7474,9 @@ as new, two were dropped at review. `--foreground` on that ground reads in light
 `--foreground` on `--popover` entry and in dark as the numeric keypad's entry (the same 30% `--input`
 wash over the panel), so the field is named as a site of both instead. `--destructive` on that
 ground is drawn by nothing: the dialog's refusal line sits on the bare panel, which the existing
-plain `--destructive` on `--popover` entry enforces, and the field is named there. **Not verified**: the field in a browser at all (no dev server
+plain `--destructive` on `--popover` entry enforces, and the field is named there.
+
+**Not verified**: the field in a browser at all (no dev server
 in this slice): the container query that stacks the boxes under 22rem, the dialog as a bottom sheet
 below `sm`, the touch size, geolocation in a real secure context, and a screen reader's reading of
 the boxes' names and the live region.

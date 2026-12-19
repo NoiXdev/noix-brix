@@ -119,6 +119,14 @@ type LocateLine =
     | { kind: 'failed'; first: string; second: string };
 
 /**
+ * The text a live region takes next: the same sentence twice in a row is told apart by a trailing
+ * no-break space, so the region's text changes and the sentence is read again.
+ */
+function sayAgain(before: string, line: string): string {
+    return before === line ? `${line}\u00a0` : line;
+}
+
+/**
  * A field for a place's coordinates: latitude and longitude as two typed boxes, usable with no
  * map at all. Its value is `{ lat, lng }` in decimal degrees, or `null` while it is empty. A box
  * reads a point or a lone comma as the decimal mark (`50,9375`) and always writes a point; a pair
@@ -145,11 +153,15 @@ type LocateLine =
  * boxes are one value (`mapLayout="inline"`, in an `isolate` box so a map library's own layers
  * stay below the page's overlays). Without it neither is drawn.
  *
- * The root is a group, named by the `FormField`'s label through its `attrs`; its label text also
- * names the dialog and the Clear button. `className`, `style`, `id`, `aria-labelledby` and every
- * other prop land on the root; `aria-describedby` and `aria-invalid` go to both inputs. `name`
- * posts `name[lat]` and `name[lng]` through hidden inputs, each the written number or the empty
- * string, and `form` goes on both. Announcements go through one polite live region.
+ * The root is a group, named by the `FormField`'s label through `{...field.attrs}`; its label
+ * text also names the dialog and the Clear button. `id` goes on the latitude input, so the label
+ * focuses it when pressed; `class`, `style`, `aria-labelledby` and every other prop land on the
+ * root; `aria-describedby`, `aria-required` and `aria-invalid` go to both inputs. While a
+ * refusal of the field's own stands, only the box it is about is invalid and the given
+ * `aria-invalid` (which a `FormField` sets when its error is that refusal) is not read; with
+ * none standing, it marks both. `name` posts `name[lat]` and `name[lng]` through hidden inputs,
+ * each the written number or the empty string, and `form` goes on both. Announcements go through
+ * one polite live region, and the map dialog has one of its own.
  */
 export function LocationField({
     value: given,
@@ -169,8 +181,10 @@ export function LocationField({
     form,
     labels,
     className,
+    id: latId,
     'aria-describedby': givenDescribedBy,
     'aria-invalid': givenInvalidAttr,
+    'aria-required': givenRequiredAttr,
     ...rest
 }: LocationFieldProps) {
     const contract = useFamilyLabels(LOCATION_FIELD_LABELS);
@@ -208,10 +222,13 @@ export function LocationField({
     const locked = disabled || readOnly;
     const hasMap = map !== undefined && map !== null && map !== false;
     const givenInvalid = givenInvalidAttr === true || givenInvalidAttr === 'true';
+    const givenRequired = givenRequiredAttr === true || givenRequiredAttr === 'true';
 
     const [boxLines, setBoxLines] = useState<string[]>([]);
     const [locateLine, setLocateLine] = useState<LocateLine | null>(null);
-    const [announcement, setAnnouncement] = useState('');
+    const [announcement, setAnnouncementState] = useState('');
+    const setAnnouncement = (line: string) =>
+        setAnnouncementState((before) => sayAgain(before, line));
     const hasStatus = boxLines.length > 0 || locateLine !== null;
     const describedBy =
         [givenDescribedBy, hasStatus ? statusId : undefined].filter(Boolean).join(' ') || undefined;
@@ -326,6 +343,8 @@ export function LocationField({
 
     function clearNow(): void {
         if (locked) return;
+        // A locate still under way is dropped: its answer must not refill what was just cleared.
+        asked.current += 1;
         boxes.current?.clear();
         setLocateLine(null);
         setValue(null);
@@ -346,8 +365,36 @@ export function LocationField({
     const canApply = draftRefusal === null && (draft !== null || draftFilled);
     const pickButton = useRef<HTMLButtonElement>(null);
     const [guard] = useState(createConfirmGuard);
-    // A field that turns disabled or read-only shuts its dialog.
-    const shown = open && !locked;
+    const draftErrorId = useId();
+    const draftStatusId = useId();
+    const [draftAnnouncement, setDraftAnnouncement] = useState('');
+    /** The dialog's inputs are described by its refusal and its lines, as the field's are by its. */
+    const draftDescribedBy =
+        [draftRefusal ? draftErrorId : undefined, draftLines.length > 0 ? draftStatusId : undefined]
+            .filter(Boolean)
+            .join(' ') || undefined;
+    function onDraftRefusal(message: string | null): void {
+        setDraftRefusal(message);
+        if (message) setDraftAnnouncement((before) => sayAgain(before, message));
+    }
+    function onDraftStatus(lines: string[]): void {
+        setDraftLines(lines);
+        if (lines.length > 0) setDraftAnnouncement((before) => sayAgain(before, lines.join(' ')));
+    }
+
+    // A field that turns disabled or read-only shuts its dialog and drops the draft, in render
+    // rather than in an effect, so that unlocking it later opens nothing.
+    const [wasLocked, setWasLocked] = useState(locked);
+    if (wasLocked !== locked) {
+        setWasLocked(locked);
+        if (locked) {
+            setOpen(false);
+            setDraftState(null);
+            setDraftRefusal(null);
+            setDraftLines([]);
+            setDraftFilled(false);
+        }
+    }
 
     function openDialog(): void {
         if (locked) return;
@@ -355,6 +402,7 @@ export function LocationField({
         setDraftRefusal(null);
         setDraftLines([]);
         setDraftFilled(false);
+        setDraftAnnouncement('');
         guard.release();
         setOpen(true);
     }
@@ -411,6 +459,8 @@ export function LocationField({
                     disabled={disabled}
                     readOnly={readOnly}
                     invalid={givenInvalid}
+                    required={givenRequired}
+                    latId={latId}
                     placeholder={placeholder}
                     describedBy={describedBy}
                     onValueChange={setValue}
@@ -531,7 +581,7 @@ export function LocationField({
                 ) : null}
                 {showPick ? (
                     <Dialog
-                        open={shown}
+                        open={open}
                         onOpenChange={setOpen}
                         size="lg"
                         title={labelText || text.locationFieldPickOnMap}
@@ -571,21 +621,29 @@ export function LocationField({
                                 readOnly={false}
                                 invalid={false}
                                 placeholder={placeholder}
+                                describedBy={draftDescribedBy}
                                 onValueChange={setDraftState}
-                                onRefusalChange={setDraftRefusal}
-                                onStatus={setDraftLines}
+                                onRefusalChange={onDraftRefusal}
+                                onStatus={onDraftStatus}
                                 onFilled={setDraftFilled}
                             />
                             {draftRefusal ? (
-                                <p role="alert" className={LOCATION_FIELD_DIALOG_ERROR}>
+                                <p id={draftErrorId} className={LOCATION_FIELD_DIALOG_ERROR}>
                                     {draftRefusal}
                                 </p>
                             ) : null}
-                            {draftLines.map((line) => (
-                                <p key={line} role="status" className={LOCATION_FIELD_STATUS}>
-                                    {line}
-                                </p>
-                            ))}
+                            {draftLines.length > 0 ? (
+                                <div id={draftStatusId} className="grid gap-1">
+                                    {draftLines.map((line) => (
+                                        <p key={line} className={LOCATION_FIELD_STATUS}>
+                                            {line}
+                                        </p>
+                                    ))}
+                                </div>
+                            ) : null}
+                            <span role="status" aria-live="polite" className="sr-only">
+                                {draftAnnouncement}
+                            </span>
                             <MapDrawn
                                 map={map}
                                 value={draft}

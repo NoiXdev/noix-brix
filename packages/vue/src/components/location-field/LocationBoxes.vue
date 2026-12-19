@@ -42,8 +42,12 @@ const props = defineProps<{
     text: LocationFieldLabels;
     disabled: boolean;
     readonly: boolean;
-    /** Draws both boxes invalid: the caller's `aria-invalid`. */
+    /** Draws both boxes invalid, the caller's `aria-invalid`, while no refusal of theirs stands. */
     invalid: boolean;
+    /** Puts `aria-required` on both inputs. */
+    required?: boolean;
+    /** The latitude input's `id`, so that a label pointing at the field focuses it. */
+    latId?: string;
     placeholder?: { lat?: string; lng?: string };
     /** Ids handed to both inputs' `aria-describedby`. */
     describedBy?: string;
@@ -91,9 +95,12 @@ const ids = {
 const same = (a: LocationPoint | null, b: LocationPoint | null) =>
     a === b || (a !== null && b !== null && a.lat === b.lat && a.lng === b.lng);
 
+// Keyed on the two numbers, never on the object: a parent may pass a new literal on each render.
+const heldKey = (value: LocationPoint | null) => (value ? `${value.lat},${value.lng}` : null);
 watch(
-    () => held(props.modelValue),
-    (value) => {
+    () => heldKey(held(props.modelValue)),
+    () => {
+        const value = held(props.modelValue);
         const echo = lastWritten !== null && same(value, lastWritten.value);
         lastWritten = null;
         if (refusal.value || (dirty.value && !echo)) {
@@ -238,7 +245,10 @@ function onPaste(axis: CoordinateAxis, event: ClipboardEvent): void {
     commit(axis, true, true);
 }
 
-const invalidOn = (axis: CoordinateAxis) => props.invalid || refusal.value?.axis === axis;
+// A refusal of the boxes' own wins over the given `aria-invalid`, which a `FormField` sets when its
+// error is that refusal: the edge goes on the box the refusal is about, never on both.
+const invalidOn = (axis: CoordinateAxis) =>
+    refusal.value ? refusal.value.axis === axis : props.invalid;
 
 const boxes = computed(() =>
     AXES.map((axis) => ({
@@ -284,6 +294,7 @@ defineExpose({
         >
             <span aria-hidden="true" :class="LOCATION_FIELD_ADORNMENT">{{ box.short }}</span>
             <input
+                :id="box.axis === 'lat' ? props.latId : undefined"
                 :ref="(el) => (inputs[box.axis] = el as HTMLInputElement | null)"
                 data-slot="location-field-input"
                 type="text"
@@ -295,6 +306,7 @@ defineExpose({
                 :readonly="props.readonly || undefined"
                 :aria-labelledby="`${ids[box.axis].name} ${ids[box.axis].unit}`"
                 :aria-describedby="props.describedBy"
+                :aria-required="props.required ? 'true' : undefined"
                 :aria-invalid="invalidOn(box.axis) ? 'true' : undefined"
                 :class="LOCATION_FIELD_INPUT"
                 @input="onInput(box.axis, $event)"

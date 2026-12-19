@@ -7179,7 +7179,9 @@ nothing out: the box's height, the rows' and the head's boxes are stubbed in
   secure context have not been tried, in either package.
 - **No screen reader has read it.** Each input is named by its full word and the unit through
   `aria-labelledby` while the short name and the degree sign are hidden; how a reader voices the
-  pair, the group's name from the `FormField`, and the one polite live region is not heard.
+  pair, the group's name from the `FormField`, and the polite live regions (the field's and the
+  map dialog's) is not heard. A sentence said twice in a row changes the region's text by a
+  trailing no-break space; that a reader then reads it again is the intent, not a measurement.
 - **`LocationMap` is held** for the owner's approval of a map library, which is a new optional peer
   and a lockfile change (`docs/design/README.md`, Stage 13: location field). Until it lands the
   `map` slot (React: `map`) is the caller's content, and the dialog's sentence about an empty map is

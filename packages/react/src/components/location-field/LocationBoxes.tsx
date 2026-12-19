@@ -53,8 +53,12 @@ interface LocationBoxesProps {
     text: LocationFieldLabels;
     disabled: boolean;
     readOnly: boolean;
-    /** Draws both boxes invalid: the caller's `aria-invalid`. */
+    /** Draws both boxes invalid, the caller's `aria-invalid`, while no refusal of theirs stands. */
     invalid: boolean;
+    /** Puts `aria-required` on both inputs. */
+    required?: boolean;
+    /** The latitude input's `id`, so that a label pointing at the field focuses it. */
+    latId?: string;
     placeholder?: { lat?: string; lng?: string };
     /** Ids handed to both inputs' `aria-describedby`. */
     describedBy?: string;
@@ -92,6 +96,8 @@ export function LocationBoxes({
     disabled,
     readOnly,
     invalid,
+    required = false,
+    latId,
     placeholder,
     describedBy,
     onValueChange,
@@ -297,7 +303,9 @@ export function LocationBoxes({
         commit: () => commit('lat', true),
     }));
 
-    const invalidOn = (axis: CoordinateAxis) => invalid || refusal?.axis === axis;
+    // A refusal of the boxes' own wins over the given `aria-invalid`, which a `FormField` sets when
+    // its error is that refusal: the edge goes on the box the refusal is about, never on both.
+    const invalidOn = (axis: CoordinateAxis) => (refusal ? refusal.axis === axis : invalid);
 
     return (
         <div ref={row} data-slot="location-field-row" className={LOCATION_FIELD_ROW}>
@@ -323,6 +331,7 @@ export function LocationBoxes({
                             ref={(element) => {
                                 inputs.current[axis] = element;
                             }}
+                            id={axis === 'lat' ? latId : undefined}
                             data-slot="location-field-input"
                             type="text"
                             inputMode="decimal"
@@ -333,6 +342,7 @@ export function LocationBoxes({
                             readOnly={readOnly || undefined}
                             aria-labelledby={`${ids[axis].name} ${ids[axis].unit}`}
                             aria-describedby={describedBy}
+                            aria-required={required ? 'true' : undefined}
                             aria-invalid={invalidOn(axis) ? 'true' : undefined}
                             className={LOCATION_FIELD_INPUT}
                             onChange={(event) => onInput(axis, event.target.value)}
