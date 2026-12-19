@@ -523,7 +523,7 @@ describe('package exports', () => {
         expect(barrel.CHAT_BURST_MS).toBe(1000);
         expect(barrel.CHAT_ANNOUNCE_LENGTH).toBe(140);
         expect(barrel.CHAT_COUNT_LIMIT).toBe(99);
-        expect(Object.keys(barrel.CHAT_LABELS)).toHaveLength(75);
+        expect(Object.keys(barrel.CHAT_LABELS)).toHaveLength(76);
         expect(barrel.CHAT_LABELS.chatJumpNew).toBe('{count} new');
     });
 

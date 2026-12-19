@@ -2142,8 +2142,10 @@ export interface UiLabels {
     chatReplyingTo: string;
     /** The chat composer's bar while editing an own message. */
     chatEditing: string;
-    /** The chat composer's bar's second line while editing. */
+    /** The chat composer's bar's second line while editing, when Enter saves. */
     chatEditingHint: string;
+    /** The same line when only Ctrl+Enter or Cmd+Enter saves (`enterSends` false). */
+    chatEditingHintModEnter: string;
     /** The chat composer's button that cancels a reply. */
     chatCancelReply: string;
     /** The chat composer's button that cancels an edit. */

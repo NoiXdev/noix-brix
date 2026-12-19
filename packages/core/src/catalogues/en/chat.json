@@ -66,6 +66,7 @@
   "chatReplyingTo": "Replying to {name}",
   "chatEditing": "Editing your message",
   "chatEditingHint": "Escape to cancel, Enter to save",
+  "chatEditingHintModEnter": "Escape to cancel, Ctrl+Enter or Cmd+Enter to save",
   "chatCancelReply": "Cancel the reply",
   "chatCancelEdit": "Cancel editing",
   "chatHint": "Enter to send, Shift+Enter for a new line",

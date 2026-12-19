@@ -1033,6 +1033,7 @@
   "chatReplyingTo": "Odpowiedź dla {name}",
   "chatEditing": "Edytujesz swoją wiadomość",
   "chatEditingHint": "Escape, aby anulować, Enter, aby zapisać",
+  "chatEditingHintModEnter": "Escape, aby anulować, Ctrl+Enter lub Cmd+Enter, aby zapisać",
   "chatCancelReply": "Anuluj odpowiedź",
   "chatCancelEdit": "Anuluj edycję",
   "chatHint": "Enter wysyła, Shift+Enter tworzy nowy wiersz",
