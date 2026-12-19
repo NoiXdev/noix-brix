@@ -7495,10 +7495,22 @@ search as `cron.ts` did, and decision 2 returns.
 - **A monthly rule is editable only when its day part is one of the start's choices.** A rule on
   the fourth Monday whose start is a Monday in the last week of its month is kept, as a rule the
   field cannot edit, rather than offered under a choice the start does not give.
-- **The week starts on Monday unless `weekStart` says otherwise.** The field does not read the date
-  defaults provider; the last date's `DatePicker` inside the builder still does.
 - **The trigger takes a button's attributes**, not a text field's: it is the select's trigger, so
-  `type` and the button's keys reach it, and `disabled` is the field's own prop.
+  the button's keys reach it, and `disabled` is the field's own prop. A `type` is accepted in both
+  packages and changes nothing: the select keeps its trigger `type="button"` (the Vue engine writes
+  it over a fallthrough, the React trigger drops a given one), so a field in a form never submits.
+- **The trigger keeps `data-slot="select-trigger"`; no `recurrence-field-trigger` is written**
+  (C10 lists one). The Vue field gives the focus back by that slot when the builder closes, and
+  `control-size.css`'s touch rule and the select family's suites key on it, so renaming it on this
+  one trigger would take the touch size and the select's slot away from it.
+- **Core exports four helpers the page does not list**: `recurrenceStartDate`,
+  `recurrenceWeekdayName`, `formatRecurrenceDate` and `recurrencePositionWord`. Both component
+  packages need the start's day and the words the builder draws, and core is where a helper both
+  share lives.
+- **A rule's weekdays are core's `Weekday`** (0 for Sunday to 6 for Saturday), the type the date
+  and cron helpers already use, rather than a type of the family's own.
+- **`parseRecurrence` takes `{ start?, timeZone? }`**: the start fills a day the rule leaves to it
+  and reads a last date's kind, and the zone reads a start or a last date with a time.
 - **A row's first word is a constant.** It is `RECURRENCE_ROW_WORD`, `min-w-[3.2em] font-medium`,
   which the page drew inline.
 - **The playground opens the builder by pointer** (a press on the trigger, a release on the last
