@@ -7377,8 +7377,9 @@ lands.
 
 ## Stage 13: data table long lists (`stage-13-data-table-long-lists.html`, 2026-12-18)
 
-**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and not
-built yet**: the held parts of the windowed `DataTable` in both packages, on top of the planned
+**Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and built
+on 2026-12-19 in both packages except the windowed card list** (see "Stage 13: data table long
+lists, as built"): the held parts of the windowed `DataTable` in both packages, on top of the planned
 `virtual` mode (`docs/plans/2026-12-18-data-table-virtual.md`, part A). `stickySurface`, `'page'` or
 `'card'`, for the stuck head of a table that is not flush, the 1px rule always and the shadow only
 while stuck (A); an opt-in `selectionCount` line in the toolbar, "Selected: {count} of {total}" with
@@ -7398,8 +7399,8 @@ B's tinted edge (1.21), L3 B's square edge (1.26), and the muted ink on L2 B's s
 in kingfisher light). **Open**: a caller who forgets `stickySurface` on a card gets a band 1.08–1.10
 off in dark.
 
-**What the shipped parts do differently from the page:** none yet; recorded here as the change
-lands.
+**What the shipped parts do differently from the page:** recorded in "Stage 13: data table long
+lists, as built".
 
 ## Stage 13: location field (`stage-13-location-field.html`, 2026-12-18)
 
@@ -8099,7 +8100,8 @@ the document.
 
 Awaiting a mockup, and not built: a non-flush sticky header, a count of the rows chosen in the
 table's own chrome, a jump to the top, skeleton rows in place of the loading row, and the cards'
-load-more line.
+load-more line. All five were built on 2026-12-19 ("Stage 13: data table long lists, as built"),
+and since then the non-flush header sticks too.
 
 ## Stage 12: dashboard grid, as built (`stage-12-dashboard-grid.html`, 2026-12-18)
 
@@ -8581,3 +8583,44 @@ and no pending look after a drop.
   among the keys that read alike in two languages.
 - **Contract** (conflict 3): the mark's entries over a card are added with the lift ring's; the
   neutral block's ring and the mark's text name existing entries.
+
+## Stage 13: data table long lists, as built (`stage-13-data-table-long-lists.html`, 2026-12-19)
+
+**Status: built in both packages on 2026-12-19, all but L6.** `DataTable` gains `stickySurface`
+(`'page'` by default, or `'card'`), `selectionCount`, `backToTop` and `reserveRows`, all opt-in
+except the sticky head, which every non-flush windowed table now draws. Core gains three labels,
+`tableSelectedCount` ("Selected: {count} of {total}", one wording for every number, ADR 0035),
+`tableClearSelection` and `tableBackToTop`, in English, German and Polish, and `placeholderSpan`.
+The icon sets gain `ArrowUpIcon`. The class strings are in `data-table/virtualClasses.ts` and, for
+the cards' line, `cardClasses.ts`, restated in React. No contract entry was added; the sites the
+page names were added to the entries they are read on (the head labels and the cards' line on the
+page and a card, the pill's words on `--foreground`, the count line, the cards' spinner, and the
+placeholder bars against the page and a card).
+
+**What the shipped parts do differently from the page** (both packages):
+
+- **The lift is a cell variant.** The page writes `data-[stuck]:` on the head; the row does not
+  stick, its cells do, so each cell takes `[[data-stuck]_&]:` and one shadow value that stacks the
+  1px rule, a 4px cover of the box's ring room in the surface's colour (the head sticks at
+  `top-1`) and, while the header row carries `data-stuck`, the lift. `stickyCascade.test` compiles
+  the strings and holds the lift's rule above the resting one.
+- **A flush windowed table is unchanged**: its head keeps the shipped wash and rule, no lift and no
+  `data-stuck`.
+- **Clear selection is named by `data-testid="data-table-clear-selection"`**, not a `data-slot`:
+  it is a `Button`, which writes its own. It moves focus to the header box before it asks for the
+  empty selection.
+- **The count is `selectedKeys.length`**, so a chosen key whose row is not loaded is counted.
+- **The pill is drawn after the drag preview**, as the root's last child but for the status line,
+  so the server markup of a table without the opt-ins is the markup it was. The preview is `fixed`
+  and the status line `sr-only`, so the root's foot is still the box's. Its touch rule is a
+  `min-height` of 3rem, which the hit-target suite asks for and which outranks its `h-7`.
+- **Placeholder widths repeat** after the fourth column (62%, 70%, 55%, 70%). Under `reserveRows`
+  the loading row is not drawn whenever `virtual` holds, also when every announced row is loaded.
+- **The status line** is drawn for a table given `selectionCount`, or `reserveRows` with
+  `virtual`, and is empty at rest.
+
+**Not built: the windowed card list (L6).** It is the windowed table's machinery a second time
+against the page's scroll (each card measured by key, the stop and an open menu kept drawn, keys
+moving to cards not drawn, `aria-setsize` and `aria-posinset`), in both packages, and did not fit
+the slice; `virtualCardWindow` was not added either. `virtual` stays ignored while the cards are
+drawn.
