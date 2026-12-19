@@ -1248,6 +1248,7 @@ const emptyText = computed(() =>
                                         v-bind="rowOf(item, openFromList).bind"
                                         data-slot="calendar-view-event"
                                         data-kind="timed"
+                                        :data-lines="item.detail ? '2' : undefined"
                                         :data-tone="toneParts(item.tone).name"
                                         :data-event="String(item.id)"
                                         :aria-label="eventName(item, cell.day)"

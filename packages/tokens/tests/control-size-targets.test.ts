@@ -469,6 +469,11 @@ const NOT_A_TARGET = new Set([
     // A month's day cell is far over 48 both ways; only its three event slots grow, to 34px. The
     // dot of a timed row is 8px.
     `${MONTH} [data-slot='calendar-view-day']`,
+    // A two-line month's six slots, and a two-line row's line spacing and second line: the row's
+    // height is the timed row's rule.
+    `${MONTH}[data-lines='2'] [data-slot='calendar-view-day']`,
+    "[data-slot='calendar-view-event'][data-lines='2']",
+    "[data-slot='calendar-view-event'][data-lines='2'] > span:last-child",
     // The week's all-day lane, which the component's row, tracks, hour head and run-on titles read,
     // and a run-on title, which is read, not pressed (`pointer-events-none`).
     WEEK,
@@ -756,6 +761,26 @@ describe('touch hit targets', () => {
             "[data-slot='calendar-view-more']",
         ])
             expect(px(declared.get(selector)!.get('font-size')), selector).toBe(15);
+    });
+
+    it('grows a two-line month to six slots of the same size, the second line at 13px', () => {
+        const one = declared.get(`${MONTH} [data-slot='calendar-view-day']`)!;
+        const two = declared.get(`${MONTH}[data-lines='2'] [data-slot='calendar-view-day']`)!;
+        expect(two.get('grid-template-rows')).toBe('1.5rem repeat(6, 2.125rem)');
+        // The auto rows of `showAllEvents` come from the one-line rule, which matches it too.
+        expect(two.has('grid-auto-rows')).toBe(false);
+        expect(one.get('grid-auto-rows')).toBe('2.125rem');
+        // A row over two slots: 68px, of which its two 20px lines take 40.
+        expect(
+            declared.get("[data-slot='calendar-view-event'][data-lines='2']")!.get('row-gap'),
+        ).toBe('0');
+        expect(
+            px(
+                declared
+                    .get("[data-slot='calendar-view-event'][data-lines='2'] > span:last-child")!
+                    .get('font-size'),
+            ),
+        ).toBe(13);
     });
 
     it("puts the search select's clear button 48px wide between the value and the chevron", () => {

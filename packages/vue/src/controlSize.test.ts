@@ -1718,6 +1718,36 @@ describe('the touch size reaches', () => {
             );
     });
 
+    it('grows a two-line month to six 2.125rem lanes', () => {
+        const root = touch(() =>
+            h(CalendarView, {
+                events: CALENDAR_EVENTS as never,
+                now: '2026-12-09T08:00:00Z',
+                timeZone: 'UTC',
+                locale: 'en-GB',
+                date: '2026-12-09',
+                eventLines: 2,
+            }),
+        );
+        expect(one(root, '[data-slot="calendar-view"]').getAttribute('data-lines')).toBe('2');
+        const days = root.querySelectorAll('[data-slot="calendar-view-day"]');
+        expect(days.length).toBeGreaterThanOrEqual(28);
+        for (const day of days)
+            expect(declared(day)).toEqual(new Set(['grid-template-rows', 'grid-auto-rows']));
+        const rows = root.querySelectorAll(
+            '[data-slot="calendar-view-event"][data-kind="timed"][data-lines="2"]',
+        );
+        expect(rows.length).toBeGreaterThanOrEqual(2);
+        for (const row of rows) {
+            expect(declared(row)).toEqual(new Set([...EVENT_ROW, 'row-gap']));
+            expect(declared(one(row, ':scope > span:last-child'))).toEqual(new Set(['font-size']));
+        }
+        for (const bar of root.querySelectorAll(
+            '[data-slot="calendar-view-event"][data-kind="bar"]',
+        ))
+            expect(declared(bar)).toEqual(EVENT_BAR);
+    });
+
     it("the calendar view's compact strip and day list", () => {
         expectCalendarCompact(
             touch(() =>

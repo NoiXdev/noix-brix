@@ -441,6 +441,7 @@ const EventButton = memo(function EventButton({
             {...root.props}
             data-slot="calendar-view-event"
             data-kind={kind}
+            data-lines={kind === 'timed' && lanes === 2 ? '2' : undefined}
             data-tone={tone.name}
             data-event={String(event.id)}
             aria-label={name}
@@ -536,6 +537,7 @@ function ListRow({
             {...root.props}
             data-slot="calendar-view-event"
             data-kind="timed"
+            data-lines={event.detail ? '2' : undefined}
             data-tone={tone.name}
             data-event={String(event.id)}
             aria-label={name}

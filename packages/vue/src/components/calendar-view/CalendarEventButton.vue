@@ -199,6 +199,7 @@ function onKeydown(event: KeyboardEvent): void {
         v-bind="own"
         data-slot="calendar-view-event"
         :data-kind="kind"
+        :data-lines="kind === 'timed' && lanes === 2 ? '2' : undefined"
         :data-tone="tone.name"
         :data-event="String(event.id)"
         :aria-label="name"

@@ -849,12 +849,20 @@
    type and drops 6px to the middle of its 32px bar. The agenda's rows, which the page does not
    draw, keep theirs. The rings stay inset. Stage 12's compact presentation: a strip day is 68px
    high and a seventh of the box wide (47.9px at 375, 45.7 at 360, under 48 by the width as the
-   phone sheet's days are); its number grows to 34px; a day row is a 48px target with 15px type. */
+   phone sheet's days are); its number grows to 34px; a day row is a 48px target with 15px type.
+   Stage 13: a month with `eventLines` 2 (`data-lines` on the root) grows its six lanes to the same
+   2.125rem, and a two-line row (`data-lines` on the row, the "+n more" panel's included) keeps no
+   gap between its lines and draws the second at 13px. */
 [data-brix-control-size='touch']
     [data-slot='calendar-view'][data-view='month']
     [data-slot='calendar-view-day'] {
     grid-template-rows: 1.5rem repeat(3, 2.125rem);
     grid-auto-rows: 2.125rem;
+}
+[data-brix-control-size='touch']
+    [data-slot='calendar-view'][data-view='month'][data-lines='2']
+    [data-slot='calendar-view-day'] {
+    grid-template-rows: 1.5rem repeat(6, 2.125rem);
 }
 [data-brix-control-size='touch'] [data-slot='calendar-view'][data-view='week'] {
     --brix-calendar-lane: 2.125rem;
@@ -874,6 +882,14 @@
     > span:first-child {
     width: 0.5rem;
     height: 0.5rem;
+}
+[data-brix-control-size='touch'] [data-slot='calendar-view-event'][data-lines='2'] {
+    row-gap: 0;
+}
+[data-brix-control-size='touch']
+    [data-slot='calendar-view-event'][data-lines='2']
+    > span:last-child {
+    font-size: 0.8125rem;
 }
 [data-brix-control-size='touch'] [data-slot='calendar-view-more'] {
     display: inline-flex;
