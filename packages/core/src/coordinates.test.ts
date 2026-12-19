@@ -8,6 +8,7 @@ import {
     parseCoordinate,
     parseCoordinatePair,
     roundCoordinate,
+    roundTypedCoordinate,
 } from './coordinates';
 
 describe('parseCoordinate', () => {
@@ -111,6 +112,18 @@ describe('writing', () => {
         expect(roundCoordinate(2.675, 2)).toBe(2.68);
         expect(roundCoordinate(0.5, 0)).toBe(1);
         expect(roundCoordinate(-0.5, 0)).toBe(-1);
+    });
+
+    it('rounds typed text on its own digits, however many there are', () => {
+        expect(roundTypedCoordinate('50.1234564999999999', 6)).toBe(50.123456);
+        expect(roundTypedCoordinate('50.1234565000000001', 6)).toBe(50.123457);
+        expect(roundTypedCoordinate('-50.1234565', 6)).toBe(-50.123457);
+        expect(roundTypedCoordinate('−1,005', 2)).toBe(-1.01);
+        expect(roundTypedCoordinate('.5', 0)).toBe(1);
+        expect(roundTypedCoordinate('89.9999995', 6)).toBe(90);
+        expect(Object.is(roundTypedCoordinate('-0.0000001', 6), 0)).toBe(true);
+        expect(roundTypedCoordinate('north', 6)).toBeUndefined();
+        expect(roundTypedCoordinate('', 6)).toBeUndefined();
     });
 
     it('keeps the ends of the ranges and never writes a negative zero', () => {

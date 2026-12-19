@@ -110,15 +110,37 @@ function plainDecimal(magnitude: number): { whole: string; fraction: string } {
  */
 export function roundCoordinate(value: number, precision: number): number {
     if (!Number.isFinite(value)) return value;
-    const places = clampPrecision(precision);
     const { whole, fraction } = plainDecimal(Math.abs(value));
+    return roundDigits(value < 0, whole, fraction, clampPrecision(precision));
+}
+
+/**
+ * A typed coordinate rounded to `precision` decimal places, half away from zero, on the digits as
+ * typed, however many there are (`50.1234564999999999` at 6 is `50.123456`); `undefined` when
+ * the text does not read as a number (`parseCoordinate`). Never `-0`.
+ */
+export function roundTypedCoordinate(text: string, precision: number): number | undefined {
+    const match = DECIMAL.exec(text.trim());
+    if (!match || parseCoordinate(text).kind !== 'number') return undefined;
+    const [, sign, whole, fraction] = match;
+    const negative = sign === '-' || sign === '−';
+    return roundDigits(
+        negative,
+        whole === '' ? '0' : whole!,
+        fraction ?? '',
+        clampPrecision(precision),
+    );
+}
+
+/** Rounds a magnitude written as whole and fraction digits to `places`, half away from zero. */
+function roundDigits(negative: boolean, whole: string, fraction: string, places: number): number {
     const padded = fraction.padEnd(places + 1, '0');
     let kept = BigInt(`${whole}${padded.slice(0, places)}`);
     if (padded.charCodeAt(places) >= 53) kept += 1n; // '5' or more: away from zero
     const text = kept.toString().padStart(places + 1, '0');
     const cut = text.length - places;
     const magnitude = Number(places === 0 ? text : `${text.slice(0, cut)}.${text.slice(cut)}`);
-    const rounded = value < 0 ? -magnitude : magnitude;
+    const rounded = negative ? -magnitude : magnitude;
     return rounded === 0 ? 0 : rounded;
 }
 

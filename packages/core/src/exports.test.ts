@@ -467,6 +467,7 @@ describe('package exports', () => {
             'parseCoordinatePair',
             'clampPrecision',
             'roundCoordinate',
+            'roundTypedCoordinate',
             'formatCoordinate',
             'coordinateInRange',
             'holdableLocation',

@@ -2947,6 +2947,13 @@
             "signature": "(value: number, precision: number) => number",
             "value": null,
             "description": "A coordinate rounded to `precision` decimal places, half away from zero, decided on its decimal digits rather than on its binary form, so a typed half (`32.6573065`, `1.005`) rounds away from zero as written. Never `-0`."
+          },
+          {
+            "name": "roundTypedCoordinate",
+            "kind": "function",
+            "signature": "(text: string, precision: number) => number | undefined",
+            "value": null,
+            "description": "A typed coordinate rounded to `precision` decimal places, half away from zero, on the digits as typed, however many there are (`50.1234564999999999` at 6 is `50.123456`); `undefined` when the text does not read as a number (`parseCoordinate`). Never `-0`."
           }
         ],
         "types": ["CoordinateAxis", "CoordinateReading", "LocateErrorCode", "LocationPoint"]
