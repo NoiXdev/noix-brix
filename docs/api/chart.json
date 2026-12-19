@@ -164,7 +164,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "Text appended to a value in the tooltip and in the computed description, such as a unit; never on a tick. Nothing when not given.",
+            "description": "Text appended to a value in the readout and in the computed description, such as a unit; never on a tick. Nothing when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -200,7 +200,16 @@
             "type": "(value: number) => string",
             "required": false,
             "default": "undefined",
-            "description": "Writes a value, for the value axis' ticks, the tooltip and the description. It is called while the chart renders, so it must return a string and must not throw: a throw takes the chart down with it. Without it, a value that is not a finite number is written in the tooltip as `Intl.NumberFormat` writes it, as before; with it, as a dash.",
+            "description": "Writes a value, for the value axis' ticks, the readout and the description. It is called while the chart renders, so it must return a string and must not throw: a throw takes the chart down with it. A value that is not a finite number is written as a dash and never reaches it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tooltip",
+            "type": "'segment' | 'column'",
+            "required": false,
+            "default": "'segment'",
+            "description": "What the readout shows: the segment under the pointer (the default), or the whole `column`, every shown series in series order and their total. With `column` and a `label` the plot is one tab stop: ArrowLeft and ArrowRight step a column, Home and End go to the ends, Escape hides the readout, and a polite status line says it.",
             "kind": "prop",
             "source": "brix"
           }
@@ -531,7 +540,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "Text appended to a value in the tooltip and in the computed description, such as a unit; never on a tick. Nothing when not given.",
+            "description": "Text appended to a value in the readout and in the computed description, such as a unit; never on a tick. Nothing when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -567,7 +576,16 @@
             "type": "(value: number) => string",
             "required": false,
             "default": null,
-            "description": "Writes a value, for the value axis' ticks, the tooltip and the description. It is called while the chart renders, so it must return a string and must not throw: a throw takes the chart down with it. Without it, a value that is not a finite number is written in the tooltip as `Intl.NumberFormat` writes it, as before; with it, as a dash.",
+            "description": "Writes a value, for the value axis' ticks, the readout and the description. It is called while the chart renders, so it must return a string and must not throw: a throw takes the chart down with it. A value that is not a finite number is written as a dash and never reaches it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tooltip",
+            "type": "'segment' | 'column'",
+            "required": false,
+            "default": "'segment'",
+            "description": "What the readout shows: the segment under the pointer (the default), or the whole `column`, every shown series in series order and their total. With `column` and a `label` the plot is one tab stop: ArrowLeft and ArrowRight step a column, Home and End go to the ends, Escape hides the readout, and a polite status line says it.",
             "kind": "prop",
             "source": "brix"
           }

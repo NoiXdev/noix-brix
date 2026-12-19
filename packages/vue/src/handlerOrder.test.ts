@@ -136,6 +136,7 @@ import RichEditor from './components/rich-editor/RichEditor.vue';
 import CodeEditor from './components/code-editor/CodeEditor.vue';
 import BarChart from './components/chart/BarChart.vue';
 import LineChart from './components/chart/LineChart.vue';
+import StackedBarChart from './components/chart/StackedBarChart.vue';
 import ToastHost from './components/toast/ToastHost.vue';
 import Dialog from './components/dialog/Dialog.vue';
 import DialogSurface from './components/dialog/DialogSurface.vue';
@@ -2006,6 +2007,21 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'chart',
+        part: "the stacked chart's plot",
+        mount: () =>
+            h(StackedBarChart, {
+                labels: ['a', 'b'],
+                datasets: [{ label: 'S', values: [1, 2] }],
+                tooltip: 'column',
+                label: 'S',
+                ...on('keydown'),
+            }),
+        acting: (root) => $(root, '[data-slot="stacked-bar-chart-plot"]'),
+        event: 'keydown',
+        init: { key: 'ArrowRight' },
+    },
+    {
         family: 'callout',
         part: 'the dismiss control',
         mount: () => h(Callout, { dismissible: true, ...on('click') }),
@@ -2189,7 +2205,7 @@ const ANCESTOR: Record<string, string> = {
         "The listbox's keydown and the rows' click and dblclick act; a consumer listener lands on the root around them. The head's box and its clear button act; on a head drawn apart, a consumer listener lands on the head's root around them.",
     'filter-bar':
         "The folded bar's Filter button, Reset and the pills' remove buttons act; a consumer listener lands on the bar's root or on the active filters' root around them. The count has no listener of its own.",
-    chart: "The canvas takes the chart library's listeners, and the line chart's plot and legend buttons their own; a consumer listener lands on the wrapping div.",
+    chart: "The canvas takes the chart library's listeners, and the line chart's plot and legend buttons and the stacked chart's plot box their own; a consumer listener lands on the wrapping div.",
     'code-editor':
         "The editing surface takes the editor library's listeners; a consumer listener lands on the root.",
     'change-diff':

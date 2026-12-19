@@ -13,3 +13,11 @@ export const READOUT_HEADING = 'mb-0.5 font-bold';
 export const READOUT_ROW = 'grid grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-2';
 /** A row's value. */
 export const READOUT_VALUE = 'font-semibold tabular-nums';
+/** A bar's swatch: the legend's 10px square with a 2px radius, in its role. */
+export const READOUT_SWATCH = 'ms-0.5 block size-2.5 rounded-[2px]';
+/** The total row, under a rule, and its value. */
+export const READOUT_TOTAL = 'mt-0.5 border-t border-border pt-1.5 font-bold';
+export const READOUT_TOTAL_VALUE = 'font-bold tabular-nums';
+/** The positioned box round a bar chart's canvas, with the plot's outset focus recipe. */
+export const BAR_PLOT =
+    'relative h-full w-full rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';

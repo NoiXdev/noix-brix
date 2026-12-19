@@ -7,6 +7,7 @@ import { createSSRApp, defineComponent, h, nextTick } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { Bar as BarStub } from 'vue-chartjs';
 import { provideUiLabels } from '../../labels';
+import { READOUT, BAR_PLOT } from './chartClasses';
 import StackedBarChart from './StackedBarChart.vue';
 
 // See BarChart.test.ts: `Bar` is replaced and the colour strings handed to chart.js are asserted.
@@ -27,9 +28,64 @@ vi.mock('@noix-dev/brix-core', async (importOriginal) => {
     };
 });
 
-vi.mock('vue-chartjs', () => ({
-    Bar: { name: 'BarStub', props: ['data', 'options'], template: '<canvas />' },
-}));
+/**
+ * The live chart the stand-in exposes, as vue-chartjs's `Bar` does: three columns 100px apart in a
+ * plot from 40 to 340 (their centres at 90, 190 and 290), each series a 20px segment stacked on the
+ * one before, 26px wide. The legend's default toggle calls `hide` and `show`.
+ */
+const { charts, makeChart } = vi.hoisted(() => {
+    const charts: ReturnType<typeof makeChart>[] = [];
+    function makeChart(source: () => { labels?: unknown[]; datasets: unknown[] }) {
+        const hidden = new Set<number>();
+        return {
+            chartArea: { left: 40, right: 340, top: 10, bottom: 210 },
+            width: 360,
+            canvas: { getBoundingClientRect: () => ({ left: 0, top: 0 }) },
+            scales: {
+                x: {
+                    getValueForPixel: (pixel: number) => (pixel - 90) / 100,
+                    getPixelForValue: (value: number) => 90 + 100 * value,
+                },
+            },
+            get data() {
+                return source();
+            },
+            isDatasetVisible: (index: number) => !hidden.has(index),
+            hide: (index: number) => void hidden.add(index),
+            show: (index: number) => void hidden.delete(index),
+            getDatasetMeta: (series: number) => ({
+                data: (source().labels ?? []).map((_, column) => ({
+                    inRange: (x: number, y: number) =>
+                        Math.abs(x - (90 + 100 * column)) <= 13 &&
+                        y <= 210 - 20 * series &&
+                        y >= 210 - 20 * (series + 1),
+                })),
+            }),
+        };
+    }
+    return { charts, makeChart };
+});
+
+vi.mock('vue-chartjs', async () => {
+    const { defineComponent } = await import('vue');
+    return {
+        Bar: defineComponent({
+            name: 'BarStub',
+            props: {
+                data: { type: Object, required: true },
+                options: { type: Object, default: undefined },
+            },
+            setup(props, { expose }) {
+                const chart = makeChart(
+                    () => props.data as { labels?: unknown[]; datasets: unknown[] },
+                );
+                charts.push(chart);
+                expose({ chart });
+            },
+            template: '<canvas />',
+        }),
+    };
+});
 
 const root = document.documentElement;
 function declare(roles: Record<string, string>): void {
@@ -70,6 +126,7 @@ const series = (count: number, color?: string) =>
 beforeEach(() => declare(PALETTE));
 afterEach(() => {
     mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    charts.splice(0);
     listening.clear();
     root.removeAttribute('style');
     vi.restoreAllMocks();
@@ -214,68 +271,6 @@ describe('StackedBarChart', () => {
         });
     });
 
-    describe('numbers', () => {
-        const tooltip = (wrapper: ReturnType<typeof mount>): string => {
-            const label = chartOptions(wrapper).plugins?.tooltip?.callbacks?.label;
-            return label?.call(
-                {} as never,
-                { dataset: { label: 'Placed' }, parsed: { y: 1234 } } as never,
-            ) as string;
-        };
-
-        it('groups in the locale it is given, and appends the suffix', () => {
-            const props = { labels: ['Jan'], datasets: series(1), valueSuffix: ' h' };
-
-            expect(tooltip(mountChart({ ...props, locale: 'de-DE' }))).toBe('Placed: 1.234 h');
-            expect(tooltip(mountChart({ ...props, locale: 'en-US' }))).toBe('Placed: 1,234 h');
-        });
-
-        it('asks Intl for the runtime locale when none is given', () => {
-            const real = Intl.NumberFormat;
-            const asked: unknown[] = [];
-            vi.spyOn(Intl, 'NumberFormat').mockImplementation(function (...args: unknown[]) {
-                asked.push(args[0]);
-                return new real('de-DE');
-            } as unknown as typeof Intl.NumberFormat);
-
-            const wrapper = mountChart({ labels: ['Jan'], datasets: series(1) });
-
-            expect(tooltip(wrapper)).toBe('Placed: 1.234');
-            expect(asked.length).toBeGreaterThan(0);
-            expect(asked.every((locale) => locale === undefined)).toBe(true);
-        });
-    });
-
-    describe('a value that is not a number', () => {
-        const at = (wrapper: ReturnType<typeof mount>, y: number): string => {
-            const label = chartOptions(wrapper).plugins?.tooltip?.callbacks?.label;
-            return label?.call(
-                {} as never,
-                { dataset: { label: 'Placed' }, parsed: { y } } as never,
-            ) as string;
-        };
-
-        it("keeps today's tooltip text for NaN and Infinity when no formatValue is given", () => {
-            const props = { labels: ['Jan'], datasets: series(1), valueSuffix: ' h' };
-            const wrapper = mountChart({ ...props, locale: 'en-US' });
-
-            expect(at(wrapper, NaN)).toBe('Placed: NaN h');
-            expect(at(wrapper, Infinity)).toBe('Placed: ∞ h');
-        });
-
-        it('writes a dash for NaN and Infinity once formatValue is given', () => {
-            const wrapper = mountChart({
-                labels: ['Jan'],
-                datasets: series(1),
-                valueSuffix: ' h',
-                formatValue: (value: number) => value.toFixed(1),
-            });
-
-            expect(at(wrapper, NaN)).toBe('Placed: –');
-            expect(at(wrapper, Infinity)).toBe('Placed: –');
-        });
-    });
-
     describe('name and description', () => {
         const WEEKS = {
             labels: ['Week 1', 'Week 2'],
@@ -320,10 +315,12 @@ describe('StackedBarChart', () => {
             expect(wrapper.find('.sr-only').exists()).toBe(false);
             expect(canvas(wrapper).hasAttribute('aria-label')).toBe(false);
             expect(canvas(wrapper).hasAttribute('aria-describedby')).toBe(false);
-            // Today's markup, element for element: the one comment is Vue's anchor for the
-            // description it does not draw, and holds nothing a reader or a style can reach.
-            expect(wrapper.element.outerHTML.replace('<!--v-if-->', '')).toBe(
-                '<div class="h-64 w-full"><canvas></canvas></div>',
+            // The rest markup, element for element: the canvas inside its positioned plot box.
+            // The comments are Vue's anchors for what it does not draw, and hold nothing a reader
+            // or a style can reach.
+            expect(wrapper.element.outerHTML.replaceAll('<!--v-if-->', '')).toBe(
+                `<div class="h-64 w-full"><div data-slot="stacked-bar-chart-plot" class="${BAR_PLOT}">` +
+                    '<canvas></canvas></div></div>',
             );
         });
 
@@ -403,30 +400,11 @@ describe('StackedBarChart', () => {
             ticks: { precision?: number; callback?: (value: number | string) => string };
         };
 
-        it("keeps today's one-segment tooltip by default", () => {
-            const options = chartOptions(mountChart({ labels: ['Week 1'], datasets: series(2) }));
-
-            expect(options).not.toHaveProperty('interaction');
-            expect(options.plugins?.tooltip?.callbacks).not.toHaveProperty('footer');
-        });
-
-        it('writes a value with formatValue on the y ticks and in a segment tooltip', () => {
+        it('writes a value with formatValue on the y ticks, and keeps precision 0', () => {
             const options = chartOptions(
-                mountChart({
-                    labels: ['Week 1'],
-                    datasets: series(1),
-                    formatValue: euros,
-                    valueSuffix: ' net',
-                }),
+                mountChart({ labels: ['Week 1'], datasets: series(1), formatValue: euros }),
             );
-            const label = options.plugins?.tooltip?.callbacks?.label;
 
-            expect(
-                label?.call(
-                    {} as never,
-                    { dataset: { label: 'Brakes' }, parsed: { y: 8 } } as never,
-                ),
-            ).toBe('Brakes: €8.00 net');
             expect((options.scales?.y as Ticks).ticks.callback?.(8)).toBe('€8.00');
             expect((options.scales?.y as Ticks).ticks.precision).toBe(0);
         });
@@ -436,6 +414,343 @@ describe('StackedBarChart', () => {
 
             expect((options.scales?.y as Ticks).ticks).toEqual({ color: '#666666', precision: 0 });
             expect((options.scales?.x as Ticks).ticks).not.toHaveProperty('callback');
+        });
+    });
+
+    describe('the readout', () => {
+        const BENCH = {
+            labels: ['Week 1', 'Week 2', 'Week 3'],
+            datasets: [
+                { label: 'Service', values: [12, 14, 10] },
+                { label: 'Brakes', values: [6, 4, 7] },
+                { label: 'Tyres', values: [5, 6, 8] },
+                { label: 'Wheel builds', values: [3, 2, 5] },
+            ],
+            valueSuffix: ' h',
+            locale: 'en-US',
+        };
+        const plot = (wrapper: ReturnType<typeof mount>) =>
+            wrapper.get('[data-slot="stacked-bar-chart-plot"]').element as HTMLElement;
+        const panel = (wrapper: ReturnType<typeof mount>) =>
+            wrapper.element.querySelector('[data-slot="stacked-bar-chart-readout"]');
+        const status = (wrapper: ReturnType<typeof mount>) =>
+            wrapper.element.querySelector('[data-slot="stacked-bar-chart-status"]');
+        /** The readout's rows as text: each row's cells joined by a bar. */
+        const rows = (wrapper: ReturnType<typeof mount>) =>
+            Array.from<Element>(panel(wrapper)?.children ?? [])
+                .slice(1)
+                .map((row) =>
+                    Array.from(row.children)
+                        .map((cell) => cell.textContent)
+                        .join('|'),
+                );
+        const heading = (wrapper: ReturnType<typeof mount>) =>
+            panel(wrapper)?.children[0]?.textContent;
+        /** A pointer event at the middle of a segment, or anywhere in a column without one. */
+        async function point(
+            wrapper: ReturnType<typeof mount>,
+            type: string,
+            column: number,
+            series = 0,
+            pointerType = 'mouse',
+        ): Promise<void> {
+            plot(wrapper).dispatchEvent(
+                new PointerEvent(type, {
+                    bubbles: true,
+                    clientX: 90 + 100 * column,
+                    clientY: 200 - 20 * series,
+                    pointerType,
+                }),
+            );
+            await nextTick();
+        }
+        async function press(
+            wrapper: ReturnType<typeof mount>,
+            key: string,
+            init: KeyboardEventInit = {},
+        ) {
+            const event = new KeyboardEvent('keydown', {
+                key,
+                bubbles: true,
+                cancelable: true,
+                ...init,
+            });
+            plot(wrapper).dispatchEvent(event);
+            await nextTick();
+            return event;
+        }
+        const columnChart = (props: Record<string, unknown> = {}) =>
+            mountChart({ ...BENCH, tooltip: 'column', label: 'Bench hours', ...props });
+
+        it('hands chart.js no tooltip and no interaction mode of its own', () => {
+            for (const tooltip of ['segment', 'column'] as const) {
+                const options = chartOptions(
+                    mountChart({ ...BENCH, tooltip, label: 'Bench hours' }),
+                );
+                expect(options.plugins?.tooltip).toEqual({ enabled: false });
+                expect(options.interaction).toBeUndefined();
+            }
+        });
+
+        it('reads one segment by default', async () => {
+            const wrapper = mountChart({ ...BENCH, label: 'Bench hours' });
+            await point(wrapper, 'pointermove', 2, 1);
+
+            expect(heading(wrapper)).toBe('Week 3');
+            expect(rows(wrapper)).toEqual(['|Brakes|7 h']);
+            expect(panel(wrapper)?.getAttribute('aria-hidden')).toBe('true');
+            expect(panel(wrapper)?.className).toBe(READOUT);
+            expect(status(wrapper)).toBeNull();
+        });
+
+        it('reads the whole column in series order with its total', async () => {
+            const wrapper = columnChart();
+            await point(wrapper, 'pointermove', 2, 3);
+
+            expect(heading(wrapper)).toBe('Week 3');
+            expect(rows(wrapper)).toEqual([
+                '|Service|10 h',
+                '|Brakes|7 h',
+                '|Tyres|8 h',
+                '|Wheel builds|5 h',
+                '|Total|30 h',
+            ]);
+        });
+
+        it('paints each swatch in its series role', async () => {
+            const wrapper = columnChart();
+            await point(wrapper, 'pointermove', 0);
+
+            const swatches = Array.from(panel(wrapper)!.querySelectorAll('span > span:first-child'))
+                .slice(0, 4)
+                .map((swatch) => (swatch as HTMLElement).style.background);
+            expect(swatches).toEqual([
+                'var(--series-1)',
+                'var(--series-2)',
+                'var(--series-3)',
+                'var(--series-4)',
+            ]);
+        });
+
+        it('leaves a hidden series out of the rows and the total', async () => {
+            const wrapper = columnChart();
+            charts.at(-1)!.hide(2);
+            await point(wrapper, 'pointermove', 2);
+
+            expect(rows(wrapper)).toEqual([
+                '|Service|10 h',
+                '|Brakes|7 h',
+                '|Wheel builds|5 h',
+                '|Total|22 h',
+            ]);
+            expect(wrapper.find('.sr-only').text()).toContain('Tyres 8 h');
+        });
+
+        it('writes a missing value as a dash and a negative one with its sign', async () => {
+            const wrapper = columnChart({
+                labels: ['Week 1'],
+                datasets: [
+                    { label: 'Service', values: [12] },
+                    { label: 'Brakes', values: [] },
+                    { label: 'Tyres', values: [-3] },
+                ],
+            });
+            await point(wrapper, 'pointermove', 0);
+
+            expect(rows(wrapper)).toEqual([
+                '|Service|12 h',
+                '|Brakes|–',
+                '|Tyres|-3 h',
+                '|Total|9 h',
+            ]);
+        });
+
+        it('writes the readout with formatValue and the suffix', async () => {
+            const wrapper = mountChart({
+                ...BENCH,
+                formatValue: (value: number) => value.toFixed(1),
+            });
+            await point(wrapper, 'pointermove', 0, 0);
+
+            expect(rows(wrapper)).toEqual(['|Service|12.0 h']);
+        });
+
+        it('groups in the locale it is given', async () => {
+            const wrapper = mountChart({
+                labels: ['Week 1'],
+                datasets: [{ label: 'Service', values: [1234] }],
+                valueSuffix: ' h',
+                locale: 'de-DE',
+            });
+            await point(wrapper, 'pointermove', 0, 0);
+
+            expect(rows(wrapper)).toEqual(['|Service|1.234 h']);
+        });
+
+        it('refreshes an open readout when the legend hides a series', async () => {
+            const wrapper = columnChart();
+            await point(wrapper, 'pointermove', 1);
+            const chart = charts.at(-1)!;
+            const onClick = chartOptions(wrapper).plugins!.legend!.onClick!;
+            const legend = { chart } as never;
+
+            onClick.call(legend, {} as never, { datasetIndex: 1 } as never, legend);
+            await nextTick();
+
+            expect(chart.isDatasetVisible(1)).toBe(false);
+            expect(rows(wrapper)).toEqual([
+                '|Service|14 h',
+                '|Tyres|6 h',
+                '|Wheel builds|2 h',
+                '|Total|22 h',
+            ]);
+        });
+
+        it('places the panel beside the column on the side with more room', async () => {
+            const wrapper = columnChart();
+            await point(wrapper, 'pointermove', 0);
+            expect((panel(wrapper) as HTMLElement).style.left).toBe('112px');
+            expect((panel(wrapper) as HTMLElement).style.top).toBe('18px');
+
+            await point(wrapper, 'pointermove', 2);
+            expect((panel(wrapper) as HTMLElement).style.right).toBe('92px');
+            expect((panel(wrapper) as HTMLElement).style.left).toBe('');
+        });
+
+        it('hides the readout when the mouse leaves, and on a touch press outside the plot', async () => {
+            const wrapper = columnChart();
+            await point(wrapper, 'pointermove', 1);
+            await point(wrapper, 'pointerleave', 1);
+            expect(panel(wrapper)).toBeNull();
+
+            await point(wrapper, 'pointerdown', 1, 0, 'touch');
+            expect(heading(wrapper)).toBe('Week 2');
+            // A touch leaving the plot as the finger lifts keeps it.
+            await point(wrapper, 'pointerleave', 1, 0, 'touch');
+            expect(heading(wrapper)).toBe('Week 2');
+
+            document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+            await nextTick();
+            expect(panel(wrapper)).toBeNull();
+        });
+
+        it('makes the plot a named tab stop only with column and a label', async () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const named = columnChart();
+            const box = plot(named);
+            expect(box.getAttribute('role')).toBe('img');
+            expect(box.getAttribute('tabindex')).toBe('0');
+            expect(box.getAttribute('aria-label')).toBe('Bench hours');
+            const id = box.getAttribute('aria-describedby');
+            expect(named.element.querySelector(`[id="${id}"]`)?.textContent).toContain('Week 1:');
+            const canvas = named.findComponent(BarStub).element as Element;
+            expect(canvas.hasAttribute('aria-label')).toBe(false);
+            expect(canvas.hasAttribute('aria-describedby')).toBe(false);
+
+            const segment = mountChart({ ...BENCH, label: 'Bench hours' });
+            expect(plot(segment).hasAttribute('role')).toBe(false);
+            expect(plot(segment).hasAttribute('tabindex')).toBe(false);
+            const segmentCanvas = segment.findComponent(BarStub).element as Element;
+            expect(segmentCanvas.getAttribute('aria-label')).toBe('Bench hours');
+            expect(segmentCanvas.hasAttribute('aria-describedby')).toBe(true);
+            expect(warn).not.toHaveBeenCalled();
+
+            const unnamed = mountChart({ ...BENCH, tooltip: 'column' });
+            expect(plot(unnamed).hasAttribute('tabindex')).toBe(false);
+            expect(status(unnamed)).toBeNull();
+            expect(await press(unnamed, 'ArrowRight')).toHaveProperty('defaultPrevented', false);
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(warn).toHaveBeenCalledWith(
+                'StackedBarChart: tooltip="column" needs a label; without one the plot is not a ' +
+                    'tab stop and the column readout is read by pointer only.',
+            );
+        });
+
+        it('steps the columns with the arrows, Home and End, and hides on Escape', async () => {
+            const wrapper = columnChart();
+
+            expect((await press(wrapper, 'ArrowRight')).defaultPrevented).toBe(true);
+            expect(heading(wrapper)).toBe('Week 1');
+            await press(wrapper, 'ArrowRight');
+            expect(heading(wrapper)).toBe('Week 2');
+            await press(wrapper, 'End');
+            expect(heading(wrapper)).toBe('Week 3');
+            await press(wrapper, 'ArrowRight');
+            expect(heading(wrapper)).toBe('Week 3');
+            await press(wrapper, 'Home');
+            expect(heading(wrapper)).toBe('Week 1');
+            await press(wrapper, 'ArrowLeft');
+            expect(heading(wrapper)).toBe('Week 1');
+            await press(wrapper, 'Escape');
+            expect(panel(wrapper)).toBeNull();
+            await press(wrapper, 'ArrowLeft');
+            expect(heading(wrapper)).toBe('Week 3');
+        });
+
+        it('says the shown column in the status line after a key, and nothing for the pointer', async () => {
+            const wrapper = columnChart();
+            await point(wrapper, 'pointermove', 1);
+            expect(status(wrapper)?.textContent).toBe('');
+            expect(status(wrapper)?.getAttribute('role')).toBe('status');
+            expect(status(wrapper)?.getAttribute('aria-live')).toBe('polite');
+
+            await press(wrapper, 'Home');
+            await press(wrapper, 'ArrowRight');
+            expect(status(wrapper)?.textContent).toBe(
+                'Week 2: Service 14 h, Brakes 4 h, Tyres 6 h, Wheel builds 2 h, Total 26 h',
+            );
+
+            await point(wrapper, 'pointermove', 0);
+            expect(status(wrapper)?.textContent).toBe('');
+        });
+
+        it('leaves the keys to the browser with Alt, Ctrl or Meta', async () => {
+            const wrapper = columnChart();
+            for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+                const event = await press(wrapper, 'ArrowRight', { [modifier]: true });
+                expect(event.defaultPrevented).toBe(false);
+            }
+            expect(panel(wrapper)).toBeNull();
+        });
+
+        it("takes the total's word from the label contract", async () => {
+            const host = defineComponent({
+                setup() {
+                    provideUiLabels({ stackedBarChartTotal: 'Sum' });
+                    return () =>
+                        h(StackedBarChart, { ...BENCH, tooltip: 'column', label: 'Bench hours' });
+                },
+            });
+            const wrapper = mount(host);
+            mounted.push(wrapper);
+            await press(wrapper, 'ArrowRight');
+
+            expect(rows(wrapper).at(-1)).toBe('|Sum|26 h');
+            expect(status(wrapper)?.textContent).toBe(
+                'Week 1: Service 12 h, Brakes 6 h, Tyres 5 h, Wheel builds 3 h, Sum 26 h',
+            );
+            expect(wrapper.find('.sr-only').text()).toContain('Wheel builds 3 h, Sum 26 h;');
+        });
+
+        it('hides a keyed readout when focus leaves the plot', async () => {
+            const wrapper = columnChart();
+            await press(wrapper, 'ArrowRight');
+            expect(panel(wrapper)).not.toBeNull();
+
+            plot(wrapper).dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+            await nextTick();
+            expect(panel(wrapper)).toBeNull();
+            expect(status(wrapper)?.textContent).toBe('');
+        });
+
+        it('removes its outside-press listener on unmount', async () => {
+            const remove = vi.spyOn(document, 'removeEventListener');
+            const wrapper = columnChart();
+            await point(wrapper, 'pointerdown', 1, 0, 'touch');
+            wrapper.unmount();
+            mounted.splice(mounted.indexOf(wrapper), 1);
+
+            expect(remove).toHaveBeenCalledWith('pointerdown', expect.any(Function), true);
         });
     });
 
