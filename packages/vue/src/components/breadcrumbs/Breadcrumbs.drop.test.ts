@@ -111,6 +111,15 @@ describe('Breadcrumbs, dropping on a crumb', () => {
         expect(wrapper.emitted('crumbDrop')).toHaveLength(1);
     });
 
+    it('a drop in the same task as the dragover that marked the crumb is taken', () => {
+        const wrapper = draw({ canDrop: () => true });
+        const data = transfer();
+        fire(crumb('Customers'), 'dragover', data);
+        const drop = fire(crumb('Customers'), 'drop', data);
+        expect(drop.defaultPrevented).toBe(true);
+        expect(wrapper.emitted('crumbDrop')).toHaveLength(1);
+    });
+
     it("a consumer's native drop listener still receives the native event", async () => {
         const seen: Event[] = [];
         draw({ canDrop: () => true, onDrop: (event: Event) => seen.push(event) });
@@ -138,6 +147,9 @@ describe('Breadcrumbs, dropping on a crumb', () => {
                 slots: { default: () => h(Breadcrumbs, { items, canDrop: () => true }) },
             }) as VueWrapper,
         );
+        // Vue skips a listener attached in the same millisecond as the event's first one ran, so
+        // the area's own listeners need a real tick before the first synthetic drag.
+        await new Promise((resolve) => setTimeout(resolve, 2));
         const files = transfer(['Files']);
         fire(crumb('Customers'), 'dragenter', files);
         fire(crumb('Customers'), 'dragover', files);

@@ -8,6 +8,7 @@ import type {
 import {
     BREADCRUMBS_LABELS,
     claimDrop,
+    claimedDrop,
     formatLabel,
     trackDragPresence,
     type DragPresence,
@@ -144,11 +145,18 @@ export function Breadcrumbs({
     // DROPPING ON A CRUMB. The one crumb marked under a drag, by index in `items`, and the presence
     // that lets the mark go when the drag leaves the trail or the engine loses it.
     const [marked, setMarked] = useState<number | null>(null);
-    const drop = useRef<{ presence: DragPresence | null; endMark: () => void }>({
+    // `marked` as the handlers last wrote it, which a drop reads before React renders.
+    const drop = useRef<{
+        presence: DragPresence | null;
+        endMark: () => void;
+        marked: number | null;
+    }>({
         presence: null,
         endMark: () => {},
+        marked: null,
     });
     const clearMark = useCallback(() => {
+        drop.current.marked = null;
         setMarked(null);
         document.removeEventListener('dragend', drop.current.endMark, true);
     }, []);
@@ -240,12 +248,19 @@ export function Breadcrumbs({
         const item = index === null ? undefined : items[index];
         if (index !== null && item && canDrop(item, index, event.nativeEvent)) {
             event.preventDefault();
-            if (marked === null) document.addEventListener('dragend', drop.current.endMark, true);
+            if (drop.current.marked === null) {
+                document.addEventListener('dragend', drop.current.endMark, true);
+            }
+            drop.current.marked = index;
             setMarked(index);
             claimDrop(event.nativeEvent, item.label);
             return;
         }
+        drop.current.marked = null;
         setMarked(null);
+        // A target inside the trail that took the drag, or a consumer's own handler on the nav,
+        // has answered it: no crumb is not a refusal then.
+        if (claimedDrop(event.nativeEvent) !== null || event.defaultPrevented) return;
         if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
     }
 
@@ -253,7 +268,7 @@ export function Breadcrumbs({
         if (!canDrop) return;
         const index = dropCrumbOf(event);
         const item = index === null ? undefined : items[index];
-        if (index !== null && item && index === marked) {
+        if (index !== null && item && index === drop.current.marked) {
             event.preventDefault();
             claimDrop(event.nativeEvent, item.label);
             endMark();

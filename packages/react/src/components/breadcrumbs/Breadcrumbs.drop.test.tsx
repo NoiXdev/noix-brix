@@ -106,6 +106,23 @@ describe('Breadcrumbs, dropping on a crumb', () => {
         expect(onCrumbDrop).toHaveBeenCalledTimes(1);
     });
 
+    it('a drop in the same task as the dragover that marked the crumb is taken', () => {
+        const onCrumbDrop = vi.fn();
+        draw({ canDrop: () => true, onCrumbDrop });
+        const data = transfer();
+        const over = new Event('dragover', { bubbles: true, cancelable: true }) as DragEvent;
+        const drop = new Event('drop', { bubbles: true, cancelable: true }) as DragEvent;
+        for (const event of [over, drop]) {
+            Object.defineProperty(event, 'dataTransfer', { value: data });
+        }
+        act(() => {
+            crumb('Customers').dispatchEvent(over);
+            crumb('Customers').dispatchEvent(drop);
+        });
+        expect(drop.defaultPrevented).toBe(true);
+        expect(onCrumbDrop).toHaveBeenCalledTimes(1);
+    });
+
     it("a consumer's native drop listener still receives the native event", () => {
         const seen: Event[] = [];
         draw({ canDrop: () => true, onDrop: (event) => seen.push(event.nativeEvent) });

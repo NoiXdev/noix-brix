@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue
 import {
     BREADCRUMBS_LABELS,
     claimDrop,
+    claimedDrop,
     formatLabel,
     trackDragPresence,
     type DragPresence,
@@ -213,6 +214,9 @@ function onDragHover(given: Event, entering: boolean): void {
         return;
     }
     marked.value = null;
+    // A target inside the trail that took the drag, or a consumer's own handler on the nav, has
+    // answered it: no crumb is not a refusal then.
+    if (claimedDrop(event) !== null || event.defaultPrevented) return;
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
 }
 function ownDragenter(given: Event): void {
