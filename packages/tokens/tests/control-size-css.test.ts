@@ -606,6 +606,33 @@ describe('control size CSS beside a page density', () => {
         ).toEqual({ width: '1.875rem', height: '1.875rem' });
     });
 
+    it('needs no twin for the repeatable rows, on which density sets nothing', () => {
+        // The rows are a field, not a table or a page: no density rule names one of their parts.
+        expect(
+            naming([
+                'repeatable-rows',
+                'repeatable-rows-move',
+                'repeatable-rows-row',
+                'repeatable-rows-handle',
+                'repeatable-rows-remove',
+            ]),
+        ).toEqual([]);
+    });
+
+    it("pins the repeatable rows' touch rules", () => {
+        const declared = (selector: string) =>
+            Object.fromEntries(
+                rules
+                    .filter((rule) => rule.selectors.includes(selector))
+                    .flatMap((rule) => rule.declarations.map((d) => [d.property, d.value])),
+            );
+        const T = "[data-brix-control-size='touch'] ";
+        expect(declared(`${T}[data-slot='repeatable-rows']`)).toEqual({
+            '--brix-rows-handle': '3rem',
+            '--brix-rows-remove': '3rem',
+        });
+    });
+
     it("pins the message list box's touch rules, a part density never sets", () => {
         // Density sets a message row's padding, type, line gap, date and marker glyphs; the touch
         // rules set the row's box, its size and its tick. Neither names a part the other sets.

@@ -497,6 +497,15 @@
     line-height: 1.125rem;
 }
 
+/* ---- Repeatable rows: the tracks round the columns follow their 48px buttons ---------
+   The row's grid template is an inline style that reads these properties, with the normal
+   size's lengths as fallbacks, so the header, every row and the pointer copy follow them. The
+   tracks are lengths, not targets: the buttons in them are the button rule's 48 x 48. */
+[data-brix-control-size='touch'] [data-slot='repeatable-rows'] {
+    --brix-rows-handle: 3rem;
+    --brix-rows-remove: 3rem;
+}
+
 /* ---- Switch in a SwitchField: the row 48px and the target -------------------- */
 [data-brix-control-size='touch'] [data-slot='switch-field'] {
     min-height: 3rem;

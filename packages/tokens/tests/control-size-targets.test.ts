@@ -379,6 +379,8 @@ const NOT_A_TARGET = new Set([
     "[data-slot='slider']",
     "[data-slot='slider-value']",
     "[data-slot='slider-bounds']",
+    // The repeatable rows set their tracks for their rows; the buttons in them are the targets.
+    "[data-slot='repeatable-rows']",
     "[data-slot='copy-button'] svg:not([class*='size-'])",
     "[data-slot='copy-field-reveal'] svg:not([class*='size-'])",
     // The copy field's box is read, not pressed; the two buttons in it are the targets. A box

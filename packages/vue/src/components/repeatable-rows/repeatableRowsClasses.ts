@@ -25,6 +25,15 @@ export const RR_HANDLE =
 
 export const RR_ICON = 'size-4';
 
+/**
+ * The fixed tracks around the columns. Each reads a custom property `control-size.css` sets at
+ * the touch size, where the buttons in them are 48px; the fallback is the normal size.
+ */
+export const RR_TRACK = {
+    handle: 'var(--brix-rows-handle, 1.5rem)',
+    remove: 'var(--brix-rows-remove, 2rem)',
+} as const;
+
 /** The details line under a row's cells; a row whose details draw nothing adds no line. */
 export const RR_DETAILS = 'empty:hidden';
 

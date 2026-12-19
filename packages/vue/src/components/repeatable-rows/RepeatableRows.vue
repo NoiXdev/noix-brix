@@ -58,6 +58,7 @@ import {
     RR_TEXT,
     RR_TEXT_ERROR,
     RR_TOP,
+    RR_TRACK,
 } from './repeatableRowsClasses';
 import type {
     RepeatableRowsColumn,
@@ -338,9 +339,9 @@ function detailErrors(index: number): { key: string; message: string }[] {
 
 const template = computed(() =>
     [
-        ...(props.reorder ? ['1.5rem'] : []),
+        ...(props.reorder ? [RR_TRACK.handle] : []),
         ...props.columns.map((column) => column.width ?? 'minmax(0,1fr)'),
-        '2rem',
+        RR_TRACK.remove,
     ].join(' '),
 );
 

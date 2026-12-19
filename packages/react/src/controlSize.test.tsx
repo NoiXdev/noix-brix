@@ -62,6 +62,7 @@ import {
     TaskList,
     TaskTray,
     RecipientField,
+    RepeatableRows,
     Textarea,
     TimePicker,
     UserMenu,
@@ -1842,6 +1843,41 @@ describe('the touch size reaches', () => {
         const start = one(action, '[data-slot="numeric-keypad-action"] > [data-slot="button"]');
         expect(declared(start)).toContain('min-height');
         expect(declared(start)).toContain('font-size');
+    });
+
+    it("a repeatable rows' tracks, its handle and its remove button", () => {
+        const root = touch(
+            <RepeatableRows<{ name: string }>
+                value={[{ name: 'Chain' }, { name: 'Inner tube' }]}
+                columns={[
+                    { key: 'name', label: 'Part' },
+                    { key: 'qty', label: 'Quantity', width: '6rem' },
+                ]}
+                create={() => ({ name: '' })}
+                reorder
+                renderRow={(_row, { field }) => (
+                    <>
+                        <Input {...field('name')} />
+                        <Input {...field('qty')} />
+                    </>
+                )}
+            />,
+        );
+        const rows = one(root, '[data-slot="repeatable-rows"]');
+        expect(declared(rows)).toEqual(new Set(['--brix-rows-handle', '--brix-rows-remove']));
+        const buttons = root.querySelectorAll(
+            '[data-slot="repeatable-rows-handle"] button, [data-slot="repeatable-rows-remove"] button',
+        );
+        expect(buttons).toHaveLength(4);
+        for (const button of buttons) {
+            expect(declared(button)).toContain('min-width');
+            expect(declared(button)).toContain('min-height');
+            expect(declared(one(button, 'svg'))).not.toContain('width');
+        }
+        const head = one(root, '[data-slot="repeatable-rows-head"]');
+        expect(head.style.gridTemplateColumns).toBe(
+            one(root, '[data-slot="repeatable-rows-row"]').style.gridTemplateColumns,
+        );
     });
 
     it('the rows of a crowded day\'s "+n more" panel, portalled, through a touch root', async () => {

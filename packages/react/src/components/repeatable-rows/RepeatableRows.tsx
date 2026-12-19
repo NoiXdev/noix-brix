@@ -49,6 +49,7 @@ import {
     RR_TEXT,
     RR_TEXT_ERROR,
     RR_TOP,
+    RR_TRACK,
 } from './repeatableRowsClasses';
 import type {
     RepeatableRowsColumn,
@@ -390,9 +391,9 @@ export function RepeatableRows<T>({
                 : [],
         );
     const template = [
-        ...(reorder ? ['1.5rem'] : []),
+        ...(reorder ? [RR_TRACK.handle] : []),
         ...columns.map((column) => column.width ?? 'minmax(0,1fr)'),
-        '2rem',
+        RR_TRACK.remove,
     ].join(' ');
 
     const [announcement, setAnnouncement] = useState('');

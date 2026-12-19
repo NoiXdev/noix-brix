@@ -132,11 +132,15 @@ describe('RepeatableRows', () => {
         const head = document.querySelector<HTMLElement>('[data-slot="repeatable-rows-head"]')!;
         expect(head.getAttribute('aria-hidden')).toBe('true');
         expect(head.textContent).toBe('PartQuantity');
-        expect(head.style.gridTemplateColumns).toBe('minmax(0,1fr) 6rem 2rem');
+        expect(head.style.gridTemplateColumns).toBe(
+            'minmax(0,1fr) 6rem var(--brix-rows-remove, 2rem)',
+        );
         expect(rows()).toHaveLength(3);
         expect(rows()[1]!.getAttribute('role')).toBe('group');
         expect(rows()[1]!.getAttribute('aria-label')).toBe('Row 2 of 3');
-        expect(rows()[1]!.style.gridTemplateColumns).toBe('minmax(0,1fr) 6rem 2rem');
+        expect(rows()[1]!.style.gridTemplateColumns).toBe(
+            'minmax(0,1fr) 6rem var(--brix-rows-remove, 2rem)',
+        );
         expect(byName('Part, row 2')).toBeInstanceOf(HTMLInputElement);
     });
 
@@ -260,7 +264,9 @@ describe('RepeatableRows', () => {
     it('moves a row with its handle', async () => {
         await make({ reorder: true });
         const handle = byName('Reorder row 3: Inner tube');
-        expect(rows()[0]!.style.gridTemplateColumns).toBe('1.5rem minmax(0,1fr) 6rem 2rem');
+        expect(rows()[0]!.style.gridTemplateColumns).toBe(
+            'var(--brix-rows-handle, 1.5rem) minmax(0,1fr) 6rem var(--brix-rows-remove, 2rem)',
+        );
         await focus(handle);
         await press(handle, ' ');
         expect(live()).toBe('Inner tube picked up, position 3 of 3.');
