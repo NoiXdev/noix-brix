@@ -33,7 +33,7 @@ import { cn } from '../../lib/cn';
 import { usePointerDrag } from '../../lib/pointerDrag';
 import { Button } from '../button';
 import type { ElementPassThrough } from '../../lib/passThrough';
-import { GripVerticalIcon, PlusIcon, Trash2Icon } from '../icon';
+import { ChevronDownIcon, ChevronUpIcon, GripVerticalIcon, PlusIcon, Trash2Icon } from '../icon';
 import { SegmentedChoice } from '../segmented-choice';
 import { Textarea } from '../textarea';
 import {
@@ -52,6 +52,7 @@ import {
     RR_HANDLE,
     RR_HEAD,
     RR_ICON,
+    RR_MOVE,
     RR_ROOT,
     RR_ROW_GHOST,
     RR_ROW_LINE,
@@ -92,7 +93,9 @@ import type {
  * words and its focus are the keyboard's; Escape puts it back and is consumed. The copy is a
  * picture of the row's cells (core's `dragCopyOf`), so the row is never drawn a second time; a
  * pointer's place is said once it rests there 300 ms, and `disabled` ends any carry, emitting
- * nothing. With both `parse` and `format`, a switch offers a
+ * nothing. `moveButtons` draws a move-up and a move-down button before each row's remove button,
+ * the sortable list's pair: a press moves the row one place, says its new position and keeps the
+ * focus on the same button, or on its twin at an end. With both `parse` and `format`, a switch offers a
  * text view, whose text is kept while it does not parse and locks the rows view; without `label`
  * the switch and the text take the field's `aria-labelledby`.
  *
@@ -127,6 +130,8 @@ const props = withDefaults(
             keepEmpty?: boolean;
             /** Draws a handle before each row that moves it. */
             reorder?: boolean;
+            /** Draws a move-up and a move-down button before every row's remove button. */
+            moveButtons?: boolean;
             /** Reads the text view; with `format`, it turns the text view on. */
             parse?: (text: string) => RepeatableRowsParse<T>;
             /** Writes the rows as the text view's text. */
@@ -159,6 +164,7 @@ const props = withDefaults(
         isEmpty: undefined,
         keepEmpty: false,
         reorder: false,
+        moveButtons: false,
         parse: undefined,
         format: undefined,
         label: undefined,
@@ -341,6 +347,7 @@ const template = computed(() =>
     [
         ...(props.reorder ? [RR_TRACK.handle] : []),
         ...props.columns.map((column) => column.width ?? 'minmax(0,1fr)'),
+        ...(props.moveButtons ? [RR_TRACK.move] : []),
         RR_TRACK.remove,
     ].join(' '),
 );
@@ -454,6 +461,52 @@ function remove(draft: Draft): void {
         (button && !button.disabled ? button : firstControl(target.key))?.focus();
     });
 }
+
+/**
+ * A move button's press: a carry ends first, then the row moves one place from where it really
+ * is, found by its key (the template's index is the preview's during a carry). The focus stays on
+ * the same button of the moved row, or goes to its twin where that one has just become disabled.
+ */
+function moveBy(draft: Draft, which: 'up' | 'down'): void {
+    cancel(false);
+    const list = drafts.value;
+    const index = list.findIndex((entry) => entry.key === draft.key);
+    const key: ReorderKey = which === 'up' ? 'ArrowUp' : 'ArrowDown';
+    const target = reorderTarget(
+        index,
+        key,
+        list.map(() => false),
+    );
+    if (index < 0 || target === index) return;
+    commit(moveItem(list, index, target));
+    say(
+        formatLabel(labels.value.sortableListMoved, {
+            position: target + 1,
+            count: list.length,
+        }),
+    );
+    void nextTick(() => {
+        const buttons = [
+            ...(rowElement(draft.key)?.querySelectorAll<HTMLButtonElement>(
+                '[data-slot="repeatable-rows-move"] button',
+            ) ?? []),
+        ];
+        const own = buttons[which === 'up' ? 0 : 1];
+        const twin = buttons[which === 'up' ? 1 : 0];
+        (own !== undefined && !own.disabled ? own : twin)?.focus();
+    });
+}
+
+const moveName = (draft: Draft, index: number, which: 'up' | 'down') =>
+    named(
+        formatLabel(
+            which === 'up'
+                ? labels.value.repeatableRowsMoveUp
+                : labels.value.repeatableRowsMoveDown,
+            { index: index + 1 },
+        ),
+        nameOf(draft.value, index),
+    );
 
 function removeName(draft: Draft, index: number): string {
     const name = nameOf(draft.value, index);
@@ -922,6 +975,7 @@ const countText = computed(() => {
                 <span v-for="column in props.columns" :key="column.key" :class="RR_HEAD">{{
                     column.label
                 }}</span>
+                <span v-if="props.moveButtons" />
                 <span />
             </div>
             <div
@@ -969,6 +1023,28 @@ const countText = computed(() => {
                         :field="(key: string, name?: string) => field(draft, index, key, name)"
                     />
                 </div>
+                <span v-if="props.moveButtons" data-slot="repeatable-rows-move" :class="RR_MOVE">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        :aria-label="moveName(draft, index, 'up')"
+                        :disabled="props.disabled || index === 0"
+                        @click="moveBy(draft, 'up')"
+                    >
+                        <ChevronUpIcon :class="RR_ICON" />
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        :aria-label="moveName(draft, index, 'down')"
+                        :disabled="props.disabled || index === shown.length - 1"
+                        @click="moveBy(draft, 'down')"
+                    >
+                        <ChevronDownIcon :class="RR_ICON" />
+                    </Button>
+                </span>
                 <span data-slot="repeatable-rows-remove">
                     <Button
                         type="button"
@@ -1045,6 +1121,7 @@ const countText = computed(() => {
             >
                 <span :class="RR_COPY_GRIP"><GripVerticalIcon :class="RR_ICON" /></span>
                 <div ref="copyCells" :class="RR_CELLS" />
+                <span v-if="props.moveButtons" />
                 <span />
             </div>
             <div :class="RR_FOOT">

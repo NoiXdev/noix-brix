@@ -1128,3 +1128,142 @@ describe('RepeatableRows: details and server errors', () => {
         expect(byName('Quantity, row 2').hasAttribute('aria-invalid')).toBe(false);
     });
 });
+
+describe('RepeatableRows: move buttons', () => {
+    const pairs = () => [
+        ...document.querySelectorAll<HTMLElement>('[data-slot="repeatable-rows-move"]'),
+    ];
+    const head = () => document.querySelector<HTMLElement>('[data-slot="repeatable-rows-head"]')!;
+    const names = () => emitted.at(-1)!.map((part) => part.name);
+
+    it('draws no move buttons without moveButtons', async () => {
+        await make();
+        expect(pairs()).toHaveLength(0);
+        expect(head().style.gridTemplateColumns).toBe(
+            'minmax(0,1fr) 6rem var(--brix-rows-remove, 2rem)',
+        );
+        expect(head().children).toHaveLength(3);
+    });
+
+    it('adds a move track to the header and every row, between the cells and the remove button', async () => {
+        const view = await make({ moveButtons: true });
+        const template =
+            'minmax(0,1fr) 6rem var(--brix-rows-move, 3.125rem) var(--brix-rows-remove, 2rem)';
+        expect(head().style.gridTemplateColumns).toBe(template);
+        expect(head().children).toHaveLength(4);
+        for (const row of rows()) expect(row.style.gridTemplateColumns).toBe(template);
+        expect(pairs()).toHaveLength(3);
+        for (const pair of pairs()) {
+            expect(pair.previousElementSibling!.getAttribute('data-slot')).toBe(
+                'repeatable-rows-cells',
+            );
+            expect(pair.nextElementSibling!.getAttribute('data-slot')).toBe(
+                'repeatable-rows-remove',
+            );
+            expect(pair.className).toBe('flex h-8 items-center gap-0.5');
+            const buttons = pair.querySelectorAll('button');
+            expect(buttons).toHaveLength(2);
+            for (const button of buttons) {
+                expect(button.getAttribute('data-variant')).toBe('ghost');
+                expect(button.getAttribute('data-size')).toBe('icon-xs');
+                expect(button.querySelector('svg')!.classList.contains('size-4')).toBe(true);
+            }
+        }
+        view.unmount();
+        await make({ moveButtons: true, reorder: true });
+        expect(
+            head().style.gridTemplateColumns.startsWith('var(--brix-rows-handle, 1.5rem) '),
+        ).toBe(true);
+    });
+
+    it("names the move buttons by row, with the row's name after a colon", async () => {
+        const view = await make({ moveButtons: true });
+        expect(byName('Move row 2 up: Chain').tagName).toBe('BUTTON');
+        expect(byName('Move row 2 down: Chain').tagName).toBe('BUTTON');
+        view.unmount();
+        await make({ moveButtons: true, rowLabel: () => '' });
+        expect(byName('Move row 2 up').tagName).toBe('BUTTON');
+        expect(byName('Move row 2 down').tagName).toBe('BUTTON');
+    });
+
+    it('disables up on the first row and down on the last, and every one when disabled', async () => {
+        const disabledOf = () =>
+            pairs().map((pair) =>
+                [...pair.querySelectorAll('button')].map((button) => button.disabled),
+            );
+        let view = await make({ moveButtons: true });
+        expect(disabledOf()).toEqual([
+            [true, false],
+            [false, false],
+            [false, true],
+        ]);
+        view.unmount();
+        view = await make({ moveButtons: true }, [PARTS[0]!]);
+        expect(disabledOf()).toEqual([[true, true]]);
+        view.unmount();
+        await make({ moveButtons: true, disabled: true });
+        expect(disabledOf().flat()).toEqual([true, true, true, true, true, true]);
+    });
+
+    it('moves a row with its buttons, says so, and keeps the focus on the same button', async () => {
+        await make({ moveButtons: true });
+        const down = byName('Move row 1 down: Brake pads');
+        await focus(down);
+        await click(down);
+        expect(names()).toEqual(['Chain', 'Brake pads', 'Inner tube']);
+        expect(live()).toBe('Position 2 of 3.');
+        expect(document.activeElement).toBe(byName('Move row 2 down: Brake pads'));
+    });
+
+    it('hands the focus to the twin when the row reaches an end', async () => {
+        await make({ moveButtons: true });
+        const down = byName('Move row 1 down: Brake pads');
+        await focus(down);
+        await click(down);
+        await click(document.activeElement!);
+        expect(names()).toEqual(['Chain', 'Inner tube', 'Brake pads']);
+        expect(live()).toBe('Position 3 of 3.');
+        expect(document.activeElement).toBe(byName('Move row 3 up: Brake pads'));
+    });
+
+    it('moves an empty row in screen order, and the value leaves it out', async () => {
+        await make({ moveButtons: true });
+        await click(byName('Add a row'));
+        await click(byName('Move row 4 up'));
+        const third = rows()[2]!.querySelectorAll('input');
+        expect([...third].map((input) => input.value)).toEqual(['', '']);
+        expect(names()).toEqual(['Brake pads', 'Chain', 'Inner tube']);
+    });
+
+    it('ends a carry before a move button moves a row, from where the row really is', async () => {
+        await make({ moveButtons: true, reorder: true });
+        const handle = byName('Reorder row 1: Brake pads');
+        await focus(handle);
+        await press(handle, ' ');
+        await press(document.activeElement!, 'ArrowDown');
+        await click(byName('Move row 1 down: Chain'));
+        expect(names()).toEqual(['Brake pads', 'Inner tube', 'Chain']);
+        expect(document.querySelector('[aria-pressed="true"]')).toBeNull();
+        expect(live()).toBe('Position 3 of 3.');
+        expect(document.activeElement).toBe(byName('Move row 3 up: Chain'));
+    });
+
+    it('moves with moveButtons and no handle', async () => {
+        await make({ moveButtons: true });
+        expect(document.querySelector('[data-slot="repeatable-rows-handle"]')).toBeNull();
+        await click(byName('Move row 3 up: Inner tube'));
+        expect(names()).toEqual(['Brake pads', 'Inner tube', 'Chain']);
+    });
+
+    it('keeps a server message with its row through a button move', async () => {
+        await makeLines({ moveButtons: true, errors: { 1: { fields: { qty: STOCK } } } });
+        await click(byName('Move row 2 up: Chain'));
+        expect(lineEmitted.at(-1)!.map((line) => line.name)).toEqual([
+            'Chain',
+            'Brake pads',
+            'Inner tube',
+        ]);
+        expect(byName('Quantity, row 1').getAttribute('aria-invalid')).toBe('true');
+        expect(textsOf(byName('Quantity, row 1'))).toEqual([STOCK]);
+    });
+});

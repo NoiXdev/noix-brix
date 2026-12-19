@@ -363,6 +363,8 @@ const INSIDE = new Set([
     "[data-slot='switch-thumb'][data-state='checked']",
     // The segmented choice's track: the options inside it are what a press lands on.
     "[data-slot='segmented-choice']",
+    // The move pair's box: the two buttons inside it are what a press lands on.
+    "[data-slot='repeatable-rows-move']",
     "[data-slot='radio-indicator']",
     "[data-slot='radio-dot']",
 ]);

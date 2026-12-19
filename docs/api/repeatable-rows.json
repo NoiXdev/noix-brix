@@ -111,6 +111,15 @@
             "source": "brix"
           },
           {
+            "name": "moveButtons",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws a move-up and a move-down button before every row's remove button.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "parse",
             "type": "(text: string) => RepeatableRowsParse<T>",
             "required": false,
@@ -470,6 +479,15 @@
             "required": false,
             "default": "false",
             "description": "Draws a handle before each row that moves it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "moveButtons",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws a move-up and a move-down button before every row's remove button.",
             "kind": "prop",
             "source": "brix"
           },

@@ -61,4 +61,38 @@ describe('RepeatableRows on a server', () => {
         expect(warn).not.toHaveBeenCalled();
         expect(error).not.toHaveBeenCalled();
     });
+
+    it('draws the move buttons without a document', async () => {
+        expect(typeof document).toBe('undefined');
+        const warn = vi.spyOn(console, 'warn');
+        const error = vi.spyOn(console, 'error');
+        const html = await renderToString(
+            createSSRApp(() =>
+                h(
+                    RepeatableRows<Line>,
+                    {
+                        modelValue: [
+                            { name: 'Brake pads', qty: '2' },
+                            { name: 'Chain', qty: '1' },
+                        ],
+                        columns: [
+                            { key: 'name', label: 'Part' },
+                            { key: 'qty', label: 'Quantity' },
+                        ],
+                        create: () => ({ name: '', qty: '' }),
+                        moveButtons: true,
+                    },
+                    {
+                        row: (api: { field: (key: string) => RepeatableRowsField }) => [
+                            h('input', { ...api.field('name') }),
+                            h('input', { ...api.field('qty') }),
+                        ],
+                    },
+                ),
+            ),
+        );
+        expect(html.match(/data-slot="repeatable-rows-move"/g)).toHaveLength(2);
+        expect(warn).not.toHaveBeenCalled();
+        expect(error).not.toHaveBeenCalled();
+    });
 });

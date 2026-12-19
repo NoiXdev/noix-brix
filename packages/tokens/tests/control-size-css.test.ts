@@ -629,7 +629,11 @@ describe('control size CSS beside a page density', () => {
         const T = "[data-brix-control-size='touch'] ";
         expect(declared(`${T}[data-slot='repeatable-rows']`)).toEqual({
             '--brix-rows-handle': '3rem',
+            '--brix-rows-move': '6.125rem',
             '--brix-rows-remove': '3rem',
+        });
+        expect(declared(`${T}[data-slot='repeatable-rows-move']`)).toEqual({
+            'min-height': '3rem',
         });
     });
 

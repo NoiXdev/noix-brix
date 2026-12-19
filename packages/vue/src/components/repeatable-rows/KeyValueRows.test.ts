@@ -129,4 +129,19 @@ describe('KeyValueRows', () => {
         expect(document.body.textContent).not.toContain('Taken.');
         expect(document.querySelector('[errors], [rowkey], [row-key]')).toBeNull();
     });
+
+    it('takes no move buttons, which RepeatableRows alone takes', () => {
+        const written: Partial<InstanceType<typeof KeyValueRows>['$props']>[] = [
+            // @ts-expect-error — the built-in pair draws no move buttons
+            { moveButtons: true },
+        ];
+        expect(written).toHaveLength(1);
+    });
+
+    it('passes no move buttons on to the rows, given as attributes', async () => {
+        await make({ moveButtons: true, 'move-buttons': true });
+        expect(document.querySelector('[data-slot="repeatable-rows-row"]')).not.toBeNull();
+        expect(document.querySelector('[data-slot="repeatable-rows-move"]')).toBeNull();
+        expect(document.querySelector('[movebuttons], [move-buttons]')).toBeNull();
+    });
 });

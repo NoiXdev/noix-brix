@@ -25,12 +25,16 @@ export const RR_HANDLE =
 
 export const RR_ICON = 'size-4';
 
+/** The move buttons, the sortable list's pair, centred on the row's 32px controls. */
+export const RR_MOVE = 'flex h-8 items-center gap-0.5';
+
 /**
  * The fixed tracks around the columns. Each reads a custom property `control-size.css` sets at
  * the touch size, where the buttons in them are 48px; the fallback is the normal size.
  */
 export const RR_TRACK = {
     handle: 'var(--brix-rows-handle, 1.5rem)',
+    move: 'var(--brix-rows-move, 3.125rem)',
     remove: 'var(--brix-rows-remove, 2rem)',
 } as const;
 

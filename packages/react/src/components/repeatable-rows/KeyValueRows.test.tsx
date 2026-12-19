@@ -110,7 +110,7 @@ describe('KeyValueRows', () => {
     });
 
     // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
-    it('takes no server errors, row key or details line, which RepeatableRows alone takes', () => {
+    it('takes no server errors, row key, details line or move buttons, which RepeatableRows alone takes', () => {
         const written: Partial<KeyValueRowsProps>[] = [
             // @ts-expect-error — the built-in pair takes no server messages
             { errors: { 0: { fields: { key: 'Taken.' } } } },
@@ -118,7 +118,9 @@ describe('KeyValueRows', () => {
             { rowKey: (row: KeyValueRow) => row.key },
             // @ts-expect-error — the built-in pair draws no details line
             { renderDetails: () => null },
+            // @ts-expect-error — the built-in pair draws no move buttons
+            { moveButtons: true },
         ];
-        expect(written).toHaveLength(3);
+        expect(written).toHaveLength(4);
     });
 });

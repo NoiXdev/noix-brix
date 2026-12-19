@@ -503,7 +503,12 @@
    tracks are lengths, not targets: the buttons in them are the button rule's 48 x 48. */
 [data-brix-control-size='touch'] [data-slot='repeatable-rows'] {
     --brix-rows-handle: 3rem;
+    --brix-rows-move: 6.125rem;
     --brix-rows-remove: 3rem;
+}
+/* The move pair's box is the row's 32px line at the normal size; here it is the 48px buttons'. */
+[data-brix-control-size='touch'] [data-slot='repeatable-rows-move'] {
+    min-height: 3rem;
 }
 
 /* ---- Switch in a SwitchField: the row 48px and the target -------------------- */

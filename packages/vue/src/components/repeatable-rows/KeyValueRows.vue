@@ -70,10 +70,19 @@ const props = withDefaults(
 defineOptions({ inheritAttrs: false });
 
 /**
- * The attributes handed on to the rows, less what only `RepeatableRows` takes: server messages and
- * a row key are not the built-in pair's, and an attribute would otherwise reach them as props.
+ * The attributes handed on to the rows, less what only `RepeatableRows` takes: server messages, a
+ * row key and the move buttons are not the built-in pair's, and an attribute would otherwise reach
+ * them as props.
  */
-const REFUSED = new Set(['errors', 'rowKey', 'row-key', 'rowkey']);
+const REFUSED = new Set([
+    'errors',
+    'rowKey',
+    'row-key',
+    'rowkey',
+    'moveButtons',
+    'move-buttons',
+    'movebuttons',
+]);
 const attrs = useAttrs();
 const passOn = computed(() =>
     Object.fromEntries(Object.entries(attrs).filter(([key]) => !REFUSED.has(key))),

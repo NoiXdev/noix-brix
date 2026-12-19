@@ -1845,7 +1845,7 @@ describe('the touch size reaches', () => {
         expect(declared(start)).toContain('font-size');
     });
 
-    it("a repeatable rows' tracks, its handle and its remove button", () => {
+    it("a repeatable rows' tracks, its handle, its move pair and its remove button", () => {
         const root = touch(
             <RepeatableRows<{ name: string }>
                 value={[{ name: 'Chain' }, { name: 'Inner tube' }]}
@@ -1855,6 +1855,7 @@ describe('the touch size reaches', () => {
                 ]}
                 create={() => ({ name: '' })}
                 reorder
+                moveButtons
                 renderRow={(_row, { field }) => (
                     <>
                         <Input {...field('name')} />
@@ -1864,11 +1865,15 @@ describe('the touch size reaches', () => {
             />,
         );
         const rows = one(root, '[data-slot="repeatable-rows"]');
-        expect(declared(rows)).toEqual(new Set(['--brix-rows-handle', '--brix-rows-remove']));
-        const buttons = root.querySelectorAll(
-            '[data-slot="repeatable-rows-handle"] button, [data-slot="repeatable-rows-remove"] button',
+        expect(declared(rows)).toEqual(
+            new Set(['--brix-rows-handle', '--brix-rows-move', '--brix-rows-remove']),
         );
-        expect(buttons).toHaveLength(4);
+        for (const pair of root.querySelectorAll('[data-slot="repeatable-rows-move"]'))
+            expect(declared(pair)).toEqual(new Set(['min-height']));
+        const buttons = root.querySelectorAll(
+            '[data-slot="repeatable-rows-handle"] button, [data-slot="repeatable-rows-move"] button, [data-slot="repeatable-rows-remove"] button',
+        );
+        expect(buttons).toHaveLength(8);
         for (const button of buttons) {
             expect(declared(button)).toContain('min-width');
             expect(declared(button)).toContain('min-height');

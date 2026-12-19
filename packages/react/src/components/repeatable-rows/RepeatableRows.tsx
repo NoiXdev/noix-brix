@@ -24,7 +24,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { usePointerDrag, type FamilyPointerDrag } from '../../lib/usePointerDrag';
 import { Button } from '../button';
-import { GripVerticalIcon, PlusIcon, Trash2Icon } from '../icon';
+import { ChevronDownIcon, ChevronUpIcon, GripVerticalIcon, PlusIcon, Trash2Icon } from '../icon';
 import { SegmentedChoice } from '../segmented-choice';
 import { Textarea } from '../textarea';
 import {
@@ -43,6 +43,7 @@ import {
     RR_HANDLE,
     RR_HEAD,
     RR_ICON,
+    RR_MOVE,
     RR_ROOT,
     RR_ROW_GHOST,
     RR_ROW_LINE,
@@ -86,6 +87,8 @@ export type RepeatableRowsProps<T> = Omit<
     keepEmpty?: boolean;
     /** Draws a handle before each row that moves it. */
     reorder?: boolean;
+    /** Draws a move-up and a move-down button before every row's remove button. */
+    moveButtons?: boolean;
     /** Reads the text view; with `format`, it turns the text view on. */
     parse?: (text: string) => RepeatableRowsParse<T>;
     /** Writes the rows as the text view's text. */
@@ -190,7 +193,9 @@ type ServerErrors = Readonly<Record<string | number, RowErrors>>;
  * words and its focus are the keyboard's; Escape puts it back and is consumed. The copy is a
  * picture of the row's cells (core's `dragCopyOf`), so the row is never drawn a second time; a
  * pointer's place is said once it rests there 300 ms, and `disabled` ends any carry, emitting
- * nothing. With both `parse` and `format`, a switch offers a
+ * nothing. `moveButtons` draws a move-up and a move-down button before each row's remove button,
+ * the sortable list's pair: a press moves the row one place, says its new position and keeps the
+ * focus on the same button, or on its twin at an end. With both `parse` and `format`, a switch offers a
  * text view, whose text is kept while it does not parse and locks the rows view; without `label`
  * the switch and the text take the field's `aria-labelledby`.
  *
@@ -215,6 +220,7 @@ export function RepeatableRows<T>({
     isEmpty,
     keepEmpty = false,
     reorder = false,
+    moveButtons = false,
     parse,
     format,
     label,
@@ -393,6 +399,7 @@ export function RepeatableRows<T>({
     const template = [
         ...(reorder ? [RR_TRACK.handle] : []),
         ...columns.map((column) => column.width ?? 'minmax(0,1fr)'),
+        ...(moveButtons ? [RR_TRACK.move] : []),
         RR_TRACK.remove,
     ].join(' ');
 
@@ -516,6 +523,50 @@ export function RepeatableRows<T>({
             (button && !button.disabled ? button : firstControl(target.key))?.focus();
         };
     }
+
+    /**
+     * A move button's press: a carry ends first, then the row moves one place from where it really
+     * is, found by its key (the index drawn is the preview's during a carry). The focus stays on the
+     * same button of the moved row, or goes to its twin where that one has just become disabled.
+     */
+    function moveBy(draft: Draft<T>, which: 'up' | 'down'): void {
+        if (carry !== null) cancel(carry, false);
+        const list = draftsRef.current;
+        const index = list.findIndex((entry) => entry.key === draft.key);
+        const key: ReorderKey = which === 'up' ? 'ArrowUp' : 'ArrowDown';
+        const target = reorderTarget(
+            index,
+            key,
+            list.map(() => false),
+        );
+        if (index < 0 || target === index) return;
+        commit(moveItem(list, index, target));
+        say(
+            formatLabel(labels.sortableListMoved, {
+                position: target + 1,
+                count: list.length,
+            }),
+        );
+        pendingFocus.current = () => {
+            const buttons = [
+                ...(rowElement(draft.key)?.querySelectorAll<HTMLButtonElement>(
+                    '[data-slot="repeatable-rows-move"] button',
+                ) ?? []),
+            ];
+            const own = buttons[which === 'up' ? 0 : 1];
+            const twin = buttons[which === 'up' ? 1 : 0];
+            (own !== undefined && !own.disabled ? own : twin)?.focus();
+        };
+    }
+
+    const moveName = (draft: Draft<T>, index: number, which: 'up' | 'down') =>
+        named(
+            formatLabel(
+                which === 'up' ? labels.repeatableRowsMoveUp : labels.repeatableRowsMoveDown,
+                { index: index + 1 },
+            ),
+            nameOf(draft.value, index),
+        );
 
     const removeName = (draft: Draft<T>, index: number) => {
         const name = nameOf(draft.value, index);
@@ -978,6 +1029,7 @@ export function RepeatableRows<T>({
                                 {column.label}
                             </span>
                         ))}
+                        {moveButtons ? <span /> : null}
                         <span />
                     </div>
                     {/* eslint-disable-next-line react-hooks/refs -- `update` reads the latest drafts when a control calls it, in an event; nothing reads them in render */}
@@ -1039,6 +1091,30 @@ export function RepeatableRows<T>({
                                     field: (key, name) => field(draft, index, key, name),
                                 })}
                             </div>
+                            {moveButtons ? (
+                                <span data-slot="repeatable-rows-move" className={RR_MOVE}>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-xs"
+                                        aria-label={moveName(draft, index, 'up')}
+                                        disabled={disabled || index === 0}
+                                        onClick={() => moveBy(draft, 'up')}
+                                    >
+                                        <ChevronUpIcon className={RR_ICON} />
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-xs"
+                                        aria-label={moveName(draft, index, 'down')}
+                                        disabled={disabled || index === shown.length - 1}
+                                        onClick={() => moveBy(draft, 'down')}
+                                    >
+                                        <ChevronDownIcon className={RR_ICON} />
+                                    </Button>
+                                </span>
+                            ) : null}
                             <span data-slot="repeatable-rows-remove">
                                 <Button
                                     type="button"
@@ -1127,6 +1203,7 @@ export function RepeatableRows<T>({
                                 <GripVerticalIcon className={RR_ICON} />
                             </span>
                             <div ref={copyCells} className={RR_CELLS} />
+                            {moveButtons ? <span /> : null}
                             <span />
                         </div>
                     ) : null}

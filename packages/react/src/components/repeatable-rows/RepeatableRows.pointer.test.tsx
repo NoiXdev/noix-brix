@@ -532,4 +532,17 @@ describe('RepeatableRows by pointer', () => {
         await pause(350);
         expect(liveText()).toBe('Brake pads dropped at position 2 of 3.');
     });
+
+    it('draws an empty cell for the move track in the copy', async () => {
+        await make({ moveButtons: true });
+        await pressAt(handle(0), 10, 120);
+        await moveTo(10, 200);
+        expect(copy()).not.toBeNull();
+        expect(copy()!.style.gridTemplateColumns).toBe(rowAt(0).style.gridTemplateColumns);
+        expect(copy()!.children).toHaveLength(4);
+        expect(copy()!.children[2]!.tagName).toBe('SPAN');
+        expect(copy()!.children[2]!.childElementCount).toBe(0);
+        expect(copy()!.children[3]!.childElementCount).toBe(0);
+        await releaseAt(10, 200);
+    });
 });
