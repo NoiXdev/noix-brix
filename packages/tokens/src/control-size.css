@@ -1382,3 +1382,14 @@
     > [data-slot='search-select-clear'] {
     height: auto;
 }
+/* The availability grid's handles are the slider's thumbs, 28px, and its head row grows to 52px so
+   that the larger thumbs clear the hour labels above the band. Its toolbar's and a phone's
+   buttons are buttons, already 48px here. */
+[data-brix-control-size='touch'] [data-slot='availability-grid'] {
+    --brix-slider-thumb: 1.75rem;
+    --brix-availability-head: 3.25rem;
+}
+/* A phone's bar is 28px, the approved page's figure. */
+[data-brix-control-size='touch'] [data-slot='availability-grid-bar'] {
+    height: 1.75rem;
+}

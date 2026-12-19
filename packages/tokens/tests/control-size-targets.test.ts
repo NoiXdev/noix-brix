@@ -236,6 +236,11 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
  * declares and the reason. Pinned by figure, so a change to either is a visible edit.
  */
 const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; why: string }> = {
+    "[data-slot='availability-grid-bar']": {
+        declares: { height: '1.75rem' },
+        fixed: true,
+        why: "the approved page's 28px bar: a press on it places the range, and the 48px buttons under the box are a phone's controls",
+    },
     "[data-slot='dashboard-grid-move']": {
         declares: { 'min-width': '2.75rem', 'min-height': '2.75rem' },
         why: "the approved page's 44px, so the strip fits a 3-column widget on a tablet (whether it should be 48 is recorded in docs/residuals.md)",
@@ -573,6 +578,9 @@ const NOT_A_TARGET = new Set([
     "[data-slot='sortable-list-empty']",
     "[data-slot='sortable-list-slot']",
     "[data-slot='sortable-list-nested']",
+    // The availability grid sets its handles' size and its head row's height for its parts; the
+    // handles are the slider's thumbs, and the head band beside them takes the same press.
+    "[data-slot='availability-grid']",
     // The numeric keypad's grid, which sets its columns and gap, and the backspace glyph: neither
     // is pressed on its own.
     "[data-slot='numeric-keypad']",
