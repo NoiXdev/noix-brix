@@ -11,7 +11,7 @@
  * is the runtime's own.
  */
 import { formatLabel } from './labels/format';
-import { instantToWall, isTimeZone } from './zonedTime';
+import { instantToWall, isTimeZone, wallToInstant } from './zonedTime';
 
 /** What the grid maths reads of an event; a caller's own fields ride along untouched. */
 export interface CalendarEventLike {
@@ -23,8 +23,8 @@ export interface CalendarEventLike {
     allDay?: boolean;
 }
 
-/** The three views of the calendar. */
-export type CalendarViewKind = 'month' | 'week' | 'agenda';
+/** The views of the calendar: a month, a week, its work days, one day, and the week's agenda. */
+export type CalendarViewKind = 'month' | 'week' | 'workweek' | 'day' | 'agenda';
 
 /** One bar of an all-day or multi-day event within a week. */
 export interface CalendarBar<E> {
@@ -100,7 +100,7 @@ export interface MonthWeek<E> {
 /** A timed block of a week view. */
 export interface CalendarTimedBlock<E> {
     event: E;
-    /** The column of the week, 0 to 6. */
+    /** The column among the shown days, 0 first (0 to 6 in a whole week). */
     day: number;
     /** Minutes after midnight on the wall clock. */
     top: number;
@@ -225,17 +225,69 @@ export function isoWeek(day: string): number {
     return 1 + Math.round(daysBetween(firstThursday, thursday) / 7);
 }
 
+/** The work days of a week, ISO weekdays 1 (Monday) to 7: Monday to Friday. */
+const WORK_DAYS: readonly number[] = [1, 2, 3, 4, 5];
+
 /**
- * The first and last day a view shows for `date`: the weeks that cover its month, or its week
- * from `weekStart` (0 is Sunday) for the week and the agenda.
+ * `workDays` read as ISO weekdays, 1 (Monday) to 7 (Sunday): an entry that is not a whole number
+ * in that range, or that repeats, is dropped, and an empty result is Monday to Friday.
+ */
+function readWorkDays(workDays: readonly number[] | undefined): Set<number> {
+    const kept = new Set(
+        (Array.isArray(workDays) ? workDays : []).filter(
+            (day) => Number.isInteger(day) && day >= 1 && day <= 7,
+        ),
+    );
+    return kept.size > 0 ? kept : new Set(WORK_DAYS);
+}
+
+/** The ISO weekday of `day`, 1 (Monday) to 7 (Sunday). */
+function isoWeekday(day: string): number {
+    return ((weekdayOf(day) + 6) % 7) + 1;
+}
+
+/**
+ * The days a view shows for `date`, in order: the day itself for `day`, the work days of its week
+ * (from `weekStart`, 0 is Sunday) for `workweek`, the seven days of its week for `week` and
+ * `agenda`, and every day of the weeks that cover its month for `month`. `workDays` are ISO
+ * weekdays, 1 (Monday) to 7, Monday to Friday by default; invalid and repeated ones are dropped.
+ */
+export function calendarShownDays(
+    view: CalendarViewKind,
+    given: string,
+    weekStart: number,
+    workDays?: readonly number[],
+): string[] {
+    const date = readDay(given);
+    if (view === 'day') return [date];
+    if (view === 'month') {
+        const { start, end } = calendarRange('month', date, weekStart);
+        return Array.from({ length: daysBetween(start, end) + 1 }, (_, i) => addDays(start, i));
+    }
+    const week = weekDays(startOfWeek(date, readWeekStart(weekStart)));
+    if (view !== 'workweek') return week;
+    const work = readWorkDays(workDays);
+    return week.filter((day) => work.has(isoWeekday(day)));
+}
+
+/**
+ * The first and last day a view shows for `date`: the weeks that cover its month, its week from
+ * `weekStart` (0 is Sunday) for the week and the agenda, the first and the last of its week's
+ * `workDays` for the work week, and the day itself for the day view.
  */
 export function calendarRange(
     view: CalendarViewKind,
     given: string,
     givenWeekStart: number,
+    workDays?: readonly number[],
 ): { start: string; end: string } {
     const date = readDay(given);
     const weekStart = readWeekStart(givenWeekStart);
+    if (view === 'day') return { start: date, end: date };
+    if (view === 'workweek') {
+        const days = calendarShownDays('workweek', date, weekStart, workDays);
+        return { start: days[0]!, end: days[days.length - 1]! };
+    }
     if (view === 'month') {
         const first = `${date.slice(0, 7)}-01`;
         const last = addDays(`${addMonth(first, 1).slice(0, 7)}-01`, -1);
@@ -264,12 +316,119 @@ function isLeap(year: number): boolean {
 
 /**
  * The `date` `n` ranges away: the same day `n` months on for the month view (the month's last day
- * when it has fewer), `n` weeks on for the week and the agenda.
+ * when it has fewer), `n` weeks on for the week and the agenda, `n` days on for the day view, and
+ * for the work week `n` weeks on and then the first work day of that week (from `weekStart`, 0 is
+ * Sunday, Monday when it is not given).
  */
-export function calendarStep(view: CalendarViewKind, date: string, n: number): string {
+export function calendarStep(
+    view: CalendarViewKind,
+    date: string,
+    n: number,
+    workDays?: readonly number[],
+    weekStart = 1,
+): string {
     const day = readDay(date);
     const by = Number.isFinite(n) ? Math.trunc(n) : 0;
-    return view === 'month' ? addMonth(day, by) : addDays(day, 7 * by);
+    if (view === 'month') return addMonth(day, by);
+    if (view === 'day') return addDays(day, by);
+    if (view === 'workweek') {
+        return calendarShownDays('workweek', addDays(day, 7 * by), weekStart, workDays)[0]!;
+    }
+    return addDays(day, 7 * by);
+}
+
+/** `minutes` rounded to the nearest whole `step` (a step under 1 leaves them as they are). */
+export function calendarSnap(minutes: number, step: number): number {
+    if (!Number.isFinite(minutes)) return minutes;
+    if (!Number.isFinite(step) || step < 1) return minutes;
+    return Math.round(minutes / step) * step;
+}
+
+/** `ms` as an ISO string with the offset `zone` has at that instant: '2026-12-11T09:00:00+01:00'. */
+function isoWithOffset(ms: number, zone: string | undefined): string {
+    const wall = instantToWall(new Date(ms).toISOString(), zone);
+    if (!wall) return new Date(ms).toISOString();
+    const [h = 0, m = 0] = wall.time.split(':').map(Number);
+    const wallMs = dayToUtc(wall.date) + (h * 60 + m) * MINUTE;
+    // Seconds are not part of the wall: the offset is the whole minutes between the two.
+    const offset = Math.round((wallMs - (ms - (ms % MINUTE))) / MINUTE);
+    const sign = offset < 0 ? '-' : '+';
+    const abs = Math.abs(offset);
+    return `${wall.date}T${wall.time}:00${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+}
+
+/** The epoch ms at which `zone`'s clock shows `minutes` on `day`, the next existing minute when skipped. */
+function wallMs(day: string, minutes: number, zone: string | undefined): number {
+    let at = addDays(day, Math.floor(minutes / (24 * 60)));
+    let left = ((minutes % (24 * 60)) + 24 * 60) % (24 * 60);
+    // A skipped minute (the hour the clocks jump in spring) is not shown: walk to the first that is.
+    for (let i = 0; i <= 24 * 60; i += 1) {
+        const time = `${pad(Math.floor(left / 60))}:${pad(left % 60)}`;
+        const ms = new Date(wallToInstant({ date: at, time }, zone)).getTime();
+        const shown = instantToWall(new Date(ms).toISOString(), zone);
+        if (shown && shown.date === at && shown.time === time) return ms;
+        left += 1;
+        if (left === 24 * 60) {
+            left = 0;
+            at = addDays(at, 1);
+        }
+    }
+    return Number.NaN;
+}
+
+/**
+ * The instant `timeZone`'s wall clock shows `minutes` after midnight on `day` (the runtime's own
+ * zone when none is given), as an ISO string with the offset the zone has then. Minutes past
+ * 24:00 run into the next day. A wall time the clocks skip moves to the next minute that exists:
+ * 02:30 on the day Berlin springs forward is '03:00+02:00'.
+ */
+export function zonedInstant(day: string, minutes: number, timeZone?: string): string {
+    const zone = readZone(timeZone);
+    return isoWithOffset(wallMs(readDay(day), Math.round(minutes), zone), zone);
+}
+
+/** How long an event lasts in ms: its own length, or the 30 minutes an event with no end is drawn. */
+function lengthOf(event: CalendarEventLike): number {
+    const start = msOf(event.start);
+    const end = event.end === undefined ? Number.NaN : msOf(event.end);
+    return Number.isNaN(end) || end <= start ? NO_END_MINUTES * MINUTE : end - start;
+}
+
+/**
+ * A timed event moved to start `to.minutes` after midnight on `to.day` in `timeZone`, its length
+ * kept (an event with no end is given the 30 minutes it is drawn): the new start and end as ISO
+ * strings with the zone's offset at each.
+ */
+export function calendarMoved(
+    event: CalendarEventLike,
+    to: { day: string; minutes: number },
+    timeZone?: string,
+): { start: string; end: string } {
+    const zone = readZone(timeZone);
+    const start = wallMs(readDay(to.day), Math.round(to.minutes), zone);
+    return {
+        start: isoWithOffset(start, zone),
+        end: isoWithOffset(start + lengthOf(event), zone),
+    };
+}
+
+/**
+ * A timed event given a new end, `endMinutes` after midnight on its start's day in `timeZone`
+ * (1440 is the next midnight): its start kept, both as ISO strings with the zone's offset. An
+ * event with no end gets one.
+ */
+export function calendarResized(
+    event: CalendarEventLike,
+    endMinutes: number,
+    timeZone?: string,
+): { start: string; end: string } {
+    const zone = readZone(timeZone);
+    const start = msOf(event.start);
+    const day = dayAt(start, zone);
+    return {
+        start: isoWithOffset(start, zone),
+        end: isoWithOffset(wallMs(day, Math.round(endMinutes), zone), zone),
+    };
 }
 
 /** An event read once: its days in the zone, its instants, and whether it spans days. */
@@ -347,6 +506,49 @@ function byStart<E>(a: Placed<E>, b: Placed<E>): number {
     const sb = b.startMs ?? Number.NEGATIVE_INFINITY;
     if (sa !== sb) return sa - sb;
     return a.order - b.order;
+}
+
+/**
+ * Bars of the spanning events over shown days that need not be a whole week (a work week): a bar
+ * is cut at a day that is not shown, one bar for each run of shown days it covers, with
+ * `continuesBefore` and `continuesAfter` saying it goes on past the run. Columns count shown days.
+ */
+function barsOverDays<E>(spanning: Placed<E>[], days: readonly string[]): CalendarBar<E>[] {
+    const first = days[0]!;
+    const last = days[days.length - 1]!;
+    const pieces: { p: Placed<E>; from: number; to: number }[] = [];
+    for (const p of spanning) {
+        if (p.startDay > last || p.endDay < first) continue;
+        let from = -1;
+        days.forEach((day, at) => {
+            const covered = day >= p.startDay && day <= p.endDay;
+            const joined = from !== -1 && daysBetween(days[at - 1]!, day) === 1;
+            if (covered && from !== -1 && !joined) {
+                pieces.push({ p, from, to: at - 1 });
+                from = at;
+            } else if (covered && from === -1) from = at;
+            else if (!covered && from !== -1) {
+                pieces.push({ p, from, to: at - 1 });
+                from = -1;
+            }
+        });
+        if (from !== -1) pieces.push({ p, from, to: days.length - 1 });
+    }
+    pieces.sort((a, b) => a.from - b.from || b.to - a.to || byStart(a.p, b.p));
+    const laneEnds: number[] = [];
+    return pieces.map(({ p, from, to }) => {
+        let lane = laneEnds.findIndex((end) => end < from);
+        if (lane === -1) lane = laneEnds.length;
+        laneEnds[lane] = to;
+        return {
+            event: p.event,
+            startCol: from,
+            span: to - from + 1,
+            lane,
+            continuesBefore: p.startDay < days[from]!,
+            continuesAfter: p.endDay > days[to]!,
+        };
+    });
 }
 
 /** Bars of the spanning events in one week, laned greedily (earlier, then longer, first). */
@@ -671,13 +873,17 @@ export function calendarMonth<E extends CalendarEventLike>(
  * take, and each day's pieces) and the timed blocks. A block is placed by the minutes its zone's
  * wall clock shows; blocks that overlap, directly or through one another, share their group's
  * width in equal columns, each taking the first column free at its start (no cascade). A timed
- * event shorter than 24 hours that crosses midnight is two blocks, one either side of it.
+ * event shorter than 24 hours that crosses midnight is two blocks, one either side of it. With
+ * `days` (in order, as `calendarShownDays` gives them for a work week or a day) only those days are
+ * laid out: a block's `day` and a bar's `startCol` and `span` count them, and a bar over a day
+ * that is not shown is cut at it.
  */
 export function calendarWeek<E extends CalendarEventLike>(
     date: string,
     weekStart: number,
     events: readonly E[],
     timeZone?: string,
+    shown?: readonly string[],
 ): {
     days: string[];
     allDay: CalendarBar<E>[];
@@ -686,10 +892,13 @@ export function calendarWeek<E extends CalendarEventLike>(
     timed: CalendarTimedBlock<E>[];
 } {
     const zone = readZone(timeZone);
-    const { start, end } = calendarRange('week', date, weekStart);
+    const week = calendarRange('week', date, weekStart);
+    const given = (shown ?? []).filter((day) => calendarDate(day) === day);
+    const days = given.length > 0 ? [...given] : weekDays(week.start);
+    const start = given.length > 0 ? days[0]! : week.start;
+    const end = given.length > 0 ? days[days.length - 1]! : week.end;
     const { spanning, timedByDay, placedOf } = read(events, start, end, zone);
-    const days = weekDays(start);
-    const allDay = barsOf(spanning, start);
+    const allDay = given.length > 0 ? barsOverDays(spanning, days) : barsOf(spanning, start);
     const cells = daysOf(days, allDay, new Map(), placedOf, null, Number.POSITIVE_INFINITY);
     /** One day's piece of a timed event, with the instants it is grouped by. */
     interface Piece {
@@ -1028,10 +1237,12 @@ export interface CalendarNameWords {
     day?: string;
     /** The day's part of the event that is named: the name then says that part's time. */
     piece?: CalendarDayPiece<CalendarEventLike>;
+    /** The event's state in words ("tentative", "cancelled"), read after the title and the detail. */
+    state?: string;
 }
 
 /**
- * An event's accessible name: its time, its title, its `detail`, its days when it covers more
+ * An event's accessible name: its time, its title, its `detail`, its state (`words.state`), its days when it covers more
  * than one (with `words.span`), that it goes on from an earlier day (with `words.continued`, on a
  * piece drawn on a later `words.day`), and the caller's status, joined with ", ". The time is the all-day word for
  * an all-day event, the start and end for a timed event that crosses midnight, else the start;
@@ -1050,7 +1261,7 @@ export function calendarEventName(
     else if (placed && placed.endDay !== placed.startDay && !placed.spans) {
         time = calendarEventTime(event, text, allDay);
     } else time = text.time(event.start);
-    const parts = [time, event.title, event.detail ?? ''];
+    const parts = [time, event.title, event.detail ?? '', words.state ?? ''];
     if (placed && placed.spans && placed.endDay !== placed.startDay && words.span) {
         parts.push(
             formatLabel(words.span, {

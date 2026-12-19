@@ -10,10 +10,15 @@ import {
     calendarPieceTime,
     calendarText,
     calendarMonth,
+    calendarMoved,
     calendarRange,
+    calendarResized,
+    calendarShownDays,
+    calendarSnap,
     calendarStep,
     calendarWeek,
     isoWeek,
+    zonedInstant,
     zonedDay,
     zonedMinutes,
     type CalendarEventLike,
@@ -1063,6 +1068,116 @@ describe('the end of a day', () => {
         );
         expect(nameOn('2026-12-10')).toBe(
             '00:00–11:00, Frame respray #1038, 8 December to 10 December, continued',
+        );
+    });
+});
+
+describe('day and work-week views, snapping and moved times', () => {
+    // Wednesday 9 December 2026; its Monday-first week runs from 7 to 13 December.
+    it('workweek range is the first to last work day', () => {
+        expect(calendarRange('workweek', '2026-12-09', 1)).toEqual({
+            start: '2026-12-07',
+            end: '2026-12-11',
+        });
+        expect(calendarRange('workweek', '2026-12-09', 0, [2, 4, 6])).toEqual({
+            start: '2026-12-08',
+            end: '2026-12-12',
+        });
+        // Invalid and repeated entries are dropped; an empty result is Monday to Friday.
+        expect(calendarShownDays('workweek', '2026-12-09', 1, [3, 3, 9, 0, 1.5])).toEqual([
+            '2026-12-09',
+        ]);
+        expect(calendarShownDays('workweek', '2026-12-09', 1, [8])).toHaveLength(5);
+        expect(calendarRange('day', '2026-12-09', 1)).toEqual({
+            start: '2026-12-09',
+            end: '2026-12-09',
+        });
+    });
+
+    it("workweek step lands on the next week's first work day", () => {
+        expect(calendarStep('workweek', '2026-12-09', 1)).toBe('2026-12-14');
+        expect(calendarStep('workweek', '2026-12-13', -1)).toBe('2026-11-30');
+        expect(calendarStep('workweek', '2026-12-09', 1, [3, 5])).toBe('2026-12-16');
+    });
+
+    it('day step moves one day', () => {
+        expect(calendarStep('day', '2026-12-09', 1)).toBe('2026-12-10');
+        expect(calendarStep('day', '2026-12-01', -1)).toBe('2026-11-30');
+    });
+
+    it('calendarWeek lays bars over shown days and cuts them at hidden ones', () => {
+        const days = calendarShownDays('workweek', '2026-12-09', 1);
+        const events = [
+            ev('closed', '2026-12-10', '2026-12-13', true),
+            ev('stock', '2026-12-05', '2026-12-08', true),
+            ev('jan', '2026-12-11T09:00:00Z', '2026-12-11T10:00:00Z'),
+        ];
+        const week = calendarWeek('2026-12-09', 1, events, UTC, days);
+        expect(week.days).toEqual(days);
+        expect(
+            week.allDay.map(({ event, startCol, span, continuesBefore, continuesAfter }) => ({
+                id: event.id,
+                startCol,
+                span,
+                continuesBefore,
+                continuesAfter,
+            })),
+        ).toEqual([
+            { id: 'stock', startCol: 0, span: 2, continuesBefore: true, continuesAfter: false },
+            { id: 'closed', startCol: 3, span: 2, continuesBefore: false, continuesAfter: true },
+        ]);
+        expect(week.timed.map((block) => [block.event.id, block.day])).toEqual([['jan', 4]]);
+        // A gap in the shown days cuts a bar into a piece either side of it.
+        const gapped = calendarWeek('2026-12-09', 1, events, UTC, ['2026-12-10', '2026-12-12']);
+        expect(gapped.allDay.map((bar) => [bar.startCol, bar.span, bar.continuesAfter])).toEqual([
+            [0, 1, true],
+            [1, 1, true],
+        ]);
+        // Without days, the whole week as before.
+        expect(calendarWeek('2026-12-09', 1, events, UTC).days).toHaveLength(7);
+    });
+
+    it('snaps 9:38 to 9:45 at 15 and to 9:40 at 5', () => {
+        expect(calendarSnap(9 * 60 + 38, 15)).toBe(9 * 60 + 45);
+        expect(calendarSnap(9 * 60 + 38, 5)).toBe(9 * 60 + 40);
+        expect(calendarSnap(9 * 60 + 37, 15)).toBe(9 * 60 + 30);
+    });
+
+    it('zonedInstant skips the spring-forward hour in Europe/Berlin', () => {
+        expect(zonedInstant('2026-03-29', 2 * 60 + 30, BERLIN)).toBe('2026-03-29T03:00:00+02:00');
+        expect(zonedInstant('2026-12-11', 9 * 60, BERLIN)).toBe('2026-12-11T09:00:00+01:00');
+        expect(zonedInstant('2026-12-11', 24 * 60, UTC)).toBe('2026-12-12T00:00:00+00:00');
+    });
+
+    it('moves an event and keeps its length', () => {
+        const brake = ev('brake', '2026-12-09T10:00:00+01:00', '2026-12-09T11:30:00+01:00');
+        expect(calendarMoved(brake, { day: '2026-12-11', minutes: 9 * 60 }, BERLIN)).toEqual({
+            start: '2026-12-11T09:00:00+01:00',
+            end: '2026-12-11T10:30:00+01:00',
+        });
+    });
+
+    it('gives a no-end event an end on resize', () => {
+        const pick = ev('pick', '2026-12-09T16:30:00+01:00');
+        expect(calendarResized(pick, 17 * 60 + 15, BERLIN)).toEqual({
+            start: '2026-12-09T16:30:00+01:00',
+            end: '2026-12-09T17:15:00+01:00',
+        });
+        expect(calendarMoved(pick, { day: '2026-12-10', minutes: 8 * 60 }, BERLIN).end).toBe(
+            '2026-12-10T08:30:00+01:00',
+        );
+    });
+
+    it('names the state after the detail', () => {
+        const text = calendarText('en-GB', UTC);
+        const event = {
+            ...ev('bleed', '2026-12-09T10:00:00Z'),
+            title: 'Brake bleed #1045',
+            detail: 'Bench 2',
+            status: 'Booked',
+        };
+        expect(calendarEventName(event, text, 'All day', { state: 'tentative' })).toBe(
+            '10:00, Brake bleed #1045, Bench 2, tentative, Booked',
         );
     });
 });
