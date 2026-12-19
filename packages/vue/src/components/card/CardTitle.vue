@@ -5,7 +5,14 @@ import type { CardTitleVariants } from '.';
 import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { cardTitleVariants } from '.';
-import { CARD_LINK, cardLinkKey } from './cardLink';
+import { ArrowRightIcon } from '../icon';
+import {
+    CARD_LINK,
+    CARD_LINK_ARROW,
+    CARD_LINK_JOINER,
+    cardLinkArrowKey,
+    cardLinkKey,
+} from './cardLink';
 import { cardRegionKey } from './cardRegion';
 
 /**
@@ -21,7 +28,8 @@ import { cardRegionKey } from './cardRegion';
  * link. A control in the card's description needs `relative` of its own, or the link's cover lies
  * over it. A second title draws none while the first is mounted, and takes the link when the first
  * is removed. In a server render and the first client render every title of a linked card draws it,
- * as no title has claimed yet.
+ * as no title has claimed yet. The title that draws the link also draws the card's `arrow`, after
+ * your words and a word joiner, inside the link.
  *
  * @slot default - - The title text.
  */
@@ -51,6 +59,8 @@ const props = withDefaults(
 const attrs = useAttrs();
 const region = inject(cardRegionKey, null);
 const link = inject(cardLinkKey, null);
+const arrow = inject(cardLinkArrowKey, null);
+const withArrow = computed(() => arrow?.value === true);
 /** The consumer's own id, if any. */
 const ownId = (): string | undefined =>
     typeof attrs.id === 'string' && attrs.id !== '' ? attrs.id : undefined;
@@ -108,8 +118,10 @@ const drawn = computed(() =>
             v-bind="{ ...drawn.bind, ...drawn.on }"
             data-slot="card-link"
             :class="CARD_LINK"
-            ><slot
-        /></component>
+            ><slot /><template v-if="withArrow"
+                >{{ CARD_LINK_JOINER
+                }}<ArrowRightIcon data-slot="card-link-arrow" :class="CARD_LINK_ARROW" /></template
+        ></component>
         <slot v-else />
     </component>
 </template>

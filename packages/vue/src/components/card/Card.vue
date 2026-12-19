@@ -5,7 +5,7 @@ import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { plainAnchor, useLinkDoor, type DrawnLink } from '../../lib/routerLink';
-import { CARD_LINKED, cardLinkKey } from './cardLink';
+import { CARD_LINKED, cardLinkArrowKey, cardLinkKey } from './cardLink';
 import { cardRegionKey, createCardRegion } from './cardRegion';
 
 /**
@@ -37,9 +37,11 @@ import { cardRegionKey, createCardRegion } from './cardRegion';
  * own to stay pressable. Text in a linked card cannot be selected with the pointer. A linked card
  * takes the interactive stat tile's hover ground and its focus ring, shown on the card while its
  * link has keyboard focus, and its title is underlined under the pointer and under keyboard
- * focus. Do not put a linked card inside a linked card. A consumer's listener on the card runs
- * after the link has acted (the DOM's order: the link is inside the card), so a
- * `preventDefault()` there stops nothing. A card with a link and no title draws no link at all.
+ * focus. `arrow` draws an arrow after the title's words, inside the link, sized from the title and
+ * mirrored in a right-to-left page; leave it off where the title carries a glyph of its own. Do
+ * not put a linked card inside a linked card. A consumer's listener on the card runs after the
+ * link has acted (the DOM's order: the link is inside the card), so a `preventDefault()` there
+ * stops nothing. A card with a link and no title draws no link at all.
  *
  * @slot default - - The card's parts: a header, content and a footer.
  */
@@ -56,6 +58,11 @@ const props = withDefaults(
             to?: LinkTarget;
             /** Makes the card a plain link to this address, drawn in its title; `to` wins over it. */
             href?: string;
+            /**
+             * Draws an arrow after the title's words, inside the link. Read only while the card is a
+             * link; ignored otherwise.
+             */
+            arrow?: boolean;
         } & /* @vue-ignore */ ElementPassThrough
     >(),
     {
@@ -63,6 +70,7 @@ const props = withDefaults(
         region: false,
         to: undefined,
         href: undefined,
+        arrow: false,
     },
 );
 
@@ -82,6 +90,9 @@ const link = computed<DrawnLink | null>(() =>
 );
 // Every card provides it, `null` or not, so a nested unlinked card's title draws no outer link.
 provide(cardLinkKey, link);
+// Every card provides it too, so a nested card's title reads its own card's choice.
+const arrow = computed(() => props.arrow);
+provide(cardLinkArrowKey, arrow);
 
 /** Whether the consumer named the card itself. */
 function ownName(): boolean {

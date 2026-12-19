@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
-import { CARD_LINKED, CardLinkContext } from './cardLink';
+import { CARD_LINKED, CardLinkArrowContext, CardLinkContext } from './cardLink';
 import { CardRegionContext, useCardRegion } from './cardRegion';
 
 export type CardProps = ComponentProps<'div'> & {
@@ -15,6 +15,11 @@ export type CardProps = ComponentProps<'div'> & {
     to?: LinkTarget;
     /** Makes the card a plain link to this address, drawn in its title; `to` wins over it. */
     href?: string;
+    /**
+     * Draws an arrow after the title's words, inside the link. Read only while the card is a link;
+     * ignored otherwise.
+     */
+    arrow?: boolean;
     /**
      * Called for a primary press without modifier keys on the link of a string `to`, not when the
      * press was cancelled before it. Cancel the event and route. It overrides the application's
@@ -62,15 +67,18 @@ function plainLink(href: string | undefined): DrawnLink | null {
  * footer needs `relative` of its own to stay pressable. Text in a linked card cannot be selected
  * with the pointer. A linked card takes the interactive stat tile's hover ground and its focus
  * ring, shown on the card while its link has keyboard focus, and its title is underlined under the
- * pointer and under keyboard focus. Do not put a linked card inside a linked card. A consumer's
- * `onClick` on the card runs after the link has acted (the link is inside the card), so a
- * `preventDefault()` there stops nothing. A card with a link and no title draws no link at all.
+ * pointer and under keyboard focus. `arrow` draws an arrow after the title's words, inside the
+ * link, sized from the title and mirrored in a right-to-left page; leave it off where the title
+ * carries a glyph of its own. Do not put a linked card inside a linked card. A consumer's `onClick`
+ * on the card runs after the link has acted (the link is inside the card), so a `preventDefault()`
+ * there stops nothing. A card with a link and no title draws no link at all.
  */
 export function Card({
     size = 'default',
     region = false,
     to,
     href,
+    arrow = false,
     onNavigate,
     className,
     children,
@@ -100,7 +108,9 @@ export function Card({
     // Every card provides both, so a title inside a nested card never takes the outer one's.
     return (
         <CardRegionContext value={named}>
-            <CardLinkContext value={link}>{content}</CardLinkContext>
+            <CardLinkContext value={link}>
+                <CardLinkArrowContext value={arrow}>{content}</CardLinkArrowContext>
+            </CardLinkContext>
         </CardRegionContext>
     );
 }

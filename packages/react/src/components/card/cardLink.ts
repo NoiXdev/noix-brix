@@ -35,3 +35,19 @@ export const CARD_ACTION_LINKED = 'relative';
  * mixes, so the drawn and the measured colour are one. A caller's background still wins.
  */
 export const CARD_FOOTER_LINKED = 'bg-[color-mix(in_srgb,var(--muted)_50%,var(--card))]';
+
+/**
+ * Whether a card asked for an arrow after its title's words, private to the family. Every card
+ * provides it, so a title inside a nested card reads its own card's choice.
+ */
+export const CardLinkArrowContext = createContext(false);
+
+/**
+ * The arrow after a linked card's title: sized and spaced from the title's own type, set a little
+ * below the baseline, and mirrored in a right-to-left page so that it points to the inline end.
+ */
+export const CARD_LINK_ARROW =
+    'ms-[0.3em] inline-block size-[0.875em] align-[-0.1em] rtl:-scale-x-100';
+
+/** The text between the title's words and its arrow: a word joiner, so the glyph never wraps alone. */
+export const CARD_LINK_JOINER = '⁠';

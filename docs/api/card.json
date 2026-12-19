@@ -55,6 +55,15 @@
             "description": "Makes the card a plain link to this address, drawn in its title; `to` wins over it.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "arrow",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws an arrow after the title's words, inside the link. Read only while the card is a link; ignored otherwise.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -244,6 +253,15 @@
             "required": false,
             "default": null,
             "description": "Makes the card a plain link to this address, drawn in its title; `to` wins over it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "arrow",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws an arrow after the title's words, inside the link. Read only while the card is a link; ignored otherwise.",
             "kind": "prop",
             "source": "brix"
           },

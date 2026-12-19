@@ -17,4 +17,19 @@ describe('Card on a server', () => {
         expect(html).toContain('data-slot="card-link"');
         expect(html).toContain('href="/parts"');
     });
+
+    // Fails if: the arrow is missing from the server's markup, or the word joiner is lost there.
+    it('draws the arrow and its word joiner in a server render', async () => {
+        const html = await renderToString(
+            createSSRApp(() =>
+                h(Card, { href: '/parts', arrow: true }, () => [
+                    h(CardTitle, () => 'Parts on the shelf'),
+                ]),
+            ),
+        );
+        expect(html).toContain('data-slot="card-link-arrow"');
+        // The server marks the slot and the arrow as fragments, so the joiner opens the arrow's.
+        expect(html).toContain('Parts on the shelf');
+        expect(html).toMatch(/\u2060<svg[^>]*data-slot="card-link-arrow"/);
+    });
 });

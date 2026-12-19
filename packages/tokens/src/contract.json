@@ -602,7 +602,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — the tile's value, in the heading font at 28px, on a card; file-upload/FileUpload.vue — a stored file's name, on its card row; meter/ — the label and the value, which take the host's ink: a card's own --card-foreground; progress-bar/ProgressBar.vue — the label and the readout above the bar, in the host's ink"
+      "site": "stat-tile/StatTile.vue — the tile's value, in the heading font at 28px, on a card; file-upload/FileUpload.vue — a stored file's name, on its card row; meter/ — the label and the value, which take the host's ink: a card's own --card-foreground; progress-bar/ProgressBar.vue — the label and the readout above the bar, in the host's ink; card/CardTitle.vue — a linked card's arrow (`arrow`, `CARD_LINK_ARROW`), a glyph in the title's own ink on a card"
     },
     {
       "text": "--primary-on-wash",

@@ -6,7 +6,7 @@ import { Card } from '../card';
 // A settings card holds controls and draws no `CardTitle`, so it is never a link.
 export type SettingsCardProps = Omit<
     ComponentProps<typeof Card>,
-    'title' | 'to' | 'href' | 'onNavigate'
+    'title' | 'to' | 'href' | 'arrow' | 'onNavigate'
 > & {
     /** The card's heading. */
     title: string;

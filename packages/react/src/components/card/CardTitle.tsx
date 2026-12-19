@@ -1,6 +1,13 @@
 import { use, useLayoutEffect, useState, type ComponentProps, type MouseEvent } from 'react';
 import { cn } from '../../lib/cn';
-import { CARD_LINK, CardLinkContext } from './cardLink';
+import { ArrowRightIcon } from '../icon';
+import {
+    CARD_LINK,
+    CARD_LINK_ARROW,
+    CARD_LINK_JOINER,
+    CardLinkArrowContext,
+    CardLinkContext,
+} from './cardLink';
 import { CardRegionContext } from './cardRegion';
 import { cardTitleVariants, type CardTitleVariants } from './index';
 
@@ -34,7 +41,8 @@ export type CardTitleProps = ComponentProps<'div'> & {
  * link. A control in the card's description needs `relative` of its own, or the link's cover lies
  * over it. A second title draws none while the first is mounted, and takes the link when the first
  * is removed. In a server render and the first client render every title of a linked card draws it,
- * as no title has claimed yet.
+ * as no title has claimed yet. The title that draws the link also draws the card's `arrow`, after
+ * your words and a word joiner, inside the link.
  */
 export function CardTitle({
     size = 'auto',
@@ -45,6 +53,7 @@ export function CardTitle({
 }: CardTitleProps) {
     const region = use(CardRegionContext);
     const link = use(CardLinkContext);
+    const arrow = use(CardLinkArrowContext);
     const ownId = typeof rest.id === 'string' && rest.id !== '' ? rest.id : undefined;
     const [token] = useState(() => ({}));
     const holds = region?.holder === token;
@@ -79,6 +88,15 @@ export function CardTitle({
                     }}
                 >
                     {children}
+                    {arrow ? (
+                        <>
+                            {CARD_LINK_JOINER}
+                            <ArrowRightIcon
+                                data-slot="card-link-arrow"
+                                className={CARD_LINK_ARROW}
+                            />
+                        </>
+                    ) : null}
                 </Link>
             ) : (
                 children

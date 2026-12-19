@@ -11,7 +11,7 @@ import CardDescription from './CardDescription.vue';
 import CardFooter from './CardFooter.vue';
 import CardHeader from './CardHeader.vue';
 import CardTitle from './CardTitle.vue';
-import { CARD_FOOTER_LINKED, CARD_LINK, CARD_LINKED } from './cardLink';
+import { CARD_FOOTER_LINKED, CARD_LINK, CARD_LINK_ARROW, CARD_LINKED } from './cardLink';
 
 describe('Card', () => {
     it('composes header, title, description, action, content, and footer', () => {
@@ -635,6 +635,60 @@ describe('Card, link', () => {
         const wrapper = await linked({ href: '/parts' });
         expect(tokens(wrapper.get(LINK).element.className)).toEqual(tokens(CARD_LINK));
         wrapper.unmount();
+    });
+
+    const ARROW = '[data-slot="card-link-arrow"]';
+    const JOINER = '\u2060';
+
+    // Fails if: a linked card draws an arrow nobody asked for.
+    it('draws no arrow without arrow', async () => {
+        const wrapper = await linked({ href: '/parts' });
+        expect(wrapper.find(ARROW).exists()).toBe(false);
+        expect(wrapper.get(LINK).text()).toBe('Parts on the shelf');
+        wrapper.unmount();
+    });
+
+    // Fails if: the arrow is drawn outside the link, before the words, with no word joiner before
+    // it, in a size that does not follow the title, or read out by assistive technology.
+    it("draws the arrow inside the link after the title's words", async () => {
+        const wrapper = await linked({ href: '/parts', arrow: true });
+        const anchor = wrapper.get(LINK).element;
+        const glyph = anchor.lastElementChild!;
+        expect(glyph.getAttribute('data-slot')).toBe('card-link-arrow');
+        expect(glyph.tagName.toLowerCase()).toBe('svg');
+        expect(glyph.getAttribute('aria-hidden')).toBe('true');
+        expect(glyph.getAttribute('focusable')).toBe('false');
+        expect(glyph.getAttribute('stroke')).toBe('currentColor');
+        expect(tokens(glyph.getAttribute('class')!).sort()).toEqual(tokens(CARD_LINK_ARROW).sort());
+        expect(anchor.textContent).toBe(`Parts on the shelf${JOINER}`);
+        expect(glyph.previousSibling!.textContent!.endsWith(JOINER)).toBe(true);
+        expect(wrapper.findAll(ARROW)).toHaveLength(1);
+        wrapper.unmount();
+    });
+
+    // Fails if: `arrow` draws a glyph on a card that is not a link, or in a title without the link.
+    it('draws the arrow only in the title that draws the link', async () => {
+        const plain = await linked({ arrow: true });
+        expect(plain.find(ARROW).exists()).toBe(false);
+        plain.unmount();
+        const refused = await linked({ href: 'javascript:alert(1)', arrow: true });
+        expect(refused.find(ARROW).exists()).toBe(false);
+        refused.unmount();
+        const two = await linked(
+            { href: '/parts', arrow: true },
+            {
+                body: () => [
+                    h(CardTitle, () => 'First'),
+                    h(CardTitle, () => 'Second'),
+                    h(Card, () => [h(CardTitle, () => 'Inner')]),
+                ],
+            },
+        );
+        await nextTick();
+        const arrows = two.findAll(ARROW);
+        expect(arrows).toHaveLength(1);
+        expect(arrows[0]!.element.closest(LINK)!.textContent).toBe(`First${JOINER}`);
+        two.unmount();
     });
 
     const FOOTER = '[data-slot="card-footer"]';
