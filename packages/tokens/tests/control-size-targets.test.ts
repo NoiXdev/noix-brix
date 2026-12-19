@@ -334,6 +334,13 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
         declares: { 'min-height': '2rem' },
         why: "a 32px floor under the block's computed height",
     },
+    // An editable block's resize grip (stage 13's page): a 24px zone across the block's foot,
+    // reaching 12px below it, a part of the block, which is the target the grip sits in.
+    "[data-slot='calendar-view-grip']": {
+        declares: { height: '1.5rem', bottom: '-0.75rem' },
+        fixed: true,
+        why: "24px, WCAG 2.5.8's figure: a zone on the foot of a block that is itself at least 32px",
+    },
     // A day of the calendar's compact strip (stage 12's page): 68px high, under 48 by its width.
     "[data-slot='calendar-view-strip-day']": {
         declares: { 'min-height': '4.25rem' },
@@ -484,6 +491,10 @@ const NOT_A_TARGET = new Set([
     DAY_VIEW,
     "[data-slot='calendar-view-run-on']",
     "[data-slot='calendar-view-event'][data-kind='timed'] > span:first-child",
+    // An inactive block's grip, which the touch size hides, and the active grip's bar, which is
+    // drawn, not pressed: the zone around it is.
+    "[data-slot='calendar-view-event']:not([data-active]) [data-slot='calendar-view-grip']",
+    "[data-slot='calendar-view-grip'] > span",
     // A compact strip day's weekday and number, and a compact day row's time: read, not pressed.
     "[data-slot='calendar-view-strip-day'] > span:first-child",
     "[data-slot='calendar-view-strip-day'] > span:nth-child(2)",

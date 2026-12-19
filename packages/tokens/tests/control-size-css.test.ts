@@ -591,8 +591,34 @@ describe('control size CSS beside a page density', () => {
                 'calendar-view-strip',
                 'calendar-view-strip-day',
                 'calendar-view-day-list',
+                'calendar-view-grip',
             ]),
         ).toEqual([]);
+    });
+
+    it("hides an inactive event's grip and grows the active one's zone to 24px", () => {
+        const declared = (selector: string) =>
+            Object.fromEntries(
+                rules
+                    .filter((rule) => rule.selectors.includes(selector))
+                    .flatMap((rule) => rule.declarations.map((d) => [d.property, d.value])),
+            );
+        const T = "[data-brix-control-size='touch'] ";
+        expect(
+            declared(
+                `${T}[data-slot='calendar-view-event']:not([data-active]) [data-slot='calendar-view-grip']`,
+            ),
+        ).toEqual({ display: 'none' });
+        expect(declared(`${T}[data-slot='calendar-view-grip']`)).toEqual({
+            bottom: '-0.75rem',
+            height: '1.5rem',
+            'align-items': 'start',
+            'padding-top': '0.375rem',
+        });
+        expect(declared(`${T}[data-slot='calendar-view-grip'] > span`)).toEqual({
+            width: '1.25rem',
+            height: '0.25rem',
+        });
     });
 
     it('needs no twin for the month navigator, on which density sets nothing', () => {

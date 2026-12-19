@@ -1779,6 +1779,34 @@ describe('the touch size reaches', () => {
         }
     });
 
+    it("hides an inactive event's grip and grows the active one's zone to 24px", () => {
+        const root = touch(
+            <CalendarView
+                events={CALENDAR_EVENTS as never}
+                now="2026-12-09T08:00:00Z"
+                timeZone="UTC"
+                locale="en-GB"
+                date="2026-12-09"
+                view="week"
+                hours={[8, 16]}
+                editable
+            />,
+        );
+        const grips = root.querySelectorAll('[data-slot="calendar-view-grip"]');
+        expect(grips.length).toBeGreaterThan(0);
+        for (const grip of grips) {
+            expect(declared(grip)).toEqual(
+                new Set(['display', 'bottom', 'height', 'align-items', 'padding-top']),
+            );
+            expect(declared(grip.firstElementChild!)).toEqual(new Set(['width', 'height']));
+        }
+        const block = grips[0]!.closest('[data-slot="calendar-view-event"]')!;
+        block.setAttribute('data-active', '');
+        expect(declared(grips[0]!)).toEqual(
+            new Set(['bottom', 'height', 'align-items', 'padding-top']),
+        );
+    });
+
     it('grows a two-line month to six 2.125rem lanes', () => {
         const root = touch(
             <CalendarView

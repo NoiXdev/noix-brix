@@ -853,7 +853,10 @@
    Stage 13: a month with `eventLines` 2 (`data-lines` on the root) grows its six lanes to the same
    2.125rem, and a two-line row (`data-lines` on the row, the "+n more" panel's included) keeps no
    gap between its lines and draws the second at 13px. The work week and the day are the week's
-   hours over fewer columns and take its lane. */
+   hours over fewer columns and take its lane. An editable block's resize grip is the class
+   string's `pointer-coarse:` half restated for the touch size, which a fine pointer can be set to:
+   an inactive block shows none, and the active block's grip is a 24px zone centred on its foot,
+   reaching 12px below it, with a 20 x 4 bar. */
 [data-brix-control-size='touch']
     [data-slot='calendar-view'][data-view='month']
     [data-slot='calendar-view-day'] {
@@ -900,6 +903,21 @@
 }
 [data-brix-control-size='touch'] [data-slot='calendar-view-event'][data-kind='block'] {
     min-height: 2rem;
+}
+[data-brix-control-size='touch']
+    [data-slot='calendar-view-event']:not([data-active])
+    [data-slot='calendar-view-grip'] {
+    display: none;
+}
+[data-brix-control-size='touch'] [data-slot='calendar-view-grip'] {
+    bottom: -0.75rem;
+    height: 1.5rem;
+    align-items: start;
+    padding-top: 0.375rem;
+}
+[data-brix-control-size='touch'] [data-slot='calendar-view-grip'] > span {
+    width: 1.25rem;
+    height: 0.25rem;
 }
 [data-brix-control-size='touch'] [data-slot='calendar-view-run-on'] {
     margin-top: 0.375rem;
