@@ -306,12 +306,12 @@
       "icon": { "deps": [], "files": 78, "fixed": 0, "lines": 2716, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 29,
+    "files": 30,
     "fixed": 0,
-    "lines": 15803,
-    "roles": 113,
+    "lines": 16140,
+    "roles": 114,
     "source": "brix",
-    "tests": 16
+    "tests": 17
   },
   "date-picker": {
     "composes": {

@@ -27,7 +27,8 @@ import type { LinkNavigate } from '../../lib/linkPress';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { Button } from '../button';
 import { Checkbox } from '../checkbox';
-import { ChevronDownIcon, ChevronsUpDownIcon } from '../icon';
+import { ChevronDownIcon, ChevronsUpDownIcon, XIcon } from '../icon';
+import { useUiLanguage } from '../../language';
 import {
     MenuContent,
     MenuGroup,
@@ -123,6 +124,9 @@ import {
     STICKY_HEAD_PAGE_LIFT,
     STICKY_HEAD_SURFACE,
     STICKY_SURFACE_TOP,
+    SELECTION_COUNT,
+    SELECTION_REST_MS,
+    TABLE_STATUS,
 } from './virtualClasses';
 import {
     CELL_DROP_MARK,
@@ -382,6 +386,12 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
      * ground: `'page'` (`--background`) or `'card'` (`--card`).
      */
     stickySurface?: 'page' | 'card';
+    /**
+     * Prints "Selected: {count} of {total}" and a Clear selection button at the head of the
+     * toolbar while rows are chosen, and announces the count once the selection has rested. Read
+     * with `selectedKeys`.
+     */
+    selectionCount?: boolean;
     /** Called when the windowed rows reach near the last row. */
     onEndReached?: () => void;
     /**
@@ -1144,6 +1154,14 @@ type BodyEntry<T> =
  * (`parentKey` without `treeFlat`) and with an `expanded` render prop, and silently while the
  * cards are drawn: the table is then drawn exactly as without it.
  *
+ * SELECTED COUNT (`selectionCount`, with `selectedKeys`, in the table and the cards). While rows
+ * are chosen the toolbar leads with "Selected: {count} of {total}" (`tableSelectedCount`; the
+ * count is `selectedKeys.length`, the total `rows.length`, both grouped in the page's language)
+ * and a Clear selection button, which calls `onSelectedKeysChange` with `[]` and moves focus to
+ * the header box. A visually hidden `role="status"` line (`data-slot="data-table-status"`), there
+ * from mount and empty at rest, takes the count's words once the selection has rested for 500 ms,
+ * so a range is one announcement.
+ *
  * THE GLYPHS are node props (ADR 0013): `expandIcon` for every row caret and group caret,
  * `columnsIcon`, `chevronIcon` and `searchIcon` for the column menu, and `sortIcon` for the card
  * list's sort control. Anything that draws nothing falls back to the package's own glyph.
@@ -1213,6 +1231,7 @@ export function DataTable<T>({
     loadingMore = false,
     onEndReached,
     stickySurface = 'page',
+    selectionCount = false,
     sortIcon,
     className,
     onKeyDown,
@@ -1253,6 +1272,33 @@ export function DataTable<T>({
     const hasExpansion = expanded !== undefined;
     // Passed at all, `[]` included: the switch for the box column.
     const hasSelection = selectedKeys !== undefined;
+
+    // THE SELECTED COUNT (`selectionCount`): drawn while anything is chosen, and read by the
+    // status line once the selection has rested.
+    const providedLanguage = useUiLanguage();
+    const countShown = selectionCount && hasSelection && (selectedKeys?.length ?? 0) > 0;
+    const countNumber = new Intl.NumberFormat(
+        providedLanguage ||
+            (typeof document !== 'undefined' ? document.documentElement.lang : '') ||
+            undefined,
+    );
+    const countWords = formatLabel(labels.tableSelectedCount, {
+        count: countNumber.format(selectedKeys?.length ?? 0),
+        total: countNumber.format(rows.length),
+    });
+    // The hidden status line is drawn only for a table that has something to say.
+    const statusDrawn = selectionCount;
+    const [statusText, setStatusText] = useState('');
+    const statusWords = countShown ? countWords : '';
+    const statusSeen = useRef(statusWords);
+    useEffect(() => {
+        if (statusSeen.current === statusWords) {
+            return;
+        }
+        statusSeen.current = statusWords;
+        const timer = setTimeout(() => setStatusText(statusWords), SELECTION_REST_MS);
+        return () => clearTimeout(timer);
+    }, [statusWords]);
 
     const expandedSet = new Set(expandedKeys);
 
@@ -1709,6 +1755,14 @@ export function DataTable<T>({
             }
         }
         shiftPress.current = false;
+    }
+
+    // Clear selection leaves with the selection, so focus goes to the header box first.
+    function clearSelection(): void {
+        rootEl.current
+            ?.querySelector<HTMLElement>('[data-testid="data-table-select-all"]')
+            ?.focus();
+        onSelectedKeysChange?.([]);
     }
 
     function selectPage(on: boolean): void {
@@ -3171,12 +3225,13 @@ export function DataTable<T>({
                 ownDrop(event);
             }}
         >
-            {toolbar !== undefined || drawsColumnMenu || drawsSort ? (
+            {toolbar !== undefined || drawsColumnMenu || drawsSort || countShown ? (
                 <div
                     data-testid="data-table-toolbar"
                     className={cn(
                         'flex flex-wrap items-center gap-2',
-                        toolbar === undefined && (drawsSort ? 'justify-between' : 'justify-end'),
+                        toolbar === undefined &&
+                            (drawsSort || countShown ? 'justify-between' : 'justify-end'),
                         flush && 'px-4 pb-3',
                     )}
                 >
@@ -3259,6 +3314,25 @@ export function DataTable<T>({
                                 ) : null}
                             </MenuContent>
                         </MenuRoot>
+                    ) : null}
+                    {countShown ? (
+                        <>
+                            <span
+                                data-slot="data-table-selection-count"
+                                className={SELECTION_COUNT}
+                            >
+                                {countWords}
+                            </span>
+                            <Button
+                                variant="ghost"
+                                size="xs"
+                                data-testid="data-table-clear-selection"
+                                onClick={clearSelection}
+                            >
+                                <XIcon />
+                                {labels.tableClearSelection}
+                            </Button>
+                        </>
                     ) : null}
                     {toolbar === undefined ? columnMenu : toolbar({ columnMenu })}
                 </div>
@@ -3992,6 +4066,11 @@ export function DataTable<T>({
                     />
                     <span ref={previewLabelEl} data-slot="data-table-drag-label" />
                 </div>
+            ) : null}
+            {statusDrawn ? (
+                <span role="status" data-slot="data-table-status" className={TABLE_STATUS}>
+                    {statusText}
+                </span>
             ) : null}
         </div>
     );

@@ -450,6 +450,15 @@
             "source": "brix"
           },
           {
+            "name": "selectionCount",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints \"Selected: {count} of {total}\" and a Clear selection button at the head of the toolbar while rows are chosen, and announces the count once the selection has rested. Read with `selectedKeys`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "rowDraggable",
             "type": "RowDraggable<T>",
             "required": false,
@@ -1561,6 +1570,15 @@
             "required": false,
             "default": "'page'",
             "description": "The surface a windowed table that is not `flush` sits on, which its stuck head takes as its ground: `'page'` (`--background`) or `'card'` (`--card`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selectionCount",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints \"Selected: {count} of {total}\" and a Clear selection button at the head of the toolbar while rows are chosen, and announces the count once the selection has rested. Read with `selectedKeys`.",
             "kind": "prop",
             "source": "brix"
           },

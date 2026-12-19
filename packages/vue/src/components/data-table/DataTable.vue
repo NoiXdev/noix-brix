@@ -32,10 +32,11 @@ import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { useBreakpoint } from '../../lib/useBreakpoint';
+import { useLanguageOrRuntime } from '../../lib/pageLanguage';
 import { useAnchorDoor, type DrawnLink } from '../../lib/routerLink';
 import { Button } from '../button';
 import { Checkbox } from '../checkbox';
-import { ChevronDownIcon, ChevronsUpDownIcon } from '../icon';
+import { ChevronDownIcon, ChevronsUpDownIcon, XIcon } from '../icon';
 import {
     MenuContent,
     MenuGroup,
@@ -131,6 +132,9 @@ import {
     STICKY_HEAD_PAGE_LIFT,
     STICKY_HEAD_SURFACE,
     STICKY_SURFACE_TOP,
+    SELECTION_COUNT,
+    SELECTION_REST_MS,
+    TABLE_STATUS,
 } from './virtualClasses';
 import {
     CELL_DROP_MARK,
@@ -416,6 +420,14 @@ defineOptions({ inheritAttrs: false });
  * (`parentKey` without `treeFlat`) and with an `expanded` slot, and silently while the cards are
  * drawn: the table is then drawn exactly as without it.
  *
+ * SELECTED COUNT (`selectionCount`, with `selectedKeys`, in the table and the cards). While rows
+ * are chosen the toolbar leads with "Selected: {count} of {total}" (`tableSelectedCount`; the
+ * count is `selectedKeys.length`, the total `rows.length`, both grouped in the page's language)
+ * and a Clear selection button, which emits `update:selectedKeys` with `[]` and moves focus to the
+ * header box. A visually hidden `role="status"` line (`data-slot="data-table-status"`), there from
+ * mount and empty at rest, takes the count's words once the selection has rested for 500 ms, so a
+ * range is one announcement.
+ *
  * @slot cell:<key> { row: T, layout: 'table' | 'card' } - The body of the cell in the column with
  * that key, in the table and on a card (a title, a status or a field's value). A key without one
  * draws an empty cell, and an empty field on a card.
@@ -575,6 +587,12 @@ const props = withDefaults(
              */
             stickySurface?: 'page' | 'card';
             /**
+             * Prints "Selected: {count} of {total}" and a Clear selection button at the head of
+             * the toolbar while rows are chosen, and announces the count once the selection has
+             * rested. Read with `selectedKeys`.
+             */
+            selectionCount?: boolean;
+            /**
              * Rows as drag sources: `true` for every body row, or a function of the row, as
              * `rowActivatable` is spelled. Never on a card.
              */
@@ -632,6 +650,7 @@ const props = withDefaults(
         rowCount: undefined,
         loadingMore: false,
         stickySurface: 'page',
+        selectionCount: false,
         rowDraggable: false,
         dragItems: undefined,
         dragId: undefined,
@@ -748,6 +767,65 @@ const PANEL = 'sticky start-0 w-[var(--brix-table-visible-width,auto)]';
 const PANEL_FLUSH = '-mx-4 px-4';
 // Bound at all, `[]` included: the switch for the box column.
 const hasSelection = computed(() => props.selectedKeys !== undefined);
+
+// THE SELECTED COUNT (`selectionCount`): drawn while anything is chosen, and read by the status
+// line once the selection has rested.
+const language = useLanguageOrRuntime(() => undefined);
+const countShown = computed(
+    () => props.selectionCount && hasSelection.value && (props.selectedKeys?.length ?? 0) > 0,
+);
+const countWords = computed(() => {
+    const number = new Intl.NumberFormat(language.value);
+    return formatLabel(labels.value.tableSelectedCount, {
+        count: number.format(props.selectedKeys?.length ?? 0),
+        total: number.format(props.rows.length),
+    });
+});
+// The hidden status line is drawn only for a table that has something to say.
+const statusDrawn = computed(() => props.selectionCount);
+const statusText = ref('');
+let statusTimer: ReturnType<typeof setTimeout> | undefined;
+watch(
+    () => (countShown.value ? countWords.value : ''),
+    (words) => {
+        clearTimeout(statusTimer);
+        statusTimer = setTimeout(() => {
+            statusText.value = words;
+        }, SELECTION_REST_MS);
+    },
+);
+onBeforeUnmount(() => clearTimeout(statusTimer));
+
+// Clear selection leaves with the selection, so focus goes to the header box first.
+function clearSelection(): void {
+    rootEl.value?.querySelector<HTMLElement>('[data-testid="data-table-select-all"]')?.focus();
+    emit('update:selectedKeys', []);
+}
+
+/**
+ * The count line and its Clear selection button, drawn while anything is chosen. One component in
+ * the toolbar branches that draw it, so they draw the same markup.
+ */
+const CountLine: FunctionalComponent = () =>
+    countShown.value
+        ? [
+              h(
+                  'span',
+                  { 'data-slot': 'data-table-selection-count', class: SELECTION_COUNT },
+                  countWords.value,
+              ),
+              h(
+                  Button,
+                  {
+                      variant: 'ghost',
+                      size: 'xs',
+                      'data-testid': 'data-table-clear-selection',
+                      onClick: clearSelection,
+                  },
+                  () => [h(XIcon), labels.value.tableClearSelection],
+              ),
+          ]
+        : null;
 
 const expanded = computed(() => new Set(props.expandedKeys));
 
@@ -3283,13 +3361,15 @@ const BoundColumnMenu: FunctionalComponent = () =>
         "
     >
         <div
-            v-if="$slots.toolbar || columnMenu || (cardsOn && sortList.length > 0)"
+            v-if="$slots.toolbar || columnMenu || (cardsOn && sortList.length > 0) || countShown"
             data-testid="data-table-toolbar"
             :class="
                 cn(
                     'flex flex-wrap items-center gap-2',
                     !$slots.toolbar &&
-                        (cardsOn && sortList.length > 0 ? 'justify-between' : 'justify-end'),
+                        ((cardsOn && sortList.length > 0) || countShown
+                            ? 'justify-between'
+                            : 'justify-end'),
                     flush && 'px-4 pb-3',
                 )
             "
@@ -3353,6 +3433,15 @@ const BoundColumnMenu: FunctionalComponent = () =>
                         </template>
                     </MenuContent>
                 </MenuRoot>
+                <CountLine v-if="selectionCount" />
+                <slot name="toolbar" :column-menu="BoundColumnMenu">
+                    <BoundColumnMenu />
+                </slot>
+            </template>
+            <!-- A table given selectionCount draws the count before the slot; one without it keeps
+                 the slot alone, so its markup is the markup from before the count. -->
+            <template v-else-if="selectionCount">
+                <CountLine />
                 <slot name="toolbar" :column-menu="BoundColumnMenu">
                     <BoundColumnMenu />
                 </slot>
@@ -3878,5 +3967,12 @@ const BoundColumnMenu: FunctionalComponent = () =>
             />
             <span ref="previewLabelEl" data-slot="data-table-drag-label" />
         </div>
+        <span
+            v-if="statusDrawn"
+            role="status"
+            data-slot="data-table-status"
+            :class="TABLE_STATUS"
+            >{{ statusText }}</span
+        >
     </div>
 </template>

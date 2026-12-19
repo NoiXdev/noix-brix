@@ -1,0 +1,233 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createSSRApp, h, nextTick } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import type { DataTableColumn } from '@noix-dev/brix-core';
+import { createUiLanguage } from '../../language';
+import DataTable from './DataTable.vue';
+
+// The parts a long list adds beyond the windowed rows (stage 13's approved page): the selected
+// count and its status line, and the cards' loading line. The React package's
+// `DataTable.long.test.tsx` holds the same cases by name.
+
+interface Part {
+    id: string;
+    name: string;
+    shelf: string;
+}
+
+const pad = (n: number) => String(n).padStart(5, '0');
+const parts = (count: number, from = 1): Part[] =>
+    Array.from({ length: count }, (_, i) => ({
+        id: `part-${pad(from + i)}`,
+        name: `Brake pad #${pad(from + i)}`,
+        shelf: `Shelf ${((from + i) % 40) + 1}`,
+    }));
+
+const columns: DataTableColumn[] = [
+    { key: 'name', label: 'Name' },
+    { key: 'shelf', label: 'Shelf' },
+];
+
+const cells = {
+    'cell:name': ({ row }: { row: Part }) => row.name,
+    'cell:shelf': ({ row }: { row: Part }) => row.shelf,
+};
+
+const mounted: VueWrapper[] = [];
+
+afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+});
+
+/** A `matchMedia` that always matches, so a table with `cardsBelow` draws its cards. */
+function stubCards(): void {
+    vi.stubGlobal('matchMedia', (media: string) => ({
+        media,
+        matches: true,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+    }));
+}
+
+function mountTable(props: Record<string, unknown> = {}, global: Record<string, unknown> = {}) {
+    const wrapper: VueWrapper = mount(DataTable as never, {
+        attachTo: document.body,
+        props: {
+            'aria-label': 'Parts',
+            columns,
+            rows: parts(1000),
+            rowKey: (row: Part) => row.id,
+            sort: null,
+            columnMenu: false,
+            selectedKeys: [],
+            'onUpdate:selectedKeys': (keys: string[]) => wrapper.setProps({ selectedKeys: keys }),
+            ...props,
+        } as never,
+        slots: cells as never,
+        global,
+    });
+    mounted.push(wrapper);
+    return wrapper;
+}
+
+const countLine = (wrapper: VueWrapper) => wrapper.find('[data-slot="data-table-selection-count"]');
+const status = (wrapper: VueWrapper) => wrapper.find('[data-slot="data-table-status"]');
+
+describe('DataTable selectionCount', () => {
+    it('draws nothing new without selectionCount', async () => {
+        const wrapper = mountTable({ selectedKeys: ['part-00001'] });
+        await nextTick();
+        expect(countLine(wrapper).exists()).toBe(false);
+        expect(status(wrapper).exists()).toBe(false);
+        expect(wrapper.find('[data-testid="data-table-toolbar"]').exists()).toBe(false);
+    });
+
+    it('draws no line and no toolbar while nothing is chosen, and the empty status line', async () => {
+        const wrapper = mountTable({ selectionCount: true });
+        await nextTick();
+        expect(countLine(wrapper).exists()).toBe(false);
+        expect(wrapper.find('[data-testid="data-table-toolbar"]').exists()).toBe(false);
+        expect(status(wrapper).attributes('role')).toBe('status');
+        expect(status(wrapper).classes()).toContain('sr-only');
+        expect(status(wrapper).text()).toBe('');
+    });
+
+    it('prints the count of the chosen rows and the rows given, grouped', async () => {
+        const wrapper = mountTable({
+            selectionCount: true,
+            selectedKeys: parts(12).map((part) => part.id),
+        });
+        await nextTick();
+        expect(countLine(wrapper).text()).toBe('Selected: 12 of 1,000');
+        expect(countLine(wrapper).classes()).toEqual(
+            expect.arrayContaining(['text-foreground', 'text-[12.5px]', 'tabular-nums']),
+        );
+        const toolbar = wrapper.get('[data-testid="data-table-toolbar"]');
+        expect(toolbar.classes()).toContain('justify-between');
+        expect(toolbar.element.firstElementChild).toBe(countLine(wrapper).element);
+        expect(wrapper.get('[data-testid="data-table-clear-selection"]').text()).toBe(
+            'Clear selection',
+        );
+    });
+
+    it("groups the numbers in the language provider's language", async () => {
+        const wrapper = mountTable(
+            { selectionCount: true, selectedKeys: ['part-00001'], rows: parts(1500) },
+            { plugins: [createUiLanguage('de')] },
+        );
+        await nextTick();
+        expect(countLine(wrapper).text()).toBe('Selected: 1 of 1.500');
+    });
+
+    it('leads the toolbar before the toolbar slot', async () => {
+        const wrapper = mountWithToolbar();
+        await nextTick();
+        const toolbar = wrapper.get('[data-testid="data-table-toolbar"]').element;
+        expect(toolbar.firstElementChild?.getAttribute('data-slot')).toBe(
+            'data-table-selection-count',
+        );
+        expect(toolbar.lastElementChild?.getAttribute('data-testid')).toBe('bulk');
+    });
+
+    it('announces the count once the selection has rested for 500 ms', async () => {
+        vi.useFakeTimers();
+        const wrapper = mountTable({ selectionCount: true });
+        await nextTick();
+        await wrapper.setProps({ selectedKeys: ['part-00001'] });
+        vi.advanceTimersByTime(300);
+        await wrapper.setProps({ selectedKeys: ['part-00001', 'part-00002'] });
+        vi.advanceTimersByTime(499);
+        await nextTick();
+        expect(status(wrapper).text()).toBe('');
+        vi.advanceTimersByTime(1);
+        await nextTick();
+        expect(status(wrapper).text()).toBe('Selected: 2 of 1,000');
+        await wrapper.setProps({ selectedKeys: [] });
+        vi.advanceTimersByTime(500);
+        await nextTick();
+        expect(status(wrapper).text()).toBe('');
+    });
+
+    it('Clear selection empties the selection and moves focus to the header box', async () => {
+        const wrapper = mountTable({ selectionCount: true, selectedKeys: ['part-00003'] });
+        await nextTick();
+        const clear = wrapper.get('[data-testid="data-table-clear-selection"]');
+        (clear.element as HTMLElement).focus();
+        await clear.trigger('click');
+        await flushPromises();
+        expect(wrapper.props('selectedKeys' as never)).toEqual([]);
+        expect(document.activeElement?.getAttribute('data-testid')).toBe('data-table-select-all');
+        expect(countLine(wrapper).exists()).toBe(false);
+    });
+
+    it('prints the count in the cards and Clear selection focuses the select-all box', async () => {
+        stubCards();
+        const wrapper = mountTable({
+            selectionCount: true,
+            selectedKeys: ['part-00001', 'part-00002'],
+            rows: parts(3),
+            cardsBelow: 'md',
+        });
+        await flushPromises();
+        expect(wrapper.find('[data-slot="data-table-cards"]').exists()).toBe(true);
+        expect(countLine(wrapper).text()).toBe('Selected: 2 of 3');
+        await wrapper.get('[data-testid="data-table-clear-selection"]').trigger('click');
+        await flushPromises();
+        expect(document.activeElement?.closest('[data-slot="data-table-select-all"]')).not.toBe(
+            null,
+        );
+    });
+
+    it('renders on the server with the status line empty', async () => {
+        const html = await renderToString(
+            createSSRApp({
+                render: () =>
+                    h(
+                        DataTable as never,
+                        {
+                            'aria-label': 'Parts',
+                            columns,
+                            rows: parts(3),
+                            rowKey: (row: Part) => row.id,
+                            sort: null,
+                            columnMenu: false,
+                            selectedKeys: [],
+                            selectionCount: true,
+                        } as never,
+                        cells,
+                    ),
+            }),
+        );
+        expect(html).toContain('data-slot="data-table-status"');
+        expect(html).not.toContain('data-table-selection-count');
+    });
+});
+
+function mountWithToolbar() {
+    const wrapper: VueWrapper = mount(DataTable as never, {
+        attachTo: document.body,
+        props: {
+            'aria-label': 'Parts',
+            columns,
+            rows: parts(5),
+            rowKey: (row: Part) => row.id,
+            sort: null,
+            columnMenu: false,
+            selectedKeys: ['part-00001'],
+            selectionCount: true,
+        } as never,
+        slots: {
+            ...cells,
+            toolbar: () => h('button', { 'data-testid': 'bulk' }, 'Move to shelf'),
+        } as never,
+    });
+    mounted.push(wrapper);
+    return wrapper;
+}

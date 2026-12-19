@@ -1,0 +1,214 @@
+import type { DataTableColumn, SelectionKey } from '@noix-dev/brix-core';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { useState, type ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { installDomShims } from '../../test/dom';
+import { UiLanguageProvider } from '../../language';
+import { DataTable, type DataTableProps } from './DataTable';
+
+// The parts a long list adds beyond the windowed rows (stage 13's approved page): the selected
+// count and its status line, and the cards' loading line. The Vue package's
+// `DataTable.long.test.ts` holds the same cases by name.
+
+installDomShims();
+
+interface Part {
+    id: string;
+    name: string;
+    shelf: string;
+}
+
+const pad = (n: number) => String(n).padStart(5, '0');
+const parts = (count: number, from = 1): Part[] =>
+    Array.from({ length: count }, (_, i) => ({
+        id: `part-${pad(from + i)}`,
+        name: `Brake pad #${pad(from + i)}`,
+        shelf: `Shelf ${((from + i) % 40) + 1}`,
+    }));
+
+const columns: DataTableColumn[] = [
+    { key: 'name', label: 'Name' },
+    { key: 'shelf', label: 'Shelf' },
+];
+
+const cells = {
+    name: ({ row }: { row: Part }) => row.name,
+    shelf: ({ row }: { row: Part }) => row.shelf,
+};
+
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+});
+
+/** A `matchMedia` that always matches, so a table with `cardsBelow` draws its cards. */
+function stubCards(): void {
+    vi.stubGlobal('matchMedia', (media: string) => ({
+        media,
+        matches: true,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+    }));
+}
+
+type Props = Partial<DataTableProps<Part>> & { initial?: SelectionKey[] };
+
+/** Holds the chosen keys the table asks for, as a caller does. */
+function Harness({ initial = [], ...props }: Props) {
+    const [chosen, setChosen] = useState<SelectionKey[]>(initial);
+    return (
+        <DataTable<Part>
+            aria-label="Parts"
+            columns={columns}
+            rows={parts(1000)}
+            rowKey={(row) => row.id}
+            sort={null}
+            columnMenu={false}
+            cells={cells}
+            {...props}
+            selectedKeys={chosen}
+            onSelectedKeysChange={setChosen}
+        />
+    );
+}
+
+function mountTable(props: Props = {}, wrap: (node: ReactNode) => ReactNode = (node) => node) {
+    const view = render(<>{wrap(<Harness {...props} />)}</>);
+    return {
+        view,
+        rerender: (next: Props) => view.rerender(<>{wrap(<Harness {...props} {...next} />)}</>),
+    };
+}
+
+const countLine = () => document.querySelector('[data-slot="data-table-selection-count"]');
+const status = () => document.querySelector('[data-slot="data-table-status"]');
+const toolbar = () => document.querySelector('[data-testid="data-table-toolbar"]');
+const clearButton = () =>
+    document.querySelector<HTMLElement>('[data-testid="data-table-clear-selection"]');
+
+describe('DataTable selectionCount', () => {
+    it('draws nothing new without selectionCount', () => {
+        mountTable({ initial: ['part-00001'] });
+        expect(countLine()).toBe(null);
+        expect(status()).toBe(null);
+        expect(toolbar()).toBe(null);
+    });
+
+    it('draws no line and no toolbar while nothing is chosen, and the empty status line', () => {
+        mountTable({ selectionCount: true });
+        expect(countLine()).toBe(null);
+        expect(toolbar()).toBe(null);
+        expect(status()!.getAttribute('role')).toBe('status');
+        expect(status()!.classList).toContain('sr-only');
+        expect(status()!.textContent).toBe('');
+    });
+
+    it('prints the count of the chosen rows and the rows given, grouped', () => {
+        mountTable({ selectionCount: true, initial: parts(12).map((part) => part.id) });
+        expect(countLine()!.textContent).toBe('Selected: 12 of 1,000');
+        for (const name of ['text-foreground', 'text-[12.5px]', 'tabular-nums']) {
+            expect(countLine()!.classList).toContain(name);
+        }
+        expect(toolbar()!.classList).toContain('justify-between');
+        expect(toolbar()!.firstElementChild).toBe(countLine());
+        expect(clearButton()!.textContent).toBe('Clear selection');
+    });
+
+    it("groups the numbers in the language provider's language", () => {
+        mountTable({ selectionCount: true, initial: ['part-00001'], rows: parts(1500) }, (node) => (
+            <UiLanguageProvider language="de">{node}</UiLanguageProvider>
+        ));
+        expect(countLine()!.textContent).toBe('Selected: 1 of 1.500');
+    });
+
+    it('leads the toolbar before the toolbar slot', () => {
+        mountTable({
+            selectionCount: true,
+            initial: ['part-00001'],
+            rows: parts(5),
+            toolbar: () => <button data-testid="bulk">Move to shelf</button>,
+        });
+        expect(toolbar()!.firstElementChild!.getAttribute('data-slot')).toBe(
+            'data-table-selection-count',
+        );
+        expect(toolbar()!.lastElementChild!.getAttribute('data-testid')).toBe('bulk');
+    });
+
+    it('announces the count once the selection has rested for 500 ms', () => {
+        vi.useFakeTimers();
+        mountTable({ selectionCount: true });
+        // The harness holds the selection: drive it through the header box and a row's box.
+        act(() => {
+            fireEvent.click(
+                document.querySelector('[data-testid="data-table-select-part-00001"]')!,
+            );
+        });
+        act(() => vi.advanceTimersByTime(300));
+        act(() => {
+            fireEvent.click(
+                document.querySelector('[data-testid="data-table-select-part-00002"]')!,
+            );
+        });
+        act(() => vi.advanceTimersByTime(499));
+        expect(status()!.textContent).toBe('');
+        act(() => vi.advanceTimersByTime(1));
+        expect(status()!.textContent).toBe('Selected: 2 of 1,000');
+        act(() => {
+            fireEvent.click(clearButton()!);
+        });
+        act(() => vi.advanceTimersByTime(500));
+        expect(status()!.textContent).toBe('');
+    });
+
+    it('Clear selection empties the selection and moves focus to the header box', () => {
+        mountTable({ selectionCount: true, initial: ['part-00003'] });
+        clearButton()!.focus();
+        act(() => {
+            fireEvent.click(clearButton()!);
+        });
+        expect(countLine()).toBe(null);
+        expect(document.activeElement?.getAttribute('data-testid')).toBe('data-table-select-all');
+    });
+
+    it('prints the count in the cards and Clear selection focuses the select-all box', () => {
+        stubCards();
+        mountTable({
+            selectionCount: true,
+            initial: ['part-00001', 'part-00002'],
+            rows: parts(3),
+            cardsBelow: 'md',
+        });
+        expect(document.querySelector('[data-slot="data-table-cards"]')).not.toBe(null);
+        expect(countLine()!.textContent).toBe('Selected: 2 of 3');
+        act(() => {
+            fireEvent.click(clearButton()!);
+        });
+        expect(document.activeElement?.closest('[data-slot="data-table-select-all"]')).not.toBe(
+            null,
+        );
+    });
+
+    it('renders on the server with the status line empty', () => {
+        const html = renderToString(
+            <DataTable<Part>
+                aria-label="Parts"
+                columns={columns}
+                rows={parts(3)}
+                rowKey={(row) => row.id}
+                sort={null}
+                columnMenu={false}
+                cells={cells}
+                selectedKeys={[]}
+                selectionCount
+            />,
+        );
+        expect(html).toContain('data-slot="data-table-status"');
+        expect(html).not.toContain('data-table-selection-count');
+    });
+});
