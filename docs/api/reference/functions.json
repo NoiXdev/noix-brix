@@ -3792,7 +3792,7 @@
           {
             "name": "TREE_NAV_LABELS",
             "kind": "constant",
-            "signature": "Readonly<{ moreActions: string; treeNavSum: string; treeNavSectionSum: string; }>",
+            "signature": null,
             "value": null,
             "description": "The labels the tree navigation family reads, with their English defaults."
           },
@@ -6495,6 +6495,70 @@
           }
         ],
         "types": ["TreeNavCount", "TreeNavCountTone", "TreeNavMove", "TreeNavNode"]
+      },
+      {
+        "id": "tree-nav-move",
+        "title": "Tree nav move",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "moveTreeNavRow",
+            "kind": "function",
+            "signature": "<T extends TreeNavNode>(rows: readonly T[], move: TreeNavMoveEvent) => T[]",
+            "value": null,
+            "description": "A copy of the flat rows with `move` applied: the row takes `parentKey` (`null` for the top, and a parent no row has reads as the top) and lands at `index` among its new siblings, clamped. The rows below it follow it, because they name it. A key no row has, or a parent that is the row itself or below it, gives an unchanged copy. The input is never changed."
+          },
+          {
+            "name": "treeNavCarryHome",
+            "kind": "function",
+            "signature": "(rows: readonly TreeNavNode[], key: string) => TreeNavCarryPlace",
+            "value": null,
+            "description": "The carried row's own place: where it is now."
+          },
+          {
+            "name": "treeNavCarryKey",
+            "kind": "function",
+            "signature": "(rows: readonly TreeNavNode[], open: Iterable<string>, key: string, place: TreeNavCarryPlace, pressed: string, dir?: \"ltr\" | \"rtl\") => TreeNavCarryStep | null",
+            "value": null,
+            "description": "Where a carried row goes for `pressed` (a `KeyboardEvent.key`); `null` for a key that is not a carry key. The places are the gaps of the drawn tree with the carried row and its sub-tree left out, each at a depth from the depth of the row below it (1 at the end) to one deeper than the row above it. ArrowUp and ArrowDown go to the next gap and keep the depth, clamped into it, but never nest under a row that does not already show children. Home goes to the first place and End to the last place of the top level, where a pointer below the last row lands. ArrowRight (ArrowLeft in a right-to-left page) goes one deeper, into the folder above, and opens it when it is shut; ArrowLeft goes one level out. A key at an end gives the same place."
+          },
+          {
+            "name": "treeNavCarryResolve",
+            "kind": "function",
+            "signature": "(rows: readonly TreeNavNode[], key: string, place: TreeNavCarryPlace) => { parentKey: string | null; index: number; }",
+            "value": null,
+            "description": "The parent and the index a place names in the rows as they are now. A parent that has left the rows, or that is now under the carried row, reads as the end of the top."
+          },
+          {
+            "name": "treeNavCarryWords",
+            "kind": "function",
+            "signature": "(rows: readonly TreeNavNode[], key: string, place: TreeNavCarryPlace) => TreeNavCarryWords",
+            "value": null,
+            "description": "The folder, the 1-based position and the count of siblings, the carried row included."
+          },
+          {
+            "name": "treeNavPointerPlace",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The pointer's place over the drawn rows (`drawn`, in order, each with its `rects` entry). The top quarter of a row is the place before it, the bottom quarter the place after it (before the first child of an open folder that shows others), and the middle half the row itself, the place after its last child. Above the first row is before it; below the last row is the end of the top. Over the carried row or a row below it, `null`: a release there puts the row back."
+          },
+          {
+            "name": "treeNavSubtree",
+            "kind": "function",
+            "signature": "(rows: readonly TreeNavNode[], key: string) => Set<string>",
+            "value": null,
+            "description": "The row and every row below it, as the tree draws them. Empty for a key no row has."
+          }
+        ],
+        "types": [
+          "TreeNavCarryPlace",
+          "TreeNavCarryStep",
+          "TreeNavCarryWords",
+          "TreeNavMoveEvent",
+          "TreeNavPointerTarget"
+        ]
       },
       {
         "id": "upload-limit",

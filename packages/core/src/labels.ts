@@ -1803,6 +1803,32 @@ export interface UiLabels {
     treeNavSum: string;
     /** Read after a shut tree section's heading, for the count of its whole tree; takes `{count}`. */
     treeNavSectionSum: string;
+    /** The tree's own menu row that picks a movable row up for the keyboard. */
+    treeNavMove: string;
+    /** A tree row picked up inside a folder; takes `{label}`, `{folder}`, `{position}` and `{count}`. */
+    treeNavPickedUpIn: string;
+    /** A tree row picked up at the top level; takes `{label}`, `{position}` and `{count}`. */
+    treeNavPickedUpTop: string;
+    /** A carried tree row's new place inside a folder; takes `{folder}`, `{position}` and `{count}`. */
+    treeNavMovedIn: string;
+    /** A carried tree row's new place at the top level; takes `{position}` and `{count}`. */
+    treeNavMovedTop: string;
+    /** A tree row dropped inside a folder; takes `{label}`, `{folder}`, `{position}` and `{count}`. */
+    treeNavDroppedIn: string;
+    /** A tree row dropped at the top level; takes `{label}`, `{position}` and `{count}`. */
+    treeNavDroppedTop: string;
+    /** A tree row put back inside a folder; takes `{label}`, `{folder}`, `{position}` and `{count}`. */
+    treeNavCancelledIn: string;
+    /** A tree row put back at the top level; takes `{label}`, `{position}` and `{count}`. */
+    treeNavCancelledTop: string;
+    /** The carry hint's word for the up and down arrows: a place among the rows. */
+    treeNavHintPlace: string;
+    /** The carry hint's word for the arrow that puts a row into the folder above it. */
+    treeNavHintInto: string;
+    /** The carry hint's word for the arrow that takes a row one level out. */
+    treeNavHintOut: string;
+    /** The carry hint's word for Escape, which puts a carried row back. */
+    treeNavHintCancel: string;
     /** A message row's name part for an unread message. */
     messageListUnread: string;
     /** A message row's name part for a flagged message. */

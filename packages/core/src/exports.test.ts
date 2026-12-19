@@ -536,6 +536,13 @@ describe('package exports', () => {
             'treeNavKey',
             'treeNavTypeAhead',
             'treeNavVisible',
+            'moveTreeNavRow',
+            'treeNavCarryHome',
+            'treeNavCarryKey',
+            'treeNavCarryResolve',
+            'treeNavCarryWords',
+            'treeNavPointerPlace',
+            'treeNavSubtree',
         ]) {
             expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
         }
@@ -545,6 +552,21 @@ describe('package exports', () => {
             'moreActions',
             'treeNavSum',
             'treeNavSectionSum',
+            'treeNavMove',
+            'treeNavPickedUpIn',
+            'treeNavPickedUpTop',
+            'treeNavMovedIn',
+            'treeNavMovedTop',
+            'treeNavDroppedIn',
+            'treeNavDroppedTop',
+            'treeNavCancelledIn',
+            'treeNavCancelledTop',
+            'treeNavHintPlace',
+            'treeNavHintInto',
+            'treeNavHintOut',
+            'treeNavHintCancel',
+            'sortableListHintDrop',
+            'sortableListRemoved',
         ]);
     });
 

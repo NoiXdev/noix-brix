@@ -172,6 +172,7 @@ export * from './toast';
 export * from './timerClock';
 export * from './toastClock';
 export * from './treeNav';
+export * from './treeNavMove';
 export * from './uploadLimit';
 export * from './zonedTime';
 export * from './timeZones';

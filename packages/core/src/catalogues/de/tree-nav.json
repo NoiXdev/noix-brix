@@ -1,5 +1,20 @@
 {
   "moreActions": "Weitere Aktionen",
+  "sortableListRemoved": "{label} wurde entfernt.",
+  "sortableListHintDrop": "ablegen",
   "treeNavSum": "In diesem Ordner und seinen Unterordnern: {count}",
-  "treeNavSectionSum": "In diesem Bereich: {count}"
+  "treeNavSectionSum": "In diesem Bereich: {count}",
+  "treeNavMove": "Verschieben",
+  "treeNavPickedUpIn": "{label} aufgenommen, in {folder}, Position {position} von {count}.",
+  "treeNavPickedUpTop": "{label} aufgenommen, oberste Ebene, Position {position} von {count}.",
+  "treeNavMovedIn": "In {folder}, Position {position} von {count}.",
+  "treeNavMovedTop": "Oberste Ebene, Position {position} von {count}.",
+  "treeNavDroppedIn": "{label} abgelegt in {folder}, Position {position} von {count}.",
+  "treeNavDroppedTop": "{label} abgelegt auf der obersten Ebene, Position {position} von {count}.",
+  "treeNavCancelledIn": "Abgebrochen. {label} ist zurück in {folder}, Position {position} von {count}.",
+  "treeNavCancelledTop": "Abgebrochen. {label} ist zurück auf der obersten Ebene, Position {position} von {count}.",
+  "treeNavHintPlace": "Platz",
+  "treeNavHintInto": "in den Ordner darüber",
+  "treeNavHintOut": "heraus",
+  "treeNavHintCancel": "zurücklegen"
 }
