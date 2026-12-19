@@ -356,6 +356,17 @@ describe('RecurrenceField, the builder', () => {
         );
     });
 
+    it('says the sentence politely once the edits pause', async () => {
+        await mountField({ modelValue: '' });
+        await openBuilder();
+        const status = () => inDialog('[role="status"]')!.textContent;
+        chip(3).click();
+        await nextTick();
+        expect(status()).toBe('');
+        await new Promise<void>((resolve) => setTimeout(resolve, 750));
+        expect(status()).toBe('Every week on Monday and Wednesday');
+    });
+
     it('names the interval by its unit', async () => {
         await mountField({ modelValue: 'FREQ=DAILY;INTERVAL=3' });
         await openBuilder();
