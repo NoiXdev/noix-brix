@@ -45,7 +45,7 @@
   "recurrenceCount": "Anzahl",
   "recurrenceLastDate": "Letztes Datum",
   "recurrenceSummary": "Zusammenfassung",
-  "recurrenceOffStart": "Der Start, {date}, liegt nicht auf diesem Muster. Er zählt trotzdem als erstes Mal.",
+  "recurrenceOffStart": "Der Beginn, {date}, passt nicht zu diesem Muster. Er zählt trotzdem als erster Termin.",
   "recurrenceSkipsShort": "Monate ohne den {day}. werden übersprungen.",
   "recurrenceErrorWhole": "Geben Sie eine ganze Zahl von 1 bis {max} ein.",
   "recurrenceErrorUntil": "Das letzte Datum liegt vor dem Start, {date}.",
