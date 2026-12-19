@@ -4448,11 +4448,18 @@
             "description": "A range dragged `by` minutes: `move` takes the whole range, `start` and `end` one edge alone. The moved edge lands on the `snap` grid, never past the other edge less a snap, and the range stays inside the shown hours (inside its day unless the axis is continuous)."
           },
           {
+            "name": "availabilityHourMarks",
+            "kind": "function",
+            "signature": "(axis: AvailabilityAxis) => AvailabilityHourMark[]",
+            "value": null,
+            "description": "The hour labels of the axis: one for each wall hour of each shown day, at the real minute that hour starts. An hour the clocks skip has none; on a day an hour comes twice, the label stands at its first, and an hour past the day's last drawn minute has none."
+          },
+          {
             "name": "availabilityInstant",
             "kind": "function",
             "signature": "(axis: AvailabilityAxis, position: number, side: \"start\" | \"end\") => string",
             "value": null,
-            "description": "The instant at a position on the axis, as an ISO string with the zone's offset then. A `start` on a day's boundary is the next day's first hour; an `end` there is the day before's last."
+            "description": "The instant at a position on the axis, as an ISO string with the zone's offset then: that many real minutes after its day's first shown hour, and no later than the day's real end. A `start` on a day's boundary is the next day's first hour; an `end` there is the day before's last."
           },
           {
             "name": "availabilityKeyMove",
@@ -4485,9 +4492,9 @@
           {
             "name": "availabilityRowEntries",
             "kind": "function",
-            "signature": "(row: AvailabilityRowLike) => AvailabilityEntry[]",
+            "signature": "(row: AvailabilityRowLike, axis?: AvailabilityAxis) => AvailabilityEntry[]",
             "value": null,
-            "description": "What a row's cell says, in time order: its blocks and its working hours, a block before the hours that start with it. Nothing for a row that does not show its calendar, or for a span that cannot be read."
+            "description": "What a row's cell says, in time order: its blocks and its working hours, a block before the hours that start with it. Nothing for a row that does not show its calendar, or for a span that cannot be read. Given the `axis`, only what it draws, each with the shown day it is first drawn on (`day`)."
           },
           {
             "name": "availabilityShift",
@@ -4525,6 +4532,7 @@
           "AvailabilityBlockKind",
           "AvailabilityBlockLike",
           "AvailabilityEntry",
+          "AvailabilityHourMark",
           "AvailabilityKey",
           "AvailabilityPiece",
           "AvailabilityRowLike",

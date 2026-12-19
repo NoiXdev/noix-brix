@@ -3,9 +3,12 @@
  * packages draw, move and count alike.
  *
  * THE AXIS is the shown days laid end to end, each from its first shown hour to its last, counted
- * in minutes from the first day's first hour. Within a day it counts real minutes, so a span is
- * drawn as long as it lasts; a day the clocks change on keeps its drawn length and a block is
- * clipped to it. A range may run from one day into the next only when the shown hours meet at
+ * in minutes from the first day's first hour. Within a day it counts real minutes, both ways: a
+ * span is drawn as long as it lasts, a position is written back as the instant that many real
+ * minutes after the day's first shown hour, and an hour's label stands at the real minute its wall
+ * hour starts (`availabilityHourMarks`). A day the clocks change on keeps its drawn length: a short
+ * day ends early (nothing is drawn or placed past its real end), and a long one is cut at its last
+ * drawn minute. A range may run from one day into the next only when the shown hours meet at
  * midnight (`[0, 24]`, `continuous`); otherwise every move stays inside the day the range starts
  * on.
  */
@@ -17,7 +20,7 @@ import {
     zonedInstant,
     zonedMinutes,
 } from './calendarView';
-import { isTimeZone } from './zonedTime';
+import { instantToWall, isTimeZone } from './zonedTime';
 
 const MINUTE = 60_000;
 
@@ -123,6 +126,19 @@ export function availabilityAxis(
     });
 }
 
+/** `ms` as an ISO string with the offset `zone` has at that instant, to the minute. */
+function isoAt(ms: number, zone: string | undefined): string {
+    const whole = Math.round(ms / MINUTE) * MINUTE;
+    const wall = instantToWall(new Date(whole).toISOString(), zone);
+    if (!wall) return new Date(whole).toISOString();
+    const [year = 0, month = 1, day = 1] = wall.date.split('-').map(Number);
+    const [hour = 0, minute = 0] = wall.time.split(':').map(Number);
+    const offset = Math.round((Date.UTC(year, month - 1, day, hour, minute) - whole) / MINUTE);
+    const abs = Math.abs(offset);
+    const two = (n: number) => String(n).padStart(2, '0');
+    return `${wall.date}T${wall.time}:00${offset < 0 ? '-' : '+'}${two(Math.floor(abs / 60))}:${two(abs % 60)}`;
+}
+
 /** The instants (epoch ms) a day's shown hours start and end at. */
 function dayBounds(axis: AvailabilityAxis, index: number): [number, number] {
     const day = axis.days[index]!;
@@ -130,6 +146,40 @@ function dayBounds(axis: AvailabilityAxis, index: number): [number, number] {
         msOf(zonedInstant(day, axis.first, axis.timeZone)),
         msOf(zonedInstant(day, axis.last, axis.timeZone)),
     ];
+}
+
+/** The minutes of a day the axis draws: its shown hours, or fewer on a day the clocks skip an hour. */
+function dayLength(axis: AvailabilityAxis, index: number): number {
+    const [dayStart, dayEnd] = dayBounds(axis, index);
+    return Math.min(axis.span, (dayEnd - dayStart) / MINUTE);
+}
+
+/** An hour's label in the head: the shown day it stands in, its place on the axis, its wall hour. */
+export interface AvailabilityHourMark {
+    day: number;
+    at: number;
+    hour: number;
+}
+
+/**
+ * The hour labels of the axis: one for each wall hour of each shown day, at the real minute that
+ * hour starts. An hour the clocks skip has none; on a day an hour comes twice, the label stands at
+ * its first, and an hour past the day's last drawn minute has none.
+ */
+export function availabilityHourMarks(axis: AvailabilityAxis): AvailabilityHourMark[] {
+    const marks: AvailabilityHourMark[] = [];
+    axis.days.forEach((day, index) => {
+        const [dayStart] = dayBounds(axis, index);
+        const length = dayLength(axis, index);
+        for (let hour = axis.first / 60; hour < axis.last / 60; hour += 1) {
+            const instant = zonedInstant(day, hour * 60, axis.timeZone);
+            if (zonedMinutes(instant, axis.timeZone) !== hour * 60) continue;
+            const offset = (msOf(instant) - dayStart) / MINUTE;
+            if (offset < 0 || offset >= length) continue;
+            marks.push({ day: index, at: index * axis.span + offset, hour });
+        }
+    });
+    return marks;
 }
 
 /**
@@ -152,16 +202,18 @@ export function availabilityPieces(
         if (b <= a) return;
         const offset = index * axis.span;
         const length = Math.min(axis.span, (dayEnd - dayStart) / MINUTE);
-        pieces.push({
-            from: offset + Math.min(length, (a - dayStart) / MINUTE),
-            to: offset + Math.min(length, (b - dayStart) / MINUTE),
-        });
+        const pieceFrom = Math.min(length, (a - dayStart) / MINUTE);
+        const pieceTo = Math.min(length, (b - dayStart) / MINUTE);
+        // A long day is cut at its last drawn minute: what falls past it is not drawn.
+        if (pieceTo <= pieceFrom) return;
+        pieces.push({ from: offset + pieceFrom, to: offset + pieceTo });
     });
     return pieces;
 }
 
 /**
- * The instant at a position on the axis, as an ISO string with the zone's offset then. A `start`
+ * The instant at a position on the axis, as an ISO string with the zone's offset then: that many
+ * real minutes after its day's first shown hour, and no later than the day's real end. A `start`
  * on a day's boundary is the next day's first hour; an `end` there is the day before's last.
  */
 export function availabilityInstant(
@@ -173,9 +225,9 @@ export function availabilityInstant(
     let index = Math.floor(clamped / axis.span);
     if (side === 'end' && clamped > 0 && clamped % axis.span === 0) index -= 1;
     index = Math.min(axis.days.length - 1, Math.max(0, index));
-    return zonedInstant(
-        axis.days[index]!,
-        axis.first + (clamped - index * axis.span),
+    const [dayStart, dayEnd] = dayBounds(axis, index);
+    return isoAt(
+        Math.min(dayEnd, dayStart + (clamped - index * axis.span) * MINUTE),
         axis.timeZone,
     );
 }
@@ -197,7 +249,7 @@ export function availabilityRange(
         if (from < dayStart || from >= dayEnd) continue;
         const start = index * axis.span + (from - dayStart) / MINUTE;
         const end = start + (to - from) / MINUTE;
-        const limit = axis.continuous ? axis.total : (index + 1) * axis.span;
+        const limit = axis.continuous ? axis.total : index * axis.span + dayLength(axis, index);
         return end <= limit ? { start, end } : null;
     }
     return null;
@@ -208,11 +260,20 @@ export function availabilitySnap(snap: number): number {
     return Number.isInteger(snap) && snap >= 5 && snap <= 60 && 60 % snap === 0 ? snap : 15;
 }
 
-/** The part of the axis a range starting at `start` may use: the whole axis, or its day. */
+/**
+ * The part of the axis a range starting at `start` may use: the whole axis, or its day, each up to
+ * the last day's real end.
+ */
 function segmentOf(axis: AvailabilityAxis, start: number): [number, number] {
-    if (axis.continuous) return [0, axis.total];
-    const index = Math.min(axis.days.length - 1, Math.max(0, Math.floor(start / axis.span)));
-    return [index * axis.span, (index + 1) * axis.span];
+    const lastDay = axis.days.length - 1;
+    if (axis.continuous) return [0, lastDay * axis.span + dayLength(axis, lastDay)];
+    const index = Math.min(lastDay, Math.max(0, Math.floor(start / axis.span)));
+    return [index * axis.span, index * axis.span + dayLength(axis, index)];
+}
+
+/** An hour on from `value`, or back, onto the `snap` grid (an off-grid value goes no further). */
+function paged(value: number, by: number, snap: number): number {
+    return by > 0 ? Math.floor((value + 60) / snap) * snap : Math.ceil((value - 60) / snap) * snap;
 }
 
 /** The next point of the `snap` grid from `value` in direction `by` (an off-grid value goes to its neighbour). */
@@ -245,11 +306,9 @@ export function availabilityKeyMove(
                 ? low
                 : key === 'last'
                   ? latest
-                  : key === 'page-on'
-                    ? range.start + 60
-                    : key === 'page-back'
-                      ? range.start - 60
-                      : stepped(range.start, key === 'step-on' ? 1 : -1, snap);
+                  : key === 'page-on' || key === 'page-back'
+                    ? paged(range.start, key === 'page-on' ? 1 : -1, snap)
+                    : stepped(range.start, key === 'step-on' ? 1 : -1, snap);
         const start = Math.min(latest, Math.max(low, wanted));
         return { start, end: start + length };
     }
@@ -259,11 +318,9 @@ export function availabilityKeyMove(
             ? shortest
             : key === 'last'
               ? high
-              : key === 'page-on'
-                ? range.end + 60
-                : key === 'page-back'
-                  ? range.end - 60
-                  : stepped(range.end, key === 'step-on' ? 1 : -1, snap);
+              : key === 'page-on' || key === 'page-back'
+                ? paged(range.end, key === 'page-on' ? 1 : -1, snap)
+                : stepped(range.end, key === 'step-on' ? 1 : -1, snap);
     return { start: range.start, end: Math.min(high, Math.max(shortest, wanted)) };
 }
 
@@ -374,6 +431,8 @@ export interface AvailabilityEntry {
     start: string | number;
     end: string | number;
     title?: string;
+    /** With an axis: the shown day it is first drawn on, 'YYYY-MM-DD'. */
+    day?: string;
 }
 
 const ENTRY_ORDER: Record<AvailabilityEntry['kind'], number> = {
@@ -386,9 +445,13 @@ const ENTRY_ORDER: Record<AvailabilityEntry['kind'], number> = {
 /**
  * What a row's cell says, in time order: its blocks and its working hours, a block before the
  * hours that start with it. Nothing for a row that does not show its calendar, or for a span that
- * cannot be read.
+ * cannot be read. Given the `axis`, only what it draws, each with the shown day it is first drawn
+ * on (`day`).
  */
-export function availabilityRowEntries(row: AvailabilityRowLike): AvailabilityEntry[] {
+export function availabilityRowEntries(
+    row: AvailabilityRowLike,
+    axis?: AvailabilityAxis,
+): AvailabilityEntry[] {
     if ((row.access ?? 'shown') !== 'shown') return [];
     const readable = (span: AvailabilitySpan) =>
         Number.isFinite(msOf(span.start)) && Number.isFinite(msOf(span.end));
@@ -413,7 +476,13 @@ export function availabilityRowEntries(row: AvailabilityRowLike): AvailabilityEn
                 ENTRY_ORDER[a.entry.kind] - ENTRY_ORDER[b.entry.kind] ||
                 a.order - b.order,
         )
-        .map(({ entry }) => entry);
+        .flatMap(({ entry }) => {
+            if (!axis) return [entry];
+            const first = availabilityPieces(axis, entry.start, entry.end)[0];
+            if (!first) return [];
+            const index = Math.min(axis.days.length - 1, Math.floor(first.from / axis.span));
+            return [{ ...entry, day: axis.days[index]! }];
+        });
 }
 
 /**

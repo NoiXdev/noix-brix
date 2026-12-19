@@ -432,6 +432,7 @@ describe('package exports', () => {
         for (const name of [
             'availabilityAxis',
             'availabilityDrag',
+            'availabilityHourMarks',
             'availabilityInstant',
             'availabilityKeyMove',
             'availabilityPieces',
@@ -445,7 +446,7 @@ describe('package exports', () => {
         ]) {
             expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
         }
-        expect(Object.keys(barrel.AVAILABILITY_GRID_LABELS)).toHaveLength(41);
+        expect(Object.keys(barrel.AVAILABILITY_GRID_LABELS)).toHaveLength(43);
         expect(barrel.AVAILABILITY_GRID_LABELS.availabilityGridTime).toBe('Meeting time');
     });
 

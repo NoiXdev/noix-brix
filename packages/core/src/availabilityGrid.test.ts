@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     availabilityAxis,
     availabilityDrag,
+    availabilityHourMarks,
     availabilityInstant,
     availabilityKeyMove,
     availabilityPieces,
@@ -371,5 +372,119 @@ describe('availabilityZoneName', () => {
     it('falls back to the id for a zone it cannot name, and is empty without one', () => {
         expect(availabilityZoneName('en', 'Nowhere/Else', at('10:00'))).toBe('Nowhere/Else');
         expect(availabilityZoneName('en', undefined, at('10:00'))).toBe('');
+    });
+});
+
+describe('the days the clocks change on (Berlin)', () => {
+    const SPRING = '2026-03-29';
+    const AUTUMN = '2026-10-25';
+    const spring = availabilityAxis(SPRING, 1, [0, 24], ZONE);
+    const autumn = availabilityAxis(AUTUMN, 1, [0, 24], ZONE);
+
+    it('writes a position back as the instant it is drawn at, in real minutes', () => {
+        // 15:00 summer time is 14 real hours after midnight on the day the clocks spring forward.
+        const range = availabilityRange(spring, {
+            start: `${SPRING}T15:00:00+02:00`,
+            end: `${SPRING}T16:00:00+02:00`,
+        });
+        expect(range).toEqual({ start: 840, end: 900 });
+        expect(availabilityInstant(spring, 840, 'start')).toBe(`${SPRING}T15:00:00+02:00`);
+        expect(availabilityInstant(spring, 900, 'end')).toBe(`${SPRING}T16:00:00+02:00`);
+        expect(availabilityInstant(spring, 60, 'start')).toBe(`${SPRING}T01:00:00+01:00`);
+        expect(availabilityInstant(spring, 120, 'start')).toBe(`${SPRING}T03:00:00+02:00`);
+        // In autumn the hour from 02:00 comes twice: the second is a different instant.
+        expect(availabilityInstant(autumn, 120, 'start')).toBe(`${AUTUMN}T02:00:00+02:00`);
+        expect(availabilityInstant(autumn, 180, 'start')).toBe(`${AUTUMN}T02:00:00+01:00`);
+        expect(availabilityInstant(autumn, 900, 'start')).toBe(`${AUTUMN}T14:00:00+01:00`);
+    });
+
+    it('moves a range by key and comes back to the times it shows', () => {
+        const range = availabilityRange(spring, {
+            start: `${SPRING}T15:00:00+02:00`,
+            end: `${SPRING}T16:00:00+02:00`,
+        })!;
+        const moved = availabilityKeyMove(spring, range, 'time', 'step-on', 15);
+        expect(availabilityInstant(spring, moved.start, 'start')).toBe(`${SPRING}T15:15:00+02:00`);
+        expect(availabilityInstant(spring, moved.end, 'end')).toBe(`${SPRING}T16:15:00+02:00`);
+        const autumnRange = availabilityRange(autumn, {
+            start: `${AUTUMN}T15:00:00+01:00`,
+            end: `${AUTUMN}T16:00:00+01:00`,
+        })!;
+        expect(autumnRange).toEqual({ start: 960, end: 1020 });
+        const back = availabilityKeyMove(autumn, autumnRange, 'time', 'step-back', 15);
+        expect(availabilityInstant(autumn, back.start, 'start')).toBe(`${AUTUMN}T14:45:00+01:00`);
+    });
+
+    it('ends a short day where it ends, and draws a long one to its last shown minute', () => {
+        // The spring day has 23 hours: its last place for an hour-long range starts at 22:00 real.
+        const last = availabilityKeyMove(spring, { start: 0, end: 60 }, 'time', 'last', 15);
+        expect(last).toEqual({ start: 1320, end: 1380 });
+        expect(availabilityInstant(spring, last.end, 'end')).toBe('2026-03-30T00:00:00+02:00');
+        // The autumn day has 25: the axis keeps its 24 drawn hours, and the last is cut.
+        expect(
+            availabilityPieces(autumn, `${AUTUMN}T23:00:00+01:00`, '2026-10-26T00:00:00+01:00'),
+        ).toEqual([]);
+        expect(
+            availabilityPieces(autumn, `${AUTUMN}T03:00:00+01:00`, `${AUTUMN}T04:00:00+01:00`),
+        ).toEqual([{ from: 240, to: 300 }]);
+    });
+
+    it('places each hour label at the real minute its wall hour starts', () => {
+        const springMarks = availabilityHourMarks(spring);
+        expect(springMarks.slice(0, 4)).toEqual([
+            { day: 0, at: 0, hour: 0 },
+            { day: 0, at: 60, hour: 1 },
+            { day: 0, at: 120, hour: 3 },
+            { day: 0, at: 180, hour: 4 },
+        ]);
+        expect(springMarks.at(-1)).toEqual({ day: 0, at: 1320, hour: 23 });
+        const autumnMarks = availabilityHourMarks(autumn);
+        expect(autumnMarks.find((mark) => mark.hour === 3)).toEqual({ day: 0, at: 240, hour: 3 });
+        expect(autumnMarks.at(-1)).toEqual({ day: 0, at: 1380, hour: 22 });
+        // An ordinary day: one label an hour, on the hour.
+        expect(availabilityHourMarks(axis).map((mark) => mark.at)).toEqual(
+            Array.from({ length: 12 }, (_, i) => i * 60),
+        );
+        expect(availabilityHourMarks(axis)[0]).toEqual({ day: 0, at: 0, hour: 7 });
+    });
+});
+
+describe('the page keys', () => {
+    it('move by an hour onto the snap grid', () => {
+        expect(availabilityKeyMove(axis, { start: 487, end: 547 }, 'time', 'page-on', 15)).toEqual({
+            start: 540,
+            end: 600,
+        });
+        expect(
+            availabilityKeyMove(axis, { start: 487, end: 547 }, 'time', 'page-back', 15),
+        ).toEqual({
+            start: 435,
+            end: 495,
+        });
+        expect(
+            availabilityKeyMove(axis, { start: 480, end: 607 }, 'length', 'page-back', 15),
+        ).toEqual({ start: 480, end: 555 });
+    });
+});
+
+describe('availabilityRowEntries over an axis', () => {
+    it('keeps only what the axis draws, each with the day it is drawn on', () => {
+        const two = availabilityAxis(DAY, 2, [7, 19], ZONE);
+        const entries = availabilityRowEntries(
+            {
+                id: 'x',
+                blocks: [
+                    { start: at('05:00'), end: at('06:00') },
+                    { start: at('09:00'), end: at('10:00') },
+                    { start: at('09:00', '2026-12-11'), end: at('10:00', '2026-12-11') },
+                    { start: at('09:00', '2026-12-20'), end: at('10:00', '2026-12-20') },
+                ],
+            },
+            two,
+        );
+        expect(entries.map((entry) => [entry.start, entry.day])).toEqual([
+            [at('09:00'), DAY],
+            [at('09:00', '2026-12-11'), '2026-12-11'],
+        ]);
     });
 });

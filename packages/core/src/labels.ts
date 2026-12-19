@@ -1954,6 +1954,8 @@ export interface UiLabels {
     messageReaderUnsafe: string;
     /** A grid's table name; takes `{days}` and `{zone}`. */
     availabilityGridCaption: string;
+    /** A grid's table name while no zone can be named (the runtime's, before mount); takes `{days}`. */
+    availabilityGridCaptionDays: string;
     /** A grid's toolbar line naming the zone; takes `{zone}`. */
     availabilityGridZone: string;
     /** A grid's column header over the names. */
@@ -1970,6 +1972,8 @@ export interface UiLabels {
     availabilityGridWorkingHours: string;
     /** A grid's span in a row's cell; takes `{what}`, `{start}` and `{end}`. */
     availabilityGridSpan: string;
+    /** A cell entry with its day, when the grid shows several; takes `{day}` and `{span}`. */
+    availabilityGridOnDay: string;
     /** A grid row's words when the viewer may not see its calendar. */
     availabilityGridNoPermission: string;
     /** A grid row's hidden words while its calendar loads. */
