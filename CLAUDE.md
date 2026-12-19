@@ -113,7 +113,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **107**
-`pairs`, ink on a ground at 4.5:1, **122** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **128** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -943,6 +943,22 @@ glyph `--primary-on-wash` on its 10% `--primary` tile over it, the refused panel
 lines under the area are `--destructive` on the page and on a card (4.90, kingfisher light). Every
 one of those was an entry already, and each names the drop area as a site. The caller's region
 under the edge is the caller's.
+
+**Six indicators arrived with the calendar's editing**, the hundred-and-twenty-third to the
+hundred-and-twenty-eighth of `indicators`. Four are the 2px `--primary` ring of a lifted block,
+carried by keyboard or dragged, on its own 10% tone wash over a card, spelled the wash as the ink
+and the ring as the ground, as the calendar's ring entries are, and enforced at 3:1: in house order
+success reads 8.14 10.14 8.41 5.35 5.05 6.22, warning 8.15 10.03 8.44 5.32 5.07 6.23, danger 7.84
+10.66 8.18 5.64 4.96 6.44 and info 7.89 9.80 8.21 5.50 5.03 6.36, noix light the thinnest of each.
+The neutral block's ring is the `--primary` against `--muted` entry. Two are the mark a range of
+empty time takes while it is marked (`CALENDAR_MARK`), the tree row's drop mark over a card: its
+2px dashed `--primary` edge on its own 10% `--primary` wash, enforced at 3:1 with the info figures,
+and the wash against the card, 1.18 1.24 1.18 1.17 1.15 1.18, recorded at 1.15-1.24 and not
+enforced, because the edge carries the mark. The mark's time and words are `--foreground` on that
+wash, the month navigator's entry over a card (12.02 at worst, graphite dark), whose site names the
+calendar. The lift ring on a caller's colour or custom tone has no spelling and is measured by
+hand only (`docs/residuals.md`). Figures are the gate's own, indicator path, in all three themes
+and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 

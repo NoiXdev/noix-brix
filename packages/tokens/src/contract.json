@@ -1043,7 +1043,7 @@
       "over": "--card",
       "mix": 0.1,
       "min": 4.5,
-      "site": "month-navigator/ — a hovered day's number, and a hovered week number, on a card: --foreground on the 10% --primary hover wash over --card, 12.02 at worst (graphite dark); data-table/ — every cell of a drop-marked row on a table drawn on a card, on the mark's 10% --primary wash over --card"
+      "site": "month-navigator/ — a hovered day's number, and a hovered week number, on a card: --foreground on the 10% --primary hover wash over --card, 12.02 at worst (graphite dark); data-table/ — every cell of a drop-marked row on a table drawn on a card, on the mark's 10% --primary wash over --card; calendar-view/calendarClasses.ts — a range of empty time being marked (`CALENDAR_MARK`): its time and its words on the mark's 10% --primary wash over the card"
     },
     {
       "text": "--foreground",
@@ -1448,7 +1448,7 @@
       "ink": "--primary",
       "against": "--muted",
       "min": 3,
-      "site": "toast/ToastHost.vue — the task bar read against its --muted track; confirm-dialog/ConfirmDialog.vue — the dialog's bar on the same track; rich-editor/RichEditor.vue — an upload's bar on the same track, and its spinner's --primary arc, read against full --muted as the lower bound of the 40% --muted block it sits on; slider/ — the filled part (`bg-primary`) and a thumb's 2px --primary edge, read against the --muted track; meter/ — a bar's fill, by default, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the active row's 3px bar, its unread dot and its checked box, against its opaque --muted; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); rich-editor/RichEditor.vue — a selected merge field chip's 2px ring, against the chip's own fill"
+      "site": "toast/ToastHost.vue — the task bar read against its --muted track; confirm-dialog/ConfirmDialog.vue — the dialog's bar on the same track; rich-editor/RichEditor.vue — an upload's bar on the same track, and its spinner's --primary arc, read against full --muted as the lower bound of the 40% --muted block it sits on; slider/ — the filled part (`bg-primary`) and a thumb's 2px --primary edge, read against the --muted track; meter/ — a bar's fill, by default, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the active row's 3px bar, its unread dot and its checked box, against its opaque --muted; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); rich-editor/RichEditor.vue — a selected merge field chip's 2px ring, against the chip's own fill; calendar-view/calendarClasses.ts — the 2px --primary ring of a lifted neutral block (`CALENDAR_LIFTED`), against the block's opaque --muted"
     },
     {
       "ink": "--destructive",
@@ -2221,6 +2221,57 @@
       "why": "Focus stays where it was while a pointer drags, so a focused row can be drop-marked, and its inset --ring is then read on the wash. Under 3:1 in noix light only, where --ring is not --primary: the navigation-ring palette decision (CLAUDE.md, invariant 3), so it travels with that bundle rather than being closed here.",
       "site": "data-table/ — the same ring on a drop-marked row of a table drawn on a card, on the mark's 10% --primary wash over --card: the --primary twin of the calendar's info ring entry, kept apart from it so that a theme that binds --info does not move it; 7.89 9.80 8.21 5.50 2.85 6.36 in house order, 2.85 in noix light, under 3:1",
       "recorded": [2.85, 9.8]
+    },
+    {
+      "ink": "--success",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--primary",
+      "min": 3,
+      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring of a lifted block (`CALENDAR_LIFTED`), carried by keyboard or dragged, in the success tone, on its 10% wash of --success over the card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round"
+    },
+    {
+      "ink": "--warning",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--primary",
+      "min": 3,
+      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring of a lifted block (`CALENDAR_LIFTED`), carried by keyboard or dragged, in the warning tone, on its 10% wash of --warning over the card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round"
+    },
+    {
+      "ink": "--destructive",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--primary",
+      "min": 3,
+      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring of a lifted block (`CALENDAR_LIFTED`), carried by keyboard or dragged, in the danger tone, on its 10% wash of --destructive over the card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round"
+    },
+    {
+      "ink": "--info",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--primary",
+      "min": 3,
+      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring of a lifted block (`CALENDAR_LIFTED`), carried by keyboard or dragged, in the info tone, on its 10% wash of --info over the card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round"
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--primary",
+      "min": 3,
+      "site": "calendar-view/calendarClasses.ts — the 2px dashed --primary edge of a range of empty time being marked (`CALENDAR_MARK`), drawn inset over its own 10% --primary wash over the card; the wash named as the ink and the edge as the ground"
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "site": "calendar-view/calendarClasses.ts — the 10% --primary wash of a range of empty time being marked (`CALENDAR_MARK`), read against the card around it",
+      "enforced": false,
+      "why": "A mark's wash is a faint tint of the card by design, as the tree navigation's drop wash is of its column; the enforced dashed edge beside it is what carries the mark. The entry is there to catch a theme that binds the wash to the card's own value.",
+      "recorded": [1.15, 1.24]
     }
   ]
 }
