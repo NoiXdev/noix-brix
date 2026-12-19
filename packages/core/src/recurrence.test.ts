@@ -65,6 +65,26 @@ describe('parseRecurrence', () => {
         ).toEqual({ kind: 'position', position: -1, weekday: 'workday' });
     });
 
+    it('reads the working days in any order, since a weekday list has none', () => {
+        for (const text of [
+            'FREQ=MONTHLY;BYSETPOS=-1;BYDAY=FR,TH,WE,TU,MO',
+            'FREQ=MONTHLY;BYDAY=WE,MO,FR,TU,TH;BYSETPOS=-1',
+        ]) {
+            expect(ruleOf(text, LAST_FRIDAY).monthly).toEqual({
+                kind: 'position',
+                position: -1,
+                weekday: 'workday',
+            });
+        }
+        for (const text of [
+            'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH;BYSETPOS=-1',
+            'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR,FR;BYSETPOS=-1',
+            'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,SA;BYSETPOS=-1',
+        ]) {
+            expect(parseRecurrence(text, { start: LAST_FRIDAY }).kind).toBe('kept');
+        }
+    });
+
     it('reads a leading RRULE: and names in any case', () => {
         expect(ruleOf('RRULE:freq=weekly;byday=mo')).toEqual(ruleOf('FREQ=WEEKLY;BYDAY=MO'));
     });
@@ -460,6 +480,33 @@ describe('followStart', () => {
         ]) {
             expect(followStart(text, START, TUESDAY)).toBe(text);
         }
+    });
+
+    it("rewrites the last date in the start's new kind when the start gains or loses a time", () => {
+        const options = { timeZone: 'Europe/Berlin' };
+        expect(
+            followStart(
+                'FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20270630',
+                START,
+                '2027-01-20T09:00',
+                options,
+            ),
+        ).toBe('FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20270630T215959Z');
+        expect(
+            followStart(
+                'FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20270630T215959Z',
+                '2027-01-20T09:00',
+                START,
+                options,
+            ),
+        ).toBe('FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20270630');
+        // The same kind, or no last date, leaves the text as it was.
+        expect(followStart('FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20270630', START, '2027-01-20')).toBe(
+            'FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20270630',
+        );
+        expect(followStart('FREQ=WEEKLY;BYDAY=MO,WE', START, '2027-01-20T09:00', options)).toBe(
+            'FREQ=WEEKLY;BYDAY=MO,WE',
+        );
     });
 
     it('keeps the text when the start does not move its day', () => {

@@ -293,7 +293,8 @@ function readMonthly(
         return day >= 1 && day <= 31 ? { kind: 'day', day } : 'kept';
     }
     if (bySetPos) {
-        return bySetPos === '-1' && byDay === 'MO,TU,WE,TH,FR'
+        // A weekday list has no order (RFC 5545), so another calendar's order is the same rule.
+        return bySetPos === '-1' && byDay?.split(',').sort().join(',') === 'FR,MO,TH,TU,WE'
             ? { kind: 'position', position: -1, weekday: 'workday' }
             : 'kept';
     }
@@ -416,8 +417,9 @@ export function recurrenceOffStart(
  * weekly rule whose only day is `from`'s weekday takes `to`'s; a monthly rule on `from`'s day takes
  * `to`'s day, on `from`'s place in the month takes `to`'s, and on the last working day keeps it
  * when `to` is one and takes `to`'s place otherwise. A yearly rule, and a rule that leaves its day
- * to the start, follow by themselves. Anything else, a kept rule and `''` come back as given, the
- * same string.
+ * to the start, follow by themselves. A last date is rewritten in the new start's kind when the
+ * start gains or loses a time. Anything else, a kept rule and `''` come back as given, the same
+ * string.
  */
 export function followStart(
     text: string,
@@ -448,6 +450,9 @@ export function followStart(
             moved = true;
         }
     }
+    // A last date takes the start's kind (RFC 5545, 3.3.10), so a start that gains or loses its
+    // time rewrites it even where no day moves.
+    if (rule.end.kind === 'until' && fromDay.hasTime !== toDay.hasTime) moved = true;
     if (!moved) return text;
     return formatRecurrence(rule, {
         start: to,

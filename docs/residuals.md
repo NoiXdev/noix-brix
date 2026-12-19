@@ -7156,3 +7156,14 @@ nothing out: the box's height, the rows' and the head's boxes are stubbed in
   drag chip's `v-if`; no pin holds the table's server markup byte for byte.
 - **One Vue data table case timed out once under a full parallel run**, the menu suite's "moves
   focus to the stop when the actions go after an item turned the row off"; it passed when run alone.
+
+## Recurrence field: what is left, and what the owner holds
+
+- **A yearly rule from 29 February gets no note.** It skips the years without that day, as a
+  monthly rule on day 29 to 31 skips the short months, but the only note the family has for that,
+  `recurrenceSkipsShort`, says months. A note for the years needs a label key of its own, which
+  the approved page does not have.
+- **A start on day 22 to 28 that is also in its month's last seven days keeps a `BYDAY=4MO` rule**
+  (decision 5 of the approved page): the field offers the fourth and the last place for such a
+  start and reads a rule written for either, but a calendar that wrote the fourth for a start the
+  field would call the last still reads back as the fourth.
