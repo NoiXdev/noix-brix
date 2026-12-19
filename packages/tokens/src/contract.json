@@ -364,7 +364,8 @@
       "on": "--warning",
       "over": "--card",
       "mix": 0.1,
-      "min": 4.5
+      "min": 4.5,
+      "site": "calendar-view/calendarClasses.ts — a week block's detail, in the tone's ink on its 10% wash over a card"
     },
     {
       "text": "--warning-foreground",
@@ -414,7 +415,8 @@
       "on": "--destructive",
       "over": "--card",
       "mix": 0.1,
-      "min": 4.5
+      "min": 4.5,
+      "site": "calendar-view/calendarClasses.ts — a week block's detail, in the tone's ink on its 10% wash over a card"
     },
     {
       "text": "--destructive-on-wash",
@@ -513,7 +515,7 @@
       "over": "--card",
       "mix": 0.1,
       "min": 4.5,
-      "site": "badge/index.ts; callout/Callout.vue — the success tone on a card: a 10% wash of --success over --card"
+      "site": "badge/index.ts; callout/Callout.vue — the success tone on a card: a 10% wash of --success over --card; calendar-view/calendarClasses.ts — a week block's detail, in the tone's ink on its 10% wash over a card"
     },
     {
       "text": "--success-on-wash",
@@ -558,7 +560,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue; empty-state/EmptyState.vue — secondary text on a card: a tile's label, an empty state's description, and a tile's value with valueTone under a neutral state; file-upload/FileUpload.vue — a stored file's type and size line, on its card row; cron-field/CronField.vue — the description and the next runs under the box, on a card; settings/SettingsListItem.vue and settings/SettingsBlock.vue — an item's meta line in a list of rows, and a block's note, on a card; chart/LineChart.vue — a muted threshold's label, with no band, on a card; slider/ — the end labels under the track and the marker's caption, on a card; month-navigator/ — the weekday heads, a week number and a chevron at rest; meter/ — the share; progress-bar/ProgressBar.vue — the share, the readout after the bar and the second line; the list head's total, on a card; sortable-list/ — a grouped empty list's line and the group's hint bar, on a card"
+      "site": "stat-tile/StatTile.vue; empty-state/EmptyState.vue — secondary text on a card: a tile's label, an empty state's description, and a tile's value with valueTone under a neutral state; file-upload/FileUpload.vue — a stored file's type and size line, on its card row; cron-field/CronField.vue — the description and the next runs under the box, on a card; settings/SettingsListItem.vue and settings/SettingsBlock.vue — an item's meta line in a list of rows, and a block's note, on a card; chart/LineChart.vue — a muted threshold's label, with no band, on a card; slider/ — the end labels under the track and the marker's caption, on a card; month-navigator/ — the weekday heads, a week number and a chevron at rest; meter/ — the share; progress-bar/ProgressBar.vue — the share, the readout after the bar and the second line; the list head's total, on a card; sortable-list/ — a grouped empty list's line and the group's hint bar, on a card; calendar-view/calendarClasses.ts — the day header beside a month cell's number and under a week column's weekday, and an event's detail under its title in the agenda, on the card"
     },
     {
       "text": "--background",
@@ -667,7 +669,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line and the after section's heading (`afterLabel`); menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel; cron-field/CronField.vue — the builder's draft description and next runs, on the dialog's --popover panel; month-navigator/ — the weekday heads, a week number and a chevron at rest; recipient-field/ — a resting suggestion row's address and hint, a section heading, the loading and empty lines and the foot line, on the panel's --popover; meter/ — the share; progress-bar/ProgressBar.vue — the share, the readout after the bar and the second line; the list head's total, on a popover; task-list/TaskList.vue — a row's readout, its second line, the head's and a group's counts and a group's heading on the panel; rich-editor/RichEditorFieldMenu.vue — a field row's {{token}} hint and a group's heading; rich-editor/RichEditorMentionList.vue — the field list's second line; rich-editor/RichEditorActionMenu.vue — a consumer's menu row's hint; sortable-list/ — a grouped empty list's line and the group's hint bar, with surface=\"popover\"; drop-area/dropAreaClasses.ts — the message panel's hint and its count of files read"
+      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line and the after section's heading (`afterLabel`); menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel; cron-field/CronField.vue — the builder's draft description and next runs, on the dialog's --popover panel; month-navigator/ — the weekday heads, a week number and a chevron at rest; recipient-field/ — a resting suggestion row's address and hint, a section heading, the loading and empty lines and the foot line, on the panel's --popover; meter/ — the share; progress-bar/ProgressBar.vue — the share, the readout after the bar and the second line; the list head's total, on a popover; task-list/TaskList.vue — a row's readout, its second line, the head's and a group's counts and a group's heading on the panel; rich-editor/RichEditorFieldMenu.vue — a field row's {{token}} hint and a group's heading; rich-editor/RichEditorMentionList.vue — the field list's second line; rich-editor/RichEditorActionMenu.vue — a consumer's menu row's hint; sortable-list/ — a grouped empty list's line and the group's hint bar, with surface=\"popover\"; drop-area/dropAreaClasses.ts — the message panel's hint and its count of files read; calendar-view/calendarClasses.ts — the day header in a crowded day's panel heading, on the panel"
     },
     {
       "text": "--accent-foreground",
@@ -711,7 +713,7 @@
       "over": "--card",
       "mix": 0.5,
       "min": 4.5,
-      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over a card; data-table/DataTable.vue — the same path and marker on a hovered row of a table on a card; calendar-view/ — the time of an event row on its 50% --muted hover ground, over a card; calendar-view/ — a compact day row's time on its 50% --muted hover ground, over a card; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for)"
+      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over a card; data-table/DataTable.vue — the same path and marker on a hovered row of a table on a card; calendar-view/ — the time of an event row on its 50% --muted hover ground, over a card; calendar-view/ — a compact day row's time on its 50% --muted hover ground, over a card; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); calendar-view/calendarClasses.ts — a two-line row's time and detail line on that hover ground, over a card"
     },
     {
       "text": "--destructive",
@@ -944,7 +946,7 @@
       "over": "--popover",
       "mix": 0.5,
       "min": 4.5,
-      "site": "calendar-view/ — an event's time on its 50% --muted hover ground in a crowded day's list, over the popover; 4.53 at worst, kingfisher light"
+      "site": "calendar-view/ — an event's time on its 50% --muted hover ground in a crowded day's list, over the popover; 4.53 at worst, kingfisher light; calendar-view/calendarClasses.ts — a two-line row's time and detail line in that list, on the same ground"
     },
     {
       "text": "--success-on-wash",
@@ -974,7 +976,7 @@
       "over": "--card",
       "mix": 0.1,
       "min": 4.5,
-      "site": "the semantic info tone: `stateToneClasses.info` and the families that draw it, as the --info-on-wash over --background entry lists them — the same on a card: a 10% wash of --info over --card"
+      "site": "the semantic info tone: `stateToneClasses.info` and the families that draw it, as the --info-on-wash over --background entry lists them — the same on a card: a 10% wash of --info over --card; calendar-view/calendarClasses.ts — a week block's detail, in the tone's ink on its 10% wash over a card"
     },
     {
       "text": "--info-on-wash",
