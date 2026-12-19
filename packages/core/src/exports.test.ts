@@ -488,6 +488,45 @@ describe('package exports', () => {
         expect(barrel.MESSAGE_READER_LABELS.messageReaderMore).toBe('and {count} more');
     });
 
+    it("offers the chat family's grouping, formatters, names, announcer and labels", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'captureChatAnchor',
+            'chatArrivalSentence',
+            'chatAtBottom',
+            'chatBodyTabStops',
+            'chatConversationName',
+            'chatCountText',
+            'chatCut',
+            'chatDayKey',
+            'chatGroups',
+            'chatListChange',
+            'chatMessageDescription',
+            'chatPlainText',
+            'chatPreview',
+            'chatReactionName',
+            'chatRefocus',
+            'chatStateShown',
+            'chatStateText',
+            'chatTime',
+            'chatTypingText',
+            'createChatAnnouncer',
+            'formatChatClock',
+            'formatChatDay',
+            'formatChatRowTime',
+            'restoreChatAnchor',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(barrel.CHAT_FOLLOW_THRESHOLD).toBe(24);
+        expect(barrel.CHAT_GROUP_WITHIN).toBe(5);
+        expect(barrel.CHAT_BURST_MS).toBe(1000);
+        expect(barrel.CHAT_ANNOUNCE_LENGTH).toBe(140);
+        expect(barrel.CHAT_COUNT_LIMIT).toBe(99);
+        expect(Object.keys(barrel.CHAT_LABELS)).toHaveLength(68);
+        expect(barrel.CHAT_LABELS.chatJumpNew).toBe('{count} new');
+    });
+
     it("offers the tree navigation's rows, keys, sums and labels from the barrel", async () => {
         const barrel = await import('./index');
         for (const name of [

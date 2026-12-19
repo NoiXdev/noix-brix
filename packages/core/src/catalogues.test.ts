@@ -57,6 +57,10 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     avatarGroupMore: "A stack's counter is only a plus sign and its count in both languages.",
     numericKeypadSubmit: 'A number pad\'s confirm key reads "OK" in German as in English.',
     calendarViewMoved: "A carried event's step is only its day and time, a comma between them.",
+    chatListAuthor:
+        "A preview's author part is only its placeholder and a colon in both languages.",
+    chatMessageName: "A message's name is only its two placeholders and a comma in both languages.",
+    chatArrivedOne: 'An arrival is only its two placeholders and a colon in both languages.',
 };
 
 /**
@@ -82,6 +86,10 @@ const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
     tableSortAscending: 'The sort menu\'s "A–Z" is the same notation in Polish and English.',
     tableSortDescending: 'The sort menu\'s "Z–A" is the same notation in Polish and English.',
     navMenu: 'The button word "Menu" is the same word in Polish and English.',
+    chatListAuthor:
+        "A preview's author part is only its placeholder and a colon in both languages.",
+    chatMessageName: "A message's name is only its two placeholders and a comma in both languages.",
+    chatArrivedOne: 'An arrival is only its two placeholders and a colon in both languages.',
     lineChartReadout:
         'The readout line is only its two placeholders and a colon in both languages.',
     segmentedBarPart:

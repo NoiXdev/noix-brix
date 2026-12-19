@@ -46,6 +46,7 @@ import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MESSAGE_LIST_LABELS } from './labels/message-list';
 import { MESSAGE_READER_LABELS } from './labels/message-reader';
 import { AVAILABILITY_GRID_LABELS } from './labels/availability-grid';
+import { CHAT_LABELS } from './labels/chat';
 import { MULTI_SELECT_LABELS } from './labels/multi-select';
 import { MONTH_NAVIGATOR_LABELS } from './labels/month-navigator';
 import { NUMERIC_KEYPAD_LABELS } from './labels/numeric-keypad';
@@ -2027,6 +2028,138 @@ export interface UiLabels {
     availabilityGridEmptyTitle: string;
     /** A grid's empty state's text. */
     availabilityGridEmptyText: string;
+    /** A conversation row's preview before the last message's text; takes `{author}`. */
+    chatListAuthor: string;
+    /** A conversation row's preview before the reader's own last message. */
+    chatListYou: string;
+    /** A conversation row's name part for its unread messages; takes `{count}`. */
+    chatListUnread: string;
+    /** A conversation row's name part for the mentions of the reader; takes `{count}`. */
+    chatListMentions: string;
+    /** A conversation row's name part for a muted conversation. */
+    chatListMuted: string;
+    /** A conversation row's name part for a named room. */
+    chatListRoom: string;
+    /** A conversation row's name part for a group conversation. */
+    chatListGroup: string;
+    /** The conversation list's heading over its pinned conversations. */
+    chatListPinned: string;
+    /** The conversation list's heading over its other conversations, under the pinned ones. */
+    chatListOthers: string;
+    /** The conversation list's search field's name and placeholder. */
+    chatListSearch: string;
+    /** The conversation list's empty state's title, when the caller gives none. */
+    chatListEmpty: string;
+    /** The conversation list's empty state while a search finds nothing; takes `{query}`. */
+    chatListNoMatch: string;
+    /** The conversation list's announcement while its first load runs. */
+    chatListLoading: string;
+    /** A chat day divider's word for today, and a conversation row's day word. */
+    chatToday: string;
+    /** A chat day divider's word for yesterday, and a conversation row's time for it. */
+    chatYesterday: string;
+    /** The chat stream's divider before the first message the reader has not seen. */
+    chatNew: string;
+    /** A chat message's name: its author and time; takes `{author}` and `{time}`. */
+    chatMessageName: string;
+    /** After a chat message's time, for a message that was edited. */
+    chatEdited: string;
+    /** A chat message's description part saying when it was edited; takes `{time}`. */
+    chatEditedAt: string;
+    /** What a deleted chat message says in its place. */
+    chatDeleted: string;
+    /** An own chat message's delivery state while it is being sent. */
+    chatSending: string;
+    /** An own chat message's delivery state once it was accepted. */
+    chatSent: string;
+    /** An own chat message's delivery state once it reached the others. */
+    chatDelivered: string;
+    /** An own chat message's delivery state once it was read. */
+    chatRead: string;
+    /** An own chat message's delivery state when it failed. */
+    chatNotSent: string;
+    /** The button that sends a failed chat message again. */
+    chatResend: string;
+    /** The button that drops a failed chat message. */
+    chatDiscard: string;
+    /** A chat message toolbar's button that opens the reaction picker. */
+    chatReact: string;
+    /** A chat message toolbar's button that replies to the message. */
+    chatReply: string;
+    /** A chat message toolbar's button that edits an own message. */
+    chatEdit: string;
+    /** A chat message menu's row that deletes an own message. */
+    chatDelete: string;
+    /** A chat message menu's row that copies the message's text. */
+    chatCopyText: string;
+    /** A chat message menu's row that copies a link to the message. */
+    chatCopyLink: string;
+    /** The name of a chat message's chip that adds a reaction. */
+    chatAddReaction: string;
+    /** A reaction chip's name the reader has not given; takes `{emoji}` and `{count}`. */
+    chatReaction: string;
+    /** A reaction chip's name the reader has given; takes `{emoji}` and `{count}`. */
+    chatReactionMine: string;
+    /** A chat message's description part for its reactions; takes `{count}`. */
+    chatReactions: string;
+    /** The name of a reply's quote, which jumps to the message; takes `{name}`. */
+    chatReplyTo: string;
+    /** The chat stream's typing line for one person; takes `{name}`. */
+    chatTypingOne: string;
+    /** The chat stream's typing line for two people; takes `{first}` and `{second}`. */
+    chatTypingTwo: string;
+    /** The chat stream's typing line for three people or more. */
+    chatTypingMany: string;
+    /** The chat stream's pill while messages arrived below; takes `{count}`. */
+    chatJumpNew: string;
+    /** The chat stream's pill far from the bottom with nothing new. */
+    chatJumpLatest: string;
+    /** Said when one message arrives at the bottom; takes `{author}` and `{text}`. */
+    chatArrivedOne: string;
+    /** Said once for a burst of messages; takes `{count}` and `{names}`. */
+    chatArrivedMany: string;
+    /** Said once for messages arriving while the reader is scrolled up; takes `{count}`. */
+    chatArrivedBelow: string;
+    /** Said before an arriving message that mentions the reader. */
+    chatMentionsYou: string;
+    /** Said when the reader's own chat message fails. */
+    chatOwnFailed: string;
+    /** Said when older messages loaded after the button asked; takes `{count}`. */
+    chatOlderLoaded: string;
+    /** The chat stream's button that asks for older messages. */
+    chatLoadOlder: string;
+    /** The chat stream's line while older messages load. */
+    chatLoadingOlder: string;
+    /** The chat stream's line when older messages could not be loaded. */
+    chatOlderFailed: string;
+    /** The chat stream's line at the start of a conversation, when the caller gives none. */
+    chatStart: string;
+    /** The chat stream's announcement while its first load runs. */
+    chatLoading: string;
+    /** The chat stream's failed state's title. */
+    chatFailed: string;
+    /** The chat composer's bar while replying; takes `{name}`. */
+    chatReplyingTo: string;
+    /** The chat composer's bar while editing an own message. */
+    chatEditing: string;
+    /** The chat composer's bar's second line while editing. */
+    chatEditingHint: string;
+    /** The chat composer's button that cancels a reply. */
+    chatCancelReply: string;
+    /** The chat composer's button that cancels an edit. */
+    chatCancelEdit: string;
+    /** The chat composer's footer hint while Enter sends. */
+    chatHint: string;
+    /** The chat composer's send button. */
+    chatSend: string;
+    /** The chat composer's button that saves an edit. */
+    chatSave: string;
+    /** The chat composer's button that attaches files. */
+    chatAttach: string;
+    /** The chat composer's button that starts a mention. */
+    chatMention: string;
+    /** The name of a staged attachment's remove button; takes `{name}`. */
+    chatRemoveAttachment: string;
 }
 
 /**
@@ -2125,6 +2258,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...LOCATION_FIELD_LABELS,
     ...MESSAGE_READER_LABELS,
     ...AVAILABILITY_GRID_LABELS,
+    ...CHAT_LABELS,
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the

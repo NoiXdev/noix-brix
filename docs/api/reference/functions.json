@@ -3216,6 +3216,13 @@
             "description": "The labels the chart family reads, with their English defaults."
           },
           {
+            "name": "CHAT_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the chat family reads, with their English defaults."
+          },
+          {
             "name": "CHIP_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ chipRemove: string; chipLocked: string; }>",
@@ -3816,6 +3823,7 @@
           "CalloutLabels",
           "ChangeDiffLabels",
           "ChartLabels",
+          "ChatLabels",
           "ChipLabels",
           "CodeEditorLabels",
           "ColourPickerLabels",
@@ -4219,6 +4227,236 @@
           }
         ],
         "types": ["MessageDateOptions", "MessageListItem", "MessageListKey"]
+      },
+      {
+        "id": "chat",
+        "title": "Chat",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "captureChatAnchor",
+            "kind": "function",
+            "signature": "(scroller: HTMLElement) => ChatAnchor | null",
+            "value": null,
+            "description": "The first element marked `[data-chat-key]` whose bottom is below the scroller's top, and its offset from that top, read before older messages are put above it. `null` when there is none."
+          },
+          {
+            "name": "CHAT_ANNOUNCE_LENGTH",
+            "kind": "constant",
+            "signature": "number",
+            "value": "140",
+            "description": "The longest arriving text that is read out, in characters."
+          },
+          {
+            "name": "CHAT_BURST_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "1000",
+            "description": "How long arrivals are collected before one sentence says them, in milliseconds."
+          },
+          {
+            "name": "CHAT_COUNT_LIMIT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "99",
+            "description": "A count over this reads \"99+\"."
+          },
+          {
+            "name": "CHAT_FOLLOW_THRESHOLD",
+            "kind": "constant",
+            "signature": "number",
+            "value": "24",
+            "description": "Within this distance of the bottom, in pixels, the stream follows new messages."
+          },
+          {
+            "name": "CHAT_GROUP_WITHIN",
+            "kind": "constant",
+            "signature": "number",
+            "value": "5",
+            "description": "The grouping window, in minutes, when the stream is given none."
+          },
+          {
+            "name": "chatArrivalSentence",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The sentence for a burst of arrivals from others: away from the bottom, the count alone; at the bottom, one message's author and text (cut, \"Mentions you.\" first when it names the reader), or the count and who wrote them. Empty for none."
+          },
+          {
+            "name": "chatAtBottom",
+            "kind": "function",
+            "signature": "(scroller: { scrollTop: number; scrollHeight: number; clientHeight: number; }, threshold?: number) => boolean",
+            "value": null,
+            "description": "Whether the scroller's bottom is within `threshold` pixels."
+          },
+          {
+            "name": "chatBodyTabStops",
+            "kind": "function",
+            "signature": "(body: Element, tabbable: boolean) => void",
+            "value": null,
+            "description": "Takes the controls inside a sanitised body out of the tab order (`tabbable` false) or gives them back (true). Only the focused message's controls are tab stops: a body's links would otherwise make every message a stop. An element that had a `tabindex` of its own gets it back."
+          },
+          {
+            "name": "chatConversationName",
+            "kind": "function",
+            "signature": "(conversation: ChatConversationItem, parts: { time: string; presence?: string; }, labels: ChatLabels) => string",
+            "value": null,
+            "description": "A conversation row's name, its parts in a fixed order joined with a comma: the name (with the presence word of a direct conversation's person), the kind of a room or group, the unread count, the mentions, muted, the preview and the time. A part the row does not have is skipped."
+          },
+          {
+            "name": "chatCountText",
+            "kind": "function",
+            "signature": "(count: number, format?: (value: number) => string) => string",
+            "value": null,
+            "description": "A count as a row prints it: \"99+\" above {@link CHAT_COUNT_LIMIT}."
+          },
+          {
+            "name": "chatCut",
+            "kind": "function",
+            "signature": "(text: string, length?: number) => string",
+            "value": null,
+            "description": "`text` cut at `length` characters, with an ellipsis when it was cut."
+          },
+          {
+            "name": "chatDayKey",
+            "kind": "function",
+            "signature": "(value: ChatMoment, timeZone?: string) => string",
+            "value": null,
+            "description": "The calendar day of `time` in `zone`, as a string a divider is keyed by."
+          },
+          {
+            "name": "chatGroups",
+            "kind": "function",
+            "signature": "(messages: readonly ChatMessageItem[], options?: ChatGroupOptions) => ChatRow[]",
+            "value": null,
+            "description": "The rows a stream draws for `messages` (oldest first): a day divider before the first message of each calendar day, the \"new\" divider before the first message after `lastSeen` that someone else wrote (none when `lastSeen` is not loaded), and each message marked as the first or the last of its group. A group is one author's messages with nothing between them, each within `groupWithin` minutes of the one before, never across a divider; a system line breaks it. Ids and keys are compared as strings, so `7` and `'7'` are one."
+          },
+          {
+            "name": "chatListChange",
+            "kind": "function",
+            "signature": "(before: readonly ChatKey[], after: readonly ChatKey[], options?: { emptyShown?: boolean; }) => ChatListChange",
+            "value": null,
+            "description": "How `after` differs from `before`: messages put before the first (older ones loaded) and after the last (new ones arrived), with the rows in between in the same order, or `replaced` when the two do not line up that way. A message taken out of the middle is not a replacement: the rest are compared without it. From an empty list, the messages are a replacement (a conversation loaded) unless `emptyShown` says the empty list was drawn as a conversation of its own, whose first messages then arrive."
+          },
+          {
+            "name": "chatMessageDescription",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "A message's description: the divider words before it (\"Today\", \"New\"), \"edited\" with when, its delivery state, and its reactions' count. Parts it does not have are skipped."
+          },
+          {
+            "name": "chatPlainText",
+            "kind": "function",
+            "signature": "(message: Pick<ChatMessageItem, \"html\" | \"text\">) => string",
+            "value": null,
+            "description": "The text of a message for a screen reader and a quote: its plain text, or its HTML with the tags taken out and the whitespace folded. A document parser reads the HTML where there is one."
+          },
+          {
+            "name": "chatPreview",
+            "kind": "function",
+            "signature": "(conversation: ChatConversationItem, labels: Pick<ChatLabels, \"chatListAuthor\" | \"chatListYou\">) => { author: string; text: string; } | null",
+            "value": null,
+            "description": "The preview line of a conversation row: the last message's author part (\"Jonas: \", \"You: \") and its text. A row without `last` has none."
+          },
+          {
+            "name": "chatReactionName",
+            "kind": "function",
+            "signature": "(reaction: ChatReaction, labels: Pick<ChatLabels, \"chatReaction\" | \"chatReactionMine\">, format?: (value: number) => string) => string",
+            "value": null,
+            "description": "A reaction chip's name: the emoji's spoken name, the count, and what a press does."
+          },
+          {
+            "name": "chatRefocus",
+            "kind": "function",
+            "signature": "(before: readonly ChatKey[], after: readonly ChatKey[], key: ChatKey) => ChatKey | undefined",
+            "value": null,
+            "description": "Where focus goes when the message that held it, `key`, is no longer drawn: the next message that was after it, else the one before it, else `undefined` (the composer's turn). `key` itself while it is still there."
+          },
+          {
+            "name": "chatStateShown",
+            "kind": "function",
+            "signature": "(messages: readonly ChatMessageItem[], me: ChatKey | undefined) => Set<ChatKey>",
+            "value": null,
+            "description": "The keys of the messages that draw their delivery state: the reader's latest own message, and every own message that is still sending or has failed. Ids are compared as strings."
+          },
+          {
+            "name": "chatStateText",
+            "kind": "function",
+            "signature": "(state: ChatDeliveryState, labels: Pick<ChatLabels, \"chatSending\" | \"chatSent\" | \"chatDelivered\" | \"chatRead\" | \"chatNotSent\">) => string",
+            "value": null,
+            "description": "A delivery state's word."
+          },
+          {
+            "name": "chatTime",
+            "kind": "function",
+            "signature": "(value: ChatMoment | null | undefined) => number",
+            "value": null,
+            "description": "The moment as epoch milliseconds, `NaN` when it does not parse."
+          },
+          {
+            "name": "chatTypingText",
+            "kind": "function",
+            "signature": "(names: readonly string[], labels: Pick<ChatLabels, \"chatTypingOne\" | \"chatTypingTwo\" | \"chatTypingMany\">) => string",
+            "value": null,
+            "description": "The typing line for the names given: one, two, or several. Empty for none."
+          },
+          {
+            "name": "createChatAnnouncer",
+            "kind": "function",
+            "signature": "(options: { say: (text: string) => void; sentence: (arrivals: readonly ChatArrival[], atBottom: boolean) => string; waitMs?: number; }) => ChatAnnouncer",
+            "value": null,
+            "description": "An announcer that collects arrivals for `waitMs` (default {@link CHAT_BURST_MS}) and then calls `say` once with {@link chatArrivalSentence}. `now` says a sentence at once, joined to a burst still waiting, so `say` is called once. The reader's place is the one when the first of the burst arrived. `sentence` builds the words, so the labels stay the caller's."
+          },
+          {
+            "name": "formatChatClock",
+            "kind": "function",
+            "signature": "(value: ChatMoment, options: Omit<ChatDateOptions, \"now\">) => { text: string; iso: string; } | null",
+            "value": null,
+            "description": "A message's clock time (\"09:41\"), and its machine value. `null` when it does not parse."
+          },
+          {
+            "name": "formatChatDay",
+            "kind": "function",
+            "signature": "(value: ChatMoment, options: ChatDateOptions, labels: Pick<ChatLabels, \"chatToday\" | \"chatYesterday\">) => { text: string; iso: string; } | null",
+            "value": null,
+            "description": "A day divider's words: \"Today\", \"Yesterday\", the weekday within the six days before (\"Tuesday\"), then the short weekday, the day and the short month (\"Tue 16 Dec\"), with the year outside the current year. `null` for a value that does not parse."
+          },
+          {
+            "name": "formatChatRowTime",
+            "kind": "function",
+            "signature": "(value: ChatMoment, options: ChatDateOptions, labels: Pick<ChatLabels, \"chatYesterday\">) => { text: string; iso: string; } | null",
+            "value": null,
+            "description": "A conversation row's time: the clock today (\"09:41\"), \"Yesterday\", the short weekday within the six days before (\"Tue\"), then the day and the short month (\"12 Dec\"), with the year outside the current year. `null` for a value that does not parse."
+          },
+          {
+            "name": "restoreChatAnchor",
+            "kind": "function",
+            "signature": "(scroller: HTMLElement, anchor: ChatAnchor | null) => void",
+            "value": null,
+            "description": "Scrolls so the anchor's element is again `offset` from the scroller's top."
+          }
+        ],
+        "types": [
+          "ChatAnchor",
+          "ChatAnnouncer",
+          "ChatArrival",
+          "ChatAttachment",
+          "ChatAuthor",
+          "ChatConversationItem",
+          "ChatDateOptions",
+          "ChatDeliveryState",
+          "ChatFace",
+          "ChatGroupOptions",
+          "ChatKey",
+          "ChatListChange",
+          "ChatMessageItem",
+          "ChatMoment",
+          "ChatQuote",
+          "ChatReaction",
+          "ChatRow"
+        ]
       },
       {
         "id": "message-frame",
