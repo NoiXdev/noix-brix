@@ -67,8 +67,9 @@ import type { TabItem, TabsChange } from './tabItem';
  * unless the person prefers reduced motion. Nothing moves where the bar does not overflow, with
  * `wrap`, in the pill variant, or while the menu button is drawn. The list keeps a 4px
  * `scroll-padding-inline`, so the browser's own scroll to a focused trigger leaves the same room, and
- * a key press along the bar is not fought. A bar that measures no width when it mounts (a hidden
- * parent) is placed once, when it first has one. The sum and the scrolling are core's
+ * a key press along the bar is not fought. A bar whose list goes from no width to a width (a hidden
+ * parent shown, also after it was placed) is placed again, because the engine drops a hidden box's
+ * scroll position. The sum and the scrolling are core's
  * `scrollActiveTab` and `tabScrollTarget`, right-to-left included. A bar that gains tabs, is
  * resized later or loads its font after the value last changed is not followed.
  *
@@ -336,7 +337,10 @@ watch([() => props.variant, () => props.overflow], () => void nextTick(() => pla
 watch(
     menuMode,
     (menu) => {
-        if (!menu) void nextTick(() => place(true));
+        if (menu) {
+            stopWatching();
+            stopWatching = () => {};
+        } else void nextTick(() => place(true));
     },
     { flush: 'post' },
 );

@@ -7372,11 +7372,13 @@ boxes.
 ## Tabs: where the active tab is placed, and where it is not
 
 The bar scrolls its active tab into view as it mounts, as it replaces the menu button, when the
-value changes and when `variant` or `overflow` changes (core's `scrollActiveTab`). A bar that
-measures no width at mount (hidden by a parent, an inactive `forceMount` panel, a shut disclosure)
-is observed with a `ResizeObserver` until it has a size, placed once with a jump, and let go;
-without `ResizeObserver` it waits for the next change. Not followed, because that would move a
-position a person chose: a later resize, tabs added after mount, and a font that loads after the
-value last changed. A CSS transform on an ancestor (a scale animation) makes the move fall short by
-that scale, because the rects are in transformed pixels and `scrollLeft` is not. Measured only in
-jsdom with stubbed layout, never in a browser.
+value changes and when `variant` or `overflow` changes (core's `scrollActiveTab`). The list is
+observed with a `ResizeObserver` for as long as the bar is drawn as a scrolling bar, and the active
+tab is placed again, with a jump, only when its width goes from nothing to something: a hidden
+parent, an inactive `forceMount` panel or a shut disclosure shown, at mount or after the bar was
+placed, because the engine drops a hidden box's scroll position. No other resize moves anything,
+so a position a person chose stays. Without `ResizeObserver` a hidden bar waits for the next
+change. Not followed: a later resize that clips the active tab, tabs added after mount, and a font
+that loads after the value last changed. A CSS transform on an ancestor (a scale animation) makes
+the move fall short by that scale, because the rects are in transformed pixels and `scrollLeft` is
+not. Measured only in jsdom with stubbed layout, never in a browser.

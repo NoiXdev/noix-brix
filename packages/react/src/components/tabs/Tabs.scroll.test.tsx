@@ -224,7 +224,7 @@ describe('Tabs, the active tab in view', () => {
         expect(list(container).scrollLeft).toBe(104);
     });
 
-    it('places a bar that was hidden when it mounted once it has a size, and only once', () => {
+    it('places a bar again when its list goes from no width to a width, and never on a resize', () => {
         const callbacks: Array<() => void> = [];
         vi.stubGlobal(
             'ResizeObserver',
@@ -238,13 +238,23 @@ describe('Tabs, the active tab in view', () => {
         );
         listWidth = 0;
         const { container } = renderTabs({ value: 'history' });
+        const fire = () => callbacks[callbacks.length - 1]!();
         expect(list(container).scrollLeft).toBe(0);
         listWidth = LIST_WIDTH;
-        callbacks[callbacks.length - 1]!();
+        fire();
         expect(list(container).scrollLeft).toBe(200);
+        // A person scrolls, the list is resized: nothing moves it back.
         list(container).scrollLeft = 20;
-        callbacks[callbacks.length - 1]!();
+        listWidth = 280;
+        fire();
         expect(list(container).scrollLeft).toBe(20);
+        // Hidden again, the engine drops the position; shown, the tab is placed again.
+        listWidth = 0;
+        list(container).scrollLeft = 0;
+        fire();
+        listWidth = LIST_WIDTH;
+        fire();
+        expect(list(container).scrollLeft).toBe(200);
     });
 
     it('scrolls when the variant or overflow turns the bar into a scrolling one', () => {

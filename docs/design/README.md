@@ -1220,8 +1220,9 @@ Keyboard focus is not fought: the list carries `scroll-padding-inline` of 4px (`
 the browser's scroll to a focused trigger leaves the same room this sum does, and the pass that
 follows the value finds nothing, or at most a sub-pixel, to move. This was reasoned and is tested
 in jsdom, not measured in a browser. A list that measures no width at mount (a hidden parent, an
-inactive `forceMount` panel) is observed until it has one and placed once, with a jump; later
-resizes do not move it. Not followed: a bar that gains tabs, a later resize, or a font loading
+inactive `forceMount` panel) is observed, and placed again with a jump whenever its width goes from
+nothing to something, because the engine drops a hidden box's scroll position; no other resize
+moves it. Not followed: a later resize that clips the tab, tabs added after mount, or a font loading
 after the value last changed.
 
 ## Table and Dialog: the same 4px, and what it costs them

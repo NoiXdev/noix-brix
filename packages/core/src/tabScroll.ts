@@ -1,7 +1,9 @@
 /**
- * Where a scrolling tab bar has to be scrolled to so that its active tab is fully visible. It is
- * the geometry only, so the Vue and React packages hold one copy, and it touches neither `window`
- * nor `document`: each package measures its own list and trigger and does the scrolling.
+ * Where a scrolling tab bar has to be scrolled to so that its active tab is fully visible, and the
+ * scrolling itself. `tabScrollTarget` is the geometry alone and touches no global. `scrollActiveTab`
+ * is what both component packages call: it measures a bar's list and trigger and sets the list's
+ * `scrollLeft`, so it reads `getComputedStyle`, `window.matchMedia` and `ResizeObserver`, each only
+ * when it is called and only where it exists, which keeps it safe to import on a server.
  */
 
 /**
@@ -74,10 +76,11 @@ export function tabScrollTarget(input: TabScrollInput): number | null {
  * menu button), or where the active trigger is already whole inside it. `jump` scrolls at once,
  * and otherwise the move is smooth unless the person asked for reduced motion.
  *
- * A list that measures no width yet (a hidden parent) cannot be placed: it is observed until it
- * has a size, placed once with a jump, and let go, so a later resize never moves what a person
- * scrolled. Where `ResizeObserver` is missing nothing is observed. Returns the function that stops
- * that watching, to call when the bar unmounts or a newer call replaces this one.
+ * The list is also observed, until the returned function is called (when the bar unmounts, turns
+ * into the menu button or a newer call replaces this one). When its width goes from nothing to
+ * something (a hidden parent shown, a `display: none` panel opened) the active tab is placed with a
+ * jump, because the engine drops a hidden box's scroll position and a person did not choose that.
+ * No other resize moves anything. Where `ResizeObserver` is missing nothing is observed.
  *
  * The move is measured against the list's own box, so a CSS transform on an ancestor (a scale
  * animation) makes it fall short by that scale.
@@ -85,19 +88,17 @@ export function tabScrollTarget(input: TabScrollInput): number | null {
 export function scrollActiveTab(bar: HTMLElement | null, jump: boolean): () => void {
     const list = bar?.querySelector<HTMLElement>('[data-slot="tabs-list"]');
     if (!list) return () => {};
-    if (list.clientWidth === 0 && typeof ResizeObserver === 'function') {
-        let done = false;
-        const watcher = new ResizeObserver(() => {
-            if (done || list.clientWidth === 0) return;
-            done = true;
-            watcher.disconnect();
-            placeActive(list, true);
-        });
-        watcher.observe(list);
-        return () => watcher.disconnect();
-    }
-    placeActive(list, jump);
-    return () => {};
+    let width = list.clientWidth;
+    if (width > 0) placeActive(list, jump);
+    if (typeof ResizeObserver !== 'function') return () => {};
+    const watcher = new ResizeObserver(() => {
+        const next = list.clientWidth;
+        const shown = width === 0 && next > 0;
+        width = next;
+        if (shown) placeActive(list, true);
+    });
+    watcher.observe(list);
+    return () => watcher.disconnect();
 }
 
 function placeActive(list: HTMLElement, jump: boolean): void {

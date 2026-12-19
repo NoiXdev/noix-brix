@@ -211,7 +211,7 @@ describe('scrollActiveTab', () => {
         expect(list.scrollLeft).toBe(-104);
     });
 
-    it('places a list that measures no width once it has one, and then lets go', () => {
+    it('places a list when its width goes from nothing to something, each time, and never on a resize', () => {
         const callbacks: Array<() => void> = [];
         const disconnect = vi.fn();
         vi.stubGlobal(
@@ -230,13 +230,24 @@ describe('scrollActiveTab', () => {
         stubLayout(list);
         width = 0;
         scrollActiveTab(root, true);
-        expect(list.scrollLeft).toBe(0);
         callbacks[0]!();
         expect(list.scrollLeft).toBe(0);
         width = 300;
         callbacks[0]!();
         expect(list.scrollLeft).toBe(104);
-        expect(disconnect).toHaveBeenCalled();
+        // A person scrolls and the list is resized: nothing moves it.
+        list.scrollLeft = 20;
+        width = 280;
+        callbacks[0]!();
+        expect(list.scrollLeft).toBe(20);
+        // Hidden again, the engine drops the position; shown, the tab is placed again.
+        width = 0;
+        list.scrollLeft = 0;
+        callbacks[0]!();
+        width = 300;
+        callbacks[0]!();
+        expect(list.scrollLeft).toBe(104);
+        expect(disconnect).not.toHaveBeenCalled();
     });
 
     it('stops watching when told to, and copes without ResizeObserver', () => {
@@ -252,7 +263,6 @@ describe('scrollActiveTab', () => {
         );
         const { root, list } = bar();
         stubLayout(list);
-        width = 0;
         scrollActiveTab(root, true)();
         expect(disconnect).toHaveBeenCalledTimes(1);
         vi.stubGlobal('ResizeObserver', undefined);
