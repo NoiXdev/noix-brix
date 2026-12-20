@@ -25,6 +25,21 @@ export interface TreeNavNode {
     strong?: boolean;
     /** Focusable and heard, opens and shuts, but follows nothing and takes no drop. */
     disabled?: boolean;
+    /**
+     * The row has children the rows do not hold yet: it is a folder, and the tree asks for them when
+     * it opens. Clear it when you answer, with the children or with none: while it is set the row is
+     * a folder whatever the rows hold, so a flagged row whose children all leave (moved out, or
+     * deleted) waits again the next time it is opened. A tree that saw the answer does not ask again
+     * before the folder is shut.
+     */
+    unloaded?: boolean;
+    /**
+     * Loading its children failed: an open folder draws a failed row under it, whose words a string
+     * replaces. Ignored on a row that is not `unloaded`. Clear it when Try again asks: the tree draws
+     * the spinner again only once the error is gone, and a second failure set to the same value is
+     * no change it can see or say.
+     */
+    loadError?: boolean | string;
 }
 
 /** How long typed characters build one type-ahead prefix. */
@@ -32,20 +47,40 @@ export const TREE_NAV_TYPEAHEAD_MS = 500;
 /** How long a drag rests on a shut folder before the folder opens. */
 export const TREE_NAV_DRAG_OPEN_MS = 700;
 
+/** The start of the key a failed row is drawn under; no caller's key is expected to begin so. */
+const FAILED = '\u0000failed:';
+
+/** The key of the failed row an open folder whose load failed draws under it. */
+export function treeNavFailedKey(folder: string): string {
+    return `${FAILED}${folder}`;
+}
+
+/** The folder a failed row's key belongs to; `undefined` for any other key. */
+export function treeNavFailedOf(key: string): string | undefined {
+    return key.startsWith(FAILED) ? key.slice(FAILED.length) : undefined;
+}
+
 /**
  * The rows a tree navigation draws, in order: each row followed by its children when it is open.
  * The data table's `treeRows` over the rows' `key` and `parentKey`: a row whose parent names no
- * row is a top row, a cycle is broken and drawn, and levels count from 1.
+ * row is a top row, a cycle is broken and drawn, and levels count from 1. An `unloaded` row that
+ * no row names as its parent is a folder all the same: it `hasChildren`, and it is `open` when its
+ * key is, with nothing drawn under it.
  */
 export function treeNavVisible<T extends TreeNavNode>(
     rows: readonly T[],
     open: Iterable<string>,
 ): TreeRow<T>[] {
+    const opened = new Set<string | number>(open);
     return treeRows(
         rows,
         (row) => row.key,
         (row) => row.parentKey ?? null,
-        new Set<string | number>(open),
+        opened,
+    ).map((tree) =>
+        tree.row.unloaded === true && !tree.hasChildren
+            ? { ...tree, hasChildren: true, open: opened.has(tree.row.key) }
+            : tree,
     );
 }
 
@@ -145,8 +180,9 @@ export function treeNavEntry(
  * Where the focus goes when the row that held it, `key`, is no longer drawn. A row still in `rows`
  * that a shut folder hides hands it to its nearest drawn folder. A row that left the data hands it
  * to its next drawn sibling, else the drawn sibling before it, else its parent, read from `before`,
- * the rows drawn until then; failing those, the first drawn row. `drawn` holds the keys drawn now,
- * in order. `undefined` when nothing is drawn; `key` itself while it is still drawn.
+ * the rows drawn until then; failing those, the first drawn row. A failed row that left hands it
+ * to its folder, by the same steps. `drawn` holds the keys drawn now, in order. `undefined` when
+ * nothing is drawn; `key` itself while it is still drawn.
  */
 export function treeNavRefocus(
     before: readonly TreeRow<TreeNavNode>[],
@@ -155,6 +191,8 @@ export function treeNavRefocus(
     key: string,
 ): string | undefined {
     if (drawn.has(key)) return key;
+    const folder = treeNavFailedOf(key);
+    if (folder !== undefined) return treeNavRefocus(before, rows, drawn, folder);
     if (rows.some((row) => row.key === key)) {
         const folder = treeNavAncestors(rows, key)
             .reverse()
@@ -191,7 +229,7 @@ export type TreeNavMove =
  * and ArrowUp move to the next and the previous drawn row and clamp at the ends; Home and End go
  * to the first and the last. ArrowRight opens a shut folder and enters an open one, ArrowLeft
  * shuts an open folder and otherwise climbs to the parent (both follow `dir`, as `treeKeyAction`),
- * and neither does anything at a leaf or a shut top row. `*` opens every shut sibling of `at` that
+ * and neither does anything at a leaf, a shut top row or an open folder with nothing drawn in it. `*` opens every shut sibling of `at` that
  * has children. Every other key is `null`; the caller leaves a key with Alt, Ctrl or Meta alone
  * before asking.
  */
@@ -227,8 +265,11 @@ export function treeNavKey(
             return { kind: 'open', key: at };
         case 'close':
             return { kind: 'close', key: at };
-        case 'first-child':
-            return focus(visible[index + 1]);
+        case 'first-child': {
+            // An open folder whose children are not drawn yet (it is loading) has none to enter.
+            const next = visible[index + 1];
+            return next !== undefined && next.parent === row.row.key ? focus(next) : null;
+        }
         case 'parent':
             return row.parent === null ? null : { kind: 'focus', key: String(row.parent) };
         default:

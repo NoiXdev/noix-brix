@@ -21,6 +21,13 @@ const treeNav = {
     treeNavHintInto: 'into the folder above',
     treeNavHintOut: 'out',
     treeNavHintCancel: 'put back',
+    treeNavLoading: 'Loading {name}…',
+    treeNavLoaded: 'Sub-folders of {name}: {count}',
+    treeNavEmpty: '{name} has no sub-folders',
+    treeNavLoadFailed: '{name} could not be loaded',
+    treeNavLoadFailedReason: '{name}: {reason}',
+    treeNavLoadError: 'Could not be loaded',
+    treeNavRetry: 'Try again',
     sortableListHintDrop,
     sortableListRemoved,
 } satisfies Partial<UiLabels>;

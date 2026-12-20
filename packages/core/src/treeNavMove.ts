@@ -42,6 +42,15 @@ function parentsOf(rows: readonly TreeNavNode[]): Map<string, string | null> {
     return parents;
 }
 
+/**
+ * Whether a drawn row waits for its children: `unloaded`, and no row names it as its parent. A
+ * carried row never goes into one, because the rows it does not hold yet would land round it.
+ */
+function waitsFor(parents: Map<string, string | null>): (tree: TreeRow<TreeNavNode>) => boolean {
+    const holders = new Set(parents.values());
+    return (tree) => tree.row.unloaded === true && !holders.has(tree.row.key);
+}
+
 /** The keys of the children of `parent`, in order, `without` left out. */
 function childrenOf(
     rows: readonly TreeNavNode[],
@@ -214,7 +223,8 @@ const CARRY_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '
  * never nest under a row that does not already show children. Home goes to the first place and
  * End to the last place of the top level, where a pointer below the last row lands. ArrowRight
  * (ArrowLeft in a right-to-left page) goes one deeper, into the folder above, and opens it when it
- * is shut; ArrowLeft goes one level out. A key at an end gives the same place.
+ * is shut; ArrowLeft goes one level out. A folder that waits for its children (`unloaded`, with no
+ * row under it) is never gone into. A key at an end gives the same place.
  */
 export function treeNavCarryKey(
     rows: readonly TreeNavNode[],
@@ -230,6 +240,7 @@ export function treeNavCarryKey(
     const openSet = new Set(open);
     const drawn = treeNavVisible(others, openSet);
     const parents = parentsOf(rows);
+    const waits = waitsFor(parents);
     const indexOf = new Map(drawn.map((row, index) => [row.row.key, index]));
     const { parentKey, index } = treeNavCarryResolve(rows, key, place);
 
@@ -253,8 +264,11 @@ export function treeNavCarryKey(
         const under = drawn[at];
         const min = under === undefined ? 1 : under.level;
         let max = above === undefined ? 1 : above.level + 1;
-        // A step never nests: only an open folder that shows children is entered on the way.
-        if (step && above !== undefined && !(above.open && above.hasChildren)) max = above.level;
+        // A step never nests: only an open folder that shows children is entered on the way. A
+        // folder that waits for its children is never entered.
+        if (above !== undefined && (waits(above) || (step && !(above.open && above.hasChildren)))) {
+            max = above.level;
+        }
         return { min, max: Math.max(min, max) };
     };
     const clamp = (value: number, { min, max }: { min: number; max: number }) =>
@@ -328,8 +342,9 @@ export interface TreeNavPointerTarget {
  * The pointer's place over the drawn rows (`drawn`, in order, each with its `rects` entry). The
  * top quarter of a row is the place before it, the bottom quarter the place after it (before the
  * first child of an open folder that shows others), and the middle half the row itself, the place
- * after its last child. Above the first row is before it; below the last row is the end of the
- * top. Over the carried row or a row below it, `null`: a release there puts the row back.
+ * after its last child. A folder that waits for its children (`unloaded`, with no row under it) is
+ * never a target: its top half is the place before it and its bottom half the place after it.
+ * Above the first row is before it; below the last row is the end of the top. Over the carried row or a row below it, `null`: a release there puts the row back.
  */
 export function treeNavPointerPlace(
     rows: readonly TreeNavNode[],
@@ -341,6 +356,7 @@ export function treeNavPointerPlace(
     if (drawn.length === 0) return null;
     const below = treeNavSubtree(rows, key);
     const parents = parentsOf(rows);
+    const waits = waitsFor(parents);
     const last = rects[rects.length - 1]!;
     if (y >= last.bottom) {
         const tops = childrenOf(rows, parents, null, key);
@@ -361,7 +377,9 @@ export function treeNavPointerPlace(
     const share = (y - rect.top) / height;
     const parent = parents.get(rowKey) ?? null;
     const kin = childrenOf(rows, parents, parent, key);
-    if (share < 0.25) {
+    // A folder that waits for its children takes nothing: its halves are the places beside it.
+    const into = !waits(row);
+    if (share < (into ? 0.25 : 0.5)) {
         return {
             place: placeAt(rows, parents, key, parent, kin.indexOf(rowKey)),
             line: { key: rowKey, edge: 'before' },
@@ -369,7 +387,7 @@ export function treeNavPointerPlace(
         };
     }
     const kids = childrenOf(rows, parents, rowKey, key);
-    if (share >= 0.75) {
+    if (share >= 0.75 || !into) {
         if (row.open && kids.length > 0) {
             return {
                 place: placeAt(rows, parents, key, rowKey, 0),

@@ -329,3 +329,45 @@ describe('treeNavPointerPlace', () => {
         expect(place('suppliers', at('brakes', 2))).toBeNull();
     });
 });
+
+// Fails if: a carried row goes into a folder whose children are not loaded yet, where the rows it
+// does not hold would land round it.
+describe('a folder that waits for its children', () => {
+    const rows: TreeNavNode[] = [
+        { key: 'inbox', label: 'Inbox' },
+        { key: 'stock', label: 'Stock list', unloaded: true },
+        { key: 'bench', label: 'Bench notes' },
+    ];
+
+    it('is never gone into by the keyboard, shut or open', () => {
+        for (const open of [[], ['stock']]) {
+            const home = treeNavCarryHome(rows, 'bench');
+            const right = treeNavCarryKey(rows, open, 'bench', home, 'ArrowRight');
+            expect(right?.open).toBeUndefined();
+            expect(treeNavCarryResolve(rows, 'bench', right!.place)).toEqual({
+                parentKey: null,
+                index: 2,
+            });
+            const up = treeNavCarryKey(rows, open, 'bench', home, 'ArrowUp');
+            expect(treeNavCarryResolve(rows, 'bench', up!.place)).toEqual({
+                parentKey: null,
+                index: 1,
+            });
+        }
+    });
+
+    it('is no pointer target: its halves are the places before and after it', () => {
+        const drawn = treeNavVisible(rows, ['stock']);
+        const rects = drawn.map((_, index) => ({ top: index * 30, bottom: index * 30 + 30 }));
+        const middle = (y: number) => treeNavPointerPlace(rows, drawn, rects, 30 + y, 'bench');
+        expect(middle(10)).toMatchObject({ line: { key: 'stock', edge: 'before' }, into: null });
+        expect(middle(20)).toMatchObject({ line: { key: 'stock', edge: 'after' }, into: null });
+    });
+
+    it('is gone into once a row names it as its parent', () => {
+        const held = [...rows, { key: 'chains', parentKey: 'stock', label: 'Chains' }];
+        const home = treeNavCarryHome(held, 'bench');
+        const right = treeNavCarryKey(held, ['stock'], 'bench', home, 'ArrowRight');
+        expect(treeNavCarryResolve(held, 'bench', right!.place).parentKey).toBe('stock');
+    });
+});

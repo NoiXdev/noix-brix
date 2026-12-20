@@ -15,6 +15,8 @@ const polish: Record<string, string> = pl;
  * explained.
  */
 const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
+    treeNavLoadFailedReason:
+        "A failed tree folder said with the caller's words is the name, a colon and the words.",
     availabilityGridOnDay:
         'A cell entry with its day is the day, a colon and the entry, in every language.',
     idleTimerMinutes: 'The unit abbreviation "min" is the same in German and English.',
@@ -68,6 +70,8 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
  * above: a reason each, because this is where an untranslated key would hide.
  */
 const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
+    treeNavLoadFailedReason:
+        "A failed tree folder said with the caller's words is the name, a colon and the words.",
     availabilityGridOnDay:
         'A cell entry with its day is the day, a colon and the entry, in every language.',
     idleTimerMinutes: 'The unit abbreviation "min" is the same in Polish and English.',

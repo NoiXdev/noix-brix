@@ -543,11 +543,18 @@ describe('package exports', () => {
             'treeNavCarryWords',
             'treeNavPointerPlace',
             'treeNavSubtree',
+            'treeNavFailedKey',
+            'treeNavFailedOf',
+            'treeNavLoadNews',
+            'treeNavLoadPhases',
+            'treeNavLoadWords',
+            'treeNavWithFailed',
         ]) {
             expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
         }
         expect(barrel.TREE_NAV_TYPEAHEAD_MS).toBe(500);
         expect(barrel.TREE_NAV_DRAG_OPEN_MS).toBe(700);
+        expect(barrel.TREE_NAV_LOADING_SAY_MS).toBe(1000);
         expect(Object.keys(barrel.TREE_NAV_LABELS)).toEqual([
             'moreActions',
             'treeNavSum',
@@ -565,6 +572,13 @@ describe('package exports', () => {
             'treeNavHintInto',
             'treeNavHintOut',
             'treeNavHintCancel',
+            'treeNavLoading',
+            'treeNavLoaded',
+            'treeNavEmpty',
+            'treeNavLoadFailed',
+            'treeNavLoadFailedReason',
+            'treeNavLoadError',
+            'treeNavRetry',
             'sortableListHintDrop',
             'sortableListRemoved',
         ]);

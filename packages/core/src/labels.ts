@@ -1831,6 +1831,20 @@ export interface UiLabels {
     treeNavHintOut: string;
     /** The carry hint's word for Escape, which puts a carried row back. */
     treeNavHintCancel: string;
+    /** A tree folder still loading its children after a second; takes `{name}`. */
+    treeNavLoading: string;
+    /** A tree folder whose children arrived; takes `{name}` and `{count}`. */
+    treeNavLoaded: string;
+    /** A tree folder that turned out to hold nothing; takes `{name}`. */
+    treeNavEmpty: string;
+    /** A tree folder whose children could not be loaded, as said; takes `{name}`. */
+    treeNavLoadFailed: string;
+    /** A failed tree folder said with the caller's words; takes `{name}` and `{reason}`. */
+    treeNavLoadFailedReason: string;
+    /** The failed row's first line under a tree folder whose load failed. */
+    treeNavLoadError: string;
+    /** The failed row's second line, which loads the folder again. */
+    treeNavRetry: string;
     /** A message row's name part for an unread message. */
     messageListUnread: string;
     /** A message row's name part for a flagged message. */

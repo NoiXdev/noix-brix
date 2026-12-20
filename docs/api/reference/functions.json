@@ -6503,18 +6503,32 @@
             "description": "The row that takes the tree's one tab stop: the current row if it is drawn, else the row focused last if it is drawn, else the first row; `undefined` for a tree with no rows."
           },
           {
+            "name": "treeNavFailedKey",
+            "kind": "function",
+            "signature": "(folder: string) => string",
+            "value": null,
+            "description": "The key of the failed row an open folder whose load failed draws under it."
+          },
+          {
+            "name": "treeNavFailedOf",
+            "kind": "function",
+            "signature": "(key: string) => string | undefined",
+            "value": null,
+            "description": "The folder a failed row's key belongs to; `undefined` for any other key."
+          },
+          {
             "name": "treeNavKey",
             "kind": "function",
             "signature": "(key: string, visible: readonly TreeRow<TreeNavNode>[], at: string, dir?: \"ltr\" | \"rtl\") => TreeNavMove | null",
             "value": null,
-            "description": "What a key pressed on the row `at` asks for, or `null`: the tree view pattern's keys. ArrowDown and ArrowUp move to the next and the previous drawn row and clamp at the ends; Home and End go to the first and the last. ArrowRight opens a shut folder and enters an open one, ArrowLeft shuts an open folder and otherwise climbs to the parent (both follow `dir`, as `treeKeyAction`), and neither does anything at a leaf or a shut top row. `*` opens every shut sibling of `at` that has children. Every other key is `null`; the caller leaves a key with Alt, Ctrl or Meta alone before asking."
+            "description": "What a key pressed on the row `at` asks for, or `null`: the tree view pattern's keys. ArrowDown and ArrowUp move to the next and the previous drawn row and clamp at the ends; Home and End go to the first and the last. ArrowRight opens a shut folder and enters an open one, ArrowLeft shuts an open folder and otherwise climbs to the parent (both follow `dir`, as `treeKeyAction`), and neither does anything at a leaf, a shut top row or an open folder with nothing drawn in it. `*` opens every shut sibling of `at` that has children. Every other key is `null`; the caller leaves a key with Alt, Ctrl or Meta alone before asking."
           },
           {
             "name": "treeNavRefocus",
             "kind": "function",
             "signature": "(before: readonly TreeRow<TreeNavNode>[], rows: readonly TreeNavNode[], drawn: ReadonlySet<string>, key: string) => string | undefined",
             "value": null,
-            "description": "Where the focus goes when the row that held it, `key`, is no longer drawn. A row still in `rows` that a shut folder hides hands it to its nearest drawn folder. A row that left the data hands it to its next drawn sibling, else the drawn sibling before it, else its parent, read from `before`, the rows drawn until then; failing those, the first drawn row. `drawn` holds the keys drawn now, in order. `undefined` when nothing is drawn; `key` itself while it is still drawn."
+            "description": "Where the focus goes when the row that held it, `key`, is no longer drawn. A row still in `rows` that a shut folder hides hands it to its nearest drawn folder. A row that left the data hands it to its next drawn sibling, else the drawn sibling before it, else its parent, read from `before`, the rows drawn until then; failing those, the first drawn row. A failed row that left hands it to its folder, by the same steps. `drawn` holds the keys drawn now, in order. `undefined` when nothing is drawn; `key` itself while it is still drawn."
           },
           {
             "name": "treeNavTypeAhead",
@@ -6528,7 +6542,7 @@
             "kind": "function",
             "signature": "<T extends TreeNavNode>(rows: readonly T[], open: Iterable<string>) => TreeRow<T>[]",
             "value": null,
-            "description": "The rows a tree navigation draws, in order: each row followed by its children when it is open. The data table's `treeRows` over the rows' `key` and `parentKey`: a row whose parent names no row is a top row, a cycle is broken and drawn, and levels count from 1."
+            "description": "The rows a tree navigation draws, in order: each row followed by its children when it is open. The data table's `treeRows` over the rows' `key` and `parentKey`: a row whose parent names no row is a top row, a cycle is broken and drawn, and levels count from 1. An `unloaded` row that no row names as its parent is a folder all the same: it `hasChildren`, and it is `open` when its key is, with nothing drawn under it."
           }
         ],
         "types": ["TreeNavCount", "TreeNavCountTone", "TreeNavMove", "TreeNavNode"]
@@ -6558,7 +6572,7 @@
             "kind": "function",
             "signature": "(rows: readonly TreeNavNode[], open: Iterable<string>, key: string, place: TreeNavCarryPlace, pressed: string, dir?: \"ltr\" | \"rtl\") => TreeNavCarryStep | null",
             "value": null,
-            "description": "Where a carried row goes for `pressed` (a `KeyboardEvent.key`); `null` for a key that is not a carry key. The places are the gaps of the drawn tree with the carried row and its sub-tree left out, each at a depth from the depth of the row below it (1 at the end) to one deeper than the row above it. ArrowUp and ArrowDown go to the next gap and keep the depth, clamped into it, but never nest under a row that does not already show children. Home goes to the first place and End to the last place of the top level, where a pointer below the last row lands. ArrowRight (ArrowLeft in a right-to-left page) goes one deeper, into the folder above, and opens it when it is shut; ArrowLeft goes one level out. A key at an end gives the same place."
+            "description": "Where a carried row goes for `pressed` (a `KeyboardEvent.key`); `null` for a key that is not a carry key. The places are the gaps of the drawn tree with the carried row and its sub-tree left out, each at a depth from the depth of the row below it (1 at the end) to one deeper than the row above it. ArrowUp and ArrowDown go to the next gap and keep the depth, clamped into it, but never nest under a row that does not already show children. Home goes to the first place and End to the last place of the top level, where a pointer below the last row lands. ArrowRight (ArrowLeft in a right-to-left page) goes one deeper, into the folder above, and opens it when it is shut; ArrowLeft goes one level out. A folder that waits for its children (`unloaded`, with no row under it) is never gone into. A key at an end gives the same place."
           },
           {
             "name": "treeNavCarryResolve",
@@ -6579,7 +6593,7 @@
             "kind": "function",
             "signature": null,
             "value": null,
-            "description": "The pointer's place over the drawn rows (`drawn`, in order, each with its `rects` entry). The top quarter of a row is the place before it, the bottom quarter the place after it (before the first child of an open folder that shows others), and the middle half the row itself, the place after its last child. Above the first row is before it; below the last row is the end of the top. Over the carried row or a row below it, `null`: a release there puts the row back."
+            "description": "The pointer's place over the drawn rows (`drawn`, in order, each with its `rects` entry). The top quarter of a row is the place before it, the bottom quarter the place after it (before the first child of an open folder that shows others), and the middle half the row itself, the place after its last child. A folder that waits for its children (`unloaded`, with no row under it) is never a target: its top half is the place before it and its bottom half the place after it. Above the first row is before it; below the last row is the end of the top. Over the carried row or a row below it, `null`: a release there puts the row back."
           },
           {
             "name": "treeNavSubtree",
@@ -6596,6 +6610,50 @@
           "TreeNavMoveEvent",
           "TreeNavPointerTarget"
         ]
+      },
+      {
+        "id": "tree-nav-load",
+        "title": "Tree nav load",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "TREE_NAV_LOADING_SAY_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "1000",
+            "description": "How long a folder loads before the tree says so: a quicker load is heard by its result alone."
+          },
+          {
+            "name": "treeNavLoadNews",
+            "kind": "function",
+            "signature": "(before: ReadonlyMap<string, TreeNavLoadPhase>, after: ReadonlyMap<string, TreeNavLoadPhase>, visible: readonly TreeRow<TreeNavNode>[]) => TreeNavLoadNews[]",
+            "value": null,
+            "description": "What the tree does between two readings of `treeNavLoadPhases`, `before` and `after`, with `visible` the rows drawn now. A folder that starts to wait is asked for its children, once per opening (a failed folder opened again is asked again), and starts its clock when it is loading. A waiting folder whose load fails is said to have failed; one whose error is cleared starts its clock again. A folder that stops waiting while it is still drawn open is said to hold its children, and one that is no longer a folder to hold nothing; one that was shut, or left the rows, says nothing."
+          },
+          {
+            "name": "treeNavLoadPhases",
+            "kind": "function",
+            "signature": "(visible: readonly TreeRow<TreeNavNode>[], answered?: ReadonlySet<string>) => Map<string, TreeNavLoadPhase>",
+            "value": null,
+            "description": "The folders that wait for their children, by key, from the rows a tree draws (`treeNavVisible`): every drawn row that is `unloaded`, open, and has nothing drawn under it. One whose `loadError` is set has `failed`; the rest are `loading`. A key in `answered` waits for nothing: its load was answered in this opening (its children arrived, or none did), so a folder the caller left flagged whose children all leave is not asked again until it is shut and opened again."
+          },
+          {
+            "name": "treeNavLoadWords",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The words a live region says for a piece of news, or `''` for the news that says nothing."
+          },
+          {
+            "name": "treeNavWithFailed",
+            "kind": "function",
+            "signature": "(visible: readonly TreeRow<TreeNavNode>[], phases: ReadonlyMap<string, TreeNavLoadPhase>) => TreeRow<TreeNavNode>[]",
+            "value": null,
+            "description": "The rows the keyboard walks: `visible` with a failed row after every folder whose load failed, one level below it, keyed by `treeNavFailedKey` and named by nothing, so type-ahead skips it."
+          }
+        ],
+        "types": ["TreeNavLoadNews", "TreeNavLoadPhase"]
       },
       {
         "id": "turned-frame",
