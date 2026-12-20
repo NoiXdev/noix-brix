@@ -1772,7 +1772,12 @@ components), and in `core` both `.ts` and the label catalogues as
 per-family slices the same pattern reaches, `catalogues/<lang>/<family>.json`; ADR 0035), plus
 `./package.json` in all four. So the consuming application's own bundler compiles the
 components and its own Tailwind compiles the classes. That is what lets a theme, a mode and
-an accent set all change the same utility at runtime.
+an accent set all change the same utility at runtime. Core has one runtime dependency,
+`@floating-ui/dom` (`^1.8.0`, the range the engines' Floating UI bindings use), and it is there
+for one reason: a portal target said to be turned (`rotation`, ADR 0030's amendment of 2026-12-20)
+wraps that library's shared platform, so it has to be the very copy the engines place with. Two
+copies in a consumer's tree fail silently (the panels are placed as though nothing were turned),
+which is why the proof asserts one copy in its Vue, React and Nuxt applications.
 
 It also means the `exports` map **is** the public API, that a syntax a consumer's toolchain
 cannot read is a breaking change, and that `src/index.ts` is the only door for the families in the barrel and **not** for

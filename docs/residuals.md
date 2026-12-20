@@ -5894,18 +5894,60 @@ ADR 0030 records the decision; these are what it leaves open.
   reads `getBoundingClientRect()` and models a transformed offset parent as a translation and an
   axis-aligned scale only (`getScale` divides the bounding box by the CSS size). Under rotation
   the bounding box is the rotated element's axis-aligned hull, so the scale and the origin are
-  wrong and the offsets it writes are applied in the rotated frame. **A fix** would be a custom
-  Floating UI `platform` that maps the reference rect into the offset parent's own coordinates
-  through the inverse of the accumulated `DOMMatrix` of its ancestors' transforms. Neither engine's
-  popper (reka-ui 2.12, `@radix-ui/react-popper` 1.4) passes a `platform` through, so it would mean
-  patching the engines or placing the panels without them; nothing in either package does that
-  today, and nothing promises a rotated container. **Not measured:** any other shell (dialog, menus, select list,
+  wrong and the offsets it writes are applied in the rotated frame. **Since ADR 0030's amendment of
+  2026-12-20 a target can say its quarter turn** (`rotation` on the provider), and core wraps
+  Floating UI's shared platform for panels inside such a target (`registerRotatedTarget`). What is
+  left open there is listed under "Turned portal targets" below. Without `rotation` the figures
+  above still hold. **Not measured:** any other shell (dialog, menus, select list,
   tooltip, toast, date field's calendar, navigation flyout, blocking screen), the mention list's
   absolute position, the React row actions' fixed cursor anchor, a skew or a non-uniform scale,
   and any browser other than Chromium. The playground's popover panel page now carries a section
   that draws a dialog, a menu, a select list and a tooltip into a framed target and in place
   (`#portal-bench-target`, `#portal-bench-in-place`), to measure them on.
 
+- **Turned portal targets (ADR 0030's amendment of 2026-12-20).** What the mapping does not do,
+  or has not been shown to do:
+  - **One browser look, at one shell, in one package.** The controller opened the Vue playground's
+    "A kiosk turned on its side" in Chromium: the select list opens on the turned frame's "below"
+    side, 4px off the trigger, at 90deg (list x 275..359 left of trigger x 363) and at 270deg (list
+    x 249..333 right of trigger x 245). Not seen in a browser: the React page, and every other
+    shell (the popover panel, the date and time pickers, the dropdown, the context menu, the
+    tooltip) in both packages; Safari and Firefox not at all. Everything else is jsdom with stated
+    boxes (`lib/portalTarget.rotation.test.*` in both packages, `rotatedTarget.test.ts` in core),
+    whose anchor boxes are produced with the same maths the wrapper inverts, so a mirrored
+    convention would pass the shell suites; `turnedFrame.test.ts`'s hand-written figures pin the
+    convention (CSS `rotate()` is clockwise with the y axis down).
+  - **The open-at-mount case does not fail without the eager wrap in jsdom.** The providers wrap
+    the platform while rendering so that a panel open from the start does not take an unwrapped
+    copy; in jsdom the engines placed the panel again after mount, and the suite passed with the
+    eager wrap taken out. The ordering is reasoned from Floating UI's `computePosition`, not seen.
+  - **Two copies of `@floating-ui/dom` undo it silently.** The engines then place with a platform
+    the wrapper never saw. The tarball proof asserts one copy in its Vue, React and Nuxt
+    applications; that assertion has not been run yet (it installs from the registry).
+  - **Only a quarter turn of the target's frame is mapped.** A skew, an uneven scale, another
+    angle, and a second turn between the target and the offset parent the engine picks (the
+    nearest transformed ancestor of the panel) are placed as before. The mapping reads the offset
+    parent's box and its CSS size; an offset parent with a different turn from the target's is
+    mapped wrongly.
+  - **In place and on the body take no turn.** No element names the turned frame then, so
+    `rotation` beside a `null` target does nothing.
+  - **The select list is forced to `popper`** under a turned provided target, so it opens under its
+    trigger and takes its width instead of opening over it with the chosen option on it, a look
+    no mockup covered.
+  - **The select decides by the provider, the mapping by the page.** The wrapper maps a panel
+    inside any registered turned target, found by walking up from the panel. The select's switch to
+    `popper` reads only the nearest provider's `rotation` with no target of the list's own. So a
+    nested provider without `rotation` whose target sits inside the turned root, or a list given
+    its own `portalTarget` there, is still mapped, but opens `item-aligned`, measured on the
+    screen's axes, away from its trigger. Give the nested provider the same `rotation`, and the
+    list no target of its own, until the switch asks the page.
+  - **A turned clipping ancestor with a border or a scrollbar** is measured by Floating UI's
+    `getClippingRect` on the screen's axes, so its inset lands on the swapped axis, off by about
+    the border's or the scrollbar's width times the scale. The target's own clipping is right only
+    where it has neither.
+  - **Not covered by a suite:** the tooltip, the navigation flyout, the sub-menus and the hover
+    card are placed through the same wrapper and are expected to follow, but no case opens them in
+    a turned target. The rich editor's mention list positions itself and is not mapped.
 - **A target inside a lower stacking context ranks every overlay in it by that context**, which
   ADR 0018's amendment states; whether a host's frame is one is the host's to know, and no gate
   can see it.

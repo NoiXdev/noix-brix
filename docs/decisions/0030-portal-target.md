@@ -85,7 +85,8 @@ placed against that element, not the viewport. Measured in Chromium on the popov
 (`docs/residuals.md`): a translated or uniformly scaled container places the panel correctly, the
 gap scaling with it; a rotated one does not, with a target and in place, in both packages, because
 Floating UI models a transformed ancestor as a translation and an axis-aligned scale. Nothing here
-promises a rotated container, and no other shell has been measured under a transform.
+promised a rotated container until the amendment of 2026-12-20 below, which maps a quarter turn the
+target declares, and no other shell has been measured under a transform.
 
 ## Consequence
 
@@ -109,3 +110,80 @@ and dialogs in a frame), the prop already covers a shell a consumer places, and 
 would need a prop of its own; the resolution in core does not change. If in place turns out to be
 a trap more often than a help, the cost is removing the `null` branch of `placePortal` and the
 in-place cases from the two matrices: the selector and element paths do not depend on it.
+
+## Amendment (2026-12-20): a target says how far it is turned
+
+### Context
+
+A kiosk screen mounted in portrait turns its application with `transform: rotate(90deg)` on the
+root, and draws its overlays into a target inside that root. The measurement above found every
+anchored panel placed far from its anchor there: both engines place with Floating UI, which models
+a transformed ancestor as a translation and an axis-aligned scale. Neither engine hands Floating UI
+a `platform` of its own or takes extra middleware (reka-ui 2.12, `@radix-ui/react-popper` 1.4), so
+there was no seam to map the turn through. Five options were weighed: wrapping Floating UI's shared
+`platform` object at run time; a virtual anchor whose rectangle is pre-distorted, which the React
+select and menus cannot take; brix placing turned panels itself over the engines' inline styles;
+patching the engines, which does not reach a consumer; and asking upstream. **The owner chose the
+first (decision recorded 2026-12-20), with `@floating-ui/dom` as core's one direct dependency, at
+the range the engines' bindings use (`^1.8.0`).**
+
+### Decision
+
+- **The rotation is the provider's.** `createPortalTarget(target, { rotation })` and
+  `providePortalTarget(target, { rotation })` in Vue, `<PortalTargetProvider rotation>` in React,
+  with `PortalRotation` (`0 | 90 | 180 | 270`, clockwise) from core. A shell's own `portalTarget`
+  prop takes no rotation: the turn is a property of where the target sits, and the shells place
+  nothing themselves.
+- **Core keeps a registry of turned targets and wraps Floating UI's shared platform once.**
+  `registerRotatedTarget(target, rotation)` adds an entry (both getters, read at each positioning);
+  the providers call it in a browser only, once the provider is mounted (Vue's `onMounted`, the
+  plugin's `install`, React's layout effect), and take it back on unmount. The registry lives on
+  `globalThis` under `Symbol.for('noix.brix.rotated-targets')` and the wrapped platform carries
+  `Symbol.for('noix.brix.rotated-platform')`, so two copies of core share one list and wrap once
+  (invariant 7). `wrapPositioningPlatform()` is called while a provider with a rotation renders,
+  because an engine copies the platform the moment it starts to place a panel.
+- **The wrapper is gated by the floating element.** `getElementRects` and `detectOverflow` look up
+  the nearest registered target that holds the panel; with none, or with rotation 0, they are the
+  platform's own functions, so every other positioning on the page (and any other Floating UI user,
+  such as the rich editor's library) is unchanged. With one, the anchor's screen rectangle is
+  mapped into the offset parent's own frame through the quarter turn (`screenToTurnedFrame`), and
+  every collision step measures the overflow in that frame, so flip, shift, size and hide act on
+  the target's own sides.
+- **The select list opens under its trigger under a turned provided target.** `item-aligned`
+  measures the screen itself, outside Floating UI, so `SelectContent` takes `popper` whenever the
+  provided target is turned and the shell names no target of its own, in both packages.
+- **The React cursor anchor is mapped.** The zero-size anchor the React row actions and context
+  menu draw at the pointer is placed by `left` and `top`, which run along the target's turned axes;
+  `turnedClientPoint` maps the pointer's point into that frame as the anchor is attached. The Vue
+  context menu anchors to a virtual point and needs nothing.
+- **The combobox needs nothing.** Its list is an absolutely placed element inside the component in
+  both packages, which turns with its field.
+
+### Consequence
+
+- `turnedFrame.test.ts` pins the convention and the round trips at every quarter turn and scale;
+  `rotatedTarget.test.ts` places a panel with Floating UI's own `computePosition` at 90, 180 and
+  270 degrees, flips it at the frame's own bottom, shifts it in at its own right edge, and checks
+  that an unturned target is left as it was.
+- `lib/portalTarget.rotation.test.*` in both packages opens the popover panel, the select list,
+  the date and time pickers, the dropdown and the context menu in a target turned by 90 degrees and
+  holds each beside its anchor in the target's frame, with a control case that is not; the
+  combobox is held to draw its list in place. `lib/portalTarget.rotation.mount.test.*` holds a panel
+  open from the start. All of it is jsdom with stated boxes. In a browser, only the Vue select list
+  has been seen so far, in Chromium at 90 and 270 degrees, opening on the turned frame's own below
+  side (`docs/residuals.md`).
+- `@noix-dev/brix-core` has a runtime dependency for the first time, and it has to resolve to the
+  engines' copy: with two copies the engines use the unwrapped one and the panels are placed as
+  before, with no error. The tarball proof asserts one copy in its Vue, React and Nuxt
+  applications.
+- Not mapped: a skew, an uneven scale, a turn that is not a quarter turn, a second turn between the
+  target and the offset parent the engine picks, and an overlay drawn in place or on the body,
+  where no element names the turned frame.
+
+### If this turns out wrong
+
+If an engine starts passing a `platform` through, the wrapper becomes that platform and the
+registry stays; if Floating UI stops copying its shared platform at each positioning, the wrapper
+sees nothing and the panels fall back to today's positioning, which the 90-degree suites would
+catch. Removing it costs the two core modules, the `rotation` option and prop, the select's
+`popper` fallback, the cursor anchor's mapping and the dependency.

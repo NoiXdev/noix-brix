@@ -1081,6 +1081,38 @@ inside the wrapper, and the density and control size on the wrapper.
 `docs/residuals.md` lists what else was not checked, and one finding: a modal
 dialog reaches the host page's `body` while it is open.
 
+## Draw the overlays on a screen mounted in portrait
+
+A kiosk screen mounted on its side turns the application with `transform: rotate(90deg)` on its
+root. The anchored panels (the popover panel and the pickers on it, the select list, the menus,
+the context menu, the tooltip) are placed by a library that does not model a turn, so they open
+far from their controls unless the portal target says how far it is turned (ADR 0030's amendment
+of 2026-12-20):
+
+```ts
+// Vue
+app.use(createPortalTarget('#kiosk-frame', { rotation: 90 }));
+```
+
+```tsx
+// React
+<PortalTargetProvider target="#kiosk-frame" rotation={90}>
+  {app}
+</PortalTargetProvider>
+```
+
+Put the target inside the turned root, give it as a selector or an element, and give the turn the
+root actually has, clockwise: `0`, `90`, `180` or `270`. Only that turn is mapped, with an even
+scale and a translation on top of it; a skew, an uneven scale or a second turn between the target
+and the root is not. The select list opens under its trigger there, whatever `position` says. The
+combobox needs nothing: its list is drawn inside the component and turns with it. A page with no
+framework calls `registerRotatedTarget(() => target, () => 90)` from `@noix-dev/brix-core`.
+
+The positioning library is a dependency of `@noix-dev/brix-core` for this, and it must resolve to
+the one copy the component packages' engines use, or the panels go back to being placed as though
+nothing were turned, with no error. A package manager installs one copy when the ranges meet;
+`pnpm why @floating-ui/dom` (or your manager's equivalent) shows how many your tree holds.
+
 ## Define a theme in your application
 
 A theme is one CSS file that binds the token contract for one palette, in both
