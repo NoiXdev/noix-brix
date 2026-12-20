@@ -49,7 +49,7 @@ import {
     followsInPlace,
 } from './navRegistry';
 import type { NavEntry } from './navRegistry';
-import type { ButtonPassThrough, LinkPassThrough } from '../../lib/passThrough';
+import type { LinkPassThrough } from '../../lib/passThrough';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -136,10 +136,7 @@ const props = defineProps<
         /** What a screen reader hears for the count, in place of the number ("3 unread"). */
         countLabel?: string;
         class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ Omit<LinkPassThrough, 'title'> &
-        // The row is a link or a `div`, never a button. The button's own four keys are kept from
-        // the type the row took before, so a template that wrote one still compiles.
-        /* @vue-ignore */ Pick<ButtonPassThrough, 'disabled' | 'name' | 'value' | 'form'>
+    } & /* @vue-ignore */ Omit<LinkPassThrough, 'title'>
 >();
 
 const slots = useSlots();

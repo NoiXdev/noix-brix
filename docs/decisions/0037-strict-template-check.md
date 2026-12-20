@@ -331,7 +331,8 @@ attributes):
   `TagInput` and `TimePicker`; `inputmode` on `DurationField`, `MoneyField` and `TimePicker`;
   `spellcheck` on `CronField`;
 - `placeholder` on `DatePicker`, `UntilDatePicker`, `DateRangePicker` and `DateTimePicker`;
-- `tabindex` on `FileUpload`, `RelativeTime` and `Timeline`; `title` on `NavItem`.
+- `tabindex` on `FileUpload`, `RelativeTime` and `Timeline`; `title`, and since 2026-12-20
+  `disabled`, `name`, `value` and `form`, on `NavItem`.
 
 React, for every TypeScript consumer (a wrapper typed `ComponentProps<typeof X>` follows the
 type):
@@ -375,3 +376,8 @@ hand.
    dropped now lands on the ended dialog, and a React consumer's `id`, `className` or listener,
    which the type rejected, is now accepted. A consumer who wants an attribute on the warning has
    no way to give it one.
+2. **`NavItem` takes no key of a button.** Its `disabled`, `name`, `value` and `form` reached the
+   row's `a` or `div` and did nothing there, so they left its type; making `disabled` work would
+   need a disabled row's look, which no design has. What it costs: a Vue template that wrote one of
+   the four fails a strict check (a check that is not strict accepts it as an untyped attribute,
+   which lands as before). Nothing renders differently. The React row never carried them.

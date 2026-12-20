@@ -491,3 +491,20 @@ describe('NavItem types', () => {
         expect(written).toHaveLength(1);
     });
 });
+
+describe('NavItem button keys', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it('takes no key of a button, which does nothing on its link or its div', () => {
+        const written: Partial<InstanceType<typeof NavItem>['$props']>[] = [
+            // @ts-expect-error — the row is a link or a `div`, where `disabled` does nothing
+            { disabled: true },
+            // @ts-expect-error — `name` is a button's, and the row is never one
+            { name: 'jobs' },
+            // @ts-expect-error — `value` is a button's, and the row is never one
+            { value: 'jobs' },
+            // @ts-expect-error — `form` is a button's, and the row is never one
+            { form: 'filters' },
+        ];
+        expect(written).toHaveLength(4);
+    });
+});

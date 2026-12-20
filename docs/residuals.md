@@ -63,16 +63,14 @@ leaves:
   their own (`MenuSub`). `SessionDialogs` left the list on 2026-12-20: it hands its attributes to
   the ended dialog and none to the warning (ADR 0037's amendment of that day), so a consumer has no
   way to put an attribute on the warning.
-- **`NavItem` keeps four keys of the button's type.** It takes the link's type less `title`
-  (`Omit<LinkPassThrough, 'title'>`) and, beside it, the button's own `disabled`, `name`, `value`
-  and `form`, though it draws a link or a `div` and never a button. The owner decided on
-  2026-12-16 that it loses them once none reaches an element in any branch, and they do: the row
-  spreads its attributes on whatever it draws, so the four land on the `a` and on the `div` as
-  attributes with no effect there (measured in jsdom on 2026-12-16), and on a link door's component
-  as whatever that component makes of them. So they stay, and whether attributes that reach an
-  element and do nothing there count as reaching it is the owner's call. Its `div` (no `to`, or a
-  route object no link can be drawn for) takes the link's keys and does nothing with them. The
-  React row's props are the anchor's and never carried the four.
+- **`NavItem` lost the button's four keys on 2026-12-20.** `disabled`, `name`, `value` and `form`
+  landed on its `a` or `div` as attributes with no effect (measured in jsdom on 2026-12-16), so
+  they left its type (ADR 0037's amendment of 2026-12-20). A strict consumer's template that wrote
+  one now fails; a check that is not strict accepts it as an untyped attribute, which still lands
+  on the row and still does nothing. Making `disabled` work was not taken, because a disabled row
+  has no look to draw. Its `div` (no `to`, or a route object no link can be drawn for) still takes
+  the link's keys and does nothing with them. The React row's props are the anchor's and never
+  carried the four.
 - **`StatTile` takes the link's type on every branch.** It draws a link, a `button` (a `press`
   listener and no `to`) or a `div`, and takes `LinkPassThrough`, because it reads `target` and
   `download` from its attributes to choose its link (`anchorOptionsOf`). The `div` takes the link's
