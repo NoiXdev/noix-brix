@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -74,7 +74,10 @@ function keyEvent(key: string, init: Partial<KeyboardEvent> = {}) {
     return event as unknown as ReactKeyboardEvent<HTMLInputElement> & { defaultPrevented: boolean };
 }
 
+// Unmount every hook, so its effect clears the duplicate mark's 1.2 s timer. Without it a case
+// on real timers leaves that timer running, and it sets state after the environment is gone.
 afterEach(() => {
+    cleanup();
     vi.useRealTimers();
 });
 
