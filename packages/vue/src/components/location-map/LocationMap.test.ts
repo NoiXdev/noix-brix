@@ -324,6 +324,15 @@ describe('LocationMap: loading and building', () => {
         expect(library.maps).toEqual([]);
     });
 
+    it("clears the library sheet's grey and, while a press sets the point, its grab hand", async () => {
+        await draw();
+        const canvas = () => wrapper!.get('[data-slot="location-map"] > div');
+        expect(canvas().classes()).toEqual(expect.arrayContaining(['isolate', 'bg-transparent!']));
+        expect(box().classes()).toContain('[&_.leaflet-grab]:cursor-[inherit]!');
+        await wrapper!.setProps({ readonly: true });
+        expect(box().classes()).not.toContain('[&_.leaflet-grab]:cursor-[inherit]!');
+    });
+
     it('puts attributes and the class on the box', async () => {
         await draw({ class: 'h-80', id: 'depot-map', 'data-test': 'x' });
         expect(box().classes()).toEqual(expect.arrayContaining(['h-80', 'isolate', 'relative']));

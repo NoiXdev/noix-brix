@@ -550,7 +550,9 @@ describe('the QR code door', () => {
 
 // The map door (ADR 0014's amendment of 2026-12-20). Its library, `leaflet`, is an optional peer
 // that nothing else in the dependency tree pulls in, and the family loads it with `import()` from
-// one private module, so the door is the only way in and that module the only file that names it.
+// one private module, so the door is the only way in and that module the only file that names the
+// library's code. The family module the door exports imports the library's stylesheet, and no
+// other file does.
 describe('the map door', () => {
     const pkg = () => JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
 
@@ -589,13 +591,15 @@ describe('the map door', () => {
         expect(source).not.toMatch(/from 'leaflet'/);
     });
 
-    it('imports no stylesheet of the library: the family states the rules it needs', () => {
+    it("imports the library's stylesheet in the family's module alone, never in styles.css", () => {
         const directory = resolve(__dirname, 'components/location-map');
-        for (const file of readdirSync(directory)) {
-            expect(readFileSync(resolve(directory, file), 'utf8'), file).not.toMatch(
-                /leaflet\.css/,
-            );
-        }
+        const importing = readdirSync(directory).filter((file) =>
+            /leaflet\.css/.test(readFileSync(resolve(directory, file), 'utf8')),
+        );
+        expect(importing).toEqual(['LocationMap.vue']);
+        expect(readFileSync(resolve(directory, 'LocationMap.vue'), 'utf8')).toMatch(
+            /^import 'leaflet\/dist\/leaflet\.css';$/m,
+        );
         expect(readFileSync(resolve(__dirname, 'styles.css'), 'utf8')).not.toMatch(/leaflet/);
     });
 });

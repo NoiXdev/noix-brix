@@ -634,7 +634,7 @@
     "deps": ["@noix-dev/brix-core", "leaflet"],
     "files": 9,
     "fixed": 0,
-    "lines": 2210,
+    "lines": 2253,
     "roles": 26,
     "source": "brix",
     "tests": 3

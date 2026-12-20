@@ -1,4 +1,11 @@
 <script setup lang="ts">
+// The map library's own stylesheet, which comes in with the door (the approved page's decision 7):
+// this family module imports it and no other file does, never `styles.css` or the barrel, so an
+// application that does not import the door carries none of it. It sits here rather than in the
+// door's `index.ts`, which only re-exports: the packages mark only `.css` files as having side
+// effects, so a bundler may skip a re-exporting module and its imports, but never this one, whose
+// export is used. The library's code is still loaded with `import()` (`loadMap.ts`).
+import 'leaflet/dist/leaflet.css';
 import {
     attributionParts,
     formatLabel,

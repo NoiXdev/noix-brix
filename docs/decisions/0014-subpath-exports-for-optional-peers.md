@@ -500,3 +500,36 @@ tracks, written in no file of either package's `src`.
 no regression run exported `LocationMap` from either barrel, the library witness was chosen from
 the library's source rather than measured in a bundle, and whether the bare build fails without
 the graph check is not known.
+
+## Amendment (2026-12-20, later): the location map's stylesheet ships through its door
+
+The owner reversed the paragraph above on the library's stylesheet, as the approved page's decision
+7 had it: "the library's stylesheet is imported by the door, not by `styles.css`". In each package
+the family module the door exports (`LocationMap.vue`, `LocationMap.tsx`) imports
+`leaflet/dist/leaflet.css`; no other file names it, and `styles.css` and the barrel never reach it,
+which `entry.test.ts` pins in both packages. Not the door's `index.ts`: it only re-exports, and
+the packages' `sideEffects` names only `.css` files, so a bundler may skip that module and the
+import with it, where the component module, whose export is used, is always kept. The
+canvas utilities that only restated the sheet (positions, a tile's size and visibility, its blend,
+the zoom origin, the touch actions, Safari's tile level and the tap highlight) are gone; the family
+keeps `isolate` on the box and the canvas, which hold the sheet's pane `z-index` values (up to 1000)
+inside the map and under the layer scale of ADR 0018.
+
+The sheet is unlayered and Tailwind's utilities are in `@layer utilities`, so a rule of the sheet
+outranks a utility on the same property whatever their specificity. Read against every element the
+family styles, two of its rules reach one: `.leaflet-container`'s `background: #ddd`, which would
+stand in for the box's `--muted` while tiles load, cleared on the canvas with `bg-transparent!`;
+and `.leaflet-grab`'s grab hand, which the interactive box overrides with
+`[&_.leaflet-grab]:cursor-[inherit]!` from the box, because the canvas's class is never rewritten
+(the library keeps classes of its own on it). An important utility is the one weight that outranks
+an unlayered rule. The family's marker, zoom plate, attribution and states are outside the
+library's element and carry none of its classes, so no other rule of the sheet reaches them.
+
+What this costs: importing the door now needs `leaflet` installed to build, because the stylesheet
+import is static; the sheet is a global stylesheet outside the application's one Tailwind root,
+whose rules reach only the library's own class names; and a map drawn inside a shadow root does
+not get it, because a stylesheet a module imports goes to the document, so that consumer imports
+the sheet into the root's own stylesheet (`docs/usage.md`), where the restated utilities reached
+the root with the rest of the package's classes. The proof's graph checks already fail on any
+module path under `leaflet`, the sheet's included; the first applications' built CSS is asserted to
+carry it. Not run.

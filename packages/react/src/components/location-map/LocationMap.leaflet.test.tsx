@@ -124,6 +124,23 @@ describe('LocationMap, with the map library', () => {
         expect((onValueChange.mock.calls.at(-1)![0] as { lng: number }).lng).toBeLessThan(0);
     });
 
+    it("keeps the library's own classes on its element through a re-render", async () => {
+        const { view, canvas } = await drawReal();
+        const again = (props: Partial<LocationMapProps>) =>
+            view.rerender(
+                <LocationMap
+                    tileUrl="https://tiles.example/{z}/{x}/{y}.png"
+                    attribution="x"
+                    defaultValue={{ lat: 50.937531, lng: 6.960279 }}
+                    {...props}
+                />,
+            );
+        act(() => again({ readOnly: true }));
+        act(() => again({ disabled: true }));
+        expect(canvas.classList.contains('leaflet-container')).toBe(true);
+        expect(canvas.classList.contains('bg-transparent!')).toBe(true);
+    });
+
     it('keeps every layer the library stacks inside isolated boxes', async () => {
         const { view, canvas } = await drawReal();
         expect(canvas.classList.contains('isolate')).toBe(true);

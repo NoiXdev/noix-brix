@@ -120,6 +120,14 @@ describe('LocationMap, with the map library', () => {
         expect(last.lng).toBeLessThan(0);
     });
 
+    it("keeps the library's own classes on its element through a re-render", async () => {
+        const canvas = await drawReal();
+        await wrapper!.setProps({ readonly: true });
+        await wrapper!.setProps({ readonly: false, disabled: true });
+        expect(canvas.classList.contains('leaflet-container')).toBe(true);
+        expect(canvas.classList.contains('bg-transparent!')).toBe(true);
+    });
+
     it('keeps every layer the library stacks inside isolated boxes', async () => {
         const canvas = await drawReal();
         expect(canvas.classList.contains('isolate')).toBe(true);

@@ -183,7 +183,11 @@ need a second parser and would miss a layer written into a `cva` variant.
 - **A layer declared in CSS.** The walker reads `.vue` and `.ts` only. No stylesheet declares
   a `z-index` today (`styles.css` and `data-table/pinned.ts` mention the word in prose only),
   so the scan is complete now; the first `z-index` added to a `.css` file is invisible to it.
-  Whoever adds one must put the layer on this scale by hand, or widen the walker.
+  Whoever adds one must put the layer on this scale by hand, or widen the walker. One shipped
+  sheet does declare them, from outside `src`: the map library's own stylesheet, which the
+  location map's door imports, with pane and control layers from 100 to 1000. They are held
+  inside the map by `isolate` on its box and canvas, so none of them ranks against this scale
+  (ADR 0014's later amendment of 2026-12-20).
 - **Anything outside `packages/vue/src`.** The playground draws its own header at 30 and a
   `z-20` in `apps/playground/src/App.vue`; both are on the scale, and neither is checked.
 - **A layer a consumer passes in.** `ToastHost` and `UpdateNotice` take a position from their

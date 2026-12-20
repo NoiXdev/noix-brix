@@ -97,9 +97,12 @@ import { LocationMap } from '@noix-dev/brix-vue/location-map';
 `leaflet` (`^1.9.4`) is an optional peer dependency of `@noix-dev/brix-vue`. If you render a map,
 install it yourself (`pnpm add leaflet`). The part loads it with `import()` once it has mounted, so
 a server render draws the loading state, and an application that never imports the path installs
-and builds without it. Do not import the library's stylesheet: the map states the few rules its
-tiles need as utilities, which your Tailwind compiles with the rest of the package's classes, and
-none of the library's own controls, markers or pop-ups is drawn. The tiles are yours: `tileUrl`
+and builds without it. The library's stylesheet comes in with the door: the map's module imports
+it, so there is nothing to add to your CSS, and an application that never imports the path carries
+none of it. Importing the path therefore needs `leaflet` installed to build. Inside a shadow root
+that import does not reach the map, because it goes to the document: add
+`@import 'leaflet/dist/leaflet.css';` to the file the root adopts. None of the library's
+own controls, markers or pop-ups is drawn. The tiles are yours: `tileUrl`
 (a `{z}/{x}/{y}` template) and `attribution` are required, `tileUrlDark` is drawn while the map
 sits in dark mode, and nothing in brix asks a server of its own for anything. A content security
 policy has to allow your tile host in `img-src`. The map fills `LocationField`'s `map` slot: hand
@@ -323,7 +326,10 @@ inside a `Disclosure`.
 
 The location map is behind a path of its own as well, `@noix-dev/brix-react/location-map`, with
 `leaflet` (`^1.9.4`) an optional peer dependency in the same way. It is loaded in an effect, so a
-server render draws the loading state, and it needs none of the library's stylesheet. In a
+server render draws the loading state. The library's stylesheet comes in with the door: the map's
+module imports it, so there is nothing to add to your CSS, and importing the path therefore needs
+`leaflet` installed to build. Inside a shadow root that import does not reach the map, because it
+goes to the document: add `@import 'leaflet/dist/leaflet.css';` to the file the root adopts. In a
 `LocationField`'s `map` render prop, pass `value`, `update` as `onValueChange`, and `disabled`,
 `readOnly`, `layout` and `label` on.
 

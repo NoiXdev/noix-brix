@@ -1127,7 +1127,7 @@ describe('the map door', () => {
         expect(Object.keys(barrel)).not.toContain('LocationMap');
     });
 
-    it('names the library in one module only, only through import(), and no stylesheet of it', () => {
+    it('names the library in one module only, only through import(), its sheet in the door', () => {
         const naming = readdirSync(directory)
             .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
             .filter((file) => /['"]leaflet['"]/.test(readFileSync(`${directory}${file}`, 'utf8')));
@@ -1135,9 +1135,14 @@ describe('the map door', () => {
         const source = read('./components/location-map/loadMap.ts');
         expect(source).toMatch(/import\('leaflet'\)/);
         expect(source).not.toMatch(/from 'leaflet'/);
-        for (const file of readdirSync(directory)) {
-            expect(readFileSync(`${directory}${file}`, 'utf8'), file).not.toMatch(/leaflet\.css/);
-        }
+        const importing = readdirSync(directory).filter((file) =>
+            /leaflet\.css/.test(readFileSync(`${directory}${file}`, 'utf8')),
+        );
+        expect(importing).toEqual(['LocationMap.tsx']);
+        expect(read('./components/location-map/LocationMap.tsx')).toMatch(
+            /^import 'leaflet\/dist\/leaflet\.css';$/m,
+        );
+        expect(read('./styles.css')).not.toMatch(/leaflet/);
     });
 });
 

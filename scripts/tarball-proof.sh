@@ -997,6 +997,14 @@ grep -qF -- "$MAP_FAMILY_WITNESS" "${JS_FILES[@]}" ||
     fail "built JS has no map: @noix-dev/brix-vue/location-map did not carry the family"
 grep -qF -- "$MAP_LIBRARY_WITNESS" "${JS_FILES[@]}" ||
     fail "built JS has no map library: leaflet did not reach the bundle through its door"
+# The library's stylesheet, which the door's module imports: `.leaflet-tile-pane`, a selector of
+# that sheet written in no file of either package's `src`. Not measured in a bundle.
+MAP_SHEET_WITNESS='.leaflet-tile-pane'
+if grep -rqF -- "$MAP_SHEET_WITNESS" "$REPO/packages/vue/src" "$REPO/packages/react/src"; then
+    fail "the sheet witness '$MAP_SHEET_WITNESS' is written in a package's src: it no longer proves the sheet"
+fi
+grep -qF -- "$MAP_SHEET_WITNESS" "${CSS_FILES[@]}" ||
+    fail "built CSS has no map stylesheet: leaflet.css did not come in through the door"
 # The rich editor's three presets load five more libraries with `import()`, each into a chunk of
 # its own, so every chunk is read. Each witness is a string the library itself writes, chosen in
 # its own `dist`: an attribute or option name, a class, or (for `@tiptap/pm`, which only re-exports)
@@ -1512,6 +1520,11 @@ JS
 
 BARE_JS_FILES=("$BARE_APP"/dist/assets/*.js)
 [ -e "${BARE_JS_FILES[0]}" ] || fail "the bare build emitted no JavaScript"
+BARE_CSS_FILES=("$BARE_APP"/dist/assets/*.css)
+[ -e "${BARE_CSS_FILES[0]}" ] || fail "the bare build emitted no CSS: the sheet's absence would prove nothing"
+if grep -qF -- "$MAP_SHEET_WITNESS" "${BARE_CSS_FILES[@]}"; then
+    fail "the bare build's CSS carries the map library's stylesheet: something outside the door imports it"
+fi
 echo "bare js: $(cat "${BARE_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#BARE_JS_FILES[@]} file(s), totals across chunks; no module of @noix-dev/brix-vue reaches the date library or the cropper"
 
 # 8. The React package: a Vite application with the React plugin and Tailwind's, and nothing else.
@@ -1858,6 +1871,8 @@ REACT_CSS_FILES=("$REACT_APP"/dist/assets/*.css)
 [ -e "${REACT_CSS_FILES[0]}" ] || fail "the react build emitted no CSS"
 REACT_JS_FILES=("$REACT_APP"/dist/assets/*.js)
 [ -e "${REACT_JS_FILES[0]}" ] || fail "the react build emitted no JavaScript"
+grep -qF -- "$MAP_SHEET_WITNESS" "${REACT_CSS_FILES[@]}" ||
+    fail "the react build's CSS has no map stylesheet: leaflet.css did not come in through the door"
 # The tone module's witness, as in the Vue application: the Badge in a colour tone reaches it.
 grep -qF 'reads its floor against the grounds' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry @noix-dev/brix-tokens/tone through the barrel's colour tone"
@@ -2376,6 +2391,12 @@ JS
 
 BARE_REACT_JS_FILES=("$BARE_REACT_APP"/dist/assets/*.js)
 [ -e "${BARE_REACT_JS_FILES[0]}" ] || fail "the bare react build emitted no JavaScript"
+BARE_REACT_CSS_FILES=("$BARE_REACT_APP"/dist/assets/*.css)
+[ -e "${BARE_REACT_CSS_FILES[0]}" ] ||
+    fail "the bare react build emitted no CSS: the sheet's absence would prove nothing"
+if grep -qF -- "$MAP_SHEET_WITNESS" "${BARE_REACT_CSS_FILES[@]}"; then
+    fail "the bare react build's CSS carries the map library's stylesheet: something outside the door imports it"
+fi
 echo "bare react js: $(cat "${BARE_REACT_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#BARE_REACT_JS_FILES[@]} file(s), totals across chunks; no module of @noix-dev/brix-react reaches a door family or its library"
 
 # 11. The editors without their optional libraries.

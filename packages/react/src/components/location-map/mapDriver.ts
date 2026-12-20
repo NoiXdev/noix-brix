@@ -24,8 +24,8 @@ export const SAY_AFTER_MS = 700;
  * The options the map is built with. Everything the family draws itself is off: the library's
  * keyboard (so its arrows pan nothing and its element takes no tab stop), its zoom and attribution
  * controls, its wheel zoom (the component decides when the wheel zooms) and its box zoom. Its
- * animations are off too, so the transforms it writes need no transition rules of its stylesheet,
- * which the family does not load.
+ * animations are off too, so a zoom or a pan swaps the view at once and none of its stylesheet's
+ * transitions runs.
  */
 export const MAP_OPTIONS = Object.freeze({
     keyboard: false,

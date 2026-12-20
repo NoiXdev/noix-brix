@@ -1896,9 +1896,11 @@ ADR 0014's amendment of 2026-12-14). `LocationMap` ships as `@noix-dev/brix-vue/
 carries `leaflet` (`^1.9.4`), declared the same way and named by one private module of the family,
 `location-map/loadMap.ts`, only through `import()`, so a server draws the map's loading state and an
 application that imports the door and draws no map fetches no library chunk. The library's own
-stylesheet is not shipped or imported: the family states the few rules its tile layer needs as
-utilities on its canvas, which compile through the package's `@source` like every other class (ADR
-0014's amendment of 2026-12-20). The proof's lists name the door and the library as they name the
+stylesheet, `leaflet/dist/leaflet.css`, is imported by the family module the door exports
+(`location-map/LocationMap.vue`, not the re-exporting `index.ts`, which a bundler may skip because
+`sideEffects` names only `.css` files) and by no other file, never by `styles.css` or the barrel,
+so importing the door needs the peer installed to build (the approved page's decision 7; ADR 0014's later
+amendment of 2026-12-20). The proof's lists name the door and the library as they name the
 QR code's, and **that part of the proof has not been run**: no regression run was made for it. The three families
 once listed here as planned — `rich-editor`, `code-editor`, `chart` — have all landed, and
 `comment-composer` with them.
@@ -1933,7 +1935,8 @@ library**: `chart.js` only under `components/chart/`, the CodeMirror and Lezer p
 `components/code-editor/`, tiptap only under `components/rich-editor/`, `cropperjs` only under
 `components/image-crop-dialog/`, the three date libraries only in
 `components/date-picker/CalendarPanel.tsx`, `uqr` only in `components/qr-code/loadGenerator.ts`,
-`leaflet` only in `components/location-map/loadMap.ts`, of the comments directory only
+`leaflet` only in `components/location-map/loadMap.ts` (and its stylesheet only in
+`components/location-map/LocationMap.tsx`), of the comments directory only
 `CommentComposer.tsx` imports the rich editor, and of the chat directory only `ChatComposer.tsx`. The proof holds it the same two ways: its React
 application, with all twenty-one libraries, renders every door, and asserts a bundle witness for
 each family (written in exactly one shipped file) and for each library (written in no file of

@@ -7607,8 +7607,14 @@ drawn, so a read-only field (whose slot passes both) shows its map rather than f
   reaches the buttons (48 x 48) and the plate by `:has()`.
 - **The attribution keeps only `http:` and `https:` links**, opened in a new tab with `noopener
 noreferrer`; any other scheme is drawn as text, and no markup is read.
-- **The library's stylesheet is not used** (ADR 0014's amendment of 2026-12-20): the few rules its
-  tile layer needs are utilities on the canvas.
+- **Two rules of the library's stylesheet are overridden.** The sheet comes in through the door,
+  as decision 7 approved (imported by `LocationMap.vue` / `LocationMap.tsx`, never by `styles.css`
+  or the barrel; ADR 0014's later amendment of 2026-12-20, after a first build had left it out and
+  restated its tile rules as utilities). It is unlayered, so it outranks a utility on the same
+  property: the canvas clears its fixed grey ground (`bg-transparent!`), so the box's `--muted`
+  shows while tiles load, and an interactive box keeps its crosshair over the library's grab hand
+  (`[&_.leaflet-grab]:cursor-[inherit]!`). A read-only map shows the library's grab and grabbing
+  hands.
 - **The point is set once, where the marker is dropped** (E9's API: "a press, the end of a drag, or
   an arrow key sets it"). During a drag only the marker moves, so the boxes do not follow the drag,
   as E3's sentence had them; they take the point on release. A cancelled drag sets nothing.

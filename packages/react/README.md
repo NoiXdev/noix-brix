@@ -161,7 +161,7 @@ import { LocationMap } from '@noix-dev/brix-react/location-map';
 ```
 
 The library is loaded in an effect, so a server render draws the loading state. Its own stylesheet
-is not needed: the map states the few rules its tiles need. The tiles are always yours: `tileUrl`
+is imported by the door, so there is nothing to add to your CSS. The tiles are always yours: `tileUrl`
 and `attribution` are required, and brix asks no server for anything of its own.
 
 ## What is exported today

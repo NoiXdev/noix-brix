@@ -7383,11 +7383,14 @@ Everything here was settled in jsdom, with a stand-in for the map library and wi
 itself; jsdom lays nothing out and loads no image, so a tile's `load` is fired by hand and every
 size is given.
 
-- **No browser has drawn a tile.** The library's stylesheet is not loaded; the few rules its tile
-  layer needs are utilities on the canvas (`LOCATION_MAP_CANVAS`). That the tiles sit edge to edge,
-  move with a drag, swap on a zoom and stay hidden until loaded, and that nothing the stylesheet
-  would have set is missing, is read from the library's source and not seen. A library release
-  that needs a further rule would show broken tiles with no error.
+- **No browser has drawn a tile.** The library's own stylesheet, imported by the door, lays out the
+  tiles; that they sit edge to edge, move with a drag, swap on a zoom and stay hidden until loaded
+  is read from the library and not seen, and the test runner loads no stylesheet at all. The sheet
+  is unlayered and outranks every utility on a property both set; the clashes on the elements the
+  family styles were found by reading the sheet against the class strings, not in a browser: its
+  `.leaflet-container` grey ground (cleared with `bg-transparent!` on the canvas) and its grab hand
+  (overridden on an interactive map from the box). A later release that paints anything else on
+  its element would show through with no error.
 - **The pin's place is computed, not seen.** The marker is the family's own element, set from the
   library's container point on every move, zoom and resize; its 30 by 40 drawing, its lift of 8px
   while dragged, the shadow and the cross are read from the class strings.
@@ -7397,10 +7400,9 @@ size is given.
 - **No real touch.** A finger lifts the marker after a 400 ms rest and drops the press if it moves
   more than 8px first; a finger that moves on the map is the library's pan. Both are fired as
   pointer events in jsdom; on a phone the browser's own touch handling, `touch-action`, and whether
-  a long press opens a menu over the map have not been tried. The canvas takes a finger's scrolling
-  and pinching from the page only while the library marks its drag and pinch handlers on (its own
-  stylesheet's four rules, restated as utilities), so a disabled map lets a finger scroll the page
-  through it and a read-only one still pans. The interactive marker is `touch-none` and outside the
+  a long press opens a menu over the map have not been tried. The library's stylesheet takes a
+  finger's scrolling and pinching from the page only while its drag and pinch handlers are on, so a
+  disabled map lets a finger scroll the page through it and a read-only one still pans. The interactive marker is `touch-none` and outside the
   library's element, so a finger that starts on it and moves before it has rested pans nothing.
 - **The wheel's step** is a hundred pixels of `deltaY` per zoom level (`deltaMode` 1 counts a line
   as 40); a trackpad's small deltas and a mouse's notches have not been felt. The count is never
@@ -7421,10 +7423,16 @@ size is given.
 - **Browse mode.** The box is a `group` with a tab stop that takes the arrows; NVDA and JAWS do not
   switch to focus mode on a group, so in browse mode a reader's arrows read the page and never reach
   the map. The role was chosen by the approved page; not tried with a reader.
-- **The library's cursors are not restated.** A read-only map pans under the arrow cursor, where
-  the library's stylesheet would draw a grab and a grabbing hand; the interactive box keeps its
-  crosshair. Nor are its tiles' `-webkit-user-drag` and Safari's tile `image-rendering` (the
-  library's script stops a tile's drag itself).
+- **An interactive map pans under the crosshair.** The box keeps its crosshair over the library's
+  grab and grabbing hands while a press can set the point, so a drag that pans the map shows the
+  crosshair too; a read-only map shows the hands.
+- **Importing the door needs the library to build.** The door's module imports the library's
+  stylesheet statically, so an application that imports the path without `leaflet` installed fails
+  to build. The bare proof applications never import the path; not run since the stylesheet moved.
+- **Inside a shadow root the map has no stylesheet of the library's.** A stylesheet a module
+  imports goes to the document, which a shadow root's tree does not read, so its panes and tiles
+  would lie unplaced; the consumer imports `leaflet/dist/leaflet.css` into the root's own sheet.
+  Not tried.
 - **No screen reader has read it.** A group with `aria-roledescription="map"`, named by the field's
   label and described by the hint (or, read-only, by "Marker at …"); the polite region that says
   the place 700 ms after the keys rest. How a reader voices the role description is not heard.

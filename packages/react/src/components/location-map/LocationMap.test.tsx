@@ -365,6 +365,17 @@ describe('LocationMap: loading and building', () => {
         expect(library.maps).toEqual([]);
     });
 
+    it("clears the library sheet's grey and, while a press sets the point, its grab hand", async () => {
+        await draw();
+        const canvas = () => box().firstElementChild!;
+        expect([...canvas().classList]).toEqual(
+            expect.arrayContaining(['isolate', 'bg-transparent!']),
+        );
+        expect(box().classList).toContain('[&_.leaflet-grab]:cursor-[inherit]!');
+        rerender({ readOnly: true });
+        expect(box().classList).not.toContain('[&_.leaflet-grab]:cursor-[inherit]!');
+    });
+
     it('puts attributes and the class on the box, and runs a consumer key handler first', async () => {
         const order: string[] = [];
         await draw({

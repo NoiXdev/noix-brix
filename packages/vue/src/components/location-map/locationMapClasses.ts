@@ -7,8 +7,15 @@
 export const LOCATION_MAP =
     'relative isolate h-64 min-w-0 overflow-hidden rounded-lg border border-border bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
-/** The box while a press, a drag or a key can set the point. */
-export const LOCATION_MAP_INTERACTIVE = 'cursor-crosshair';
+/**
+ * The box while a press, a drag or a key can set the point: a crosshair, over the map too. The
+ * library's sheet gives its element a grab hand while it can be panned (`.leaflet-grab`, and
+ * `.leaflet-dragging .leaflet-grab` while it is), an unlayered rule on that element itself, so the
+ * box tells it to inherit with an important utility, the one weight that wins over an unlayered
+ * rule. The rule is the box's, not the canvas's: the canvas's class is never rewritten, because the
+ * library keeps classes of its own on it. A read-only map, which only pans, keeps the hands.
+ */
+export const LOCATION_MAP_INTERACTIVE = 'cursor-crosshair [&_.leaflet-grab]:cursor-[inherit]!';
 
 /** The box while the marker is dragged. */
 export const LOCATION_MAP_DRAGGING = 'cursor-grabbing';
@@ -18,20 +25,21 @@ export const LOCATION_MAP_DISABLED = 'cursor-not-allowed opacity-50';
 
 /**
  * The element the map library draws its tiles into, under everything the family draws. The
- * library's own stylesheet is not loaded: these are the few of its rules the tile layer needs,
- * written as utilities so they compile in the application's one Tailwind root through the
- * package's own source declaration and reach this element alone. Its panes, layers and tiles are
- * placed absolutely at the top left; a tile keeps its own size against Preflight's
- * `max-width: 100%`, takes no selection and is hidden until it has loaded; and the zoom
- * transforms the library writes scale from the top left. No layer of the library's carries a
- * z-index here, and `isolate` keeps the ones it writes inline (its tile levels) inside this
- * element. A finger's own scrolling and pinching are taken from it only while the library's
- * drag and pinch handlers are on, which it marks with two classes of its own, so a disabled map
- * lets a finger scroll the page through it. Safari's tile levels are given the library's fixed
- * size, which keeps a level from stretching while new tiles load, and a tap draws no highlight.
+ * library's own stylesheet, which the door imports, places and sizes its panes and tiles, hides a
+ * tile until it has loaded, takes a finger's scrolling while its handlers are on and clips the
+ * element; the family adds only `isolate`, so a tile blends against nothing but the tiles and the
+ * library's pane z-indexes (up to 1000) stay inside this element, and the box's `isolate` keeps
+ * them under the page's overlays.
+ *
+ * That stylesheet is unlayered, so a rule of it outranks a utility on the same property however
+ * specific the utility is. Its `.leaflet-container` paints a fixed light grey (`#ddd`) that would
+ * stand in place of the box's `--muted` until the tiles arrive, in dark mode too, so the
+ * background is cleared with an important utility, the one weight that wins over an unlayered
+ * rule. The library's own controls, attribution, popups and markers are never created, so none
+ * of its other painted rules reaches anything here. The class is static: the library adds classes
+ * of its own to this element, which a rewritten class would take away.
  */
-export const LOCATION_MAP_CANVAS =
-    'absolute inset-0 isolate overflow-hidden [-webkit-tap-highlight-color:transparent] [&.leaflet-touch-zoom]:touch-pan-x [&.leaflet-touch-zoom]:touch-pan-y [&.leaflet-touch-drag]:touch-pinch-zoom [&.leaflet-touch-drag.leaflet-touch-zoom]:touch-none [&.leaflet-safari_.leaflet-tile-container]:size-[1600px] [&_.leaflet-pane]:absolute [&_.leaflet-pane]:top-0 [&_.leaflet-pane]:left-0 [&_.leaflet-layer]:absolute [&_.leaflet-layer]:top-0 [&_.leaflet-layer]:left-0 [&_.leaflet-tile-container]:pointer-events-none [&_.leaflet-tile-container]:absolute [&_.leaflet-tile-container]:top-0 [&_.leaflet-tile-container]:left-0 [&_.leaflet-tile]:absolute [&_.leaflet-tile]:top-0 [&_.leaflet-tile]:left-0 [&_.leaflet-tile]:max-w-none [&_.leaflet-tile]:max-h-none [&_.leaflet-tile]:p-0 [&_.leaflet-tile]:select-none [&_.leaflet-tile:not(.leaflet-tile-loaded)]:invisible [&_img.leaflet-tile]:mix-blend-plus-lighter [&_.leaflet-zoom-animated]:origin-top-left';
+export const LOCATION_MAP_CANVAS = 'absolute inset-0 isolate bg-transparent!';
 
 /**
  * The marker: the family's own pin, its tip on the point. A `--primary` body with a

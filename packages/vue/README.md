@@ -280,7 +280,7 @@ const tiles = 'https://tiles.example/{z}/{x}/{y}.png';
 ```
 
 The library is loaded once the map is mounted, so a server render draws the loading state. Its
-own stylesheet is not needed: the map states the few rules its tiles need. The tiles are always
+own stylesheet is imported by the door, so there is nothing to add to your CSS. The tiles are always
 yours: `tile-url` and `attribution` are required, `tile-url-dark` is drawn in dark mode, and brix
 asks no server for anything of its own.
 
