@@ -188,6 +188,63 @@ describe('SettingsRow, a label aside and a hint node', () => {
     });
 });
 
+describe('SettingsRow, a group control', () => {
+    function groupRow(group: boolean | undefined, aside: boolean) {
+        let seen: SettingsRowSlotProps | undefined;
+        const { container } = render(
+            <SettingsRow
+                label="Wheel sizes"
+                hint="The sizes the bench takes."
+                id="wheels"
+                group={group}
+                labelAside={aside ? <Badge tone="neutral">New</Badge> : undefined}
+            >
+                {(field) => {
+                    seen = field;
+                    return (
+                        <div
+                            role="group"
+                            aria-labelledby={field.attrs['aria-labelledby']}
+                            aria-describedby={field.attrs['aria-describedby']}
+                        />
+                    );
+                }}
+            </SettingsRow>,
+        );
+        return { container, slot: () => seen! };
+    }
+
+    it.each([false, true])('draws the label without for, aside %s', (aside) => {
+        const { container, slot } = groupRow(true, aside);
+        const label = container.querySelector('label')!;
+        expect(label.hasAttribute('for')).toBe(false);
+        expect(label.id).toBe('wheels-label');
+        expect(slot().attrs).toEqual({
+            id: 'wheels',
+            'aria-labelledby': 'wheels-label',
+            'aria-describedby': 'wheels-hint',
+        });
+        expect(container.querySelector('[role="group"]')!.getAttribute('aria-labelledby')).toBe(
+            'wheels-label',
+        );
+    });
+
+    it.each([false, true])("keeps for on the slot's id by default, aside %s", (aside) => {
+        const { container, slot } = groupRow(undefined, aside);
+        expect(container.querySelector('label')!.getAttribute('for')).toBe(slot().attrs.id);
+        expect(slot().attrs.id).toBe('wheels');
+    });
+
+    it('keeps the label working without for', () => {
+        const { container } = groupRow(true, false);
+        const label = container.querySelector('label')!;
+        label.click();
+        const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true, detail: 2 });
+        label.dispatchEvent(press);
+        expect(press.defaultPrevented).toBe(true);
+    });
+});
+
 describe('SettingsFigure', () => {
     it('draws its class string and its children, and merges a class', () => {
         const { container } = render(

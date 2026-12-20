@@ -188,6 +188,62 @@ describe('SettingsRow, a label aside and a hint node', () => {
     });
 });
 
+describe('SettingsRow, a group control', () => {
+    function groupRow(props: Record<string, unknown>, aside = false) {
+        let seen: SettingsRowSlotProps | undefined;
+        const wrapper = mount(SettingsRow, {
+            props: {
+                label: 'Wheel sizes',
+                hint: 'The sizes the bench takes.',
+                id: 'wheels',
+                ...props,
+            },
+            slots: {
+                default: (field: SettingsRowSlotProps) => {
+                    seen = field;
+                    return h('div', {
+                        role: 'group',
+                        'aria-labelledby': field.attrs['aria-labelledby'],
+                        'aria-describedby': field.attrs['aria-describedby'],
+                    });
+                },
+                ...(aside
+                    ? { 'label-aside': () => h(Badge, { tone: 'neutral' }, () => 'New') }
+                    : {}),
+            },
+        });
+        return { wrapper, slot: () => seen! };
+    }
+
+    it.each([false, true])('draws the label without for, aside %s', (aside) => {
+        const { wrapper, slot } = groupRow({ group: true }, aside);
+        const label = wrapper.get('label');
+        expect(label.attributes()).not.toHaveProperty('for');
+        expect(label.attributes('id')).toBe('wheels-label');
+        expect(slot().attrs).toEqual({
+            id: 'wheels',
+            'aria-labelledby': 'wheels-label',
+            'aria-describedby': 'wheels-hint',
+        });
+        expect(wrapper.get('[role="group"]').attributes('aria-labelledby')).toBe('wheels-label');
+    });
+
+    it.each([false, true])("keeps for on the slot's id by default, aside %s", (aside) => {
+        const { wrapper, slot } = groupRow({}, aside);
+        expect(wrapper.get('label').attributes('for')).toBe(slot().attrs.id);
+        expect(slot().attrs.id).toBe('wheels');
+    });
+
+    it('keeps the label working without for', async () => {
+        const { wrapper } = groupRow({ group: true });
+        const label = wrapper.get('label');
+        await label.trigger('click');
+        const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true, detail: 2 });
+        label.element.dispatchEvent(press);
+        expect(press.defaultPrevented).toBe(true);
+    });
+});
+
 describe('SettingsFigure', () => {
     it('draws its class string and its children, and merges a class', () => {
         const wrapper = mount(SettingsFigure, {

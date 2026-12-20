@@ -26,6 +26,11 @@ import type { SettingsRowSlotProps } from './types';
  * `SettingsFigure` goes in it; it keeps the hint's id and stays the first `aria-describedby`
  * target. A slot that renders nothing draws the row as it is without one.
  *
+ * `group` is for a control that is a group of controls rather than one labelable element
+ * (checkboxes under `role="group"`, a `SegmentedChoice`, a `RadioGroup`): the label then has no
+ * `for`, which would point at nothing, and the group is named by `aria-labelledby` from `attrs`
+ * alone.
+ *
  * `align="end"` puts the control at the row's end, the place for a switch. The attributes you pass
  * and `class` land on the row.
  *
@@ -46,10 +51,16 @@ const props = withDefaults(
             align?: 'fill' | 'end';
             /** The control's id. A generated one by default. */
             id?: string;
+            /**
+             * The control is a group of controls rather than one labelable element: checkboxes
+             * under `role="group"`, a `SegmentedChoice`, a `RadioGroup`. The label is drawn
+             * without `for`, and `attrs` still names the group by `aria-labelledby`.
+             */
+            group?: boolean;
             class?: HTMLAttributes['class'];
         } & /* @vue-ignore */ Omit<ElementPassThrough, 'id'>
     >(),
-    { hint: undefined, error: undefined, align: 'fill', id: undefined },
+    { hint: undefined, error: undefined, align: 'fill', id: undefined, group: false },
 );
 
 defineSlots<{
@@ -64,6 +75,8 @@ const controlId = computed(() => props.id ?? generatedId);
 const labelId = computed(() => `${controlId.value}-label`);
 const hintId = computed(() => `${controlId.value}-hint`);
 const errorId = computed(() => `${controlId.value}-error`);
+// A group holds no labelable element with the control's id, so a `for` would point at nothing.
+const labelFor = computed(() => (props.group ? undefined : controlId.value));
 const invalid = computed(() => Boolean(props.error));
 
 // Read per render, never in a `computed`: a slot's content is not reactive state.
@@ -113,14 +126,12 @@ const CONTROL_COLUMN = 'min-w-0';
     <div data-slot="settings-row" :class="cn(ROW, props.class)">
         <div>
             <div v-if="hasAside()" data-slot="settings-row-label-line" :class="LABEL_LINE">
-                <Label :id="labelId" :for="controlId" :class="LABEL_BESIDE_ASIDE">{{
-                    label
-                }}</Label>
+                <Label :id="labelId" :for="labelFor" :class="LABEL_BESIDE_ASIDE">{{ label }}</Label>
                 <span data-slot="settings-row-aside" :class="ASIDE"
                     ><slot name="label-aside"
                 /></span>
             </div>
-            <Label v-else :id="labelId" :for="controlId" :class="LABEL">{{ label }}</Label>
+            <Label v-else :id="labelId" :for="labelFor" :class="LABEL">{{ label }}</Label>
             <p v-if="hasHint()" :id="hintId" :class="HINT">
                 <slot v-if="hintSlotHasContent()" name="hint" /><template v-else>{{
                     hint

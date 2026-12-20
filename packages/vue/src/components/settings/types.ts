@@ -5,7 +5,7 @@ import type { FormFieldSlotProps } from '../form-field/types';
  * `children` function in React.
  */
 export interface SettingsRowSlotProps {
-    /** The id the label points at. */
+    /** The control's id, which the label points at unless the row is a `group`. */
     id: string;
     /** The label's own id, for a control no `<label for>` names (a switch, a group). */
     labelId: string;

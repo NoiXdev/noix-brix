@@ -255,6 +255,15 @@
             "description": "The control's id. A generated one by default.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "group",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The control is a group of controls rather than one labelable element: checkboxes under `role=\"group\"`, a `SegmentedChoice`, a `RadioGroup`. The label is drawn without `for`, and `attrs` still names the group by `aria-labelledby`.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -552,6 +561,15 @@
             "required": false,
             "default": null,
             "description": "The control's id. A generated one by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "group",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The control is a group of controls rather than one labelable element: checkboxes under `role=\"group\"`, a `SegmentedChoice`, a `RadioGroup`. The label is drawn without `htmlFor`, and `attrs` still names the group by `aria-labelledby`.",
             "kind": "prop",
             "source": "brix"
           },

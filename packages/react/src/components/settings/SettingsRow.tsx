@@ -6,7 +6,7 @@ import { Label } from '../label';
 
 /** What a `SettingsRow` hands its control, as the argument of `children`. */
 export interface SettingsRowSlotProps {
-    /** The id the label points at. */
+    /** The control's id, which the label points at unless the row is a `group`. */
     id: string;
     /** The label's own id, for a control no `<label for>` names (a switch, a group). */
     labelId: string;
@@ -38,6 +38,12 @@ export type SettingsRowProps = Omit<ComponentProps<'div'>, 'children' | 'id'> & 
     align?: 'fill' | 'end';
     /** The control's id. A generated one by default. */
     id?: string;
+    /**
+     * The control is a group of controls rather than one labelable element: checkboxes under
+     * `role="group"`, a `SegmentedChoice`, a `RadioGroup`. The label is drawn without `htmlFor`,
+     * and `attrs` still names the group by `aria-labelledby`.
+     */
+    group?: boolean;
     /** The control, drawn from what the row hands it. */
     children?: (field: SettingsRowSlotProps) => ReactNode;
 };
@@ -72,6 +78,11 @@ const CONTROL_COLUMN = 'min-w-0';
  * hint's id and stays the first `aria-describedby` target. An aside or a hint that is nothing
  * (`null`, `false`, an empty fragment) draws the row as it is without one.
  *
+ * `group` is for a control that is a group of controls rather than one labelable element
+ * (checkboxes under `role="group"`, a `SegmentedChoice`, a `RadioGroup`): the label then has no
+ * `htmlFor`, which would point at nothing, and the group is named by `aria-labelledby` from `attrs`
+ * alone.
+ *
  * `align="end"` puts the control at the row's end, the place for a switch. The other props and
  * `className` land on the row.
  */
@@ -82,6 +93,7 @@ export function SettingsRow({
     error,
     align = 'fill',
     id,
+    group = false,
     className,
     children,
     ...rest
@@ -91,6 +103,8 @@ export function SettingsRow({
     const labelId = `${controlId}-label`;
     const hintId = `${controlId}-hint`;
     const errorId = `${controlId}-error`;
+    // A group holds no labelable element with the control's id, so a `for` would point at nothing.
+    const labelFor = group ? undefined : controlId;
     const invalid = Boolean(error);
     // A string hint is drawn while it is truthy, as it always was; a node while it holds content.
     const hasHint = typeof hint === 'string' ? Boolean(hint) : hasContent(hint);
@@ -106,7 +120,7 @@ export function SettingsRow({
             <div>
                 {hasContent(labelAside) ? (
                     <div data-slot="settings-row-label-line" className={LABEL_LINE}>
-                        <Label id={labelId} htmlFor={controlId} className={LABEL_BESIDE_ASIDE}>
+                        <Label id={labelId} htmlFor={labelFor} className={LABEL_BESIDE_ASIDE}>
                             {label}
                         </Label>
                         <span data-slot="settings-row-aside" className={ASIDE}>
@@ -114,7 +128,7 @@ export function SettingsRow({
                         </span>
                     </div>
                 ) : (
-                    <Label id={labelId} htmlFor={controlId} className={LABEL}>
+                    <Label id={labelId} htmlFor={labelFor} className={LABEL}>
                         {label}
                     </Label>
                 )}
