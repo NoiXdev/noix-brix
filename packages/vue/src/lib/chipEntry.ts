@@ -77,10 +77,26 @@ export interface ChipEntryOptions<T> {
     emitRefusal: (message: string | null) => void;
     closePanel: () => void;
     /**
+     * The selector of a chip's remove button inside its list item, so that the focus a removal
+     * hands on counts remove buttons only, when a chip draws another button: `button` by default.
+     */
+    removeSelector?: string;
+    /**
      * Runs once a commit that waited is refused, after the text is left as it stands, so a family
      * can ask again for the rows of that text: the wait closed its list and dropped its search.
      */
     refusedAfterWait?: () => void;
+}
+
+/**
+ * Where an item committed as it is lands, and what is said once it is: at the end, and "added",
+ * by default.
+ */
+export interface ChipPlace {
+    /** The index it is put at among the items there now. */
+    at?: number;
+    /** What is said once it is reported, in place of `added`. */
+    said?: string;
 }
 
 /** How long the duplicate's chip stays marked. */
@@ -137,10 +153,21 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
     taken: ComputedRef<ReadonlySet<string>>;
     previous(): string;
     commitText(text: string, done: () => void): 'added' | 'pending' | false;
-    commitItem(item: T, done: () => void): 'added' | 'pending' | false;
+    commitItem(item: T, done: () => void, place?: ChipPlace): 'added' | 'pending' | false;
+    rewrite(
+        next: T[],
+        change: { added: T[]; removed: T[] },
+        said: string,
+        done: (waited: boolean) => void,
+    ): 'done' | 'pending' | false;
     commitMany(text: string, before: string, place: (kept: string) => void): void;
     takeSeparator(event: KeyboardEvent, done: () => void): boolean;
-    removeAt(index: number, removed?: (waited: boolean) => void, refused?: () => void): boolean;
+    removeAt(
+        index: number,
+        removed?: (waited: boolean) => void,
+        refused?: () => void,
+        said?: string | null,
+    ): boolean;
     removeFromChip(index: number, chips: HTMLElement | null, input: HTMLInputElement | null): void;
     onBoxKeydown(
         event: KeyboardEvent,
@@ -304,17 +331,23 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
     }
 
     /** Adds an outcome that passed, or says why it did not. */
-    function settleOne(outcome: Outcome<T>, done: () => void): 'added' | 'pending' | false {
+    function settleOne(
+        outcome: Outcome<T>,
+        done: () => void,
+        at?: ChipPlace,
+    ): 'added' | 'pending' | false {
         switch (outcome.kind) {
             case 'added': {
                 const item = outcome.item;
                 const words = options.words();
+                const value = options.value();
+                const index = Math.min(Math.max(at?.at ?? value.length, 0), value.length);
                 const result = write({
-                    next: [...options.value(), item],
+                    next: [...value.slice(0, index), item, ...value.slice(index)],
                     change: { added: [item], removed: [] },
                     words: words.notAdded(item),
                     done: () => {
-                        announce(options.words().added(item));
+                        announce(at?.said ?? options.words().added(item));
                         done();
                     },
                 });
@@ -341,10 +374,37 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
         return settleOne(judge(text, taken.value, options.value().length), done);
     }
 
-    /** Commits an item as it is, with the duplicate and the full check only (a suggestion). */
-    function commitItem(item: T, done: () => void): 'added' | 'pending' | false {
+    /**
+     * Commits an item as it is, with the duplicate and the full check only (a suggestion, or an
+     * item moved in from another field), at the end or at `place.at`.
+     */
+    function commitItem(item: T, done: () => void, at?: ChipPlace): 'added' | 'pending' | false {
         if (shut.value || busy.value !== null) return false;
-        return settleOne(place(item, taken.value, options.value().length), done);
+        return settleOne(place(item, taken.value, options.value().length), done, at);
+    }
+
+    /**
+     * Writes a change the family worked out itself (a group replaced by its members) through
+     * `commit`; `said` is announced once it is reported. Answers `'done'`, `'pending'` while the
+     * caller's commit waits, or `false` when the field cannot change or the change was refused.
+     */
+    function rewrite(
+        next: T[],
+        change: { added: T[]; removed: T[] },
+        said: string,
+        done: (waited: boolean) => void,
+    ): 'done' | 'pending' | false {
+        if (!removable.value || busy.value !== null) return false;
+        const result = write({
+            next,
+            change,
+            words: options.words().notSaved(),
+            done: (waited) => {
+                announce(said);
+                done(waited);
+            },
+        });
+        return result === 'refused' ? false : result;
     }
 
     /**
@@ -462,12 +522,14 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
 
     /**
      * Removes the item at `index`; `removed` runs once it is reported, `refused` after a refusal.
-     * Answers whether a removal was asked for.
+     * `said` replaces the words said once it is reported, and `null` says nothing (a move, which
+     * the field it went to says). Answers whether a removal was asked for.
      */
     function removeAt(
         index: number,
         removed?: (waited: boolean) => void,
         refused?: () => void,
+        said?: string | null,
     ): boolean {
         if (busy.value !== null) return false;
         const value = options.value();
@@ -479,7 +541,7 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
             words: options.words().notRemoved(item),
             removing: options.key(item),
             done: (waited) => {
-                announce(options.words().removed(item));
+                if (said !== null) announce(said ?? options.words().removed(item));
                 removed?.(waited);
             },
             refused,
@@ -501,9 +563,10 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
             .value()
             .slice(0, index)
             .filter((item) => !options.locked(item)).length;
+        const selector = options.removeSelector ?? 'button';
         const button = chips
             ?.querySelectorAll('li')
-            [index]?.querySelector<HTMLButtonElement>('button');
+            [index]?.querySelector<HTMLButtonElement>(selector);
         // Once the caller's commit has waited, focus moves on only from where it was left: the
         // chip's button, or nowhere.
         const held = (): boolean => {
@@ -516,7 +579,7 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
                 if (waited && !held()) return;
                 // After the chip's own hand-on, which finds no chip beside it in its list item.
                 void nextTick(() => {
-                    const buttons = chips?.querySelectorAll<HTMLButtonElement>('li button');
+                    const buttons = chips?.querySelectorAll<HTMLButtonElement>(`li ${selector}`);
                     const next = buttons?.[place] ?? buttons?.[place - 1];
                     if (next !== undefined) next.focus();
                     else input?.focus();
@@ -623,6 +686,7 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
         previous: () => previousTerm,
         commitText,
         commitItem,
+        rewrite,
         commitMany,
         takeSeparator,
         removeAt,
