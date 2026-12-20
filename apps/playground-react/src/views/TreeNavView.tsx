@@ -1,3 +1,4 @@
+import { moveTreeNavRow, type TreeNavMoveEvent } from '@noix-dev/brix-core';
 import { useState } from 'react';
 import {
     FormField,
@@ -21,6 +22,9 @@ import { treeNavOpenStates } from '../../../playground/src/lib/treeNavDrive';
  * Two surfaces are on the page only while something opens them, and the page declares the Vue
  * page's states for both (`treeNavDrive.ts`): a row's drop mark under a drag, and a row's menu.
  * The chip beside the states' tree is something to drag: it carries its name as `text/plain`.
+ *
+ * The shelf's tree is `movable`: its rows are dragged by pointer, or lifted by the keyboard with
+ * the row menu's "Move", and every `onMove` is written back with core's `moveTreeNavRow`.
  */
 
 const glyph = (d: string) => (
@@ -80,6 +84,26 @@ const states: TreeNavRow[] = [
     { key: 'trash-2', label: 'Trash', icon: trashIcon },
 ];
 
+const shelfStart: TreeNavRow[] = [
+    { key: 'shelf-parts', label: 'Parts', to: folder('shelf-parts') },
+    {
+        key: 'shelf-brakes',
+        parentKey: 'shelf-parts',
+        label: 'Brake pads',
+        to: folder('shelf-brakes'),
+    },
+    { key: 'shelf-chains', parentKey: 'shelf-parts', label: 'Chains', to: folder('shelf-chains') },
+    { key: 'shelf-tools', label: 'Tools', to: folder('shelf-tools') },
+    {
+        key: 'shelf-spokes',
+        parentKey: 'shelf-tools',
+        label: 'Spoke keys',
+        to: folder('shelf-spokes'),
+    },
+    { key: 'shelf-tyres', label: 'Tyres', to: folder('shelf-tyres') },
+    { key: 'shelf-returns', label: 'Returns, locked', to: folder('shelf-returns'), disabled: true },
+];
+
 export function TreeNavView() {
     const [deskOpen, setDeskOpen] = useState<string[]>(['suppliers']);
     const [railOpen, setRailOpen] = useState<string[]>([]);
@@ -89,6 +113,16 @@ export function TreeNavView() {
     const [subject, setSubject] = useState('Your bicycle is ready');
     const [statesOpen, setStatesOpen] = useState<string[]>([]);
     const [dropped, setDropped] = useState('nothing yet');
+    const [shelf, setShelf] = useState(shelfStart);
+    const [shelfOpen, setShelfOpen] = useState<string[]>(['shelf-parts']);
+    const [moved, setMoved] = useState('nothing yet');
+    const move = (event: TreeNavMoveEvent) => {
+        const next = moveTreeNavRow(shelf, event);
+        setShelf(next);
+        const label = next.find((row) => row.key === event.key)?.label ?? event.key;
+        const parent = next.find((row) => row.key === event.parentKey)?.label ?? 'the top';
+        setMoved(`${label} into ${parent}, at ${event.index + 1}`);
+    };
 
     const actions = (row: TreeNavRow) => [
         { label: 'Mark all read', handler: () => setMenuNote(`mark ${row.label} read`) },
@@ -131,6 +165,32 @@ export function TreeNavView() {
                             <p className="text-muted-foreground text-sm">
                                 Last row selected: {selected}. Last menu choice: {menuNote}.
                             </p>
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Moving folders"
+                        note="Drag a folder over the upper or lower quarter of a row to place it beside that
+                      row, over its middle to put it inside. From the keyboard, open the row's menu
+                      (Shift+F10) and choose Move: the arrows place it, Enter drops and Escape puts
+                      it back. The locked row does not move."
+                    >
+                        <div className="flex items-start gap-6">
+                            <NavSidebar
+                                aria-label="Shelf"
+                                data-testid="tree-nav-shelf"
+                                onNavigate={followRow}
+                            >
+                                <TreeNav
+                                    rows={shelf}
+                                    open={shelfOpen}
+                                    onOpenChange={setShelfOpen}
+                                    aria-label="Shelf"
+                                    movable
+                                    onMove={move}
+                                />
+                            </NavSidebar>
+                            <p className="text-muted-foreground text-sm">Last move: {moved}.</p>
                         </div>
                     </DemoBlock>
 

@@ -7,6 +7,7 @@ import {
     TreeNavSection,
     type TreeNavRow,
 } from '@noix-dev/brix-vue';
+import { moveTreeNavRow, type TreeNavMoveEvent } from '@noix-dev/brix-core';
 import { defineComponent, h, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -22,6 +23,9 @@ import { treeNavOpenStates } from '../lib/treeNavDrive';
  * the contrast walk (`treeNavDrive.ts`): a row's drop mark under a drag, and a row's menu, which
  * opens from a right-click, Shift+F10 or the kebab of a hovered row. The chip beside the states'
  * tree is something to drag: it carries its name as `text/plain`.
+ *
+ * The shelf's tree is `movable`: its rows are dragged by pointer, or lifted by the keyboard with
+ * the row menu's "Move", and every `move` is written back with core's `moveTreeNavRow`.
  */
 
 const glyph = (d: string) =>
@@ -129,6 +133,44 @@ function carry(event: DragEvent): void {
 const statesOpen = ref<string[]>([]);
 const dropped = ref('nothing yet');
 
+const shelf = ref<TreeNavRow[]>([
+    { key: 'shelf-parts', label: 'Parts', to: '/tree-nav?folder=shelf-parts' },
+    {
+        key: 'shelf-brakes',
+        parentKey: 'shelf-parts',
+        label: 'Brake pads',
+        to: '/tree-nav?folder=shelf-brakes',
+    },
+    {
+        key: 'shelf-chains',
+        parentKey: 'shelf-parts',
+        label: 'Chains',
+        to: '/tree-nav?folder=shelf-chains',
+    },
+    { key: 'shelf-tools', label: 'Tools', to: '/tree-nav?folder=shelf-tools' },
+    {
+        key: 'shelf-spokes',
+        parentKey: 'shelf-tools',
+        label: 'Spoke keys',
+        to: '/tree-nav?folder=shelf-spokes',
+    },
+    { key: 'shelf-tyres', label: 'Tyres', to: '/tree-nav?folder=shelf-tyres' },
+    {
+        key: 'shelf-returns',
+        label: 'Returns, locked',
+        to: '/tree-nav?folder=shelf-returns',
+        disabled: true,
+    },
+]);
+const shelfOpen = ref<string[]>(['shelf-parts']);
+const moved = ref('nothing yet');
+function move(event: TreeNavMoveEvent): void {
+    shelf.value = moveTreeNavRow(shelf.value, event);
+    const label = shelf.value.find((row) => row.key === event.key)?.label ?? event.key;
+    const parent = shelf.value.find((row) => row.key === event.parentKey)?.label ?? 'the top';
+    moved.value = `${label} into ${parent}, at ${event.index + 1}`;
+}
+
 const menuNote = ref('none yet');
 const actions = (row: TreeNavRow) => [
     { label: 'Mark all read', handler: () => (menuNote.value = `mark ${row.label} read`) },
@@ -167,6 +209,27 @@ const actions = (row: TreeNavRow) => [
                     <p class="text-muted-foreground text-sm">
                         Last row selected: {{ selected }}. Last menu choice: {{ menuNote }}.
                     </p>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Moving folders"
+                note="Drag a folder over the upper or lower quarter of a row to place it beside that
+                      row, over its middle to put it inside. From the keyboard, open the row's menu
+                      (Shift+F10) and choose Move: the arrows place it, Enter drops and Escape puts
+                      it back. The locked row does not move."
+            >
+                <div class="flex items-start gap-6">
+                    <NavSidebar aria-label="Shelf" data-testid="tree-nav-shelf">
+                        <TreeNav
+                            v-model:open="shelfOpen"
+                            :rows="shelf"
+                            aria-label="Shelf"
+                            movable
+                            @move="move"
+                        />
+                    </NavSidebar>
+                    <p class="text-muted-foreground text-sm">Last move: {{ moved }}.</p>
                 </div>
             </DemoBlock>
 

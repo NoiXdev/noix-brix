@@ -39,13 +39,14 @@ describe('the tree navigation page', () => {
         for (const title of [
             'In a column',
             'In the rail',
+            'Moving folders',
             'Two mailboxes',
             'Disabled, capped and taking a drop',
             'Usage',
         ]) {
             expect(text).toContain(title);
         }
-        expect(page.findAll('[data-slot="tree-nav"]')).toHaveLength(5);
+        expect(page.findAll('[data-slot="tree-nav"]')).toHaveLength(6);
     });
 
     it('opens the current row’s folders, and draws the rail’s glyph rows only', async () => {
@@ -95,5 +96,34 @@ describe('the tree navigation page', () => {
         Object.defineProperty(event, 'dataTransfer', { value: { setData } });
         chip.element.dispatchEvent(event);
         expect(setData).toHaveBeenCalledWith('text/plain', 'Rim tape');
+    });
+
+    // Fails if: the shelf is not movable, or its moves are not written back.
+    it('moves a shelf folder from the menu and writes the move back', async () => {
+        const page = await draw();
+        const shelf = page.get('[data-testid="tree-nav-shelf"]');
+        const rowNamed = (name: string) =>
+            shelf
+                .findAll('[data-slot="tree-nav-row"]')
+                .find((row) => row.get('[data-slot="tree-nav-label"]').text() === name)!;
+        const tyres = rowNamed('Tyres');
+        (tyres.element as HTMLElement).focus();
+        await tyres.trigger('keydown', { key: 'F10', shiftKey: true });
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        const move = document.querySelector<HTMLElement>('[data-testid="tree-nav-move"]')!;
+        move.focus();
+        move.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        await rowNamed('Tyres').trigger('keydown', { key: 'ArrowRight' });
+        await flushPromises();
+        await rowNamed('Tyres').trigger('keydown', { key: 'Enter' });
+        await flushPromises();
+        expect(page.text()).toContain('Last move: Tyres into Tools, at 2.');
+        expect(rowNamed('Tyres').attributes('aria-level')).toBe('2');
+        expect(rowNamed('Returns, locked').find('[data-slot="tree-nav-more"]').exists()).toBe(
+            false,
+        );
     });
 });

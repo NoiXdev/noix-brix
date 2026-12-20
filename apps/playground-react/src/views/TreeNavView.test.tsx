@@ -60,13 +60,14 @@ describe('the tree navigation page', () => {
         for (const title of [
             'In a column',
             'In the rail',
+            'Moving folders',
             'Disabled, capped and taking a drop',
             'Two mailboxes, beside the message being written',
             'Usage',
         ]) {
             expect(text).toContain(title);
         }
-        expect(container.querySelectorAll('[data-slot="tree-nav"]')).toHaveLength(5);
+        expect(container.querySelectorAll('[data-slot="tree-nav"]')).toHaveLength(6);
     });
 
     it('opens the current row’s folders, and draws the rail’s glyph rows only', () => {
@@ -119,5 +120,44 @@ describe('the tree navigation page', () => {
             chip.dispatchEvent(event);
         });
         expect(setData).toHaveBeenCalledWith('text/plain', 'Rim tape');
+    });
+
+    // Fails if: the shelf is not movable, or its moves are not written back.
+    it('moves a shelf folder from the menu and writes the move back', async () => {
+        const { container } = render(<TreeNavView />);
+        const shelf = container.querySelector('[data-testid="tree-nav-shelf"]')!;
+        const rowNamed = (name: string) =>
+            [...shelf.querySelectorAll<HTMLElement>('[data-slot="tree-nav-row"]')].find(
+                (row) => row.querySelector('[data-slot="tree-nav-label"]')?.textContent === name,
+            )!;
+        const key = (el: Element, name: string, init: KeyboardEventInit = {}) =>
+            act(() => {
+                el.dispatchEvent(
+                    new KeyboardEvent('keydown', {
+                        key: name,
+                        bubbles: true,
+                        cancelable: true,
+                        ...init,
+                    }),
+                );
+            });
+        const settle = () =>
+            act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 10));
+            });
+        act(() => rowNamed('Tyres').focus());
+        key(rowNamed('Tyres'), 'F10', { shiftKey: true });
+        await settle();
+        const move = document.querySelector<HTMLElement>('[data-testid="tree-nav-move"]')!;
+        act(() => move.focus());
+        key(move, 'Enter');
+        await settle();
+        key(rowNamed('Tyres'), 'ArrowRight');
+        await settle();
+        key(rowNamed('Tyres'), 'Enter');
+        await settle();
+        expect(container.textContent).toContain('Last move: Tyres into Tools, at 2.');
+        expect(rowNamed('Tyres').getAttribute('aria-level')).toBe('2');
+        expect(rowNamed('Returns, locked').querySelector('[data-slot="tree-nav-more"]')).toBeNull();
     });
 });
