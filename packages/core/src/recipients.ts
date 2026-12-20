@@ -175,3 +175,116 @@ export function parseRecipients(
     }
     return { recipients, rest };
 }
+
+/** What replacing a group by its members gives: the next value and what it took. */
+export interface RecipientGroupReplacement<T extends Recipient = Recipient> {
+    /** The value with the members in the group's place. */
+    next: T[];
+    /** The members added, in order. */
+    added: T[];
+    /** How many members were dropped as duplicates of a recipient already there or of each other. */
+    dropped: number;
+    /** How many members did not fit under `max`, and were not read. */
+    unread: number;
+}
+
+/**
+ * Replaces the group at `index` by `members`, in its place and in their order. A member whose
+ * address is already a recipient (ignoring case), or repeats an earlier member, is dropped; with
+ * `max`, the members that do not fit are not read. Answers `undefined` for an index that holds no
+ * recipient.
+ */
+export function replaceRecipientGroup<T extends Recipient>(
+    value: readonly T[],
+    index: number,
+    members: readonly T[],
+    max?: number,
+): RecipientGroupReplacement<T> | undefined {
+    if (index < 0 || index >= value.length) return undefined;
+    const rest = value.filter((_, at) => at !== index);
+    const seen = new Set(rest.map(recipientKey));
+    const room = max === undefined ? Infinity : Math.max(0, max - rest.length);
+    const added: T[] = [];
+    let dropped = 0;
+    let unread = 0;
+    for (const member of members) {
+        const key = recipientKey(member);
+        if (seen.has(key)) {
+            dropped++;
+            continue;
+        }
+        seen.add(key);
+        if (added.length >= room) {
+            unread++;
+            continue;
+        }
+        added.push(member);
+    }
+    const next = [...value.slice(0, index), ...added, ...value.slice(index + 1)];
+    return { next, added, dropped, unread };
+}
+
+/**
+ * The field a key move reaches from field `from` of `count`, one step in `direction`, passing by
+ * the fields `accepts` refuses; `-1` when there is none, so the move clamps at the ends.
+ */
+export function stepRecipientField(
+    count: number,
+    from: number,
+    direction: 1 | -1,
+    accepts: (field: number) => boolean,
+): number {
+    for (let at = from + direction; at >= 0 && at < count; at += direction) {
+        if (accepts(at)) return at;
+    }
+    return -1;
+}
+
+/** A chip's box in viewport coordinates: the subset of `DOMRect` the drop index reads. */
+export interface RecipientChipRect {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+}
+
+/**
+ * Where a chip dragged over a field lands among its chips, which wrap in lines: the line nearest
+ * the pointer on the block axis, then before the first chip of that line whose midpoint the
+ * pointer has not passed in the reading direction, else after the line's last chip. `rects` are
+ * the chips in their order, without the dragged one.
+ */
+export function recipientDropIndex(
+    point: { x: number; y: number },
+    rects: readonly RecipientChipRect[],
+    dir: 'ltr' | 'rtl' = 'ltr',
+): number {
+    if (rects.length === 0) return 0;
+    // The lines, in order: a chip starts a new line when it sits below the previous one's middle.
+    const lines: { from: number; to: number; top: number; bottom: number }[] = [];
+    rects.forEach((rect, index) => {
+        const line = lines.at(-1);
+        if (line !== undefined && rect.top < (line.top + line.bottom) / 2) {
+            line.to = index;
+            line.top = Math.min(line.top, rect.top);
+            line.bottom = Math.max(line.bottom, rect.bottom);
+        } else {
+            lines.push({ from: index, to: index, top: rect.top, bottom: rect.bottom });
+        }
+    });
+    let nearest = lines[0]!;
+    let gap = Infinity;
+    for (const line of lines) {
+        const away = Math.max(line.top - point.y, 0, point.y - line.bottom);
+        if (away < gap) {
+            gap = away;
+            nearest = line;
+        }
+    }
+    for (let index = nearest.from; index <= nearest.to; index++) {
+        const rect = rects[index]!;
+        const middle = (rect.left + rect.right) / 2;
+        if (dir === 'rtl' ? point.x > middle : point.x < middle) return index;
+    }
+    return nearest.to + 1;
+}

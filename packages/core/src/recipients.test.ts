@@ -5,9 +5,12 @@ import {
     parseRecipients,
     readRecipient,
     recipientKey,
+    recipientDropIndex,
     recipientLabel,
     recipientTextIsOpen,
+    replaceRecipientGroup,
     splitRecipientText,
+    stepRecipientField,
 } from './recipients';
 
 const CLIPBOARD =
@@ -180,5 +183,101 @@ describe('parseRecipients', () => {
             recipients: [],
             rest: ['a@b.c; d@e.f'],
         });
+    });
+});
+
+describe('replaceRecipientGroup', () => {
+    const mara = { name: 'Mara Linden', address: 'mara.linden@example.test' };
+    const team = { name: 'Workshop team', address: 'team@example.test', group: { count: 3 } };
+    const hannah = { name: 'Hannah Voss', address: 'hannah.voss@example.test' };
+    const jonas = { name: 'Jonas Brecht', address: 'jonas.brecht@example.test' };
+    const lena = { name: 'Lena Hartwig', address: 'lena.hartwig@example.test' };
+
+    it('puts the members in the group place, in order', () => {
+        const result = replaceRecipientGroup([mara, team, hannah], 1, [jonas, lena])!;
+        expect(result.next).toEqual([mara, jonas, lena, hannah]);
+        expect(result.added).toEqual([jonas, lena]);
+        expect(result.dropped).toBe(0);
+    });
+
+    it('drops members already there, ignoring case, and repeats among the members', () => {
+        const result = replaceRecipientGroup([mara, team], 1, [
+            { address: 'MARA.linden@example.test' },
+            jonas,
+            { ...jonas, name: 'J. Brecht' },
+        ])!;
+        expect(result.next).toEqual([mara, jonas]);
+        expect(result.added).toEqual([jonas]);
+        expect(result.dropped).toBe(2);
+    });
+
+    it('keeps no more than max, and counts the rest as not read', () => {
+        const result = replaceRecipientGroup([mara, team], 1, [jonas, lena, hannah], 3)!;
+        expect(result.next).toEqual([mara, jonas, lena]);
+        expect(result.unread).toBe(1);
+    });
+
+    it('answers nothing for an index that holds no recipient', () => {
+        expect(replaceRecipientGroup([mara], 4, [jonas])).toBeUndefined();
+    });
+});
+
+describe('stepRecipientField', () => {
+    const all = () => true;
+
+    it('goes to the next or the previous field', () => {
+        expect(stepRecipientField(3, 0, 1, all)).toBe(1);
+        expect(stepRecipientField(3, 2, -1, all)).toBe(1);
+    });
+
+    it('clamps at the first and the last field', () => {
+        expect(stepRecipientField(3, 0, -1, all)).toBe(-1);
+        expect(stepRecipientField(3, 2, 1, all)).toBe(-1);
+    });
+
+    it('skips a field that cannot take the recipient', () => {
+        expect(stepRecipientField(3, 0, 1, (field) => field !== 1)).toBe(2);
+        expect(stepRecipientField(3, 0, 1, (field) => field === 0)).toBe(-1);
+    });
+});
+
+describe('recipientDropIndex', () => {
+    // Two lines of chips: three on the first, two on the second, 26px high with a 4px gap.
+    const rect = (left: number, top: number, width = 60) => ({
+        left,
+        top,
+        right: left + width,
+        bottom: top + 26,
+        width,
+        height: 26,
+    });
+    const rects = [rect(0, 0), rect(64, 0), rect(128, 0), rect(0, 30), rect(64, 30)];
+
+    it('answers 0 for a field with no chips', () => {
+        expect(recipientDropIndex({ x: 10, y: 10 }, [])).toBe(0);
+    });
+
+    it('lands before the chip whose midpoint the pointer has not passed', () => {
+        expect(recipientDropIndex({ x: 5, y: 10 }, rects)).toBe(0);
+        expect(recipientDropIndex({ x: 40, y: 10 }, rects)).toBe(1);
+        expect(recipientDropIndex({ x: 100, y: 10 }, rects)).toBe(2);
+    });
+
+    it('lands after the last chip of a line the pointer is past', () => {
+        expect(recipientDropIndex({ x: 300, y: 10 }, rects)).toBe(3);
+        expect(recipientDropIndex({ x: 300, y: 40 }, rects)).toBe(5);
+    });
+
+    it('reads the line nearest the pointer on the block axis', () => {
+        expect(recipientDropIndex({ x: 5, y: 40 }, rects)).toBe(3);
+        expect(recipientDropIndex({ x: 5, y: 200 }, rects)).toBe(3);
+        expect(recipientDropIndex({ x: 40, y: -50 }, rects)).toBe(1);
+    });
+
+    it('reads the midpoints from the right in a right-to-left field', () => {
+        const rtl = [rect(128, 0), rect(64, 0), rect(0, 0)];
+        expect(recipientDropIndex({ x: 180, y: 10 }, rtl, 'rtl')).toBe(0);
+        expect(recipientDropIndex({ x: 140, y: 10 }, rtl, 'rtl')).toBe(1);
+        expect(recipientDropIndex({ x: 10, y: 10 }, rtl, 'rtl')).toBe(3);
     });
 });

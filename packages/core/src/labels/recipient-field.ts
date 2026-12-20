@@ -31,6 +31,14 @@ const recipientField = {
     recipientFieldPeople: 'People',
     recipientFieldGroups: 'Groups',
     recipientFieldAdd: 'Add {address}',
+    recipientFieldShowMembers: 'Show the members of {name}',
+    recipientFieldMembersHeading: '{name} · members: {count}',
+    recipientFieldReplace: 'Replace with members',
+    recipientFieldReplaced: '{group} replaced by recipients: {count}',
+    recipientFieldMembersFailed: 'The members could not be loaded.',
+    recipientFieldMoved: '{name} moved to {field}',
+    recipientFieldMoveHint:
+        'Alt+Arrow Up and Alt+Arrow Down move the recipient to the field before or after.',
 } satisfies Partial<UiLabels>;
 
 /** The labels the recipient field family reads, with their English defaults. */

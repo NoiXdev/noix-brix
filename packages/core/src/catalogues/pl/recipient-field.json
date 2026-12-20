@@ -24,5 +24,12 @@
   "recipientFieldGroupHint": "Grupa · {count}",
   "recipientFieldPeople": "Osoby",
   "recipientFieldGroups": "Grupy",
-  "recipientFieldAdd": "Dodaj {address}"
+  "recipientFieldAdd": "Dodaj {address}",
+  "recipientFieldShowMembers": "Pokaż członków grupy {name}",
+  "recipientFieldMembersHeading": "{name} · członkowie: {count}",
+  "recipientFieldReplace": "Zastąp członkami",
+  "recipientFieldReplaced": "{group} zastąpiono odbiorcami: {count}",
+  "recipientFieldMembersFailed": "Nie udało się wczytać członków.",
+  "recipientFieldMoved": "Przeniesiono {name} do pola {field}",
+  "recipientFieldMoveHint": "Alt+Strzałka w górę i Alt+Strzałka w dół przenoszą odbiorcę do pola przed lub po."
 }

@@ -5311,6 +5311,13 @@
             "description": "The separators a recipient field commits on and splits a paste by: a comma and a semicolon."
           },
           {
+            "name": "recipientDropIndex",
+            "kind": "function",
+            "signature": "(point: { x: number; y: number; }, rects: readonly RecipientChipRect[], dir?: \"ltr\" | \"rtl\") => number",
+            "value": null,
+            "description": "Where a chip dragged over a field lands among its chips, which wrap in lines: the line nearest the pointer on the block axis, then before the first chip of that line whose midpoint the pointer has not passed in the reading direction, else after the line's last chip. `rects` are the chips in their order, without the dragged one."
+          },
+          {
             "name": "recipientKey",
             "kind": "function",
             "signature": "(recipient: Pick<Recipient, \"address\">) => string",
@@ -5332,14 +5339,33 @@
             "description": "Whether a text holds an unclosed double quote or angle bracket, so that a separator typed after it is part of a name or an address rather than the end of a recipient."
           },
           {
+            "name": "replaceRecipientGroup",
+            "kind": "function",
+            "signature": "<T extends Recipient>(value: readonly T[], index: number, members: readonly T[], max?: number) => RecipientGroupReplacement<T> | undefined",
+            "value": null,
+            "description": "Replaces the group at `index` by `members`, in its place and in their order. A member whose address is already a recipient (ignoring case), or repeats an earlier member, is dropped; with `max`, the members that do not fit are not read. Answers `undefined` for an index that holds no recipient."
+          },
+          {
             "name": "splitRecipientText",
             "kind": "function",
             "signature": "(text: string, separators?: readonly string[]) => string[]",
             "value": null,
             "description": "Splits a text on the separators and on line breaks that stand outside double quotes and angle brackets. The parts are returned untrimmed, empty ones included, in order."
+          },
+          {
+            "name": "stepRecipientField",
+            "kind": "function",
+            "signature": "(count: number, from: number, direction: 1 | -1, accepts: (field: number) => boolean) => number",
+            "value": null,
+            "description": "The field a key move reaches from field `from` of `count`, one step in `direction`, passing by the fields `accepts` refuses; `-1` when there is none, so the move clamps at the ends."
           }
         ],
-        "types": ["Recipient", "RecipientSuggestion"]
+        "types": [
+          "Recipient",
+          "RecipientChipRect",
+          "RecipientGroupReplacement",
+          "RecipientSuggestion"
+        ]
       },
       {
         "id": "reachability",

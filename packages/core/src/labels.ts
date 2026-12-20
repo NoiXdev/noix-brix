@@ -1206,6 +1206,20 @@ export interface UiLabels {
     recipientFieldGroups: string;
     /** A recipient field's quick-create row; `{address}` is the typed address. */
     recipientFieldAdd: string;
+    /** A group recipient chip's expand button; `{name}` is the group's name, else its address. */
+    recipientFieldShowMembers: string;
+    /** The heading of a group's members panel; `{name}` as above, `{count}` how many members it lists. */
+    recipientFieldMembersHeading: string;
+    /** The action of a group's members panel, which puts the members in the group's place. */
+    recipientFieldReplace: string;
+    /** What a recipient field announces once a group is replaced; `{group}` is its name, `{count}` how many members were added. */
+    recipientFieldReplaced: string;
+    /** A group's members panel when the caller could not give the members. */
+    recipientFieldMembersFailed: string;
+    /** What a recipient field announces when a recipient is moved into it; `{name}` is its name, else its address, `{field}` the field's name. */
+    recipientFieldMoved: string;
+    /** Read, not printed, on a grouped recipient chip's remove button: how the keys move it to another field. */
+    recipientFieldMoveHint: string;
     /** The heading of the day run that falls on today, in a timeline. */
     timelineToday: string;
     /** The heading of the day run that falls on the day before today, in a timeline. */
