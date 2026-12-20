@@ -108,6 +108,7 @@ const place = (value: Point) => (value === null ? 'empty' : `${value.lat}, ${val
                     class="max-w-md"
                     :model-value="WORKSHOP"
                     :tile-url="STAND_IN_TILES"
+                    :tile-url-dark="STAND_IN_TILES_DARK"
                     :attribution="STAND_IN_ATTRIBUTION"
                     label="Bench location"
                     disabled

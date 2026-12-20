@@ -131,6 +131,7 @@ export function LocationMapView() {
                             className="max-w-md"
                             value={WORKSHOP}
                             tileUrl={STAND_IN_TILES}
+                            tileUrlDark={STAND_IN_TILES_DARK}
                             attribution={STAND_IN_ATTRIBUTION}
                             label="Bench location"
                             disabled
