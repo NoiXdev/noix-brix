@@ -231,6 +231,71 @@ describe('ChatComposer', () => {
         expect(onValueChange.mock.calls.at(-1)).toEqual(['<p>Half a thought</p>']);
     });
 
+    it('keeps the caller text when busy falls after a save and the edit ends later', async () => {
+        const onValueChange = vi.fn();
+        const host = await at({ value: '<p>Half a thought</p>', onValueChange });
+        await host.rerender({ editing: EDITED });
+        await host.rerender({ editing: EDITED, value: '<p>Chain ordered</p>' });
+        click(host.send());
+        expect(host.onSubmit).toHaveBeenCalledTimes(1);
+        // The save goes out and comes back: `busy` rises and falls with the edit still open.
+        await host.rerender({ editing: EDITED, value: '<p>Chain ordered</p>', busy: true });
+        await host.rerender({ editing: EDITED, value: '<p>Chain ordered</p>', busy: false });
+        const count = onValueChange.mock.calls.length;
+        // A later update ends the edit and empties the box: the caller's text stays.
+        await host.rerender({ value: '', editing: null });
+        expect(onValueChange.mock.calls.length).toBe(count);
+    });
+
+    it('gives the draft back on a cancel after busy falls on a save that failed', async () => {
+        const onValueChange = vi.fn();
+        const host = await at({ value: '<p>Half a thought</p>', onValueChange });
+        await host.rerender({ editing: EDITED });
+        await host.rerender({ editing: EDITED, value: '<p>Chain ordered</p>' });
+        click(host.send());
+        await host.rerender({ editing: EDITED, value: '<p>Chain ordered</p>', busy: true });
+        await host.rerender({ editing: EDITED, value: '<p>Chain ordered</p>', busy: false });
+        // The save failed and the reader cancels with Escape, the text unchanged.
+        key(host.area(), { key: 'Escape' });
+        expect(host.onCancel).toHaveBeenCalledTimes(1);
+        await host.rerender({ value: '', editing: null });
+        expect(onValueChange.mock.calls.at(-1)).toEqual(['<p>Half a thought</p>']);
+    });
+
+    it.each(['chat-composer-cancel', 'chat-composer-cancel-edit'])(
+        'gives the draft back when %s is pressed after busy falls on a save that failed',
+        async (testid) => {
+            const onValueChange = vi.fn();
+            const host = await at({ value: '<p>Half a thought</p>', onValueChange });
+            await host.rerender({ editing: EDITED });
+            await host.rerender({ editing: EDITED, value: '<p>Chain ordered</p>' });
+            click(host.send());
+            await host.rerender({ editing: EDITED, value: '<p>Chain ordered</p>', busy: true });
+            await host.rerender({ editing: EDITED, value: '<p>Chain ordered</p>', busy: false });
+            click(host.get(`[data-testid="${testid}"]`));
+            expect(host.onCancel).toHaveBeenCalledTimes(1);
+            await host.rerender({ value: '', editing: null });
+            expect(onValueChange.mock.calls.at(-1)).toEqual(['<p>Half a thought</p>']);
+        },
+    );
+
+    it('keeps the caller text after a cancel while the save is in flight', async () => {
+        const onValueChange = vi.fn();
+        const host = await at({ value: '<p>Half a thought</p>', onValueChange });
+        await host.rerender({ editing: EDITED });
+        await host.rerender({ editing: EDITED, value: '<p>Chain ordered</p>' });
+        click(host.send());
+        await host.rerender({ editing: EDITED, value: '<p>Chain ordered</p>', busy: true });
+        key(host.area(), { key: 'Escape' });
+        expect(host.onCancel).toHaveBeenCalledTimes(1);
+        const before = onValueChange.mock.calls.length;
+        // The save worked: busy falls and the caller ends the edit as saved, in a later render.
+        await host.rerender({ editing: EDITED, value: '<p>Chain ordered</p>', busy: false });
+        await host.rerender({ value: '', editing: null });
+        // No draft is given back: nothing is reported after the cancel.
+        expect(onValueChange).toHaveBeenCalledTimes(before);
+    });
+
     it('names the key that saves on the edit bar', async () => {
         const host = await at({ value: '', editing: EDITED });
         expect(host.get('[data-slot="chat-composer-bar"]')!.textContent).toContain(

@@ -134,7 +134,10 @@ type EditorHandle =
  *
  * DRAFT. An edit that starts fills the box with the message and keeps what was written before;
  * when `editing` goes back to `null` without a save (a cancel), that draft is given back through
- * `onValueChange`. After a save the box is left as the caller sets it.
+ * `onValueChange`. After a save the box is left as the caller sets it, also where `busy` falls
+ * before the edit ends. A save is forgotten once the text changes during the edit or the reader
+ * cancels it after `busy` has fallen, so a cancel after a save that failed gives the draft back;
+ * a cancel while the save is in flight keeps it.
  *
  * `disabled` fades the box whole and takes the editor out of the tab order. `disabledReason`
  * (which wins over `disabled`) keeps the editor a tab stop, read-only and `aria-disabled`,
@@ -210,24 +213,40 @@ export function ChatComposer({
     const saved = useRef<ChatKey | undefined>(undefined);
 
     // The re-entry latch: set when `onSubmit` goes, cleared by a different body or `busy` falling.
-    // Whatever clears it while the edit goes on (a save that failed) also forgets the save, so a
-    // cancel after it gives the draft back; an edit that ends in the same render keeps it.
+    // A different body while the edit goes on (a save that failed, written again) also forgets the
+    // save, and so does the composer's own `onCancel` once `busy` has fallen, so the draft comes
+    // back after either; an edit that ends in the same render keeps it. `busy` falling forgets
+    // nothing: it falls after a save that worked too, and the caller may end the edit in a later
+    // render.
     const latched = useRef(false);
     const latchedBody = useRef<string | null>(null);
-    function release(): void {
-        latched.current = false;
+    function forget(): void {
         if (editingKey !== undefined) saved.current = undefined;
     }
     useEffect(() => {
-        if (body !== latchedBody.current) release();
+        if (body === latchedBody.current) return;
+        latched.current = false;
+        latchedBody.current = null;
+        forget();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [body]);
     const busyBefore = useRef(busy);
     useEffect(() => {
-        if (busyBefore.current === true && busy !== true) release();
+        if (busyBefore.current === true && busy !== true) {
+            latched.current = false;
+            latchedBody.current = null;
+        }
         busyBefore.current = busy;
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [busy]);
+
+    /**
+     * Escape, the bar's cross or Cancel: the reader cancels, so a save that has come back is
+     * forgotten. While `busy` the save is still in flight and may work, so it is kept.
+     */
+    function cancel(): void {
+        if (busy !== true) forget();
+        onCancel?.();
+    }
 
     function send(): void {
         if (busy || latched.current || !canSend) return;
@@ -244,7 +263,7 @@ export function ChatComposer({
     function onEscape(event: globalThis.KeyboardEvent): void {
         if (event.defaultPrevented || (!replyTo && !editing)) return;
         event.preventDefault();
-        onCancel?.();
+        cancel();
     }
 
     /** ArrowUp in an empty box, with no modifier and outside a composition: `onEditLast`. */
@@ -365,7 +384,7 @@ export function ChatComposer({
                             size="icon-sm"
                             data-testid="chat-composer-cancel"
                             aria-label={editing ? labels.chatCancelEdit : labels.chatCancelReply}
-                            onClick={() => onCancel?.()}
+                            onClick={cancel}
                         >
                             <XIcon aria-hidden="true" />
                         </Button>
@@ -468,7 +487,7 @@ export function ChatComposer({
                                 size="sm"
                                 data-testid="chat-composer-cancel-edit"
                                 className={cn(reason !== undefined && CHAT_COMPOSER_FADED)}
-                                onClick={() => onCancel?.()}
+                                onClick={cancel}
                             >
                                 {labels.cancel}
                             </Button>

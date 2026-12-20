@@ -63,7 +63,10 @@ import {
  *
  * DRAFT. An edit that starts fills the box with the message and keeps what was written before;
  * when `editing` goes back to `null` without a save (a cancel), that draft is given back through
- * `update:modelValue`. After a save the box is left as the caller sets it.
+ * `update:modelValue`. After a save the box is left as the caller sets it, also where `busy` falls
+ * before the edit ends. A save is forgotten once the text changes during the edit or the reader
+ * cancels it after `busy` has fallen, so a cancel after a save that failed gives the draft back;
+ * a cancel while the save is in flight keeps it.
  *
  * FOCUS. A reply or an edit that starts moves focus into the editor; `focus()` is exposed for a
  * caller that opens a conversation. Returning focus to the message a cancelled reply came from is
@@ -189,24 +192,37 @@ const contentAttributes = computed(() => {
 let draft: string | undefined;
 let saved: ChatKey | undefined;
 
-// The re-entry latch: set when `submit` goes, cleared by an edit or by `busy` falling. Whatever
-// clears it while the edit goes on (a save that failed) also forgets the save, so a cancel after
-// it gives the draft back; an edit that ends in the same change keeps it.
+// The re-entry latch: set when `submit` goes, cleared by an edit or by `busy` falling. A text
+// change while the edit goes on (a save that failed, written again) also forgets the save, and so
+// does the composer's own `cancel` once `busy` has fallen, so the draft comes back after either; an
+// edit that ends in the same change keeps it. `busy` falling forgets nothing: it falls after a save
+// that worked too, and the caller may end the edit in a later update.
 const latched = ref(false);
-function release(): void {
-    latched.value = false;
+function forget(): void {
     if (editingKey.value !== undefined) saved = undefined;
 }
 watch(
     () => props.modelValue,
-    () => release(),
+    () => {
+        latched.value = false;
+        forget();
+    },
 );
 watch(
     () => props.busy,
     (now, before) => {
-        if (before === true && now !== true) release();
+        if (before === true && now !== true) latched.value = false;
     },
 );
+
+/**
+ * Escape, the bar's cross or Cancel: the reader cancels, so a save that has come back is
+ * forgotten. While `busy` the save is still in flight and may work, so it is kept.
+ */
+function cancel(): void {
+    if (props.busy !== true) forget();
+    emit('cancel');
+}
 
 function send(): void {
     if (props.busy || latched.value || !canSend.value) return;
@@ -222,7 +238,7 @@ function send(): void {
 function onEscape(event: KeyboardEvent): void {
     if (event.defaultPrevented || (!props.replyTo && !props.editing)) return;
     event.preventDefault();
-    emit('cancel');
+    cancel();
 }
 
 /** ArrowUp in an empty box, with no modifier and outside a composition: `edit-last`. */
@@ -358,7 +374,7 @@ defineExpose({
                     size="icon-sm"
                     data-testid="chat-composer-cancel"
                     :aria-label="editing ? labels.chatCancelEdit : labels.chatCancelReply"
-                    @click="emit('cancel')"
+                    @click="cancel()"
                 >
                     <XIcon aria-hidden="true" />
                 </Button>
@@ -456,7 +472,7 @@ defineExpose({
                         size="sm"
                         data-testid="chat-composer-cancel-edit"
                         :class="reason !== undefined && CHAT_COMPOSER_FADED"
-                        @click="emit('cancel')"
+                        @click="cancel()"
                         >{{ labels.cancel }}</Button
                     >
                     <Button

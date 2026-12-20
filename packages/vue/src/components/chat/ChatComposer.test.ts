@@ -227,6 +227,76 @@ describe('ChatComposer', () => {
         expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['<p>Half a thought</p>']);
     });
 
+    it('keeps the caller text when busy falls after a save and the edit ends later', async () => {
+        const editing = { key: 'm7', author: 'nora', date: '2026-12-11T09:00:00Z', text: 'Chain' };
+        const wrapper = await at({ modelValue: '<p>Half a thought</p>' });
+        await wrapper.setProps({ editing } as never);
+        await wrapper.setProps({ modelValue: '<p>Chain ordered</p>' });
+        await send(wrapper).trigger('click');
+        expect(wrapper.emitted('submit')).toHaveLength(1);
+        // The save goes out and comes back: `busy` rises and falls with the edit still open.
+        await wrapper.setProps({ busy: true });
+        await wrapper.setProps({ busy: false });
+        const count = wrapper.emitted('update:modelValue')!.length;
+        // A later update ends the edit and empties the box: the caller's text stays.
+        await wrapper.setProps({ modelValue: '', editing: null } as never);
+        expect(wrapper.emitted('update:modelValue')!.length).toBe(count);
+    });
+
+    it('gives the draft back on a cancel after busy falls on a save that failed', async () => {
+        const editing = { key: 'm7', author: 'nora', date: '2026-12-11T09:00:00Z', text: 'Chain' };
+        const wrapper = await at({ modelValue: '<p>Half a thought</p>' });
+        await wrapper.setProps({ editing } as never);
+        await wrapper.setProps({ modelValue: '<p>Chain ordered</p>' });
+        await send(wrapper).trigger('click');
+        await wrapper.setProps({ busy: true });
+        await wrapper.setProps({ busy: false });
+        // The save failed and the reader cancels with Escape, the text unchanged.
+        key(area(wrapper), { key: 'Escape' });
+        expect(wrapper.emitted('cancel')).toHaveLength(1);
+        await wrapper.setProps({ modelValue: '', editing: null } as never);
+        expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['<p>Half a thought</p>']);
+    });
+
+    it.each(['chat-composer-cancel', 'chat-composer-cancel-edit'])(
+        'gives the draft back when %s is pressed after busy falls on a save that failed',
+        async (testid) => {
+            const editing = {
+                key: 'm7',
+                author: 'nora',
+                date: '2026-12-11T09:00:00Z',
+                text: 'Chain',
+            };
+            const wrapper = await at({ modelValue: '<p>Half a thought</p>' });
+            await wrapper.setProps({ editing } as never);
+            await wrapper.setProps({ modelValue: '<p>Chain ordered</p>' });
+            await send(wrapper).trigger('click');
+            await wrapper.setProps({ busy: true });
+            await wrapper.setProps({ busy: false });
+            await wrapper.get(`[data-testid="${testid}"]`).trigger('click');
+            expect(wrapper.emitted('cancel')).toHaveLength(1);
+            await wrapper.setProps({ modelValue: '', editing: null } as never);
+            expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['<p>Half a thought</p>']);
+        },
+    );
+
+    it('keeps the caller text after a cancel while the save is in flight', async () => {
+        const editing = { key: 'm7', author: 'nora', date: '2026-12-11T09:00:00Z', text: 'Chain' };
+        const wrapper = await at({ modelValue: '<p>Half a thought</p>' });
+        await wrapper.setProps({ editing } as never);
+        await wrapper.setProps({ modelValue: '<p>Chain ordered</p>' });
+        await send(wrapper).trigger('click');
+        await wrapper.setProps({ busy: true });
+        key(area(wrapper), { key: 'Escape' });
+        expect(wrapper.emitted('cancel')).toHaveLength(1);
+        const before = wrapper.emitted('update:modelValue')?.length ?? 0;
+        // The save worked: busy falls and the caller ends the edit as saved, in a later update.
+        await wrapper.setProps({ busy: false });
+        await wrapper.setProps({ modelValue: '', editing: null } as never);
+        // No draft is given back: nothing is emitted after the cancel.
+        expect(wrapper.emitted('update:modelValue')?.length ?? 0).toBe(before);
+    });
+
     it('names the key that saves on the edit bar', async () => {
         const editing = { key: 'm7', author: 'nora', date: '2026-12-11T09:00:00Z', text: 'Chain' };
         const wrapper = await at({ modelValue: '', editing });
