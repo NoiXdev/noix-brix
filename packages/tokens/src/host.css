@@ -1,0 +1,71 @@
+/* For a widget in a shadow root only: four custom properties a host page may set on the widget's
+   element, mapped to the theme's roles (ADR 0044).
+
+     --brix-radius   --radius
+     --brix-font     --font-sans, --font-heading
+     --brix-surface  --background, --card, --popover
+     --brix-text     --foreground, --card-foreground, --popover-foreground
+
+   The fifth, `--brix-accent`, is not mapped here: an accent has derived roles (an ink for a wash,
+   a ring, a foreground) that a stylesheet cannot work out from one colour, so the widget reads it
+   and hands it to `applyAccent` from `@noix-dev/brix-tokens/accent`, which derives and measures
+   them (ADR 0033).
+
+   A custom property set on the host element, or on any ancestor of it in the page, inherits into
+   the shadow root. The theme, though, declares its roles on the theme element inside the root, and a
+   declaration on an element beats a value inherited from above it, so a host page that set
+   `--background` itself would change nothing. Hence two elements. The theme element, which carries
+   `data-brix-theme` (and the mode class, the densities and the control size), keeps a copy of each role it binds under a second name, which is resolved
+   there (invariant 2) and inherits as a value; an element inside it carrying `data-brix-host`
+   declares each role again as the host's property, else that copy. A property the host leaves
+   unset therefore gives the theme's own value, in either mode, and a role cannot refer to itself.
+   The two attributes must never sit on one element: there each role and its copy would refer to
+   each other, and both would be invalid. The second rule is written so that it does not match such
+   an element (`:not([data-brix-theme])`): there the host's properties do nothing and the theme
+   survives, rather than every mapped role going unset.
+
+   The two rules declare different properties on different elements, so the order of this file
+   and a theme's does not matter.
+
+   The roles are declared again only on `[data-brix-host]` and its subtree, so the element that
+   carries it is the one that takes `bg-background text-foreground font-sans`, and the portal
+   target goes inside it, or an overlay draws in the theme's own surface.
+
+   No role in a shipped theme is written as a `var()` of a role mapped here, except
+   `--font-heading`, which is `var(--font-sans)` and is therefore mapped with it.
+   `tests/host-css.test.ts` fails when a theme gains such a role, because that role would keep the
+   theme's value under an override (invariant 2).
+
+   `--brix-radius` takes a length with its unit (`0px`, not `0`): the smaller radii are a `calc()`
+   of it, where a bare `0` is invalid. The overrides carry no mode: one value serves light and dark,
+   so a host sets `--brix-surface` and `--brix-text` together or neither, or a dark widget draws the
+   theme's dark ink on the host's surface. Nothing here is measured. The
+   contract and `theme:check` are unchanged, because no theme binds these properties; a host that
+   sets a surface or a text colour measures its own pairings, as a consumer does its own tone.
+
+   Unlayered, as a theme file is, and named on attributes only. It sets nothing on `:host`, so it
+   reaches nothing outside the root. */
+
+[data-brix-theme] {
+    --brix-theme-radius: var(--radius);
+    --brix-theme-font-sans: var(--font-sans);
+    --brix-theme-font-heading: var(--font-heading);
+    --brix-theme-background: var(--background);
+    --brix-theme-card: var(--card);
+    --brix-theme-popover: var(--popover);
+    --brix-theme-foreground: var(--foreground);
+    --brix-theme-card-foreground: var(--card-foreground);
+    --brix-theme-popover-foreground: var(--popover-foreground);
+}
+
+[data-brix-host]:not([data-brix-theme]) {
+    --radius: var(--brix-radius, var(--brix-theme-radius));
+    --font-sans: var(--brix-font, var(--brix-theme-font-sans));
+    --font-heading: var(--brix-font, var(--brix-theme-font-heading));
+    --background: var(--brix-surface, var(--brix-theme-background));
+    --card: var(--brix-surface, var(--brix-theme-card));
+    --popover: var(--brix-surface, var(--brix-theme-popover));
+    --foreground: var(--brix-text, var(--brix-theme-foreground));
+    --card-foreground: var(--brix-text, var(--brix-theme-card-foreground));
+    --popover-foreground: var(--brix-text, var(--brix-theme-popover-foreground));
+}

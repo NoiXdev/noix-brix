@@ -106,6 +106,18 @@ nothing inside the root. Checked in Chromium only, with the Vue package. The who
 entries, the wrapper and the overlays are in `docs/usage.md` and ADR 0032 in the
 repository.
 
+A host page may restyle such a widget through four custom properties on its element:
+`--brix-radius`, `--brix-font`, `--brix-surface` and `--brix-text`. `./host.css`, in the root's
+file, maps them to `--radius`, the two font roles, the three surface roles and their three
+inks, on an element carrying `data-brix-host` inside the theme wrapper; that element takes
+`bg-background text-foreground font-sans` and holds the portal target, and the wrapper keeps
+the theme, the mode class, the densities and the control size. A fifth, `--brix-accent`, is
+read by the widget and handed to `applyAccent` (below), which derives and measures it, and
+throws on a colour it cannot read, so catch it. Nothing the host sets is measured by the theme
+check; the host measures its own pairings. None of this has been looked at in any browser: the
+host properties were checked on the built text and in jsdom only, unlike the recipe above.
+ADR 0044 in the repository.
+
 ## An accent from one colour
 
 `./accent` derives an accent at run time from one colour, with five functions:
@@ -175,7 +187,7 @@ success, enforced for a theme that binds the info roles) and measures only the p
 contract lists. There is no command, because Node does not run TypeScript from
 `node_modules`.
 
-Subpaths: `.` (the stylesheet), `./wiring.css`, `./shadow.css`, `./themes/*.css`, `./themes/registry.json`,
+Subpaths: `.` (the stylesheet), `./wiring.css`, `./shadow.css`, `./host.css`, `./themes/*.css`, `./themes/registry.json`,
 `./contract.json`, `./theme-check`, `./fonts.css`, `./contrast`, `./canvasColor`,
 `./perceptual` and `./accent`.
 
