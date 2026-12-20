@@ -100,6 +100,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/numeric-keypad', family: 'numeric-keypad' },
     { path: '/duration-field', family: 'duration-field' },
     { path: '/location-field', family: 'location-field' },
+    { path: '/location-map', family: 'location-map' },
     { path: '/cron-field', family: 'cron-field' },
     { path: '/money-field', family: 'money-field' },
     { path: '/popover-panel', family: 'popover-panel' },

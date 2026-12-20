@@ -213,6 +213,7 @@ import { DateRangePicker } from '../src/components/date-range-picker/index';
 import { DateTimePicker } from '../src/components/date-time-picker/index';
 import { ImageCropDialog } from '../src/components/image-crop-dialog/index';
 import { ImageUpload } from '../src/components/image-upload/index';
+import { LocationMap } from '../src/components/location-map/index';
 import { MonthNavigator } from '../src/components/month-navigator/index';
 import { QrCode } from '../src/components/qr-code/index';
 import { RecurrenceField } from '../src/components/recurrence-field/index';
@@ -632,6 +633,10 @@ function noop(): void {}
     <LocationField v-bind="need(LocationField)" title="x" />
     <LocationField v-bind="need(LocationField)" @click="noop" />
     <LocationField v-bind="need(LocationField)" @focus="noop" />
+    <LocationMap v-bind="need(LocationMap)" id="x" />
+    <LocationMap v-bind="need(LocationMap)" title="x" />
+    <LocationMap v-bind="need(LocationMap)" @click="noop" />
+    <LocationMap v-bind="need(LocationMap)" @focus="noop" />
     <LogViewer v-bind="need(LogViewer)" id="x" />
     <LogViewer v-bind="need(LogViewer)" title="x" />
     <LogViewer v-bind="need(LogViewer)" @click="noop" />

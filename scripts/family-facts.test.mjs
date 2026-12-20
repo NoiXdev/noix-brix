@@ -98,6 +98,7 @@ describe('familyFacts, over the real tree', () => {
             'keycap',
             'label',
             'location-field',
+            'location-map',
             'log-viewer',
             'menu',
             'message-list',

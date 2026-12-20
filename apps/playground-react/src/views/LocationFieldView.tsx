@@ -269,7 +269,7 @@ export function LocationFieldView() {
 </FormField>
 
 The value is { lat, lng } in decimal degrees, or null. The reader and the writer are core's
-parseCoordinate and formatCoordinate. The map render prop is given value, update, disabled and label.`}</code>
+parseCoordinate and formatCoordinate. The map render prop is given value, update, disabled, readOnly, layout and label.`}</code>
                     </pre>
                 </DemoBlock>
             }

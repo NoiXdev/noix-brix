@@ -1,0 +1,9 @@
+{
+  "locationMapHint": "Arrow keys move the marker, plus and minus zoom.",
+  "locationMapZoomIn": "Zoom in",
+  "locationMapZoomOut": "Zoom out",
+  "locationMapMarkerAt": "Marker at {lat}, {lng}",
+  "locationMapLoading": "Loading the map…",
+  "locationMapFailed": "The map could not be loaded. The coordinates can still be typed.",
+  "locationMapEmpty": "Type the coordinates, press the map, or press Enter on the map to put the marker in the middle."
+}

@@ -1,0 +1,311 @@
+{
+  "schema": 1,
+  "family": "location-map",
+  "title": "Location map",
+  "group": "Controls",
+  "summary": "A map that sets and shows a place with a marker, over the application's own tiles, behind its own door.",
+  "playground": {
+    "vue": "/location-map",
+    "react": "/location-map"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue/location-map",
+    "peers": ["leaflet"],
+    "components": [
+      {
+        "name": "LocationMap",
+        "importPath": "@noix-dev/brix-vue/location-map",
+        "peers": ["leaflet"],
+        "description": "A map that sets a place by a press, a drag of its marker or the arrow keys, and shows it with a marker; it fills a `LocationField`'s `map` slot as it is. Its value is `{ lat, lng }` in decimal degrees, or `null` while there is no marker.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "LocationPoint | null",
+            "required": false,
+            "default": "undefined",
+            "description": "The marker's point, `null` while there is none. Leave it out and the map keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tileUrl",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The tile template, such as `https://tiles.example/{z}/{x}/{y}.png`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tileUrlDark",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The tile template drawn while the map is in dark mode.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "attribution",
+            "type": "string | readonly AttributionPart[]",
+            "required": true,
+            "default": null,
+            "description": "The tile provider's credit: text, or parts of text and links.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "center",
+            "type": "LocationPoint",
+            "required": false,
+            "default": "undefined",
+            "description": "Where a map with no point opens; read once, when the map is built.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "zoom",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The zoom it opens at: 15 on a point, 3 without one, unless given; read once.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "minZoom",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The farthest the map zooms out; read once, when the map is built.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxZoom",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The farthest the map zooms in; read once, when the map is built.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The map's name; a `LocationField` hands its own label in.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "'dialog' | 'inline'",
+            "required": false,
+            "default": "'inline'",
+            "description": "Where the map is drawn: in a dialog the wheel zooms; inline it needs Ctrl or Meta.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readonly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows the point and sets nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Sets nothing, stops panning and zooming, and fades the map, unless `readonly` is set too.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: LocationPoint",
+            "description": "Called with the point a press, the end of a drag or a key set.",
+            "source": "brix"
+          },
+          {
+            "name": "load-error",
+            "payload": "error: unknown",
+            "description": "Called when the map library or the first tiles could not be loaded.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { FormField, LocationField } from '@noix-dev/brix-vue';\nimport { LocationMap } from '@noix-dev/brix-vue/location-map';\nimport { ref } from 'vue';\n\nconst pickUp = ref<{ lat: number; lng: number } | null>(null);\nconst tiles = 'https://tiles.example/{z}/{x}/{y}.png';\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Pick-up point\">\n        <LocationField v-bind=\"attrs\" v-model=\"pickUp\">\n            <template #map=\"{ value, update, ...state }\">\n                <LocationMap\n                    :model-value=\"value\"\n                    :tile-url=\"tiles\"\n                    attribution=\"Tiles © Example Maps\"\n                    :center=\"{ lat: 50.937531, lng: 6.960279 }\"\n                    v-bind=\"state\"\n                    @update:model-value=\"update\"\n                />\n            </template>\n        </LocationField>\n    </FormField>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react/location-map",
+    "peers": ["leaflet"],
+    "components": [
+      {
+        "name": "LocationMap",
+        "importPath": "@noix-dev/brix-react/location-map",
+        "peers": ["leaflet"],
+        "description": "A map that sets a place by a press, a drag of its marker or the arrow keys, and shows it with a marker; it fills a `LocationField`'s `map` render prop as it is. Its value is `{ lat, lng }` in decimal degrees, or `null` while there is no marker.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "LocationPoint | null",
+            "required": false,
+            "default": null,
+            "description": "The marker's point, `null` while there is none. Leave it out and the map keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "LocationPoint | null",
+            "required": false,
+            "default": "null",
+            "description": "The point the map starts with while `value` is not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: LocationPoint) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the point a press, the end of a drag or a key set.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "tileUrl",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The tile template, such as `https://tiles.example/{z}/{x}/{y}.png`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tileUrlDark",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The tile template drawn while the map is in dark mode.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "attribution",
+            "type": "string | readonly AttributionPart[]",
+            "required": true,
+            "default": null,
+            "description": "The tile provider's credit: text, or parts of text and links.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "center",
+            "type": "LocationPoint",
+            "required": false,
+            "default": null,
+            "description": "Where a map with no point opens; read once, when the map is built.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "zoom",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The zoom it opens at: 15 on a point, 3 without one, unless given; read once.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "minZoom",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The farthest the map zooms out; read once, when the map is built.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxZoom",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The farthest the map zooms in; read once, when the map is built.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The map's name; a `LocationField` hands its own label in.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "'dialog' | 'inline'",
+            "required": false,
+            "default": "'inline'",
+            "description": "Where the map is drawn: in a dialog the wheel zooms; inline it needs Ctrl or Meta.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readOnly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows the point and sets nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Sets nothing, stops panning and zooming, and fades the map, unless `readOnly` is set too.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onLoadError",
+            "type": "(error: unknown) => void",
+            "required": false,
+            "default": null,
+            "description": "Called when the map library or the first tiles could not be loaded.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { FormField, LocationField } from '@noix-dev/brix-react';\nimport { LocationMap } from '@noix-dev/brix-react/location-map';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [pickUp, setPickUp] = useState<{ lat: number; lng: number } | null>(null);\n    return (\n        <FormField label=\"Pick-up point\">\n            {(field) => (\n                <LocationField\n                    {...field.attrs}\n                    value={pickUp}\n                    onValueChange={setPickUp}\n                    map={({ value, update, disabled, readOnly, layout, label }) => (\n                        <LocationMap\n                            value={value}\n                            onValueChange={update}\n                            tileUrl=\"https://tiles.example/{z}/{x}/{y}.png\"\n                            attribution=\"Tiles © Example Maps\"\n                            center={{ lat: 50.937531, lng: 6.960279 }}\n                            disabled={disabled}\n                            readOnly={readOnly}\n                            layout={layout}\n                            label={label}\n                        />\n                    )}\n                />\n            )}\n        </FormField>\n    );\n}\n"
+  }
+}

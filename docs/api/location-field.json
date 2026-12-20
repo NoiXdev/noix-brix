@@ -145,7 +145,7 @@
           {
             "name": "map",
             "props": "LocationFieldMapSlotProps",
-            "description": "What draws the map; given the point, a way to set it, `disabled` and the label text."
+            "description": "What draws the map; given the point, a way to set it, `disabled`, `readonly`, `layout` and the label."
           }
         ],
         "exposed": []
@@ -252,7 +252,7 @@
             "type": "ReactNode | ((props: LocationFieldMapSlotProps) => ReactNode)",
             "required": false,
             "default": null,
-            "description": "What draws the map; given the point, a way to set it, `disabled` and the label text.",
+            "description": "What draws the map; given the point, a way to set it, `disabled`, `readOnly`, `layout` and the label.",
             "kind": "render",
             "source": "brix"
           },

@@ -80,6 +80,7 @@ import { NumericKeypadView } from './views/NumericKeypadView';
 import { CronFieldView } from './views/CronFieldView';
 import { DurationFieldView } from './views/DurationFieldView';
 import { LocationFieldView } from './views/LocationFieldView';
+import { LocationMapView } from './views/LocationMapView';
 import { MoneyFieldView } from './views/MoneyFieldView';
 import { PopoverPanelView } from './views/PopoverPanelView';
 import { RatingView } from './views/RatingView';
@@ -234,6 +235,7 @@ export const routes: FamilyRoute[] = [
     { path: '/numeric-keypad', family: 'numeric-keypad', view: NumericKeypadView },
     { path: '/duration-field', family: 'duration-field', view: DurationFieldView },
     { path: '/location-field', family: 'location-field', view: LocationFieldView },
+    { path: '/location-map', family: 'location-map', view: LocationMapView },
     { path: '/cron-field', family: 'cron-field', view: CronFieldView },
     { path: '/money-field', family: 'money-field', view: MoneyFieldView },
     { path: '/popover-panel', family: 'popover-panel', view: PopoverPanelView },

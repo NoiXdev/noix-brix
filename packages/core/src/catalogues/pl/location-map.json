@@ -1,0 +1,9 @@
+{
+  "locationMapHint": "Strzałki przesuwają znacznik, plus i minus zmieniają powiększenie.",
+  "locationMapZoomIn": "Powiększ",
+  "locationMapZoomOut": "Pomniejsz",
+  "locationMapMarkerAt": "Znacznik w {lat}, {lng}",
+  "locationMapLoading": "Wczytywanie mapy…",
+  "locationMapFailed": "Nie udało się wczytać mapy. Współrzędne nadal można wpisać.",
+  "locationMapEmpty": "Wpisz współrzędne, naciśnij mapę albo naciśnij Enter na mapie, aby umieścić znacznik na środku."
+}

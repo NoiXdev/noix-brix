@@ -453,6 +453,8 @@ describe('control size CSS beside a page density', () => {
             'location-field',
             'location-field-box',
             'location-field-input',
+            'location-map',
+            'location-map-zoom',
             'search-field',
             'search-field-clear',
             'filter-bar',

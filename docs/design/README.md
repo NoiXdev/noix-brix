@@ -7542,7 +7542,8 @@ lists, as built".
 ## Stage 13: location field (`stage-13-location-field.html`, 2026-12-18)
 
 **Status: approved by the owner on 2026-12-18, with every recommendation the page prints;
-`LocationField` built since, `LocationMap` held** (below): two new families in both packages.
+`LocationField` built since, and `LocationMap` on 2026-12-20, once the owner chose the map library
+on issue 128** (below): two new families in both packages.
 `LocationField`, in the barrel: latitude and
 longitude as two typed boxes, usable with no map, with range checks, a precision, an optional "Use
 my location" and a clear button, and a `map` slot; `LocationMap`, behind its own door,
@@ -7567,12 +7568,64 @@ plate's outline against tiles. **Not verified**: how screen readers read a group
 controls; whether its touch handling lets a press and hold then a drag move the marker; its exact
 z-index ceiling, which `isolate` contains whatever it is.
 
-**`LocationMap` is held, and is not built.** Choosing and installing the raster-tile map library is
-a dependency, a peer and a lockfile change, which needs the owner's approval and has not been
-given. Until then the `map` slot (React: the `map` render prop) holds the caller's own content, in
-the dialog and inline as the page draws them; the playground's pages fill it with a stand-in panel
-of two place buttons. The map's own decisions (4a, 8a, the tile props, the pin and the plate) wait
-with it.
+**`LocationMap`, as built (2026-12-20).** The owner chose Leaflet (1.x) on issue 128, as an
+optional peer of both packages behind the `location-map` door, loaded with `import()` from one
+private module, and driven with no wrapper package (React: one private lifetime hook). The family
+draws its own box, pin, drag, zoom plate, attribution and states; the library draws only the tile
+layer, in an `aria-hidden` element, with its keyboard, controls, attribution, wheel, box zoom and
+animations off. The tiles are the caller's: `tileUrl` and `attribution` required, `tileUrlDark`
+drawn while the map sits in dark mode, and nothing fetched from a server of brix's own. It fills
+the field's slot in both layouts, and the empty dialog's sentence now lands (below).
+
+**An as-built addition, approved through the owner's choice on issue 128: `readonly`** (React:
+`readOnly`, the package's spelling for the field too). It shows one marker and sets nothing: no
+press, no drag, no keys, and **no tab stop**, because a map with nothing to set has no key of its
+own to offer and a tab stop that does nothing is noise in a form's tab order; the zoom buttons
+stay focusable and the map still pans and zooms to look around. It is named by `label` and
+described by "Marker at {lat}, {lng}" rather than the hint, which would promise keys that do
+nothing. `readonly` rather than a `display` mode or a second component, because the field's own
+read-only state is the same idea and the slot hands it on; beside `disabled` it is read-only that is
+drawn, so a read-only field (whose slot passes both) shows its map rather than fading it.
+
+**What `LocationMap` does differently from the page:**
+
+- **A `layout` prop**, `dialog` or `inline` (default `inline`), which the field's slot now hands on
+  with `readonly`, because the page's wheel rule differs by where the map sits: in the dialog the
+  wheel zooms, inline it needs Ctrl or Meta.
+- **The empty dialog's sentence is drawn by the map**, above its box, in the dialog only, while it
+  has no point and can set one ("Type the coordinates, press the map, or press Enter on the map to
+  put the marker in the middle."), from the map's own label key, `locationMapEmpty`. The page put
+  it under the boxes; the field knows no map, so the map says it.
+- **The arrows with no marker do nothing**; Enter puts one in the middle first, as the page's key
+  table says.
+- **No zoom animation.** The library's zoom, fade and marker animations are off, so a zoom is one
+  step and the pin is placed again at once; the page drew none.
+- **The zoom plate's edge is `border-border`**, not the panel hairline `ring-foreground/10`: the
+  plate sits on imagery, where neither is measurable, and the ring would be one more site in a count
+  the contract's prose keeps by hand.
+- **Each zoom button carries `data-slot="location-map-zoom"`**, the plate no slot; the touch size
+  reaches the buttons (48 x 48) and the plate by `:has()`.
+- **The attribution keeps only `http:` and `https:` links**, opened in a new tab with `noopener
+noreferrer`; any other scheme is drawn as text, and no markup is read.
+- **The library's stylesheet is not used** (ADR 0014's amendment of 2026-12-20): the few rules its
+  tile layer needs are utilities on the canvas.
+- **The point is set once, where the marker is dropped** (E9's API: "a press, the end of a drag, or
+  an arrow key sets it"). During a drag only the marker moves, so the boxes do not follow the drag,
+  as E3's sentence had them; they take the point on release. A cancelled drag sets nothing.
+- **A zoom button at the end of the range is `aria-disabled`**, keeps its tab stop and refuses its
+  press, with its ink at half strength; only a disabled map disables it natively, under the box's
+  one fade.
+- **Longitudes are wrapped** into -180 to 180: the page said nothing of the date line, and the
+  library returns a press past it, or on a repeated world, a turn away.
+- **A failed map tries other tiles**: a new `tileUrl` or `tileUrlDark` is a first round again. The
+  page's state sentence says the library retries later tiles; it does not, and a later failed tile
+  stays blank.
+
+**Settled by tests, of the page's "Not verified"**: the library writes nothing focusable and no
+control or marker into its element (a jsdom suite with the library itself); its arrow keys move
+nothing; `isolate` is on the box and the canvas. **Still not verified**, in `docs/residuals.md`
+("Location map"): a screen reader on the role description, real touch, real tile layout, and the
+library's own z-index ceiling.
 
 **What `LocationField` does differently from the page:**
 
@@ -7584,7 +7637,7 @@ with it.
 - **The rounding line is worded for every number** ("Rounded, decimal places: {precision} (typed
   {typed}).") rather than the page's plural sentence, because the label contract has no plural forms
   (ADR 0035).
-- **The empty dialog's sentence about the map is held** with `LocationMap`: the dialog draws the
+- **The empty dialog's sentence about the map** is `LocationMap`'s (above): the dialog draws the
   caller's content and says nothing of a map it does not know.
 - **"Fill both boxes" is said when focus leaves the two boxes, or on Enter**, not on a Tab from one
   box to the other, so a person typing latitude then longitude is never refused half way.

@@ -51,6 +51,7 @@ import { MULTI_SELECT_LABELS } from './labels/multi-select';
 import { MONTH_NAVIGATOR_LABELS } from './labels/month-navigator';
 import { NUMERIC_KEYPAD_LABELS } from './labels/numeric-keypad';
 import { LOCATION_FIELD_LABELS } from './labels/location-field';
+import { LOCATION_MAP_LABELS } from './labels/location-map';
 import { TREE_NAV_LABELS } from './labels/tree-nav';
 import { NAV_LABELS } from './labels/nav';
 import { NOTIFICATION_LIST_LABELS } from './labels/notification-list';
@@ -1982,6 +1983,20 @@ export interface UiLabels {
     locationFieldClear: string;
     /** Said politely after a `LocationField`'s clear button emptied it. */
     locationFieldCleared: string;
+    /** A `LocationMap`'s description while a point can be set: what its keys do. */
+    locationMapHint: string;
+    /** A `LocationMap`'s zoom-in button's name. */
+    locationMapZoomIn: string;
+    /** A `LocationMap`'s zoom-out button's name. */
+    locationMapZoomOut: string;
+    /** Said politely once a `LocationMap`'s keys pause, and a read-only map's description; takes `{lat}` and `{lng}`. */
+    locationMapMarkerAt: string;
+    /** What a `LocationMap` shows while the map library or its first tiles are loading. */
+    locationMapLoading: string;
+    /** What a `LocationMap` shows when the map library or its first tiles could not be loaded. */
+    locationMapFailed: string;
+    /** The line over a `LocationMap` in a dialog while it has no point: the ways to set one. */
+    locationMapEmpty: string;
     /** A message header's subject when the message has none. */
     messageReaderNoSubject: string;
     /** A message header's word for a recipient who is the reader. */
@@ -2314,6 +2329,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...DROP_AREA_LABELS,
     ...NUMERIC_KEYPAD_LABELS,
     ...LOCATION_FIELD_LABELS,
+    ...LOCATION_MAP_LABELS,
     ...MESSAGE_READER_LABELS,
     ...AVAILABILITY_GRID_LABELS,
     ...CHAT_LABELS,

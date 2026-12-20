@@ -336,6 +336,7 @@ describe('the image crop dialog door', () => {
             'chart.js',
             'codemirror',
             'cropperjs',
+            'leaflet',
             'react-aria',
             'react-stately',
             'uqr',
@@ -384,6 +385,7 @@ describe('the image upload door', () => {
             'chart.js',
             'codemirror',
             'cropperjs',
+            'leaflet',
             'react-aria',
             'react-stately',
             'uqr',
@@ -625,6 +627,7 @@ describe('the comment composer door', () => {
             'chart.js',
             'codemirror',
             'cropperjs',
+            'leaflet',
             'react-aria',
             'react-stately',
             'uqr',
@@ -1086,6 +1089,55 @@ describe('the recurrence field door', () => {
     it('is not reachable from the root barrel', () => {
         expect(read('./index.ts')).not.toMatch(/recurrence-field/);
         expect(Object.keys(barrel)).not.toContain('RecurrenceField');
+    });
+});
+
+// The map door, restated from the Vue package's own case (ADR 0014's amendment of 2026-12-20).
+describe('the map door', () => {
+    const read = (relative: string): string =>
+        readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+    const directory = `${dirname(fileURLToPath(import.meta.url))}/components/location-map/`;
+    const manifest = (): {
+        exports: Record<string, string>;
+        dependencies: Record<string, string>;
+        devDependencies: Record<string, string>;
+        peerDependencies: Record<string, string>;
+        peerDependenciesMeta: Record<string, unknown>;
+    } => JSON.parse(read('../package.json'));
+
+    it('exports exactly LocationMap', async () => {
+        const door = await import('./components/location-map');
+        expect(Object.keys(door)).toEqual(['LocationMap']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        expect(manifest().exports['./location-map']).toBe('./src/components/location-map/index.ts');
+    });
+
+    it('declares the library as an optional peer, and as a dev dependency for the suites', () => {
+        const pkg = manifest();
+        expect(pkg.peerDependencies.leaflet).toBe('^1.9.4');
+        expect(pkg.peerDependenciesMeta.leaflet).toEqual({ optional: true });
+        expect(pkg.devDependencies.leaflet).toBe('^1.9.4');
+        expect(pkg.dependencies.leaflet).toBeUndefined();
+    });
+
+    it('is not reachable from the root barrel', () => {
+        expect(read('./index.ts')).not.toMatch(/location-?map|leaflet/i);
+        expect(Object.keys(barrel)).not.toContain('LocationMap');
+    });
+
+    it('names the library in one module only, only through import(), and no stylesheet of it', () => {
+        const naming = readdirSync(directory)
+            .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+            .filter((file) => /['"]leaflet['"]/.test(readFileSync(`${directory}${file}`, 'utf8')));
+        expect(naming).toEqual(['loadMap.ts']);
+        const source = read('./components/location-map/loadMap.ts');
+        expect(source).toMatch(/import\('leaflet'\)/);
+        expect(source).not.toMatch(/from 'leaflet'/);
+        for (const file of readdirSync(directory)) {
+            expect(readFileSync(`${directory}${file}`, 'utf8'), file).not.toMatch(/leaflet\.css/);
+        }
     });
 });
 

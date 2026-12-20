@@ -253,6 +253,17 @@
 [data-brix-control-size='touch'] [data-slot='location-field-box'] > input {
     font-size: inherit;
 }
+/* A location map's zoom buttons: 48 x 48, and the plate round them at the touch radius. The map
+   keeps its height; only its controls grow. */
+[data-brix-control-size='touch'] [data-slot='location-map-zoom'] {
+    min-width: 3rem;
+    min-height: 3rem;
+}
+[data-brix-control-size='touch']
+    [data-slot='location-map']
+    > :has(> [data-slot='location-map-zoom']) {
+    border-radius: 0.75rem;
+}
 /* The search field's box, and its clear button inside it. The box's `h-8` is a height, which the
    48px minimum outranks in layout, so the box is 48 with 46 inside its 1px edges; the clear
    button is 48 wide and exactly that inner height (48 x 46, `UNDER`), so it fills the box's

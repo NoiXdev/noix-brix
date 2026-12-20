@@ -13,6 +13,7 @@ import * as dateRangePicker from './components/date-range-picker';
 import * as dateTimePicker from './components/date-time-picker';
 import * as imageCropDialog from './components/image-crop-dialog';
 import * as imageUpload from './components/image-upload';
+import * as locationMap from './components/location-map';
 import * as qrCode from './components/qr-code';
 import * as richEditor from './components/rich-editor';
 import * as barrel from './index';
@@ -349,6 +350,7 @@ describe('the comment composer door', () => {
             'chart.js',
             'codemirror',
             'cropperjs',
+            'leaflet',
             'uqr',
             'vue-chartjs',
         ]);
@@ -543,6 +545,58 @@ describe('the QR code door', () => {
         const source = readFileSync(resolve(directory, 'loadGenerator.ts'), 'utf8');
         expect(source).toMatch(/import\('uqr'\)/);
         expect(source).not.toMatch(/from 'uqr'/);
+    });
+});
+
+// The map door (ADR 0014's amendment of 2026-12-20). Its library, `leaflet`, is an optional peer
+// that nothing else in the dependency tree pulls in, and the family loads it with `import()` from
+// one private module, so the door is the only way in and that module the only file that names it.
+describe('the map door', () => {
+    const pkg = () => JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+
+    it('exports exactly LocationMap on its subpath', () => {
+        expect(Object.keys(locationMap)).toEqual(['LocationMap']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        expect(pkg().exports['./location-map']).toBe('./src/components/location-map/index.ts');
+    });
+
+    it('declares the library as an optional peer, and as a dev dependency for the suites', () => {
+        const manifest = pkg();
+        expect(manifest.peerDependencies.leaflet).toBe('^1.9.4');
+        expect(manifest.peerDependenciesMeta.leaflet).toEqual({ optional: true });
+        expect(manifest.devDependencies.leaflet).toBe('^1.9.4');
+        expect(manifest.dependencies.leaflet).toBeUndefined();
+    });
+
+    it('is not reachable from the root barrel', () => {
+        const source = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        expect(source).not.toMatch(/location-?map|leaflet/i);
+        expect(Object.keys(barrel)).not.toContain('LocationMap');
+    });
+
+    it('names the library in one module only, and only through import()', () => {
+        const directory = resolve(__dirname, 'components/location-map');
+        const naming = readdirSync(directory)
+            .filter((file) => /\.(ts|vue)$/.test(file) && !/\.test\.ts$/.test(file))
+            .filter((file) =>
+                /['"]leaflet['"]/.test(readFileSync(resolve(directory, file), 'utf8')),
+            );
+        expect(naming).toEqual(['loadMap.ts']);
+        const source = readFileSync(resolve(directory, 'loadMap.ts'), 'utf8');
+        expect(source).toMatch(/import\('leaflet'\)/);
+        expect(source).not.toMatch(/from 'leaflet'/);
+    });
+
+    it('imports no stylesheet of the library: the family states the rules it needs', () => {
+        const directory = resolve(__dirname, 'components/location-map');
+        for (const file of readdirSync(directory)) {
+            expect(readFileSync(resolve(directory, file), 'utf8'), file).not.toMatch(
+                /leaflet\.css/,
+            );
+        }
+        expect(readFileSync(resolve(__dirname, 'styles.css'), 'utf8')).not.toMatch(/leaflet/);
     });
 });
 

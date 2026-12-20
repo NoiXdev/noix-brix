@@ -344,6 +344,28 @@ describe('LocationField', () => {
             await settle();
             expect(heard.values).toEqual([{ lat: 50.123457, lng: 6.5 }]);
         });
+
+        it('tells the map where it is drawn and whether the field is read-only', async () => {
+            const seen: Record<string, unknown>[] = [];
+            const Probe = (props: Record<string, unknown>) => {
+                seen.push({ ...props });
+                return h('span');
+            };
+            await mountField({ mapLayout: 'inline', readonly: true }, { map: Probe });
+            expect(seen.at(-1)).toMatchObject({ layout: 'inline', readonly: true, disabled: true });
+            seen.length = 0;
+            const { wrapper } = await mountField({}, { map: Probe });
+            await wrapper
+                .findAll('button')
+                .find((b) => b.text().includes('Pick on map'))!
+                .trigger('click');
+            await settle();
+            expect(seen.at(-1)).toMatchObject({
+                layout: 'dialog',
+                readonly: false,
+                disabled: false,
+            });
+        });
     });
 
     it('keeps its own value when no modelValue is given', async () => {

@@ -460,3 +460,43 @@ entry and the barrel walk that must not reach either module.
 **Not measured for this door.** No run exported `ChatComposer` from either barrel on purpose; the
 claim that the graph checks catch it rests on the comment composer's runs (Vue on 2026-12-02,
 React with the slice that ported it), which reached the editor through the same import.
+
+## Amendment (2026-12-20): the location map door, and a library whose stylesheet is not shipped
+
+`@noix-dev/brix-vue/location-map` and `@noix-dev/brix-react/location-map` export `LocationMap`, and
+neither barrel names it. Its library, `leaflet` (`^1.9.4`), is declared in the same three places as
+the cropper, at the same range in both packages, and is the twenty-first library of the React proof
+application. One module of the family, `location-map/loadMap.ts`, names it, and only with
+`import()`, so a server draws the map's loading state and an application that draws no map fetches
+no library chunk. The library ships no types, so the module describes the few parts of its API the
+family calls, and adds no types package. The React family drives the library with no wrapper
+package: one private hook, `useLeafletMap`, builds the map in an effect and removes it in the
+effect's cleanup, with the cancel flag belonging to the run, so StrictMode leaves exactly one.
+
+**The library's stylesheet is not shipped, and not imported.** Importing it from the family would
+put a global stylesheet into every consumer's bundle by a side effect of a component file, outside
+the one Tailwind root invariant 8 asks for, and its `z-index` values (up to 1000 on its controls)
+outside the layer scale of ADR 0018. Asking the consumer to import it would add a fourth stylesheet
+line for one family. Instead the family draws only the library's tile layer and turns off every
+part the stylesheet exists to style (its controls, its attribution, its markers and pop-ups, its
+zoom animation), and states the few rules the tile layer needs as utilities on its canvas element:
+panes, layers and tiles placed absolutely at the top left, a tile's size kept against Preflight, an
+unloaded tile hidden. They compile through the package's own `@source` like every other class, reach
+that element alone, and set no layer; the box and the canvas are both `isolate`, so whatever stacking
+the library writes stays inside them. What this costs if it is wrong: a library release that needs
+a further rule for its tiles shows broken or mispositioned tiles with no error, which no test here
+can see, because the test document lays nothing out. The jsdom suites pin what they can (the
+library's element holds no tab stop, no control and no marker; an arrow key on it moves nothing),
+and the rest is in `docs/residuals.md`.
+
+The proof's lists name the door and the library as they name the QR code's: the first Vue
+application and the React application install `leaflet` and render the door, the two bare ones do
+not install it (asserted), and both graph checks fail on a module of `location-map/`, on `leaflet`
+or on its stand-in. The family's witness is the attribution's `data-slot`, written in one shipped
+file of each package, and the library's is `_leaflet_id`, the property it stamps on every object it
+tracks, written in no file of either package's `src`.
+
+**Not run for this door.** This amendment arrived with the door and the proof was not run with it:
+no regression run exported `LocationMap` from either barrel, the library witness was chosen from
+the library's source rather than measured in a bundle, and whether the bare build fails without
+the graph check is not known.

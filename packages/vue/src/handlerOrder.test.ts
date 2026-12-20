@@ -26,6 +26,8 @@ import SwitchField from './components/switch/SwitchField.vue';
 import PinField from './components/pin-field/PinField.vue';
 import NumericKeypad from './components/numeric-keypad/NumericKeypad.vue';
 import LocationField from './components/location-field/LocationField.vue';
+import { loadMap } from './components/location-map/loadMap';
+import LocationMap from './components/location-map/LocationMap.vue';
 import DurationField from './components/duration-field/DurationField.vue';
 import CronField from './components/cron-field/CronField.vue';
 import RecurrenceField from './components/recurrence-field/RecurrenceField.vue';
@@ -1547,6 +1549,42 @@ const ROWS: Row[] = [
         // The consumer's own `preventDefault()` is one call; a second one is the guard acting.
         applied: () => (preventSpy?.mock.calls.length ?? 0) > (probe.prevent ? 1 : 0),
         veto: 'guard',
+    },
+    {
+        family: 'location-map',
+        part: 'the map',
+        mount: () => {
+            // The map library reads its element's size, which the test document gives as nought;
+            // given one, it lays its tiles, and a tile drawn is what makes the map ready.
+            Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+                configurable: true,
+                get: () => 400,
+            });
+            Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+                configurable: true,
+                get: () => 256,
+            });
+            return h(LocationMap, {
+                tileUrl: 'https://tiles.example/{z}/{x}/{y}.png',
+                attribution: 'x',
+                modelValue: { lat: 50.937531, lng: 6.960279 },
+                'onUpdate:modelValue': note('model'),
+                ...on('keydown'),
+            });
+        },
+        prepare: async (root) => {
+            await loadMap();
+            await flushPromises();
+            delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+            delete (HTMLElement.prototype as { clientHeight?: number }).clientHeight;
+            $(root, 'img.leaflet-tile').dispatchEvent(new Event('load'));
+        },
+        target: (root) => $(root, '[data-slot="location-map"]'),
+        event: 'keydown',
+        init: { key: 'ArrowUp' },
+        effect: (event) => event.defaultPrevented,
+        applied: emittedAny,
+        veto: 'none',
     },
     {
         family: 'rating',
@@ -3179,6 +3217,7 @@ describe('the families', () => {
             'textarea: the limited textarea, input',
             'textarea: the limited textarea, change',
             'label: the label, mousedown',
+            'location-map: the map, keydown',
             'rating: the slider, keydown',
             "chat: a message's own keys, keydown",
             'chip: the toggle, click',

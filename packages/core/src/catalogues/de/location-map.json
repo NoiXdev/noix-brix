@@ -1,0 +1,9 @@
+{
+  "locationMapHint": "Pfeiltasten bewegen die Markierung, Plus und Minus zoomen.",
+  "locationMapZoomIn": "Vergrößern",
+  "locationMapZoomOut": "Verkleinern",
+  "locationMapMarkerAt": "Markierung bei {lat}, {lng}",
+  "locationMapLoading": "Die Karte wird geladen…",
+  "locationMapFailed": "Die Karte konnte nicht geladen werden. Die Koordinaten lassen sich weiterhin eingeben.",
+  "locationMapEmpty": "Geben Sie die Koordinaten ein, drücken Sie auf die Karte oder drücken Sie auf der Karte die Eingabetaste, um die Markierung in die Mitte zu setzen."
+}

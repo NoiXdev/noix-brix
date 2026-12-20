@@ -23,6 +23,8 @@
 #   @noix-dev/brix-vue/image-upload             doors that carry `cropperjs` (ADR 0014)
 #   @noix-dev/brix-vue/qr-code                  the QR code: the door that carries `uqr`, loaded with
 #                                        `import()` from one private module (ADR 0036)
+#   @noix-dev/brix-vue/location-map             the map: the door that carries `leaflet`, loaded with
+#                                        `import()` from one private module (ADR 0014)
 #   @noix-dev/brix-vue/chart                    the two bar charts: the door that carries `chart.js` and
 #                                        `vue-chartjs`, and reaches `@noix-dev/brix-tokens` at run
 #                                        time through its `dependencies` entry, as the barrel does
@@ -70,6 +72,7 @@
 #   @noix-dev/brix-react/image-crop-dialog   the React cropper dialog and the image field built on it:
 #   @noix-dev/brix-react/image-upload        the doors that carry `cropperjs` (ADR 0014), as the Vue two do
 #   @noix-dev/brix-react/qr-code             the QR code: the door that carries `uqr`, as the Vue one does
+#   @noix-dev/brix-react/location-map        the map: the door that carries `leaflet`, as the Vue one does
 #   @noix-dev/brix-react/chart               the two bar charts: the door that carries `chart.js`, and
 #                                        reaches `@noix-dev/brix-tokens` at run time, as the barrel
 #                                        does through `Badge`, `Chip` and `lib/toneColour.ts`
@@ -202,6 +205,10 @@
 # then from the React barrel, on purpose. Every check before the bare build stayed green, and the
 # graph check raised the build's first error. It named the family's modules and the stand-in
 # `__vite-optional-peer-dep:uqr:<package>:false`. No run was made with the check taken out.
+# And the map door, the same shape: neither manifest has `leaflet`, and both graph checks fail on a
+# module of `location-map/`, on `leaflet`, and on its stand-in (ADR 0014's amendment of 2026-12-20).
+# Written on 2026-12-20 and NOT RUN: no regression run was made for it, and no run of this proof at
+# all.
 #
 # A TENTH (section 12a) installs the three Vue-side tarballs once and builds two custom elements,
 # each its own build, and a host page with its own Tailwind 4: the first element's gzipped
@@ -590,6 +597,7 @@ cat >"$APP/package.json" <<JSON
     "chart.js": "^4.6.1",
     "codemirror": "^6.0.2",
     "cropperjs": "^2.3.1",
+    "leaflet": "^1.9.4",
     "uqr": "^0.1.3",
     "vue-chartjs": "^5.3.4",
     "vue": "^3.5.44"
@@ -698,6 +706,9 @@ import { ChatComposer } from '@noix-dev/brix-vue/chat-composer';
 // (declared above); the scenario at the end does not declare it. The family loads the generator
 // with `import()`, so it arrives in a chunk of its own.
 import { QrCode } from '@noix-dev/brix-vue/qr-code';
+// The map, through its own subpath: the door that carries `leaflet`, installed in this application;
+// the scenario at the end does not declare it. The family loads the library with `import()`.
+import { LocationMap } from '@noix-dev/brix-vue/location-map';
 import { applyTableDensity } from '@noix-dev/brix-core/appearance';
 // The label catalogue, through the ONE exports entry that is a glob. A glob is the entry a
 // `files` list drops silently: `files: ["src"]` happens to carry it, and a narrower list that
@@ -783,6 +794,11 @@ createApp({
             h(ChatComposer, { modelValue: '', label: 'Message Workshop team' }),
             h('span', SYNTAX_ROLES.length),
             h(QrCode, { value: 'https://example.test/pair', label: 'Code for the workshop app' }),
+            h(LocationMap, {
+                tileUrl: 'https://tiles.example.test/{z}/{x}/{y}.png',
+                attribution: 'Tiles © Example Maps',
+                label: 'Pick-up point',
+            }),
             // The data table's parts (ADR 0022), all fourteen, through the root barrel with no
             // subpath, and used in a table built by hand, which is what they are published for.
             // A NAMED IMPORT is the real check: the bundler fails the build on a name the package
@@ -965,6 +981,22 @@ grep -qF -- "$QR_FAMILY_WITNESS" "${JS_FILES[@]}" ||
     fail "built JS has no QR code: @noix-dev/brix-vue/qr-code did not carry the family"
 grep -qF -- "$QR_LIBRARY_WITNESS" "${JS_FILES[@]}" ||
     fail "built JS has no QR generator: uqr did not reach the bundle through its door"
+# The map door, the same two witnesses: the family's attribution `data-slot`, written in one shipped
+# file, and `_leaflet_id`, the property the library stamps on every object it tracks, written in no
+# file of `packages/vue/src`. Chosen from the library's source, not measured in a bundle: this
+# proof has not been run since the door arrived. The library arrives in a chunk of its own.
+MAP_FAMILY_WITNESS='location-map-attribution'
+MAP_LIBRARY_WITNESS='_leaflet_id'
+writers="$(grep -rlF -- "$MAP_FAMILY_WITNESS" "$REPO/packages/vue/src" | grep -v '\.test\.' | wc -l | tr -d ' ')"
+[ "$writers" = 1 ] ||
+    fail "the witness '$MAP_FAMILY_WITNESS' is written in $writers shipped files of packages/vue/src, not one"
+if grep -rqF -- "$MAP_LIBRARY_WITNESS" "$REPO/packages/vue/src"; then
+    fail "the library witness '$MAP_LIBRARY_WITNESS' is written in packages/vue/src: it no longer proves the library"
+fi
+grep -qF -- "$MAP_FAMILY_WITNESS" "${JS_FILES[@]}" ||
+    fail "built JS has no map: @noix-dev/brix-vue/location-map did not carry the family"
+grep -qF -- "$MAP_LIBRARY_WITNESS" "${JS_FILES[@]}" ||
+    fail "built JS has no map library: leaflet did not reach the bundle through its door"
 # The rich editor's three presets load five more libraries with `import()`, each into a chunk of
 # its own, so every chunk is read. Each witness is a string the library itself writes, chosen in
 # its own `dist`: an attribute or option name, a class, or (for `@tiptap/pm`, which only re-exports)
@@ -1300,7 +1332,7 @@ mkdir -p "$BARE_APP/src"
 
 # Same dependency set as the first application, without the date library or the cropper declared.
 sed -e '/"@internationalized\/date"/d' -e '/"cropperjs"/d' -e '/"chart.js"/d' -e '/"vue-chartjs"/d' \
-    -e '/"codemirror"/d' -e '/"@codemirror\//d' -e '/"@lezer\//d' -e '/"@tiptap\//d' -e '/"uqr"/d' "$APP/package.json" |
+    -e '/"codemirror"/d' -e '/"@codemirror\//d' -e '/"@lezer\//d' -e '/"@tiptap\//d' -e '/"uqr"/d' -e '/"leaflet"/d' "$APP/package.json" |
     sed 's/"name": "brix-proof-app"/"name": "brix-proof-bare-app"/' >"$BARE_APP/package.json"
 grep -q 'internationalized' "$BARE_APP/package.json" &&
     fail "the bare application's manifest still names @internationalized/date"
@@ -1312,6 +1344,8 @@ grep -q 'codemirror\|@lezer/\|@tiptap/' "$BARE_APP/package.json" &&
     fail "the bare application's manifest still names one of the fourteen editor packages"
 grep -q '"uqr"' "$BARE_APP/package.json" &&
     fail "the bare application's manifest still names uqr"
+grep -q '"leaflet"' "$BARE_APP/package.json" &&
+    fail "the bare application's manifest still names leaflet"
 cp "$APP/index.html" "$BARE_APP/"
 cp "$APP/src/styles.css" "$BARE_APP/src/styles.css"
 
@@ -1349,6 +1383,10 @@ fi
 # The QR code's generator, the same case: an optional peer, installed by nobody unasked.
 if [ -e "$BARE_APP/node_modules/uqr" ] || compgen -G "$BARE_APP/node_modules/.pnpm/uqr@*" >/dev/null; then
     fail "the bare application has uqr installed: the scenario proves nothing"
+fi
+# The map library, the same case.
+if [ -e "$BARE_APP/node_modules/leaflet" ] || compgen -G "$BARE_APP/node_modules/.pnpm/leaflet@*" >/dev/null; then
+    fail "the bare application has leaflet installed: the scenario proves nothing"
 fi
 # The fourteen editor packages, the same case: every one of them is an optional peer, so nobody
 # installs them unasked, and the build below would say nothing about a consumer who did not.
@@ -1454,6 +1492,15 @@ const noDateLibraryFromBrix = {
                 'the root barrel reaches the QR code family or uqr (ADR 0036):\n  ' + qrCodes.join('\n  '),
             );
         }
+        // The map, the same shape: its directory, `leaflet`, or the library's stand-in.
+        const maps = [...this.getModuleIds()].filter((id) =>
+            /[\/]@noix-dev[\/]brix-vue[\/].*[\/]location-map[\/]|(^|[\/\0:])leaflet([\/?:]|$)/.test(id),
+        );
+        if (maps.length > 0) {
+            throw new Error(
+                'the root barrel reaches the map family or leaflet (ADR 0014):\n  ' + maps.join('\n  '),
+            );
+        }
     },
 };
 
@@ -1513,6 +1560,7 @@ cat >"$REACT_APP/package.json" <<JSON
     "react-dom": "^19.3.1",
     "react-stately": "^3.52.0",
     "uqr": "^0.1.3",
+    "leaflet": "^1.9.4",
     "typescript": "~5.8.3"
   },
   "devDependencies": {
@@ -1633,6 +1681,9 @@ import { RecurrenceField } from '@noix-dev/brix-react/recurrence-field';
 // The QR code, through its own subpath: the door that carries `uqr`, installed in this application;
 // section 10's application does not declare it. The generator is loaded with `import()`.
 import { QrCode } from '@noix-dev/brix-react/qr-code';
+// The map, through its own subpath: the door that carries `leaflet`, installed in this application;
+// section 10's application does not declare it. The library is loaded with `import()`.
+import { LocationMap } from '@noix-dev/brix-react/location-map';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
@@ -1746,6 +1797,11 @@ createRoot(document.getElementById('app')).render(
         <ChatComposer defaultValue="" label="Message Workshop team" />
         <span>{SYNTAX_ROLES.length}</span>
         <QrCode value="https://example.test/pair" label="Code for the workshop app" />
+        <LocationMap
+            tileUrl="https://tiles.example.test/{z}/{x}/{y}.png"
+            attribution="Tiles © Example Maps"
+            label="Pick-up point"
+        />
         {/* The date doors, used so a bundler resolves them. Every field starts closed, so no
             calendar is built, and nothing here is run anyway. */}
         <DatePicker defaultValue="2026-12-10" aria-label="Bike drop-off date" />
@@ -1991,7 +2047,9 @@ grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
 # `data-slot`, `month-navigator-week-col`, written in `components/month-navigator/MonthNavigator.tsx`
 # alone, the recurrence field's its builder's `data-slot`, `recurrence-field-builder`, written in
 # `components/recurrence-field/RecurrenceField.tsx` alone, and the QR code's its skeleton's
-# `data-slot`, `qr-code-skeleton`, written in `components/qr-code/QrCode.tsx` alone.
+# `data-slot`, `qr-code-skeleton`, written in `components/qr-code/QrCode.tsx` alone, and the map's
+# its attribution's `data-slot`, `location-map-attribution`, written in
+# `components/location-map/LocationMap.tsx` alone.
 REACT_DOOR_FAMILY_WITNESSES=(
     'maxBarThickness: 28|maxBarThickness:28|BarChart|chart'
     'give it a role in its color|give it a role in its color|StackedBarChart|chart'
@@ -2008,6 +2066,7 @@ REACT_DOOR_FAMILY_WITNESSES=(
     'month-navigator-week-col|month-navigator-week-col|MonthNavigator|month-navigator'
     'recurrence-field-builder|recurrence-field-builder|RecurrenceField|recurrence-field'
     'qr-code-skeleton|qr-code-skeleton|QrCode|qr-code'
+    'location-map-attribution|location-map-attribution|LocationMap|location-map'
 )
 for entry in "${REACT_DOOR_FAMILY_WITNESSES[@]}"; do
     IFS='|' read -r source_form bundle_form family door <<<"$entry"
@@ -2040,7 +2099,9 @@ done
 # `selectFocusedDate()` (measured: one definition in the bundle).
 # The QR code's generator, `uqr`, is witnessed by its own error for a value that is neither a
 # string nor bytes, which it writes and no file of `packages/react/src` does. The generator is
-# loaded with `import()`, so it arrives in a chunk of its own.
+# loaded with `import()`, so it arrives in a chunk of its own. The map library, `leaflet`, is
+# witnessed by `_leaflet_id`, the property it stamps on every object it tracks, chosen from its
+# source and not measured in a bundle (this proof has not been run since the door arrived).
 REACT_DOOR_LIBRARY_WITNESSES=(
     'chart.js|Canvas is already in use'
     'codemirror|cm-tooltip-autocomplete'
@@ -2056,6 +2117,7 @@ REACT_DOOR_LIBRARY_WITNESSES=(
     'react-stately|selectFocusedDate(){'
     '@internationalized/date|Invalid ISO 8601 date string'
     'uqr|only supports encoding string and binary data'
+    'leaflet|_leaflet_id'
 )
 for entry in "${REACT_DOOR_LIBRARY_WITNESSES[@]}"; do
     IFS='|' read -r library witness <<<"$entry"
@@ -2172,7 +2234,7 @@ mkdir -p "$BARE_REACT_APP/src"
 
 sed -e '/"cropperjs"/d' -e '/"chart\.js"/d' -e '/"codemirror"/d' -e '/"@codemirror\//d' \
     -e '/"@lezer\//d' -e '/"@tiptap\//d' -e '/"react-aria"/d' -e '/"react-stately"/d' \
-    -e '/"@internationalized\//d' -e '/"uqr"/d' "$REACT_APP/package.json" |
+    -e '/"@internationalized\//d' -e '/"uqr"/d' -e '/"leaflet"/d' "$REACT_APP/package.json" |
     sed 's/"name": "brix-proof-react-app"/"name": "brix-proof-bare-react-app"/' >"$BARE_REACT_APP/package.json"
 grep -q 'cropperjs' "$BARE_REACT_APP/package.json" &&
     fail "the bare react application's manifest still names cropperjs"
@@ -2182,6 +2244,8 @@ grep -q 'react-aria\|react-stately\|@internationalized/' "$BARE_REACT_APP/packag
     fail "the bare react application's manifest still names one of the three date libraries"
 grep -q '"uqr"' "$BARE_REACT_APP/package.json" &&
     fail "the bare react application's manifest still names uqr"
+grep -q '"leaflet"' "$BARE_REACT_APP/package.json" &&
+    fail "the bare react application's manifest still names leaflet"
 cp "$REACT_APP/index.html" "$BARE_REACT_APP/index.html"
 cp "$REACT_APP/src/styles.css" "$BARE_REACT_APP/src/styles.css"
 
@@ -2212,7 +2276,7 @@ fi
 # library absent, because `reka-ui` depends on it and so every Vue consumer has it installed; in a
 # React tree nothing but the date doors' own peers brings it (`radix-ui` does not), so here it is
 # genuinely absent, and the install half holds for it as it does for the cropper.
-for door_library in chart.js codemirror @codemirror @lezer @tiptap react-aria react-stately @internationalized uqr; do
+for door_library in chart.js codemirror @codemirror @lezer @tiptap react-aria react-stately @internationalized uqr leaflet; do
     if [ -e "$BARE_REACT_APP/node_modules/$door_library" ] ||
         compgen -G "$BARE_REACT_APP/node_modules/.pnpm/$door_library[@+]*" >/dev/null; then
         fail "the bare react application has $door_library installed: the scenario proves nothing"
@@ -2289,6 +2353,16 @@ const noDoorFamilyFromBarrel = {
         if (qrCodes.length > 0) {
             throw new Error(
                 'the React root barrel reaches the QR code family or uqr (ADR 0036):\n  ' + qrCodes.join('\n  '),
+            );
+        }
+        // The map door, the same shape: no module of its directory, and neither `leaflet` nor its
+        // stand-in.
+        const maps = ids.filter((id) =>
+            /[\/]@noix-dev[\/]brix-react[\/].*[\/]location-map[\/]|(^|[\/\0:])leaflet([\/?:]|$)/.test(id),
+        );
+        if (maps.length > 0) {
+            throw new Error(
+                'the React root barrel reaches the map family or leaflet (ADR 0014):\n  ' + maps.join('\n  '),
             );
         }
     },
@@ -4460,6 +4534,8 @@ echo "     The comment composer's door is there too (PROVES: a door that carries
 echo "     own, only a static import of the rich editor's family, resolves and reaches the bundle)."
 echo "     The QR code's door is there, with uqr installed (PROVES: the door resolves, the bundle"
 echo "     carries the family, and the generator reaches a chunk of its own through the door)."
+echo "     The map's door is there, with leaflet installed (PROVES: the door resolves, the bundle"
+echo "     carries the family, and the library reaches a chunk of its own through the door)."
 echo "     Vite's dev server then serves that application on a free port, and the page, the entry,"
 echo "     the optimized barrel the entry imports and two of the barrel's .vue modules answer 200"
 echo "     (PROVES: the dependency optimizer pre-bundles the packed barrel and the Vue plugin compiles"
@@ -4485,6 +4561,7 @@ echo "     half asserts neither library is installed there."
 echo "     The same again for both editor families and all fourteen editor packages, which is what"
 echo "     makes ADR 0014's invariant proven for them rather than declared."
 echo "     The same for the QR code family and uqr, which is not installed there either."
+echo "     The same for the map family and leaflet, which is not installed there either."
 echo "     The date library itself is installed there, via reka-ui, so for it only the graph speaks."
 echo "  4. a fourth installs the four tarballs into a Vite application with the React plugin and"
 echo "     Tailwind's alone and renders, inside the label provider, two Badges, a Button, an Input"
@@ -4506,7 +4583,9 @@ echo "     react-aria, react-stately and @internationalized/date installed, one 
 echo "     two (PROVES: each door resolves and compiles, the bundle carries the four date"
 echo "     components, and each of the three libraries reaches the bundle through a door). So is"
 echo "     the QR code's subpath, with uqr installed, the twentieth library (PROVES: the door"
-echo "     resolves, the bundle carries the family, and uqr reaches it through the door)."
+echo "     resolves, the bundle carries the family, and uqr reaches it through the door). So is"
+echo "     the map's subpath, with leaflet installed, the twenty-first library (PROVES: the door"
+echo "     resolves, the bundle carries the family, and leaflet reaches it through the door)."
 echo "  5. a fifth installs @noix-dev/brix-core alone with no framework plugin, asserts neither vue"
 echo "     nor react nor radix-ui is installed, and builds the barrel (PROVES: the core is"
 echo "     framework-free)."
@@ -4519,7 +4598,7 @@ echo "     half that fails on such a regression. The same holds for the chart, c
 echo "     rich-editor families, the comment composer and their fifteen libraries, none of which is"
 echo "     installed there, and for the three date families, react-aria, react-stately and"
 echo "     @internationalized/date, which no React tree has unless it asks (unlike a Vue tree),"
-echo "     and for the QR code family and uqr."
+echo "     and for the QR code family and uqr, and for the map family and leaflet."
 echo "  7. a seventh and an eighth install each package's editor doors WITHOUT the rich editor's five"
 echo "     preset libraries and @codemirror/lint, and render a rich editor given no preset and a code"
 echo "     editor given no diagnostics (PROVES: the six are optional; the install holds none of the"

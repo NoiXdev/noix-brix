@@ -79,7 +79,9 @@ defineOptions({ inheritAttrs: false });
  * which edits a draft with its own two boxes and hands it back with "Use this location" (the
  * default, `mapLayout="dialog"`; a bottom sheet below `sm`), or under the boxes, where the map
  * and the boxes are one value (`mapLayout="inline"`, in an `isolate` box so a map library's own
- * layers stay below the page's overlays). Without the slot neither is drawn.
+ * layers stay below the page's overlays). Without the slot neither is drawn. `LocationMap`, behind
+ * its own door (`@noix-dev/brix-vue/location-map`), fills the slot: `value` is its `modelValue`,
+ * `update` its `@update:model-value`, and `disabled`, `readonly`, `layout` and `label` its props.
  *
  * The root is a group, named by the `FormField`'s label through `v-bind="attrs"`; its label text
  * also names the dialog and the Clear button. `id` goes on the latitude input, so the label
@@ -143,7 +145,7 @@ const emit = defineEmits<{
     (e: 'locate-error', code: LocateErrorCode): void;
 }>();
 defineSlots<{
-    /** What draws the map; given the point, a way to set it, `disabled` and the label text. */
+    /** What draws the map; given the point, a way to set it, `disabled`, `readonly`, `layout` and the label. */
     map?: (props: LocationFieldMapSlotProps) => unknown;
 }>();
 
@@ -577,6 +579,8 @@ function setFromMap(point: LocationPoint | null): void {
                 :value="value"
                 :update="setFromMap"
                 :disabled="locked"
+                :readonly="props.readonly"
+                layout="inline"
                 :label="labelText"
             />
         </div>
@@ -640,6 +644,8 @@ function setFromMap(point: LocationPoint | null): void {
                     :value="draft"
                     :update="setDraft"
                     :disabled="false"
+                    :readonly="false"
+                    layout="dialog"
                     :label="labelText"
                 />
             </div>

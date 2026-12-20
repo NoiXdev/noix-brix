@@ -149,6 +149,21 @@ import { QrCode } from '@noix-dev/brix-react/qr-code';
 The generator is loaded in an effect when a code is first drawn, so a server render draws the
 loading state. An application that never imports the path installs and builds without it.
 
+The location map draws its tiles with a map library, behind a path of its own, and the library is
+an optional peer dependency in the same way:
+
+```sh
+pnpm add leaflet
+```
+
+```tsx
+import { LocationMap } from '@noix-dev/brix-react/location-map';
+```
+
+The library is loaded in an effect, so a server render draws the loading state. Its own stylesheet
+is not needed: the map states the few rules its tiles need. The tiles are always yours: `tileUrl`
+and `attribution` are required, and brix asks no server for anything of its own.
+
 ## What is exported today
 
 - `cn`: joins class lists and lets the last utility of a kind win.
@@ -818,7 +833,15 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   reported through `onRefusalChange`. `locate` draws "Use my location" where the browser offers
   geolocation, with `onLocateError`; Clear empties both boxes. `map` is a node or a render prop for
   a map you bring, drawn in a dialog or, with `mapLayout="inline"`, under the boxes. `name` posts
-  `name[lat]` and `name[lng]`.
+  `name[lat]` and `name[lng]`. `LocationMap` fills `map` as it is.
+- `LocationMap`, from `@noix-dev/brix-react/location-map` (see "Families behind their own path"
+  above): a map that sets a place by a press, a drag of its marker or the arrow keys, over your
+  own tiles (`tileUrl`, `attribution`, and `tileUrlDark` for dark mode). `value`, `defaultValue`
+  and `onValueChange` as `LocationField` has them. It is one tab stop: the arrows move the marker,
+  plus and minus zoom, Enter puts a marker in the middle when there is none. `layout` says where it
+  is drawn (in a dialog the wheel zooms; inline it needs Ctrl or Meta), `readOnly` shows the marker
+  and sets nothing, and `disabled` also stops panning and zooming. `onLoadError` is called when the
+  library or the first tiles cannot be loaded.
 - `CronField`: a text field for a cron expression, five fields or a shorthand such as `@daily`.
   `value` is the text as typed, with `defaultValue` and `onValueChange`; it is never rewritten,
   except by the builder's Apply. It validates while typing, draws an error line naming the field

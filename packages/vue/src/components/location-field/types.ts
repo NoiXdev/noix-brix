@@ -8,6 +8,10 @@ export interface LocationFieldMapSlotProps {
     update: (value: LocationPoint | null) => void;
     /** Whether the map must not set a point: the field is disabled or read-only. */
     disabled: boolean;
+    /** Whether the field is read-only, for a map that shows the point rather than fading. */
+    readonly: boolean;
+    /** Where the map is drawn: in the field's dialog, or under its boxes. */
+    layout: 'dialog' | 'inline';
     /** The field's label text, for the map's own name. */
     label: string;
 }

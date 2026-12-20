@@ -87,6 +87,25 @@ const link = `otpauth://totp/Workshop:mara?secret=${key}&issuer=Workshop`;
 </template>
 ```
 
+The location map is behind a path of its own, because it draws its tiles with a third-party map
+library:
+
+```ts
+import { LocationMap } from '@noix-dev/brix-vue/location-map';
+```
+
+`leaflet` (`^1.9.4`) is an optional peer dependency of `@noix-dev/brix-vue`. If you render a map,
+install it yourself (`pnpm add leaflet`). The part loads it with `import()` once it has mounted, so
+a server render draws the loading state, and an application that never imports the path installs
+and builds without it. Do not import the library's stylesheet: the map states the few rules its
+tiles need as utilities, which your Tailwind compiles with the rest of the package's classes, and
+none of the library's own controls, markers or pop-ups is drawn. The tiles are yours: `tileUrl`
+(a `{z}/{x}/{y}` template) and `attribution` are required, `tileUrlDark` is drawn while the map
+sits in dark mode, and nothing in brix asks a server of its own for anything. A content security
+policy has to allow your tile host in `img-src`. The map fills `LocationField`'s `map` slot: hand
+it the slot's `value` as its model, `update` as its update listener, and `disabled`, `readonly`,
+`layout` and `label` as they are.
+
 The date fields take their language, their typed format and their week start as props, and
 the defaults stay what they were:
 
@@ -302,6 +321,12 @@ application that never imports the path installs and builds without it. The grou
 is the same composition as in Vue: `<CopyField value={key} display={groupText(key, 4)} … />`
 inside a `Disclosure`.
 
+The location map is behind a path of its own as well, `@noix-dev/brix-react/location-map`, with
+`leaflet` (`^1.9.4`) an optional peer dependency in the same way. It is loaded in an effect, so a
+server render draws the loading state, and it needs none of the library's stylesheet. In a
+`LocationField`'s `map` render prop, pass `value`, `update` as `onValueChange`, and `disabled`,
+`readOnly`, `layout` and `label` on.
+
 ## Wording: a catalogue per family
 
 Every word a component draws of its own has an English default, and an application replaces
@@ -381,9 +406,9 @@ of English defaults into your bundle, wherever it is called; the components neve
 ## Server rendering
 
 Every family in the root barrel of `@noix-dev/brix-vue` renders under a server and hydrates
-without a warning ([ADR 0034](decisions/0034-vue-server-rendering.md)). So do eight doors:
-`calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker`, `month-navigator`,
-`qr-code`, `recurrence-field` and `rich-editor`. The
+without a warning ([ADR 0034](decisions/0034-vue-server-rendering.md)). So do nine doors:
+`calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker`, `location-map`,
+`month-navigator`, `qr-code`, `recurrence-field` and `rich-editor`. The
 other doors are client-only: `chart`, `chat-composer`, `code-editor`, `comment-composer`,
 `image-crop-dialog` and `image-upload`. The crop dialog and the image field cannot even be imported where there is no
 `HTMLElement`, so import them on the client only, for example as an async component that is

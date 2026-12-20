@@ -237,7 +237,7 @@ const place = (value: Point) => (value === null ? 'empty' : `${value.lat}, ${val
 &lt;/FormField&gt;
 
 The value is { lat, lng } in decimal degrees, or null. The reader and the writer are core's
-parseCoordinate and formatCoordinate. The map slot is given value, update, disabled and label.</code></pre>
+parseCoordinate and formatCoordinate. The map slot is given value, update, disabled, readonly, layout and label.</code></pre>
             </DemoBlock>
         </template>
     </FamilyPage>

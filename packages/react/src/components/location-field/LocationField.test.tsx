@@ -284,6 +284,25 @@ describe('LocationField', () => {
             fireEvent.click(box.querySelector('[data-testid="door"]')!);
             expect(heard.values).toEqual([{ lat: 50.123457, lng: 6.5 }]);
         });
+
+        it('tells the map where it is drawn and whether the field is read-only', () => {
+            const seen: LocationFieldMapSlotProps[] = [];
+            const probe = (props: LocationFieldMapSlotProps) => {
+                seen.push(props);
+                return null;
+            };
+            const first = mountField({ mapLayout: 'inline', readOnly: true, map: probe });
+            expect(seen.at(-1)).toMatchObject({ layout: 'inline', readOnly: true, disabled: true });
+            first.view.unmount();
+            seen.length = 0;
+            const { view } = mountField({ map: probe });
+            fireEvent.click(button(view.container, 'Pick on map'));
+            expect(seen.at(-1)).toMatchObject({
+                layout: 'dialog',
+                readOnly: false,
+                disabled: false,
+            });
+        });
     });
 
     it('keeps its own value when no value is given', () => {

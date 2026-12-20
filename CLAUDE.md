@@ -855,6 +855,29 @@ the hint in `--muted-foreground` on the page, a card and a popover, a failed loc
 and the focus ring. Figures are the gate's own, pair path, in all three themes and both dark
 preludes.
 
+**One more family, and no new entry, arrived with the location map.** Its ground is imagery, which
+no theme binds, so it is drawn for a bound that holds over any tile rather than measured against
+one: the pin's two-tone edge (a `--foreground` hairline outside a `--background` edge round a
+`--primary` body) reads at least 3.91 against whatever is under it, and the attribution's
+`--foreground` on its 85% `--background` plate at least 9.77, both by hand on the approved page and
+by no entry. What it draws on a role was an entry already and names it as a site: a zoom button's
+glyph on the opaque `--background` plate, the thirtieth of `pairs` (15.29 at worst, graphite dark);
+the loading and failed lines, `--foreground` on the box's `--muted`, the neutral tone's
+twenty-sixth (12.18, graphite dark), which a hovered zoom button draws in light too; the line above
+an empty map in the field's dialog, `--muted-foreground` on `--popover`, the forty-third (4.73,
+kingfisher light); the box's resting `--border` edge against the page and the panel, the third and
+forty-seventh of `indicators` (recorded); the box's outset ring against the page and the panel,
+the eighty-sixth and eighty-fourth (3.28 at worst, noix light); and a zoom button's or an
+attribution link's outset ring on its inner side, against its own `--background` gap, the
+eighty-sixth again. The box clips (`overflow-hidden`), and both stay clear of it: the zoom plate
+sits 8px in from the box's edges and the attribution keeps 4px of padding below its links, which
+is the 4px a ring and its gap ask for. Not measured: those two rings on their outer side, where they
+sit on the plate or on tiles, the zoom plate's outline against tiles, and a hovered zoom button's
+dark fill, the outline button's unmeasured hover. A zoom button at the end of the range keeps its
+tab stop and halves its glyph's ink (`aria-disabled`), which is under every floor, as a faded
+control is, and no entry. Figures are the gate's own, in all three themes and both dark preludes,
+where an entry holds them.
+
 **The progress bar arrived with no entry either**: it draws the meter's track, fills, label, readout
 and share on the same grounds, and every entry that names the meter's part names the progress bar's.
 
@@ -1801,7 +1824,7 @@ which is why the proof asserts one copy in its Vue, React and Nuxt applications.
 
 It also means the `exports` map **is** the public API, that a syntax a consumer's toolchain
 cannot read is a breaking change, and that `src/index.ts` is the only door for the families in the barrel and **not** for
-fourteen — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
+fifteen — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
 from the number written here before, because it was stale by three the first time anyone checked.
 `DatePicker`, `DateRangePicker` and `DateTimePicker` ship as `@noix-dev/brix-vue/date-picker`,
 `@noix-dev/brix-vue/date-range-picker` and `@noix-dev/brix-vue/date-time-picker`, and carry
@@ -1869,7 +1892,14 @@ same kind as the cropper and is proven the same way: the first application insta
 the bare one has it absent, and its graph check fails on any module of `qr-code/`, on `uqr` or on
 the stand-in Vite puts in its place (regression-checked by exporting `QrCode` from the barrel on
 purpose: the graph check failed, and whether the build would fail without it is not measured;
-ADR 0014's amendment of 2026-12-14). The three families
+ADR 0014's amendment of 2026-12-14). `LocationMap` ships as `@noix-dev/brix-vue/location-map` and
+carries `leaflet` (`^1.9.4`), declared the same way and named by one private module of the family,
+`location-map/loadMap.ts`, only through `import()`, so a server draws the map's loading state and an
+application that imports the door and draws no map fetches no library chunk. The library's own
+stylesheet is not shipped or imported: the family states the few rules its tile layer needs as
+utilities on its canvas, which compile through the package's `@source` like every other class (ADR
+0014's amendment of 2026-12-20). The proof's lists name the door and the library as they name the
+QR code's, and **that part of the proof has not been run**: no regression run was made for it. The three families
 once listed here as planned — `rich-editor`, `code-editor`, `chart` — have all landed, and
 `comment-composer` with them.
 
@@ -1885,8 +1915,8 @@ diagnostics load with `import()` only when they are given), `rich-editor` (`@tip
 and `@tiptap/extension-link`, and for the presets the same five as the Vue door, each `^3.35.1`),
 `comment-composer`, `chat-composer`, `date-picker`,
 `date-range-picker` and `date-time-picker` (`react-aria`, `^3.54.0`, `react-stately`, `^3.52.0`,
-and `@internationalized/date`, `^3.12.4`; ADR 0026), and `qr-code` (`uqr`, `^0.1.3`; ADR 0036),
-every library declared in the same three
+and `@internationalized/date`, `^3.12.4`; ADR 0026), `qr-code` (`uqr`, `^0.1.3`; ADR 0036), and
+`location-map` (`leaflet`, `^1.9.4`; ADR 0014's amendment of 2026-12-20), every library declared in the same three
 places as in the Vue package and, where the Vue package declares it too, at the same range. Three of
 them carry no library of their own and are doors for what they import: `ImageUpload` imports the
 crop dialog, and `CommentComposer` and `ChatComposer` import the rich editor; the range and the date-and-time picker
@@ -1903,9 +1933,9 @@ library**: `chart.js` only under `components/chart/`, the CodeMirror and Lezer p
 `components/code-editor/`, tiptap only under `components/rich-editor/`, `cropperjs` only under
 `components/image-crop-dialog/`, the three date libraries only in
 `components/date-picker/CalendarPanel.tsx`, `uqr` only in `components/qr-code/loadGenerator.ts`,
-of the comments directory only
+`leaflet` only in `components/location-map/loadMap.ts`, of the comments directory only
 `CommentComposer.tsx` imports the rich editor, and of the chat directory only `ChatComposer.tsx`. The proof holds it the same two ways: its React
-application, with all twenty libraries, renders every door, and asserts a bundle witness for
+application, with all twenty-one libraries, renders every door, and asserts a bundle witness for
 each family (written in exactly one shipped file) and for each library (written in no file of
 `packages/react/src`), and one installed copy each of `@internationalized/date` and
 `react-stately`; a bare React application without any of them builds against the barrel, the
@@ -2866,10 +2896,11 @@ code:
   class with an arbitrary variant adds tokens `parity:check` fails and a rule in `styles.css`
   ships to every consumer.
 - **A library is driven by its family, never through a React wrapper package** (ADR 0014's
-  second amendment of 2026-12-08). The chart, code-editor and rich-editor families each hold their
-  library's lifetime in one private hook, which the door does not export:
-  `chart/useChartInstance.ts`, `code-editor/useEditorView.ts` and
-  `rich-editor/useEditorInstance.ts` (the crop dialog keeps its cropper inside the component). The
+  second amendment of 2026-12-08). The chart, code-editor, rich-editor and location-map families
+  each hold their library's lifetime in one private hook, which the door does not export:
+  `chart/useChartInstance.ts`, `code-editor/useEditorView.ts`,
+  `rich-editor/useEditorInstance.ts` and `location-map/useLeafletMap.ts` (the crop dialog keeps its
+  cropper inside the component). The
   hook builds the
   library's instance in an effect and destroys it in that effect's cleanup, so StrictMode leaves
   exactly one alive; the code editor imports its library inside that effect, and the flag that

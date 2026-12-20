@@ -7370,13 +7370,80 @@ nothing out. Nothing below was run in a browser or heard with a screen reader.
   pair, the group's name from the `FormField`, and the polite live regions (the field's and the
   map dialog's) is not heard. A sentence said twice in a row changes the region's text by a
   trailing no-break space; that a reader then reads it again is the intent, not a measurement.
-- **`LocationMap` is held** for the owner's approval of a map library, which is a new optional peer
-  and a lockfile change (`docs/design/README.md`, Stage 13: location field). Until it lands the
-  `map` slot (React: `map`) is the caller's content, and the dialog's sentence about an empty map is
-  held with it.
+- **`LocationMap` has landed** (below), behind its own door. The `map` slot (React: `map`) still
+  takes any content a caller brings, and the sentence about an empty map is now the map's own, drawn
+  by `LocationMap` above its box in the dialog.
 - **The React field reads geolocation through `useSyncExternalStore`** with no subscription, so
   "Use my location" is drawn after hydration as the Vue field draws it after mount; a browser that
   gains or loses geolocation while the page is open is not followed, in either package.
+
+## Location map: what no browser has seen
+
+Everything here was settled in jsdom, with a stand-in for the map library and with the library
+itself; jsdom lays nothing out and loads no image, so a tile's `load` is fired by hand and every
+size is given.
+
+- **No browser has drawn a tile.** The library's stylesheet is not loaded; the few rules its tile
+  layer needs are utilities on the canvas (`LOCATION_MAP_CANVAS`). That the tiles sit edge to edge,
+  move with a drag, swap on a zoom and stay hidden until loaded, and that nothing the stylesheet
+  would have set is missing, is read from the library's source and not seen. A library release
+  that needs a further rule would show broken tiles with no error.
+- **The pin's place is computed, not seen.** The marker is the family's own element, set from the
+  library's container point on every move, zoom and resize; its 30 by 40 drawing, its lift of 8px
+  while dragged, the shadow and the cross are read from the class strings.
+- **The library's own z-index ceiling is not measured.** Its panes write `z-index` values of their
+  own; the box and the canvas are both `isolate`, so whatever they are stays inside the map, and
+  the jsdom suite pins `isolate` on both.
+- **No real touch.** A finger lifts the marker after a 400 ms rest and drops the press if it moves
+  more than 8px first; a finger that moves on the map is the library's pan. Both are fired as
+  pointer events in jsdom; on a phone the browser's own touch handling, `touch-action`, and whether
+  a long press opens a menu over the map have not been tried. The canvas takes a finger's scrolling
+  and pinching from the page only while the library marks its drag and pinch handlers on (its own
+  stylesheet's four rules, restated as utilities), so a disabled map lets a finger scroll the page
+  through it and a read-only one still pans. The interactive marker is `touch-none` and outside the
+  library's element, so a finger that starts on it and moves before it has rested pans nothing.
+- **The wheel's step** is a hundred pixels of `deltaY` per zoom level (`deltaMode` 1 counts a line
+  as 40); a trackpad's small deltas and a mouse's notches have not been felt. The count is never
+  reset by time, so a part of a step left over from one gesture counts towards the next, and a
+  Ctrl-pinch on a trackpad (deltas of about 1 to 10) takes many events per step.
+- **A press or a drop within 48px of an edge pans the map.** Every point set while nothing is
+  dragged is brought into view with 48px of room, the point a press or a drop sets included, so a
+  press near the box's edge moves the map under the pointer by up to 48px. Kept on purpose: the
+  marker is then never set where the zoom plate or the attribution covers it.
+- **The world repeats sideways.** Every longitude a press, a drag, Enter or an arrow sets is
+  wrapped into -180 to 180 (181 is -179), and a point is drawn and brought into view on the copy of
+  the world nearest the middle of the view. Where one view holds more than a whole turn (zoom 0 or
+  1 in a wide box), that is the copy in the middle, which may not be the one a person pressed.
+- **The mode is read from core's appearance notices.** The map takes the dark tiles while a `.dark`
+  ancestor is there, read when it is built and again on each notice `subscribeAppearance` sends; a
+  `.dark` class a caller's own code toggles, or one put on a preview subtree after mount, is not
+  followed until the next notice.
+- **Browse mode.** The box is a `group` with a tab stop that takes the arrows; NVDA and JAWS do not
+  switch to focus mode on a group, so in browse mode a reader's arrows read the page and never reach
+  the map. The role was chosen by the approved page; not tried with a reader.
+- **The library's cursors are not restated.** A read-only map pans under the arrow cursor, where
+  the library's stylesheet would draw a grab and a grabbing hand; the interactive box keeps its
+  crosshair. Nor are its tiles' `-webkit-user-drag` and Safari's tile `image-rendering` (the
+  library's script stops a tile's drag itself).
+- **No screen reader has read it.** A group with `aria-roledescription="map"`, named by the field's
+  label and described by the hint (or, read-only, by "Marker at …"); the polite region that says
+  the place 700 ms after the keys rest. How a reader voices the role description is not heard.
+- **The wheel zooms only in the dialog.** Inline it needs Ctrl or Meta, so a page scrolled past a
+  form is not caught; a reader of the page who expects the wheel to zoom an inline map is told
+  nothing of the modifier.
+- **The tiles are the caller's**, and so is a content security policy: the map fetches every tile
+  from `tileUrl`, which has to be allowed in `img-src`. Nothing in brix is fetched from a server of
+  its own. Whether a tile host's `crossorigin` needs are met is the host's.
+- **A failure is the first tiles' only.** The map says it failed when the library cannot be loaded,
+  or when the first round of tiles ends with none drawn and at least one error; a tile that fails
+  later is left blank, as the library leaves it. Other tiles (`tileUrl`, `tileUrlDark`, or the mode
+  between them) are a first round again, so a map whose tiles failed loads and tries them. A new
+  `attribution` does not: it fetches nothing, and a map returned to loading by it would wait for
+  tiles that never come. A map whose library failed to load stays failed until it is mounted again.
+- **The zoom plate's outline against tiles** is not measured (no tile is a role), nor a hovered zoom
+  button's dark fill, the outline button's unmeasured hover.
+- **The React wheel** is the element's own non-passive listener, because React's is passive; a
+  consumer's `onWheel` runs from React's and so after the map's own on the same event.
 
 ## Message reader: what no browser has seen
 

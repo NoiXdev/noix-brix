@@ -55,6 +55,10 @@ export interface LocationFieldMapSlotProps {
     update: (value: LocationPoint | null) => void;
     /** Whether the map must not set a point: the field is disabled or read-only. */
     disabled: boolean;
+    /** Whether the field is read-only, for a map that shows the point rather than fading. */
+    readOnly: boolean;
+    /** Where the map is drawn: in the field's dialog, or under its boxes. */
+    layout: 'dialog' | 'inline';
     /** The field's label text, for the map's own name. */
     label: string;
 }
@@ -81,7 +85,7 @@ export type LocationFieldProps = Omit<
     locateOptions?: { timeout?: number; maximumAge?: number; highAccuracy?: boolean };
     /** Where `map` is drawn: behind a button in a dialog, or under the boxes. */
     mapLayout?: 'dialog' | 'inline';
-    /** What draws the map; given the point, a way to set it, `disabled` and the label text. */
+    /** What draws the map; given the point, a way to set it, `disabled`, `readOnly`, `layout` and the label. */
     map?: ReactNode | ((props: LocationFieldMapSlotProps) => ReactNode);
     /** Greys the field out and draws its actions disabled. */
     disabled?: boolean;
@@ -151,7 +155,9 @@ function sayAgain(before: string, line: string): string {
  * a draft with its own two boxes and hands it back with "Use this location" (the default,
  * `mapLayout="dialog"`; a bottom sheet below `sm`), or under the boxes, where the map and the
  * boxes are one value (`mapLayout="inline"`, in an `isolate` box so a map library's own layers
- * stay below the page's overlays). Without it neither is drawn.
+ * stay below the page's overlays). Without it neither is drawn. `LocationMap`, behind its own door
+ * (`@noix-dev/brix-react/location-map`), fills it: `value` is its `value`, `update` its
+ * `onValueChange`, and `disabled`, `readOnly`, `layout` and `label` its props.
  *
  * The root is a group, named by the `FormField`'s label through `{...field.attrs}`; its label
  * text also names the dialog and the Clear button. `id` goes on the latitude input, so the label
@@ -552,6 +558,8 @@ export function LocationField({
                             value={value}
                             update={setFromMap}
                             disabled={locked}
+                            readOnly={readOnly}
+                            layout="inline"
                             label={labelText}
                         />
                     </div>
@@ -649,6 +657,8 @@ export function LocationField({
                                 value={draft}
                                 update={setDraft}
                                 disabled={false}
+                                readOnly={false}
+                                layout="dialog"
                                 label={labelText}
                             />
                         </div>

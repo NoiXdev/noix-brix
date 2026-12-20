@@ -622,8 +622,20 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 7,
     "fixed": 0,
-    "lines": 1843,
+    "lines": 1872,
     "roles": 18,
+    "source": "brix",
+    "tests": 3
+  },
+  "location-map": {
+    "composes": {
+      "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2554, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core", "leaflet"],
+    "files": 9,
+    "fixed": 0,
+    "lines": 2210,
+    "roles": 26,
     "source": "brix",
     "tests": 3
   },

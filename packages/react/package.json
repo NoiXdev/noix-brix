@@ -19,6 +19,7 @@
     "./date-time-picker": "./src/components/date-time-picker/index.ts",
     "./image-crop-dialog": "./src/components/image-crop-dialog/index.ts",
     "./image-upload": "./src/components/image-upload/index.ts",
+    "./location-map": "./src/components/location-map/index.ts",
     "./month-navigator": "./src/components/month-navigator/index.ts",
     "./qr-code": "./src/components/qr-code/index.ts",
     "./recurrence-field": "./src/components/recurrence-field/index.ts",
@@ -70,6 +71,7 @@
     "codemirror": "^6.0.2",
     "cropperjs": "^2.3.1",
     "jsdom": "^27.0.0",
+    "leaflet": "^1.9.4",
     "react": "^19.3.1",
     "react-aria": "^3.54.0",
     "react-dom": "^19.3.1",
@@ -98,6 +100,7 @@
     "chart.js": "^4.6.1",
     "codemirror": "^6.0.2",
     "cropperjs": "^2.3.1",
+    "leaflet": "^1.9.4",
     "react": "^19.0.0",
     "react-aria": "^3.54.0",
     "react-dom": "^19.0.0",
@@ -155,6 +158,9 @@
       "optional": true
     },
     "cropperjs": {
+      "optional": true
+    },
+    "leaflet": {
       "optional": true
     },
     "react-aria": {

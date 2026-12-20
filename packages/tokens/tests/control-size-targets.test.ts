@@ -149,6 +149,8 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='recipient-field-suggestion']": {},
     // The location field's box (a press hands the caret to the number inside it).
     "[data-slot='location-field-box']": {},
+    // A location map's zoom buttons, 48 x 48.
+    "[data-slot='location-map-zoom']": { width: true },
     // The search field's box; its clear button is in `UNDER`.
     "[data-slot='search-field']": {},
     // The folded filter bar's Filter button; its width is its label's.
@@ -408,6 +410,8 @@ const FIELD = "[data-brix-page-shape] [data-slot='form-section'] [data-slot='for
 
 /** Type, glyphs, edges and the inner inputs: nothing here is a box a press is aimed at. */
 const NOT_A_TARGET = new Set([
+    // A location map's zoom plate takes the touch radius; the buttons on it are the targets.
+    "[data-slot='location-map'] > :has(> [data-slot='location-map-zoom'])",
     "[data-slot='chat-composer'] [contenteditable]",
     "[data-slot='form-field-hint']",
     // The value at the end of a field's label line is read, not pressed.

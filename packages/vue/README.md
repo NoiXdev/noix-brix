@@ -167,8 +167,8 @@ turn is mapped: a skew or an uneven scale is not.
 ## Server rendering
 
 Every family in the root barrel renders under a server and hydrates without a warning, and so do
-the `calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker`, `month-navigator`,
-`qr-code`, `recurrence-field` and `rich-editor` paths. `chart`, `chat-composer`, `code-editor`, `comment-composer`, `image-crop-dialog` and `image-upload` are
+the `calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker`, `location-map`,
+`month-navigator`, `qr-code`, `recurrence-field` and `rich-editor` paths. `chart`, `chat-composer`, `code-editor`, `comment-composer`, `image-crop-dialog` and `image-upload` are
 client-only: render them, and import the last two, on the client only.
 
 Give the language, so the server writes dates, numbers and money in it:
@@ -252,6 +252,37 @@ and the copy button, and copying the whole drawn value, write the plain `value`.
 ```vue
 <CopyField :value="key" :display="groupText(key, 4)" label="Copy the key" />
 ```
+
+The location map is another. It draws its tiles with a map library, an optional peer too:
+
+```bash
+pnpm add leaflet
+```
+
+```vue
+<script setup lang="ts">
+import { LocationMap } from '@noix-dev/brix-vue/location-map';
+
+const tiles = 'https://tiles.example/{z}/{x}/{y}.png';
+</script>
+
+<LocationField v-model="point">
+    <template #map="{ value, update, ...state }">
+        <LocationMap
+            :model-value="value"
+            :tile-url="tiles"
+            attribution="Tiles © Example Maps"
+            v-bind="state"
+            @update:model-value="update"
+        />
+    </template>
+</LocationField>
+```
+
+The library is loaded once the map is mounted, so a server render draws the loading state. Its
+own stylesheet is not needed: the map states the few rules its tiles need. The tiles are always
+yours: `tile-url` and `attribution` are required, `tile-url-dark` is drawn in dark mode, and brix
+asks no server for anything of its own.
 
 ## Strict template checks
 
