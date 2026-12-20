@@ -1378,6 +1378,25 @@ merged and deployed, every link it carries answers 404, and the same holds one f
 for a new family. The cost of this order is that docs deployed ahead of a release describe props
 that no published package has yet.
 
+### TypeScript 7: the Vue package is not admitted, and 7 is checked only for `.ts` and `.tsx`
+
+`@noix-dev/brix-vue`'s `typescript` peer stops at `^6.0.0` while `@noix-dev/brix-react`'s admits
+`^7.0.0` (ADR 0045). TypeScript 7's `typescript` package carries a native binary and no JavaScript
+compiler API, and `vue-tsc` patches the JavaScript `tsc`: on 7.1.2 it stops with
+`Failed to replace: /supportedTSExtensions = .*(?=;)/`. So no `.vue` file is checked under 7, by
+this repository or by a consumer, and the CI leg for 7 skips the two `vue-tsc` workspaces and the
+Vue consumer's check by name. A Vue application on 7 installs the package only with a 6 under the
+name `typescript` (`@typescript/typescript6`, which `vue-tsc` recognises). Widening the Vue peer
+waits for a `vue-tsc` that runs on 7.
+
+Two smaller gaps travel with it. The repository's toolchain stays on 5.8 (its scripts need the
+JavaScript compiler API, and `typescript-eslint` declares `typescript <6.1.0`), so lint and the
+generators never run under 6 or 7. And the CI legs pin 6.0.3 and 7.1.2: a later minor of either
+major is admitted by the peer and checked by nothing until the pin moves. The same holds below 6:
+`^5.8.3` admits 5.9, and the matrix checks 5.8.3 only. And the `@typescript/typescript6` alias a
+Vue application on 7 keeps should resolve to a 6 the range admits, but the alias package's version
+has not been measured.
+
 ## The React slice
 
 Left open by the first six React slices (`85b84ca..d83895e`, then `fdb300b..786022c`, the form

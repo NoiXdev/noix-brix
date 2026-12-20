@@ -12,7 +12,8 @@ below, which are every family of `@noix-dev/brix-vue`.
 pnpm add @noix-dev/brix-react @noix-dev/brix-tokens @noix-dev/brix-core
 ```
 
-Requires React 19 and Tailwind CSS 4. Its headless primitive library, `radix-ui`, is a
+Requires React 19 and Tailwind CSS 4. Your TypeScript checks the shipped source; it may be 5.8 or
+later, 6 or 7. Its headless primitive library, `radix-ui`, is a
 dependency the package carries itself, so there is nothing more to install for it. All stylesheet imports must sit in ONE CSS file:
 `styles.css` carries no Tailwind import of its own, and its `@source` binds to the Tailwind
 root it is imported into. Imported from separate files or a bundler entry, the component styles

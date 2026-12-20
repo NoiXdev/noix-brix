@@ -53,6 +53,7 @@ The repository's own files are the long version. These say _why_.
 | [0042](0042-windowed-data-table.md)                   | A long flat data table draws only the rows in view, with no library                  |
 | [0043](0043-sortable-group.md)                        | Sortable lists are connected by a wrapping group that owns the carry                 |
 | [0044](0044-shadow-root-widgets.md)                   | A shadow-root widget: a size ceiling, four host properties                           |
+| [0045](0045-typescript-majors.md)                     | TypeScript 6 for both packages, 7 for React only, each checked in CI                 |
 
 Adding one: next number, same four sections, a row here. Superseding one: leave the file,
 add a line at its top pointing at the new number. The numbers are stable; the files are not

@@ -3208,7 +3208,14 @@ pnpm proof            # packs the four packages and builds strangers' applicatio
 pnpm numbers:check    # the counted figures in this file and the spec, against the generated sources
 pnpm census           # not a gate: per family, which props the playground pages set (exit 0)
 pnpm accent:entries   # writes the accent's slice of the contract; `theme:check` fails while it is behind
+pnpm typescript:check [<dir>] # the type check under the TypeScript in <dir>, and a consumer's (ADR 0045)
 ```
+
+The component packages admit TypeScript by major (ADR 0045): React `^5.8.3 || ^6.0.0 || ^7.0.0`,
+Vue `^5.8.3 || ^6.0.0`, because `vue-tsc` cannot run on 7, which has no JavaScript compiler API.
+The repository itself stays on `~5.8.3`; CI runs `pnpm typescript:check` once per admitted major,
+each installed apart from the workspace, and its consumer's check is the one that sees a shipped
+import the repository's `vite/client` types would hide.
 
 Every lint script carries `--max-warnings 0`, so a **warning** fails the build like an
 error, and a local `pnpm lint` gives the same verdict as CI. That is deliberate: a warning

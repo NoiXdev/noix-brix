@@ -175,6 +175,21 @@ own `v-model`s still meet a few limits, `docs/residuals.md`):
 - **No Node types are needed.** The sources read `process.env.NODE_ENV` for their development
   warnings, which your bundler replaces, and each file declares `process` itself.
 
+## TypeScript versions
+
+Your own compiler checks the shipped source, so the `typescript` peer says which compilers it
+admits (ADR 0045). CI checks one version of each major, 5.8.3, 6.0.3 and 7.1.2:
+
+- `@noix-dev/brix-react`: TypeScript 5.8 and later 5.x, 6 and 7.
+- `@noix-dev/brix-vue`: TypeScript 5.8 and later 5.x, and 6.
+
+The Vue package stops at 6 because `vue-tsc` needs TypeScript's JavaScript compiler, which 7 does
+not carry. A Vue application on 7 keeps a 6 for `vue-tsc` under the name `typescript` (the
+`@typescript/typescript6` package), which the range should admit. The sources pass with
+`noUncheckedSideEffectImports` on, TypeScript 6's default, and with `types: []`: the one stylesheet
+a family imports, the location map's, is declared by the package itself, so your program needs no
+`*.css` declaration for it.
+
 ## Use the components from React
 
 `@noix-dev/brix-react` holds the label provider and its hooks and the component families listed

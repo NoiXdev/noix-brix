@@ -30,6 +30,7 @@
     "passthrough:check": "node scripts/pass-through-fixture.mjs --check",
     "census": "node scripts/prop-census.mjs",
     "accent:entries": "node scripts/accent-entries.mjs",
+    "typescript:check": "node scripts/typescript-check.mjs",
     "proof": "bash scripts/tarball-proof.sh"
   },
   "devDependencies": {
