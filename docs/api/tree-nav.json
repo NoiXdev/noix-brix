@@ -66,6 +66,15 @@
             "source": "brix"
           },
           {
+            "name": "movable",
+            "type": "boolean | ((row: TreeNavRow) => boolean)",
+            "required": false,
+            "default": "false",
+            "description": "Whether rows can be moved, by drag and by the menu's \"Move\": all, or by a predicate.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "countCap",
             "type": "number",
             "required": false,
@@ -96,6 +105,12 @@
             "name": "select",
             "payload": "key: string",
             "description": "A row without a link was pressed, or Enter was pressed on it: its key.",
+            "source": "brix"
+          },
+          {
+            "name": "move",
+            "payload": "payload: TreeNavMoveEvent",
+            "description": "A row was moved: its key, its new parent (`null` for the top) and its index there.",
             "source": "brix"
           },
           {
@@ -235,6 +250,24 @@
             "default": null,
             "description": "Whether a row takes what is dragged over it. Without it no row is a drop target.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "movable",
+            "type": "boolean | ((row: TreeNavRow) => boolean)",
+            "required": false,
+            "default": "false",
+            "description": "Whether rows can be moved, by drag and by the menu's \"Move\": all, or by a predicate.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onMove",
+            "type": "(payload: TreeNavMoveEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "A row was moved: its key, its new parent (`null` for the top) and its index there.",
+            "kind": "callback",
             "source": "brix"
           },
           {

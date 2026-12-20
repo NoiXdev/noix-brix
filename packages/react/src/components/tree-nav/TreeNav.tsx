@@ -2,21 +2,35 @@ import {
     TREE_NAV_DRAG_OPEN_MS,
     TREE_NAV_LABELS,
     TREE_NAV_TYPEAHEAD_MS,
+    carryEscapeGuard,
+    dragCopyOf,
     formatLabel,
     holdKeyContextmenu,
+    isHeldCarryKey,
     isNavCount,
     keepsBrowserMenu,
+    moveTreeNavRow,
     navCountTotal,
     registerMenuTarget,
     rowMenuPoint,
     treeNavAncestors,
+    treeNavCarryHome,
+    treeNavCarryKey,
+    treeNavCarryResolve,
+    treeNavCarryWords,
     treeNavCounts,
     treeNavEntry,
     treeNavKey,
+    treeNavPointerPlace,
     treeNavRefocus,
     treeNavTypeAhead,
     treeNavVisible,
+    type CarryEscapeGuard,
+    type DragPoint,
+    type TreeNavCarryPlace,
     type TreeNavMove,
+    type TreeNavMoveEvent,
+    type TreeNavPointerTarget,
     type TreeRow,
 } from '@noix-dev/brix-core';
 import {
@@ -36,6 +50,7 @@ import type {
     HTMLAttributes,
     KeyboardEvent,
     MouseEvent,
+    PointerEvent as ReactPointerEvent,
     ReactNode,
     Ref,
 } from 'react';
@@ -45,6 +60,8 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
 import { followsInPlace } from '../../lib/linkPress';
 import { useControllableState } from '../../lib/useControllableState';
+import { usePointerDrag, type FamilyPointerDrag } from '../../lib/usePointerDrag';
+import { Keycap } from '../keycap/Keycap';
 import {
     NAV_RAIL_NUMBER_MAX,
     navCountClass,
@@ -78,7 +95,15 @@ import type { RowMenuAction } from '../row-actions/rowAction';
 import { Tooltip } from '../tooltip/Tooltip';
 import {
     TREE_NAV,
+    TREE_NAV_COPY,
     TREE_NAV_COUNT_YIELDS,
+    TREE_NAV_DRAGGING,
+    TREE_NAV_DROP,
+    TREE_NAV_DROP_EDGE,
+    TREE_NAV_GHOST,
+    TREE_NAV_HINT,
+    TREE_NAV_HINT_GROUP,
+    TREE_NAV_ITEM_LINE,
     TREE_NAV_LABEL_STRONG,
     TREE_NAV_MORE,
     TREE_NAV_MORE_AFTER_COUNT,
@@ -86,6 +111,7 @@ import {
     TREE_NAV_ROW,
     TREE_NAV_ROW_DISABLED,
     TREE_NAV_ROW_DROP,
+    TREE_NAV_ROW_LIFTED,
     TREE_NAV_TOGGLE,
     TREE_NAV_TOGGLE_GLYPH,
     TREE_NAV_TOGGLE_OPEN,
@@ -111,6 +137,10 @@ export type TreeNavProps = Omit<
     actions?: (row: TreeNavRow) => RowMenuAction[];
     /** Whether a row takes what is dragged over it. Without it no row is a drop target. */
     canDrop?: (row: TreeNavRow, event: DragEvent) => boolean;
+    /** Whether rows can be moved, by drag and by the menu's "Move": all, or by a predicate. */
+    movable?: boolean | ((row: TreeNavRow) => boolean);
+    /** A row was moved: its key, its new parent (`null` for the top) and its index there. */
+    onMove?: (payload: TreeNavMoveEvent) => void;
     /** Above it a count reads `cap+`. Unset, the column's `countCap`, else 99. */
     countCap?: number;
     /** The keys of the open folders (the Vue `v-model:open`). */
@@ -132,6 +162,45 @@ export type TreeNavProps = Omit<
      */
     onNavigate?: NavNavigate;
 };
+
+/** Appended to a line that is the same as the last one, so the live region still changes. */
+const NO_BREAK_SPACE = String.fromCharCode(0xa0);
+/** How long the pointer rests on one place before a pointer drag says it. */
+const POINTER_REST_MS = 300;
+
+/** The menu's "Move" glyph: arrows up and down, as the page draws it. */
+function MoveGlyph({ className }: { className?: string }) {
+    return (
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className={className}
+        >
+            <path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" />
+        </svg>
+    );
+}
+
+/** A row being moved: by the keyboard (drawn where it would land) or by a pointer (a ghost). */
+interface Carry {
+    key: string;
+    label: string;
+    by: 'key' | 'pointer';
+    /** Where it would land, held by its neighbours. */
+    place: TreeNavCarryPlace;
+    /** Where it was when it was lifted. */
+    home: TreeNavCarryPlace;
+    /** The shut folders the keyboard opened on the way, shut again if the carry is put back. */
+    opened: string[];
+    /** The reading direction when it was lifted: the side arrows follow it. */
+    dir: 'ltr' | 'rtl';
+}
+type CarryLine = 'PickedUp' | 'Moved' | 'Dropped' | 'Cancelled';
 
 const NAV_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
 const NO_KEYS: string[] = [];
@@ -196,6 +265,23 @@ function startOf(el: HTMLElement, edge: 'top' | 'bottom' = 'top'): RowMenuPoint 
  * drop calls `onDrop` with the row's key and the native event. A shut folder under the drag for
  * 700 ms opens; what the drag opened shuts again if it leaves the tree or is cancelled, and stays
  * open after a drop. No row is a target in the rail, in a drawer or while disabled.
+ *
+ * MOVING ROWS (`movable`, `true` or a predicate). A movable row (never a disabled one, and none in
+ * the rail) is moved two ways, and either ends in `onMove` with its key, its new `parentKey`
+ * (`null` for the top) and its index among its new siblings; the caller writes the rows (core's
+ * `moveTreeNavRow`). A POINTER drags it (core's `createPointerDrag`): the row stays as a ghost at
+ * 40% with what it shows, a lifted copy follows the pointer, and over a row the top quarter places
+ * it before that row, the bottom quarter after it (before the first child of an open folder) and
+ * the middle half into it, marked as a drop target is; the row itself and its sub-rows refuse. The
+ * KEYBOARD lifts it with the row menu's "Move" (the tree adds that menu row first): the row is
+ * drawn where it would land, ArrowUp and ArrowDown move it through the places and clamp, ArrowRight
+ * puts it into the folder above (opening a shut one) and ArrowLeft one level out, following the
+ * reading direction (a held arrow never opens a shut folder), Home goes to the first place and End
+ * to the last place of the top level, Space or Enter drops, Tab drops and moves on, and Escape puts
+ * it back and is cancelled in the capture phase (core's `carryEscapeGuard`). Type-ahead, `*` and
+ * the menu key do nothing while a row is carried, and no row menu opens. A polite live region says each place; a hint bar under the tree names the
+ * keys. The carry belongs to the row's key and ends, said as removed, only when the row leaves the
+ * rows. A drop that changes nothing emits nothing.
  */
 export function TreeNav({
     ref,
@@ -204,6 +290,8 @@ export function TreeNav({
     sumShut = true,
     actions,
     canDrop,
+    movable = false,
+    onMove,
     countCap,
     open: openProp,
     onOpenChange,
@@ -217,6 +305,7 @@ export function TreeNav({
     onFocus,
     onBlur,
     onContextMenu,
+    onClickCapture,
     onDragStart,
     onDragEnter,
     onDragOver,
@@ -279,10 +368,38 @@ export function TreeNav({
         [rows, byKey],
     );
     const anyFolder = parents.size > 0;
+
+    // ---- The carry (movable) -------------------------------------------------------------------
+
+    const [carry, setCarryState] = useState<Carry | null>(null);
+    const carryRef = useRef<Carry | null>(null);
+    const setCarry = (next: Carry | null) => {
+        carryRef.current = next;
+        setCarryState(next);
+    };
+    /** Whether a row can be moved: `movable` says so, it is not disabled, the tree is no rail. */
+    const canMove = (row: TreeNavRow): boolean => {
+        if (collapsed || row.disabled) return false;
+        return typeof movable === 'function' ? movable(row) : movable;
+    };
+    const movableOn = movable !== false && !collapsed;
+    const keyCarry = carry !== null && carry.by === 'key' && byKey.has(carry.key) ? carry : null;
+    /** The rows as drawn: during a keyboard carry, with the carried row where it would land. */
+    const drawnRows = useMemo(() => {
+        if (keyCarry === null) return rows;
+        const at = treeNavCarryResolve(rows, keyCarry.key, keyCarry.place);
+        return moveTreeNavRow(rows, { key: keyCarry.key, ...at });
+    }, [rows, keyCarry]);
+    /** The open folders as drawn: a row carried by the keyboard is drawn shut. */
+    const drawnOpen = useMemo(
+        () => (keyCarry === null ? open : open.filter((key) => key !== keyCarry.key)),
+        [open, keyCarry],
+    );
+
     const hasIcon = (row: TreeNavRow) => row.icon !== undefined || icon !== undefined;
 
     const visible: TreeRow<TreeNavRow>[] = useMemo(() => {
-        if (!collapsed) return treeNavVisible(rows, open);
+        if (!collapsed) return treeNavVisible(drawnRows, drawnOpen);
         const top = treeNavVisible(rows, []).filter(
             (row) => row.row.icon !== undefined || icon !== undefined,
         );
@@ -295,11 +412,11 @@ export function TreeNav({
             open: false,
             parent: null,
         }));
-    }, [collapsed, rows, open, icon]);
+    }, [collapsed, rows, drawnRows, drawnOpen, icon]);
 
     const counts = useMemo(
-        () => treeNavCounts(rows, collapsed ? [] : open, sumShut),
-        [rows, collapsed, open, sumShut],
+        () => treeNavCounts(drawnRows, collapsed ? [] : drawnOpen, sumShut),
+        [drawnRows, collapsed, drawnOpen, sumShut],
     );
     const cap = countCap ?? columnCap ?? 99;
 
@@ -351,7 +468,9 @@ export function TreeNav({
         if (!holds) return;
         const drawn = new Set(visible.map((row) => row.row.key));
         const to = treeNavRefocus(before, rows, drawn, key);
-        if (to !== undefined && to !== key) rowEls.current.get(to)?.focus();
+        // A row drawn anew in another level (a move) is a new element: the focus goes back.
+        const el = to === undefined ? undefined : rowEls.current.get(to);
+        if (el !== undefined && el !== document.activeElement) el.focus();
     }, [visible, rows]);
 
     const [lastFocused, setLastFocused] = useState<string>();
@@ -362,10 +481,24 @@ export function TreeNav({
     const [menuOpen, setMenuOpen] = useState(false);
     const [menuPoint, setMenuPoint] = useState<RowMenuPoint | null>(null);
     const [menuKey, setMenuKey] = useState<string>();
+    /** A row's menu: the tree's own "Move" first on a movable row, then the caller's `actions`. */
     const actionsOf = (key: string | undefined): RowMenuAction[] => {
         const row = key === undefined ? undefined : byKey.get(key);
-        return row !== undefined && actions !== undefined && !collapsed ? actions(row) : [];
+        if (row === undefined || collapsed) return [];
+        const own = actions?.(row) ?? [];
+        if (!canMove(row)) return own;
+        const move: RowMenuAction = {
+            label: labels.treeNavMove,
+            icon: MoveGlyph,
+            testid: 'tree-nav-move',
+            handler: () => setLiftAsked(row.key),
+        };
+        return [move, ...own];
     };
+    /** The key the menu's "Move" asked to lift; the carry below takes it after the render. */
+    const [liftAsked, setLiftAsked] = useState<string | null>(null);
+    /** Whether any row can have a menu: the caller's actions, or the tree's own "Move". */
+    const anyMenu = actions !== undefined || movable !== false;
     const openMenu = (key: string, at: RowMenuPoint): boolean => {
         if (actionsOf(key).length === 0) return false;
         setMenuKey(key);
@@ -384,7 +517,7 @@ export function TreeNav({
 
     // Each row with a menu is a target of core's registry, so a second right-click switches to it.
     const registered = useRef(new Map<HTMLElement, () => void>());
-    const withMenus = actions !== undefined && !collapsed;
+    const withMenus = anyMenu && !collapsed;
     useEffect(() => {
         const wanted = new Set<HTMLElement>();
         if (withMenus) {
@@ -469,6 +602,10 @@ export function TreeNav({
         const key = keyOf(el)!;
         const row = byKey.get(key);
         if (row === undefined) return;
+        if (carryRef.current !== null) {
+            carryKeyDown(event, el);
+            return;
+        }
         const modified = event.altKey || event.ctrlKey || event.metaKey;
         const menuKeyPressed =
             event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey && !modified);
@@ -499,6 +636,429 @@ export function TreeNav({
         }
         if (event.key.length === 1) typeAhead(event, key);
     }
+
+    // ---- Moving rows ---------------------------------------------------------------------------
+
+    const [announcement, setAnnouncement] = useState('');
+    const restTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const stopRest = () => {
+        clearTimeout(restTimer.current);
+        restTimer.current = undefined;
+    };
+    /** Writes a line to the live region; the same line twice is still a change, read again. */
+    const say = (text: string) => {
+        stopRest();
+        setAnnouncement((previous) => (previous === text ? `${text}${NO_BREAK_SPACE}` : text));
+    };
+    /** A pointer drag says a place once the pointer has rested on it. */
+    const sayAtRest = (text: string) => {
+        stopRest();
+        restTimer.current = setTimeout(() => {
+            if (carryRef.current?.by === 'pointer') say(text);
+        }, POINTER_REST_MS);
+    };
+
+    /** A carry's line for a place: the folder's sentence, or the top's. */
+    const carryLine = (
+        which: CarryLine,
+        key: string,
+        label: string,
+        place: TreeNavCarryPlace,
+    ): string => {
+        const words = treeNavCarryWords(rows, key, place);
+        const template =
+            words.folder === null ? labels[`treeNav${which}Top`] : labels[`treeNav${which}In`];
+        return formatLabel(template, {
+            label,
+            folder: words.folder ?? '',
+            position: words.position,
+            count: words.count,
+        });
+    };
+
+    // The carried row is focused again after it was drawn anew (a move to another level).
+    const pendingFocus = useRef<string | undefined>(undefined);
+    const [focusTick, setFocusTick] = useState(0);
+    const refocusCarried = (key: string) => {
+        pendingFocus.current = key;
+        setFocusTick((tick) => tick + 1);
+    };
+    useLayoutEffect(() => {
+        const key = pendingFocus.current;
+        if (key === undefined) return;
+        pendingFocus.current = undefined;
+        const el = rowEls.current.get(key);
+        if (el !== undefined && document.activeElement !== el) el.focus();
+    });
+    void focusTick;
+
+    const dragRef = useRef<FamilyPointerDrag | null>(null);
+    const [pointerTarget, setPointerTargetState] = useState<TreeNavPointerTarget | null>(null);
+    const pointerTargetRef = useRef<TreeNavPointerTarget | null>(null);
+    const setPointerTarget = (next: TreeNavPointerTarget | null) => {
+        pointerTargetRef.current = next;
+        setPointerTargetState(next);
+    };
+    const lastPoint = useRef<DragPoint | null>(null);
+    const scrollWatch = useRef<(() => void) | null>(null);
+    const stopPointerWatch = () => {
+        setPointerTarget(null);
+        lastPoint.current = null;
+        if (scrollWatch.current !== null) {
+            window.removeEventListener('scroll', scrollWatch.current, true);
+            scrollWatch.current = null;
+        }
+    };
+
+    function cancel(focus: boolean) {
+        const current = carryRef.current;
+        if (current === null) return;
+        setCarry(null);
+        stopPointerWatch();
+        if (current.by === 'pointer') dragRef.current?.cancel();
+        if (current.opened.length > 0) {
+            changeOpen(openNow.current.filter((key) => !current.opened.includes(key)));
+        }
+        say(carryLine('Cancelled', current.key, current.label, current.home));
+        if (focus) refocusCarried(current.key);
+    }
+
+    function lift(key: string, by: 'key' | 'pointer'): boolean {
+        const row = byKey.get(key);
+        if (row === undefined || !canMove(row)) return false;
+        if (carryRef.current !== null) cancel(false);
+        const home = treeNavCarryHome(rows, key);
+        setCarry({
+            key,
+            label: row.label,
+            by,
+            place: home,
+            home,
+            opened: [],
+            dir: rootEl.current === null ? 'ltr' : readingDir(rootEl.current),
+        });
+        say(carryLine('PickedUp', key, row.label, home));
+        return true;
+    }
+
+    /**
+     * The menu's "Move": the row is lifted where it is, and keeps the focus the menu gives back.
+     * The row is focused again only after the menu has closed, a task later: focused while the
+     * menu is still open, the menu's focus scope would take the focus back, and the blur would
+     * put the row down.
+     */
+    function liftByKey(key: string) {
+        if (!lift(key, 'key')) return;
+        setTimeout(() => {
+            if (carryRef.current?.key === key) refocusCarried(key);
+        }, 0);
+    }
+
+    useEffect(() => {
+        if (liftAsked === null) return;
+        setLiftAsked(null);
+        liftByKey(liftAsked);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- only the menu's request lifts
+    }, [liftAsked]);
+
+    function drop(focus: boolean) {
+        const current = carryRef.current;
+        if (current === null) return;
+        setCarry(null);
+        stopPointerWatch();
+        if (!byKey.has(current.key)) return;
+        const at = treeNavCarryResolve(rows, current.key, current.place);
+        const now = treeNavCarryResolve(rows, current.key, treeNavCarryHome(rows, current.key));
+        say(carryLine('Dropped', current.key, current.label, current.place));
+        if (at.parentKey !== now.parentKey || at.index !== now.index) {
+            onMove?.({ key: current.key, ...at });
+        }
+        if (focus) refocusCarried(current.key);
+    }
+
+    // The carried row leaving the caller's rows ends the carry, and says so.
+    const carriedGone = carry !== null && !byKey.has(carry.key);
+    useLayoutEffect(() => {
+        const current = carryRef.current;
+        if (!carriedGone || current === null) return;
+        setCarry(null);
+        stopPointerWatch();
+        if (current.by === 'pointer') dragRef.current?.cancel();
+        say(formatLabel(labels.sortableListRemoved, { label: current.label }));
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- only the removal says it
+    }, [carriedGone]);
+
+    /** A key while a row is carried: the carried-item rule, with a depth axis. */
+    function carryKeyDown(event: KeyboardEvent<HTMLUListElement>, el: HTMLElement) {
+        const current = carryRef.current!;
+        // While a pointer drags, the keys move nothing; Space and Enter would press the row.
+        if (current.by === 'pointer') {
+            if (event.key === ' ' || event.key === 'Enter') event.preventDefault();
+            return;
+        }
+        if (keyOf(el) !== current.key) return;
+        if (isHeldCarryKey(event.nativeEvent)) {
+            event.preventDefault();
+            return;
+        }
+        if (event.key === ' ' || event.key === 'Enter') {
+            // Enter would follow the row's link; the key drops instead.
+            event.preventDefault();
+            drop(true);
+            return;
+        }
+        if (event.key === 'Tab') {
+            // Dropped where it is; the browser's own Tab then moves on.
+            drop(false);
+            return;
+        }
+        if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
+            // The menu key opens nothing while a row is carried, on keydown or on the contextmenu a
+            // platform raises after the key comes up.
+            event.preventDefault();
+            if (!event.repeat) holdKeyContextmenu(el.ownerDocument);
+            return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        const step = treeNavCarryKey(
+            rows,
+            openNow.current,
+            current.key,
+            current.place,
+            event.key,
+            current.dir,
+        );
+        if (step === null) {
+            // Type-ahead and `*` do nothing while a row is carried.
+            if (event.key.length === 1) event.preventDefault();
+            return;
+        }
+        event.preventDefault();
+        // A held key moves but never opens a shut folder (the tree's own rule).
+        if (event.repeat && step.open !== undefined && !openNow.current.includes(step.open)) {
+            return;
+        }
+        const opened = step.open;
+        if (opened !== undefined && !openNow.current.includes(opened)) {
+            setOpen(opened, true);
+            setCarry({ ...current, place: step.place, opened: [...current.opened, opened] });
+        } else {
+            setCarry({ ...current, place: step.place });
+        }
+        refocusCarried(current.key);
+        say(carryLine('Moved', current.key, current.label, step.place));
+    }
+
+    /** The focus leaving a carried row by anything but Tab (a press elsewhere) puts it back. */
+    const carryBlurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    function carryBlur(event: FocusEvent<HTMLUListElement>) {
+        const current = carryRef.current;
+        const el = rowAt(event.target);
+        if (current?.by !== 'key' || el === null || keyOf(el) !== current.key) return;
+        // Later than the refocus after a move, which happens in a layout effect.
+        clearTimeout(carryBlurTimer.current);
+        carryBlurTimer.current = setTimeout(() => {
+            if (
+                carryRef.current === current &&
+                document.activeElement !== rowEls.current.get(current.key)
+            ) {
+                latestCancel.current(false);
+            }
+        }, 0);
+    }
+    const latestCancel = useRef(cancel);
+    useLayoutEffect(() => {
+        latestCancel.current = cancel;
+    });
+
+    /** A press on a row while one is carried by the keyboard follows nothing: on it, it drops. */
+    function handleClickCapture(event: MouseEvent<HTMLUListElement>) {
+        onClickCapture?.(event);
+        const current = carryRef.current;
+        if (current?.by !== 'key') return;
+        const el = rowAt(event.target);
+        if (el === null) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (keyOf(el) === current.key) drop(true);
+    }
+
+    // While a row is carried by the keyboard, an Escape from anywhere inside the tree ends the
+    // carry and is hidden from a dialog or a panel around it (core's `carryEscapeGuard`).
+    const onGuardEscape = useRef<(event: globalThis.KeyboardEvent) => void>(() => {});
+    useLayoutEffect(() => {
+        onGuardEscape.current = (event) => {
+            const current = carryRef.current;
+            if (current !== null) cancel(event.target === rowEls.current.get(current.key));
+        };
+    });
+    const guard = useRef<CarryEscapeGuard | null>(null);
+    useEffect(() => {
+        const made = carryEscapeGuard(
+            () => rootEl.current,
+            (event) => onGuardEscape.current(event),
+        );
+        guard.current = made;
+        return () => {
+            made.dispose();
+            guard.current = null;
+        };
+    }, []);
+    const keyCarrying = carry?.by === 'key';
+    useEffect(() => {
+        if (keyCarrying) guard.current?.arm();
+        else guard.current?.disarm();
+    }, [keyCarrying]);
+
+    // ---- The pointer ---------------------------------------------------------------------------
+
+    const visibleNow = useRef(visible);
+    useLayoutEffect(() => {
+        visibleNow.current = visible;
+    });
+
+    /** The pointer's place, worked out again from the rows' rects (after a move or a scroll). */
+    function aim() {
+        const current = carryRef.current;
+        const box = rootEl.current;
+        const point = lastPoint.current;
+        if (current?.by !== 'pointer' || point === null || box === null) {
+            setPointerTarget(null);
+            return;
+        }
+        const outer = box.getBoundingClientRect();
+        if (point.x < outer.left || point.x > outer.right) {
+            setPointerTarget(null);
+            return;
+        }
+        const drawn = visibleNow.current;
+        const rects = drawn.map((tree) => {
+            const rect = rowEls.current.get(tree.row.key)?.getBoundingClientRect();
+            return { top: rect?.top ?? 0, bottom: rect?.bottom ?? 0 };
+        });
+        const before = pointerTargetRef.current;
+        const next = treeNavPointerPlace(rows, drawn, rects, point.y, current.key);
+        const same =
+            before !== null &&
+            next !== null &&
+            before.into === next.into &&
+            before.line?.key === next.line?.key &&
+            before.line?.edge === next.line?.edge;
+        if (same) return;
+        setPointerTarget(next);
+        if (next === null) return;
+        setCarry({ ...current, place: next.place });
+        sayAtRest(carryLine('Moved', current.key, current.label, next.place));
+    }
+    const latestAim = useRef(aim);
+    useLayoutEffect(() => {
+        latestAim.current = aim;
+    });
+
+    const drag = usePointerDrag(rootEl, {
+        containers: () => {
+            const element = rootEl.current;
+            if (element === null) return [];
+            const items = visibleNow.current.flatMap((tree) => {
+                const row = rowEls.current.get(tree.row.key);
+                return row === undefined ? [] : [{ id: tree.row.key, element: row }];
+            });
+            return [{ id: 'tree', element, items }];
+        },
+        onChange: (state, previous) => {
+            if (state.phase !== 'dragging' || state.id === null) return;
+            if (previous.phase !== 'dragging') {
+                if (!lift(state.id, 'pointer')) {
+                    dragRef.current?.cancel();
+                    return;
+                }
+                if (scrollWatch.current === null) {
+                    const watch = () => latestAim.current();
+                    scrollWatch.current = watch;
+                    window.addEventListener('scroll', watch, true);
+                }
+            }
+            if (state.point !== null) {
+                lastPoint.current = state.point;
+                aim();
+            }
+        },
+        onDrop: ({ id }) => {
+            const current = carryRef.current;
+            if (current?.by !== 'pointer' || current.key !== id) return;
+            aim();
+            if (pointerTargetRef.current === null) cancel(false);
+            else drop(false);
+        },
+        onCancel: ({ id, reason }) => {
+            const current = carryRef.current;
+            if (current?.by !== 'pointer' || current.key !== id) return;
+            // The Escape is stopped; its repeats are too, as for a carry the keys ended.
+            if (reason === 'escape') guard.current?.holdEscape();
+            cancel(false);
+        },
+    });
+    useLayoutEffect(() => {
+        dragRef.current = drag;
+    });
+
+    const pointerDragging = carry?.by === 'pointer' && drag.state.phase === 'dragging';
+
+    /** A row's `onPointerDown`: a movable row is pressed, unless on its chevron or kebab. */
+    function pressOfRow(row: TreeNavRow) {
+        if (!canMove(row)) return undefined;
+        return (event: ReactPointerEvent<HTMLElement>) => {
+            if (carryRef.current?.by === 'key') return;
+            const target = event.target;
+            if (
+                target instanceof Element &&
+                target.closest('[data-slot="tree-nav-toggle"], [data-slot="tree-nav-more"]') !==
+                    null
+            ) {
+                return;
+            }
+            drag.press(event, row.key);
+        };
+    }
+
+    // The copy under the pointer: the row's rect at the press, moved by the pointer's travel. It
+    // follows every state the engine publishes, a re-measure after a scroll included.
+    const copyHost = useRef<HTMLLIElement | null>(null);
+    const dragState = drag.state;
+    const showCopy = pointerDragging && dragState.origin !== null;
+    useLayoutEffect(() => {
+        const { origin, translate } = dragState;
+        const element = copyHost.current;
+        const anchor = rootEl.current;
+        if (element === null || anchor === null || origin === null) return;
+        const box = anchor.getBoundingClientRect();
+        element.style.left = `${origin.left - box.left + translate.x}px`;
+        element.style.top = `${origin.top - box.top + translate.y}px`;
+        element.style.width = `${origin.width}px`;
+        element.style.height = `${origin.height}px`;
+    }, [dragState, showCopy]);
+    // The copy's content: a picture of the dragged row (core's `dragCopyOf`), built once when the
+    // copy appears, never the row drawn a second time, so the rows' own elements stay the rows'.
+    const copiedKey = showCopy ? (carry?.key ?? null) : null;
+    useLayoutEffect(() => {
+        const host = copyHost.current;
+        const source = copiedKey === null ? undefined : rowEls.current.get(copiedKey);
+        if (host === null || source === undefined) return;
+        const copy = dragCopyOf(source);
+        copy.classList.add(...TREE_NAV_ROW_LIFTED.split(' '));
+        host.replaceChildren(copy);
+    }, [copiedKey]);
+
+    useEffect(
+        () => () => {
+            clearTimeout(restTimer.current);
+            clearTimeout(carryBlurTimer.current);
+            if (scrollWatch.current !== null) {
+                window.removeEventListener('scroll', scrollWatch.current, true);
+            }
+        },
+        [],
+    );
 
     // ---- Cut names -----------------------------------------------------------------------------
 
@@ -533,6 +1093,7 @@ export function TreeNav({
 
     function handleBlur(event: FocusEvent<HTMLUListElement>) {
         onBlur?.(event);
+        carryBlur(event);
         const to = event.relatedTarget;
         if (to instanceof Node && rootEl.current?.contains(to)) return;
         clearTimeout(blurTimer.current);
@@ -551,6 +1112,11 @@ export function TreeNav({
         onContextMenu?.(event);
         const el = rowAt(event.target);
         if (el === null) return;
+        if (carryRef.current !== null) {
+            // No row menu opens while a row is carried, from the menu key or a right press.
+            event.preventDefault();
+            return;
+        }
         const key = keyOf(el)!;
         if (actionsOf(key).length === 0) return;
         if (keepsBrowserMenu(event.nativeEvent, el, { ownLink: true })) return;
@@ -849,12 +1415,19 @@ export function TreeNav({
         const spoken = spokenCount(key);
         const railName = spoken !== '' ? `${row.label}, ${spoken}` : row.label;
         const Row = (link === null ? 'div' : link.as) as ElementType;
+        let mine: HTMLElement | null = null;
         const element = (
             <Row
                 {...link?.props}
                 ref={(el: HTMLElement | null) => {
-                    if (el !== null) rowEls.current.set(key, el);
-                    else rowEls.current.delete(key);
+                    // A row drawn anew in another level may be mounted before its old element
+                    // goes, so a leaving element only forgets the key while the key names it.
+                    if (el !== null) {
+                        mine = el;
+                        rowEls.current.set(key, el);
+                    } else if (mine !== null && rowEls.current.get(key) === mine) {
+                        rowEls.current.delete(key);
+                    }
                 }}
                 role="treeitem"
                 data-slot="tree-nav-row"
@@ -877,9 +1450,11 @@ export function TreeNav({
                     isCurrent && navRowCurrentClass,
                     collapsed && navRowCollapsedClass,
                     row.disabled && TREE_NAV_ROW_DISABLED,
-                    marked === key && TREE_NAV_ROW_DROP,
+                    (marked === key || pointerTarget?.into === key) && TREE_NAV_ROW_DROP,
+                    carry?.by === 'key' && carry.key === key && TREE_NAV_ROW_LIFTED,
                 )}
                 onClick={pressOf(link, row)}
+                onPointerDown={pressOfRow(row)}
                 onPointerEnter={(event: MouseEvent<HTMLElement>) => measure(event.currentTarget)}
             >
                 {toggleOf(tree)}
@@ -924,7 +1499,7 @@ export function TreeNav({
         return visible
             .filter((tree) => (tree.parent === null ? null : String(tree.parent)) === parent)
             .map((tree) => (
-                <li key={tree.row.key} role="none">
+                <li key={tree.row.key} role="none" className={itemClass(tree.row.key)}>
                     {rowOf(tree)}
                     {!collapsed && tree.open ? (
                         <ul
@@ -936,8 +1511,30 @@ export function TreeNav({
                             {levelOf(tree.row.key)}
                         </ul>
                     ) : null}
+                    {lineOf(tree.row.key)}
                 </li>
             ));
+    }
+
+    /** An item's class: the ghost of a row a pointer drags, and the place for a drop line. */
+    function itemClass(key: string): string | undefined {
+        const ghost = pointerDragging && carry?.key === key;
+        const line = pointerTarget?.line?.key === key;
+        const classes = cn(line && TREE_NAV_ITEM_LINE, ghost && TREE_NAV_GHOST);
+        return classes === '' ? undefined : classes;
+    }
+
+    /** The drop line on an item's edge, where a pointer drag would land. */
+    function lineOf(key: string): ReactNode {
+        const line = pointerTarget?.line;
+        if (!pointerDragging || line == null || line.key !== key) return null;
+        return (
+            <span
+                aria-hidden="true"
+                data-slot="tree-nav-drop"
+                className={cn(TREE_NAV_DROP, TREE_NAV_DROP_EDGE[line.edge])}
+            />
+        );
     }
 
     // The tree's name: the caller's, else its section's heading, else in the rail the title.
@@ -961,8 +1558,9 @@ export function TreeNav({
                 }}
                 role="tree"
                 data-slot="tree-nav"
-                className={cn(TREE_NAV, className)}
+                className={cn(TREE_NAV, pointerDragging && TREE_NAV_DRAGGING, className)}
                 onKeyDown={handleKeyDown}
+                onClickCapture={handleClickCapture}
                 onFocus={handleFocus}
                 onBlur={handleBlur}
                 onContextMenu={handleContextMenu}
@@ -973,8 +1571,57 @@ export function TreeNav({
                 onDrop={handleDrop}
             >
                 {levelOf(null)}
+                {showCopy ? (
+                    <li
+                        ref={copyHost}
+                        role="none"
+                        aria-hidden="true"
+                        data-slot="tree-nav-copy"
+                        className={TREE_NAV_COPY}
+                    />
+                ) : null}
             </ul>
-            {actions !== undefined ? (
+            {carry?.by === 'key' ? (
+                <div data-slot="tree-nav-hint" className={TREE_NAV_HINT}>
+                    <span className={TREE_NAV_HINT_GROUP}>
+                        <Keycap keys={['↑']} />
+                        <Keycap keys={['↓']} />
+                        {labels.treeNavHintPlace}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className={TREE_NAV_HINT_GROUP}>
+                        <Keycap keys={[carry.dir === 'rtl' ? '←' : '→']} />
+                        {labels.treeNavHintInto}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className={TREE_NAV_HINT_GROUP}>
+                        <Keycap keys={[carry.dir === 'rtl' ? '→' : '←']} />
+                        {labels.treeNavHintOut}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className={TREE_NAV_HINT_GROUP}>
+                        <Keycap keys={['Enter']} />
+                        {labels.sortableListHintDrop}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className={TREE_NAV_HINT_GROUP}>
+                        <Keycap keys={['Esc']} />
+                        {labels.treeNavHintCancel}
+                    </span>
+                </div>
+            ) : null}
+            {movableOn ? (
+                <span
+                    data-slot="tree-nav-live"
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
+                    className="sr-only"
+                >
+                    {announcement}
+                </span>
+            ) : null}
+            {anyMenu ? (
                 <RowActionsMenu
                     open={menuOpen}
                     onOpenChange={setMenuOpen}

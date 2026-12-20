@@ -67,3 +67,45 @@ export const TREE_NAV_SECTION_BUTTON =
 export const TREE_NAV_SECTION_TITLE_HOVER = 'group-hover/tree-nav-head:text-foreground';
 export const TREE_NAV_SECTION_CARET =
     'inline-grid size-3 shrink-0 place-items-center text-muted-foreground group-hover/tree-nav-head:text-foreground';
+
+/*
+ * Moving the tree's own rows (`movable`, the page's T3). The carried row, the ghost, the drop line
+ * and the hint bar are the sortable list's looks, restated here for a row of the column.
+ */
+
+/**
+ * The carried row, lifted: a 2px `--primary` edge drawn inset (an inset shadow, so the column does
+ * not clip it and it is not counted as a focus ring) and the sortable list's lifted shadow. A
+ * keyboard carry keeps the focus on the row, whose inset focus ring paints over the edge.
+ */
+export const TREE_NAV_ROW_LIFTED =
+    'relative z-10 shadow-[inset_0_0_0_2px_var(--primary),0_8px_20px_color-mix(in_oklab,var(--foreground)_18%,transparent)]';
+
+/** The item a pointer drags, left where it was with its open sub-tree: a ghost at 40%. */
+export const TREE_NAV_GHOST = 'opacity-40';
+
+/** The tree while a pointer drags one of its rows: the copy is placed in it. */
+export const TREE_NAV_DRAGGING = 'relative';
+
+/** The item the drop line is drawn on: the line is placed against its edge. */
+export const TREE_NAV_ITEM_LINE = 'relative';
+
+/** The drop line: 2px of `--primary` with a dot at its start, indented with its item. */
+export const TREE_NAV_DROP =
+    'pointer-events-none absolute inset-x-1 z-10 h-0.5 rounded-[1px] bg-primary before:absolute before:-start-1 before:-top-[3px] before:size-2 before:rounded-full before:bg-primary';
+
+/** Which edge of an item the drop line is drawn on: before the item, or after all it shows. */
+export const TREE_NAV_DROP_EDGE = {
+    before: '-top-px',
+    after: '-bottom-px',
+} as const;
+
+/** The copy of the dragged row that follows the pointer, on the column's ground. */
+export const TREE_NAV_COPY = 'pointer-events-none absolute rounded-md bg-sidebar';
+
+/** The hint bar under the tree while a row is carried by keyboard. */
+export const TREE_NAV_HINT =
+    'mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 px-2 text-[12px] text-muted-foreground';
+
+/** One key and its word in the hint bar. */
+export const TREE_NAV_HINT_GROUP = 'inline-flex items-center gap-1.5';

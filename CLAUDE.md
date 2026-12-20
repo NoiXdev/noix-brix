@@ -113,7 +113,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **114**
-`pairs`, ink on a ground at 4.5:1, **134** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **135** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -1090,6 +1090,19 @@ dragged chip leaves (recorded, under 3:1, because the copy under the pointer car
 the members panel's name in `--foreground`, and heading, address and status lines in
 `--muted-foreground`, on `--popover`. The target takes no wash, so nothing is read on one. Figures
 are the gate's own, indicator path, in all three themes and both dark preludes.
+
+**One indicator arrived with the tree navigation's moving rows**, the hundred-and-thirty-fifth of
+`indicators`, enforced at 3:1: the 2px inset `--primary` edge of a row the keyboard carries
+(`TREE_NAV_ROW_LIFTED`), against the `--sidebar-accent` fill the row takes while it is current,
+hovered or holds its menu, 8.56 10.22 8.29 5.58 5.11 6.47 in house order, noix light the thinnest.
+The inset focus ring paints over that edge while the row holds the focus, so the edge is what is
+left once the focus moves on. Everything else the move reads by was an entry already, and the tree
+navigation's drop entries name it as a site: the same edge on a resting row and round the copy a
+pointer drags (`bg-sidebar`), and the drop line between two rows, are `--primary` against
+`--sidebar` (the ninety-fifth, 5.51 at worst, noix light); the "into" mark is the drop mark
+itself; the hint bar's words are `--muted-foreground` on the column. The ghost a pointer leaves
+behind is the row at 40%, which is what a carried place is, and no entry, as a faded control is
+none. Figures are the gate's own, indicator path, in all three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 
@@ -2521,13 +2534,15 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   folder that holds the focus hands it to the folder, whoever shuts it; a focused row that leaves
   the rows hands it to its next sibling, else the one before, else its parent (core's
   `treeNavRefocus`), and only while the tree held it. It is not the flyout chain above (no panel,
-  nothing to close) and not the in-place `NavGroup`, whose arrows are the browser's.
+  nothing to close) and not the in-place `NavGroup`, whose arrows are the browser's. All of this
+  holds outside a carry: while a `movable` tree's row is carried, its keys are the carried item's
+  below.
 
 **A carried item is not a fifth pattern but the listbox rule with a lift around it**, and every
 family that moves an item by keyboard copies it: `SortableList`, `Board`, the reorder handle of
 `RepeatableRows`, the column menu's handle with `reorder` (whose Tab drops and then closes the
 panel, as Tab always does there), `DashboardGrid`'s move handle and an editable block of
-`CalendarView`'s hours views, in both packages. The grid's second axis is a second dimension: the
+`CalendarView`'s hours views, and a `TreeNav` row with `movable`, in both packages. The grid's second axis is a second dimension: the
 four arrows move one cell (ArrowLeft and ArrowRight in the reading direction), Home and End go to
 the first and the last column the widget fits, ArrowDown stops one row below the lowest other
 widget, and what the widget would overlap is pushed down; its resize handle is a second carry whose
@@ -2550,6 +2565,14 @@ Space on the block lifts it and Enter still opens it, ArrowUp and ArrowDown move
 ArrowLeft and ArrowRight move it to the previous or next drawn day in the reading direction, and
 Shift with ArrowUp or ArrowDown moves its end instead, all clamped to the shown hours and days;
 Space or Enter drops, and only a drop that moved says `event-change` (`onEventChange`, `by: 'key'`).
+The tree's carry has a depth axis and no handle: the row menu's "Move" lifts the row in place, the
+row is drawn where it would land, ArrowUp and ArrowDown walk the places at the level they reach and
+clamp (never deeper, except under an open folder that shows rows), ArrowRight in the reading
+direction puts it into the row above (opening a shut folder, which a cancel shuts again, and which
+a held key never opens) and ArrowLeft one level out, Home goes to the first place and End to the
+last place of the top level; type-ahead, `*` and the menu key do nothing while it is carried, a
+right press opens no row menu (on another row it moves the focus there, which puts the row back),
+and only a drop that moved says `move`.
 
 **A recipient moved between fields is a stepped move, not a carry** (the approved recipient page's
 R5). In a `RecipientFieldGroup`, Alt+ArrowUp and Alt+ArrowDown on a chip's remove button move the

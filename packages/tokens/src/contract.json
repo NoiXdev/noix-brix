@@ -464,7 +464,7 @@
       "on": "--sidebar",
       "over": "--sidebar",
       "min": 4.5,
-      "site": "month-navigator/ — the weekday heads, a week number and a chevron at rest; tree-nav/ — a tree section's heading on the column"
+      "site": "month-navigator/ — the weekday heads, a week number and a chevron at rest; tree-nav/ — a tree section's heading on the column; tree-nav/ — the move's hint bar under a tree, its words on the column"
     },
     {
       "text": "--sidebar-foreground",
@@ -547,7 +547,7 @@
       "on": "--muted",
       "over": "--muted",
       "min": 4.5,
-      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face; month-navigator/ — a day's number inside the shown range's --muted band; recipient-field/ — a known and a group chip's label, glyph and count on the chip's opaque --muted fill, and a hovered suggestion row's second line; tree-nav/ — a tree row's neutral count, and its kebab under the pointer; meter/ — the leading badge, the neutral tone; numeric-keypad/ — a hovered key's digit in light, on the outline button's --muted hover; message-list/messageListClasses.ts — the active row's every ink, the preview, the date, the markers and the thread count included, on its opaque --muted; dashboard-grid/ — a keycap's key in the hint bar; prose/contentRules.ts — a merge field chip's label on its --muted fill, drawn by rich-editor/ and by Prose; prose/Prose.vue — the raw {{token}} chip with `mergeFields: true`; repeatable-rows/ — a move button's chevron under the pointer in light: the ghost button's --foreground on its opaque --muted fill; message-reader/messageReaderClasses.ts — the body's neutral banner's words and its two link-styled buttons, --foreground on the Callout's --muted, and a hovered or open action button's label in light, on the outline and ghost buttons' --muted hover; chat/chatClasses.ts — every ink of the active conversation row on its opaque --muted, and a room tile's glyph at rest"
+      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face; month-navigator/ — a day's number inside the shown range's --muted band; recipient-field/ — a known and a group chip's label, glyph and count on the chip's opaque --muted fill, and a hovered suggestion row's second line; tree-nav/ — a tree row's neutral count, and its kebab under the pointer; meter/ — the leading badge, the neutral tone; numeric-keypad/ — a hovered key's digit in light, on the outline button's --muted hover; message-list/messageListClasses.ts — the active row's every ink, the preview, the date, the markers and the thread count included, on its opaque --muted; dashboard-grid/ — a keycap's key in the hint bar; prose/contentRules.ts — a merge field chip's label on its --muted fill, drawn by rich-editor/ and by Prose; prose/Prose.vue — the raw {{token}} chip with `mergeFields: true`; repeatable-rows/ — a move button's chevron under the pointer in light: the ghost button's --foreground on its opaque --muted fill; message-reader/messageReaderClasses.ts — the body's neutral banner's words and its two link-styled buttons, --foreground on the Callout's --muted, and a hovered or open action button's label in light, on the outline and ghost buttons' --muted hover; chat/chatClasses.ts — every ink of the active conversation row on its opaque --muted, and a room tile's glyph at rest; tree-nav/ — a keycap's key in the move's hint bar"
     },
     {
       "text": "--muted-foreground",
@@ -2045,7 +2045,7 @@
       "ink": "--primary",
       "against": "--sidebar",
       "min": 3,
-      "site": "tree-nav/treeNavClasses.ts — the drop mark's 2px dashed --primary edge (TREE_NAV_ROW_DROP, drawn inset), read on its outer side against the --sidebar column; 8.95 12.11 9.07 6.46 5.51 7.51 in house order, 5.51 at worst (noix light)"
+      "site": "tree-nav/treeNavClasses.ts — the drop mark's 2px dashed --primary edge (TREE_NAV_ROW_DROP, drawn inset), read on its outer side against the --sidebar column; 8.95 12.11 9.07 6.46 5.51 7.51 in house order, 5.51 at worst (noix light); the move's drop line and its start dot (TREE_NAV_DROP, bg-primary) between two rows, the 2px inset --primary edge of a row the keyboard carries at rest on the column (TREE_NAV_ROW_LIFTED), and the same edge round the copy a pointer drags (TREE_NAV_COPY, bg-sidebar)"
     },
     {
       "ink": "--primary",
@@ -2397,6 +2397,12 @@
       },
       "min": 3,
       "site": "recipient-field/ — the 2px --primary drop bar among a field's chips while a dragged chip would land there (RECIPIENT_DROP), on the field box's ground over a card: transparent in light, a 30% wash of --input in dark, spelled the wash as the ink and the bar as the ground, because a ground is a bare role and a ratio reads the same either way round, as the calendar's ring entries are"
+    },
+    {
+      "ink": "--primary",
+      "against": "--sidebar-accent",
+      "min": 3,
+      "site": "tree-nav/treeNavClasses.ts — the 2px inset --primary edge of a row the keyboard carries (TREE_NAV_ROW_LIFTED), read against the --sidebar-accent fill the row takes while it is current, hovered or holds its menu; the inset focus ring paints over it while the row holds the focus, so this is the edge a pointer user sees and the one left once the focus moves on; 8.56 10.22 8.29 5.58 5.11 6.47 in house order, 5.11 at worst (noix light)"
     }
   ]
 }

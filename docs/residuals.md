@@ -6723,8 +6723,7 @@ synthetic events. What follows is held by class names and by the suites, and has
   task later unless the row is still the page's focus (the window lost it). Within that one task
   the two differ: React still counts the tree as holding the focus and may hand it to a row, where
   Vue, reading the page, does not.
-- **The second slice** the approved page names: moving rows by drag and by the keyboard's carry
-  (`movable`), and its "Move" menu row. Rename stays the caller's dialog.
+- **Rename stays the caller's dialog.** Moving rows (`movable`) landed as the second slice.
 - **The chevron's own labels** the page drew for a pointer ("Open", "Shut") are not added: the
   chevron is `aria-hidden`, and the row's `aria-expanded` says the state.
 - **A repeated letter does not cycle** through the names that start with it: core's
@@ -6733,6 +6732,29 @@ synthetic events. What follows is held by class names and by the suites, and has
 - **A React consumer's `onDrop` is the family's event.** `TreeNav` takes `onDrop` as its drop
   payload, so a consumer who wants the element's own drop listener puts it on the element through
   the ref. `onDragEnter`, `onDragOver` and `onDragLeave` run before the tree's own.
+
+## Tree navigation: moving rows, what is left
+
+- **No way for a caller to refuse a place.** Every place a row can take is offered, by pointer and
+  by keyboard, except the row's own sub-tree; a caller that forbids some folders writes the move it
+  is given or ignores it. A `canMoveTo(row, parentKey)` hook would need the page's refusal look for
+  a line, which the page does not draw.
+- **A movable link row is no native drag source.** The pointer engine cancels `dragstart` on the
+  row it presses, so a movable row's link cannot be dragged into another tab or window. A tree that
+  wants both keeps `movable` off.
+- **The long press on touch.** The engine holds a touch press for its own drag and guards the
+  `contextmenu` that follows it, so on Android a long press on a movable row most likely starts a
+  drag instead of opening the row menu. Not seen on a device; the drawn kebab of the current row
+  still opens the menu.
+- **The pointer's x is not read**, so the depth of a place follows the row under the pointer and
+  not how far in the pointer is; the keyboard's ArrowLeft and ArrowRight are the way to a level the
+  pointer does not offer at that height.
+- **The playground's contrast walk does not drive a carry.** The lifted row, the drop line and the
+  hint bar are on the page only while something carries a row, and `treeNavDrive.ts` declares no
+  state for them; the contract entries measure them, the walk does not.
+- **Not seen in a browser**: the copy's position while the column scrolls (the engine re-measures,
+  and the tree aims again on every scroll), and the drop line at the first and the last row against
+  the column's clip.
 
 ## Meter: what no screen reader and no browser has seen
 

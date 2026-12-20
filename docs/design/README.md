@@ -6695,6 +6695,53 @@ packages):
   `onDrop`, whose `event` is the native `DragEvent`; the slot an `icon` render prop; and
   `onNavigate` overrides the column's for a string `to`, as on `NavItem`.
 
+**The second slice, moving rows, built in both packages on 2026-12-20** (T3's "Moving the tree's
+own rows", T4's "Move" row and T8's `movable`): `movable` (`true` or a predicate) and the `move`
+event (React: `onMove`) with `{ key, parentKey, index }`, which the caller writes with core's
+`moveTreeNavRow`; a pointer drag on core's engine (ADR 0028) with the ghost at 40%, a lifted copy
+under the pointer, a drop line between rows and the drop mark for "into"; the keyboard's carry
+from the menu's "Move", drawn in place with the lifted look; core's `treeNavMove.ts` holds the
+places, the keys, the pointer's quarters and the words. Its contract entry is the
+hundred-and-thirty-fifth of `indicators`, `--primary` against `--sidebar-accent` (8.56 10.22 8.29
+5.58 5.11 6.47, enforced at 3:1); the drop line, the lifted edge on the column and the copy's edge
+are sites of the ninety-fifth, `--primary` against `--sidebar`, as the page recorded.
+
+**What the second slice does differently from the page:**
+
+- **"Move" is the menu's first row**, above the caller's `actions`, where the page drew it last.
+  It is the tree's own row and the only keyboard way into a carry, so it is put where a keyboard
+  user lands first, and it never moves with what a caller adds.
+- **A movement's line says the place only** ("In Suppliers, 2 of 3."), not the row's name as the
+  page's example does; the name is said when the row is picked up, dropped and put back.
+- **The drop line takes the indent of the row it is drawn against**, the row before or after the
+  place, which is the depth the row takes in every case but the end of an open folder's rows,
+  where the line sits under the folder's last row.
+- **The pointer reads the row under it, never its x**: the quarters decide before, after and into,
+  and below the last row is the end of the top level. Leaving the tree sideways takes the target
+  away, and a release there puts the row back.
+- **The keyboard reaches places the pointer does not**: ArrowRight puts the row into the row above
+  it even when that row is a leaf, which makes the leaf a folder, and opens a shut folder (a cancel
+  shuts it again); the pointer's "into" is a folder's or a leaf's middle half, so both reach a
+  leaf, but only the keyboard walks a level at a time. A held arrow moves but never opens a shut
+  folder, which is the tree's own rule for a held key.
+- **The row's own pointer drag opens no shut folder it rests over**: the page's 700 ms hover-open is
+  kept for a native drag from elsewhere and not wired into a move. A row goes into a shut folder
+  over its middle half, at the end of its rows, and the keyboard is the way to a place inside one.
+- **End goes to the last place of the top level** from any depth, where a pointer below the last
+  row lands; Home to the first place.
+- **The lifted look is an inset shadow, not a ring**: a 2px `--primary` edge and a soft drop
+  shadow (`TREE_NAV_ROW_LIFTED`), so a carried row that holds the focus draws the focus ring over
+  it, and the ring-inset counts are unchanged.
+- **The rail moves nothing**; a drawer does. A disabled row cannot be carried and still takes a row
+  dropped into it.
+- **A movable link row is no native drag source**: the engine cancels `dragstart` on the row it
+  presses, so dragging a movable row's link to another window or tab is gone (`docs/residuals.md`).
+- **The hint bar** sits under the tree while the keyboard carries a row, outside the `tree` role,
+  with the keys as `Keycap`s; the live region is drawn whenever `movable` is on.
+- **React focuses the lifted row a task later than Vue.** After the menu's "Move", Vue puts the
+  focus back on the row on the next tick; React waits one task, because focused while the menu is
+  still open, the menu's focus scope takes it back, and the row's blur would put it down.
+
 ## Stage 11: recipient field (`stage-11-recipient-field.html`, 2026-12-18)
 
 **Status: approved by the owner on 2026-12-18, with every recommendation the page prints, and

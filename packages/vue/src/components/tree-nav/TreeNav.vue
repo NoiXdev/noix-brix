@@ -3,22 +3,35 @@ import {
     TREE_NAV_DRAG_OPEN_MS,
     TREE_NAV_LABELS,
     TREE_NAV_TYPEAHEAD_MS,
+    carryEscapeGuard,
+    dragCopyOf,
     formatLabel,
     holdKeyContextmenu,
+    isHeldCarryKey,
     isNavCount,
     keepsBrowserMenu,
+    moveTreeNavRow,
     navCountTotal,
     registerMenuTarget,
     rowMenuPoint,
     treeNavAncestors,
+    treeNavCarryHome,
+    treeNavCarryKey,
+    treeNavCarryResolve,
+    treeNavCarryWords,
     treeNavCounts,
     treeNavEntry,
     treeNavKey,
+    treeNavPointerPlace,
     treeNavRefocus,
     treeNavTypeAhead,
     treeNavVisible,
+    type DragPoint,
+    type TreeNavCarryPlace,
     type TreeNavCountTone,
     type TreeNavMove,
+    type TreeNavMoveEvent,
+    type TreeNavPointerTarget,
     type TreeRow,
 } from '@noix-dev/brix-core';
 import type {
@@ -48,6 +61,7 @@ import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
 import { useFamilyLabels } from '../../lib/familyLabels';
+import { usePointerDrag } from '../../lib/pointerDrag';
 import { useLinkDoor, type DrawnLink } from '../../lib/routerLink';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import {
@@ -79,10 +93,19 @@ import {
 } from '../nav/navRegistry';
 import RowActionsMenu from '../row-actions/RowActionsMenu.vue';
 import type { RowMenuAction } from '../row-actions/rowActions';
+import Keycap from '../keycap/Keycap.vue';
 import Tooltip from '../tooltip/Tooltip.vue';
 import {
     TREE_NAV,
+    TREE_NAV_COPY,
     TREE_NAV_COUNT_YIELDS,
+    TREE_NAV_DRAGGING,
+    TREE_NAV_DROP,
+    TREE_NAV_DROP_EDGE,
+    TREE_NAV_GHOST,
+    TREE_NAV_HINT,
+    TREE_NAV_HINT_GROUP,
+    TREE_NAV_ITEM_LINE,
     TREE_NAV_LABEL_STRONG,
     TREE_NAV_MORE,
     TREE_NAV_MORE_AFTER_COUNT,
@@ -90,6 +113,7 @@ import {
     TREE_NAV_ROW,
     TREE_NAV_ROW_DISABLED,
     TREE_NAV_ROW_DROP,
+    TREE_NAV_ROW_LIFTED,
     TREE_NAV_TOGGLE,
     TREE_NAV_TOGGLE_GLYPH,
     TREE_NAV_TOGGLE_OPEN,
@@ -146,6 +170,23 @@ import type { TreeNavRow } from './types';
  * cancelled, and stays open after a drop. No row is a target in the rail, in a drawer or while
  * disabled.
  *
+ * MOVING ROWS (`movable`, `true` or a predicate). A movable row (never a disabled one, and none in
+ * the rail) is moved two ways, and either ends in `move` with its key, its new `parentKey` (`null`
+ * for the top) and its index among its new siblings; the caller writes the rows (core's
+ * `moveTreeNavRow`). A POINTER drags it (core's `createPointerDrag`): the row stays as a ghost at
+ * 40% with what it shows, a lifted copy follows the pointer, and over a row the top quarter places
+ * it before that row, the bottom quarter after it (before the first child of an open folder) and
+ * the middle half into it, marked as a drop target is; the row itself and its sub-rows refuse. The
+ * KEYBOARD lifts it with the row menu's "Move" (the tree adds that menu row first): the row is
+ * drawn where it would land, ArrowUp and ArrowDown move it through the places and clamp, ArrowRight
+ * puts it into the folder above (opening a shut one) and ArrowLeft one level out, following the
+ * reading direction (a held arrow never opens a shut folder), Home goes to the first place and End
+ * to the last place of the top level, Space or Enter drops, Tab drops and moves on, and Escape puts
+ * it back and is cancelled in the capture phase (core's `carryEscapeGuard`). Type-ahead, `*` and
+ * the menu key do nothing while a row is carried, and no row menu opens. A polite live region says each place; a hint bar under the tree names the
+ * keys. The carry belongs to the row's key and ends, said as removed, only when the row leaves the
+ * rows. A drop that changes nothing emits nothing.
+ *
  * @slot icon { row: TreeNavRow } - The leading glyph of a row, in place of its `icon`.
  */
 defineOptions({ inheritAttrs: false });
@@ -163,6 +204,8 @@ const props = withDefaults(
             actions?: (row: TreeNavRow) => RowMenuAction[];
             /** Whether a row takes what is dragged over it. Without it no row is a drop target. */
             canDrop?: (row: TreeNavRow, event: DragEvent) => boolean;
+            /** Whether rows can be moved, by drag and by the menu's "Move": all, or by a predicate. */
+            movable?: boolean | ((row: TreeNavRow) => boolean);
             /** Above it a count reads `cap+`. Unset, the column's `countCap`, else 99. */
             countCap?: number;
             class?: HTMLAttributes['class'];
@@ -173,6 +216,7 @@ const props = withDefaults(
         sumShut: true,
         actions: undefined,
         canDrop: undefined,
+        movable: false,
         countCap: undefined,
     },
 );
@@ -185,12 +229,30 @@ const emit = defineEmits<{
     select: [key: string];
     /** Something was dropped on a row that takes it: the row's key and the drop event. */
     drop: [payload: { key: string; event: DragEvent }];
+    /** A row was moved: its key, its new parent (`null` for the top) and its index there. */
+    move: [payload: TreeNavMoveEvent];
 }>();
 
 const slots = defineSlots<{
     /** A row's leading glyph, in place of its `icon`. */
     icon?: (props: { row: TreeNavRow }) => VNodeChild;
 }>();
+
+/** The menu's "Move" glyph: arrows up and down, as the page draws it. */
+const MoveGlyph: FunctionalComponent = () =>
+    h(
+        'svg',
+        {
+            viewBox: '0 0 24 24',
+            fill: 'none',
+            stroke: 'currentColor',
+            'stroke-width': '2',
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round',
+            'aria-hidden': 'true',
+        },
+        h('path', { d: 'M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4' }),
+    );
 
 const attrs = useAttrs();
 const labels = useFamilyLabels(TREE_NAV_LABELS);
@@ -215,6 +277,48 @@ const parents = computed(
 );
 const anyFolder = computed(() => parents.value.size > 0);
 
+const root = shallowRef<HTMLElement | null>(null);
+
+// ---- The carry (movable) -----------------------------------------------------------------------
+
+/** A row being moved: by the keyboard (drawn where it would land) or by a pointer (a ghost). */
+interface Carry {
+    key: string;
+    label: string;
+    by: 'key' | 'pointer';
+    /** Where it would land, held by its neighbours. */
+    place: TreeNavCarryPlace;
+    /** Where it was when it was lifted. */
+    home: TreeNavCarryPlace;
+    /** The shut folders the keyboard opened on the way, shut again if the carry is put back. */
+    opened: string[];
+    /** The reading direction when it was lifted: the side arrows follow it. */
+    dir: 'ltr' | 'rtl';
+}
+const carry = shallowRef<Carry | null>(null);
+
+/** Whether a row can be moved: `movable` says so, it is not disabled, and the tree is not a rail. */
+function canMove(row: TreeNavRow): boolean {
+    if (collapsed.value || row.disabled) return false;
+    return typeof props.movable === 'function' ? props.movable(row) : props.movable;
+}
+const movableOn = computed(() => props.movable !== false && !collapsed.value);
+
+/** The rows as drawn: during a keyboard carry, with the carried row where it would land. */
+const drawnRows = computed<TreeNavRow[]>(() => {
+    const current = carry.value;
+    if (current === null || current.by !== 'key' || !byKey.value.has(current.key)) {
+        return props.rows;
+    }
+    const at = treeNavCarryResolve(props.rows, current.key, current.place);
+    return moveTreeNavRow(props.rows, { key: current.key, ...at });
+});
+/** The open folders as drawn: a row carried by the keyboard is drawn shut. */
+const drawnOpen = computed(() => {
+    const current = carry.value;
+    return current?.by === 'key' ? open.value.filter((key) => key !== current.key) : open.value;
+});
+
 /** A row's icon: its own, or the slot's. In the rail only a row with one is drawn. */
 function hasIcon(row: TreeNavRow): boolean {
     return row.icon !== undefined || slots.icon !== undefined;
@@ -222,7 +326,7 @@ function hasIcon(row: TreeNavRow): boolean {
 
 /** The rows drawn, in order: the tree's, or in the rail the top rows with an icon, flat. */
 const visible = computed<TreeRow<TreeNavRow>[]>(() => {
-    if (!collapsed.value) return treeNavVisible(props.rows, open.value);
+    if (!collapsed.value) return treeNavVisible(drawnRows.value, drawnOpen.value);
     const top = treeNavVisible(props.rows, []).filter((row) => hasIcon(row.row));
     return top.map((row, index) => ({
         ...row,
@@ -237,7 +341,7 @@ const visible = computed<TreeRow<TreeNavRow>[]>(() => {
 const visibleKeys = computed(() => new Set(visible.value.map((row) => row.row.key)));
 
 const counts = computed(() =>
-    treeNavCounts(props.rows, collapsed.value ? [] : open.value, props.sumShut),
+    treeNavCounts(drawnRows.value, collapsed.value ? [] : drawnOpen.value, props.sumShut),
 );
 const cap = computed(() => props.countCap ?? columnCap.value ?? 99);
 
@@ -323,7 +427,8 @@ watch(
         if (key === undefined) return;
         void nextTick(() => {
             const to = treeNavRefocus(before, props.rows, visibleKeys.value, key);
-            if (to !== undefined && to !== key) focusRow(to);
+            // A row drawn anew in another level (a move) is a new element: the focus goes back.
+            if (to !== undefined && rowEls.get(to) !== document.activeElement) focusRow(to);
         });
     },
     { flush: 'pre' },
@@ -340,12 +445,22 @@ function setOpen(key: string, value: boolean): void {
 const menuOpen = ref(false);
 const menuPoint = ref<{ x: number; y: number } | null>(null);
 const menuKey = ref<string>();
+/** A row's menu: the tree's own "Move" first on a movable row, then the caller's `actions`. */
 function actionsOf(key: string | undefined): RowMenuAction[] {
     const row = key === undefined ? undefined : byKey.value.get(key);
-    return row !== undefined && props.actions !== undefined && !collapsed.value
-        ? props.actions(row)
-        : [];
+    if (row === undefined || collapsed.value) return [];
+    const own = props.actions?.(row) ?? [];
+    if (!canMove(row)) return own;
+    const move: RowMenuAction = {
+        label: labels.value.treeNavMove,
+        icon: MoveGlyph,
+        testid: 'tree-nav-move',
+        handler: () => liftByKey(row.key),
+    };
+    return [move, ...own];
 }
+/** Whether any row can have a menu: the caller's actions, or the tree's own "Move". */
+const anyMenu = computed(() => props.actions !== undefined || props.movable !== false);
 const menuActions = computed(() => actionsOf(menuKey.value));
 function openMenu(key: string, at: { x: number; y: number }): boolean {
     if (actionsOf(key).length === 0) return false;
@@ -368,7 +483,7 @@ function startOf(el: HTMLElement, edge: 'top' | 'bottom' = 'top'): { x: number; 
 const registered = new Map<HTMLElement, () => void>();
 function syncTargets(): void {
     const wanted = new Set<HTMLElement>();
-    if (props.actions !== undefined && !collapsed.value) {
+    if (anyMenu.value && !collapsed.value) {
         for (const el of rowEls.values()) {
             wanted.add(el);
             if (registered.has(el)) continue;
@@ -450,6 +565,10 @@ function onKeydown(event: Event): void {
     const key = keyOf(el)!;
     const row = byKey.value.get(key);
     if (row === undefined) return;
+    if (carry.value !== null) {
+        carryKeydown(event, el);
+        return;
+    }
     const modified = event.altKey || event.ctrlKey || event.metaKey;
     const menuKeyPressed =
         event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey && !modified);
@@ -489,6 +608,11 @@ function onFocusin(event: Event): void {
 
 function onContextmenu(event: Event): void {
     if (!(event instanceof MouseEvent)) return;
+    if (carry.value !== null && rowAt(event.target) !== null) {
+        // No row menu opens while a row is carried, from the menu key or a right press.
+        event.preventDefault();
+        return;
+    }
     const el = rowAt(event.target);
     if (el === null) return;
     const key = keyOf(el)!;
@@ -634,6 +758,370 @@ onBeforeUnmount(() => {
     if (ownDrag) onOwnDragEnd();
 });
 
+// ---- Moving rows -------------------------------------------------------------------------------
+
+/** Appended to a line that is the same as the last one, so the live region still changes. */
+const NO_BREAK_SPACE = String.fromCharCode(0xa0);
+const announcement = ref('');
+/** Writes a line to the live region; the same line twice is still a change, so it is read again. */
+function say(text: string): void {
+    stopRest();
+    announcement.value = announcement.value === text ? `${text}${NO_BREAK_SPACE}` : text;
+}
+/** How long the pointer rests on one place before a pointer drag says it. */
+const POINTER_REST_MS = 300;
+let restTimer: ReturnType<typeof setTimeout> | undefined;
+function stopRest(): void {
+    clearTimeout(restTimer);
+    restTimer = undefined;
+}
+function sayAtRest(text: string): void {
+    stopRest();
+    restTimer = setTimeout(() => say(text), POINTER_REST_MS);
+}
+
+type CarryLine = 'PickedUp' | 'Moved' | 'Dropped' | 'Cancelled';
+/** A carry's line for a place: the folder's sentence, or the top's. */
+function carryLine(which: CarryLine, key: string, label: string, place: TreeNavCarryPlace): string {
+    const words = treeNavCarryWords(props.rows, key, place);
+    const text = labels.value;
+    const template = words.folder === null ? text[`treeNav${which}Top`] : text[`treeNav${which}In`];
+    return formatLabel(template, {
+        label,
+        folder: words.folder ?? '',
+        position: words.position,
+        count: words.count,
+    });
+}
+
+/** Puts the focus back on the carried row after it was drawn anew. */
+function refocusCarried(key: string): void {
+    void nextTick(() => {
+        const el = rowEls.get(key);
+        if (el !== undefined && document.activeElement !== el) el.focus();
+    });
+}
+
+function lift(key: string, by: 'key' | 'pointer'): boolean {
+    const row = byKey.value.get(key);
+    if (row === undefined || !canMove(row)) return false;
+    if (carry.value !== null) cancel(false);
+    const home = treeNavCarryHome(props.rows, key);
+    carry.value = {
+        key,
+        label: row.label,
+        by,
+        place: home,
+        home,
+        opened: [],
+        dir: root.value === null ? 'ltr' : readingDir(root.value),
+    };
+    say(carryLine('PickedUp', key, row.label, home));
+    return true;
+}
+
+/** The menu's "Move": the row is lifted where it is, and keeps the focus the menu gives back. */
+function liftByKey(key: string): void {
+    if (lift(key, 'key')) refocusCarried(key);
+}
+
+function drop(focus: boolean): void {
+    const current = carry.value;
+    if (current === null) return;
+    carry.value = null;
+    stopPointerWatch();
+    if (!byKey.value.has(current.key)) return;
+    const at = treeNavCarryResolve(props.rows, current.key, current.place);
+    const now = treeNavCarryResolve(
+        props.rows,
+        current.key,
+        treeNavCarryHome(props.rows, current.key),
+    );
+    say(carryLine('Dropped', current.key, current.label, current.place));
+    if (at.parentKey !== now.parentKey || at.index !== now.index) {
+        emit('move', { key: current.key, ...at });
+    }
+    if (focus) refocusCarried(current.key);
+}
+
+function cancel(focus: boolean): void {
+    const current = carry.value;
+    if (current === null) return;
+    carry.value = null;
+    stopPointerWatch();
+    if (current.by === 'pointer') drag.cancel();
+    if (current.opened.length > 0) {
+        open.value = open.value.filter((key) => !current.opened.includes(key));
+    }
+    say(carryLine('Cancelled', current.key, current.label, current.home));
+    if (focus) refocusCarried(current.key);
+}
+
+// The carried row leaving the caller's rows ends the carry, and says so.
+watch(
+    () => carry.value !== null && !byKey.value.has(carry.value.key),
+    (gone) => {
+        const current = carry.value;
+        if (!gone || current === null) return;
+        carry.value = null;
+        stopPointerWatch();
+        if (current.by === 'pointer') drag.cancel();
+        say(formatLabel(labels.value.sortableListRemoved, { label: current.label }));
+    },
+);
+
+/** A key while a row is carried: the carried-item rule, with a depth axis. */
+function carryKeydown(event: KeyboardEvent, el: HTMLElement): void {
+    const current = carry.value!;
+    // While a pointer drags, the keys move nothing; Space and Enter would press the row.
+    if (current.by === 'pointer') {
+        if (event.key === ' ' || event.key === 'Enter') event.preventDefault();
+        return;
+    }
+    if (keyOf(el) !== current.key) return;
+    if (isHeldCarryKey(event)) {
+        event.preventDefault();
+        return;
+    }
+    if (event.key === ' ' || event.key === 'Enter') {
+        // Enter would follow the row's link; the key drops instead.
+        event.preventDefault();
+        drop(true);
+        return;
+    }
+    if (event.key === 'Tab') {
+        // Dropped where it is; the browser's own Tab then moves on.
+        drop(false);
+        return;
+    }
+    if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
+        // The menu key opens nothing while a row is carried, on keydown or on the contextmenu a
+        // platform raises after the key comes up.
+        event.preventDefault();
+        if (!event.repeat) holdKeyContextmenu(el.ownerDocument);
+        return;
+    }
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const step = treeNavCarryKey(
+        props.rows,
+        open.value,
+        current.key,
+        current.place,
+        event.key,
+        current.dir,
+    );
+    if (step === null) {
+        // Type-ahead and `*` do nothing while a row is carried.
+        if (event.key.length === 1) event.preventDefault();
+        return;
+    }
+    event.preventDefault();
+    // A held key moves but never opens a shut folder (the tree's own rule).
+    if (event.repeat && step.open !== undefined && !open.value.includes(step.open)) return;
+    const opened = step.open;
+    if (opened !== undefined && !open.value.includes(opened)) {
+        setOpen(opened, true);
+        carry.value = { ...current, place: step.place, opened: [...current.opened, opened] };
+    } else {
+        carry.value = { ...current, place: step.place };
+    }
+    refocusCarried(current.key);
+    say(carryLine('Moved', current.key, current.label, step.place));
+}
+
+let blurTimer: ReturnType<typeof setTimeout> | undefined;
+/** The focus leaving a carried row by anything but Tab (a press elsewhere) puts it back. */
+function onFocusout(event: Event): void {
+    const current = carry.value;
+    if (current?.by !== 'key' || rowAt(event.target) === null) return;
+    if (keyOf(rowAt(event.target)!) !== current.key) return;
+    // Later than the refocus after a move, which happens in a microtask.
+    clearTimeout(blurTimer);
+    blurTimer = setTimeout(() => {
+        if (carry.value === current && document.activeElement !== rowEls.get(current.key)) {
+            cancel(false);
+        }
+    }, 0);
+}
+
+/** A press on a row while one is carried by the keyboard follows nothing: on the row, it drops. */
+function onClickCapture(event: Event): void {
+    const current = carry.value;
+    if (current?.by !== 'key') return;
+    const el = rowAt(event.target);
+    if (el === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (keyOf(el) === current.key) drop(true);
+}
+
+// While a row is carried by the keyboard, an Escape from anywhere inside the tree ends the carry
+// and is hidden from a dialog or a panel around it (core's `carryEscapeGuard`).
+const guard = carryEscapeGuard(
+    () => root.value,
+    (event) => {
+        const current = carry.value;
+        if (current !== null) cancel(event.target === rowEls.get(current.key));
+    },
+);
+watch(
+    () => carry.value?.by === 'key',
+    (carrying) => (carrying ? guard.arm() : guard.disarm()),
+);
+
+// ---- The pointer -------------------------------------------------------------------------------
+
+/** Where a pointer drag would land, and the line or the mark it draws. */
+const pointerTarget = shallowRef<TreeNavPointerTarget | null>(null);
+let lastPoint: DragPoint | null = null;
+let watchingScroll = false;
+
+/** The pointer's place, worked out again from the rows' rects (after a move or a scroll). */
+function aim(): void {
+    const current = carry.value;
+    const box = root.value;
+    if (current?.by !== 'pointer' || lastPoint === null || box === null) {
+        pointerTarget.value = null;
+        return;
+    }
+    const outer = box.getBoundingClientRect();
+    if (lastPoint.x < outer.left || lastPoint.x > outer.right) {
+        pointerTarget.value = null;
+        return;
+    }
+    const drawn = visible.value;
+    const rects = drawn.map((tree) => {
+        const rect = rowEls.get(tree.row.key)?.getBoundingClientRect();
+        return { top: rect?.top ?? 0, bottom: rect?.bottom ?? 0 };
+    });
+    const before = pointerTarget.value;
+    const next = treeNavPointerPlace(props.rows, drawn, rects, lastPoint.y, current.key);
+    const same =
+        before !== null &&
+        next !== null &&
+        before.into === next.into &&
+        before.line?.key === next.line?.key &&
+        before.line?.edge === next.line?.edge;
+    if (same) return;
+    pointerTarget.value = next;
+    if (next === null) return;
+    carry.value = { ...current, place: next.place };
+    sayAtRest(carryLine('Moved', current.key, current.label, next.place));
+}
+function onScrollWhileDragging(): void {
+    aim();
+}
+function stopPointerWatch(): void {
+    pointerTarget.value = null;
+    lastPoint = null;
+    if (watchingScroll) {
+        watchingScroll = false;
+        window.removeEventListener('scroll', onScrollWhileDragging, true);
+    }
+}
+
+const drag = usePointerDrag(root, {
+    containers: () => {
+        const element = root.value;
+        if (element === null) return [];
+        const items = visible.value.flatMap((tree) => {
+            const row = rowEls.get(tree.row.key);
+            return row === undefined ? [] : [{ id: tree.row.key, element: row }];
+        });
+        return [{ id: 'tree', element, items }];
+    },
+    onChange: (state, previous) => {
+        if (state.phase !== 'dragging' || state.id === null) return;
+        if (previous.phase !== 'dragging') {
+            if (!lift(state.id, 'pointer')) {
+                drag.cancel();
+                return;
+            }
+            if (!watchingScroll) {
+                watchingScroll = true;
+                window.addEventListener('scroll', onScrollWhileDragging, true);
+            }
+        }
+        if (state.point !== null) {
+            lastPoint = state.point;
+            aim();
+        }
+    },
+    onDrop: ({ id }) => {
+        const current = carry.value;
+        if (current?.by !== 'pointer' || current.key !== id) return;
+        aim();
+        if (pointerTarget.value === null) cancel(false);
+        else drop(false);
+    },
+    onCancel: ({ id, reason }) => {
+        const current = carry.value;
+        if (current?.by !== 'pointer' || current.key !== id) return;
+        // The Escape is stopped; its repeats are too, as for a carry the keys ended.
+        if (reason === 'escape') guard.holdEscape();
+        cancel(false);
+    },
+});
+
+const pointerDragging = computed(
+    () => carry.value?.by === 'pointer' && drag.state.value.phase === 'dragging',
+);
+
+/** A row's `pointerdown`: a movable row is pressed, unless the press is on its chevron or kebab. */
+function pressOfRow(row: TreeNavRow): ((event: PointerEvent) => void) | undefined {
+    if (!canMove(row)) return undefined;
+    return (event: PointerEvent) => {
+        if (carry.value?.by === 'key') return;
+        const target = event.target;
+        if (
+            target instanceof Element &&
+            target.closest('[data-slot="tree-nav-toggle"], [data-slot="tree-nav-more"]') !== null
+        ) {
+            return;
+        }
+        drag.press(event, row.key);
+    };
+}
+
+/** The copy under the pointer: the row's rect at the press, moved by the pointer's travel. */
+const copyStyle = computed(() => {
+    const { origin, translate } = drag.state.value;
+    const element = root.value;
+    if (!pointerDragging.value || origin === null || element === null) return null;
+    const box = element.getBoundingClientRect();
+    return {
+        left: `${origin.left - box.left + translate.x}px`,
+        top: `${origin.top - box.top + translate.y}px`,
+        width: `${origin.width}px`,
+        height: `${origin.height}px`,
+    };
+});
+
+/**
+ * The copy's content: a picture of the dragged row (core's `dragCopyOf`), built once when the copy
+ * appears, never the row drawn a second time, so the rows' own elements stay the rows'.
+ */
+const copyHost = shallowRef<HTMLElement | null>(null);
+watch(
+    copyHost,
+    (host) => {
+        const key = carry.value?.key;
+        const source = key === undefined ? undefined : rowEls.get(key);
+        if (host === null || source === undefined) return;
+        const copy = dragCopyOf(source);
+        copy.classList.add(...TREE_NAV_ROW_LIFTED.split(' '));
+        host.replaceChildren(copy);
+    },
+    { flush: 'post' },
+);
+
+onBeforeUnmount(() => {
+    guard.dispose();
+    clearTimeout(blurTimer);
+    stopRest();
+    stopPointerWatch();
+});
+
 // ---- Cut names ---------------------------------------------------------------------------------
 
 const cut = ref<ReadonlySet<string>>(new Set());
@@ -651,8 +1139,6 @@ function measure(el: HTMLElement): void {
 
 // ---- The root ----------------------------------------------------------------------------------
 
-const root = shallowRef<HTMLElement | null>(null);
-
 function rootAttrs(): Record<string, unknown> {
     const own = { ...attrs };
     const named = own['aria-label'] !== undefined || own['aria-labelledby'] !== undefined;
@@ -665,6 +1151,8 @@ function rootAttrs(): Record<string, unknown> {
         onKeydown,
         onFocusin,
         onContextmenu,
+        onFocusout,
+        onClickCapture,
         onDragstart,
         onDragenter: onDragOver,
         onDragover: onDragOver,
@@ -864,6 +1352,7 @@ function rowOf(tree: TreeRow<TreeNavRow>): VNode {
         }
     }
     if (withMenu) children.push(moreOf(key, current, parts.length > 0));
+    let mine: HTMLElement | null = null;
     const element = h(
         (link?.is ?? 'div') as never,
         {
@@ -873,8 +1362,14 @@ function rowOf(tree: TreeRow<TreeNavRow>): VNode {
                     value instanceof HTMLElement
                         ? value
                         : ((value as { $el?: unknown } | null)?.$el ?? null);
-                if (el instanceof HTMLElement) rowEls.set(key, el);
-                else rowEls.delete(key);
+                // A row drawn anew in another level is mounted before its old element goes, so a
+                // leaving element only forgets the key while the key still names it.
+                if (el instanceof HTMLElement) {
+                    mine = el;
+                    rowEls.set(key, el);
+                } else if (mine !== null && rowEls.get(key) === mine) {
+                    rowEls.delete(key);
+                }
             },
             role: 'treeitem',
             'data-slot': 'tree-nav-row',
@@ -897,9 +1392,11 @@ function rowOf(tree: TreeRow<TreeNavRow>): VNode {
                 current && navRowCurrentClass,
                 rail && navRowCollapsedClass,
                 row.disabled && TREE_NAV_ROW_DISABLED,
-                marked.value === key && TREE_NAV_ROW_DROP,
+                (marked.value === key || pointerTarget.value?.into === key) && TREE_NAV_ROW_DROP,
+                carry.value?.by === 'key' && carry.value.key === key && TREE_NAV_ROW_LIFTED,
             ),
             onClick: pressOf(link, key),
+            onPointerdown: pressOfRow(byKey.value.get(key) ?? row),
             onPointerenter: (event: PointerEvent) => {
                 if (event.currentTarget instanceof HTMLElement) measure(event.currentTarget);
             },
@@ -919,7 +1416,7 @@ function levelOf(parent: string | null): VNode[] {
     return visible.value
         .filter((tree) => (tree.parent === null ? null : String(tree.parent)) === parent)
         .map((tree) =>
-            h('li', { key: tree.row.key, role: 'none' }, [
+            h('li', itemAttrs(tree.row.key), [
                 rowOf(tree),
                 !collapsed.value && tree.open
                     ? h(
@@ -933,8 +1430,28 @@ function levelOf(parent: string | null): VNode[] {
                           levelOf(tree.row.key),
                       )
                     : null,
+                lineOf(tree.row.key),
             ]),
         );
+}
+
+/** An item's attributes: the ghost of a row a pointer drags, and the place for a drop line. */
+function itemAttrs(key: string): Record<string, unknown> {
+    const ghost = pointerDragging.value && carry.value?.key === key;
+    const line = pointerTarget.value?.line?.key === key;
+    const classes = cn(line && TREE_NAV_ITEM_LINE, ghost && TREE_NAV_GHOST);
+    return { key, role: 'none', class: classes === '' ? undefined : classes };
+}
+
+/** The drop line on an item's edge, where a pointer drag would land. */
+function lineOf(key: string): VNode | null {
+    const line = pointerTarget.value?.line;
+    if (!pointerDragging.value || line == null || line.key !== key) return null;
+    return h('span', {
+        'aria-hidden': 'true',
+        'data-slot': 'tree-nav-drop',
+        class: cn(TREE_NAV_DROP, TREE_NAV_DROP_EDGE[line.edge]),
+    });
 }
 
 /** The tree's rows, drawn by a render function because a level holds the levels below it. */
@@ -947,12 +1464,57 @@ const Rows: FunctionalComponent = () => levelOf(null);
         v-bind="rootAttrs()"
         role="tree"
         data-slot="tree-nav"
-        :class="cn(TREE_NAV, props.class)"
+        :class="cn(TREE_NAV, pointerDragging && TREE_NAV_DRAGGING, props.class)"
     >
         <Rows />
+        <li
+            v-if="copyStyle !== null"
+            ref="copyHost"
+            role="none"
+            aria-hidden="true"
+            data-slot="tree-nav-copy"
+            :class="TREE_NAV_COPY"
+            :style="copyStyle"
+        />
     </ul>
+    <div v-if="carry?.by === 'key'" data-slot="tree-nav-hint" :class="TREE_NAV_HINT">
+        <span :class="TREE_NAV_HINT_GROUP">
+            <Keycap :keys="['↑']" />
+            <Keycap :keys="['↓']" />
+            {{ labels.treeNavHintPlace }}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span :class="TREE_NAV_HINT_GROUP">
+            <Keycap :keys="[carry.dir === 'rtl' ? '←' : '→']" />
+            {{ labels.treeNavHintInto }}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span :class="TREE_NAV_HINT_GROUP">
+            <Keycap :keys="[carry.dir === 'rtl' ? '→' : '←']" />
+            {{ labels.treeNavHintOut }}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span :class="TREE_NAV_HINT_GROUP">
+            <Keycap :keys="['Enter']" />
+            {{ labels.sortableListHintDrop }}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span :class="TREE_NAV_HINT_GROUP">
+            <Keycap :keys="['Esc']" />
+            {{ labels.treeNavHintCancel }}
+        </span>
+    </div>
+    <span
+        v-if="movableOn"
+        data-slot="tree-nav-live"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        class="sr-only"
+        >{{ announcement }}</span
+    >
     <RowActionsMenu
-        v-if="actions !== undefined"
+        v-if="anyMenu"
         v-model:open="menuOpen"
         v-model:point="menuPoint"
         :kebab="false"
