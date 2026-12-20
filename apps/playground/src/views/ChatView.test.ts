@@ -11,9 +11,22 @@ class Observer {
     disconnect(): void {}
 }
 
+/**
+ * jsdom lays nothing out, so a `Range` has no rectangles. The composer's editor asks one for them
+ * a frame after a reply focuses it, when it scrolls the caret into view. The shim is put on for
+ * each test and taken off after it, as in the React page's suite and the composer's own suite.
+ */
 beforeEach(() => {
     vi.stubGlobal('ResizeObserver', Observer);
     vi.stubGlobal('IntersectionObserver', Observer);
+    const range = Range.prototype as Partial<Range>;
+    if (typeof range.getClientRects === 'function') return;
+    range.getClientRects = () => [] as unknown as DOMRectList;
+    range.getBoundingClientRect = () => new DOMRect();
+    return () => {
+        delete range.getClientRects;
+        delete range.getBoundingClientRect;
+    };
 });
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -81,7 +94,13 @@ describe('the chat page', () => {
     it('replies from a message, sends from the composer, and the stream takes the message', async () => {
         const page = mount(ChatView, { attachTo: document.body });
         await flushPromises();
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        // The frame's composer builds its editor once the mention list's code has loaded. Wait for
+        // it, so that the reply always focuses a built editor rather than only on a warm run.
+        const editable = () => page.find('[data-testid="frame-composer"] [contenteditable]');
+        for (let tries = 0; tries < 100 && !editable().exists(); tries += 1) {
+            await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+        expect(editable().exists()).toBe(true);
         const frame = () => page.find('[data-testid="chat-frame"]');
         const count = () => frame().findAll('[role="article"]').length;
         const before = count();
@@ -94,6 +113,9 @@ describe('the chat page', () => {
             .find((c) => c.attributes('data-testid') === 'frame-composer')!;
         inFrame.vm.$emit('update:modelValue', '<p>On it</p>');
         await flushPromises();
+        // The reply's focus scrolls the caret into view a frame later; let that frame pass while
+        // the caret is in the text.
+        await new Promise((resolve) => requestAnimationFrame(resolve));
         await composer().find('[data-testid="chat-composer-send"]').trigger('click');
         await flushPromises();
         expect(count()).toBe(before + 1);
