@@ -26,6 +26,10 @@ import { treeNavOpenStates } from '../lib/treeNavDrive';
  *
  * The shelf's tree is `movable`: its rows are dragged by pointer, or lifted by the keyboard with
  * the row menu's "Move", and every `move` is written back with core's `moveTreeNavRow`.
+ *
+ * The parts store's tree holds folders that load their children (`unloaded`): opening one asks
+ * for them, and a stand-in for the stock list answers after a moment. Wheels fails on its first
+ * ask, to show the failed row and Try again; Tyres and tubes turns out to hold nothing.
  */
 
 const glyph = (d: string) =>
@@ -171,6 +175,50 @@ function move(event: TreeNavMoveEvent): void {
     moved.value = `${label} into ${parent}, at ${event.index + 1}`;
 }
 
+/** The stock list's answers, by folder: what a folder holds once it is asked. */
+const STOCK: Record<string, TreeNavRow[]> = {
+    'store-brakes': [
+        { key: 'store-pads', parentKey: 'store-brakes', label: 'Brake pads' },
+        { key: 'store-discs', parentKey: 'store-brakes', label: 'Discs' },
+        { key: 'store-cables', parentKey: 'store-brakes', label: 'Brake cables' },
+    ],
+    'store-wheels': [
+        { key: 'store-rims', parentKey: 'store-wheels', label: 'Rims' },
+        { key: 'store-hubs', parentKey: 'store-wheels', label: 'Hubs', unloaded: true },
+    ],
+    'store-hubs': [{ key: 'store-bearings', parentKey: 'store-hubs', label: 'Hub bearings' }],
+    'store-tyres': [],
+};
+const store = ref<TreeNavRow[]>([
+    { key: 'store-brakes', label: 'Brakes', unloaded: true },
+    { key: 'store-drivetrain', label: 'Drivetrain' },
+    { key: 'store-chains', parentKey: 'store-drivetrain', label: 'Chains' },
+    { key: 'store-wheels', label: 'Wheels', unloaded: true, count: 3 },
+    { key: 'store-tyres', label: 'Tyres and tubes', unloaded: true },
+]);
+const storeOpen = ref<string[]>([]);
+const asked = ref('nothing yet');
+/** Wheels fails once, so the failed row and its Try again can be seen. */
+let wheelsFailed = false;
+function patchStore(key: string, change: Partial<TreeNavRow>): void {
+    store.value = store.value.map((row) => (row.key === key ? { ...row, ...change } : row));
+}
+function loadFolder(key: string): void {
+    asked.value = store.value.find((row) => row.key === key)?.label ?? key;
+    patchStore(key, { loadError: undefined });
+    setTimeout(() => {
+        if (key === 'store-wheels' && !wheelsFailed) {
+            wheelsFailed = true;
+            patchStore(key, { loadError: 'The stock list did not answer' });
+            return;
+        }
+        const children = STOCK[key] ?? [];
+        const held = new Set(store.value.map((row) => row.key));
+        store.value = [...store.value, ...children.filter((row) => !held.has(row.key))];
+        patchStore(key, { unloaded: false });
+    }, 1500);
+}
+
 const menuNote = ref('none yet');
 const actions = (row: TreeNavRow) => [
     { label: 'Mark all read', handler: () => (menuNote.value = `mark ${row.label} read`) },
@@ -230,6 +278,25 @@ const actions = (row: TreeNavRow) => [
                         />
                     </NavSidebar>
                     <p class="text-muted-foreground text-sm">Last move: {{ moved }}.</p>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Folders that load their children"
+                note="Brakes, Wheels and Tyres and tubes are not loaded yet. Opening one asks the stock
+                      list, and the spinner turns until it answers. Wheels fails the first time: press
+                      Try again. Tyres and tubes holds nothing and becomes a row with no children."
+            >
+                <div class="flex items-start gap-6">
+                    <NavSidebar aria-label="Parts store" data-testid="tree-nav-store">
+                        <TreeNav
+                            v-model:open="storeOpen"
+                            :rows="store"
+                            aria-label="Parts store"
+                            @load-children="loadFolder"
+                        />
+                    </NavSidebar>
+                    <p class="text-muted-foreground text-sm">Last asked for: {{ asked }}.</p>
                 </div>
             </DemoBlock>
 
@@ -314,7 +381,8 @@ const actions = (row: TreeNavRow) => [
 &lt;/NavSidebar&gt;
 
 `rows` are flat, `{ key, parentKey?, label, to?, count?, countTone?, strong?,
-disabled?, icon? }`; a row with no `to` emits `select`.</code></pre>
+disabled?, icon?, unloaded?, loadError? }`; a row with no `to` emits `select`,
+and an `unloaded` folder that opens emits `load-children` with its key.</code></pre>
             </DemoBlock>
         </template>
     </FamilyPage>

@@ -1,5 +1,5 @@
 import { moveTreeNavRow, type TreeNavMoveEvent } from '@noix-dev/brix-core';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
     FormField,
     Input,
@@ -25,6 +25,10 @@ import { treeNavOpenStates } from '../../../playground/src/lib/treeNavDrive';
  *
  * The shelf's tree is `movable`: its rows are dragged by pointer, or lifted by the keyboard with
  * the row menu's "Move", and every `onMove` is written back with core's `moveTreeNavRow`.
+ *
+ * The parts store's tree holds folders that load their children (`unloaded`): opening one asks
+ * for them, and a stand-in for the stock list answers after a moment. Wheels fails on its first
+ * ask, to show the failed row and Try again; Tyres and tubes turns out to hold nothing.
  */
 
 const glyph = (d: string) => (
@@ -104,6 +108,28 @@ const shelfStart: TreeNavRow[] = [
     { key: 'shelf-returns', label: 'Returns, locked', to: folder('shelf-returns'), disabled: true },
 ];
 
+/** The stock list's answers, by folder: what a folder holds once it is asked. */
+const STOCK: Record<string, TreeNavRow[]> = {
+    'store-brakes': [
+        { key: 'store-pads', parentKey: 'store-brakes', label: 'Brake pads' },
+        { key: 'store-discs', parentKey: 'store-brakes', label: 'Discs' },
+        { key: 'store-cables', parentKey: 'store-brakes', label: 'Brake cables' },
+    ],
+    'store-wheels': [
+        { key: 'store-rims', parentKey: 'store-wheels', label: 'Rims' },
+        { key: 'store-hubs', parentKey: 'store-wheels', label: 'Hubs', unloaded: true },
+    ],
+    'store-hubs': [{ key: 'store-bearings', parentKey: 'store-hubs', label: 'Hub bearings' }],
+    'store-tyres': [],
+};
+const storeStart: TreeNavRow[] = [
+    { key: 'store-brakes', label: 'Brakes', unloaded: true },
+    { key: 'store-drivetrain', label: 'Drivetrain' },
+    { key: 'store-chains', parentKey: 'store-drivetrain', label: 'Chains' },
+    { key: 'store-wheels', label: 'Wheels', unloaded: true, count: 3 },
+    { key: 'store-tyres', label: 'Tyres and tubes', unloaded: true },
+];
+
 export function TreeNavView() {
     const [deskOpen, setDeskOpen] = useState<string[]>(['suppliers']);
     const [railOpen, setRailOpen] = useState<string[]>([]);
@@ -116,6 +142,31 @@ export function TreeNavView() {
     const [shelf, setShelf] = useState(shelfStart);
     const [shelfOpen, setShelfOpen] = useState<string[]>(['shelf-parts']);
     const [moved, setMoved] = useState('nothing yet');
+    const [store, setStore] = useState(storeStart);
+    const [storeOpen, setStoreOpen] = useState<string[]>([]);
+    const [asked, setAsked] = useState('nothing yet');
+    /** Wheels fails once, so the failed row and its Try again can be seen. */
+    const wheelsFailed = useRef(false);
+    const patchStore = (key: string, change: Partial<TreeNavRow>) =>
+        setStore((rows) => rows.map((row) => (row.key === key ? { ...row, ...change } : row)));
+    const loadFolder = (key: string) => {
+        setAsked(store.find((row) => row.key === key)?.label ?? key);
+        patchStore(key, { loadError: undefined });
+        setTimeout(() => {
+            if (key === 'store-wheels' && !wheelsFailed.current) {
+                wheelsFailed.current = true;
+                patchStore(key, { loadError: 'The stock list did not answer' });
+                return;
+            }
+            setStore((rows) => {
+                const held = new Set(rows.map((row) => row.key));
+                const children = (STOCK[key] ?? []).filter((row) => !held.has(row.key));
+                return [...rows, ...children].map((row) =>
+                    row.key === key ? { ...row, unloaded: false } : row,
+                );
+            });
+        }, 1500);
+    };
     const move = (event: TreeNavMoveEvent) => {
         const next = moveTreeNavRow(shelf, event);
         setShelf(next);
@@ -191,6 +242,28 @@ export function TreeNavView() {
                                 />
                             </NavSidebar>
                             <p className="text-muted-foreground text-sm">Last move: {moved}.</p>
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Folders that load their children"
+                        note="Brakes, Wheels and Tyres and tubes are not loaded yet. Opening one asks the stock
+                      list, and the spinner turns until it answers. Wheels fails the first time: press
+                      Try again. Tyres and tubes holds nothing and becomes a row with no children."
+                    >
+                        <div className="flex items-start gap-6">
+                            <NavSidebar aria-label="Parts store" data-testid="tree-nav-store">
+                                <TreeNav
+                                    rows={store}
+                                    open={storeOpen}
+                                    onOpenChange={setStoreOpen}
+                                    aria-label="Parts store"
+                                    onLoadChildren={loadFolder}
+                                />
+                            </NavSidebar>
+                            <p className="text-muted-foreground text-sm">
+                                Last asked for: {asked}.
+                            </p>
                         </div>
                     </DemoBlock>
 
@@ -309,7 +382,8 @@ export function TreeNavView() {
 </NavSidebar>
 
 \`rows\` are flat, \`{ key, parentKey?, label, to?, count?, countTone?, strong?,
-disabled?, icon? }\`; a row with no \`to\` calls \`onSelect\`.`}</code>
+disabled?, icon?, unloaded?, loadError? }\`; a row with no \`to\` calls \`onSelect\`,
+and an \`unloaded\` folder that opens calls \`onLoadChildren\` with its key.`}</code>
                     </pre>
                 </DemoBlock>
             }

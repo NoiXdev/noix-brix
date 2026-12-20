@@ -40,13 +40,14 @@ describe('the tree navigation page', () => {
             'In a column',
             'In the rail',
             'Moving folders',
+            'Folders that load their children',
             'Two mailboxes',
             'Disabled, capped and taking a drop',
             'Usage',
         ]) {
             expect(text).toContain(title);
         }
-        expect(page.findAll('[data-slot="tree-nav"]')).toHaveLength(6);
+        expect(page.findAll('[data-slot="tree-nav"]')).toHaveLength(7);
     });
 
     it('opens the current row’s folders, and draws the rail’s glyph rows only', async () => {
@@ -125,5 +126,39 @@ describe('the tree navigation page', () => {
         expect(rowNamed('Returns, locked').find('[data-slot="tree-nav-more"]').exists()).toBe(
             false,
         );
+    });
+
+    it('asks for a folder’s children, fails Wheels once and tries again', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        try {
+            const page = await draw();
+            const store = page.get('[data-testid="tree-nav-store"]');
+            const row = (name: string) =>
+                store
+                    .findAll('[data-slot="tree-nav-row"]')
+                    .find((each) => each.find('[data-slot="tree-nav-label"]').text() === name)!;
+            await row('Brakes').get('[data-slot="tree-nav-toggle"]').trigger('click');
+            expect(row('Brakes').attributes('aria-busy')).toBe('true');
+            expect(page.text()).toContain('Last asked for: Brakes.');
+            vi.advanceTimersByTime(1500);
+            await flushPromises();
+            expect(row('Discs')).toBeTruthy();
+            await row('Wheels').get('[data-slot="tree-nav-toggle"]').trigger('click');
+            vi.advanceTimersByTime(1500);
+            await flushPromises();
+            const failed = store.get('[data-state="failed"]');
+            expect(failed.text()).toBe('The stock list did not answerTry again');
+            await failed.trigger('click');
+            vi.advanceTimersByTime(1500);
+            await flushPromises();
+            expect(store.find('[data-state="failed"]').exists()).toBe(false);
+            expect(row('Rims')).toBeTruthy();
+            await row('Tyres and tubes').get('[data-slot="tree-nav-toggle"]').trigger('click');
+            vi.advanceTimersByTime(1500);
+            await flushPromises();
+            expect(row('Tyres and tubes').attributes('aria-expanded')).toBeUndefined();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

@@ -61,13 +61,14 @@ describe('the tree navigation page', () => {
             'In a column',
             'In the rail',
             'Moving folders',
+            'Folders that load their children',
             'Disabled, capped and taking a drop',
             'Two mailboxes, beside the message being written',
             'Usage',
         ]) {
             expect(text).toContain(title);
         }
-        expect(container.querySelectorAll('[data-slot="tree-nav"]')).toHaveLength(6);
+        expect(container.querySelectorAll('[data-slot="tree-nav"]')).toHaveLength(7);
     });
 
     it('opens the current row’s folders, and draws the rail’s glyph rows only', () => {
@@ -159,5 +160,41 @@ describe('the tree navigation page', () => {
         expect(container.textContent).toContain('Last move: Tyres into Tools, at 2.');
         expect(rowNamed('Tyres').getAttribute('aria-level')).toBe('2');
         expect(rowNamed('Returns, locked').querySelector('[data-slot="tree-nav-more"]')).toBeNull();
+    });
+
+    it('asks for a folder’s children, fails Wheels once and tries again', () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        try {
+            const { container } = render(<TreeNavView />);
+            const store = container.querySelector('[data-testid="tree-nav-store"]')!;
+            const row = (name: string) =>
+                [...store.querySelectorAll<HTMLElement>('[data-slot="tree-nav-row"]')].find(
+                    (each) =>
+                        each.querySelector('[data-slot="tree-nav-label"]')?.textContent === name,
+                );
+            const open = (name: string) =>
+                act(() => {
+                    row(name)!.querySelector<HTMLElement>('[data-slot="tree-nav-toggle"]')!.click();
+                });
+            const wait = () => act(() => vi.advanceTimersByTime(1500));
+            open('Brakes');
+            expect(row('Brakes')!.getAttribute('aria-busy')).toBe('true');
+            expect(container.textContent).toContain('Last asked for: Brakes.');
+            wait();
+            expect(row('Discs')).toBeDefined();
+            open('Wheels');
+            wait();
+            const failed = store.querySelector<HTMLElement>('[data-state="failed"]')!;
+            expect(failed.textContent).toBe('The stock list did not answerTry again');
+            act(() => failed.click());
+            wait();
+            expect(store.querySelector('[data-state="failed"]')).toBeNull();
+            expect(row('Rims')).toBeDefined();
+            open('Tyres and tubes');
+            wait();
+            expect(row('Tyres and tubes')!.getAttribute('aria-expanded')).toBeNull();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
