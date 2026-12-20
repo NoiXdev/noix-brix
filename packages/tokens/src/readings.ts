@@ -5,10 +5,11 @@
  * come apart on how an entry is composited.
  *
  * Not an export of the package. It ships in the tarball because the modules that are exports
- * import it.
+ * import it. It holds no contract data: the theme check reads `contract.json` and the accent
+ * reads its own slice of it (`accentEntries.json`), so the accent's bundle does not carry the
+ * whole contract (ADR 0044).
  */
 
-import contractJson from './contract.json';
 import { contrastRatio, wash } from './contrast';
 
 export type ReadingMode = 'light' | 'dark';
@@ -45,14 +46,6 @@ export interface Indicator {
     enforced?: boolean;
     recorded?: [number, number];
 }
-
-const contract = contractJson as unknown as { pairs: Pair[]; indicators: Indicator[] };
-
-/** The contract's `pairs`, in its order. */
-export const contractPairs: readonly Pair[] = contract.pairs;
-
-/** The contract's `indicators`, in its order. */
-export const contractIndicators: readonly Indicator[] = contract.indicators;
 
 /** Reads a role's value; may throw, and the caller decides what a throw means. */
 export type ReadRole = (token: string) => string;

@@ -20,12 +20,10 @@
  */
 
 import { contrastRatio, formatHex, parseColor, wash } from './contrast';
-import contractJson from './contract.json';
+import accentEntriesJson from './accentEntries.json';
 import { accentGrounds } from './accentGrounds';
 import { inGamut, lchOf, searchLightness, type Lch } from './lightness';
 import {
-    contractIndicators,
-    contractPairs,
     describeIndicatorInk,
     describePairGround,
     effective,
@@ -33,7 +31,21 @@ import {
     indicatorTokens,
     pairRatio,
     pairTokens,
+    type Indicator,
+    type Pair,
 } from './readings';
+
+/**
+ * The part of the contract the accent reads: the optional roles, and every `pairs` and
+ * `indicators` entry that names a derived role, with its place in `contract.json`. Written by
+ * `pnpm accent:entries` and held to the contract by the tokens suite, so that this module does not
+ * carry the whole contract into a bundle (ADR 0044).
+ */
+const accentEntries = accentEntriesJson as unknown as {
+    optionalRoles: { token: string; fallback: string }[];
+    pairs: (Pair & { index: number })[];
+    indicators: (Indicator & { index: number })[];
+};
 
 export { accentGrounds };
 
@@ -501,9 +513,7 @@ function themeOf(element: Element): string | null {
 
 /** The optional roles, and the role each reads as where it is not bound. */
 const OPTIONAL_FALLBACKS = new Map(
-    (
-        contractJson as unknown as { optionalRoles: { token: string; fallback: string }[] }
-    ).optionalRoles.map((role) => [role.token, role.fallback]),
+    accentEntries.optionalRoles.map((role) => [role.token, role.fallback]),
 );
 
 /** Thrown by a read of a role neither the derived set nor the grounds give. */
@@ -584,7 +594,7 @@ function contractEntries(
             enforced: entry.enforced !== false,
         });
     };
-    contractPairs.forEach((source, index) => {
+    accentEntries.pairs.forEach(({ index, ...source }) => {
         const pair = effective(source, mode);
         if (pair === null || !namesDerived(pairTokens(pair))) {
             return;
@@ -593,7 +603,7 @@ function contractEntries(
         const ratio = measure(`${pair.text} on ${ground}`, () => pairRatio(pair, read));
         push('pair', index, pair, pair.text, ground, ratio);
     });
-    contractIndicators.forEach((source, index) => {
+    accentEntries.indicators.forEach(({ index, ...source }) => {
         const indicator = effective(source, mode);
         if (indicator === null || !namesDerived(indicatorTokens(indicator))) {
             return;
@@ -728,7 +738,7 @@ function entryTargets(
         }
     };
     const targets: (Target | null)[] = [];
-    for (const source of contractPairs) {
+    for (const source of accentEntries.pairs) {
         const pair = effective(source, mode);
         if (pair === null || pair.enforced === false || resolve(pair.text) !== token) {
             continue;
@@ -746,7 +756,7 @@ function entryTargets(
             }),
         );
     }
-    for (const source of contractIndicators) {
+    for (const source of accentEntries.indicators) {
         const indicator = effective(source, mode);
         if (
             indicator === null ||
