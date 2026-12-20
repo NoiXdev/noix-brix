@@ -1,6 +1,6 @@
 {
   "name": "@noix-dev/brix-tokens",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "The Brix token contract: role tokens in light and dark, density rules, themes and the Tailwind wiring",
   "type": "module",
   "license": "MIT",
