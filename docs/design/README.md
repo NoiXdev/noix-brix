@@ -9110,3 +9110,64 @@ contrast under the pointer (8.25 to 5.08 in graphite dark over a panel), as the 
 does. If the parked destructive-hover decision lands on another treatment, the warning variant takes
 the same one; the pin in each `Button` suite names exactly the two hover classes, so that change is
 visible.
+
+## Stage 15: tree folders that load their children, as built (`stage-15-tree-lazy.html`, 2026-12-20)
+
+**Status: built in both packages on 2026-12-20**, with every recommendation the owner approved:
+the row flags `unloaded` and `loadError?: boolean | string` on core's `TreeNavNode`, and one event,
+Vue `load-children(key)` and React `onLoadChildren(key)`, emitted when an unloaded folder opens and
+again for Try again.
+
+**What it touches.** Core holds the logic (`treeNavLoad.ts`): `treeNavLoadPhases` tells the open
+folders that wait (`loading`, or `failed` while `loadError` is set), `treeNavLoadNews` compares two
+phase maps and says what to ask and what to say, `treeNavLoadWords` puts the words together,
+`treeNavWithFailed` adds the failed rows to the rows the keyboard walks, `treeNavFailedKey` and
+`treeNavFailedOf` name a failed row, and `TREE_NAV_LOADING_SAY_MS` is the second before "Loading
+{name}…" is said. `treeNavVisible` draws an unloaded row with no children as a folder, and
+`treeNavKey` gives an open folder with nothing drawn under it nothing to enter. Both `TreeNav`s draw
+the spinner (`TREE_NAV_TOGGLE_SPINNER`, `Spinner` filling the toggle's box), `aria-busy`, no group
+and no `aria-owns` while a folder loads, the failed row (`TREE_NAV_FAILED`, `_GLYPH`, `_WORDS`,
+`_RETRY`) one level down, and an always-mounted `tree-nav-status` region beside the move's
+`tree-nav-live`. Seven labels in en, de and pl.
+
+**The contract.** One new indicator, the hundred-and-thirty-sixth: `--muted-foreground` against the
+10% `--primary` drop wash over `--sidebar`, enforced at 3:1, 3.85 5.59 4.47 6.13 4.57 6.44, which
+names the spinner and the shipped chevron. The other inks are the existing entries the page lists,
+whose sites now name the loading folders.
+
+**Deviations from the page.**
+
+- **A seventh label.** The page names six. A string error is said as "{name}: {reason}", which the
+  page writes out ("Wheels: The stock list did not answer") but gives no key, so it is
+  `treeNavLoadFailedReason`, the same in all three catalogues, and the catalogue suite lists it
+  among the strings that need no translation.
+- **The phases are read from the caller's rows and `open`, not from what is drawn.** A row a
+  keyboard carry draws shut for its carry is still the opening it was, so a carry neither asks again
+  nor resets "once per opening". What is drawn (the spinner, the failed row) follows the drawn rows.
+- **The rail freezes the loads.** The page says the rail opens nothing and asks nothing, and leaves
+  the way back unsaid. Collapsing is a change of how the column is drawn, not a shut, so the tree
+  stops watching while it is a rail and takes up where it left off on the way back: a folder still
+  loading is not asked again, a failed one stays failed (only Try again asks again), a folder the
+  caller opened meanwhile is asked, and an answer that arrived meanwhile is said when the column
+  returns rather than dropped, because it is the result of something the reader started and the
+  status region is the only place it is heard.
+- **An answered folder asks no more in its opening.** A caller may answer by adding the children
+  and leaving `unloaded` set. If those children then leave (moved out, or deleted) the folder would
+  wait again; the tree remembers the folders it saw answered and asks again only once the folder has
+  been shut and opened, and such a folder draws no group. The docblocks tell the caller to clear
+  `unloaded` when it answers, and `loadError` when Try again asks: a kept error leaves the failed row
+  in place with no spinner, and the same error set twice is no change the tree can see.
+- **Moving rows: a carry never goes into a folder that waits.** The page does not say. The safe
+  choice: neither the keyboard nor a pointer carry puts a row into an `unloaded` folder no row names
+  as parent, because the carried row would land among children the tree has not seen and the
+  caller's answer would put it somewhere the reader did not choose. ArrowRight under such a folder
+  stays at its level; a pointer over it places before or after it, never into it. A native drop on an
+  unloaded folder stays the caller's `canDrop`, and a drag resting 700 ms on it opens it and asks,
+  as the page lists.
+- **A pointer carry over a failed row** reads as the place before the next drawn row: the failed row
+  is not one of the caller's rows, and the pointer carry lists only theirs (`docs/residuals.md`).
+- **The spinner is 15px, the toggle's box.** `size-full` lets it take the box at both control sizes,
+  as the page asks; the page's own drawing was 14px at the pointer size.
+- **Refocus on a failed row that leaves.** The page's rule, followed: a focused failed row that the
+  caller clears hands the focus to its folder, by the shipped refocus rule's "else its parent" step,
+  which core's `treeNavRefocus` now takes for a failed key.

@@ -38,6 +38,31 @@ export const TREE_NAV_TOGGLE_SHUT = 'rtl:rotate-180';
 /** The empty box a leaf keeps in the toggle's place, so the names line up. */
 export const TREE_NAV_TOGGLE_SPACER = 'size-[15px] shrink-0 -me-1';
 
+/*
+ * Folders that load their children (stage 15, `docs/design/stage-15-tree-lazy.html`). Every ink is
+ * an existing contract entry but one, the spinner on a drop-marked folder (invariant 3).
+ */
+
+/**
+ * The spinner a folder that waits for its children draws in the chevron's place: `Spinner` as
+ * shipped, filling the toggle's box (15px, 20px at the touch size) in the toggle's own
+ * `--muted-foreground`.
+ */
+export const TREE_NAV_TOGGLE_SPINNER = 'size-full';
+
+/**
+ * The failed row one level under a folder whose load failed: a navigation row grown to two lines,
+ * its parts at the top. The touch size's nested-row rule gives it at least 44px.
+ */
+export const TREE_NAV_FAILED = 'h-auto min-h-[28px] items-start py-[5px]';
+/** The failed row's glyph, in the icon's box: `--destructive` at full strength, no rest fade. */
+export const TREE_NAV_FAILED_GLYPH = 'mt-px text-destructive';
+/** The failed row's two lines, which wrap: the words in the row's own ink, then "Try again". */
+export const TREE_NAV_FAILED_WORDS = 'grid gap-px whitespace-normal leading-[1.3]';
+/** "Try again": `--primary-on-wash` at 600, underlined under the pointer. */
+export const TREE_NAV_FAILED_RETRY =
+    'font-semibold text-primary-on-wash underline-offset-2 group-hover/tree-nav-row:underline';
+
 /** An unread folder's name. */
 export const TREE_NAV_LABEL_STRONG = 'font-bold';
 

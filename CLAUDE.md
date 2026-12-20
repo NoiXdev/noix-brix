@@ -113,7 +113,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **114**
-`pairs`, ink on a ground at 4.5:1, **135** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **136** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -1103,6 +1103,26 @@ pointer drags (`bg-sidebar`), and the drop line between two rows, are `--primary
 itself; the hint bar's words are `--muted-foreground` on the column. The ghost a pointer leaves
 behind is the row at 40%, which is what a carried place is, and no entry, as a faded control is
 none. Figures are the gate's own, indicator path, in all three themes and both dark preludes.
+
+**One indicator arrived with the tree navigation's loading folders**, the hundred-and-thirty-sixth
+of `indicators`, enforced at 3:1: `--muted-foreground` against the 10% `--primary` drop wash over
+`--sidebar`, spelled the wash as the ink and the arc as the ground, as the calendar's ring entries
+are. It is the spinner a folder that waits for its children draws in the chevron's place
+(`TREE_NAV_TOGGLE_SPINNER`) while a drag that opened it still marks it, and the shipped chevron
+(`TREE_NAV_TOGGLE`) on any drop-marked folder, which drew the same pairing since the drop mark
+landed with no entry to measure it: 3.85 5.59 4.47 6.13 4.57 6.44 in house order, kingfisher light
+the thinnest. Everything else the loading folders read by was an entry already and names them as a
+site: the spinner on the column and on a filled row (the forty-third and forty-fourth of
+`indicators`, 4.54 and 4.35 at worst, kingfisher light), the failed row's words in
+`--sidebar-foreground` on the column and under the pointer (the sixteenth and eighteenth of
+`pairs`), its "Try again" in `--primary-on-wash` on both (the seventeenth and tenth, 5.11 at worst,
+noix light), its `--destructive` glyph against both (the forty-first and seventy-sixth of
+`indicators`, 4.50 at worst against the fill, kingfisher light), and the inset `--ring` on a
+loading folder and a failed row (the eighteenth, 3.12 at worst) and on a failed row under the
+pointer (the nineteenth, recorded, 2.90 in noix light, the owner's ring bundle). The failed row's
+words stay in the row's ink, as the approved page draws them: `--destructive` against the hover
+fill reads 4.495 in kingfisher light (indicator path), under the 4.5 text needs. Figures are the gate's own, indicator path for the indicators and pair path for
+the pairs, in all three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 
@@ -2533,7 +2553,12 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   a no-op is still the tree's (its default is prevented), and an arrow, Home or End with Alt, Ctrl
   or Meta is the browser's. `*` opens every shut sibling, and with none shut does nothing and
   starts no type-ahead. A held key moves but never opens or
-  shuts. A printable key is type-ahead over the drawn names for 500 ms (Space only inside a running
+  shuts. A folder whose children are not loaded yet (`unloaded`) opens like any other, `*`
+  included, and asks for them; while it loads ArrowRight on it has nothing to enter and does
+  nothing. A load that failed draws a failed row one level down, in the arrow sequence and skipped
+  by type-ahead, with no menu; Enter on it, or a press, asks again and puts the focus on its
+  folder, the one move of the focus a load makes: the rows arriving, failing or turning out to be
+  none move nothing. A printable key is type-ahead over the drawn names for 500 ms (Space only inside a running
   prefix), wrapping once. Enter follows a link row (or selects a row without one) and closes
   nothing; Escape does nothing; Shift+F10 and the ContextMenu key open the row's menu. Shutting a
   folder that holds the focus hands it to the folder, whoever shuts it; a focused row that leaves
@@ -2574,7 +2599,8 @@ The tree's carry has a depth axis and no handle: the row menu's "Move" lifts the
 row is drawn where it would land, ArrowUp and ArrowDown walk the places at the level they reach and
 clamp (never deeper, except under an open folder that shows rows), ArrowRight in the reading
 direction puts it into the row above (opening a shut folder, which a cancel shuts again, and which
-a held key never opens) and ArrowLeft one level out, Home goes to the first place and End to the
+a held key never opens; never a folder whose children are not loaded yet, which neither the keys
+nor a pointer go into) and ArrowLeft one level out, Home goes to the first place and End to the
 last place of the top level; type-ahead, `*` and the menu key do nothing while it is carried, a
 right press opens no row menu (on another row it moves the focus there, which puts the row back),
 and only a drop that moved says `move`.

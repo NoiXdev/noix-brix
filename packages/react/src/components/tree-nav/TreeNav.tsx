@@ -1,6 +1,7 @@
 import {
     TREE_NAV_DRAG_OPEN_MS,
     TREE_NAV_LABELS,
+    TREE_NAV_LOADING_SAY_MS,
     TREE_NAV_TYPEAHEAD_MS,
     carryEscapeGuard,
     dragCopyOf,
@@ -20,14 +21,21 @@ import {
     treeNavCarryWords,
     treeNavCounts,
     treeNavEntry,
+    treeNavFailedKey,
+    treeNavFailedOf,
     treeNavKey,
+    treeNavLoadNews,
+    treeNavLoadPhases,
+    treeNavLoadWords,
     treeNavPointerPlace,
     treeNavRefocus,
     treeNavTypeAhead,
     treeNavVisible,
+    treeNavWithFailed,
     type CarryEscapeGuard,
     type DragPoint,
     type TreeNavCarryPlace,
+    type TreeNavLoadPhase,
     type TreeNavMove,
     type TreeNavMoveEvent,
     type TreeNavPointerTarget,
@@ -61,6 +69,7 @@ import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
 import { followsInPlace } from '../../lib/linkPress';
 import { useControllableState } from '../../lib/useControllableState';
 import { usePointerDrag, type FamilyPointerDrag } from '../../lib/usePointerDrag';
+import { CircleAlertIcon } from '../icon';
 import { Keycap } from '../keycap/Keycap';
 import {
     NAV_RAIL_NUMBER_MAX,
@@ -92,6 +101,7 @@ import {
 } from '../nav/navRegistry';
 import { RowActionsMenu, type RowMenuPoint } from '../row-actions/RowActionsMenu';
 import type { RowMenuAction } from '../row-actions/rowAction';
+import { Spinner } from '../spinner/Spinner';
 import { Tooltip } from '../tooltip/Tooltip';
 import {
     TREE_NAV,
@@ -100,6 +110,10 @@ import {
     TREE_NAV_DRAGGING,
     TREE_NAV_DROP,
     TREE_NAV_DROP_EDGE,
+    TREE_NAV_FAILED,
+    TREE_NAV_FAILED_GLYPH,
+    TREE_NAV_FAILED_RETRY,
+    TREE_NAV_FAILED_WORDS,
     TREE_NAV_GHOST,
     TREE_NAV_HINT,
     TREE_NAV_HINT_GROUP,
@@ -117,6 +131,7 @@ import {
     TREE_NAV_TOGGLE_OPEN,
     TREE_NAV_TOGGLE_SHUT,
     TREE_NAV_TOGGLE_SPACER,
+    TREE_NAV_TOGGLE_SPINNER,
 } from './treeNavClasses';
 import { TREE_NAV_SECTION } from './treeNavContext';
 import type { TreeNavRow } from './types';
@@ -153,6 +168,8 @@ export type TreeNavProps = Omit<
     onSelect?: (key: string) => void;
     /** Something was dropped on a row that takes it: the row's key and the drop event. */
     onDrop?: (payload: { key: string; event: DragEvent }) => void;
+    /** An `unloaded` folder opened, or its failed row was pressed: the folder's key. */
+    onLoadChildren?: (key: string) => void;
     /** A row's leading glyph, in place of its `icon` (the Vue `#icon` slot). */
     icon?: (props: { row: TreeNavRow }) => ReactNode;
     /**
@@ -282,6 +299,20 @@ function startOf(el: HTMLElement, edge: 'top' | 'bottom' = 'top'): RowMenuPoint 
  * the menu key do nothing while a row is carried, and no row menu opens. A polite live region says each place; a hint bar under the tree names the
  * keys. The carry belongs to the row's key and ends, said as removed, only when the row leaves the
  * rows. A drop that changes nothing emits nothing.
+ *
+ * FOLDERS THAT LOAD THEIR CHILDREN (stage 15). A row marked `unloaded` is a folder before `rows`
+ * holds its children. When it opens (a press, ArrowRight,
+ * `*`, a drag's 700 ms, the current row's folders, or open at mount) the tree calls
+ * `onLoadChildren` with its key, once per opening, and draws a spinner in the chevron's place, with
+ * `aria-busy`, until the caller answers by changing `rows`: children (drawn under it), the flag
+ * cleared with none (a row with no children), or `loadError` (a failed row one level down, a
+ * treeitem in the arrow sequence whose press or Enter calls `onLoadChildren` again and puts the
+ * focus on the folder). A polite status region says "Loading {name}…" after a second (core's
+ * `TREE_NAV_LOADING_SAY_MS`) and the result at once. Focus never moves by itself; shutting a
+ * loading folder cancels nothing, and the rail freezes the loads until the column returns. A
+ * carried row never goes into a folder that waits. Clear `unloaded` when you answer, and
+ * `loadError` when Try again asks: the tree does not ask again for a folder it saw answered before
+ * that folder is shut, and draws the spinner again only once the error is gone.
  */
 export function TreeNav({
     ref,
@@ -298,6 +329,7 @@ export function TreeNav({
     defaultOpen,
     onSelect,
     onDrop,
+    onLoadChildren,
     icon,
     onNavigate,
     className,
@@ -367,7 +399,16 @@ export function TreeNav({
             ),
         [rows, byKey],
     );
-    const anyFolder = parents.size > 0;
+    /** Every folder: a row another names as its parent, or one that waits for its children. */
+    const folders = useMemo(
+        () =>
+            new Set([
+                ...parents,
+                ...rows.flatMap((row) => (row.unloaded === true ? [row.key] : [])),
+            ]),
+        [parents, rows],
+    );
+    const anyFolder = folders.size > 0;
 
     // ---- The carry (movable) -------------------------------------------------------------------
 
@@ -414,6 +455,23 @@ export function TreeNav({
         }));
     }, [collapsed, rows, drawnRows, drawnOpen, icon]);
 
+    /** The folders drawn open that wait for their children: a spinner, or a failed row under them. */
+    /**
+     * The folders whose load was answered in this opening (children arrived, or none did): they
+     * wait for nothing more until they are shut, even if the caller left them flagged and their
+     * children leave.
+     */
+    const [answered, setAnswered] = useState<ReadonlySet<string>>(() => new Set());
+    const drawnPhases = useMemo(() => treeNavLoadPhases(visible, answered), [visible, answered]);
+    /** The rows drawn with a row under them, a carried row included. */
+    const drawnHolders = useMemo(
+        () =>
+            new Set(visible.flatMap((tree) => (tree.parent === null ? [] : [String(tree.parent)]))),
+        [visible],
+    );
+    /** The rows the keyboard walks: the drawn rows and every failed row. */
+    const walked = useMemo(() => treeNavWithFailed(visible, drawnPhases), [visible, drawnPhases]);
+
     const counts = useMemo(
         () => treeNavCounts(drawnRows, collapsed ? [] : drawnOpen, sumShut),
         [drawnRows, collapsed, drawnOpen, sumShut],
@@ -456,25 +514,25 @@ export function TreeNav({
     // when a folder above it shut, to a sibling or its parent when it left the rows (core's
     // treeNavRefocus). Only while the tree holds the focus: the row itself, or nothing at all
     // once the row's element is gone.
-    const drawnBefore = useRef(visible);
+    const drawnBefore = useRef(walked);
     useLayoutEffect(() => {
         const before = drawnBefore.current;
-        drawnBefore.current = visible;
+        drawnBefore.current = walked;
         const key = focusedRow.current;
-        if (key === undefined || before === visible) return;
+        if (key === undefined || before === walked) return;
         const active = document.activeElement;
         const holds =
             active === null || active === document.body || active === rowEls.current.get(key);
         if (!holds) return;
-        const drawn = new Set(visible.map((row) => row.row.key));
+        const drawn = new Set(walked.map((row) => row.row.key));
         const to = treeNavRefocus(before, rows, drawn, key);
         // A row drawn anew in another level (a move) is a new element: the focus goes back.
         const el = to === undefined ? undefined : rowEls.current.get(to);
         if (el !== undefined && el !== document.activeElement) el.focus();
-    }, [visible, rows]);
+    }, [walked, rows]);
 
     const [lastFocused, setLastFocused] = useState<string>();
-    const entry = treeNavEntry(visible, current, lastFocused);
+    const entry = treeNavEntry(walked, current, lastFocused);
 
     // ---- The menu ------------------------------------------------------------------------------
 
@@ -574,11 +632,11 @@ export function TreeNav({
             prefix.current = '';
         }, TREE_NAV_TYPEAHEAD_MS);
         const found = treeNavTypeAhead(
-            visible.map((row) => row.row.label),
-            visible.findIndex((row) => row.row.key === at),
+            walked.map((row) => row.row.label),
+            walked.findIndex((row) => row.row.key === at),
             prefix.current,
         );
-        if (found >= 0) focusRow(visible[found]!.row.key);
+        if (found >= 0) focusRow(walked[found]!.row.key);
     }
 
     function apply(move: TreeNavMove, held: boolean) {
@@ -600,6 +658,11 @@ export function TreeNav({
         const el = rowAt(event.target);
         if (el === null || el !== event.target) return;
         const key = keyOf(el)!;
+        const folder = treeNavFailedOf(key);
+        if (folder !== undefined) {
+            if (carryRef.current === null) failedKeyDown(event, el, key, folder);
+            return;
+        }
         const row = byKey.get(key);
         if (row === undefined) return;
         if (carryRef.current !== null) {
@@ -622,19 +685,140 @@ export function TreeNav({
             return;
         }
         if (modified) return;
-        const move = treeNavKey(event.key, visible, key, readingDir(el));
+        walk(event, el, key);
+    }
+
+    /** The tree view's keys and type-ahead on a row, a failed row included. */
+    function walk(event: KeyboardEvent<HTMLUListElement>, el: HTMLElement, key: string) {
+        const move = treeNavKey(event.key, walked, key, readingDir(el));
         if (move !== null) {
             event.preventDefault();
             apply(move, event.repeat);
             return;
         }
         if (NAV_KEYS.has(event.key) || event.key === '*') {
-            // An end, a leaf, a shut top row or no shut sibling: the key is the tree's and does
-            // nothing.
+            // An end, a leaf, a shut top row, an open folder with nothing drawn in it or no shut
+            // sibling: the key is the tree's and does nothing.
             event.preventDefault();
             return;
         }
         if (event.key.length === 1) typeAhead(event, key);
+    }
+
+    /** A failed row: Enter tries again; it has no menu; the arrows and type-ahead walk on. */
+    function failedKeyDown(
+        event: KeyboardEvent<HTMLUListElement>,
+        el: HTMLElement,
+        key: string,
+        folder: string,
+    ) {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            if (!event.repeat) retry(folder);
+            return;
+        }
+        walk(event, el, key);
+    }
+
+    // ---- Folders that load their children ------------------------------------------------------
+
+    /**
+     * The folders that wait, read from the caller's rows and `open` rather than from what is
+     * drawn, so a row drawn shut while the keyboard carries it is still the opening it was.
+     */
+    const loadVisible = useMemo(() => treeNavVisible(rows, open), [rows, open]);
+    const loadPhases = useMemo(
+        () => treeNavLoadPhases(loadVisible, answered),
+        [loadVisible, answered],
+    );
+    const phasesSeen = useRef<ReadonlyMap<string, TreeNavLoadPhase>>(new Map());
+    /** The second before "Loading {name}…" is said, by folder. */
+    const loadClocks = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+    /** The folders whose "Loading {name}…" was said in this wait: once per opening, not per clock. */
+    const loadSaid = useRef(new Set<string>());
+    /** What the status region says: the loads' words, never the carry's. */
+    const [status, setStatus] = useState('');
+    const sayStatus = (text: string) =>
+        setStatus((previous) => (previous === text ? `${text}${NO_BREAK_SPACE}` : text));
+    const latestLoad = useRef({ onLoadChildren, byKey, labels });
+    useEffect(() => {
+        latestLoad.current = { onLoadChildren, byKey, labels };
+    });
+    // Asks for the folders that began to wait, and says what came of the ones that did. Frozen in
+    // the rail, which opens nothing: a folder still loading is not asked again on the way back, a
+    // failed one stays failed, and an answer that arrived meanwhile is said when the column returns.
+    useEffect(() => {
+        if (collapsed) return;
+        const clocks = loadClocks.current;
+        const saidOnce = loadSaid.current;
+        const stopClock = (key: string) => {
+            clearTimeout(clocks.get(key));
+            clocks.delete(key);
+        };
+        const nameOf = (key: string) => latestLoad.current.byKey.get(key)?.label ?? '';
+        const news = treeNavLoadNews(phasesSeen.current, loadPhases, loadVisible);
+        phasesSeen.current = loadPhases;
+        for (const key of [...clocks.keys()]) {
+            if (loadPhases.get(key) !== 'loading') stopClock(key);
+        }
+        for (const key of [...saidOnce]) {
+            if (loadPhases.get(key) !== 'loading') saidOnce.delete(key);
+        }
+        let nextAnswered: Set<string> | null = null;
+        const openKeys = new Set(open);
+        for (const key of answered) {
+            if (!openKeys.has(key)) (nextAnswered ??= new Set(answered)).delete(key);
+        }
+        const said: string[] = [];
+        for (const item of news) {
+            if (item.kind === 'ask') {
+                latestLoad.current.onLoadChildren?.(item.key);
+            } else if (item.kind !== 'loading') {
+                if (item.kind === 'loaded' || item.kind === 'empty') {
+                    (nextAnswered ??= new Set(answered)).add(item.key);
+                }
+                said.push(treeNavLoadWords(item, nameOf(item.key), latestLoad.current.labels));
+            }
+        }
+        // Every folder that loads has its clock, once per opening: one whose clock went with the
+        // effects (StrictMode, or an Activity hidden and shown) is armed again, and said once.
+        for (const [key, phase] of loadPhases) {
+            if (phase !== 'loading' || clocks.has(key) || saidOnce.has(key)) continue;
+            clocks.set(
+                key,
+                setTimeout(() => {
+                    clocks.delete(key);
+                    if (phasesSeen.current.get(key) !== 'loading') return;
+                    saidOnce.add(key);
+                    sayStatus(
+                        treeNavLoadWords(
+                            { kind: 'loading', key },
+                            nameOf(key),
+                            latestLoad.current.labels,
+                        ),
+                    );
+                }, TREE_NAV_LOADING_SAY_MS),
+            );
+        }
+        // The words and the answered folders follow a change of the rows, which only an effect
+        // sees; one region, one render.
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- see the line above
+        if (said.length > 0) sayStatus(said.join(' '));
+        if (nextAnswered !== null) setAnswered(nextAnswered);
+    }, [collapsed, loadPhases, loadVisible, open, answered]);
+    useEffect(() => {
+        const clocks = loadClocks.current;
+        return () => {
+            for (const clock of clocks.values()) clearTimeout(clock);
+            clocks.clear();
+        };
+    }, []);
+
+    /** A failed row's press or Enter: the focus goes to its folder, which is asked again. */
+    function retry(folder: string) {
+        focusRow(folder);
+        onLoadChildren?.(folder);
     }
 
     // ---- Moving rows ---------------------------------------------------------------------------
@@ -1222,7 +1406,7 @@ export function TreeNav({
             stopTimer();
             if (
                 target !== undefined &&
-                parents.has(target.key) &&
+                folders.has(target.key) &&
                 !openNow.current.includes(target.key)
             ) {
                 const folder = target.key;
@@ -1350,15 +1534,92 @@ export function TreeNav({
                     setOpen(key, !openNow.current.includes(key));
                 }}
             >
-                <span
-                    className={cn(
-                        TREE_NAV_TOGGLE_GLYPH,
-                        tree.open ? TREE_NAV_TOGGLE_OPEN : TREE_NAV_TOGGLE_SHUT,
-                    )}
-                >
-                    <CaretGlyph direction="right" strokeWidth="2" className="size-3.5" />
-                </span>
+                {/* A folder that waits for its children draws the spinner in the chevron's place. */}
+                {drawnPhases.get(key) === 'loading' ? (
+                    <Spinner size="sm" className={TREE_NAV_TOGGLE_SPINNER} />
+                ) : (
+                    <span
+                        className={cn(
+                            TREE_NAV_TOGGLE_GLYPH,
+                            tree.open ? TREE_NAV_TOGGLE_OPEN : TREE_NAV_TOGGLE_SHUT,
+                        )}
+                    >
+                        <CaretGlyph direction="right" strokeWidth="2" className="size-3.5" />
+                    </span>
+                )}
             </span>
+        );
+    }
+
+    /** Whether an open folder draws its group: not while it waits, with nothing to put in it. */
+    function groupDrawn(tree: TreeRow<TreeNavRow>): boolean {
+        const phase = drawnPhases.get(tree.row.key);
+        // A folder that waits draws nothing under it; one answered with no child left draws no group.
+        return (
+            !collapsed &&
+            tree.open &&
+            (phase === 'failed' || (phase === undefined && drawnHolders.has(tree.row.key)))
+        );
+    }
+
+    /**
+     * The failed row under a folder whose load failed: a treeitem one level down, drawn by the
+     * tree, in the row's own ink with a `--destructive` glyph, and "Try again" on a second line. A
+     * press or Enter puts the focus on the folder and asks for its children again.
+     */
+    function failedRowOf(folder: TreeRow<TreeNavRow>): ReactNode {
+        const key = treeNavFailedKey(folder.row.key);
+        const error = folder.row.loadError;
+        let mine: HTMLElement | null = null;
+        return (
+            <div
+                ref={(el: HTMLDivElement | null) => {
+                    if (el !== null) {
+                        mine = el;
+                        rowEls.current.set(key, el);
+                    } else if (mine !== null && rowEls.current.get(key) === mine) {
+                        rowEls.current.delete(key);
+                    }
+                }}
+                role="treeitem"
+                data-slot="tree-nav-row"
+                data-state="failed"
+                aria-level={folder.level + 1}
+                aria-setsize={1}
+                aria-posinset={1}
+                tabIndex={entry === key ? 0 : -1}
+                className={cn(
+                    navRowClass,
+                    navRowDepthClass(folder.level),
+                    TREE_NAV_ROW,
+                    navRowInteractiveClass,
+                    TREE_NAV_FAILED,
+                )}
+                onClick={(event) => {
+                    event.preventDefault();
+                    retry(folder.row.key);
+                }}
+            >
+                <span
+                    aria-hidden="true"
+                    data-slot="tree-nav-toggle-spacer"
+                    className={TREE_NAV_TOGGLE_SPACER}
+                />
+                <span data-slot="tree-nav-icon" className={cn(navIconClass, TREE_NAV_FAILED_GLYPH)}>
+                    <CircleAlertIcon />
+                </span>
+                <span
+                    data-slot="tree-nav-label"
+                    className={cn(navLabelClass, TREE_NAV_FAILED_WORDS)}
+                >
+                    <span>
+                        {typeof error === 'string' && error !== ''
+                            ? error
+                            : labels.treeNavLoadError}
+                    </span>
+                    <span className={TREE_NAV_FAILED_RETRY}>{labels.treeNavRetry}</span>
+                </span>
+            </div>
         );
     }
 
@@ -1435,7 +1696,8 @@ export function TreeNav({
                 aria-setsize={tree.setSize}
                 aria-posinset={tree.position}
                 aria-expanded={!collapsed && tree.hasChildren ? String(tree.open) : undefined}
-                aria-owns={!collapsed && tree.open ? `${uid}-g${place.get(key)}` : undefined}
+                aria-owns={groupDrawn(tree) ? `${uid}-g${place.get(key)}` : undefined}
+                aria-busy={drawnPhases.get(key) === 'loading' ? 'true' : undefined}
                 aria-current={isCurrent ? 'page' : undefined}
                 aria-disabled={row.disabled ? 'true' : undefined}
                 aria-label={collapsed && link !== null ? railName : undefined}
@@ -1501,14 +1763,20 @@ export function TreeNav({
             .map((tree) => (
                 <li key={tree.row.key} role="none" className={itemClass(tree.row.key)}>
                     {rowOf(tree)}
-                    {!collapsed && tree.open ? (
+                    {groupDrawn(tree) ? (
                         <ul
                             role="group"
                             data-slot="tree-nav-group"
                             id={`${uid}-g${place.get(tree.row.key)}`}
                             className={navKidsClass(tree.level)}
                         >
-                            {levelOf(tree.row.key)}
+                            {drawnPhases.get(tree.row.key) === 'failed' ? (
+                                <li key={treeNavFailedKey(tree.row.key)} role="none">
+                                    {failedRowOf(tree)}
+                                </li>
+                            ) : (
+                                levelOf(tree.row.key)
+                            )}
                         </ul>
                     ) : null}
                     {lineOf(tree.row.key)}
@@ -1610,6 +1878,15 @@ export function TreeNav({
                     </span>
                 </div>
             ) : null}
+            <span
+                data-slot="tree-nav-status"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+                className="sr-only"
+            >
+                {status}
+            </span>
             {movableOn ? (
                 <span
                     data-slot="tree-nav-live"

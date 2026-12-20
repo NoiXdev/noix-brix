@@ -7532,3 +7532,39 @@ stub the scroller's sizes.
   touch user reaches a message's actions through its toolbar while it holds the focus only.
 - **The Vue components' emits.** The stream and the message declare more emits than Vue's typed
   overloads carry, so a caller's handler for one of them is typed loosely (`any`) in a template.
+
+## Tree navigation's loading folders: what no browser has seen, and what is left
+
+The folders that load their children (stage 15) were built in both packages without a browser, in
+jsdom, as the rest of the tree was.
+
+- **The failed row's accessible name.** Its two lines are two elements inside one grid, so a
+  browser that treats grid items as blocks puts a space between them, and the name is "Could not be
+  loaded Try again". jsdom reads them as one run of text; whether every screen reader hears the
+  break is unseen.
+- **The spinner under reduced motion and at the touch size.** `Spinner` stands still under
+  `prefers-reduced-motion` and fills the toggle's box (`size-full`), 15px, 20px at the touch size;
+  neither is looked at.
+- **The status region's timing.** "Loading {name}…" is said after one second and the result at
+  once, in one polite region that is mounted with the tree; whether a reader hears "expanded" before
+  the result, as the approved page expects, depends on the reader and is unheard.
+- **A pointer carry over a failed row.** The failed row is not one of the caller's rows, so the
+  pointer carry does not list its rect: a pointer over it reads as a place before the next drawn row.
+  It takes no row, so the carry still lands in a place the arrows could reach.
+- **A request in flight when the tree goes.** The tree asks again after a remount, and after a
+  loading folder is shut and opened (once per opening), as the approved page says; the caller drops
+  the second request. Nothing in the tree cancels.
+- **The playground's contrast walk does not read the new surfaces.** The spinner, the failed row
+  and the failed row under the pointer are on a page only after a folder is opened and the stand-in
+  stock list has answered, and the spinner turns without end, which the walk skips. The page declares
+  no open state for them, so the instrument has never measured them; the gate's entries are what
+  measures them (CLAUDE.md, invariant 3, the loading folders' paragraph), and a silence from the
+  instrument there is not a pass.
+- **One lint suppression in the React `TreeNav`.** The load effect sets the status words inside its
+  body (`react-hooks/set-state-in-effect`, disabled on that line with its reason), because the words
+  answer a change of the rows that only an effect sees. Five other React families do the same.
+- **The effects running again.** StrictMode in development, and an `<Activity>` hidden and shown in
+  production, destroy and re-create the React tree's effects with its state and refs kept. The load
+  effect then re-arms the clock of every folder still loading and keeps a set of the folders already
+  said, so the ask is not repeated and "Loading {name}…" is said once per wait. Pinned under
+  StrictMode in the React suite; `<Activity>` itself is not driven in a test.

@@ -118,6 +118,12 @@
             "payload": "payload: { key: string; event: DragEvent }",
             "description": "Something was dropped on a row that takes it: the row's key and the drop event.",
             "source": "brix"
+          },
+          {
+            "name": "load-children",
+            "payload": "key: string",
+            "description": "An `unloaded` folder opened, or its failed row was pressed: the folder's key.",
+            "source": "brix"
           }
         ],
         "slots": [
@@ -321,6 +327,15 @@
             "required": false,
             "default": null,
             "description": "Something was dropped on a row that takes it: the row's key and the drop event.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onLoadChildren",
+            "type": "(key: string) => void",
+            "required": false,
+            "default": null,
+            "description": "An `unloaded` folder opened, or its failed row was pressed: the folder's key.",
             "kind": "callback",
             "source": "brix"
           },
