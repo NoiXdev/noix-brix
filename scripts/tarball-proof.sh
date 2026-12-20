@@ -47,13 +47,17 @@
 #                                        for a page someone else owns, and
 #   @noix-dev/brix-tokens/shadow.css         Tailwind's custom properties for a shadow root: both
 #                                        opened by the application of section 12
+#   @noix-dev/brix-tokens/host.css           the host page's four properties, mapped to roles inside
+#                                        a widget's root: opened by the widgets of section 12a
 #   @noix-dev/brix-tokens/contrast           the shared colour maths
 #   @noix-dev/brix-tokens/contract.json      the role contract (read by the theme check below)
 #   @noix-dev/brix-tokens/themes/registry.json  the registered themes
 #   @noix-dev/brix-tokens/theme-check        `checkTheme`, run on the packed graphite stylesheet
 #   @noix-dev/brix-tokens/accent             `accentRoles`, `accentCss` and `accentGrounds`, bundled
 #                                        in section 6's page and run there by Node on graphite's
-#                                        grounds (`applyAccent` needs a browser: not opened)
+#                                        grounds; `applyAccent` is bundled by section 12a's second
+#                                        widget and run in jsdom, which shows where its sheet goes
+#                                        and what its report reads, not how the accent is drawn
 #   @noix-dev/brix-tokens/tone               `toneFromColour` and `toneGrounds`, bundled in the same
 #                                        page and run there by Node; both barrels reach it too,
 #                                        through a Badge drawn in a colour tone
@@ -199,12 +203,18 @@
 # graph check raised the build's first error. It named the family's modules and the stand-in
 # `__vite-optional-peer-dep:uqr:<package>:false`. No run was made with the check taken out.
 #
-# Before it (section 12b), two Vue applications without Node's types type-check with
+# A TENTH (section 12a) installs the three Vue-side tarballs once and builds two custom elements,
+# each its own build, and a host page with its own Tailwind 4: the first element's gzipped
+# JavaScript and its stylesheet are each held to a ceiling, each element's stylesheet is read for
+# what crosses a root, and both elements are run on the host page in jsdom, taken from the
+# repository's own dev dependencies (ADR 0044).
+#
+# Before the ELEVENTH (section 12b), two Vue applications without Node's types type-check with
 # `strictTemplates`, one importing the barrel and one only the QR code's door, each with a template
 # of its own, and fail on any error their `vue-tsc` reports (ADR 0037). The barrel's is checked
 # again without `strictTemplates`, with bindings a consumer wrote before the attributes were typed.
 #
-# A TENTH is a Nuxt 4 application with server rendering (section 13), installing the three
+# An ELEVENTH is a Nuxt 4 application with server rendering (section 13), installing the three
 # Vue-side tarballs. It is built with `nuxt build`, served by its built server on a free port,
 # and asked for its page: the barrel families and two covered doors must be in the server's
 # markup, with German from the provided language and the label catalogue, the client-only chart
@@ -212,7 +222,7 @@
 # served by `nuxt dev`, told to fail rather than move ports, and its page, page module and
 # optimized modules must answer 200 with nothing wrong in its log.
 #
-# An ELEVENTH and a TWELFTH (section 14) are one Vue and one React application from the tarballs
+# A TWELFTH and a THIRTEENTH (section 14) are one Vue and one React application from the tarballs
 # that render a label provider with one inline override and the toast host, and nothing else that
 # reads a label. Their built JavaScript must hold the toast's own English default and neither of
 # two defaults written only for families they do not draw (the cron field's, the calendar view's):
@@ -2929,6 +2939,26 @@ elif mode == "host-properties":
         if rule[3] and re.fullmatch(r"@layer\s+properties", rule[3][-1]) and ":host" in items(rule[1])
     ]
     found = [] if hosts else ["no rule directly inside @layer properties names :host"]
+elif mode == "host-reach":
+    # Every declaration a rule naming `:host` makes, outside custom properties: the host element is
+    # in the page, so anything else reaches it. Preflight's `html, :host` rule and the colour scheme
+    # are the allowed ones; a box, a position, a layer or a stacking context is not.
+    allowed = {
+        "-webkit-text-size-adjust", "tab-size", "line-height", "font-family", "font-feature-settings",
+        "font-variation-settings", "-webkit-tap-highlight-color", "color-scheme",
+    }
+    found = [
+        f"{rule[1]} {{ {d} }}"
+        for rule in rules
+        if any(":host" in item for item in items(rule[1]))
+        for d in rule[2]
+        if not d.startswith("--") and d.split(":", 1)[0].strip() not in allowed
+    ]
+    named = sum(1 for rule in rules if any(":host" in item for item in items(rule[1])))
+    print(f"{named} rules name :host")
+    # Preflight and shadow.css both name it, so none read means the sheet was not read as built.
+    if named == 0:
+        found = ["no rule names :host, so nothing was checked"]
 else:
     sys.exit(f"unknown mode {mode}")
 if len(rules) == 0:
@@ -2998,6 +3028,606 @@ ELEMENT_SHEET_GZIP="$(gzip -c "$SHEET" | wc -c | tr -d ' ')"
 DOC_SHEET_BYTES="$(wc -c <"$DOC_SHEET" | tr -d ' ')"
 DOC_SHEET_GZIP="$(gzip -c "$DOC_SHEET" | wc -c | tr -d ' ')"
 echo "custom element: the shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes, $ELEMENT_SHEET_GZIP gzipped; the document stylesheet is $DOC_SHEET_BYTES bytes, $DOC_SHEET_GZIP gzipped (printed, not gated on)"
+
+# 12a. Widgets: a size ceiling, two elements on one page, and a host page with its own Tailwind.
+#
+# The custom element above proves the recipe compiles. This section is the widget a stranger ships
+# (ADR 0044): three builds in one install, each of a single entry so no chunk is shared between them.
+#   - `bench/` defines `<workshop-bench>`: graphite, `host.css`, a `Button`, a `Dialog` and a
+#     `Select`, inside an open shadow root, with the portal target inside the element that takes
+#     the host's properties. It is the subject of the SIZE CEILING.
+#   - `shelf/` defines `<parts-shelf>`, built on its own, so its Vue and its engine are a second
+#     copy: kingfisher, the host's accent read from `--brix-accent` and handed to `applyAccent`, and
+#     German wording from the dialog's catalogue slice through `createUiLabels`, with
+#     `createUiLanguage('de')`.
+#   - `host/` is the page both are put on, with its own Tailwind 4 build (`source(none)`, its own
+#     `@theme`, a bare `button` rule and a `*` rule that sets `--primary` and `--background`), a
+#     `dark` class and `lang="fr"` on its root, and the five host properties on the shelf.
+#
+# THE CEILINGS. Two, so that a stylesheet's growth does not spend both. The bench's JavaScript:
+# every chunk the build writes (the entry and the two tooltip chunks it loads with import()) but
+# the one that holds the stylesheet string, gzipped one file at a time at gzip's default level 6
+# with no name in the header (`gzip -n`, as a server sends it), summed. And the stylesheet string
+# itself, gzipped the same way. Measured on 2026-12-20: JavaScript 93,956 bytes (entry 90,801,
+# tooltip chunks 1,670 and 1,485), beside 37,325 for the stylesheet's chunk, which no ceiling
+# counts; the stylesheet string 37,060. The ceilings are 108,000 and 42,000, about 15% and 13%
+# over. The second element's JavaScript, with the accent, is printed and not held: 98,740 bytes
+# (entry 92,503), against an entry of 75,656 built without `applyAccent`.
+#
+# The stylesheet's ceiling is the one that will trip first. It grows with every family the
+# catalogue gains, because `styles.css`'s `@source` compiles all of them: 26,514 gzipped bytes on
+# 2026-12-11, 37,060 on 2026-12-20, about 10.5 KB in nine days of slices. When it trips, measure
+# again and either raise it here on purpose, with the measurement and the date, or narrow what the
+# widget compiles (ADR 0044 measures a narrower `@source` and why it was not taken). The same holds
+# for the JavaScript ceiling. Vue's build flags are left at their defaults.
+#
+# TWO ELEMENTS AND THE HOST PAGE, read on the built text: each widget's stylesheet holds its own
+# theme and not the other's, and `host.css`'s two rules; every rule that names `:host` in either
+# declares custom properties and Preflight's text settings only, so neither element gets a box, a
+# position or a stacking context from inside (`rules.py host-reach`, which fails on reading no such
+# rule); and every property the host page's build registers with `@property`, which a document's
+# registrations apply inside a shadow root too, is declared by `shadow.css` with the value the
+# registration gives, or `initial` where it gives none. Neither build writes a `.css` asset. The
+# host page's stylesheet is also grepped for brix, as a sanity line on the fixture only: its build
+# never sees a brix stylesheet.
+#
+# IN JSDOM, from the repository's own jsdom (the Vue package's dev dependency, reached with
+# `createRequire`; nothing is installed for it), with the host page's built HTML as the document and
+# both built entry chunks imported by Node: both elements defined, each root carrying its own
+# theme; nothing themed or drawn in the page and the page's head unchanged; the shelf's accent
+# derived, its sheet added to the shelf's root's list (jsdom has no `adoptedStyleSheets`, so the
+# widgets' list is a plain array: what this shows is that `applyAccent` wrote to the root and not
+# the head), and its report's reading of the ring against `--background` equal to the ring on the
+# host's surface; the bench's dialog drawn inside its own portal target and nowhere else; while it
+# is open, the page body locked (`overflow: hidden`, `pointer-events: none`) and the page's other
+# content `aria-hidden`, the bench's own element not; after Escape the body exactly as before; and
+# each element's close control in its own wording. jsdom does not lay out or cascade, so how any of
+# it LOOKS, whether a host property reaches a role, and focus are not established here.
+#
+# Not run: two modals open at once from two builds. Each copy of the engine keeps its own focus
+# scope, the two pull focus from each other, and jsdom ended in a stack overflow (residuals).
+#
+# Regression-checked on 2026-12-20, on this section alone against tarballs packed from the same
+# tree, each a single edit: the JavaScript ceiling lowered to 90000 failed the size check;
+# `host.css` taken out of the shelf's entry failed the host properties check; the bench's portal
+# target pointed at `document.body` failed the jsdom run (the dialog outside its root, the page body
+# left locked) and stopped it before the second dialog; `:host { position: relative; }` added to
+# the bench's entry failed the host-reach check and listed the declaration; the host-reach check
+# with every `:host` read as another selector failed on reading none; a stylesheet imported by the
+# bench's script failed the asset check; and the host's surface left out of the shelf's grounds
+# failed the report check in both modes. The registration check failed on its first run, on
+# `--tw-ring-offset-width` (`0` registered, `0px` declared), which is why a zero length is compared
+# without its unit.
+step "building two widgets and a host page with its own Tailwind, and reading what crosses the root"
+WIDGETS="$WORK/widgets"
+mkdir -p "$WIDGETS/bench/src" "$WIDGETS/shelf/src" "$WIDGETS/host/src"
+cat >"$WIDGETS/package.json" <<JSON
+{
+  "name": "brix-proof-widgets",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "$PACKAGE_MANAGER",
+  "type": "module",
+  "dependencies": {
+    "@noix-dev/brix-vue": "file:$VUE_TGZ",
+    "@noix-dev/brix-core": "file:$CORE_TGZ",
+    "@noix-dev/brix-tokens": "file:$TOKENS_TGZ",
+    "vue": "^3.5.44"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.4",
+    "@vitejs/plugin-vue": "^6.0.10",
+    "tailwindcss": "^4.3.4",
+    "vite": "^7.3.7"
+  },
+  "pnpm": {
+    "overrides": { "@noix-dev/brix-core": "file:$CORE_TGZ", "@noix-dev/brix-tokens": "file:$TOKENS_TGZ" }
+  }
+}
+JSON
+
+for widget in bench shelf; do
+    cat >"$WIDGETS/$widget/vite.config.js" <<'JS'
+import tailwindcss from '@tailwindcss/vite';
+import vue from '@vitejs/plugin-vue';
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vite';
+
+// One entry, rooted here so Tailwind scans this widget alone. The stylesheet string goes in a
+// chunk of its own, so the proof can read the string the root adopts.
+export default defineConfig({
+    root: fileURLToPath(new URL('.', import.meta.url)),
+    plugins: [vue(), tailwindcss()],
+    build: {
+        outDir: 'dist',
+        emptyOutDir: true,
+        rollupOptions: {
+            output: { manualChunks: (id) => (id.includes('/src/element.css?inline') ? 'element-sheet' : undefined) },
+        },
+    },
+});
+JS
+done
+cat >"$WIDGETS/bench/index.html" <<'HTML'
+<!doctype html>
+<html lang="en">
+    <head><meta charset="UTF-8" /><title>bench</title></head>
+    <body><workshop-bench></workshop-bench><script type="module" src="/src/main.js"></script></body>
+</html>
+HTML
+cat >"$WIDGETS/shelf/index.html" <<'HTML'
+<!doctype html>
+<html lang="en">
+    <head><meta charset="UTF-8" /><title>shelf</title></head>
+    <body><parts-shelf></parts-shelf><script type="module" src="/src/main.js"></script></body>
+</html>
+HTML
+cat >"$WIDGETS/bench/src/element.css" <<'CSS'
+@import '@noix-dev/brix-tokens/shadow.css';
+@import '@noix-dev/brix-tokens';
+@import '@noix-dev/brix-tokens/themes/graphite.css';
+@import '@noix-dev/brix-tokens/host.css';
+@import '@noix-dev/brix-vue/styles.css';
+CSS
+cat >"$WIDGETS/shelf/src/element.css" <<'CSS'
+@import '@noix-dev/brix-tokens/shadow.css';
+@import '@noix-dev/brix-tokens';
+@import '@noix-dev/brix-tokens/themes/kingfisher.css';
+@import '@noix-dev/brix-tokens/host.css';
+@import '@noix-dev/brix-vue/styles.css';
+CSS
+cat >"$WIDGETS/bench/src/main.js" <<'JS'
+import { createApp, h, ref } from 'vue';
+import {
+    Button,
+    Dialog,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+    createPortalTarget,
+} from '@noix-dev/brix-vue';
+import css from './element.css?inline';
+
+// One custom element: the tokens, a button, a dialog and a select, inside an open shadow root.
+class WorkshopBench extends HTMLElement {
+    connectedCallback() {
+        if (this.shadowRoot) return;
+        const root = this.attachShadow({ mode: 'open' });
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(css);
+        root.adoptedStyleSheets = [sheet];
+        // The theme element (where a mode class, the densities and the control size go), and
+        // inside it the element that takes the host's properties.
+        const theme = document.createElement('div');
+        theme.setAttribute('data-brix-theme', 'graphite');
+        const hostBox = document.createElement('div');
+        hostBox.setAttribute('data-brix-host', '');
+        hostBox.className = 'bg-background text-foreground font-sans';
+        const target = document.createElement('div');
+        const mount = document.createElement('div');
+        hostBox.append(target, mount);
+        theme.append(hostBox);
+        root.append(theme);
+        const open = ref(false);
+        const size = ref('28');
+        createApp({
+            render: () => [
+                h(Button, { onClick: () => (open.value = true) }, () => 'Book the bench'),
+                h(
+                    Dialog,
+                    { open: open.value, title: 'Book the bench', 'onUpdate:open': (value) => (open.value = value) },
+                    () => 'Thursday, 9:30',
+                ),
+                h(Select, { modelValue: size.value, 'onUpdate:modelValue': (value) => (size.value = value) }, () => [
+                    h(SelectTrigger, { 'aria-label': 'Wheel size' }, () => h(SelectValue)),
+                    h(SelectContent, null, () => [
+                        h(SelectItem, { value: '26' }, () => '26 inch'),
+                        h(SelectItem, { value: '28' }, () => '28 inch'),
+                    ]),
+                ]),
+            ],
+        })
+            .use(createPortalTarget(target))
+            .mount(mount);
+    }
+}
+customElements.define('workshop-bench', WorkshopBench);
+JS
+cat >"$WIDGETS/shelf/src/main.js" <<'JS'
+import { createApp, h, ref } from 'vue';
+import { Button, Dialog, createPortalTarget, createUiLabels, createUiLanguage } from '@noix-dev/brix-vue';
+import { accentGrounds, applyAccent } from '@noix-dev/brix-tokens/accent';
+import dialogWords from '@noix-dev/brix-core/catalogues/de/dialog.json';
+import css from './element.css?inline';
+
+// A second custom element, built on its own: another theme, the host's accent, German wording.
+class PartsShelf extends HTMLElement {
+    connectedCallback() {
+        if (this.shadowRoot) return;
+        const root = this.attachShadow({ mode: 'open' });
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(css);
+        root.adoptedStyleSheets = [sheet];
+        const theme = document.createElement('div');
+        theme.setAttribute('data-brix-theme', 'kingfisher');
+        const hostBox = document.createElement('div');
+        hostBox.setAttribute('data-brix-host', '');
+        hostBox.className = 'bg-background text-foreground font-sans';
+        const target = document.createElement('div');
+        const mount = document.createElement('div');
+        hostBox.append(target, mount);
+        theme.append(hostBox);
+        root.append(theme);
+        // The host's accent, read once, derived and measured by the tokens package, against the
+        // host's surface and ink where it gives them (one value, so the same in both modes). The
+        // colour maths reads hex, rgb(), oklch() and oklab() only, and throws on anything else, so
+        // the call is caught: a colour it cannot read leaves the theme's own accent, and the
+        // widget still mounts.
+        const read = (name) => getComputedStyle(this).getPropertyValue(name).trim();
+        const accent = read('--brix-accent');
+        if (accent) {
+            const surface = read('--brix-surface');
+            const text = read('--brix-text');
+            const own = accentGrounds('kingfisher');
+            const on = (mode) => ({
+                ...mode,
+                ...(surface ? { background: surface, card: surface, popover: surface } : {}),
+                ...(text ? { roles: { ...mode.roles, '--foreground': text } } : {}),
+            });
+            try {
+                this.accentReport = applyAccent(theme, accent, { grounds: { light: on(own.light), dark: on(own.dark) } });
+            } catch (error) {
+                this.accentError = error;
+            }
+        }
+        const open = ref(false);
+        createApp({
+            render: () => [
+                h(Button, { onClick: () => (open.value = true) }, () => 'Teile ansehen'),
+                h(
+                    Dialog,
+                    { open: open.value, title: 'Regal', 'onUpdate:open': (value) => (open.value = value) },
+                    () => 'Kette, 11-fach',
+                ),
+            ],
+        })
+            .use(createPortalTarget(target))
+            .use(createUiLanguage('de'))
+            .use(createUiLabels(dialogWords))
+            .mount(mount);
+    }
+}
+customElements.define('parts-shelf', PartsShelf);
+JS
+cat >"$WIDGETS/host/vite.config.js" <<'JS'
+import tailwindcss from '@tailwindcss/vite';
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vite';
+
+// The host page: its own Tailwind 4 build, and nothing of brix.
+export default defineConfig({
+    root: fileURLToPath(new URL('.', import.meta.url)),
+    plugins: [tailwindcss()],
+    build: { outDir: 'dist', emptyOutDir: true },
+});
+JS
+cat >"$WIDGETS/host/index.html" <<'HTML'
+<!doctype html>
+<html lang="fr" class="dark">
+    <head><meta charset="UTF-8" /><title>host page</title><link rel="stylesheet" href="/src/page.css" /></head>
+    <body class="bg-amber-50 font-serif text-stone-900">
+        <h1 class="text-3xl font-bold">The workshop</h1>
+        <p class="rounded-none p-4 shadow-lg ring-2 ring-sky-500">Opening hours</p>
+        <button class="bg-sky-600 px-3 py-1 text-white">Book a repair</button>
+        <workshop-bench></workshop-bench>
+        <parts-shelf style="--brix-accent: #b3261e; --brix-radius: 0px; --brix-surface: #fffaf0; --brix-text: #1c1917; --brix-font: Georgia, serif"></parts-shelf>
+    </body>
+</html>
+HTML
+cat >"$WIDGETS/host/src/page.css" <<'CSS'
+/* A page someone else owns: its own Tailwind, scanning its own page only, its own theme, a bare
+   type rule, and two of the theme's role names set on every element, which must not reach in. */
+@import 'tailwindcss' source(none);
+@source '../index.html';
+@theme {
+    --color-primary: #0369a1;
+    --radius-lg: 0;
+    --font-sans: Georgia, serif;
+}
+button { border-radius: 9999px; }
+* { --primary: hotpink; --background: black; }
+CSS
+cat >"$WIDGETS/page.mjs" <<'JS'
+// Two custom elements, each its own build, on a host page that runs its own Tailwind, in jsdom.
+// Arguments: the repository (jsdom is read from its Vue package's dev dependencies), the host
+// page's built HTML, and the two widgets' built entry chunks.
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+const [repo, hostHtml, benchEntry, shelfEntry] = process.argv.slice(2);
+const { JSDOM } = createRequire(`${repo}/packages/vue/package.json`)('jsdom');
+const dom = new JSDOM(readFileSync(hostHtml, 'utf8'), { url: 'http://localhost/', pretendToBeVisual: true });
+const win = dom.window;
+
+// The browser's globals, for bundles built for a browser and run here by Node.
+// Node has its own events: the bundles must build jsdom's, or jsdom refuses them.
+const DOM_OWNED = /^(EventTarget|Event|[A-Z]\w*Event|AbortController|AbortSignal|DOMException)$/;
+for (const key of Object.getOwnPropertyNames(win)) {
+    if (key in globalThis && !DOM_OWNED.test(key)) continue;
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value: win[key] });
+}
+for (const key of ['window', 'document', 'navigator', 'location', 'HTMLElement', 'Element', 'Node', 'Event']) {
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value: win[key] });
+}
+globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+};
+win.ResizeObserver = globalThis.ResizeObserver;
+
+const failures = [];
+const check = (ok, message) => {
+    if (!ok) failures.push(message);
+};
+// Waits until the condition holds, up to two seconds, and goes on either way: the checks after it
+// say what did not happen. A fixed wait could miss a busy machine's window.
+const until = async (condition) => {
+    const deadline = Date.now() + 2000;
+    while (!condition() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 10));
+};
+const { document } = win;
+const headBefore = document.head.innerHTML;
+const pageChildren = [...document.body.children];
+
+await import(pathToFileURL(benchEntry).href);
+await import(pathToFileURL(shelfEntry).href);
+await until(() => document.querySelector('workshop-bench')?.shadowRoot && document.querySelector('parts-shelf')?.accentReport);
+
+const bench = document.querySelector('workshop-bench');
+const shelf = document.querySelector('parts-shelf');
+check(win.customElements.get('workshop-bench') && win.customElements.get('parts-shelf'), 'both elements are defined');
+check(bench?.shadowRoot && shelf?.shadowRoot, 'each element has an open shadow root');
+const benchRoot = bench.shadowRoot;
+const shelfRoot = shelf.shadowRoot;
+
+// Each root carries its own theme and nothing of the other's.
+const themeOf = (root) => root.querySelector('[data-brix-theme]')?.getAttribute('data-brix-theme');
+check(themeOf(benchRoot) === 'graphite', `the bench's root carries graphite (read: ${themeOf(benchRoot)})`);
+check(themeOf(shelfRoot) === 'kingfisher', `the shelf's root carries kingfisher (read: ${themeOf(shelfRoot)})`);
+for (const root of [benchRoot, shelfRoot]) {
+    const host = root.querySelector('[data-brix-host]');
+    check(host && host.parentElement.hasAttribute('data-brix-theme'), 'the host properties element sits inside the theme element');
+    check(!host?.hasAttribute('data-brix-theme'), 'the host properties element carries no theme itself');
+}
+// Nothing drawn outside the roots, and nothing added to the page's head.
+check(document.querySelectorAll('[data-brix-theme], [data-slot]').length === 0, 'the page itself holds no themed or drawn part');
+check(document.head.innerHTML === headBefore, "the page's head is unchanged by both elements");
+check(!document.adoptedStyleSheets || document.adoptedStyleSheets.length === 0, 'the document adopted no sheet');
+
+// The host's accent, read from the element and derived inside the shelf's own root.
+// jsdom has no `adoptedStyleSheets`: the widgets set it as a plain array, so what is read here is
+// that `applyAccent` added its sheet to the shelf's root's list and wrote nothing to the head.
+check(shelf.accentReport?.light && shelf.accentReport?.dark, `the shelf derived the host accent and has its report (${shelf.accentError ?? 'no error'})`);
+// The report's own reading of the ring against --background, against the WCAG figure of the ring
+// on the host's surface: a report measured on the theme's ground instead reads another figure.
+const luminance = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+    const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+};
+const wcag = (a, b) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+};
+for (const mode of ['light', 'dark']) {
+    const ring = shelf.accentReport?.[mode]?.roles.find((role) => role.token === '--ring');
+    const reading = ring?.readings.find((each) => each.against === '--background');
+    const expected = ring ? wcag(ring.value, '#fffaf0') : NaN;
+    check(
+        reading && Math.abs(reading.ratio - expected) < 0.01,
+        `the ${mode} accent was measured on the host's surface (ring ${ring?.value}: report ${reading?.ratio}, on #fffaf0 ${expected})`,
+    );
+}
+check(shelfRoot.adoptedStyleSheets?.length === 2, `the accent sheet went to the shelf's root's list (sheets: ${shelfRoot.adoptedStyleSheets?.length})`);
+check(benchRoot.adoptedStyleSheets?.length === 1, "the bench's root lists only its own sheet");
+
+const bodyState = () => ({
+    overflow: document.body.style.overflow,
+    pointerEvents: document.body.style.pointerEvents,
+    paddingRight: document.body.style.paddingRight,
+    scrollbar: document.documentElement.style.getPropertyValue('--scrollbar-width'),
+    hidden: pageChildren.filter((el) => el.getAttribute('aria-hidden') === 'true').map((el) => el.localName),
+});
+const rest = bodyState();
+const press = (root) => root.querySelector('button').click();
+const dialogIn = (root) => root.querySelector('[role="dialog"]');
+const escape = (root) =>
+    dialogIn(root)?.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
+
+// One dialog: drawn inside its own root, in the portal target, and what it does to the page.
+const locked = () => document.body.style.overflow === 'hidden' && pageChildren.some((el) => el.getAttribute('aria-hidden') === 'true');
+const atRest = () => JSON.stringify(bodyState()) === JSON.stringify(rest);
+press(benchRoot);
+await until(() => dialogIn(benchRoot) && locked());
+const dialog = dialogIn(benchRoot);
+check(dialog, 'the bench dialog opened inside its shadow root');
+const target = benchRoot.querySelector('[data-brix-host]').firstElementChild;
+check(dialog && target.contains(dialog), 'the bench dialog is drawn in the portal target');
+check(!document.querySelector('[role="dialog"]') && !dialogIn(shelfRoot), 'no dialog outside the bench root');
+const benchLabel = dialog?.querySelector('[data-testid="dialog-close"]')?.getAttribute('aria-label');
+const open = bodyState();
+console.log('one modal open, the page body:', JSON.stringify(open));
+// A modal's own reach into the page, which is what a modal is for: the page under it does not
+// scroll, take a press or reach assistive technology. The element that holds the dialog stays.
+check(open.overflow === 'hidden' && open.pointerEvents === 'none', 'the open modal locks the page body');
+check(!open.hidden.includes('workshop-bench'), 'the element that holds the open dialog is not hidden');
+check(open.hidden.includes('h1') && open.hidden.includes('parts-shelf'), "the page's other content is hidden while the modal is open");
+escape(benchRoot);
+await until(() => !dialogIn(benchRoot) && atRest());
+check(!dialogIn(benchRoot), 'Escape closed the bench dialog');
+const closed = bodyState();
+check(JSON.stringify(closed) === JSON.stringify(rest), `the page body is as it was after the dialog closed (${JSON.stringify(closed)})`);
+
+// Each element's own wording: the providers of one application do not reach the other. Not
+// started while the bench's dialog is still open anywhere: two modals from two copies of the
+// engine pull focus from each other without end (residuals).
+if (document.querySelector('[role="dialog"]') || dialogIn(benchRoot)) {
+    for (const message of failures) console.error(`  ${message}`);
+    console.error('  the bench dialog is still open: the rest is not run');
+    process.exit(1);
+}
+press(shelfRoot);
+await until(() => dialogIn(shelfRoot));
+const shelfLabel = dialogIn(shelfRoot)?.querySelector('[data-testid="dialog-close"]')?.getAttribute('aria-label');
+escape(shelfRoot);
+await until(() => !dialogIn(shelfRoot) && atRest());
+check(benchLabel === 'Close', `the bench's close control reads Close (read: ${benchLabel})`);
+check(shelfLabel === 'Schließen', `the shelf's close control reads Schließen (read: ${shelfLabel})`);
+
+console.log(JSON.stringify({ rest, open, closed, benchLabel, shelfLabel }));
+for (const message of failures) console.error(`  ${message}`);
+process.exit(failures.length ? 1 : 0);
+JS
+
+(cd "$WIDGETS" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
+    fail "the widgets install failed"
+assert_tarball_pins "$WIDGETS"
+for part in bench shelf host; do
+    (cd "$WIDGETS/$part" && "$WIDGETS/node_modules/.bin/vite" build) ||
+        fail "the $part build failed (see the build output above)"
+done
+
+# The string each root adopts, out of the chunk that holds it, as section 12 reads it.
+read_widget_sheet() {
+    local part="$1" chunks
+    chunks=("$WIDGETS/$part"/dist/assets/element-sheet-*.js)
+    [ "${#chunks[@]}" = 1 ] && [ -e "${chunks[0]}" ] ||
+        fail "the $part build has no single element-sheet chunk"
+    cp "${chunks[0]}" "$WIDGETS/$part-sheet.mjs"
+    node --input-type=module -e "
+import { writeFileSync } from 'node:fs';
+const values = Object.values(await import('$WIDGETS/$part-sheet.mjs'));
+if (values.length !== 1 || typeof values[0] !== 'string' || values[0].length === 0) {
+    throw new Error('the element-sheet chunk does not export exactly one stylesheet string');
+}
+writeFileSync('$WIDGETS/$part-sheet.css', values[0]);
+" || fail "the $part stylesheet string could not be read out of its chunk"
+}
+read_widget_sheet bench
+read_widget_sheet shelf
+
+# The ceiling (see the measurement above). A build that writes a `.css` asset would link a
+# stylesheet from the document that neither ceiling counts and no root adopts, so there is none.
+WIDGET_JS_CEILING=108000
+WIDGET_CSS_CEILING=42000
+# Every chunk of one widget's build but the one that holds the stylesheet string, gzipped one file
+# at a time without a name in the header (`-n`, as a server sends it), summed into WIDGET_JS_GZIP.
+widget_js() {
+    local part="$1" chunk name size
+    WIDGET_JS_GZIP=0
+    WIDGET_JS_PARTS=""
+    WIDGET_SHEET_CHUNK_GZIP=none
+    if ls "$WIDGETS/$part"/dist/assets/*.css >/dev/null 2>&1; then
+        fail "the $part build wrote a stylesheet asset, which no ceiling counts and no root adopts"
+    fi
+    for chunk in "$WIDGETS/$part"/dist/assets/*.js; do
+        name="$(basename "$chunk")"
+        size="$(gzip -n -c "$chunk" | wc -c | tr -d ' ')"
+        case "$name" in
+            element-sheet-*) WIDGET_SHEET_CHUNK_GZIP="$size" ;;
+            *)
+                WIDGET_JS_GZIP=$((WIDGET_JS_GZIP + size))
+                WIDGET_JS_PARTS="$WIDGET_JS_PARTS $name=$size"
+                ;;
+        esac
+    done
+}
+widget_js shelf
+SHELF_JS_GZIP="$WIDGET_JS_GZIP"
+SHELF_JS_PARTS="$WIDGET_JS_PARTS"
+widget_js bench
+WIDGET_CSS_BYTES="$(wc -c <"$WIDGETS/bench-sheet.css" | tr -d ' ')"
+WIDGET_CSS_GZIP="$(gzip -n -c "$WIDGETS/bench-sheet.css" | wc -c | tr -d ' ')"
+echo "widget size, gzip -n level 6: the bench's JavaScript $WIDGET_JS_GZIP bytes ($WIDGET_JS_PARTS ), ceiling $WIDGET_JS_CEILING, beside the chunk that holds its stylesheet ($WIDGET_SHEET_CHUNK_GZIP); the stylesheet string $WIDGET_CSS_BYTES bytes, $WIDGET_CSS_GZIP gzipped, ceiling $WIDGET_CSS_CEILING"
+echo "the shelf's JavaScript, with the accent, printed and not held to a ceiling: $SHELF_JS_GZIP bytes ($SHELF_JS_PARTS )"
+[ "$WIDGET_JS_GZIP" -le "$WIDGET_JS_CEILING" ] ||
+    fail "the widget's JavaScript is $WIDGET_JS_GZIP bytes gzipped, over its ceiling of $WIDGET_JS_CEILING: raise the ceiling on purpose, with the measurement, or find what grew"
+[ "$WIDGET_CSS_GZIP" -le "$WIDGET_CSS_CEILING" ] ||
+    fail "the widget's stylesheet is $WIDGET_CSS_GZIP bytes gzipped, over its ceiling of $WIDGET_CSS_CEILING: raise the ceiling on purpose, with the measurement, or narrow the catalogue's @source as ADR 0044 describes"
+
+# A sanity line, not a proof: the host page's build never sees a brix stylesheet, so its output
+# holds nothing of brix by construction. It catches a fixture that imports one by mistake; a widget
+# writing to the page at run time is the jsdom run's to catch (the head and the document's sheets).
+HOST_SHEETS=("$WIDGETS"/host/dist/assets/*.css)
+[ "${#HOST_SHEETS[@]}" = 1 ] && [ -e "${HOST_SHEETS[0]}" ] ||
+    fail "the host page's build has not exactly one stylesheet"
+HOST_SHEET="${HOST_SHEETS[0]}"
+grep -qE 'data-brix|--brix-|\.bg-background|\.text-foreground' "$HOST_SHEET" &&
+    fail "the host page's stylesheet holds a brix attribute, property or role utility: a widget's styles reached the page"
+grep -qF -- '@property' "$HOST_SHEET" ||
+    fail "the host page's stylesheet registers no property: the registration check below would be vacuous"
+
+# Each widget's sheet: its own theme, not the other's, and both rules of host.css.
+for pair in bench:graphite:kingfisher shelf:kingfisher:graphite; do
+    IFS=: read -r part own other <<<"$pair"
+    sheet="$WIDGETS/$part-sheet.css"
+    python3 "$ELEMENT_APP/rules.py" parse "$sheet" ||
+        fail "the $part stylesheet could not be read whole"
+    grep -qE "\[data-brix-theme=(${own}|'${own}'|\"${own}\")\]" "$sheet" ||
+        fail "the $part stylesheet has no $own theme rule"
+    grep -qE "\[data-brix-theme=(${other}|'${other}'|\"${other}\")\]" "$sheet" &&
+        fail "the $part stylesheet holds the $other theme, which only the other widget imports"
+    grep -qE '\[data-brix-host\]:not\(\[data-brix-theme\]\)\{[^}]*--background:var\(--brix-surface,var\(--brix-theme-background\)\)' "$sheet" ||
+        fail "the $part stylesheet has no host properties rule: host.css did not arrive"
+    grep -qE '\[data-brix-theme\]\{[^}]*--brix-theme-background:var\(--background\)' "$sheet" ||
+        fail "the $part stylesheet has no copy of the theme's roles: host.css did not arrive whole"
+    python3 "$ELEMENT_APP/rules.py" host-reach "$sheet" ||
+        fail "the $part stylesheet gives the host element something beyond custom properties and Preflight's text settings (listed above)"
+done
+
+# The host page's registrations agree with what shadow.css declares inside the roots.
+python3 - "$HOST_SHEET" "$WIDGETS/node_modules/@noix-dev/brix-tokens/src/shadow.css" <<'PY' ||
+import re, sys
+host = open(sys.argv[1], encoding="utf-8").read()
+shadow = re.sub(r"/\*.*?\*/", "", open(sys.argv[2], encoding="utf-8").read(), flags=re.S)
+# A zero length is the same value with or without its unit (`<length>` registers `0`).
+norm = lambda v: re.sub(r"(?<![\w.])0px\b", "0", " ".join(v.split()))
+declared = dict((m.group(1), norm(m.group(2))) for m in re.finditer(r"(--tw-[\w-]+)\s*:\s*([^;]+);", shadow))
+bad, count = [], 0
+for m in re.finditer(r"@property\s+(--[\w-]+)\s*\{([^}]*)\}", host):
+    count += 1
+    name, body = m.group(1), m.group(2)
+    initial = re.search(r"initial-value\s*:\s*([^;]+)", body)
+    want = norm(initial.group(1)) if initial else "initial"
+    if declared.get(name) != want:
+        bad.append(f"{name}: the host registers {want!r}, shadow.css declares {declared.get(name)!r}")
+print(f"{count} registrations of the host page read against shadow.css")
+for b in bad:
+    print(f"  {b}", file=sys.stderr)
+sys.exit(1 if bad or count == 0 else 0)
+PY
+    fail "a property the host page registers is declared by shadow.css at another value (listed above): inside the roots the two would disagree"
+
+# Both elements on the host page, in jsdom.
+BENCH_ENTRY=("$WIDGETS"/bench/dist/assets/index-*.js)
+SHELF_ENTRY=("$WIDGETS"/shelf/dist/assets/index-*.js)
+[ "${#BENCH_ENTRY[@]}" = 1 ] && [ "${#SHELF_ENTRY[@]}" = 1 ] ||
+    fail "a widget build has not exactly one entry chunk"
+# Run in a child Node with a sixty-second timeout, so a page that never settles fails here rather
+# than hanging the proof (`timeout` is not on a stock macOS, and a timer inside the page itself
+# cannot stop a synchronous recursion).
+node -e '
+const { spawnSync } = require("node:child_process");
+const run = spawnSync(process.execPath, process.argv.slice(1), { stdio: "inherit", timeout: 60000 });
+if (run.error) console.error(`  the page did not finish: ${run.error.message}`);
+process.exit(run.status ?? 1);
+' "$WIDGETS/page.mjs" "$REPO" "$WIDGETS/host/dist/index.html" "${BENCH_ENTRY[0]}" "${SHELF_ENTRY[0]}" ||
+    fail "the two widgets on the host page did not behave (listed above)"
+echo "widgets: two elements and a host page with its own Tailwind; the bench's JavaScript $WIDGET_JS_GZIP bytes gzipped (ceiling $WIDGET_JS_CEILING), its stylesheet $WIDGET_CSS_GZIP (ceiling $WIDGET_CSS_CEILING), the shelf's JavaScript with the accent $SHELF_JS_GZIP"
 
 # 12b. Two strict template checks, as a consumer's `vue-tsc` runs them.
 #
@@ -3913,7 +4543,26 @@ echo "     compound is a bare type selector; it does NOT prove an overlay behave
 echo "     root, or how the components look on the document stylesheet, which takes a browser)."
 echo "     The shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes, $ELEMENT_SHEET_GZIP gzipped; the"
 echo "     document stylesheet $DOC_SHEET_BYTES bytes, $DOC_SHEET_GZIP gzipped."
-echo "  9. a tenth installs the three Vue-side tarballs into a Nuxt $NUXT_VERSION application, builds it"
+echo "  9. a tenth installs the three Vue-side tarballs once and builds three entries from it: two"
+echo "     custom elements, each its own build (graphite with a Button, a Dialog and a Select; kingfisher"
+echo "     with a Button, a Dialog, the host's accent through applyAccent and German wording), and a host"
+echo "     page with its own Tailwind 4 build (PROVES: host.css resolves from the tarball and reaches"
+echo "     both roots; the first element's JavaScript, $WIDGET_JS_GZIP bytes gzipped without its"
+echo "     stylesheet's chunk, and its stylesheet, $WIDGET_CSS_GZIP, are under their ceilings of"
+echo "     $WIDGET_JS_CEILING and $WIDGET_CSS_CEILING, and the second's JavaScript with the accent is $SHELF_JS_GZIP;"
+echo "     each element's stylesheet holds only its own theme, and no rule naming :host gives the host"
+echo "     element more than custom properties and Preflight's text settings; every registration the"
+echo "     host page's build makes agrees with shadow.css; in jsdom both elements mount on the host"
+echo "     page, nothing is drawn or added to the page's head, the accent sheet goes to the second"
+echo "     element's root and its report reads the host's surface, the dialog is drawn in its root's"
+echo "     portal target and nowhere else, locks and hides the page while open and leaves the body as"
+echo "     it was once closed, and each element's close control has its own wording. Checks of the"
+echo "     proof's own fixture, not of brix: the host page's stylesheet holds nothing of brix (its build"
+echo "     never sees one), the host properties element sits inside the theme element, and the"
+echo "     document lists no adopted sheet (jsdom has no such list, so only an assignment fails it)."
+echo "     It does NOT prove how any of it looks, that a host property reaches a role, focus, or two"
+echo "     modals open at once, which is not run)."
+echo " 10. an eleventh installs the three Vue-side tarballs into a Nuxt $NUXT_VERSION application, builds it"
 echo "     and serves it with the built server (PROVES: a Button, a Badge, a Card, a DataTable, a"
 echo "     Breadcrumbs whose link is an anchor at its route, with the link door installed carrying"
 echo "     NuxtLink, a DatePicker and a CalendarView render on the server, the"
@@ -3923,7 +4572,7 @@ echo "     mode stored in cookies (the fallback without them), the client-only c
 echo "     not, and one css entry holding the imports compiles the component classes); nuxt dev"
 echo "     then serves the same page, page module and optimized modules with no error logged."
 echo "     It does NOT prove hydration: no browser runs the page."
-echo " 10. an eleventh and a twelfth, one Vue and one React application from the tarballs, render a"
+echo " 11. a twelfth and a thirteenth, one Vue and one React application from the tarballs, render a"
 echo "     label provider with one inline override and the toast host and nothing else that reads a"
 echo "     label (PROVES: the bundle holds the toast's own default and the override, and neither the"
 echo "     cron field's nor the calendar view's default, each written only in the whole table: a"
