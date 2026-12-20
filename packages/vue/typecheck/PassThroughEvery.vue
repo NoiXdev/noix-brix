@@ -353,7 +353,6 @@ function noop(): void {}
     <Checkbox v-bind="need(Checkbox)" title="x" />
     <Checkbox v-bind="need(Checkbox)" @click="noop" />
     <Checkbox v-bind="need(Checkbox)" @focus="noop" />
-    <Checkbox v-bind="need(Checkbox)" type="button" />
     <Chip v-bind="need(Chip)" id="x" />
     <Chip v-bind="need(Chip)" title="x" />
     <Chip v-bind="need(Chip)" @click="noop" />

@@ -14,7 +14,9 @@ import SelectItemText from './SelectItemText.vue';
  */
 
 const props = defineProps<
-    SelectItemProps & { class?: HTMLAttributes['class'] } & /* @vue-ignore */ ElementPassThrough
+    SelectItemProps & {
+        class?: HTMLAttributes['class'];
+    } & /* @vue-ignore */ Omit<ElementPassThrough, 'role' | 'tabindex'>
 >();
 
 defineSlots<{

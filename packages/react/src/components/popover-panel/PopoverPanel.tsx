@@ -15,7 +15,16 @@ import { useControllableState } from '../../lib/useControllableState';
 
 export type PopoverPanelProps = Omit<
     ComponentPropsWithRef<typeof PopoverPrimitive.Content>,
-    'children' | 'asChild' | 'forceMount' | 'side' | 'align' | 'sideOffset'
+    | 'children'
+    | 'asChild'
+    | 'forceMount'
+    | 'side'
+    | 'align'
+    | 'sideOffset'
+    | 'role'
+    | 'id'
+    | 'tabIndex'
+    | 'aria-labelledby'
 > & {
     /** Whether the panel is open. Give it and the caller owns it; leave it out and the shell keeps its own. */
     open?: boolean;

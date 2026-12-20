@@ -104,7 +104,7 @@ const props = withDefaults(
              * `overflow: hidden` clips it.
              */
             portalTarget?: PortalTarget;
-        } & /* @vue-ignore */ PopoverContentPassThrough
+        } & /* @vue-ignore */ Omit<PopoverContentPassThrough, 'role'>
     >(),
     { side: 'bottom', align: 'start', sideOffset: 4 },
 );

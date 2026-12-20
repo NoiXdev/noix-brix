@@ -13,7 +13,10 @@ import {
     withoutState,
 } from './menuContext';
 
-export type MenuContentProps = ComponentPropsWithRef<typeof MenuPrimitive.Content> & {
+export type MenuContentProps = Omit<
+    ComponentPropsWithRef<typeof MenuPrimitive.Content>,
+    'role' | 'tabIndex' | 'dir' | 'id' | 'aria-labelledby' | 'aria-orientation'
+> & {
     /**
      * Where the panel is drawn: a selector, an element, or `null` for in place, where it is
      * declared. Unset, the provided target (`PortalTargetProvider`), else `document.body`. A selector

@@ -286,10 +286,11 @@ The owner decided four things on 2026-12-16. Each is recorded here with what it 
    `type` is different, because it stays typed: a typed key is checked by every consumer, so a
    `type` bound to a value typed `string` is rejected whether the check is strict or not. Measured
    with the package's `vue-tsc` and `strictTemplates: false`, `:type="aString"` (`aString: string`)
-   compiled at the round's base and is rejected now on `Checkbox`, `MorphSelect`,
-   `NotificationList`, `SearchSelect`, `SelectField`, `Switch` and `SwitchField`, while
-   `type="reset"` is accepted on each; on `UserMenu`, which omits `type` since the final review, a
-   check that is not strict accepts it again and a strict one rejects any `type`. A key the
+   compiled at the round's base and is rejected now on `MorphSelect`, `NotificationList`,
+   `SearchSelect`, `SelectField`, `Switch` and `SwitchField`, while `type="reset"` is accepted on
+   each; on `UserMenu`, which omits `type` since the final review, and on `Checkbox`, which omits
+   it since 2026-12-20, a check that is not strict accepts it again and a strict one rejects any
+   `type`. A key the
    consumer's value reaches in one branch stays (`PinField`, `StatusDot`, `Stepper`), a key an
    engine part writes is not read, and `StatTile`, which draws a link, a button or a `div`, keeps
    the link's type on every branch: typing each branch needs the branch to be a function of its
@@ -312,9 +313,11 @@ Vue, for every consumer, whatever the template options:
 
 - `InstanceType<typeof Input>`, and of `SegmentedChoice` and `Slider`, no longer compiles (probed
   with `vue-tsc` and `strictTemplates: false`); `ComponentInstance<typeof Input>` reads them.
-- `type` on `Checkbox`, `MorphSelect`, `NotificationList`, `SearchSelect`, `SelectField`, `Switch`
-  and `SwitchField` takes only `'button' | 'submit' | 'reset'` (and `null`), so a value typed
-  `string` is rejected (decision 4 above).
+- `type` on `MorphSelect`, `NotificationList`, `SearchSelect`, `SelectField`, `Switch` and
+  `SwitchField` takes only `'button' | 'submit' | 'reset'` (and `null`), so a value typed `string`
+  is rejected (decision 4 above). `Checkbox` was on this list until it omitted `type` on
+  2026-12-20: a check that is not strict accepts any `type` on it again, and a strict one rejects
+  every `type`.
 
 Vue, under `strictTemplates` only (a check that is not strict accepts these as untyped
 attributes):
@@ -332,7 +335,11 @@ attributes):
   `spellcheck` on `CronField`;
 - `placeholder` on `DatePicker`, `UntilDatePicker`, `DateRangePicker` and `DateTimePicker`;
 - `tabindex` on `FileUpload`, `RelativeTime` and `Timeline`; `title`, and since 2026-12-20
-  `disabled`, `name`, `value` and `form`, on `NavItem`.
+  `disabled`, `name`, `value` and `form`, on `NavItem`;
+- since 2026-12-20 (the amendment of that day, item 3), keys the engine writes over a consumer's:
+  `role`, `tabindex` and `dir` on `MenuContent`; `role` on `PopoverPanel` and `SelectContent`;
+  `role` and `dir` on `SelectTrigger`; `role` and `tabindex` on `SelectItem`; `role` and `type` on
+  `Checkbox`.
 
 React, for every TypeScript consumer (a wrapper typed `ComponentProps<typeof X>` follows the
 type):
@@ -344,7 +351,10 @@ type):
   `autoCapitalize` and `spellCheck` on `CronField`;
 - `placeholder` on `DatePicker`, `UntilDatePicker` (through `DatePickerProps`), `DateRangePicker`
   and `DateTimePicker`;
-- `tabIndex` on `FileUpload`, `RelativeTime` and `Timeline`; `title` on `NavItem`.
+- `tabIndex` on `FileUpload`, `RelativeTime` and `Timeline`; `title` on `NavItem`;
+- since 2026-12-20, keys the part removes before the library sees them: `role`, `tabIndex`, `dir`,
+  `id`, `aria-labelledby` and `aria-orientation` on `MenuContent`, and `role`, `id`, `tabIndex` and
+  `aria-labelledby` on `PopoverPanel`.
 
 Behaviour, in a running application:
 
@@ -381,3 +391,26 @@ hand.
    need a disabled row's look, which no design has. What it costs: a Vue template that wrote one of
    the four fails a strict check (a check that is not strict accepts it as an untyped attribute,
    which lands as before). Nothing renders differently. The React row never carried them.
+3. **An engine part's type leaves out the keys the engine writes over a consumer's**, where that
+   holds in every branch read: `role`, `tabindex` and `dir` on `MenuContent`, `role` on
+   `PopoverPanel`, `role` and `dir` on `SelectTrigger`, `role` on `SelectContent`, `role` and
+   `tabindex` on `SelectItem`, and `role` and `type` on `Checkbox` (the React types left the select
+   parts' and the checkbox's out already). The React `MenuContent` and `PopoverPanel` also leave
+   out every other name the part removes from a consumer's props before the library sees them
+   (`id`, `aria-labelledby` and `aria-orientation` on the menu's panel, `id`, `tabIndex` and
+   `aria-labelledby` on the popover's), since React has no global attribute types. Read in the
+   Vue package in jsdom, one branch per part, and in the React package from the names each part
+   removes; `docs/residuals.md` has the reading. `type` stays on `MenuTrigger` and
+   `SelectTrigger`, which can be drawn as another element, and `aria-*` and `data-*` keys stay on
+   every Vue component, which the global attribute types accept. What it costs: in Vue, a strict
+   consumer's template that wrote one of them fails; in React, the `MenuContent` and
+   `PopoverPanel` removals reject that code for every TypeScript consumer. In both, the value
+   never landed, and nothing renders differently. One question is the owner's: a consumer's `id`
+   lands on both panels in Vue and is dropped in React, and which of the two is right is not
+   decided here.
+4. **`StatTile` keeps the link's type on every branch.** A union per branch (the link's type with
+   `to`, the element's with a button's `type` and no `to`) was measured and rejects nothing the
+   single type accepts but `disabled`, which it rejects already: without a `to` written,
+   TypeScript accepts a key that any member of the union has. A type that rejects a link's key on
+   the `div` needs the typed `defineComponent` signature described above (the button branch is
+   chosen by a `press` listener), which is the owner's call.

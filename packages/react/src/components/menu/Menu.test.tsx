@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { DropdownMenu as MenuPrimitive } from 'radix-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -2420,5 +2420,26 @@ describe('menuTriggerOf', () => {
             '<div role="menu" aria-labelledby="own"><span id="own">Menu</span>' +
             '<div id="r">Edit</div></div>';
         expect(menuTriggerOf(document.getElementById('r'))).toBe(document.getElementById('own'));
+    });
+});
+
+describe('MenuContent types', () => {
+    it('takes none of the keys the engine writes and the part removes', () => {
+        const written: Partial<ComponentProps<typeof MenuContent>>[] = [
+            { lang: 'en' },
+            // @ts-expect-error — the engine writes the panel's `id`, which the trigger names
+            { id: 'job-actions' },
+            // @ts-expect-error — the engine names the panel by its trigger
+            { 'aria-labelledby': 'job-actions-trigger' },
+            // @ts-expect-error — the engine writes the panel's orientation
+            { 'aria-orientation': 'horizontal' },
+            // @ts-expect-error — the engine writes `role="menu"` on the panel
+            { role: 'listbox' },
+            // @ts-expect-error — the engine writes `tabIndex={-1}` on the panel
+            { tabIndex: 0 },
+            // @ts-expect-error — the engine writes the root's `dir` on the panel
+            { dir: 'rtl' },
+        ];
+        expect(written).toHaveLength(7);
     });
 });

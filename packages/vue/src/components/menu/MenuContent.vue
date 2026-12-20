@@ -42,7 +42,7 @@ const props = withDefaults(
              * `overflow: hidden` clips it.
              */
             portalTarget?: PortalTarget;
-        } & /* @vue-ignore */ ElementPassThrough
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'role' | 'tabindex' | 'dir'>
     >(),
     { align: 'end', sideOffset: 4 },
 );

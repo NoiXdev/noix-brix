@@ -20,7 +20,7 @@ const props = withDefaults(
              * The height: `default` is the compact field of a dense screen, `sm` is for a toolbar.
              */
             size?: 'sm' | 'default';
-        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'disabled'>
+        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'disabled' | 'role' | 'dir'>
     >(),
     { size: 'default' },
 );

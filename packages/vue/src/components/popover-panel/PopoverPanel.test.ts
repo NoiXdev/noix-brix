@@ -741,3 +741,15 @@ describe('a trigger component that emits its own click', () => {
         },
     );
 });
+
+describe('PopoverPanel types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it('takes no role, which the engine writes over a consumer value', () => {
+        const written: Partial<InstanceType<typeof PopoverPanel>['$props']>[] = [
+            { id: 'filters' },
+            // @ts-expect-error — the engine writes `role="dialog"` on the panel
+            { role: 'region' },
+        ];
+        expect(written).toHaveLength(2);
+    });
+});

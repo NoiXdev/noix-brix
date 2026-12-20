@@ -1634,3 +1634,19 @@ describe("MenuContent and a consumer's keydown", () => {
         }
     });
 });
+
+describe('MenuContent types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it('takes no role, tabindex or dir, which the engine writes over a consumer value', () => {
+        const written: Partial<InstanceType<typeof MenuContent>['$props']>[] = [
+            { id: 'job-actions' },
+            // @ts-expect-error — the engine writes `role="menu"` on the panel
+            { role: 'listbox' },
+            // @ts-expect-error — the engine writes `tabindex="-1"` on the panel
+            { tabindex: 0 },
+            // @ts-expect-error — the engine writes the root's `dir` on the panel
+            { dir: 'rtl' },
+        ];
+        expect(written).toHaveLength(4);
+    });
+});

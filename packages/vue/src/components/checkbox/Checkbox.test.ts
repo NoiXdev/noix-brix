@@ -105,3 +105,17 @@ describe('Checkbox link keys', () => {
         expect(written).toHaveLength(2);
     });
 });
+
+describe('Checkbox types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it('takes no role or type, which the engine writes over a consumer value', () => {
+        const written: Partial<InstanceType<typeof Checkbox>['$props']>[] = [
+            { name: 'done' },
+            // @ts-expect-error — the engine writes `role="checkbox"` on the button
+            { role: 'switch' },
+            // @ts-expect-error — the engine writes `type="button"` on the button
+            { type: 'submit' },
+        ];
+        expect(written).toHaveLength(3);
+    });
+});

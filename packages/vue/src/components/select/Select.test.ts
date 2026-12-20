@@ -269,3 +269,26 @@ describe("SelectContent and a consumer's listeners", () => {
         expect(active).toBe(options[1]);
     });
 });
+
+describe('select part types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it('take no key the engine writes over a consumer value', () => {
+        const trigger: Partial<InstanceType<typeof SelectTrigger>['$props']>[] = [
+            // @ts-expect-error — the engine writes `role="combobox"` over a consumer's
+            { role: 'button' },
+            // @ts-expect-error — the engine writes the root's `dir` over a consumer's
+            { dir: 'rtl' },
+        ];
+        const content: Partial<InstanceType<typeof SelectContent>['$props']>[] = [
+            // @ts-expect-error — the engine writes `role="listbox"` over a consumer's
+            { role: 'menu' },
+        ];
+        const item: Partial<InstanceType<typeof SelectItem>['$props']>[] = [
+            // @ts-expect-error — the engine writes `role="option"` over a consumer's
+            { role: 'menuitem' },
+            // @ts-expect-error — the engine writes the roving `tabindex` over a consumer's
+            { tabindex: 0 },
+        ];
+        expect([...trigger, ...content, ...item]).toHaveLength(5);
+    });
+});

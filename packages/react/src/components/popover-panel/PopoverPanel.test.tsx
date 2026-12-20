@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
@@ -780,5 +780,22 @@ describe('PopoverPanel, events from inside the open panel', () => {
         fireEvent.click(outsideEl, { button: 0 });
         await settle();
         expect(panel()).toBeNull();
+    });
+});
+
+describe('PopoverPanel types', () => {
+    it('takes none of the keys the engine writes and the shell removes', () => {
+        const written: Partial<ComponentProps<typeof PopoverPanel>>[] = [
+            { lang: 'en' },
+            // @ts-expect-error — the engine writes the panel's `id`, which the trigger names
+            { id: 'filters' },
+            // @ts-expect-error — the engine writes the panel's `tabIndex`
+            { tabIndex: 0 },
+            // @ts-expect-error — the engine names the panel by its trigger
+            { 'aria-labelledby': 'filters-trigger' },
+            // @ts-expect-error — the engine writes `role="dialog"` on the panel
+            { role: 'region' },
+        ];
+        expect(written).toHaveLength(5);
     });
 });

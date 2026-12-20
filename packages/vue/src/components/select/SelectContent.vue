@@ -35,7 +35,7 @@ const props = withDefaults(
              * `overflow: hidden` clips it.
              */
             portalTarget?: PortalTarget;
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'dir'>
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'dir' | 'role'>
     >(),
     {
         position: 'item-aligned',

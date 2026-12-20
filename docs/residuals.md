@@ -77,7 +77,14 @@ leaves:
   keys and does nothing with them, and so does the button, but for `type`: the attributes are
   spread after the button's own `type: 'button'` (`rootBind`), so a consumer's `type` wins there
   and `type="submit"` makes the tile a submit button. The button's other own keys (`disabled`,
-  `name`, `value`, `form`) stay rejected on the button tile.
+  `name`, `value`, `form`) stay rejected on the button tile. A type per branch was tried on
+  2026-12-20 and not kept: a union of the link's type with `to` and the element's with a button's
+  `type` and no `to`, measured with the package's `vue-tsc`, still accepted `target` with no `to`,
+  `type="submit"` and a `to` that may be `undefined` beside `target`, and rejected only `disabled`,
+  which the link's type rejects already. With no `to` written, TypeScript checks the object
+  against every member of the union, so a key either member has passes. The generated probe
+  (`target` with no `to`) failed under it, which is all it changed. The React type would behave the
+  same way (read from TypeScript's rule, not measured).
 - **`PinField` takes `name` and `form` on both shapes.** They reach the one input with
   `variant="single"`, where a form submits the code under that `name`. With boxes (the default),
   and when the field is not interactive, they land on the group's `div`, where they do nothing: no
@@ -91,8 +98,8 @@ leaves:
   `@ts-expect-error`. Three kinds are left. A key the consumer's value still reaches in one branch
   stays typed: `role` and `id` on `PinField` (its single input), `role` and `tabindex` on
   `StatusDot` (its bare dot) and `role` on `Stepper` (its second shape). A key an engine part
-  writes over its attributes (a `reka-ui` or `radix-ui` trigger's `type` or `role`, say) is not
-  read by the script and has not been checked. And several React components write a key after
+  writes over its attributes is not read by the script; it was read by hand on 2026-12-20 (the
+  next bullet). And several React components write a key after
   `{...rest}` where the script found no such write in the Vue twin's template (`role` on `Card`,
   `RadioGroup`, `SegmentedChoice` and others, `id` on `CardTitle`, `title` on `BuildStamp`): there
   the two packages may behave differently, which has not been probed, and which of them is right
@@ -100,6 +107,35 @@ leaves:
   error: the Vue trigger writes `type="button"` through `own-wins` (`TRIGGER_OWNS`), which the
   script does not read, so a consumer's `type` never landed in either package, and the Vue
   `UserMenu` omits it now as the React one did.
+- **What an engine part writes over a consumer's attribute, read on 2026-12-20.** Measured in the
+  Vue package in jsdom, each part mounted once in its default branch (a menu and a select open, a
+  checkbox unchecked) with `role`, `tabindex`, `id`, `dir`, `type`, `title`, `lang`,
+  `aria-expanded` and `data-state` given; the React parts were read from the lists of names each
+  removes from a consumer's props (`*_STATE`), not probed. Written over in Vue: `MenuTrigger`'s
+  `type`, `aria-expanded` and `data-state`; `MenuContent`'s `role`, `tabindex`, `dir` and
+  `data-state`; `MenuSubTrigger`'s `aria-expanded` and `data-state`; `SelectTrigger`'s `role`,
+  `dir`, `type`, `aria-expanded` and `data-state`; `SelectContent`'s `role`, `dir` and
+  `data-state`; `SelectItem`'s `role`, `tabindex` and `data-state`; `Checkbox`'s `role`, `type`
+  and `data-state`; `PopoverPanel`'s panel `role` and `data-state`; `Dialog`'s `title`, its own
+  prop. Every other part kept all nine (the menu's label, group, row, separator, check and radio
+  rows, the select's value, group, label and separator, `Switch`, `Label`, `Tabs`, `Tooltip`,
+  `DialogSurface`, `Button`, `ContextMenu`). `Slider`'s root took no `tabindex`, which it hands to
+  every thumb on purpose, in both packages. `MenuSubContent` was not reached (its panel did not
+  open in jsdom), so it is unmeasured and its type is unchanged. What left the types, in both
+  packages where the React part types the key: `role`, `tabindex` and `dir` on `MenuContent`,
+  `role` on `PopoverPanel`, and, in Vue alone because the React types already left them out,
+  `role` and `dir` on `SelectTrigger`, `role` on `SelectContent`, `role` and `tabindex` on
+  `SelectItem`, and `role` and `type` on `Checkbox`. The React `MenuContent` and `PopoverPanel` also
+  left out the other names each removes from a consumer's props: `id`, `aria-labelledby` and
+  `aria-orientation` on the menu's panel, `id`, `tabIndex` and `aria-labelledby` on the popover's.
+  Each is pinned with an `@ts-expect-error`. Two kinds stay typed in Vue though written over: `type`
+  on `MenuTrigger` and `SelectTrigger`, which can be drawn as another element (`as`), where a
+  consumer's `type` may land; and every `aria-*` and `data-*` key, which the package's global
+  attribute types accept on any component, so no Vue component can leave one out. React has no
+  such global types. **An open question for the owner:** a consumer's `id` lands on the menu's and
+  the popover's panel in Vue (the reading above) and is dropped in React, where the part removes
+  it so that the library's own `id`, which the trigger names, stands. Which package is right is not
+  decided, and neither behaviour changed.
 - **A component whose attributes never land on an anchor takes no link keys**
   (`PlainButtonPassThrough`, 2026-12-16): a button in every branch, but for `Chip`'s static or
   removable tag, a `span`. `Button`, `MenuTrigger` and `SelectTrigger` keep the link keys, because
@@ -107,14 +143,15 @@ leaves:
   attributes to one of those three reaches that prop, read from the code and not probed, and could
   draw a link there; the types do not offer it.
 - **The plain button type holds `type` to the button's three values, for every consumer.** An
-  omitted key is an untyped attribute to a check that is not strict, but this `type` stays typed,
-  so a `type` bound to a value typed `string` is rejected strict or not. Measured with the
-  package's `vue-tsc` and `strictTemplates: false`: `:type="aString"` compiled at the round's base
-  and is rejected on `Checkbox`, `MorphSelect`, `NotificationList`, `SearchSelect`, `SelectField`,
-  `Switch` and `SwitchField`; `type="reset"` is accepted on each. `UserMenu` was on that list until
-  it omitted `type`. Three commit bodies (the search field's, the multi select's and the tag
-  input's `type` removals) say the key "had no effect": it did, through the text model, and that
-  is fixed and recorded in ADR 0037's fourth decision.
+  omitted key is an untyped attribute to a check that is not strict, but this `type` stays typed, so
+  a `type` bound to a value typed `string` is rejected strict or not. Measured with the package's
+  `vue-tsc` and `strictTemplates: false`: `:type="aString"` compiled at the round's base and is
+  rejected on `MorphSelect`, `NotificationList`, `SearchSelect`, `SelectField`, `Switch` and
+  `SwitchField`; `type="reset"` is accepted on each. `UserMenu` was on that list until it omitted
+  `type`, and so was `Checkbox`, until it omitted `type` on 2026-12-20. Three commit bodies (the
+  search field's, the multi select's and the tag input's `type` removals) say the key "had no
+  effect": it did, through the text model, and that is fixed and recorded in ADR 0037's fourth
+  decision.
 - **A typed attribute rejects a value its element would reject, for every consumer.** A value
   is checked as Vue checks it on the element, with `null` beside it; `id` and `title` also take a
   number, and a listener any function or `null` (ADR 0037). Most components took any value before
@@ -147,10 +184,10 @@ leaves:
 
 The paths are under `packages/vue/src/components/` where not given whole.
 
-**Repair:** a decision on whether `NavItem`'s four keys count as reaching its element, on the
-React components that write a key the Vue twin leaves to the consumer, on `StatTile`'s branches
-(typing each branch is a type over its props, below in ADR 0037's amendment), and a reading of
-the engine parts' overwrites.
+**Repair:** a decision on the React components that write a key the Vue twin leaves to the
+consumer, on `StatTile`'s branches (typing each branch needs a typed `defineComponent` signature,
+below in ADR 0037's amendment), and a reading of the engine parts in their other branches and of
+`MenuSubContent`.
 
 ### A counter carries its original host's spacing
 
