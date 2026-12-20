@@ -4132,6 +4132,16 @@ Object]`. A caller formats such a value first.
 - **Many parts overflow the track**: each keeps its 4px and its 2px gap and cannot shrink.
 - **The playground pages pass `locale="en"`** so their suites read "0.6%" on any runner; that suite
   could not fail on an English runner before the change.
+- **A neutral part's stripes are not measured.** The hatch is a `repeating-linear-gradient` of
+  `--muted-foreground` at 35%, which the gate cannot read, so neither the stripes against the ground
+  nor the ring's inner side against its own stripes has a figure. The enforced ring against the
+  ground (`--muted-foreground` against the page, a card and a popover, 4.74 at worst) carries the
+  part; the stripes only say it is not a filled share.
+- **A toned part's use of the status dot's classes is not compared by `parity:check`**, which does
+  not follow a constant from another directory; each package's suite pins the fills, the hatch, the
+  ring and the swatch.
+- **The toned parts were not seen in a browser** either: the suites compile their classes, and no
+  browser has painted the hatch or the ring on a rounded end.
 
 ## Pointer drag engine: what jsdom cannot show
 

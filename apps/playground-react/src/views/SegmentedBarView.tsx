@@ -7,6 +7,7 @@ import {
     SelectItem,
     SelectTrigger,
     SelectValue,
+    StatusDot,
     Table,
     TableBody,
     TableCell,
@@ -19,6 +20,8 @@ import { FamilyPage } from '../components/FamilyPage';
 import {
     benchJobs,
     bookedIn,
+    jobStates,
+    jobsByState,
     repairPhases,
     shelfGroups,
 } from '../../../playground/src/fixtures/repairPhases';
@@ -90,6 +93,35 @@ export function SegmentedBarView() {
                                 unit="%"
                                 size="md"
                             />
+                        </Card>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Jobs by state"
+                        note="A part's `tone` takes `StatusDot`'s classes, so the legend and the list of dots beside it read alike. The neutral part is hatched inside an outline in the secondary ink, and its swatch is the dot's hollow ring."
+                    >
+                        <Card className="grid max-w-xl gap-4 p-4">
+                            <SegmentedBar
+                                segments={jobsByState}
+                                locale="en"
+                                label="Repair jobs this week"
+                                total="26 jobs"
+                                data-testid="segmented-bar-tones"
+                            />
+                            <ul
+                                className="grid gap-1.5 text-xs"
+                                data-testid="segmented-bar-tone-dots"
+                            >
+                                {jobStates.map((item) => (
+                                    <li key={item.job}>
+                                        <StatusDot
+                                            label={item.job}
+                                            tone={item.tone}
+                                            state={item.state}
+                                        />
+                                    </li>
+                                ))}
+                            </ul>
                         </Card>
                     </DemoBlock>
 
@@ -189,10 +221,12 @@ export function SegmentedBarView() {
 <SegmentedBar segments={phases} label="Labour on job #1042" total="3 h 30 min" unit="min" />
 <SegmentedBar className="w-36" segments={phases} legend={false} />
 
-\`segments\` are \`{ id, label, value, role? }\` in the order they are drawn. \`palette\` is
-\`series\` (the five series roles) or \`steps\` (\`--primary\` at five strengths); a segment's
-\`role\` overrides either. \`format\` and \`unit\` write the values, \`locale\` the numbers and the
-shares, which add up to 100. Without the legend the bar is an image named by its parts.
+\`segments\` are \`{ id, label, value, role?, tone?, step? }\` in the order they are
+drawn. \`palette\` is \`series\` (the five series roles) or \`steps\` (\`--primary\` at five
+strengths); a segment's \`tone\` takes \`StatusDot\`'s classes. \`role\` wins over
+\`tone\`, and \`tone\` over \`step\`.
+\`format\` and \`unit\` write the values, \`locale\` the numbers and the shares, which add up
+to 100. Without the legend the bar is an image named by its parts.
 
 It is on the root barrel: no subpath is needed, and it does not use the chart library.`}</code>
                     </pre>

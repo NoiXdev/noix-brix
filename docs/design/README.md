@@ -3459,6 +3459,43 @@ a card), and the steps are `color-mix()` values the gate refuses; their figures 
 - **A segment's `role` must be a custom property's name** (fix wave), as the line chart's; anything
   else falls back to the palette.
 
+### SegmentedBar: a state tone per part, as built
+
+Approved by the owner on 2026-12-20 as option C of three (A: a ring swatch beside a filled part;
+B: a filled swatch with a ring outline; C: a hatched part beside a ring swatch). A segment takes
+`tone` (`neutral`, `info`, `success`, `warning`, `danger`), drawn from the status dot's own classes,
+so a legend beside a list of status dots for the same states reads alike, and a change to the dot's
+classes moves the bar with it.
+
+- **The four filled tones** fill the part and its legend square with `stateToneDotClasses` from
+  the badge family, the dot's fill.
+- **`neutral`** hatches the part: diagonal stripes of `--muted-foreground` at 35% (`color-mix` in
+  oklab) on a transparent ground, 3px on and 4px off at 135 degrees, the availability grid's
+  tentative hatch with its ink fixed (`SEGMENTED_BAR_HATCH`), inside the status dot's
+  `STATUS_DOT_HOLLOW`, a 1.5px inset ring of that ink. Its legend swatch is the status dot's `lg`
+  dot drawn hollow (`STATUS_DOT_DOT_LG` with `STATUS_DOT_HOLLOW`), the dot itself rather than a copy.
+  The part keeps its width and its share, and its rounded first or last end clips both the stripes
+  and the ring, because both follow the border radius.
+- **`role` wins over `tone`, and `tone` over `step`.** A name that is not one of the five is
+  ignored. A toned part keeps its position, so the untoned parts around it take the palette's
+  colours they would have taken without it.
+
+**Contract.** No new entry: the fills and the ring are read on existing indicators, the status
+dot's against the page and a card, and against a popover the toast's (success, warning, danger),
+the info roles' (info) and the dialog's field-edge entry (the neutral ring), 5.48, 5.02, 4.90, 5.79
+and 4.74 at worst; their sites name the bar (CLAUDE.md, invariant 3). The issue asked for the
+fills "against the track": the bar has no track fill, its gaps show the ground, so the ground is
+the track.
+
+**Where it departs from the approved option.**
+
+- **The neutral swatch is round and the filled swatches stay square.** The swatch is the status
+  dot's ring, which is round, while a filled tone keeps the legend's 3px-rounded square; a legend
+  mixing both reads the neutral state by shape as well, as the dots do.
+- **Not seen in a browser.** The hatch, the ring and the rounded ends are read from the compiled
+  CSS (the suites compile the classes a neutral part and its swatch render) and from the class
+  strings; no browser has painted them.
+
 ## DiffView (`stage-3a-data-views.html`, "DiffView")
 
 Shipped in both packages as the family `diff-view` (`DiffView`, types `DiffLayout`, `DiffLine` and

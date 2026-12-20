@@ -12,8 +12,11 @@ import type { HTMLAttributes } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
+import { stateToneDotClasses } from '../badge';
+import { STATUS_DOT_DOT_LG, STATUS_DOT_HOLLOW } from '../status-dot/statusDotClasses';
 import type { BarSegment } from './barSegment';
 import {
+    SEGMENTED_BAR_HATCH,
     SEGMENTED_BAR_HEAD,
     SEGMENTED_BAR_ITEM,
     SEGMENTED_BAR_LABEL,
@@ -46,8 +49,11 @@ import {
  * for an order that matters more than telling the parts apart: the three lightest steps are under
  * 3:1 against the card in some or all themes, and only the gaps keep neighbours apart, so the
  * legend carries every value. A segment's `step` (1 to 5) picks its step out of position, and is
- * ignored by the series palette. A segment's `role` overrides either; it has to be a custom property's
- * name (`--warning`), and anything else is ignored for the palette's colour.
+ * ignored by the series palette. A segment's `tone` is a state, drawn from `StatusDot`'s classes: the
+ * four filled tones fill the part and its legend square, and `neutral` hatches the part inside an
+ * outline in the secondary ink and draws its swatch as `StatusDot`'s hollow ring, so a legend beside a
+ * list of dots for the same states reads alike. A segment's `role` overrides all of them; it has to be
+ * a custom property's name (`--warning`), and anything else is ignored for the palette's colour.
  *
  * With the legend, the bar is hidden from assistive technology and the legend is the content, each
  * item read as its label, value and share. Without it the bar is an image named by its parts,
@@ -115,6 +121,21 @@ const parts = computed(() => {
     return props.segments.map((segment, index) => {
         const value = counted[index]!;
         const role = segment.role !== undefined && ROLE.test(segment.role) ? segment.role : null;
+        const tone =
+            role === null &&
+            segment.tone !== undefined &&
+            Object.hasOwn(stateToneDotClasses, segment.tone)
+                ? segment.tone
+                : null;
+        const fill = role
+            ? undefined
+            : tone === 'neutral'
+              ? cn(STATUS_DOT_HOLLOW, SEGMENTED_BAR_HATCH)
+              : tone
+                ? stateToneDotClasses[tone]
+                : fills === SEGMENTED_BAR_STEPS && STEP_NUMBERS.includes(segment.step)
+                  ? SEGMENTED_BAR_STEPS[(segment.step as number) - 1]
+                  : fills[index % fills.length];
         const written = props.format ? props.format(value) : number.format(value);
         const valueText = props.unit ? `${written}\u00a0${props.unit}` : written;
         const shareText = formatShare(shares[index]!, locale);
@@ -124,11 +145,11 @@ const parts = computed(() => {
             valueText,
             shareText,
             grow: total > 0 ? value / total : 0,
-            fill: role
-                ? undefined
-                : fills === SEGMENTED_BAR_STEPS && STEP_NUMBERS.includes(segment.step)
-                  ? SEGMENTED_BAR_STEPS[(segment.step as number) - 1]
-                  : fills[index % fills.length],
+            fill,
+            swatch:
+                tone === 'neutral'
+                    ? cn(STATUS_DOT_DOT_LG, STATUS_DOT_HOLLOW)
+                    : cn(SEGMENTED_BAR_SQUARE, fill),
             style: role ? { backgroundColor: `var(${role})` } : undefined,
             spoken: formatLabel(labels.value.segmentedBarPart, {
                 label: segment.label,
@@ -181,11 +202,7 @@ const hasHead = computed(() => Boolean(props.label) || Boolean(props.total));
                 :class="SEGMENTED_BAR_ITEM"
             >
                 <span class="sr-only">{{ part.spoken }}</span>
-                <span
-                    aria-hidden="true"
-                    :class="cn(SEGMENTED_BAR_SQUARE, part.fill)"
-                    :style="part.style"
-                />
+                <span aria-hidden="true" :class="part.swatch" :style="part.style" />
                 <span aria-hidden="true">{{ part.segment.label }}</span>
                 <span
                     aria-hidden="true"

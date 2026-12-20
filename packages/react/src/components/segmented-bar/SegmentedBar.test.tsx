@@ -1,10 +1,17 @@
 import { cleanup, render } from '@testing-library/react';
+import { compile } from 'tailwindcss';
 import { afterEach, describe, expect, it } from 'vitest';
 import { UiLanguageProvider } from '../../language';
 import { SegmentedBar } from './SegmentedBar';
 import type { SegmentedBarProps } from './SegmentedBar';
 import type { BarSegment } from './barSegment';
-import { SEGMENTED_BAR_SERIES, SEGMENTED_BAR_STEPS } from './segmentedBarClasses';
+import { stateToneDotClasses } from '../badge';
+import { STATUS_DOT_DOT_LG, STATUS_DOT_HOLLOW } from '../status-dot/statusDotClasses';
+import {
+    SEGMENTED_BAR_HATCH,
+    SEGMENTED_BAR_SERIES,
+    SEGMENTED_BAR_STEPS,
+} from './segmentedBarClasses';
 
 afterEach(cleanup);
 
@@ -337,5 +344,116 @@ describe('SegmentedBar, a segment picks its step', () => {
         expect(fillOf(parts[0]!, SEGMENTED_BAR_SERIES)).toEqual([SEGMENTED_BAR_SERIES[0]]);
         expect(fillOf(parts[1]!, SEGMENTED_BAR_SERIES)).toEqual([SEGMENTED_BAR_SERIES[1]]);
         expect(fillOf(parts[0]!, SEGMENTED_BAR_STEPS)).toEqual([]);
+    });
+});
+
+describe('SegmentedBar, a segment names a state tone', () => {
+    /** Repair jobs by state, with one of each tone. */
+    const jobs: BarSegment[] = [
+        { id: 'ready', label: 'Ready for pickup', value: 6, tone: 'success' },
+        { id: 'bench', label: 'On the bench', value: 4, tone: 'info' },
+        { id: 'late', label: 'Overdue', value: 2, tone: 'warning' },
+        { id: 'returned', label: 'Returned', value: 1, tone: 'danger' },
+        { id: 'parts', label: 'Waiting for parts', value: 3, tone: 'neutral' },
+    ];
+    const partsOf = (root: HTMLElement) => all(root, 'segmented-bar-part');
+    const squaresOf = (root: HTMLElement) =>
+        all(root, 'segmented-bar-item').map((item) =>
+            classes(item.querySelector<HTMLElement>('[aria-hidden="true"]')!),
+        );
+    const hollow = STATUS_DOT_HOLLOW.split(' ');
+    const dot = STATUS_DOT_DOT_LG.split(' ');
+    const hatch = SEGMENTED_BAR_HATCH.split(' ');
+
+    it("fills the part and its square from StatusDot's dot classes", () => {
+        const root = draw({ segments: jobs });
+        const parts = partsOf(root).map(classes);
+        const squares = squaresOf(root);
+        (['success', 'info', 'warning', 'danger'] as const).forEach((tone, at) => {
+            expect(parts[at]).toContain(stateToneDotClasses[tone]);
+            expect(squares[at]).toContain(stateToneDotClasses[tone]);
+            expect(squares[at]).toContain('rounded-[3px]');
+            expect(
+                parts[at]!.filter((name) => SEGMENTED_BAR_SERIES.includes(name as never)),
+            ).toEqual([]);
+        });
+    });
+
+    it("hatches a neutral part inside StatusDot's ring, and draws its swatch as that ring", () => {
+        const root = draw({ segments: jobs });
+        const part = classes(partsOf(root)[4]!);
+        for (const name of [...hollow, ...hatch]) expect(part).toContain(name);
+        expect(part).not.toContain(stateToneDotClasses.neutral);
+        expect(part).toContain('last:rounded-e-[5px]');
+        const swatch = squaresOf(root)[4]!;
+        expect([...swatch].sort()).toEqual([...dot, ...hollow].sort());
+    });
+
+    it('keeps the part growing by its share', () => {
+        const grows = partsOf(draw({ segments: jobs })).map((part) => Number(part.style.flexGrow));
+        [6, 4, 2, 1, 3].forEach((value, at) => expect(grows[at]).toBeCloseTo(value / 16));
+    });
+
+    it('lets role win over tone', () => {
+        const root = draw({
+            segments: [
+                {
+                    id: 'a',
+                    label: 'Waiting for parts',
+                    value: 1,
+                    tone: 'neutral',
+                    role: '--warning',
+                },
+            ],
+        });
+        const part = partsOf(root)[0]!;
+        expect(part.style.backgroundColor).toBe('var(--warning)');
+        expect(
+            classes(part).some((name) => name.startsWith('bg-') || name.startsWith('shadow-')),
+        ).toBe(false);
+        const swatch = squaresOf(root)[0]!;
+        expect(swatch).toContain('rounded-[3px]');
+        expect(swatch).not.toContain(hollow[1]);
+    });
+
+    it('ignores step for a toned part and keeps the others in position', () => {
+        const root = draw({
+            palette: 'steps',
+            segments: [
+                { id: 'a', label: 'Diagnosis', value: 1 },
+                { id: 'b', label: 'Ready for pickup', value: 1, tone: 'success', step: 4 },
+                { id: 'c', label: 'Repair', value: 1 },
+            ],
+        });
+        const parts = partsOf(root).map(classes);
+        expect(parts[1]).toContain(stateToneDotClasses.success);
+        expect(parts[1]!.filter((name) => SEGMENTED_BAR_STEPS.includes(name as never))).toEqual([]);
+        expect(parts[2]).toContain(SEGMENTED_BAR_STEPS[2]);
+    });
+
+    it('ignores a tone that is not one of the five', () => {
+        const root = draw({
+            segments: [
+                { id: 'a', label: 'Diagnosis', value: 1 },
+                { id: 'b', label: 'Repair', value: 1, tone: 'teal' as never },
+            ],
+        });
+        expect(classes(partsOf(root)[1]!)).toContain(SEGMENTED_BAR_SERIES[1]);
+    });
+
+    it('compiles the hatch and the ring of a neutral part and its swatch', async () => {
+        const root = draw({ segments: jobs });
+        const css = (await compile('@tailwind utilities;', { base: '/' })).build([
+            ...classes(partsOf(root)[4]!),
+            ...squaresOf(root)[4]!,
+        ]);
+        expect(css).toMatch(
+            /background-image:\s*repeating-linear-gradient\(135deg,\s*color-mix\(in oklab,\s*var\(--muted-foreground\) 35%,\s*transparent\)/,
+        );
+        expect(css).toMatch(
+            /--tw-shadow:\s*inset 0 0 0 1\.5px var\(--tw-shadow-color,\s*var\(--muted-foreground\)\)/,
+        );
+        expect(css).toMatch(/\.rounded-full\s*\{\s*border-radius:/);
+        expect(css).toMatch(/background-color:\s*transparent/);
     });
 });

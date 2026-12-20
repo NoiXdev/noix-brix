@@ -28,6 +28,7 @@ describe('the segmented bar page', () => {
             'Phases of a repair',
             'Steps of one role',
             'A share of a whole',
+            'Jobs by state',
             'In a table cell',
             'Nothing yet',
             'Beside a palette select',
@@ -51,5 +52,22 @@ describe('the segmented bar page', () => {
         expect(empty).toHaveLength(1);
         const steps = [...container.querySelectorAll('[data-slot="segmented-bar-part"]')];
         expect(steps.some((part) => part.classList.contains('bg-primary'))).toBe(true);
+    });
+
+    it('draws the jobs by state in tones beside status dots in the same tones', () => {
+        const { container } = render(<SegmentedBarView />);
+        const bar = container.querySelector('[data-testid="segmented-bar-tones"]')!;
+        const parts = [...bar.querySelectorAll('[data-slot="segmented-bar-part"]')].map((part) => [
+            ...part.classList,
+        ]);
+        expect(parts[0]).toContain('bg-success');
+        expect(parts[1]).toContain('bg-info');
+        expect(parts[2]).toContain('bg-destructive');
+        expect(parts[3]!.some((name) => name.startsWith('bg-[repeating-linear-gradient'))).toBe(
+            true,
+        );
+        const dots = container.querySelector('[data-testid="segmented-bar-tone-dots"]')!;
+        expect(dots.querySelectorAll('[data-slot="status-dot"]')).toHaveLength(4);
+        expect(dots.textContent).toContain('Waiting for parts');
     });
 });

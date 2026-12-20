@@ -4,6 +4,7 @@ interface BarSegment {
     label: string;
     value: number;
     role?: string;
+    tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 }
 
 /** The labour on one repair job, phase by phase, in minutes. */
@@ -53,3 +54,23 @@ export const benchJobs: { job: string; total: string; phases: BarSegment[] }[] =
 
 /** A job just booked in: every phase is still at 0. */
 export const bookedIn: BarSegment[] = repairPhases.map((phase) => ({ ...phase, value: 0 }));
+
+/** This week's repair jobs by state, each part in the tone its state takes. */
+export const jobsByState: BarSegment[] = [
+    { id: 'ready', label: 'Ready for pickup', value: 14, tone: 'success' },
+    { id: 'bench', label: 'On the bench', value: 6, tone: 'info' },
+    { id: 'failed', label: 'Failed the test ride', value: 2, tone: 'danger' },
+    { id: 'parts', label: 'Waiting for parts', value: 4, tone: 'neutral' },
+];
+
+/** A few of those jobs, as a list of status dots in the same tones. */
+export const jobStates: {
+    job: string;
+    tone: 'success' | 'info' | 'danger' | 'neutral';
+    state: string;
+}[] = [
+    { job: 'Job #1051, city bike', tone: 'success', state: 'Ready for pickup' },
+    { job: 'Job #1052, cargo bike', tone: 'info', state: 'On the bench' },
+    { job: 'Job #1053, road bike', tone: 'danger', state: 'Failed the test ride' },
+    { job: 'Job #1054, tandem', tone: 'neutral', state: 'Waiting for parts' },
+];

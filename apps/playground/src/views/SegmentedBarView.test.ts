@@ -30,6 +30,7 @@ describe('the segmented bar page', () => {
             'Phases of a repair',
             'Steps of one role',
             'A share of a whole',
+            'Jobs by state',
             'In a table cell',
             'Nothing yet',
             'Beside a palette select',
@@ -55,5 +56,22 @@ describe('the segmented bar page', () => {
             .findAll('[data-slot="segmented-bar-part"]')
             .map((part) => part.classes());
         expect(steps.some((names) => names.includes('bg-primary'))).toBe(true);
+    });
+
+    it('draws the jobs by state in tones beside status dots in the same tones', async () => {
+        const page = mount(SegmentedBarView, { attachTo: document.body });
+        await flushPromises();
+
+        const bar = page.get('[data-testid="segmented-bar-tones"]');
+        const parts = bar.findAll('[data-slot="segmented-bar-part"]').map((part) => part.classes());
+        expect(parts[0]).toContain('bg-success');
+        expect(parts[1]).toContain('bg-info');
+        expect(parts[2]).toContain('bg-destructive');
+        expect(parts[3]!.some((name) => name.startsWith('bg-[repeating-linear-gradient'))).toBe(
+            true,
+        );
+        const dots = page.get('[data-testid="segmented-bar-tone-dots"]');
+        expect(dots.findAll('[data-slot="status-dot"]')).toHaveLength(4);
+        expect(dots.text()).toContain('Waiting for parts');
     });
 });

@@ -433,21 +433,21 @@
       "ink": "--info",
       "against": "--background",
       "min": 3,
-      "site": "the info tone's dot on the page: status-dot/StatusDot.vue's dot in the info tone, labelled or bare, timeline/Timeline.vue's dot of a compact info entry, and badge/index.ts's dot of an info badge (`stateToneDotClasses.info`). Unbound, --info reads as --primary, the --primary against --background entry; meter/ — the fill's top and bottom edge, in `tone=\"info\"`, where the track is as thick as the fill, on the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep"
+      "site": "the info tone's dot on the page: status-dot/StatusDot.vue's dot in the info tone, labelled or bare, timeline/Timeline.vue's dot of a compact info entry, and badge/index.ts's dot of an info badge (`stateToneDotClasses.info`). Unbound, --info reads as --primary, the --primary against --background entry; meter/ — the fill's top and bottom edge, in `tone=\"info\"`, where the track is as thick as the fill, on the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; segmented-bar/ — a part in `tone=\"info\"` and its legend square, on the page"
     },
     {
       "index": 61,
       "ink": "--info",
       "against": "--card",
       "min": 3,
-      "site": "the info tone's dot or edge on a card: the status dot, the timeline's compact dot and the badge's dot, and calendar-view/'s info event dot. An info bar's 3px start edge sits on the bar's own 10% --info wash, not on the card, and is not measured (docs/residuals.md); month-navigator/ — a mark's dot on a card; meter/ — the fill's top and bottom edge, in `tone=\"info\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/calendarClasses.ts — a tentative info block's 1px dashed edge and a bar's 1px outline, on a card; availability-grid/availabilityGridClasses.ts — an info-toned block, against the card"
+      "site": "the info tone's dot or edge on a card: the status dot, the timeline's compact dot and the badge's dot, and calendar-view/'s info event dot. An info bar's 3px start edge sits on the bar's own 10% --info wash, not on the card, and is not measured (docs/residuals.md); month-navigator/ — a mark's dot on a card; meter/ — the fill's top and bottom edge, in `tone=\"info\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/calendarClasses.ts — a tentative info block's 1px dashed edge and a bar's 1px outline, on a card; availability-grid/availabilityGridClasses.ts — an info-toned block, against the card; segmented-bar/ — a part in `tone=\"info\"` and its legend square, on a card"
     },
     {
       "index": 62,
       "ink": "--info",
       "against": "--popover",
       "min": 3,
-      "site": "the info tone's dot on a popover panel: calendar-view/'s info event dot in the \"+n more\" panel, and an info badge's dot where a badge sits in a popover. The toast has no info kind: its task edge stays --primary, the --primary against --popover entry; month-navigator/ — a mark's dot in a popover; meter/ — the fill's top and bottom edge, in `tone=\"info\"`, where the track is as thick as the fill, on a popover; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep"
+      "site": "the info tone's dot on a popover panel: calendar-view/'s info event dot in the \"+n more\" panel, and an info badge's dot where a badge sits in a popover. The toast has no info kind: its task edge stays --primary, the --primary against --popover entry; month-navigator/ — a mark's dot in a popover; meter/ — the fill's top and bottom edge, in `tone=\"info\"`, where the track is as thick as the fill, on a popover; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; segmented-bar/ — a part in `tone=\"info\"` and its legend square, on a popover or a dialog"
     },
     {
       "index": 63,

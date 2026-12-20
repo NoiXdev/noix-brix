@@ -38,3 +38,12 @@ export const SEGMENTED_BAR_STEPS = [
     'bg-[color-mix(in_oklab,var(--primary)_50%,var(--card))]',
     'bg-[color-mix(in_oklab,var(--primary)_35%,var(--card))]',
 ] as const;
+
+/**
+ * A part in `tone="neutral"`: diagonal stripes of the secondary ink at 35 % on a transparent ground,
+ * the availability grid's tentative hatch with its ink fixed. The part also takes `StatusDot`'s
+ * hollow ring (`STATUS_DOT_HOLLOW`), an inset 1.5px outline in the same ink, which is the cue the
+ * contract measures; the stripes are a gradient the gate cannot read (`docs/residuals.md`).
+ */
+export const SEGMENTED_BAR_HATCH =
+    'bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_0_3px,transparent_3px_7px)]';
