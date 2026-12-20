@@ -1,6 +1,6 @@
-import { placePortal, type PortalTarget } from '@noix-dev/brix-core';
+import { placePortal, readPortalRotation, type PortalTarget } from '@noix-dev/brix-core';
 import { computed, type ComputedRef } from 'vue';
-import { injectPortalTarget } from '../portalTarget';
+import { injectPortalRotation, injectPortalTarget } from '../portalTarget';
 
 /** What a part hands its portal: reka's `*Portal` and Vue's `Teleport` take the same three. */
 export interface PortalBinding {
@@ -30,5 +30,24 @@ export function usePortalBinding(
         if (chosen.kind === 'body') return { to: undefined, disabled: false, defer: false };
         if (chosen.kind === 'in-place') return { to: undefined, disabled: true, defer: false };
         return { to: chosen.target, disabled: false, defer: true };
+    });
+}
+
+/**
+ * True while the part's overlay goes to a provided target that is said to be turned
+ * (`rotation` other than 0) and the part names no target of its own: only then is the turn known
+ * to apply to it. A part whose own positioning the turn cannot map takes one it can then (the select
+ * list opens under its trigger). Call it in `setup`; read the result while rendering.
+ */
+export function usePortalTurned(
+    prop: () => PortalTarget | undefined = () => undefined,
+): ComputedRef<boolean> {
+    const provided = injectPortalTarget();
+    const rotation = injectPortalRotation();
+    return computed(() => {
+        if (prop() !== undefined) return false;
+        const target = provided();
+        if (target === null || target === undefined) return false;
+        return Boolean(readPortalRotation(rotation()));
     });
 }

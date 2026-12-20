@@ -18,6 +18,7 @@ import {
     menuHref,
     pressSwitchesMenu,
     rowMenuOpenElsewhere,
+    turnedClientPoint,
 } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
@@ -177,6 +178,20 @@ export function RowActionsMenu({
     const uid = useId();
     const kebabRef = useRef<HTMLButtonElement>(null);
     const anchorRef = useRef<HTMLSpanElement>(null);
+    // Inside a portal target said to be turned, `left` and `top` run along the target's own axes,
+    // so the anchor is moved to the pointer's point mapped into that frame. It is done as the
+    // anchor is attached, which is before the panel is placed against it.
+    const placeAnchor = useCallback(
+        (element: HTMLSpanElement | null) => {
+            anchorRef.current = element;
+            if (element === null || point === null) return;
+            const at = turnedClientPoint(element, point);
+            if (at === point) return;
+            element.style.left = `${at.x}px`;
+            element.style.top = `${at.y}px`;
+        },
+        [point],
+    );
     // The cursor anchor goes where the menu's panel goes: the application's portal target, where
     // one is provided, else the body.
     const anchorPlace = usePortalPlace();
@@ -478,7 +493,7 @@ export function RowActionsMenu({
     const anchor = (
         <MenuTrigger asChild>
             <span
-                ref={anchorRef}
+                ref={placeAnchor}
                 aria-hidden="true"
                 aria-label={label}
                 style={anchorStyle}

@@ -1,6 +1,13 @@
-import type { PortalTarget } from '@noix-dev/brix-core';
+import {
+    registerRotatedTarget,
+    wrapPositioningPlatform,
+    type PortalRotation,
+    type PortalTarget,
+} from '@noix-dev/brix-core';
 import {
     inject,
+    onBeforeUnmount,
+    onMounted,
     provide,
     toValue,
     type InjectionKey,
@@ -8,7 +15,23 @@ import {
     type Plugin,
 } from 'vue';
 
-export type { PortalTarget } from '@noix-dev/brix-core';
+export type { PortalRotation, PortalTarget } from '@noix-dev/brix-core';
+
+/** What a portal target says about itself beside where it is. */
+export interface PortalTargetOptions {
+    /**
+     * How far the target is turned against the screen, clockwise: `90` when an ancestor carries
+     * `transform: rotate(90deg)`, as a screen mounted in portrait does. A panel anchored inside a
+     * turned target (the popover panel and the pickers on it, the select list, the menus, the
+     * context menu, the tooltip) is then placed beside its anchor as the target sees it, and the
+     * combobox, which draws its list in place, turns with its field; without it the panel is placed
+     * as though the target were not turned, far from its anchor. Read only with a selector or an
+     * element: in place (`null`) or on `document.body` there is no element that names the turned
+     * frame. A ref or a getter is followed. Unset, nothing is mapped and the positioning is the
+     * engines' own. See core's `registerRotatedTarget` for what is mapped and what is not.
+     */
+    rotation?: MaybeRefOrGetter<PortalRotation | undefined>;
+}
 
 /**
  * The key the portal target is provided under. It comes from the global symbol registry for the
@@ -21,6 +44,15 @@ export type { PortalTarget } from '@noix-dev/brix-core';
  */
 const PORTAL_TARGET_KEY: InjectionKey<() => PortalTarget | undefined> =
     Symbol.for('noix.brix.portal-target');
+
+/**
+ * The key the provided target's rotation is provided under, beside the target's own and from the
+ * same registry for the same reason. A part reads it to choose a positioning the turn can map: the
+ * select list opens under its trigger rather than over it (`popper`, not `item-aligned`).
+ */
+const PORTAL_ROTATION_KEY: InjectionKey<() => PortalRotation | undefined> = Symbol.for(
+    'noix.brix.portal-rotation',
+);
 
 function reader(
     target: MaybeRefOrGetter<PortalTarget | undefined>,
@@ -41,9 +73,26 @@ function reader(
  * until its element mounts, and `null` means in place**: hand over `() => frame.value ??
  * undefined` instead, which leaves the overlays on `document.body` until the element is there,
  * or name the element by a selector. `undefined` is the default, `document.body`.
+ *
+ * `options.rotation` says the target is turned (`PortalTargetOptions`); it is registered while
+ * the calling component is mounted.
  */
-export function providePortalTarget(target: MaybeRefOrGetter<PortalTarget | undefined>): void {
+export function providePortalTarget(
+    target: MaybeRefOrGetter<PortalTarget | undefined>,
+    options: PortalTargetOptions = {},
+): void {
     provide(PORTAL_TARGET_KEY, reader(target));
+    const { rotation } = options;
+    provide(PORTAL_ROTATION_KEY, () => toValue(rotation));
+    if (rotation === undefined) return;
+    // The platform is wrapped now, before a panel open from the start takes its copy of it; the
+    // target is registered once the component is in a browser, so a server render keeps nothing.
+    if (typeof window !== 'undefined') wrapPositioningPlatform();
+    let unregister: (() => void) | undefined;
+    onMounted(() => {
+        unregister = registerRotatedTarget(reader(target), () => toValue(rotation));
+    });
+    onBeforeUnmount(() => unregister?.());
 }
 
 /**
@@ -54,11 +103,23 @@ export function providePortalTarget(target: MaybeRefOrGetter<PortalTarget | unde
  * there, because no element exists while the server renders (Vue's `Teleport` resolves an
  * element only in the browser). Unset, every overlay goes to `document.body`, as before the
  * target existed. See `providePortalTarget` for what reads it and for a ref as the target.
+ *
+ * `options.rotation` says the target is turned, for a screen mounted in portrait:
+ * `app.use(createPortalTarget('#kiosk-frame', { rotation: 90 }))` (`PortalTargetOptions`). It is
+ * registered in a browser only, and taken back when the application unmounts.
  */
-export function createPortalTarget(target: MaybeRefOrGetter<PortalTarget | undefined>): Plugin {
+export function createPortalTarget(
+    target: MaybeRefOrGetter<PortalTarget | undefined>,
+    options: PortalTargetOptions = {},
+): Plugin {
     return {
         install(app) {
             app.provide(PORTAL_TARGET_KEY, reader(target));
+            const { rotation } = options;
+            app.provide(PORTAL_ROTATION_KEY, () => toValue(rotation));
+            // A server render installs the plugin too, and must keep no entry for the request.
+            if (rotation === undefined || typeof window === 'undefined') return;
+            app.onUnmount(registerRotatedTarget(reader(target), () => toValue(rotation)));
         },
     };
 }
@@ -69,4 +130,12 @@ export function createPortalTarget(target: MaybeRefOrGetter<PortalTarget | undef
  */
 export function injectPortalTarget(): () => PortalTarget | undefined {
     return inject(PORTAL_TARGET_KEY, () => undefined);
+}
+
+/**
+ * The rotation provided beside the target, read when called, or `undefined`. Private to the
+ * package: the parts read it through `lib/portalTarget.ts`.
+ */
+export function injectPortalRotation(): () => PortalRotation | undefined {
+    return inject(PORTAL_ROTATION_KEY, () => undefined);
 }

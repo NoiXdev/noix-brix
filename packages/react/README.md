@@ -157,7 +157,7 @@ loading state. An application that never imports the path installs and builds wi
 - `useToasts`: the live toasts from the core store.
 - `LinkDoorProvider`, with the types `LinkDoor`, `LinkAddressProp` and `LinkTarget`: the link door,
   see "Links through your router" below.
-- `PortalTargetProvider`, with the type `PortalTarget`: where the overlays are drawn, see "Where
+- `PortalTargetProvider`, with the types `PortalTarget` and `PortalRotation`: where the overlays are drawn, see "Where
   overlays are drawn" below.
 - `createUpdateCheck` and `UPDATE_POLL_MS`, with the types `UpdateCheck` and `UpdateCheckOptions`:
   the polling store behind `UpdateNotice`, see "Showing `UpdateNotice`" below.
@@ -1172,6 +1172,22 @@ matches nothing draws nothing. An element held in state is `null` until its ref 
 means in place, so pass `frame ?? undefined`. Inside a target the overlays stack by their layers;
 in place, an ancestor with `overflow: hidden` clips them, and their events reach the handlers
 above them.
+
+A target inside a container turned by a quarter turn (a screen mounted in portrait, turned with
+`transform: rotate(90deg)`) says so, and the panels anchored in it (the popover panel and the
+pickers on it, the select list, the menus, the context menu, the tooltip) open beside their
+anchors as the container sees them:
+
+```tsx
+<PortalTargetProvider target="#kiosk-frame" rotation={90}>
+  {app}
+</PortalTargetProvider>
+```
+
+`rotation` is `0`, `90`, `180` or `270`, clockwise. It is read with a selector or an element only.
+The select list then opens under its trigger, whatever `position` says. A provider further down
+without `rotation` says no turn for its own target. Only the turn is mapped: a skew or an uneven
+scale is not.
 
 ## The language
 

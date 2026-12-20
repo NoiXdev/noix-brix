@@ -3,11 +3,11 @@ import type { ElementPassThrough } from '../../lib/passThrough';
 import type { PortalTarget } from '@noix-dev/brix-core';
 import type { SelectContentEmits, SelectContentProps } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
-import { useAttrs } from 'vue';
+import { computed, useAttrs } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
 import { SelectContent, SelectPortal, SelectViewport, useForwardPropsEmits } from 'reka-ui';
 import { cn } from '../../lib/cn';
-import { usePortalBinding } from '../../lib/portalTarget';
+import { usePortalBinding, usePortalTurned } from '../../lib/portalTarget';
 import SelectScrollDownButton from './SelectScrollDownButton.vue';
 import SelectScrollUpButton from './SelectScrollUpButton.vue';
 
@@ -15,7 +15,9 @@ import SelectScrollUpButton from './SelectScrollUpButton.vue';
  * The list a trigger opens, portalled to the body unless a portal target says otherwise
  * (`portal-target`, or one provided). `position` is `item-aligned` (the default: the
  * list opens over the trigger with the chosen option on it) or `popper` (it opens under it and
- * takes the trigger's width).
+ * takes the trigger's width). Under a provided target said to be turned (`rotation`), the list
+ * opens under its trigger whatever `position` says, because only that positioning is mapped through
+ * the turn (ADR 0030's amendment).
  */
 
 defineOptions({
@@ -57,6 +59,10 @@ const delegatedProps = reactiveOmit(props, 'class', 'portalTarget');
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits);
 const portal = usePortalBinding(() => props.portalTarget);
+const turned = usePortalTurned(() => props.portalTarget);
+// The engine's `item-aligned` positioning measures the screen itself, outside the positioning layer
+// the turn is mapped in, so a turned target takes the positioning that is mapped.
+const listPosition = computed(() => (turned.value ? 'popper' : props.position));
 
 // The engine registers a consumer's listener for an event its own list also handles (keydown,
 // contextmenu) on the list twice, through two of its layers, so each ran twice per event. Every
@@ -105,12 +111,13 @@ const guardedAttrs = () => {
     <SelectPortal v-bind="portal">
         <SelectContent
             data-slot="select-content"
-            :data-align-trigger="position === 'item-aligned'"
+            :data-align-trigger="listPosition === 'item-aligned'"
             v-bind="{ ...guardedAttrs(), ...forwarded }"
+            :position="listPosition"
             :class="
                 cn(
                     'bg-popover text-popover-foreground data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 ring-foreground/10 min-w-36 rounded-lg shadow-md ring-1 duration-100 data-[side=inline-start]:slide-in-from-right-2 data-[side=inline-end]:slide-in-from-left-2 relative z-50 max-h-(--reka-select-content-available-height) origin-(--reka-select-content-transform-origin) overflow-x-hidden overflow-y-auto data-[align-trigger=true]:animate-none',
-                    position === 'popper' &&
+                    listPosition === 'popper' &&
                         'data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1',
                     props.class,
                 )
@@ -122,7 +129,7 @@ const guardedAttrs = () => {
                 </template>
             </SelectScrollUpButton>
             <SelectViewport
-                :data-position="position"
+                :data-position="listPosition"
                 :class="
                     cn(
                         'data-[position=popper]:h-(--reka-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--reka-select-trigger-width)',

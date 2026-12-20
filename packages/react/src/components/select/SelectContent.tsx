@@ -2,7 +2,7 @@ import type { PortalTarget } from '@noix-dev/brix-core';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { Select as SelectPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
-import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
+import { boundaryFor, drawPortal, usePortalPlace, usePortalTurned } from '../../lib/portalTarget';
 import { SelectScrollDownButton } from './SelectScrollDownButton';
 import { SelectScrollUpButton } from './SelectScrollUpButton';
 
@@ -48,7 +48,9 @@ const ALIASES = {
  * The list a trigger opens, portalled to the body on the content layer unless a portal target
  * says otherwise (`portalTarget`, or one provided). `position` is
  * `item-aligned` (the default: the list opens over the trigger with the chosen option on it) or
- * `popper` (it opens under it and takes the trigger's width). Everything else the library's list
+ * `popper` (it opens under it and takes the trigger's width); under a provided target said to be
+ * turned (`rotation`), the list opens under its trigger whatever `position` says, because only
+ * that positioning is mapped through the turn (ADR 0030's amendment). Everything else the library's list
  * offers lands on it: `side`, `sideOffset`, `align` (default `center`), `collisionPadding`,
  * `onEscapeKeyDown`, `onCloseAutoFocus` and the rest. `role`, `id`, `data-state`, the
  * root's `dir` and the `tabIndex` (`-1`) the engine's focus scope writes are the library's.
@@ -62,7 +64,7 @@ const ALIASES = {
 export function SelectContent({
     className,
     style,
-    position = 'item-aligned',
+    position: requested = 'item-aligned',
     align = 'center',
     scrollUpIcon,
     scrollDownIcon,
@@ -73,6 +75,9 @@ export function SelectContent({
     const rest: Record<string, unknown> = { ...consumer };
     for (const name of CONTENT_STATE) delete rest[name];
     const place = usePortalPlace(portalTarget);
+    // The engine's `item-aligned` positioning measures the screen itself, outside the positioning
+    // layer the turn is mapped in, so a turned target takes the positioning that is mapped.
+    const position = usePortalTurned(portalTarget) ? 'popper' : requested;
 
     const list = (
         <SelectPrimitive.Content

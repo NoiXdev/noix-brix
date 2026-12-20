@@ -1,6 +1,6 @@
-import { placePortal, type PortalTarget } from '@noix-dev/brix-core';
+import { placePortal, readPortalRotation, type PortalTarget } from '@noix-dev/brix-core';
 import { useLayoutEffect, useState, type ReactNode, type SyntheticEvent } from 'react';
-import { useProvidedPortalTarget } from '../portalTarget';
+import { useProvidedPortalRotation, useProvidedPortalTarget } from '../portalTarget';
 import { portalBoundaryProps, type PortalBoundaryEvent } from './portalBoundary';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
@@ -81,4 +81,17 @@ export function boundaryFor(
     crossing: readonly PortalBoundaryEvent[] = [],
 ): Partial<Record<PortalBoundaryEvent, (event: SyntheticEvent) => void>> {
     return place.kind === 'in-place' ? {} : portalBoundaryProps(consumer, crossing);
+}
+
+/**
+ * True while the part's overlay goes to a provided target that is said to be turned
+ * (`rotation` other than 0) and the part names no target of its own: only then is the turn known
+ * to apply to it. A part whose own positioning the turn cannot map takes one it can then (the select
+ * list opens under its trigger).
+ */
+export function usePortalTurned(prop?: PortalTarget): boolean {
+    const provided = useProvidedPortalTarget();
+    const rotation = useProvidedPortalRotation();
+    if (prop !== undefined || provided === null || provided === undefined) return false;
+    return Boolean(readPortalRotation(rotation));
 }

@@ -157,7 +157,7 @@
         "name": "SelectContent",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "The list a trigger opens, portalled to the body unless a portal target says otherwise (`portal-target`, or one provided). `position` is `item-aligned` (the default: the list opens over the trigger with the chosen option on it) or `popper` (it opens under it and takes the trigger's width).",
+        "description": "The list a trigger opens, portalled to the body unless a portal target says otherwise (`portal-target`, or one provided). `position` is `item-aligned` (the default: the list opens over the trigger with the chosen option on it) or `popper` (it opens under it and takes the trigger's width). Under a provided target said to be turned (`rotation`), the list opens under its trigger whatever `position` says, because only that positioning is mapped through the turn (ADR 0030's amendment).",
         "domTarget": null,
         "props": [
           {
@@ -1097,7 +1097,7 @@
         "name": "SelectContent",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "The list a trigger opens, portalled to the body on the content layer unless a portal target says otherwise (`portalTarget`, or one provided). `position` is `item-aligned` (the default: the list opens over the trigger with the chosen option on it) or `popper` (it opens under it and takes the trigger's width). Everything else the library's list offers lands on it: `side`, `sideOffset`, `align` (default `center`), `collisionPadding`, `onEscapeKeyDown`, `onCloseAutoFocus` and the rest. `role`, `id`, `data-state`, the root's `dir` and the `tabIndex` (`-1`) the engine's focus scope writes are the library's.",
+        "description": "The list a trigger opens, portalled to the body on the content layer unless a portal target says otherwise (`portalTarget`, or one provided). `position` is `item-aligned` (the default: the list opens over the trigger with the chosen option on it) or `popper` (it opens under it and takes the trigger's width); under a provided target said to be turned (`rotation`), the list opens under its trigger whatever `position` says, because only that positioning is mapped through the turn (ADR 0030's amendment). Everything else the library's list offers lands on it: `side`, `sideOffset`, `align` (default `center`), `collisionPadding`, `onEscapeKeyDown`, `onCloseAutoFocus` and the rest. `role`, `id`, `data-state`, the root's `dir` and the `tabIndex` (`-1`) the engine's focus scope writes are the library's.",
         "domTarget": null,
         "props": [
           {

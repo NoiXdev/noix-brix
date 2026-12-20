@@ -232,19 +232,19 @@
           {
             "name": "createPortalTarget",
             "kind": "function",
-            "signature": "(target: MaybeRefOrGetter<PortalTarget | undefined>) => Plugin",
+            "signature": "(target: MaybeRefOrGetter<PortalTarget | undefined>, options?: PortalTargetOptions) => Plugin",
             "value": null,
             "description": "A Vue plugin that sets where every overlay of the application is drawn: `app.use(createPortalTarget('#workshop-frame'))`. This is the form for a place with no component setup to call `providePortalTarget` in, such as a framework's plugin file. Nothing here touches `window` or `document`, so it installs on a server-rendered application too; give a selector there, because no element exists while the server renders (Vue's `Teleport` resolves an element only in the browser). Unset, every overlay goes to `document.body`, as before the target existed. See `providePortalTarget` for what reads it and for a ref as the target."
           },
           {
             "name": "providePortalTarget",
             "kind": "function",
-            "signature": "(target: MaybeRefOrGetter<PortalTarget | undefined>) => void",
+            "signature": "(target: MaybeRefOrGetter<PortalTarget | undefined>, options?: PortalTargetOptions) => void",
             "value": null,
             "description": "Sets where every overlay below the calling component is drawn, in place of the application's: a selector, an element, or `null` for in place (see `PortalTarget`). The dialog, the popover panel and the pickers on it, the menus, the select list, the tooltip, the toast stack, the date field's calendar, the navigation flyout, the blocking screen's overlay and the rich editor's mention list all read it; the shells a consumer places (`Dialog`, `DialogSurface`, `PopoverPanel`, `MenuContent`, `MenuSubContent`, `SelectContent`, `Tooltip`, `ToastHost`) take a `portal-target` prop of their own that wins over it."
           }
         ],
-        "types": ["PortalTarget"]
+        "types": ["PortalRotation", "PortalTarget", "PortalTargetOptions"]
       },
       {
         "id": "badge",
@@ -851,12 +851,12 @@
           {
             "name": "PortalTargetProvider",
             "kind": "component",
-            "signature": "({ target, children }: { target?: PortalTarget; children: ReactNode; }) => ReactElement",
+            "signature": "({ target, rotation, children }: { target?: PortalTarget; rotation?: PortalRotation; children: ReactNode; }) => ReactElement",
             "value": null,
             "description": "Sets where every overlay below it is drawn, the counterpart of the Vue package's `createPortalTarget` plugin and `providePortalTarget`: `<PortalTargetProvider target=\"#workshop-frame\">`. `target` is a selector, an element, or `null` for in place (see `PortalTarget`); left out, every overlay goes to `document.body`, as before the target existed. Rendered once at the root of the tree it is the install-once form, and a provider further down names a subtree's own. It touches no `window` or `document`, so it renders on a server too."
           }
         ],
-        "types": ["PortalTarget"]
+        "types": ["PortalRotation", "PortalTarget"]
       },
       {
         "id": "badge",

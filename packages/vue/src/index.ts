@@ -392,7 +392,13 @@ export {
     type LinkDoor,
     type LinkTarget,
 } from './linkDoor';
-export { createPortalTarget, providePortalTarget, type PortalTarget } from './portalTarget';
+export {
+    createPortalTarget,
+    providePortalTarget,
+    type PortalRotation,
+    type PortalTarget,
+    type PortalTargetOptions,
+} from './portalTarget';
 export { useToasts } from './toasts';
 
 // The attribute types a consumer's strict template check asks for (ADR 0037).

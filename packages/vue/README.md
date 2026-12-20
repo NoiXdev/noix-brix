@@ -150,6 +150,20 @@ server rendering give a selector. A template ref is `null` before mount, and `nu
 place, so pass `() => frame.value ?? undefined`. Inside a target the overlays stack by their
 layers; in place, an ancestor with `overflow: hidden` clips them.
 
+A target inside a container turned by a quarter turn (a screen mounted in portrait, turned with
+`transform: rotate(90deg)`) says so, and the panels anchored in it (the popover panel and the
+pickers on it, the select list, the menus, the context menu, the tooltip) open beside their
+anchors as the container sees them:
+
+```ts
+app.use(createPortalTarget('#kiosk-frame', { rotation: 90 }));
+```
+
+`rotation` is `0`, `90`, `180` or `270`, clockwise, and takes a ref or a getter. It is read with a
+selector or an element only. The select list then opens under its trigger, whatever `position`
+says. A `providePortalTarget` further down without `rotation` says no turn for its own target. Only the
+turn is mapped: a skew or an uneven scale is not.
+
 ## Server rendering
 
 Every family in the root barrel renders under a server and hydrates without a warning, and so do
