@@ -460,3 +460,31 @@ describe('RecipientFieldGroup: a drag that ends early', () => {
         });
     }
 });
+
+describe('RecipientFieldGroup: a group replaced by its members', () => {
+    const TEAM: Recipient = {
+        name: 'Workshop team',
+        address: 'team@example.test',
+        group: { count: 3 },
+    };
+
+    it('leaves out the members another field holds, and says how many', async () => {
+        const { models, fieldEl, live } = render(
+            { to: [TEAM], cc: [{ ...MARA, address: 'MARA.Linden@example.test' }] },
+            { to: { expandGroup: () => [MARA, JONAS, HANNAH] } },
+        );
+        fieldEl('to')
+            .querySelector<HTMLButtonElement>('[data-slot="recipient-field-expand"]')!
+            .click();
+        await settle();
+        document
+            .querySelector('[data-slot="recipient-field-members"]')!
+            .querySelector<HTMLButtonElement>('button')!
+            .click();
+        await settle();
+        expect(models.to.value).toEqual([JONAS, HANNAH]);
+        expect(models.cc.value).toHaveLength(1);
+        expect(live('to')).toContain('Workshop team replaced by recipients: 2');
+        expect(live('to')).toContain('Already in another field: 1');
+    });
+});

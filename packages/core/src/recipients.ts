@@ -186,27 +186,34 @@ export interface RecipientGroupReplacement<T extends Recipient = Recipient> {
     dropped: number;
     /** How many members did not fit under `max`, and were not read. */
     unread: number;
+    /** How many members were left out because another field already holds them (`elsewhere`). */
+    elsewhere: number;
 }
 
 /**
  * Replaces the group at `index` by `members`, in its place and in their order. A member whose
  * address is already a recipient (ignoring case), or repeats an earlier member, is dropped; with
- * `max`, the members that do not fit are not read. Answers `undefined` for an index that holds no
- * recipient.
+ * `max`, the members that do not fit are not read. A member whose address is in `elsewhere`, the
+ * addresses another field of the same group holds (compared ignoring case), is left out and
+ * counted apart, so that one recipient never sits in two fields. Answers `undefined` for an index
+ * that holds no recipient.
  */
 export function replaceRecipientGroup<T extends Recipient>(
     value: readonly T[],
     index: number,
     members: readonly T[],
     max?: number,
+    elsewhere?: Iterable<string>,
 ): RecipientGroupReplacement<T> | undefined {
     if (index < 0 || index >= value.length) return undefined;
     const rest = value.filter((_, at) => at !== index);
     const seen = new Set(rest.map(recipientKey));
+    const held = new Set(Array.from(elsewhere ?? [], (address) => recipientKey({ address })));
     const room = max === undefined ? Infinity : Math.max(0, max - rest.length);
     const added: T[] = [];
     let dropped = 0;
     let unread = 0;
+    let away = 0;
     for (const member of members) {
         const key = recipientKey(member);
         if (seen.has(key)) {
@@ -214,6 +221,10 @@ export function replaceRecipientGroup<T extends Recipient>(
             continue;
         }
         seen.add(key);
+        if (held.has(key)) {
+            away++;
+            continue;
+        }
         if (added.length >= room) {
             unread++;
             continue;
@@ -221,7 +232,7 @@ export function replaceRecipientGroup<T extends Recipient>(
         added.push(member);
     }
     const next = [...value.slice(0, index), ...added, ...value.slice(index + 1)];
-    return { next, added, dropped, unread };
+    return { next, added, dropped, unread, elsewhere: away };
 }
 
 /**

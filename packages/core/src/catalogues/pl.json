@@ -605,6 +605,7 @@
   "recipientFieldMembersHeading": "{name} · członkowie: {count}",
   "recipientFieldReplace": "Zastąp członkami",
   "recipientFieldReplaced": "{group} zastąpiono odbiorcami: {count}",
+  "recipientFieldInOtherField": "Już w innym polu: {count}",
   "recipientFieldMembersFailed": "Nie udało się wczytać członków.",
   "recipientFieldMoved": "Przeniesiono {name} do pola {field}",
   "recipientFieldMoveHint": "Alt+Strzałka w górę i Alt+Strzałka w dół przenoszą odbiorcę do pola przed lub po.",

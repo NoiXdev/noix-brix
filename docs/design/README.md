@@ -6872,7 +6872,10 @@ group chip, in both packages. What it does differently from R5 and from the amen
   drawn only when the field removes. It puts the members in the group's place, drops those already
   there, reads none beyond `max` and says how many it did not read, hands the whole change to
   `commit` as one change, and gives focus to the first member's remove button. A promise shows a
-  loading line; a rejection shows "The members could not be loaded."
+  loading line; a rejection shows "The members could not be loaded." Inside a group of fields it
+  also leaves out every member another field of the group holds, so one recipient never sits in
+  two fields, and adds "Already in another field: {count}" to what it says (a follow-up after the
+  merge, approved by the owner on 2026-12-20); outside a group nothing changes.
 - **One move at a time.** While any field of the group waits for its commit, no move starts, by the
   keys or by a pointer, so a second move of the same chip cannot land it in two fields. A source
   busy with its own commit when the target reports removes the recipient once that commit is over.

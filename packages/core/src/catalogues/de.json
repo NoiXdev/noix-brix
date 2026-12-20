@@ -605,6 +605,7 @@
   "recipientFieldMembersHeading": "{name} · Mitglieder: {count}",
   "recipientFieldReplace": "Durch Mitglieder ersetzen",
   "recipientFieldReplaced": "{group} ersetzt durch Empfänger: {count}",
+  "recipientFieldInOtherField": "Schon in einem anderen Feld: {count}",
   "recipientFieldMembersFailed": "Die Mitglieder konnten nicht geladen werden.",
   "recipientFieldMoved": "{name} verschoben nach {field}",
   "recipientFieldMoveHint": "Alt+Pfeil nach oben und Alt+Pfeil nach unten verschieben den Empfänger in das Feld davor oder danach.",

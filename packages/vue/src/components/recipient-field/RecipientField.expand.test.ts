@@ -169,3 +169,15 @@ describe('RecipientField: a group expanded', () => {
         expect(document.activeElement).toBe(removes()[0]);
     });
 });
+
+describe('RecipientField: a group replaced outside a group of fields', () => {
+    it('says nothing of other fields', async () => {
+        const { model } = render({ modelValue: [TEAM], expandGroup: () => [LENA, JONAS] });
+        expand()!.click();
+        await settle();
+        replace().click();
+        await settle();
+        expect(model.value).toEqual([LENA, JONAS]);
+        expect(live()).not.toContain('another field');
+    });
+});

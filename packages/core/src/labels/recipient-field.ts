@@ -35,6 +35,7 @@ const recipientField = {
     recipientFieldMembersHeading: '{name} · members: {count}',
     recipientFieldReplace: 'Replace with members',
     recipientFieldReplaced: '{group} replaced by recipients: {count}',
+    recipientFieldInOtherField: 'Already in another field: {count}',
     recipientFieldMembersFailed: 'The members could not be loaded.',
     recipientFieldMoved: '{name} moved to {field}',
     recipientFieldMoveHint:

@@ -220,6 +220,29 @@ describe('replaceRecipientGroup', () => {
     it('answers nothing for an index that holds no recipient', () => {
         expect(replaceRecipientGroup([mara], 4, [jonas])).toBeUndefined();
     });
+
+    it('leaves out members held in another field, ignoring case, and counts them', () => {
+        const result = replaceRecipientGroup([team, hannah], 0, [mara, jonas, lena], undefined, [
+            'MARA.linden@example.test',
+        ])!;
+        expect(result.next).toEqual([jonas, lena, hannah]);
+        expect(result.added).toEqual([jonas, lena]);
+        expect(result.elsewhere).toBe(1);
+        expect(result.dropped).toBe(0);
+    });
+
+    it('counts a member already in this field as dropped, not as held elsewhere', () => {
+        const result = replaceRecipientGroup([mara, team], 1, [mara, jonas], undefined, [
+            mara.address,
+        ])!;
+        expect(result.next).toEqual([mara, jonas]);
+        expect(result.dropped).toBe(1);
+        expect(result.elsewhere).toBe(0);
+    });
+
+    it('holds nothing elsewhere when no other field is named', () => {
+        expect(replaceRecipientGroup([team], 0, [mara])!.elsewhere).toBe(0);
+    });
 });
 
 describe('stepRecipientField', () => {

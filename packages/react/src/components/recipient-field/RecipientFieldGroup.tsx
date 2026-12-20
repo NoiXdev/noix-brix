@@ -235,6 +235,10 @@ export function RecipientFieldGroup({
         ghostIn: (field, key) => pointerDragging && dragged?.field === field && dragged.key === key,
         targeted: (field) => pointerDragging && bar?.field === field,
         barIn: (field) => (pointerDragging && bar?.field === field ? bar.index : null),
+        heldElsewhere: (field) =>
+            entries.current
+                .filter((entry) => entry.id !== field)
+                .flatMap((entry) => entry.value().map((recipient) => recipient.address)),
         instructionsId: `${uid}-instructions`,
     };
 

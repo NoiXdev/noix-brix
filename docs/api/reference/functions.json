@@ -5341,9 +5341,9 @@
           {
             "name": "replaceRecipientGroup",
             "kind": "function",
-            "signature": "<T extends Recipient>(value: readonly T[], index: number, members: readonly T[], max?: number) => RecipientGroupReplacement<T> | undefined",
+            "signature": null,
             "value": null,
-            "description": "Replaces the group at `index` by `members`, in its place and in their order. A member whose address is already a recipient (ignoring case), or repeats an earlier member, is dropped; with `max`, the members that do not fit are not read. Answers `undefined` for an index that holds no recipient."
+            "description": "Replaces the group at `index` by `members`, in its place and in their order. A member whose address is already a recipient (ignoring case), or repeats an earlier member, is dropped; with `max`, the members that do not fit are not read. A member whose address is in `elsewhere`, the addresses another field of the same group holds (compared ignoring case), is left out and counted apart, so that one recipient never sits in two fields. Answers `undefined` for an index that holds no recipient."
           },
           {
             "name": "splitRecipientText",

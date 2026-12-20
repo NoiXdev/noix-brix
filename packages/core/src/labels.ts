@@ -1214,6 +1214,8 @@ export interface UiLabels {
     recipientFieldReplace: string;
     /** What a recipient field announces once a group is replaced; `{group}` is its name, `{count}` how many members were added. */
     recipientFieldReplaced: string;
+    /** Added to that announcement inside a group of fields: `{count}` members left out because another field of the group already holds them. */
+    recipientFieldInOtherField: string;
     /** A group's members panel when the caller could not give the members. */
     recipientFieldMembersFailed: string;
     /** What a recipient field announces when a recipient is moved into it; `{name}` is its name, else its address, `{field}` the field's name. */

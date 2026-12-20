@@ -236,7 +236,8 @@ function asRecipient(suggestion: RecipientSuggestion): Recipient {
  *
  * With `expandGroup` a group chip draws an expand button before its remove button, which opens
  * the group's members in a panel, read only, with one action: "Replace with members" puts them in
- * the group's place, drops those already there, says it, and gives focus to the first member's
+ * the group's place, drops those already there (inside a `RecipientFieldGroup`, also those another
+ * field of the group holds, and counts them), says it, and gives focus to the first member's
  * remove button. Inside a `RecipientFieldGroup` a chip moves to another field of the group by a
  * pointer, and by Alt+ArrowUp and Alt+ArrowDown on its remove button (see the group).
  */
@@ -959,12 +960,23 @@ export function RecipientField({
         if (members.state !== 'ready') return;
         const key = recipientKey(recipient);
         const index = recipients.findIndex((each) => recipientKey(each) === key);
-        const replaced = replaceRecipientGroup(recipients, index, members.list, max);
+        const replaced = replaceRecipientGroup(
+            recipients,
+            index,
+            members.list,
+            max,
+            group?.heldElsewhere(fieldId),
+        );
         if (replaced === undefined) return;
         let said = formatLabel(labels.recipientFieldReplaced, {
             group: name(recipient),
             count: replaced.added.length,
         });
+        if (replaced.elsewhere > 0) {
+            said = `${said} ${formatLabel(labels.recipientFieldInOtherField, {
+                count: replaced.elsewhere,
+            })}`;
+        }
         if (replaced.unread > 0 && max !== undefined) {
             said = `${said} ${formatLabel(labels.recipientFieldPasteFull, {
                 count: replaced.unread,

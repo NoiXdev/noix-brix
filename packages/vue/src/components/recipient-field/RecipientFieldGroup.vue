@@ -237,6 +237,10 @@ const context: RecipientFieldGroupContext = {
     targeted: (field) => pointerDragging.value && bar.value?.field === field,
     barIn: (field) =>
         pointerDragging.value && bar.value?.field === field ? bar.value.index : null,
+    heldElsewhere: (field) =>
+        entries.value
+            .filter((entry) => entry.id !== field)
+            .flatMap((entry) => entry.value().map((recipient) => recipient.address)),
     instructionsId: `${uid}-instructions`,
 };
 provide(RECIPIENT_FIELD_GROUP_KEY, context);

@@ -93,7 +93,7 @@ describe('useFamilyLabels', () => {
         const { result } = renderHook(() => useUiLabels(), {
             wrapper: provided({ toastOpen: 'Show' }),
         });
-        expect(Object.keys(result.current)).toHaveLength(1063);
+        expect(Object.keys(result.current)).toHaveLength(1064);
         expect(result.current).toEqual({ ...DEFAULT_UI_LABELS, toastOpen: 'Show' });
     });
 });

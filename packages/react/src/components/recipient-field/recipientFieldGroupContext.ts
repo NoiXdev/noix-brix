@@ -61,6 +61,8 @@ export interface RecipientFieldGroupContext {
     targeted(field: string): boolean;
     /** The index among `field`'s chips the drop bar is drawn before, or `null`. */
     barIn(field: string): number | null;
+    /** The addresses the group's other fields hold, so that a field adds none of them again. */
+    heldElsewhere(field: string): string[];
     /** The id of the group's hidden instructions, which every grouped remove button names. */
     instructionsId: string;
 }
