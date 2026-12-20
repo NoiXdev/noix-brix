@@ -1,0 +1,22 @@
+{
+  "appearanceTitle": "Apparence",
+  "appearanceOpen": "Paramètres d’apparence : {theme}",
+  "appearanceTheme": "Thème",
+  "appearanceThemeText": "La palette de couleurs utilisée dans toute l’application.",
+  "appearanceMode": "Mode",
+  "appearanceModeText": "Suivre le réglage du système, ou fixer le mode clair ou sombre.",
+  "appearanceModeLight": "Clair",
+  "appearanceModeDark": "Sombre",
+  "appearanceModeSystem": "Système",
+  "appearanceDensity": "Densité",
+  "appearanceTableDensity": "Densité des tableaux",
+  "appearanceTableDensityText": "L’espace qu’occupe chaque ligne d’un tableau.",
+  "appearancePageDensity": "Densité des pages",
+  "appearancePageDensityText": "Le degré de compacité des pages de fiches et de formulaires.",
+  "appearanceDensityTables": "Tableaux",
+  "appearanceDensityPages": "Pages",
+  "appearanceDensityComfortable": "Confortable",
+  "appearanceDensityNormal": "Normale",
+  "appearanceDensityCompact": "Compacte",
+  "appearanceDensityDense": "Dense"
+}

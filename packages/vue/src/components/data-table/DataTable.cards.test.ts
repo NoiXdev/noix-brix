@@ -4,6 +4,7 @@ import { createSSRApp, h, nextTick, ref } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import type { DataTableColumn, TableSort } from '@noix-dev/brix-core';
 import de from '@noix-dev/brix-core/catalogues/de.json';
+import fr from '@noix-dev/brix-core/catalogues/fr.json';
 import pl from '@noix-dev/brix-core/catalogues/pl.json';
 import { provideUiLabels } from '../../labels';
 import DataTable from './DataTable.vue';
@@ -848,6 +849,7 @@ describe('DataTable cards, what a reader hears', () => {
     for (const [language, catalogue, named] of [
         ['de', de, 'Sortiert nach: Due, A–Z'],
         ['pl', pl, 'Sortowanie według: Due, A–Z'],
+        ['fr', fr, 'Trié par\u202f: Due, A–Z'],
     ] as const) {
         it(`names the sort control in ${language} from the catalogue`, () => {
             const Host = {

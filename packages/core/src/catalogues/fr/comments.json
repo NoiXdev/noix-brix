@@ -1,0 +1,16 @@
+{
+  "commentAttachments": "Pièces jointes",
+  "commentAttachmentName": "{name}, {size}",
+  "commentsUnread": "Non lu",
+  "commentsLoading": "Chargement des commentaires",
+  "commentsEmpty": "Pas encore de commentaires",
+  "commentsEmptyFiltered": "Aucun commentaire à ce niveau",
+  "commentsAllLevels": "Tous les niveaux",
+  "commentsFilterName": "Filtrer les commentaires par niveau",
+  "commentsLevelName": "Qui peut lire ceci",
+  "commentsExternalWarning": "Quitte l’organisation. {label} verra ce commentaire.",
+  "commentsNoEscalation": "Une réponse ne peut pas être visible plus largement que le commentaire auquel elle répond.",
+  "commentsSend": "Envoyer",
+  "commentsSending": "Envoi…",
+  "commentsBody": "Commentaire"
+}

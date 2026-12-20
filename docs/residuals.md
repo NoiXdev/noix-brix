@@ -903,19 +903,22 @@ not driven. **Repair:** the same walk in the other two engines.
 
 ### Label wording the catalogues leave open
 
-The label catalogues (`packages/core/src/catalogues/`, ADR 0035 and its amendment of 2026-12-17)
-leave four things as they are.
+The label catalogues (`packages/core/src/catalogues/`, ADR 0035 and its amendments of 2026-12-17
+and 2026-12-20) leave five things as they are.
 
 - **`variants` takes one form for every number.** `FilterCheckMenu` joins a group's child count
   and the noun itself (`${count} ${children}`, the toggle's `aria-label`), so one value has to
   read after every number. It reads wrong for 1 in English and German ("1 variants",
-  "1 Varianten") and for 1 and 5 to 21 in Polish ("warianty" is the form for 2 to 4 and 22 to
-  24). No catalogue value closes it. **Repair:** a component change that hands the count to the
-  label (`Variants: {count}`, as the other count labels read), with a new key or a changed one.
+  "1 Varianten"), for 1 in French ("1 variantes") and for 1 and 5 to 21 in Polish ("warianty"
+  is the form for 2 to 4 and 22 to 24). No catalogue value closes it. **Repair:** a component
+  change that hands the count to the label (`Variants: {count}`, as the other count labels read),
+  with a new key or a changed one.
 - **The Polish catalogue is model-written and no native speaker has read it.** A reviewer who
   reads Polish well but is not a native speaker read it once, and the corrections of that read are
   in. **Repair:** a native speaker's read of `pl.json`, in the components where each value is
   drawn.
+- **The French catalogue is model-written and no native speaker has read it.** **Repair:** a
+  native speaker's read of `fr.json`, in the components where each value is drawn.
 - **German "weitere" after a count of one does not agree.** `codeEditorProblemsMore` and
   `changeRest` ("und {count} weitere") read "und 1 weitere" where one problem or one change wants
   "weiteres", and `calendarViewMoreName` ("{count} weitere am {day}") reads "1 weitere am …"

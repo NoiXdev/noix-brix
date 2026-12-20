@@ -1,0 +1,15 @@
+{
+  "emptyStateEmptyTitle": "Rien pour l’instant",
+  "emptyStateEmptyText": "Les entrées apparaîtront ici dès qu’elles seront ajoutées.",
+  "emptyStateNoResultsTitle": "Aucune correspondance",
+  "emptyStateNoResultsText": "Rien ne correspond aux filtres actuels.",
+  "emptyStateResetFilters": "Réinitialiser les filtres",
+  "emptyStateErrorTitle": "Le chargement a échoué",
+  "emptyStateErrorText": "Une erreur s’est produite. Rien de ce qui était ouvert n’a changé.",
+  "emptyStateRetry": "Réessayer",
+  "emptyStateNoAccessTitle": "Pas d’accès",
+  "emptyStateNoAccessText": "Demandez l’accès à la personne qui le gère.",
+  "emptyStateNotFoundTitle": "Introuvable",
+  "emptyStateNotFoundText": "Cet élément a peut-être été déplacé ou supprimé.",
+  "skeletonLoading": "Chargement…"
+}

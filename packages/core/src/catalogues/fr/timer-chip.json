@@ -1,0 +1,14 @@
+{
+  "timerChipRunning": "Chronomètre en cours sur {label} depuis {time}",
+  "timerChipRunningUnnamed": "Chronomètre en cours depuis {time}",
+  "timerChipPausedName": "Chronomètre en pause sur {label}",
+  "timerChipPausedUnnamed": "Chronomètre en pause",
+  "timerChipPausedWord": "En pause",
+  "timerChipStart": "Démarrer le chronomètre",
+  "timerChipPause": "Mettre le chronomètre en pause",
+  "timerChipResume": "Reprendre le chronomètre",
+  "timerChipStop": "Arrêter le chronomètre",
+  "timerChipAnnounceRunning": "Chronomètre en cours",
+  "timerChipAnnouncePaused": "Chronomètre en pause",
+  "timerChipAnnounceStopped": "Chronomètre arrêté"
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import de from './catalogues/de.json';
 import en from './catalogues/en.json';
+import fr from './catalogues/fr.json';
 import pl from './catalogues/pl.json';
 import { PRESENCE_LABELS } from './labels/presence';
 import {
@@ -196,6 +197,15 @@ describe('avatarGroupSummaryParts', () => {
         expect(sentence(avatarGroupSummaryParts(shown, count, templates.en))).toBe(inEn);
         expect(sentence(avatarGroupSummaryParts(shown, count, templates.de))).toBe(inDe);
         expect(sentence(avatarGroupSummaryParts(shown, count, templates.pl))).toBe(inPl);
+    });
+
+    it.each([
+        [0, 'Nadia, Finn, Rike'],
+        [1, 'Nadia, Finn, Rike et 1 de plus'],
+        [2, 'Nadia, Finn, Rike et 2 de plus'],
+        [22, 'Nadia, Finn, Rike et 22 de plus'],
+    ])('reads with %i counted in French, where 0 and 1 take the singular', (count, inFr) => {
+        expect(sentence(avatarGroupSummaryParts(shown, count, fr.avatarGroupSummary))).toBe(inFr);
     });
 
     it('sets the names apart from the template round them', () => {

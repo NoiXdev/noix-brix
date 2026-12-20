@@ -1,0 +1,12 @@
+{
+  "datePlaceholder": "JJ.MM.AAAA",
+  "dateTimePlaceholder": "JJ.MM.AAAA HH:MM",
+  "dateInvalid": "Saisissez une date valide (JJ.MM.AAAA).",
+  "dateInvalidFormat": "Saisissez une date valide ({format}).",
+  "datePlaceholderDay": "JJ",
+  "datePlaceholderMonth": "MM",
+  "datePlaceholderYear": "AAAA",
+  "datePlaceholderTime": "HH:MM",
+  "dateTime": "Heure",
+  "dateTimeZone": "Heures de {city}, {offset}"
+}

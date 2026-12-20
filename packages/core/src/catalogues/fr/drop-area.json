@@ -1,0 +1,20 @@
+{
+  "uploadTooLarge": "Le fichier « {name} » est trop volumineux ({size}) – le maximum est {max}.",
+  "uploadFiles": "Envoyer des fichiers",
+  "uploadFolder": "Envoyer un dossier",
+  "dropAreaDrop": "Déposez des fichiers pour les envoyer",
+  "dropAreaDropTo": "Déposez des fichiers pour les envoyer vers {target}",
+  "dropAreaInto": "Déposez pour envoyer dans « {name} »",
+  "dropAreaRefused": "Ces fichiers ne peuvent pas être envoyés ici",
+  "dropAreaDisabled": "Vous ne pouvez pas envoyer de fichiers ici",
+  "dropAreaDisabledTo": "Vous ne pouvez pas envoyer de fichiers vers {target}",
+  "dropAreaReading": "Lecture des dossiers…",
+  "dropAreaReadCount": "Fichiers lus : {count}",
+  "dropAreaNotUploaded": "Fichiers non envoyés : {count}",
+  "dropAreaWrongType": "Le fichier « {name} » n’est pas d’un type qui peut être envoyé ici.",
+  "dropAreaFolder": "Les dossiers ne peuvent pas être envoyés ici.",
+  "dropAreaTooMany": "Le fichier « {name} » dépasse la limite de fichiers par dépôt ({max}).",
+  "dropAreaUnreadable": "Impossible de lire « {name} ».",
+  "dropAreaUnreadableItem": "Un élément déposé n’a pas pu être lu.",
+  "dropAreaMoreRefused": "Et {count} de plus"
+}

@@ -1,0 +1,7 @@
+{
+  "statusDotSuccess": "joignable",
+  "statusDotWarning": "lent",
+  "statusDotDanger": "hors service",
+  "statusDotNeutral": "inconnu",
+  "statusDotInfo": "actif"
+}

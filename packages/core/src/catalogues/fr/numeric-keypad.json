@@ -1,0 +1,7 @@
+{
+  "numericKeypadGroup": "Pavé numérique",
+  "numericKeypadBackspace": "Effacer le dernier chiffre",
+  "numericKeypadSubmit": "OK",
+  "numericKeypadMinimum": "Nombre minimum de chiffres : {min}",
+  "numericKeypadCount": "Chiffres saisis : {count}"
+}

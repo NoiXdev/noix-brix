@@ -1,0 +1,10 @@
+{
+  "pinFieldGroup": "Code de sécurité",
+  "pinFieldDigit": "Chiffre {position} sur {total}",
+  "pinFieldFilled": "Chiffres saisis : {filled} sur {total}",
+  "pinFieldRepeat": "Répétez le code PIN",
+  "pinFieldMatch": "Les codes PIN correspondent",
+  "pinFieldMismatch": "Les codes PIN ne correspondent pas. Saisissez à nouveau le code PIN.",
+  "pinFieldCharacter": "Caractère {position} sur {total}",
+  "pinFieldCharactersFilled": "Caractères saisis : {filled} sur {total}"
+}

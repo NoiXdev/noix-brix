@@ -1,4 +1,5 @@
 import de from '@noix-dev/brix-core/catalogues/de.json';
+import fr from '@noix-dev/brix-core/catalogues/fr.json';
 import pl from '@noix-dev/brix-core/catalogues/pl.json';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -444,7 +445,7 @@ describe('MonthNavigator, languages, bounds and edges', () => {
         { day: '2026-12-10', count: 22 },
     ];
 
-    it('says a count of 1 and 22 in German and in Polish', () => {
+    it('says a count of 1 and 22 in German, Polish and French', () => {
         const german = draw({ marks, locale: 'de-DE' }, de);
         expect(day(german, '2026-12-09').attributes('aria-label')).toBe(
             'Mittwoch, 9. Dezember 2026, heute, 1 Termin',
@@ -453,6 +454,11 @@ describe('MonthNavigator, languages, bounds and edges', () => {
         const polish = draw({ marks, locale: 'pl-PL' }, pl);
         expect(day(polish, '2026-12-09').attributes('aria-label')).toContain('1 wydarzenie');
         expect(day(polish, '2026-12-10').attributes('aria-label')).toContain('wydarzenia: 22');
+        const french = draw({ marks, locale: 'fr-FR' }, fr);
+        expect(day(french, '2026-12-09').attributes('aria-label')).toContain('1 événement');
+        expect(day(french, '2026-12-10').attributes('aria-label')).toContain(
+            'événements\u202f: 22',
+        );
     });
 
     it("starts the week where the language does with weekStart 'locale'", () => {

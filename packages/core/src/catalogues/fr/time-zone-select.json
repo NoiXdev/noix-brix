@@ -1,0 +1,17 @@
+{
+  "timeZoneDevice": "Sur cet appareil",
+  "timeZoneSearch": "Rechercher une ville ou un décalage",
+  "timeZoneNow": "actuellement {offset}",
+  "timeZonePlaceholder": "Choisir un fuseau horaire",
+  "timeZoneRegionAfrica": "Afrique",
+  "timeZoneRegionAmerica": "Amérique",
+  "timeZoneRegionAntarctica": "Antarctique",
+  "timeZoneRegionArctic": "Arctique",
+  "timeZoneRegionAsia": "Asie",
+  "timeZoneRegionAtlantic": "Atlantique",
+  "timeZoneRegionAustralia": "Australie",
+  "timeZoneRegionEurope": "Europe",
+  "timeZoneRegionIndian": "Océan Indien",
+  "timeZoneRegionPacific": "Pacifique",
+  "timeZoneRegionOther": "Autre"
+}

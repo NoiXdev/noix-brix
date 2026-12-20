@@ -1,0 +1,6 @@
+{
+  "moneyFieldNegative": "Le montant ne peut pas être négatif.",
+  "moneyFieldAtMost": "{amount} au maximum.",
+  "moneyFieldAtLeast": "{amount} au minimum.",
+  "moneyFieldUnreadable": "Saisissez un montant comme {example}."
+}

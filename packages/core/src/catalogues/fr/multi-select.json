@@ -1,0 +1,16 @@
+{
+  "search": "Rechercher…",
+  "loadingResults": "Chargement…",
+  "noMatches": "Aucune correspondance",
+  "createOption": "Créer « {term} »",
+  "multiSelectListLabel": "Sélection",
+  "multiSelectListName": "{label} : {count}",
+  "multiSelectMore": "+{count}",
+  "multiSelectShowMore": "Afficher la sélection (+{count})",
+  "multiSelectShowFewer": "Afficher moins",
+  "multiSelectMaxReason": "{max} au maximum. Retirez-en un pour en choisir un autre.",
+  "multiSelectLimitReached": "Limite atteinte",
+  "multiSelectAdded": "Ajout : {label}. Sélection : {count}.",
+  "multiSelectRemoved": "Retrait : {label}. Sélection : {count}.",
+  "multiSelectUnfolded": "Toute la sélection est affichée : {count}. Un nouveau Retour arrière retire {label}."
+}

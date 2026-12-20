@@ -1,0 +1,14 @@
+{
+  "logViewerSearch": "Rechercher dans le journal",
+  "logViewerMatches": "{current} sur {total}",
+  "logViewerNoMatches": "Aucune correspondance",
+  "logViewerPrevious": "Correspondance précédente",
+  "logViewerNext": "Correspondance suivante",
+  "logViewerFollow": "Suivre",
+  "logViewerCopy": "Copier tout le journal",
+  "logViewerDownload": "Télécharger le journal",
+  "logViewerJump": "Aller au plus récent",
+  "logViewerNewLines": "Nouvelles lignes : {count}",
+  "copied": "Copié",
+  "copyFailed": "La copie a échoué."
+}

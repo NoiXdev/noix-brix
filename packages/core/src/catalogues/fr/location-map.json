@@ -1,0 +1,9 @@
+{
+  "locationMapHint": "Les flèches déplacent le repère, plus et moins zooment.",
+  "locationMapZoomIn": "Zoom avant",
+  "locationMapZoomOut": "Zoom arrière",
+  "locationMapMarkerAt": "Repère à {lat}, {lng}",
+  "locationMapLoading": "Chargement de la carte…",
+  "locationMapFailed": "La carte n’a pas pu être chargée. Les coordonnées peuvent toujours être saisies.",
+  "locationMapEmpty": "Saisissez les coordonnées, appuyez sur la carte, ou appuyez sur Entrée sur la carte pour placer le repère au centre."
+}

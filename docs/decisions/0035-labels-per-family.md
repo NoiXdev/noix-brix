@@ -166,3 +166,40 @@ a change to the component, not to a catalogue.
 If this turns out wrong — a language whose neutral wording reads too stiff to ship, or labels
 that cannot be made neutral without losing their meaning — the contract can still take plural
 forms later, as a new shape beside the string one; the neutral wordings stay valid values of it.
+
+## Amendment (2026-12-20): a French catalogue
+
+**A fourth catalogue ships.** `catalogues/fr.json` holds every key of `en.json`, in its order and
+with the same placeholders, and `pnpm labels` writes its slices to `catalogues/fr/<family>.json`;
+nothing in the generator changed. `catalogues.test.ts` holds the French catalogue to what it
+holds the Polish one to (the English keys in the English order, no empty value, the same
+placeholders per key, and no value equal to its English one unless a reasoned list says the two
+coincide), and adds two French checks: a narrow no-break space (U+202F) before every colon,
+semicolon, question and exclamation mark that is punctuation, and guillemets with that space
+inside them wherever English quotes (`“{name}”` and `"{term}"` alike). A colon inside a notation
+(`HH:MM`, `1:30`) follows no space and is left as it is. `labels/slices.test.ts` reads the French
+slices, core's export suite resolves a French catalogue and slice, and the proof asserts both
+ship in the tarball.
+
+**The French wording was written by a model and has not been read by a native speaker.** It is
+complete and held to its placeholders and to the count rule above, but nobody who speaks French as
+a first language has checked a word of it. Until someone has, treat it as a draft an application
+can start from and override.
+
+**French counts follow the rule of the amendment of 2026-12-17.** French takes the singular at 0
+and 1 and the plural from 2, so "{count} non lus" is wrong at 1, and the count goes after a colon
+(`Non lus : {count}`), into parentheses, or beside a word that does not change (`{count} en cours`,
+`{count} fois`, `{count} de plus`). Three French choices follow from it and from the language's own
+grammar:
+
+- An interval reads `Hebdomadaire (intervalle : {count})` rather than "toutes les {count}
+  semaines", which is wrong at 1; the cron field's step reads `à intervalle de {count} min`.
+- A day of the month follows a colon (`jour du mois : {day}`), because French writes the first
+  as "1er" and a bare "le {day}" would read "le 1".
+- A message that names an item whose gender the catalogue cannot know (`{label}`, `{name}`,
+  `{card}`, `{event}`) puts the verb in a form that does not agree (`{label} revient …`,
+  `Impossible de déplacer {label}`) or the participle before a colon (`Supprimé : {label}`).
+
+Every weekday is masculine in French, and so is `jour ouvré`, so the position words of a
+recurrence (`premier`, `deuxième`, `troisième`, `quatrième`, `dernier`) agree with every weekday
+they are put beside.

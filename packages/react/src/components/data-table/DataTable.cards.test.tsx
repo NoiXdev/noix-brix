@@ -1,5 +1,6 @@
 import type { DataTableColumn, TableSort } from '@noix-dev/brix-core';
 import de from '@noix-dev/brix-core/catalogues/de.json';
+import fr from '@noix-dev/brix-core/catalogues/fr.json';
 import pl from '@noix-dev/brix-core/catalogues/pl.json';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { hydrateRoot } from 'react-dom/client';
@@ -838,6 +839,7 @@ describe('DataTable cards, what a reader hears', () => {
     for (const [language, catalogue, named] of [
         ['de', de, 'Sortiert nach: Due, A–Z'],
         ['pl', pl, 'Sortowanie według: Due, A–Z'],
+        ['fr', fr, 'Trié par\u202f: Due, A–Z'],
     ] as const) {
         it(`names the sort control in ${language} from the catalogue`, () => {
             stubViewport(PHONE);

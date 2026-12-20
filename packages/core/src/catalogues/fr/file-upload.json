@@ -1,0 +1,18 @@
+{
+  "uploadTooLarge": "Le fichier « {name} » est trop volumineux ({size}) – le maximum est {max}.",
+  "fileUploadWrongType": "Le fichier « {name} » n’est pas d’un type accepté par ce champ.",
+  "uploadHint": "JPG, PNG ou PDF · {max} max.",
+  "uploadDropzone": "Choisissez un fichier ou faites-le glisser ici",
+  "uploadPreviewPending": "Création de l’aperçu…",
+  "uploadUploading": "Envoi en cours…",
+  "uploadReplace": "Remplacer le fichier",
+  "uploadOpen": "Ouvrir",
+  "uploadOpenName": "Ouvrir {name} dans un nouvel onglet",
+  "uploadDownload": "Télécharger",
+  "uploadDownloadName": "Télécharger {name}",
+  "uploadRemoveName": "Supprimer {name}",
+  "uploadRemoved": "Supprimé : {name}",
+  "uploadDone": "Envoyé",
+  "uploadUnnamed": "Fichier",
+  "uploadRequired": "Obligatoire"
+}

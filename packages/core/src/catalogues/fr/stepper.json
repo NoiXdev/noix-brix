@@ -1,0 +1,9 @@
+{
+  "stepperDone": "Terminé : ",
+  "stepperCurrent": "En cours : ",
+  "stepperUpcoming": "À venir : ",
+  "stepperError": "À vérifier : ",
+  "stepperErrorWord": "À vérifier.",
+  "stepperCount": "Étape {current} sur {total}",
+  "stepperLabel": "Progression"
+}

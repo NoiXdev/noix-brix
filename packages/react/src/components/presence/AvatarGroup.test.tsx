@@ -1,5 +1,6 @@
 import { mergeUiLabels } from '@noix-dev/brix-core';
 import de from '@noix-dev/brix-core/catalogues/de.json';
+import fr from '@noix-dev/brix-core/catalogues/fr.json';
 import pl from '@noix-dev/brix-core/catalogues/pl.json';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -140,6 +141,7 @@ describe('AvatarGroup', () => {
     it.each([
         ['German', de, 'Nadia, Finn, Lea und weitere: 3'],
         ['Polish', pl, 'Nadia, Finn, Lea i pozostali: 3'],
+        ['French', fr, 'Nadia, Finn, Lea et 3 de plus'],
     ])('prints the summary in %s, the names set apart', (_, catalogue, sentence) => {
         const { container } = render(
             <UiLabelsProvider labels={mergeUiLabels(catalogue)}>

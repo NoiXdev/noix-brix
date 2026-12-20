@@ -1,0 +1,19 @@
+{
+  "datePlaceholder": "JJ.MM.AAAA",
+  "dateRangePlaceholder": "Choisir une période",
+  "dateInvalid": "Saisissez une date valide (JJ.MM.AAAA).",
+  "dateInvalidFormat": "Saisissez une date valide ({format}).",
+  "datePlaceholderDay": "JJ",
+  "datePlaceholderMonth": "MM",
+  "datePlaceholderYear": "AAAA",
+  "dateRangeFrom": "à partir du {date}",
+  "dateRangeTo": "jusqu’au {date}",
+  "dateRangePickEnd": "Choisissez maintenant la date de fin",
+  "datePresetToday": "Aujourd’hui",
+  "datePresetThisWeek": "Cette semaine",
+  "datePresetThisMonth": "Ce mois-ci",
+  "datePresetLastMonth": "Le mois dernier",
+  "datePresetLast30Days": "Les 30 derniers jours",
+  "datePresetThisYear": "Cette année",
+  "datePresetLastYear": "L’année dernière"
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import de from './catalogues/de.json';
+import fr from './catalogues/fr.json';
 import pl from './catalogues/pl.json';
 import { RECURRENCE_FIELD_LABELS } from './labels/recurrence-field';
 import {
@@ -359,7 +360,7 @@ describe('describeRecurrence', () => {
 
     it('reads right at 1 when a caller reaches the count keys with it', () => {
         expect(
-            [RECURRENCE_FIELD_LABELS, de, pl].map((labels) =>
+            [RECURRENCE_FIELD_LABELS, de, pl, fr].map((labels) =>
                 [labels.recurrenceEveryDays, labels.recurrenceTimes]
                     .join(' | ')
                     .replaceAll('{count}', '1'),
@@ -368,7 +369,28 @@ describe('describeRecurrence', () => {
             'Daily (every 1) | {rule}, 1×',
             'Jeden 1. Tag | {rule}, 1-mal',
             'Co 1. dzień | {rule}, liczba powtórzeń: 1',
+            'Quotidien (intervalle\u202f: 1) | {rule}, 1 fois',
         ]);
+    });
+
+    it('describes rules in French, where every weekday and a working day are masculine', () => {
+        const describe = (text: string) => {
+            const reading = parseRecurrence(text, text.includes('-1') ? {} : { start: START });
+            if (reading.kind !== 'rule') throw new Error(text);
+            return describeRecurrence(reading.rule, { start: START, locale: 'fr-FR', labels: fr });
+        };
+        expect(describe('FREQ=MONTHLY;BYDAY=3MO;COUNT=6')).toBe(
+            'Tous les mois, le troisième lundi, 6 fois',
+        );
+        expect(describe('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1')).toBe(
+            'Tous les mois, le dernier jour ouvré',
+        );
+        expect(describe('FREQ=MONTHLY;INTERVAL=5;BYMONTHDAY=18')).toBe(
+            'Mensuel (intervalle\u202f: 5), jour du mois\u202f: 18',
+        );
+        expect(describe('FREQ=YEARLY;INTERVAL=22;COUNT=1')).toBe(
+            'Annuel (intervalle\u202f: 22), le 18 janvier, une seule fois',
+        );
     });
 
     it("lists a weekly rule's days from the week's start, never in the rule's order", () => {

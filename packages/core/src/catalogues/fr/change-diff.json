@@ -1,0 +1,10 @@
+{
+  "changeFrom": "de",
+  "changeTo": "à",
+  "changeEmpty": "vide",
+  "changeRemoved": "supprimé",
+  "changeAdded": "ajouté",
+  "changeShowMore": "Afficher plus",
+  "changeShowLess": "Afficher moins",
+  "changeRest": "et {count} de plus"
+}

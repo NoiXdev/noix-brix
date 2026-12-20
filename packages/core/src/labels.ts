@@ -95,8 +95,9 @@ import { USER_MENU_LABELS } from './labels/user-menu';
 
 /**
  * Every string the shared building blocks render, so an application can supply its own
- * wording. The defaults are English; `catalogues/en.json` mirrors them, and
- * `catalogues/de.json` and `catalogues/pl.json` carry a German and a Polish set with the same keys.
+ * wording. The defaults are English; `catalogues/en.json` mirrors them, and `catalogues/de.json`,
+ * `catalogues/fr.json` and `catalogues/pl.json` carry a German, a French and a Polish set with the
+ * same keys.
  */
 export interface UiLabels {
     tableLoading: string;

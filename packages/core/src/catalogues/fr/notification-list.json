@@ -1,0 +1,15 @@
+{
+  "notificationsName": "Notifications",
+  "notificationsNameUnread": "Notifications (non lues : {count})",
+  "notificationsReadAll": "Tout marquer comme lu",
+  "notificationsReadOne": "Marquer comme lu",
+  "notificationsUnreadOne": "Marquer comme non lu",
+  "notificationsDismissOne": "Masquer",
+  "notificationsError": "Les notifications n’ont pas pu être chargées.",
+  "notificationsRetry": "Réessayer",
+  "notificationsEmpty": "Aucune notification",
+  "notificationsLoading": "Chargement des notifications",
+  "notificationsCount": "Notifications : {count}",
+  "notificationsShowing": "Dernières non lues affichées : {shown} sur {total}.",
+  "notificationsShowingOne": "Dernière non lue affichée : 1 sur {total}."
+}

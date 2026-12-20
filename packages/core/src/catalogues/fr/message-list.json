@@ -1,0 +1,22 @@
+{
+  "messageListUnread": "Non lu",
+  "messageListFlagged": "Marqué",
+  "messageListAttachments": "Pièces jointes : {count}",
+  "messageListAnswered": "Répondu",
+  "messageListForwarded": "Transféré",
+  "messageListThread": "Dans la conversation : {count}",
+  "messageListSelected": "Sélection : {count}",
+  "messageListSelectAll": "Sélectionner tous les messages chargés",
+  "messageListClearSelection": "Effacer la sélection",
+  "messageListLoadMore": "Charger plus",
+  "messageListLoadMoreCount": "Charger {count} de plus",
+  "messageListLoadingMore": "Chargement de la suite…",
+  "messageListLoadingMoreCount": "Chargement (+{count})…",
+  "messageListLoadMoreFailed": "Les messages suivants n’ont pas pu être chargés.",
+  "messageListLoadMoreFailedCount": "Échec du chargement de la suite : {count}.",
+  "messageListShowing": "Affichés : {shown} sur {total}",
+  "messageListAllShown": "Tous affichés : {total}.",
+  "messageListLoading": "Chargement des messages",
+  "messageListEmpty": "Aucun message",
+  "messageListRetry": "Réessayer"
+}

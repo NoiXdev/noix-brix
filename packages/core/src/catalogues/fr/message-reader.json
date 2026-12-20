@@ -1,0 +1,20 @@
+{
+  "moreActions": "Plus d’actions",
+  "messageReaderNoSubject": "(sans objet)",
+  "messageReaderSelf": "moi",
+  "messageReaderTo": "À",
+  "messageReaderCc": "Cc",
+  "messageReaderBcc": "Cci",
+  "messageReaderMore": "et {count} de plus",
+  "messageReaderShowFewer": "Afficher moins",
+  "messageReaderAttachments": "Pièces jointes : {count}",
+  "messageReaderBlocked": "Les images distantes ont été bloquées.",
+  "messageReaderBlockedCount": "Images sur un autre serveur : {count}",
+  "messageReaderShowRemote": "Les afficher",
+  "messageReaderAlwaysShow": "Toujours pour cet expéditeur",
+  "messageReaderShown": "Images affichées",
+  "messageReaderBlockedImage": "Image bloquée",
+  "messageReaderFrameTitle": "Message : {subject}",
+  "messageReaderEmpty": "Ce message n’a pas de contenu.",
+  "messageReaderUnsafe": "Ce message n’a pas pu être affiché en toute sécurité."
+}

@@ -1,0 +1,6 @@
+{
+  "proseTable": "Tableau",
+  "proseCode": "Code",
+  "mergeFieldName": "{label}, champ",
+  "mergeFieldUnknown": "{token}, champ inconnu"
+}

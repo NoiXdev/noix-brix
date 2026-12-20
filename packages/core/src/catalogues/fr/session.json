@@ -1,0 +1,21 @@
+{
+  "idleTimerPrefix": "Déconnexion dans",
+  "idleTimerTitle": "Déconnexion après inactivité",
+  "idleTimerMinutes": "min",
+  "idleTimerSeconds": "s",
+  "warningTitle": "Déconnexion imminente",
+  "warningText": "Votre session va se terminer pour cause d’inactivité. Les modifications non enregistrées seront perdues.",
+  "warningLogout": "Se déconnecter maintenant",
+  "warningStay": "Rester connecté",
+  "endedTitle": "Déconnecté",
+  "endedIdle": "Votre session s’est terminée pour cause d’inactivité. Reconnectez-vous pour continuer.",
+  "endedExpired": "Votre session a expiré. Reconnectez-vous pour continuer.",
+  "endedElsewhere": "Vous avez été déconnecté dans une autre fenêtre. Reconnectez-vous pour continuer.",
+  "endedSignIn": "Se reconnecter",
+  "endedSignOut": "Se déconnecter",
+  "endedAgainTitle": "Vous êtes de nouveau connecté",
+  "endedAgainText": "Tout est resté tel que vous l’avez laissé sur la page.",
+  "warningChecking": "Vérification de votre connexion…",
+  "warningCheckFailed": "La session n’a pas pu être vérifiée. Une nouvelle vérification aura lieu sous peu.",
+  "close": "Fermer"
+}

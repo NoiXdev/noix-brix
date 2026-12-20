@@ -1,0 +1,10 @@
+{
+  "codeEditorProblemsCount": "Problèmes : {count}",
+  "codeEditorProblem": "Ligne {line}, colonne {column}, {severity} : {message}",
+  "codeEditorError": "erreur",
+  "codeEditorWarning": "avertissement",
+  "codeEditorHint": "conseil",
+  "codeEditorTabHintShort": "{tab} indente · {esc} puis {tab} pour sortir",
+  "codeEditorTabHint": "Tab indente. Appuyez sur Échap, puis sur Tab, pour quitter l’éditeur.",
+  "codeEditorProblemsMore": "et {count} de plus"
+}

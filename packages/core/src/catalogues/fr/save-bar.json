@@ -1,0 +1,10 @@
+{
+  "saveBarLabel": "Modifications non enregistrées",
+  "saveBarSaving": "Enregistrement…",
+  "saveBarSaved": "Enregistré",
+  "saveBarError": "Échec de l’enregistrement : {error}",
+  "saveBarSave": "Enregistrer",
+  "saveBarSaveClose": "Enregistrer et fermer",
+  "saveBarDiscard": "Abandonner",
+  "saveBarRetry": "Réessayer"
+}

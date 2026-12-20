@@ -1,0 +1,15 @@
+{
+  "resultWindowName": "Rechercher et accéder",
+  "resultWindowField": "Recherche",
+  "resultWindowPlaceholder": "Saisissez pour rechercher",
+  "resultWindowEmpty": "Aucun résultat",
+  "resultWindowFailed": "Les résultats n’ont pas pu être chargés",
+  "resultWindowCount": "Résultats : {count}",
+  "resultWindowScope": "Affichage : {scope}",
+  "resultWindowHintMove": "Se déplacer",
+  "resultWindowHintOpen": "Ouvrir",
+  "resultWindowHintClose": "Fermer",
+  "resultWindowMinQuery": "Nombre minimum de caractères pour rechercher : {count}.",
+  "resultWindowSearching": "Recherche…",
+  "resultWindowRetry": "Réessayer"
+}

@@ -1,0 +1,18 @@
+{
+  "boardCount": "Cartes : {count}",
+  "boardCountLimit": "Cartes : {count}, limite {limit}",
+  "boardOverLimit": "Limite de {limit} dépassée de {over}",
+  "boardOverLimitMove": "{column} dépasse sa limite de {limit}.",
+  "boardPickedUp": "Soulevée : {card}, {column}, position {position} sur {count}.",
+  "boardMovedTo": "{column}, position {position} sur {count}.",
+  "boardDropped": "Déposée : {card}, {column}, position {position} sur {count}.",
+  "boardCancelled": "Annulé. {card} revient dans {column}.",
+  "boardRemoved": "Supprimée : {card}.",
+  "boardRefused": "Impossible de déplacer {card} : {reason}",
+  "boardRefusedLine": "{card} ne peut pas aller ici : {reason}",
+  "boardCollapse": "Réduire {column}",
+  "boardCollapsed": "{column}, {count}, réduite",
+  "boardEmpty": "Pas encore de cartes ici.",
+  "boardInstructions": "Appuyez sur Espace pour soulever. Les flèches déplacent. Espace dépose. Échap annule. Entrée ouvre.",
+  "boardHandle": "Déplacer {card}"
+}

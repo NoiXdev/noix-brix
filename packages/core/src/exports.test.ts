@@ -51,7 +51,7 @@ describe('package exports', () => {
         expect(manifest.exports['./catalogues/*.json']).toBe('./src/catalogues/*.json');
     });
 
-    it.each(['de/toast.json', 'pl/toast.json', 'pl.json'])(
+    it.each(['de/toast.json', 'pl/toast.json', 'pl.json', 'fr/toast.json', 'fr.json'])(
         'reaches the catalogue %s through the catalogues pattern',
         (path) => {
             // Resolved by the package's own name, so through its `exports` map: a subpath the map

@@ -1,0 +1,19 @@
+{
+  "datePlaceholder": "JJ.MM.AAAA",
+  "dateOpen": "Ouvrir le calendrier",
+  "dateCalendar": "Calendrier",
+  "dateClear": "Effacer",
+  "dateToday": "Aujourd’hui",
+  "dateOpenEnd": "jusqu’à aujourd’hui",
+  "dateInvalid": "Saisissez une date valide (JJ.MM.AAAA).",
+  "dateInvalidFormat": "Saisissez une date valide ({format}).",
+  "dateBeforeMin": "Choisissez une date à partir du {date}.",
+  "dateAfterMax": "Choisissez une date jusqu’au {date} inclus.",
+  "datePlaceholderDay": "JJ",
+  "datePlaceholderMonth": "MM",
+  "datePlaceholderYear": "AAAA",
+  "datePrevMonth": "Mois précédent",
+  "dateNextMonth": "Mois suivant",
+  "dateMonth": "Mois",
+  "dateYear": "Année"
+}

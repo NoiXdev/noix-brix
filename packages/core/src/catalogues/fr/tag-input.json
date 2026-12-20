@@ -1,0 +1,16 @@
+{
+  "loadingResults": "Chargement…",
+  "multiSelectListName": "{label} : {count}",
+  "tagInputListLabel": "Étiquettes",
+  "tagInputRemove": "Retirer l’étiquette {tag}",
+  "tagInputAdded": "Étiquette {tag} ajoutée",
+  "tagInputRemoved": "Étiquette {tag} retirée",
+  "tagInputDuplicate": "{tag} est déjà une étiquette.",
+  "tagInputPasted": "Étiquettes ajoutées : {added}, refusées : {refused}",
+  "tagInputPasteDropped": "Non lues : {count}. Un collage ajoute {max} au maximum.",
+  "tagInputCount": "Étiquettes : {count} sur {max}",
+  "tagInputSuggestionHint": "Entrée ajoute « {term} » tel quel ; ↓ choisit une suggestion.",
+  "tagInputNotAdded": "L’étiquette {tag} n’a pas été ajoutée",
+  "tagInputNotRemoved": "L’étiquette {tag} n’a pas été retirée",
+  "tagInputNotSaved": "Les étiquettes n’ont pas été enregistrées"
+}
