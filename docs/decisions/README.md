@@ -52,6 +52,7 @@ The repository's own files are the long version. These say _why_.
 | [0041](0041-tone-from-any-colour.md)                  | A tone from any colour: the tokens package derives its ink and mark at run time      |
 | [0042](0042-windowed-data-table.md)                   | A long flat data table draws only the rows in view, with no library                  |
 | [0043](0043-sortable-group.md)                        | Sortable lists are connected by a wrapping group that owns the carry                 |
+| [0044](0044-shadow-root-widgets.md)                   | A shadow-root widget: a size ceiling, four host properties                           |
 
 Adding one: next number, same four sections, a row here. Superseding one: leave the file,
 add a line at its top pointing at the new number. The numbers are stable; the files are not

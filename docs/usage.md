@@ -1072,14 +1072,147 @@ utilities in their layers, then the wiring, a theme and the component stylesheet
 - Do not import `shadow.css` here: in a document Tailwind's own registrations
   count.
 
-**Not promised.** The stylesheets' size: the tarball proof prints both and gates
-neither (the shadow root's 181,941 bytes, 26,514 gzipped; the document page's
-173,958 bytes, 25,123 gzipped, in its build today). Any browser but Chromium. The
-React package inside a shadow root, which has not been checked. A closed shadow
-root, a host page that runs its own Tailwind, two widgets on one page, accent sets
-inside the wrapper, and the density and control size on the wrapper.
-`docs/residuals.md` lists what else was not checked, and one finding: a modal
-dialog reaches the host page's `body` while it is open.
+**Let the host page restyle the widget.** A host page may set four custom
+properties on your element, and `@noix-dev/brix-tokens/host.css` maps them to the
+theme's roles (ADR 0044):
+
+| the host sets    | the roles inside                                            |
+| ---------------- | ----------------------------------------------------------- |
+| `--brix-radius`  | `--radius`, and so every radius                             |
+| `--brix-font`    | `--font-sans`, `--font-heading`                             |
+| `--brix-surface` | `--background`, `--card`, `--popover`                       |
+| `--brix-text`    | `--foreground`, `--card-foreground`, `--popover-foreground` |
+
+Put one more element inside the wrapper: it carries `data-brix-host`, takes the
+ground, ink and font, and holds the portal target. The wrapper keeps
+`data-brix-theme`, the `dark` class, the densities and the control size; a mode
+class on the inner element turns nothing dark. Never put both attributes on one
+element: there the host's properties do nothing.
+
+```css
+@import '@noix-dev/brix-tokens/shadow.css';
+@import '@noix-dev/brix-tokens';
+@import '@noix-dev/brix-tokens/themes/graphite.css';
+@import '@noix-dev/brix-tokens/host.css';
+@import '@noix-dev/brix-vue/styles.css';
+```
+
+```js
+const wrapper = document.createElement('div');
+wrapper.setAttribute('data-brix-theme', 'graphite');
+const hostBox = document.createElement('div');
+hostBox.setAttribute('data-brix-host', '');
+hostBox.className = 'bg-background text-foreground font-sans';
+hostBox.append(target, mount);
+wrapper.append(hostBox);
+root.append(wrapper);
+```
+
+```css
+/* the host page */
+workshop-bench {
+  --brix-radius: 0px;
+  --brix-surface: #fffaf0;
+  --brix-text: #1c1917;
+}
+```
+
+A property the host leaves unset keeps the theme's value. One value serves both
+modes, so set `--brix-surface` and `--brix-text` together or neither: a surface
+alone in a dark widget puts the theme's dark ink, which is light, on the host's
+colour. Give the radius a unit (`0px`, not `0`): the smaller radii subtract from it
+in a `calc()`, where a bare `0` is invalid.
+
+A fifth, `--brix-accent`, cannot be mapped in CSS, because an accent's ink, ring
+and foreground are derived from it. Read it and hand it to `applyAccent`, which
+derives them, writes its sheet into the root and returns what it measured. The
+colour maths reads hex, `rgb()`, `oklch()` and `oklab()` only, for the accent and
+for the surface and text it is measured on, and throws on anything else (a name
+such as `white`, `hsl()`, a translucent value). Ask the host for one of those, and
+catch the throw, so that a colour it cannot read leaves the theme's own accent and
+your widget still mounts:
+
+```js
+import { accentGrounds, applyAccent } from '@noix-dev/brix-tokens/accent';
+
+const read = (name) => getComputedStyle(host).getPropertyValue(name).trim();
+const accent = read('--brix-accent');
+if (accent) {
+  // Measured on the host's surface and ink where it sets them, in both modes.
+  const surface = read('--brix-surface');
+  const text = read('--brix-text');
+  const own = accentGrounds('graphite');
+  const on = (mode) => ({
+    ...mode,
+    ...(surface ? { background: surface, card: surface, popover: surface } : {}),
+    ...(text ? { roles: { ...mode.roles, '--foreground': text } } : {}),
+  });
+  try {
+    applyAccent(wrapper, accent, { grounds: { light: on(own.light), dark: on(own.dark) } });
+  } catch (error) {
+    console.warn('the host accent was not applied', error);
+  }
+}
+```
+
+It costs about 17 KB gzipped: it carries the part of the contract it
+measures against, the entries that name a role it derives. A colour
+you know at build time can go through `accentCss` in your build instead, and ship
+as a string. Nothing the host sets is measured by the theme check: a surface or a
+text colour of the host's own makes pairings no entry measures, and the host
+measures them, with `@noix-dev/brix-tokens/contrast`, or with `accentRoles` and its
+own grounds for an accent.
+
+**What crosses the root.** A selector of the host page matches nothing inside, and
+a role the page sets (`--primary`) loses to the theme's on the wrapper. The page's
+`dark` class does not reach in: the wrapper's class is the mode. Inherited
+properties do reach in where nothing inside sets them: Preflight and the element
+that takes `bg-background text-foreground font-sans` (the wrapper, or `hostBox`
+with `host.css`) set the font, the line height and the ink, but `letter-spacing`, `text-transform`,
+`text-align` and the like come from the page, so set them on the wrapper if they
+matter. `rem` is the page's, so a page that sets the root font size scales the
+widget. A rule of the page that matches your element itself (`*`, its tag name)
+beats the stylesheet's `:host` rules, which hold Tailwind's theme variables
+(`--spacing`, the text sizes and weights), and a property nothing inside declares,
+such as the optional `--info` roles, inherits from the page. The four `--brix-*`
+properties are the promised surface; the rest is reachable, not promised. A widget
+without a language provider formats in the page's `<html lang>`.
+A page that runs Tailwind registers its properties for the whole document, shadow
+roots included; the tarball proof checks every registration its own host page's
+build makes against what `shadow.css` declares, which is the set that page's
+utilities need and not every property Tailwind can register.
+
+**A modal dialog locks the page.** Drawn in the root, it still does what a modal
+does to the page under it: the page's `body` gets `overflow: hidden`,
+`pointer-events: none` and, with a scrollbar, a `padding-right`, and the body's
+other children `aria-hidden`, all undone when it closes. Draw a popover panel where
+the widget must not lock its host's page.
+
+**Two widgets on one page.** Build each on its own. Each keeps its own theme,
+wording and language, and nothing inside either gives its element a box, a
+position or a stacking context, so their overlays stack against each other by the
+layers. A host page that makes an element a stacking context (`isolation`, a
+`transform`, `contain`) keeps its overlays under whatever the page puts above it.
+Do not open two dialogs from two widgets at once: each widget's copy of the overlay
+engine traps focus on its own, and in jsdom the two ended in a stack overflow (not
+looked at in a browser).
+
+**The size.** The tarball proof builds one widget (graphite, a button, a dialog and
+a select) and holds it to two ceilings at every release: today 93,956 bytes of
+JavaScript gzipped, not counting the chunk that holds the stylesheet string, and
+the string itself 37,060 gzipped. The stylesheet compiles every family,
+whichever you draw, and grows with the catalogue. A second widget with the accent
+is 98,740 bytes of JavaScript.
+
+**Not promised.** How any of it looks in a browser. Chromium drew the shadow-root
+recipe above it (ADR 0032); nothing of ADR 0044 has been looked at in any browser:
+not a host property reaching a role, not the accent sheet drawing, not two widgets
+or a host page with its own Tailwind, not the host's `dark` class. The proof reads
+the built stylesheets and runs the page in jsdom, which neither draws nor cascades.
+The React package inside a shadow root, which has not been checked. Not checked
+either: a closed shadow root, accent sets inside the wrapper, and the density and
+control size set on the wrapper as above. `docs/residuals.md` lists what else was
+not checked.
 
 ## Draw the overlays on a screen mounted in portrait
 

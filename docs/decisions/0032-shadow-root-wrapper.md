@@ -138,6 +138,15 @@ that forgot one twin would draw unthemed inside a shadow root with nothing to sa
   shadow root; a host page with its own Tailwind; two widgets on one page; accent sets, density
   and control size on the wrapper; the components on the document recipe.
 
+### Amended by 0044 (2026-12-20)
+
+Three of the points under "Not promised" are now checked by the proof (section 12a), on built text
+and in jsdom rather than in a browser: the size, held to a ceiling for one widget; two widgets on
+one page; and a host page that runs its own Tailwind. A host page may restyle a widget through four
+custom properties that `./host.css` maps to roles, and a fifth, the accent, through `applyAccent`.
+The modal's reach into the page is recorded there as the modal's purpose. ADR 0044 has the
+figures and what still needs a browser.
+
 ## If this turns out wrong
 
 If a host needs the theme on the host element itself, the `:host` twins are additive: each theme
