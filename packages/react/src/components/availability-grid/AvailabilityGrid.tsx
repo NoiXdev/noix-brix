@@ -60,6 +60,7 @@ import {
     AVAILABILITY_AXIS,
     AVAILABILITY_AXIS_BAND,
     AVAILABILITY_BAND,
+    AVAILABILITY_BAND_TEXT,
     AVAILABILITY_BAND_ACTIVE,
     AVAILABILITY_BAR,
     AVAILABILITY_BAR_BLOCK,
@@ -1150,7 +1151,9 @@ export function AvailabilityGrid({
                                                             press(event, 'band')
                                                         }
                                                     >
-                                                        {rangeText?.start}–{rangeText?.end}
+                                                        <span className={AVAILABILITY_BAND_TEXT}>
+                                                            {rangeText?.start}–{rangeText?.end}
+                                                        </span>
                                                     </span>
                                                 ) : null}
                                             </div>

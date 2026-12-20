@@ -136,9 +136,17 @@ export const AVAILABILITY_HOUR_LABEL_UNDER_DAY = 'top-[18px]';
 export const AVAILABILITY_DAY_LABEL =
     'pointer-events-none absolute top-0 px-1.5 pt-[3px] text-[11.5px] leading-[14px] font-bold whitespace-nowrap text-foreground';
 
-/** The range's band in the head: the 10% wash and its times, 20px tall, off the head's foot. */
+/**
+ * The range's band in the head: the 10% wash and its times, 20px tall, off the head's foot. Its
+ * line wraps after a zero-width first item, so times wider than the band less its two handles
+ * (`AVAILABILITY_BAND_TEXT`) go to a second line, which the band's height clips: a short range
+ * draws its wash and no times, and the toolbar line and the handles still say them.
+ */
 export const AVAILABILITY_BAND =
-    'absolute bottom-(--brix-availability-band-bottom) flex h-5 items-center justify-center overflow-hidden rounded-[4px] bg-primary/10 px-1 text-[11px] font-bold whitespace-nowrap text-primary-on-wash tabular-nums';
+    'absolute bottom-(--brix-availability-band-bottom) flex h-5 flex-wrap items-center justify-center overflow-hidden rounded-[4px] bg-primary/10 px-1 text-[11px] font-bold whitespace-nowrap text-primary-on-wash tabular-nums before:h-full before:w-0';
+
+/** The band's times, kept clear of the handles: half a thumb either side. */
+export const AVAILABILITY_BAND_TEXT = 'px-[calc(var(--brix-slider-thumb,1rem)/2)]';
 
 /** The band takes the pointer: it moves the whole range. */
 export const AVAILABILITY_BAND_ACTIVE = 'cursor-grab touch-none select-none';

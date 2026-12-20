@@ -55,6 +55,7 @@ import {
     AVAILABILITY_AXIS,
     AVAILABILITY_AXIS_BAND,
     AVAILABILITY_BAND,
+    AVAILABILITY_BAND_TEXT,
     AVAILABILITY_BAND_ACTIVE,
     AVAILABILITY_BAR,
     AVAILABILITY_BAR_BLOCK,
@@ -1084,7 +1085,9 @@ const lengthText = computed(() =>
                                             "
                                             :style="box(range.start, range.end)"
                                             @pointerdown="press($event, 'band')"
-                                            >{{ rangeText?.start }}–{{ rangeText?.end }}</span
+                                            ><span :class="AVAILABILITY_BAND_TEXT"
+                                                >{{ rangeText?.start }}–{{ rangeText?.end }}</span
+                                            ></span
                                         >
                                     </div>
                                 </div>

@@ -178,6 +178,7 @@ function resolve(el: Element, property: string, list: Rule[]): string | undefine
 
 const THEME = `@custom-variant dark (&:is(.dark *));
 @theme {
+    --spacing: 0.25rem;
     --color-primary: #00f; --color-primary-foreground: #fff; --color-destructive: #f00;
     --color-ring: #0aa; --color-border: #ccc; --color-muted-foreground: #888;
     --color-background: #fff; --color-card: #fff; --color-foreground: #000; --color-muted: #eee;
@@ -299,5 +300,45 @@ describe('the availability grid handle, compiled', () => {
             expectForward(list, dragged, '--tw-ring-shadow', ring(6));
             expectBoth(list, dragged, '--tw-ring-color', new RegExp(`destructive\\) ${share}`));
         }
+    });
+});
+
+async function setupBand() {
+    const { container } = render(
+        <AvailabilityGrid
+            rows={[{ id: 'a', name: 'A', blocks: [] }]}
+            date="2026-12-10"
+            timeZone="Europe/Berlin"
+            locale="en-GB"
+            layout="full"
+            draft={{ start: at('15:00'), end: at('16:00') }}
+            onDraftChange={() => {}}
+        />,
+    );
+    return { container };
+}
+
+describe('the availability grid band, compiled', () => {
+    it('wraps times that do not fit beside the handles onto a line the band clips', async () => {
+        const { container } = await setupBand();
+        const band = container.querySelector('[data-slot="availability-grid-band"]')!;
+        const text = band.firstElementChild!;
+        expect(text.textContent).toBe('15:00–16:00');
+        const list = await compiled([band.getAttribute('class')!, text.getAttribute('class')!]);
+        const el = scene(band.getAttribute('class')!, {});
+        expectForward(list, el, 'flex-wrap', /^wrap$/);
+        expectForward(list, el, 'overflow', /^hidden$/);
+        // The zero-width first item that the times wrap after.
+        const before = list.filter((rule) => rule.selectors.some((s) => s.endsWith('::before')));
+        expect(before.map((rule) => rule.decls.get('height')).filter(Boolean)).toEqual(['100%']);
+        expect(before.map((rule) => rule.decls.get('width')).filter(Boolean)).toEqual(['0px']);
+        // Half a thumb of clearance at either end, at every control size.
+        const words = scene(text.getAttribute('class')!, {});
+        expectForward(
+            list,
+            words,
+            'padding-inline',
+            /calc\(var\(--brix-slider-thumb,1rem\) \/ 2\)/,
+        );
     });
 });

@@ -8952,6 +8952,14 @@ timeline, so it measures every grip against the same 0 to `total` minutes.
   18px of timeline at each end, a touch thumb's radius and its ring.
 - **A block's title is drawn only when the block is 64px wide or more**; a narrower block keeps its
   words in the tooltip and in the row's cell.
+- **The range band in the head draws its times only where they clear the two handles** (added
+  2026-12-20): on a short range the times stood under the handles. The band's line wraps after a
+  zero-width first item (`before:h-full before:w-0`, `flex-wrap`), and the times carry half a thumb
+  of padding at either end (`AVAILABILITY_BAND_TEXT`), so times wider than the band less a thumb go
+  to a second line the band's 20px clips. Such a band draws its wash alone; the toolbar line and
+  the handles' values still say the range. It needs no measurement, follows the control size's
+  thumb and every time format, and adds no look: the band, its wash and its times are the page's.
+  Seen in compiled CSS (the cascade suites), not in a browser.
 - **"Use this time" moves the focus to the time handle**, so a keyboard user lands on the range it
   just moved.
 - **The head is the page's 44px, and 56px with several days**, where each day's name (11.5px, weight 700) has a line of its own at the top and the hours stand under it at 18px, as the page's two-line
