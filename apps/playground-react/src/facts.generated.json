@@ -632,9 +632,9 @@
       "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2554, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "leaflet"],
-    "files": 9,
+    "files": 10,
     "fixed": 0,
-    "lines": 2253,
+    "lines": 2273,
     "roles": 26,
     "source": "brix",
     "tests": 3

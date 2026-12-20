@@ -1135,10 +1135,19 @@ describe('the map door', () => {
         const source = read('./components/location-map/loadMap.ts');
         expect(source).toMatch(/import\('leaflet'\)/);
         expect(source).not.toMatch(/from 'leaflet'/);
-        const importing = readdirSync(directory).filter((file) =>
-            /leaflet\.css/.test(readFileSync(`${directory}${file}`, 'utf8')),
-        );
+        // The declaration and the door's reference to it name the sheet and import nothing.
+        const importing = readdirSync(directory)
+            .filter((file) => file !== 'stylesheet.d.ts' && file !== 'index.ts')
+            .filter((file) => /leaflet\.css/.test(readFileSync(`${directory}${file}`, 'utf8')));
         expect(importing).toEqual(['LocationMap.tsx']);
+        // Declared for a consumer whose check holds side-effect imports to a module (ADR 0045),
+        // and reached through the door, which is what puts it in the consumer's program.
+        expect(read('./components/location-map/stylesheet.d.ts')).toMatch(
+            /^declare module 'leaflet\/dist\/leaflet\.css' \{\}$/m,
+        );
+        expect(read('./components/location-map/index.ts')).toMatch(
+            /^\/\/\/ <reference path="\.\/stylesheet\.d\.ts" \/>$/m,
+        );
         expect(read('./components/location-map/LocationMap.tsx')).toMatch(
             /^import 'leaflet\/dist\/leaflet\.css';$/m,
         );

@@ -593,10 +593,19 @@ describe('the map door', () => {
 
     it("imports the library's stylesheet in the family's module alone, never in styles.css", () => {
         const directory = resolve(__dirname, 'components/location-map');
-        const importing = readdirSync(directory).filter((file) =>
-            /leaflet\.css/.test(readFileSync(resolve(directory, file), 'utf8')),
-        );
+        // The declaration and the door's reference to it name the sheet and import nothing.
+        const importing = readdirSync(directory)
+            .filter((file) => file !== 'stylesheet.d.ts' && file !== 'index.ts')
+            .filter((file) => /leaflet\.css/.test(readFileSync(resolve(directory, file), 'utf8')));
         expect(importing).toEqual(['LocationMap.vue']);
+        // Declared for a consumer whose check holds side-effect imports to a module (ADR 0045),
+        // and reached through the door, which is what puts it in the consumer's program.
+        expect(readFileSync(resolve(directory, 'stylesheet.d.ts'), 'utf8')).toMatch(
+            /^declare module 'leaflet\/dist\/leaflet\.css' \{\}$/m,
+        );
+        expect(readFileSync(resolve(directory, 'index.ts'), 'utf8')).toMatch(
+            /^\/\/\/ <reference path="\.\/stylesheet\.d\.ts" \/>$/m,
+        );
         expect(readFileSync(resolve(directory, 'LocationMap.vue'), 'utf8')).toMatch(
             /^import 'leaflet\/dist\/leaflet\.css';$/m,
         );
