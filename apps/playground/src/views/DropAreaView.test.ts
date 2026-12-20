@@ -4,10 +4,13 @@ import FamilyPage from '../components/FamilyPage.vue';
 import { endFilesDrag, filesEvent, holdFilesOver } from '../lib/dropAreaDrive';
 import DropAreaView from './DropAreaView.vue';
 
-enableAutoUnmount(afterEach);
+// Vitest runs `afterEach` hooks in reverse, so this awaited end, registered first, runs after the
+// auto-unmount. The page's own unmount starts an `endFilesDrag` nobody awaits; this one outlasts
+// it, so neither dispatches on a document that is already gone.
 afterEach(async () => {
     await endFilesDrag();
 });
+enableAutoUnmount(afterEach);
 
 describe('the drop area page', () => {
     it('a folder row of the table inside the area claims the files and the area names it', async () => {

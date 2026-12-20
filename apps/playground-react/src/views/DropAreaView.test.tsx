@@ -3,11 +3,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { endFilesDrag, filesEvent, holdFilesOver } from '../../../playground/src/lib/dropAreaDrive';
 import { DropAreaView } from './DropAreaView';
 
+// Unmount first: the page's own unmount starts an `endFilesDrag` nobody awaits, and the awaited
+// one after it outlasts that call, so it never dispatches on a document that is already gone.
 afterEach(async () => {
+    cleanup();
     await act(async () => {
         await endFilesDrag();
     });
-    cleanup();
 });
 
 describe('the drop area page', () => {
