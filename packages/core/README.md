@@ -1,7 +1,7 @@
 # @noix-dev/brix-core
 
 The framework-free half of Brix, a small design system for Tailwind CSS 4
-applications. Nine things, no dependencies:
+applications. These things, with one dependency (below):
 
 - **Appearance.** Applies the choices a user makes about how an interface
   looks — the named theme, the colour mode, the two density axes and, when asked, the content
@@ -62,8 +62,19 @@ applications. Nine things, no dependencies:
 - **Breakpoints.** `BREAKPOINTS` holds the five viewport widths (`sm` 640 to `2xl` 1536, as
   Tailwind's defaults) once, and `breakpointQuery` turns a name into its `(min-width: …)` query;
   `useBreakpoint` in each component package follows it.
+- **Turned portal targets.** `registerRotatedTarget(target, rotation)` says that a portal target
+  is turned by a quarter turn (`PortalRotation`: `0`, `90`, `180`, `270`), for a screen mounted in
+  portrait whose application is turned with `transform: rotate()`, so that a panel anchored inside
+  it opens beside its anchor as the target sees it. The component packages' providers call it
+  (`createPortalTarget(target, { rotation })`, `<PortalTargetProvider rotation>`).
+  `turnedFrameToScreen` and `screenToTurnedFrame` are the maths, and `turnedClientPoint` maps a
+  pointer's point for an element placed inside the target.
 
-Plain TypeScript, shipped as source, with no framework peer. Providing labels
+Plain TypeScript, shipped as source, with no framework peer. Its one dependency is
+`@floating-ui/dom`, the positioning library both component packages' engines place their panels
+with: the turned targets wrap its shared platform once for the page, and only a positioning inside a
+registered turned target is changed. It has to resolve to the same copy the engines use, which a
+package manager does when the ranges meet (`^1.8.0`). Providing labels
 to a component tree and reading the toast queue are the job of the component
 package: `provideUiLabels`, `useUiLabels` and `useToasts` come from
 `@noix-dev/brix-vue`.

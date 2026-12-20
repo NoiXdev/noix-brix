@@ -5524,6 +5524,43 @@
         ]
       },
       {
+        "id": "rotated-target",
+        "title": "Rotated target",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "registerRotatedTarget",
+            "kind": "function",
+            "signature": "(target: () => PortalTarget | undefined, rotation: () => PortalRotation | undefined) => () => void",
+            "value": null,
+            "description": "Says that a portal target is turned by a quarter turn against the screen (an ancestor carries `transform: rotate(90deg)`, say, for a screen mounted in portrait), so that every panel anchored inside it is placed beside its anchor as the target sees it: the popover panel and the pickers on it, the select list, the menus and the context menu, the tooltip, the navigation flyout (the combobox draws its list in place, and it turns with its field). Returns the function that takes the entry back."
+          },
+          {
+            "name": "rotationOf",
+            "kind": "function",
+            "signature": "(element: Element | null | undefined) => PortalRotation | null",
+            "value": null,
+            "description": "Plumbing for the component packages, which ask it before they choose how to place a part; an application has no need of it."
+          },
+          {
+            "name": "turnedClientPoint",
+            "kind": "function",
+            "signature": "(element: HTMLElement, point: { x: number; y: number; }) => { x: number; y: number; }",
+            "value": null,
+            "description": "Plumbing for the component packages, whose cursor anchor needs it; an application has no need of it."
+          },
+          {
+            "name": "wrapPositioningPlatform",
+            "kind": "function",
+            "signature": "() => void",
+            "value": null,
+            "description": "Plumbing for the component packages' providers; an application calls `registerRotatedTarget`."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "dashboard-grid",
         "title": "Dashboard grid",
         "family": null,
@@ -6559,6 +6596,43 @@
           "TreeNavMoveEvent",
           "TreeNavPointerTarget"
         ]
+      },
+      {
+        "id": "turned-frame",
+        "title": "Turned frame",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "readPortalRotation",
+            "kind": "function",
+            "signature": "(value: unknown) => PortalRotation | null",
+            "value": null,
+            "description": "Plumbing for the component packages, which read a provider's rotation with it."
+          },
+          {
+            "name": "screenToTurnedFrame",
+            "kind": "function",
+            "signature": "(rect: FrameRect, frame: TurnedFrame) => FrameRect",
+            "value": null,
+            "description": "A rectangle on the screen (what `getBoundingClientRect()` gives for an element inside the frame), mapped into the frame's own border box: the inverse of `turnedFrameToScreen`."
+          },
+          {
+            "name": "turnedFrameScale",
+            "kind": "function",
+            "signature": "(frame: TurnedFrame) => number",
+            "value": null,
+            "description": "The frame's even scale: how many screen pixels one of its own pixels covers. It is read from the hull along the axis the frame's width lies on, and is 1 for a frame with no size."
+          },
+          {
+            "name": "turnedFrameToScreen",
+            "kind": "function",
+            "signature": "(rect: FrameRect, frame: TurnedFrame) => FrameRect",
+            "value": null,
+            "description": "A rectangle in the frame's own border box (its CSS pixels, from its top-left corner as the frame itself sees it), mapped onto the screen. A quarter turn keeps it a rectangle."
+          }
+        ],
+        "types": ["FrameRect", "PortalRotation", "TurnedFrame"]
       },
       {
         "id": "upload-limit",
