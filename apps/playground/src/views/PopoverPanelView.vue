@@ -4,6 +4,7 @@ import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import PortalBench from '../components/PortalBench.vue';
+import TurnedKiosk from '../components/TurnedKiosk.vue';
 import type { OpenState } from '../lib/measureContrast';
 import { closePicker, inside, openPicker } from '../lib/popoverDrive';
 
@@ -129,6 +130,16 @@ const openStates: OpenState[] = [
                     <PortalBench kind="target" />
                     <PortalBench kind="in-place" />
                 </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A kiosk turned on its side"
+                note="A screen mounted in portrait turns the application with `transform:
+                      rotate()`. The kiosk below is given a target inside the turned box and
+                      `providePortalTarget(target, { rotation })`, so the select list, the date
+                      and time pickers, the menu and the context menu open beside their controls
+                      as the box sees them. Turn it with the buttons."
+            >
+                <TurnedKiosk />
             </DemoBlock>
         </template>
 

@@ -3,6 +3,7 @@ import { Button, FormField, Input, PopoverPanel } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import { PortalBench } from '../components/PortalBench';
+import { TurnedKiosk } from '../components/TurnedKiosk';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
 import { closePicker, inside, openPicker } from '../../../playground/src/lib/popoverDrive';
 
@@ -148,6 +149,16 @@ export function PopoverPanelView() {
                             <PortalBench kind="target" />
                             <PortalBench kind="in-place" />
                         </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A kiosk turned on its side"
+                        note="A screen mounted in portrait turns the application with `transform:
+                      rotate()`. The kiosk below is given a target inside the turned box and
+                      `<PortalTargetProvider rotation>`, so the select list, the date and time
+                      pickers, the menu and the context menu open beside their controls as the box
+                      sees them. Turn it with the buttons."
+                    >
+                        <TurnedKiosk />
                     </DemoBlock>
                 </>
             }
