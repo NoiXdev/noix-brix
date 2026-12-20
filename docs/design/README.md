@@ -6726,7 +6726,7 @@ page and 19.79 15.24 17.80 12.67 17.39 12.75 over a card; the invalid chip's lab
 card. Indicators, enforced at 3:1: the unknown chip's dashed `--muted-foreground` edge, 4.74 7.07 5.60
 6.95 5.54 7.23 over the page and 4.74 6.16 5.60 6.46 5.54 6.65 over a card; the invalid chip's
 `--destructive` edge, the same figures as its ink. The drag's 2px `--primary` drop bar (two more
-indicators, 5.79 at worst, noix light) comes with the later slice. Nothing new is under its floor.
+indicators, 5.79 at worst, noix light) came with the later slice (below). Nothing new is under its floor.
 
 **What the shipped parts do differently from the page** (`RecipientField`, both packages):
 
@@ -6777,10 +6777,68 @@ indicators, 5.79 at worst, noix light) comes with the later slice. Nothing new i
   Every other figure of R8 is the gate's to the digit.
 
 **Amended on 2026-12-18 by stage 12** (`stage-12-sortable-connected.html`, decision 1): the later
-slice that drags chips between To, Cc and Bcc joins the fields through the wrapping
-`SortableGroup` that connected sortable lists use, not through a shared `group` name, which the
-recipient page sketched (its R5). A name matched through a document registry is what invariant 7
-warns about: two copies of the package would see two registries and the drag would stop crossing.
+slice that drags chips between To, Cc and Bcc joins the fields through a wrapping component, not
+through a shared `group` name, which the recipient page sketched (its R5). A name matched through a
+document registry is what invariant 7 warns about: two copies of the package would see two
+registries and the drag would stop crossing. The amendment named `SortableGroup`, the wrapper
+connected sortable lists use; the next paragraph records why the slice has a wrapper of its own.
+
+**Amended on 2026-12-20, approved by the owner on 2026-12-20:** the recipient field's wrapper is
+`RecipientFieldGroup`, not `SortableGroup`. The decision's point, a wrapper found through a registry
+key (invariant 7) rather than a name, is kept. `SortableGroup` reports every move through one
+`move` callback, which would be a fourth model beside the three fields' own; the recipient group
+has no value, and each field reports its own. What it costs: a chip cannot be dragged between a
+recipient field and a `SortableList`, which no approved page asks for. The stage-12 page's decision 1
+still reads "takes the same wrapper"; this record supersedes it for the recipient field.
+
+**The later slice, as built (2026-12-20, issue #116):** dragging chips between fields and expanding a
+group chip, in both packages. What it does differently from R5 and from the amendment above:
+
+- **The wrapper is `RecipientFieldGroup`, not `SortableGroup` itself**, as the owner approved on
+  2026-12-20 (above). The amendment's point, a wrapper found by a registry key rather than a matched
+  name, is kept: the Vue group is injected
+  under `Symbol.for('noix.brix.recipient-field-group')` and the React one kept on `globalThis`
+  under its `.react` twin. `SortableGroup` reports every move through one `move` callback, which
+  would be a fourth model beside the three fields' own; the recipient group has no value, and each
+  field emits its own `update:modelValue` (`onValueChange`). Its pointer engine is core's
+  `createPointerDrag`, as `SortableGroup`'s is.
+- **A move is the target's addition first, then the source's removal**, each through that field's
+  own `commit`. A refused addition leaves both fields as they were; a refused removal, which is
+  rare, leaves the recipient in both, and the source field says it was not removed. A recipient the
+  target already holds is marked there for 1.2 s and nothing moves.
+- **The keys are on the remove button.** Alt+ArrowUp and Alt+ArrowDown move the recipient to the
+  end of the previous or next field that takes it, in document order, skipping a disabled, read only,
+  full or busy field; at the first and the last such field nothing happens. The move is said by the
+  field it went to ("Jonas Brecht moved to Cc", the field named by its `listLabel`) and focus
+  follows the chip. Every remove button in a group names the group's hidden instruction line.
+- **No reordering within a field.** A chip released over its own field, or over no field, goes back
+  and nothing is said; a field that does not take is no target. The page left order within a field
+  open; the value's order is the order recipients were added.
+- **The look**: the chip left behind is a dashed `--border` outline with its content hidden; the copy
+  under the pointer is a picture of the chip (`dragCopyOf`) with a 2px `--primary` ring and the
+  lifted shadow; the field it would land in takes a 1px `--primary` edge and **no wash**, and a 2px
+  `--primary` bar, 22px tall, marks the place among its chips, worked out on both axes because chips
+  wrap (core's `recipientDropIndex`). An empty field draws the bar alone.
+- **Expansion**: with `expandGroup`, a group chip draws a 16px chevron button before its remove
+  button that opens a `PopoverPanel` with the members, read only (a face, the name and the address),
+  under the heading "{name} · members: {count}", and one action, **Replace with members**, which is
+  drawn only when the field removes. It puts the members in the group's place, drops those already
+  there, reads none beyond `max` and says how many it did not read, hands the whole change to
+  `commit` as one change, and gives focus to the first member's remove button. A promise shows a
+  loading line; a rejection shows "The members could not be loaded."
+- **One move at a time.** While any field of the group waits for its commit, no move starts, by the
+  keys or by a pointer, so a second move of the same chip cannot land it in two fields. A source
+  busy with its own commit when the target reports removes the recipient once that commit is over.
+  Focus follows a moved chip only if it is still where the move left it. Moves wait for any field
+  of the group that is committing, a move or its own typed address alike, and a move asked for
+  meanwhile is refused without a word.
+- **The expand button is named "Show the members of {name}"**, where the page wrote "Show the 4
+  members of Workshop team": the label contract has no plural forms (ADR 0035), and the chip's own
+  count already says how many.
+- **A chip a group can drag** takes `select-none`, `touch-manipulation` and no touch callout, as every
+  pointer-drag source does, and at the touch size the expand button is 32px, as the remove button is.
+- **The chip's focus hand-on** after a removal now names the remove button (`removeSelector` in the
+  shared chip machine), because a group chip holds two buttons.
 
 ## Card as a link (no mockup: the stat tile's look, 2026-12-18)
 

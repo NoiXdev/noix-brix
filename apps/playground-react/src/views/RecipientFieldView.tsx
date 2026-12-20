@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Recipient, RecipientSuggestion } from '@noix-dev/brix-core';
-import { Card, FormField, RecipientField } from '@noix-dev/brix-react';
+import { Card, FormField, RecipientField, RecipientFieldGroup } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import { pointerHighlight } from '../lib/pointerHighlight';
@@ -62,6 +62,16 @@ const matching = (term: string): RecipientSuggestion[] => {
 const CLIPBOARD =
     'Mara Linden <mara.linden@example.test>, t.oyelaran@example.test; Hannah Voss <hannah.voss@example>, "Brecht, Jonas" <jonas.brecht@example.test>; spokes@example.test';
 
+/** The groups' members, after a short wait, as a directory lookup might take. */
+const MEMBERS: Record<string, Recipient[]> = {
+    'team@example.test': [MARA, JONAS, PAVEL, { ...HANNAH }],
+    'riders@example.test': [LONG, TOMAS],
+};
+const expandGroup = (group: Recipient) =>
+    new Promise<Recipient[]>((done) =>
+        setTimeout(() => done(MEMBERS[group.address.toLowerCase()] ?? []), 400),
+    );
+
 /** A check that takes a second and a half, as an address lookup might. */
 const slowCommit = () => new Promise<void>((done) => setTimeout(done, 1500));
 
@@ -110,6 +120,9 @@ export function RecipientFieldView() {
     const [loading, setLoading] = useState(false);
     const [pasted, setPasted] = useState<Recipient[]>([]);
     const [pasteRefusal, setPasteRefusal] = useState<string | null>(null);
+    const [groupTo, setGroupTo] = useState<Recipient[]>([MARA, TEAM, TOMAS]);
+    const [groupCc, setGroupCc] = useState<Recipient[]>([HANNAH]);
+    const [groupBcc, setGroupBcc] = useState<Recipient[]>([]);
     const [resting, setResting] = useState<Recipient[]>([MARA]);
     const [shut, setShut] = useState<Recipient[]>([MARA, HANNAH]);
     const [readOnly, setReadOnly] = useState<Recipient[]>([MARA, TEAM]);
@@ -281,6 +294,51 @@ export function RecipientFieldView() {
                                 )}
                             </FormField>
                         </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="To, Cc and Bcc"
+                        note="Drag a chip into another field, or press Alt+Arrow Up or Alt+Arrow Down on its
+                      remove button. The chevron on the workshop team shows its members, and
+                      Replace with members puts them in its place."
+                    >
+                        <RecipientFieldGroup className="grid max-w-md gap-3">
+                            <FormField label="To">
+                                {({ attrs }) => (
+                                    <RecipientField
+                                        {...attrs}
+                                        value={groupTo}
+                                        onValueChange={setGroupTo}
+                                        listLabel="To"
+                                        isKnown={isKnown}
+                                        expandGroup={expandGroup}
+                                    />
+                                )}
+                            </FormField>
+                            <FormField label="Cc">
+                                {({ attrs }) => (
+                                    <RecipientField
+                                        {...attrs}
+                                        value={groupCc}
+                                        onValueChange={setGroupCc}
+                                        listLabel="Cc"
+                                        isKnown={isKnown}
+                                        expandGroup={expandGroup}
+                                    />
+                                )}
+                            </FormField>
+                            <FormField label="Bcc">
+                                {({ attrs }) => (
+                                    <RecipientField
+                                        {...attrs}
+                                        value={groupBcc}
+                                        onValueChange={setGroupBcc}
+                                        listLabel="Bcc"
+                                        isKnown={isKnown}
+                                        expandGroup={expandGroup}
+                                    />
+                                )}
+                            </FormField>
+                        </RecipientFieldGroup>
                     </DemoBlock>
                     <DemoBlock
                         title="States"

@@ -448,6 +448,7 @@ describe('control size CSS beside a page density', () => {
             'recipient-field-box',
             'recipient-field-chip',
             'recipient-field-remove',
+            'recipient-field-expand',
             'recipient-field-suggestion',
             'location-field',
             'location-field-box',

@@ -123,3 +123,63 @@ export const RECIPIENT_ROW_LABEL = 'min-w-0 flex-1 leading-5';
 
 /** The plus before the quick-create row's words. */
 export const RECIPIENT_CREATE_GLYPH = 'size-4 shrink-0';
+
+/**
+ * A group chip's expand button, before its remove button and in its shape, with the recipe's
+ * outset ring and its gap: its chevron is the chip's `--foreground` on `--muted`.
+ */
+export const RECIPIENT_CHIP_EXPAND =
+    '-me-0.5 grid size-4 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+
+/** The expand button's chevron. */
+export const RECIPIENT_CHIP_EXPAND_ICON = 'size-3';
+
+/** The members panel: the popover panel, at the mockup's width. */
+export const RECIPIENT_MEMBERS = 'w-72';
+
+/** A member in the panel: a read-only row in the suggestion row's shape, with no hover fill. */
+export const RECIPIENT_MEMBER = 'flex items-center gap-[9px] rounded px-2 py-1.5 text-sm';
+
+/** A member's address under its name, `--muted-foreground` on `--popover`. */
+export const RECIPIENT_MEMBER_ADDRESS = 'block truncate text-xs text-muted-foreground';
+
+/** The panel's action row under the members. */
+export const RECIPIENT_MEMBERS_FOOT = 'flex gap-2 px-1 pt-2 pb-0.5';
+
+/**
+ * The group while a pointer drags in it: the copy is placed against its box. It goes before the
+ * caller's class, so a root the caller positions (`absolute`, `sticky`) keeps its position.
+ */
+export const RECIPIENT_GROUP_DRAGGING = 'relative';
+
+/**
+ * A chip a group can drag, as every pointer-drag source is (ADR 0028): no text selection and no
+ * callout under the engine's touch hold, and no double-tap zoom.
+ */
+export const RECIPIENT_CHIP_DRAGGABLE =
+    'touch-manipulation select-none [-webkit-touch-callout:none]';
+
+/**
+ * The box a dragged chip would land in: its edge turns `--primary`, against the page and a card
+ * (enforced indicators). No wash: the chips' inks keep the ground they are measured on.
+ */
+export const RECIPIENT_BOX_TARGET = 'border-primary';
+
+/** The chip a pointer drags, left where it was: its width, as a dashed `--border` outline. */
+export const RECIPIENT_CHIP_GHOST =
+    'border-dashed border-border bg-transparent text-transparent [&_*]:invisible';
+
+/**
+ * Where a dragged chip lands: the board's drop line, upright, 2px of `--primary` against the
+ * field box's ground over the page and over a card (enforced indicators). 3px taken off each side
+ * of its 2px width leaves -4px, which cancels the box's 4px gap, so the chips after it do not move.
+ */
+export const RECIPIENT_DROP =
+    'pointer-events-none -mx-[3px] h-[22px] w-0.5 shrink-0 rounded-[1px] bg-primary';
+
+/**
+ * The copy of the dragged chip under the pointer: the sortable list's lifted look, a 2px
+ * `--primary` edge and a shadow, round as the chip is.
+ */
+export const RECIPIENT_COPY =
+    'pointer-events-none absolute z-10 flex rounded-full ring-2 ring-primary shadow-[0_8px_20px_color-mix(in_oklab,var(--foreground)_18%,transparent)]';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Recipient, RecipientSuggestion } from '@noix-dev/brix-core';
-import { Card, FormField, RecipientField } from '@noix-dev/brix-vue';
+import { Card, FormField, RecipientField, RecipientFieldGroup } from '@noix-dev/brix-vue';
 import { nextTick, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -80,6 +80,19 @@ const CLIPBOARD =
     'Mara Linden <mara.linden@example.test>, t.oyelaran@example.test; Hannah Voss <hannah.voss@example>, "Brecht, Jonas" <jonas.brecht@example.test>; spokes@example.test';
 const pasted = ref<Recipient[]>([]);
 const pasteRefusal = ref<string | null>(null);
+
+const groupTo = ref<Recipient[]>([MARA, TEAM, TOMAS]);
+const groupCc = ref<Recipient[]>([HANNAH]);
+const groupBcc = ref<Recipient[]>([]);
+/** The workshop team's members, after a short wait, as a directory lookup might take. */
+const MEMBERS: Record<string, Recipient[]> = {
+    'team@example.test': [MARA, JONAS, PAVEL, { ...HANNAH }],
+    'riders@example.test': [LONG, TOMAS],
+};
+const expandGroup = (group: Recipient) =>
+    new Promise<Recipient[]>((done) =>
+        setTimeout(() => done(MEMBERS[group.address.toLowerCase()] ?? []), 400),
+    );
 
 const resting = ref<Recipient[]>([MARA]);
 const shut = ref<Recipient[]>([MARA, HANNAH]);
@@ -234,6 +247,43 @@ const openStates: OpenState[] = [
                         />
                     </FormField>
                 </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="To, Cc and Bcc"
+                note="Drag a chip into another field, or press Alt+Arrow Up or Alt+Arrow Down on its
+                      remove button. The chevron on the workshop team shows its members, and
+                      Replace with members puts them in its place."
+            >
+                <RecipientFieldGroup class="grid max-w-md gap-3">
+                    <FormField v-slot="{ attrs }" label="To">
+                        <RecipientField
+                            v-bind="attrs"
+                            v-model="groupTo"
+                            list-label="To"
+                            :is-known="isKnown"
+                            :expand-group="expandGroup"
+                        />
+                    </FormField>
+                    <FormField v-slot="{ attrs }" label="Cc">
+                        <RecipientField
+                            v-bind="attrs"
+                            v-model="groupCc"
+                            list-label="Cc"
+                            :is-known="isKnown"
+                            :expand-group="expandGroup"
+                        />
+                    </FormField>
+                    <FormField v-slot="{ attrs }" label="Bcc">
+                        <RecipientField
+                            v-bind="attrs"
+                            v-model="groupBcc"
+                            list-label="Bcc"
+                            :is-known="isKnown"
+                            :expand-group="expandGroup"
+                        />
+                    </FormField>
+                </RecipientFieldGroup>
             </DemoBlock>
 
             <DemoBlock

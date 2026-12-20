@@ -195,7 +195,7 @@ export {
 export { TimeZoneSelect } from './components/time-zone-select';
 export { MultiSelect, type MultiSelectOption } from './components/multi-select';
 export { TagInput } from './components/tag-input';
-export { RecipientField } from './components/recipient-field';
+export { RecipientField, RecipientFieldGroup } from './components/recipient-field';
 export {
     SectionNav,
     type SectionNavEntry,

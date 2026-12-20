@@ -135,6 +135,7 @@ describe('the root barrel', () => {
             'RadioGroup',
             'Rating',
             'RecipientField',
+            'RecipientFieldGroup',
             'RecordAvatar',
             'RelativeTime',
             'RepeatableRows',

@@ -7,6 +7,7 @@ import {
     isRecipientAddress,
     readRecipient,
     recipientKey,
+    replaceRecipientGroup,
     recipientLabel,
     recipientTextIsOpen,
     splitRecipientText,
@@ -14,7 +15,17 @@ import {
     type RecipientSuggestion,
 } from '@noix-dev/brix-core';
 import { onClickOutside, useDebounceFn } from '@vueuse/core';
-import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue';
+import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    shallowRef,
+    useAttrs,
+    useId,
+    watch,
+} from 'vue';
 import type { CSSProperties, HTMLAttributes, Ref } from 'vue';
 import { isChord, useChipEntry, type ChipCommit, type ChipJudgement } from '../../lib/chipEntry';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -22,7 +33,9 @@ import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { takeListEscape } from '../../lib/escapeHold';
 import { useTextFieldModel } from '../../lib/textFieldModel';
-import { AtSignIcon, CircleAlertIcon, PlusIcon, UsersIcon, XIcon } from '../icon';
+import { Button } from '../button';
+import { AtSignIcon, ChevronDownIcon, CircleAlertIcon, PlusIcon, UsersIcon, XIcon } from '../icon';
+import { PopoverPanel } from '../popover-panel';
 import { RecordAvatar } from '../record-avatar';
 import { Spinner } from '../spinner';
 import { Tooltip } from '../tooltip';
@@ -45,11 +58,16 @@ import {
     RECIPIENT_BOX,
     RECIPIENT_BOX_DISABLED,
     RECIPIENT_BOX_READONLY,
+    RECIPIENT_BOX_TARGET,
     RECIPIENT_BUSY,
     RECIPIENT_CHIP,
     RECIPIENT_CHIP_AVATAR,
     RECIPIENT_CHIP_COUNT,
+    RECIPIENT_CHIP_EXPAND,
+    RECIPIENT_CHIP_EXPAND_ICON,
     RECIPIENT_CHIP_FILLED,
+    RECIPIENT_CHIP_DRAGGABLE,
+    RECIPIENT_CHIP_GHOST,
     RECIPIENT_CHIP_GROUP_GLYPH,
     RECIPIENT_CHIP_ICON,
     RECIPIENT_CHIP_INVALID,
@@ -60,11 +78,16 @@ import {
     RECIPIENT_CHIP_UNKNOWN,
     RECIPIENT_CHIPS,
     RECIPIENT_CREATE_GLYPH,
+    RECIPIENT_DROP,
     RECIPIENT_DUPLICATE,
     RECIPIENT_FOOT,
     RECIPIENT_INPUT,
     RECIPIENT_LIST_NAME,
     RECIPIENT_LIVE,
+    RECIPIENT_MEMBER,
+    RECIPIENT_MEMBER_ADDRESS,
+    RECIPIENT_MEMBERS,
+    RECIPIENT_MEMBERS_FOOT,
     RECIPIENT_ROOT,
     RECIPIENT_ROW,
     RECIPIENT_ROW_AVATAR,
@@ -73,6 +96,7 @@ import {
     RECIPIENT_SR,
     RECIPIENT_STATUS,
 } from './recipientFieldClasses';
+import { useRecipientFieldGroup } from './recipientFieldGroup';
 
 /**
  * A field for a list of recipients: chips that show a display name and keep an address. It is
@@ -120,6 +144,12 @@ import {
  * input's: every attribute lands on the input, `aria-invalid` on the box too, `class` on the root;
  * ArrowLeft at the start of the input goes to the last remove button, ArrowLeft and ArrowRight
  * move between them, and Backspace in an empty input removes the last chip, once per press.
+ *
+ * With `expandGroup` a group chip draws an expand button before its remove button, which opens
+ * the group's members in a panel, read only, with one action: "Replace with members" puts them in
+ * the group's place, drops those already there, says it, and gives focus to the first member's
+ * remove button. Inside a `RecipientFieldGroup` a chip moves to another field of the group by a
+ * pointer, and by Alt+ArrowUp and Alt+ArrowDown on its remove button (see the group).
  */
 const props = withDefaults(
     defineProps<
@@ -140,6 +170,11 @@ const props = withDefaults(
             validate?: (address: string) => string | undefined;
             /** The characters, besides Enter, that commit the text as they are typed. */
             separators?: string[];
+            /**
+             * The members of a group recipient, or a promise of them. Given, a group chip draws a
+             * button that shows them, with an action that replaces the group by them.
+             */
+            expandGroup?: (recipient: Recipient) => Recipient[] | Promise<Recipient[]>;
             /** Commits the text when the input loses focus. */
             commitOnBlur?: boolean;
             /** The most recipients the field holds. At the limit the input is read only. */
@@ -177,6 +212,7 @@ const props = withDefaults(
         isKnown: undefined,
         resolve: undefined,
         validate: undefined,
+        expandGroup: undefined,
         separators: () => [...RECIPIENT_SEPARATORS],
         commitOnBlur: false,
         max: undefined,
@@ -265,6 +301,8 @@ const entry = useChipEntry<Recipient>({
     keepRefused: (parts) => parts.join(', '),
     keepsDuplicates: false,
     fullIsUnread: true,
+    // A group chip draws an expand button before its remove button.
+    removeSelector: '[data-slot="recipient-field-remove"]',
     max: () => props.max,
     disabled: () => props.disabled,
     readonly: () => props.readonly,
@@ -377,6 +415,19 @@ function onRemoveFocusout(key: string): void {
     if (tipFor.value === key) tipFor.value = null;
 }
 function onRemoveKeydown(index: number, event: KeyboardEvent): void {
+    // Alt+ArrowUp and Alt+ArrowDown move the recipient to the field before or after, in a group.
+    if (
+        group !== null &&
+        event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.shiftKey &&
+        (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+    ) {
+        event.preventDefault();
+        if (!event.repeat) group.moveBy(fieldId, index, event.key === 'ArrowUp' ? -1 : 1);
+        return;
+    }
     if (event.key !== 'Delete' && event.key !== 'Backspace') return;
     event.preventDefault();
     removeFromChip(index);
@@ -743,6 +794,167 @@ const listLabelledBy = computed(() => {
     return typeof value === 'string' ? value : undefined;
 });
 
+// ---- A group of fields: the drag and the key move ----
+
+const group = useRecipientFieldGroup();
+const fieldId = `${baseId}-field`;
+
+/** The chips' list items, in order, without the drop bar. */
+function chipItems(): HTMLElement[] {
+    return Array.from(
+        chipsEl.value?.querySelectorAll<HTMLElement>(
+            ':scope > [data-slot="recipient-field-chip-item"]',
+        ) ?? [],
+    );
+}
+
+/** Focuses the remove button of the chip with `key`, once the value that holds it is drawn. */
+function focusChip(key: string): void {
+    void nextTick(() => {
+        const index = props.modelValue.findIndex((each) => recipientKey(each) === key);
+        const item = chipItems()[index];
+        item?.querySelector<HTMLButtonElement>('[data-slot="recipient-field-remove"]')?.focus();
+    });
+}
+
+if (group !== null) {
+    /**
+     * A recipient moved out while this field's own commit waited: it is removed once that is over,
+     * so that it never stays in two fields. While it waits the field counts as busy.
+     */
+    const waitingGive = shallowRef<string | null>(null);
+    const giveNow = (key: string) => {
+        const index = props.modelValue.findIndex((each) => recipientKey(each) === key);
+        if (index >= 0) entry.removeAt(index, undefined, undefined, null);
+    };
+    watch(busy, (now) => {
+        const key = waitingGive.value;
+        if (now !== null || key === null) return;
+        waitingGive.value = null;
+        giveNow(key);
+    });
+    let leave: (() => void) | null = null;
+    onMounted(() => {
+        leave = group.register({
+            id: fieldId,
+            label: () => props.listLabel ?? labels.value.recipientFieldListLabel,
+            value: () => props.modelValue,
+            box: () => boxEl.value,
+            chips: chipItems,
+            takes: () => !shut.value && busy.value === null,
+            gives: () => removable.value && busy.value === null,
+            busy: () => busy.value !== null || waitingGive.value !== null,
+            take: (recipient, at, said, moved) => entry.commitItem(recipient, moved, { at, said }),
+            give: (index) => {
+                const recipient = props.modelValue[index];
+                if (recipient === undefined) return;
+                if (busy.value !== null) waitingGive.value = recipientKey(recipient);
+                else giveNow(recipientKey(recipient));
+            },
+            focusChip,
+        });
+    });
+    onBeforeUnmount(() => leave?.());
+}
+
+const ghostKey = (recipient: Recipient) =>
+    group?.ghostIn(fieldId, recipientKey(recipient)) ?? false;
+const targeted = computed(() => group?.targeted(fieldId) ?? false);
+const barAt = computed(() => group?.barIn(fieldId) ?? null);
+
+function onChipPointerdown(recipient: Recipient, event: PointerEvent): void {
+    group?.press(event, fieldId, recipientKey(recipient));
+}
+
+// ---- A group recipient's members ----
+
+/** The group whose members panel is open, by its key, and what the panel shows. */
+const membersFor = ref<string | null>(null);
+const members = shallowRef<
+    { state: 'loading' } | { state: 'ready'; list: Recipient[] } | { state: 'failed' }
+>({ state: 'loading' });
+let asked = 0;
+
+function onMembersOpen(recipient: Recipient, now: boolean): void {
+    const key = recipientKey(recipient);
+    if (!now) {
+        if (membersFor.value === key) membersFor.value = null;
+        return;
+    }
+    const expand = props.expandGroup;
+    if (expand === undefined) return;
+    membersFor.value = key;
+    const ask = ++asked;
+    let given: Recipient[] | Promise<Recipient[]>;
+    try {
+        given = expand(recipient);
+    } catch {
+        members.value = { state: 'failed' };
+        return;
+    }
+    if (Array.isArray(given)) {
+        members.value = { state: 'ready', list: given };
+        return;
+    }
+    members.value = { state: 'loading' };
+    Promise.resolve(given).then(
+        (list) => {
+            if (ask === asked)
+                members.value = { state: 'ready', list: Array.isArray(list) ? list : [] };
+        },
+        () => {
+            if (ask === asked) members.value = { state: 'failed' };
+        },
+    );
+}
+
+function showMembersName(recipient: Recipient): string {
+    return formatLabel(labels.value.recipientFieldShowMembers, { name: name(recipient) });
+}
+
+function membersHeading(recipient: Recipient): string {
+    const shown = members.value;
+    const count = shown.state === 'ready' ? shown.list.length : (recipient.group?.count ?? 0);
+    return formatLabel(labels.value.recipientFieldMembersHeading, { name: name(recipient), count });
+}
+
+/** Puts the members in the group's place, and hands focus to the first member's remove button. */
+function replaceGroup(recipient: Recipient): void {
+    const shown = members.value;
+    if (shown.state !== 'ready') return;
+    const key = recipientKey(recipient);
+    const index = props.modelValue.findIndex((each) => recipientKey(each) === key);
+    const replaced = replaceRecipientGroup(props.modelValue, index, shown.list, props.max);
+    if (replaced === undefined) return;
+    let said = formatLabel(labels.value.recipientFieldReplaced, {
+        group: name(recipient),
+        count: replaced.added.length,
+    });
+    if (replaced.unread > 0 && props.max !== undefined) {
+        said = `${said} ${formatLabel(labels.value.recipientFieldPasteFull, {
+            count: replaced.unread,
+            max: props.max,
+        })}`;
+    }
+    entry.rewrite(replaced.next, { added: replaced.added, removed: [recipient] }, said, () => {
+        membersFor.value = null;
+        const first = replaced.added[0];
+        // After the panel has handed focus back to its trigger, which is gone.
+        setTimeout(() => {
+            if (first !== undefined) {
+                focusChip(recipientKey(first));
+                return;
+            }
+            const items = chipItems();
+            const button = (items[index] ?? items[index - 1])?.querySelector<HTMLButtonElement>(
+                '[data-slot="recipient-field-remove"]',
+            );
+            if (button) button.focus();
+            else inputEl.value?.focus();
+        }, 0);
+    });
+}
+
 /** A suggestion's sections, a heading only for one with rows. */
 const sections = computed(() =>
     [
@@ -770,106 +982,229 @@ const sections = computed(() =>
                     RECIPIENT_BOX,
                     props.readonly && RECIPIENT_BOX_READONLY,
                     props.disabled && RECIPIENT_BOX_DISABLED,
+                    targeted && RECIPIENT_BOX_TARGET,
                 )
             "
             @click="onBoxClick"
             @keydown="onBoxKeydown"
         >
-            <template v-if="props.modelValue.length > 0">
-                <span :id="nameId" :class="RECIPIENT_LIST_NAME">{{ listName }}</span>
+            <template v-if="props.modelValue.length > 0 || barAt !== null">
+                <!-- An empty field draws its list only for the drop bar: it is not a list to read. -->
+                <span
+                    v-if="props.modelValue.length > 0"
+                    :id="nameId"
+                    :class="RECIPIENT_LIST_NAME"
+                    >{{ listName }}</span
+                >
                 <ul
                     ref="chipsEl"
                     data-slot="recipient-field-chips"
-                    :aria-labelledby="nameId"
+                    :aria-labelledby="props.modelValue.length > 0 ? nameId : undefined"
+                    :aria-hidden="props.modelValue.length > 0 ? undefined : 'true'"
                     :class="RECIPIENT_CHIPS"
                 >
-                    <li
+                    <template
                         v-for="(recipient, index) in props.modelValue"
                         :key="recipientKey(recipient)"
-                        :class="RECIPIENT_CHIP_ITEM"
                     >
-                        <Tooltip
-                            :open="tipFor === recipientKey(recipient)"
-                            @update:open="(now: boolean) => onTip(recipientKey(recipient), now)"
-                        >
-                            <template #trigger>
-                                <span
-                                    data-slot="recipient-field-chip"
-                                    :data-kind="kindOf(recipient)"
-                                    :data-removable="removable ? '' : undefined"
-                                    :class="
-                                        cn(
-                                            RECIPIENT_CHIP,
-                                            chipClasses[kindOf(recipient)],
-                                            recipientKey(recipient) === marked &&
-                                                RECIPIENT_DUPLICATE,
-                                        )
-                                    "
-                                    ><RecordAvatar
-                                        v-if="kindOf(recipient) === 'known' && recipient.avatar"
-                                        shape="round"
-                                        aria-hidden="true"
-                                        :initials="recipient.avatar.initials"
-                                        :src="recipient.avatar.src"
-                                        :class="RECIPIENT_CHIP_AVATAR" /><span
-                                        v-else-if="kindOf(recipient) === 'group'"
-                                        data-slot="recipient-field-group-glyph"
-                                        :class="RECIPIENT_CHIP_GROUP_GLYPH"
-                                        ><UsersIcon /></span
-                                    ><span
-                                        v-else-if="kindOf(recipient) === 'unknown'"
-                                        data-slot="recipient-field-chip-icon"
-                                        :class="RECIPIENT_CHIP_ICON"
-                                        ><AtSignIcon /></span
-                                    ><span
-                                        v-else-if="kindOf(recipient) === 'invalid'"
-                                        data-slot="recipient-field-chip-icon"
-                                        :class="RECIPIENT_CHIP_ICON"
-                                        ><CircleAlertIcon /></span
-                                    ><span
-                                        data-slot="recipient-field-chip-label"
-                                        :class="RECIPIENT_CHIP_LABEL"
-                                        >{{ name(recipient)
-                                        }}<span :class="RECIPIENT_SR">{{
-                                            restOf(recipient, kindOf(recipient))
-                                        }}</span></span
-                                    ><span
-                                        v-if="kindOf(recipient) === 'group' && recipient.group"
-                                        data-slot="recipient-field-chip-count"
-                                        aria-hidden="true"
-                                        :class="RECIPIENT_CHIP_COUNT"
-                                        >{{ recipient.group.count }}</span
-                                    ><button
-                                        v-if="removable"
-                                        type="button"
-                                        data-slot="recipient-field-remove"
-                                        :aria-label="removeName(recipient)"
-                                        :aria-disabled="
-                                            busy?.removing === recipientKey(recipient)
-                                                ? true
-                                                : undefined
+                        <li
+                            v-if="barAt === index"
+                            data-slot="recipient-field-drop"
+                            aria-hidden="true"
+                            :class="RECIPIENT_DROP"
+                        />
+                        <li data-slot="recipient-field-chip-item" :class="RECIPIENT_CHIP_ITEM">
+                            <Tooltip
+                                :open="tipFor === recipientKey(recipient)"
+                                @update:open="(now: boolean) => onTip(recipientKey(recipient), now)"
+                            >
+                                <template #trigger>
+                                    <span
+                                        data-slot="recipient-field-chip"
+                                        :data-kind="kindOf(recipient)"
+                                        :data-removable="removable ? '' : undefined"
+                                        :class="
+                                            cn(
+                                                RECIPIENT_CHIP,
+                                                chipClasses[kindOf(recipient)],
+                                                recipientKey(recipient) === marked &&
+                                                    RECIPIENT_DUPLICATE,
+                                                ghostKey(recipient) && RECIPIENT_CHIP_GHOST,
+                                                group && removable && RECIPIENT_CHIP_DRAGGABLE,
+                                            )
                                         "
-                                        :class="RECIPIENT_CHIP_REMOVE"
-                                        @click="removeFromChip(index)"
-                                        @keydown="onRemoveKeydown(index, $event)"
-                                        @focusin="onRemoveFocusin(recipientKey(recipient), $event)"
-                                        @focusout="onRemoveFocusout(recipientKey(recipient))"
-                                    >
-                                        <Spinner
-                                            v-if="busy?.removing === recipientKey(recipient)"
-                                            size="sm"
-                                            :class="RECIPIENT_CHIP_REMOVE_ICON"
-                                        />
-                                        <XIcon
-                                            v-else
-                                            :class="RECIPIENT_CHIP_REMOVE_ICON"
-                                            stroke-width="2.6"
-                                        /></button
-                                ></span>
-                            </template>
-                            <template #content>{{ recipient.address }}</template>
-                        </Tooltip>
-                    </li>
+                                        @pointerdown="onChipPointerdown(recipient, $event)"
+                                        ><RecordAvatar
+                                            v-if="kindOf(recipient) === 'known' && recipient.avatar"
+                                            shape="round"
+                                            aria-hidden="true"
+                                            :initials="recipient.avatar.initials"
+                                            :src="recipient.avatar.src"
+                                            :class="RECIPIENT_CHIP_AVATAR" /><span
+                                            v-else-if="kindOf(recipient) === 'group'"
+                                            data-slot="recipient-field-group-glyph"
+                                            :class="RECIPIENT_CHIP_GROUP_GLYPH"
+                                            ><UsersIcon /></span
+                                        ><span
+                                            v-else-if="kindOf(recipient) === 'unknown'"
+                                            data-slot="recipient-field-chip-icon"
+                                            :class="RECIPIENT_CHIP_ICON"
+                                            ><AtSignIcon /></span
+                                        ><span
+                                            v-else-if="kindOf(recipient) === 'invalid'"
+                                            data-slot="recipient-field-chip-icon"
+                                            :class="RECIPIENT_CHIP_ICON"
+                                            ><CircleAlertIcon /></span
+                                        ><span
+                                            data-slot="recipient-field-chip-label"
+                                            :class="RECIPIENT_CHIP_LABEL"
+                                            >{{ name(recipient)
+                                            }}<span :class="RECIPIENT_SR">{{
+                                                restOf(recipient, kindOf(recipient))
+                                            }}</span></span
+                                        ><span
+                                            v-if="kindOf(recipient) === 'group' && recipient.group"
+                                            data-slot="recipient-field-chip-count"
+                                            aria-hidden="true"
+                                            :class="RECIPIENT_CHIP_COUNT"
+                                            >{{ recipient.group.count }}</span
+                                        ><PopoverPanel
+                                            v-if="
+                                                props.expandGroup &&
+                                                kindOf(recipient) === 'group' &&
+                                                !props.disabled
+                                            "
+                                            :open="membersFor === recipientKey(recipient)"
+                                            :class="RECIPIENT_MEMBERS"
+                                            @update:open="
+                                                (now: boolean) => onMembersOpen(recipient, now)
+                                            "
+                                        >
+                                            <template #trigger>
+                                                <button
+                                                    type="button"
+                                                    data-slot="recipient-field-expand"
+                                                    :aria-label="showMembersName(recipient)"
+                                                    :class="RECIPIENT_CHIP_EXPAND"
+                                                >
+                                                    <ChevronDownIcon
+                                                        :class="RECIPIENT_CHIP_EXPAND_ICON"
+                                                        stroke-width="2.4"
+                                                    />
+                                                </button>
+                                            </template>
+                                            <template #panel>
+                                                <div data-slot="recipient-field-members">
+                                                    <div :class="OPTION_GROUP">
+                                                        {{ membersHeading(recipient) }}
+                                                    </div>
+                                                    <p
+                                                        v-if="members.state === 'loading'"
+                                                        :class="OPTION_LOADING"
+                                                    >
+                                                        {{ labels.loadingResults }}
+                                                    </p>
+                                                    <p
+                                                        v-else-if="members.state === 'failed'"
+                                                        :class="OPTION_EMPTY"
+                                                    >
+                                                        {{ labels.recipientFieldMembersFailed }}
+                                                    </p>
+                                                    <ul v-else>
+                                                        <li
+                                                            v-for="member in members.list"
+                                                            :key="recipientKey(member)"
+                                                            data-slot="recipient-field-member"
+                                                            :class="RECIPIENT_MEMBER"
+                                                        >
+                                                            <RecordAvatar
+                                                                shape="round"
+                                                                aria-hidden="true"
+                                                                :initials="
+                                                                    member.avatar?.initials ??
+                                                                    name(member)
+                                                                        .slice(0, 1)
+                                                                        .toUpperCase()
+                                                                "
+                                                                :src="member.avatar?.src"
+                                                                :class="RECIPIENT_ROW_AVATAR"
+                                                            />
+                                                            <span :class="RECIPIENT_ROW_LABEL"
+                                                                >{{ name(member)
+                                                                }}<span
+                                                                    v-if="
+                                                                        name(member) !==
+                                                                        member.address
+                                                                    "
+                                                                    :class="
+                                                                        RECIPIENT_MEMBER_ADDRESS
+                                                                    "
+                                                                    >{{ member.address }}</span
+                                                                ></span
+                                                            >
+                                                        </li>
+                                                    </ul>
+                                                    <div
+                                                        v-if="removable"
+                                                        :class="RECIPIENT_MEMBERS_FOOT"
+                                                    >
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            :disabled="
+                                                                members.state !== 'ready' ||
+                                                                members.list.length === 0 ||
+                                                                busy !== null
+                                                            "
+                                                            @click="replaceGroup(recipient)"
+                                                            >{{
+                                                                labels.recipientFieldReplace
+                                                            }}</Button
+                                                        >
+                                                    </div>
+                                                </div>
+                                            </template> </PopoverPanel
+                                        ><button
+                                            v-if="removable"
+                                            type="button"
+                                            data-slot="recipient-field-remove"
+                                            :aria-label="removeName(recipient)"
+                                            :aria-describedby="group?.instructionsId"
+                                            :aria-disabled="
+                                                busy?.removing === recipientKey(recipient)
+                                                    ? true
+                                                    : undefined
+                                            "
+                                            :class="RECIPIENT_CHIP_REMOVE"
+                                            @click="removeFromChip(index)"
+                                            @keydown="onRemoveKeydown(index, $event)"
+                                            @focusin="
+                                                onRemoveFocusin(recipientKey(recipient), $event)
+                                            "
+                                            @focusout="onRemoveFocusout(recipientKey(recipient))"
+                                        >
+                                            <Spinner
+                                                v-if="busy?.removing === recipientKey(recipient)"
+                                                size="sm"
+                                                :class="RECIPIENT_CHIP_REMOVE_ICON"
+                                            />
+                                            <XIcon
+                                                v-else
+                                                :class="RECIPIENT_CHIP_REMOVE_ICON"
+                                                stroke-width="2.6"
+                                            /></button
+                                    ></span>
+                                </template>
+                                <template #content>{{ recipient.address }}</template>
+                            </Tooltip>
+                        </li>
+                    </template>
+                    <li
+                        v-if="barAt !== null && barAt >= props.modelValue.length"
+                        data-slot="recipient-field-drop"
+                        aria-hidden="true"
+                        :class="RECIPIENT_DROP"
+                    />
                 </ul>
             </template>
             <input

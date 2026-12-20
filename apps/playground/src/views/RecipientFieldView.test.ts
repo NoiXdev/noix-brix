@@ -18,13 +18,25 @@ describe('the recipient field page', () => {
             'Chip kinds',
             'Suggestions',
             'Pasting a list',
+            'To, Cc and Bcc',
             'States',
         ])
             expect(text).toContain(title);
-        expect(page.findAll('[data-slot="recipient-field"]')).toHaveLength(13);
+        expect(page.findAll('[data-slot="recipient-field"]')).toHaveLength(16);
         expect(text).toContain('Recipients: 3 of 3');
         expect(text).toContain('jonas.brecht@example is not a valid address.');
         expect(text).toContain('Add at least one recipient.');
+    });
+
+    it('joins To, Cc and Bcc in one group, with the team expandable', async () => {
+        const page = mount(RecipientFieldView, { attachTo: document.body });
+        await flushPromises();
+
+        const group = page.find('[data-slot="recipient-field-group"]');
+        expect(group.findAll('[data-slot="recipient-field"]')).toHaveLength(3);
+        expect(group.findAll('[data-slot="recipient-field-expand"]')).toHaveLength(1);
+        const remove = group.find('[data-slot="recipient-field-remove"]');
+        expect(remove.attributes('aria-describedby')).toBeTruthy();
     });
 
     it('declares the open suggestions as a state, and opens and shuts it', async () => {

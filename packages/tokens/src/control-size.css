@@ -403,8 +403,16 @@
     min-height: 2rem;
     margin-inline-end: -0.75rem;
 }
+/* A group chip's expand button, before its remove button, is 32px as well; the remove button after
+   it keeps the chip's end, so it takes no negative margin. */
+[data-brix-control-size='touch'] [data-slot='recipient-field-expand'] {
+    min-width: 2rem;
+    min-height: 2rem;
+    margin-inline-end: 0;
+}
 [data-brix-control-size='touch'] [data-slot='chip-remove'] svg,
-[data-brix-control-size='touch'] [data-slot='recipient-field-remove'] svg {
+[data-brix-control-size='touch'] [data-slot='recipient-field-remove'] svg,
+[data-brix-control-size='touch'] [data-slot='recipient-field-expand'] svg {
     width: 1rem;
     height: 1rem;
 }

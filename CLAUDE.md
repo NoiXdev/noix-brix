@@ -113,7 +113,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **114**
-`pairs`, ink on a ground at 4.5:1, **132** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **134** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -778,8 +778,8 @@ the wash as the ink and the edge as the ground, as the calendar's ring entries a
 the field reads by was an entry already and names it as a site: a known and a group chip on the
 opaque `--muted`, the status line, the address tooltip, the box's edges and rings, the duplicate's
 `--warning` ring, the suggestion rows on `--popover`, `--accent` and the quick-create washes, and
-the highlighted row's recorded 2.90 ring. A dragged chip's drop bar is no entry, because dragging
-a chip was not built. Figures are the gate's own, pair path for the pairs and indicator path for
+the highlighted row's recorded 2.90 ring. A dragged chip's drop bar arrived later, with the group
+of fields (below). Figures are the gate's own, pair path for the pairs and indicator path for
 the indicators, in all three themes and both dark preludes.
 
 **Two pairs and five indicators arrived with the tree navigation**, the hundred-and-fifth and
@@ -1075,6 +1075,20 @@ and `--popover` (3.01 at worst, the active row's inset ring in noix light). Not 
 which are colour pictures; a face's initials (the presence family's hand measurement); the
 mention list's highlighted row's ring, the rich editor's own recorded `--ring` against `--accent`
 (2.90 in noix light, the owner's ring bundle); and the pairings inside the caller's heads. Figures
+are the gate's own, indicator path, in all three themes and both dark preludes.
+
+**Two indicators arrived with the recipient field's group**, the hundred-and-thirty-third and
+hundred-and-thirty-fourth of `indicators`, both enforced at 3:1: the 2px `--primary` drop bar a
+field draws among its chips while a dragged chip would land there (`RECIPIENT_DROP`), on the field
+box's ground over the page and over a card, spelled the wash as the ink and the bar as the ground,
+as the chip edge entries above are. In house order it reads 9.34 12.34 9.65 6.24 5.79 7.13 over the
+page and 9.34 10.75 9.65 5.81 5.79 6.56 over a card, noix light the thinnest. Everything else the
+drag and the members panel read by was an entry already and names the field as a site: the target
+field's 1px `--primary` edge and the dragged copy's 2px `--primary` ring against the page and a
+card (the stepper's entries) and against a chip's `--muted` fill, the dashed `--border` outline a
+dragged chip leaves (recorded, under 3:1, because the copy under the pointer carries the chip), and
+the members panel's name in `--foreground`, and heading, address and status lines in
+`--muted-foreground`, on `--popover`. The target takes no wash, so nothing is read on one. Figures
 are the gate's own, indicator path, in all three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
@@ -2536,6 +2550,12 @@ Space on the block lifts it and Enter still opens it, ArrowUp and ArrowDown move
 ArrowLeft and ArrowRight move it to the previous or next drawn day in the reading direction, and
 Shift with ArrowUp or ArrowDown moves its end instead, all clamped to the shown hours and days;
 Space or Enter drops, and only a drop that moved says `event-change` (`onEventChange`, `by: 'key'`).
+
+**A recipient moved between fields is a stepped move, not a carry** (the approved recipient page's
+R5). In a `RecipientFieldGroup`, Alt+ArrowUp and Alt+ArrowDown on a chip's remove button move the
+recipient at once to the end of the previous or next field that takes it, in document order,
+clamping at the first and the last such field; nothing is lifted and there is no drop, so neither
+Space, Enter nor Escape is the move's. A held key moves once.
 
 **A native drag adds no key.** A data table row dragged onto a folder row, a crumb or a tree row,
 and files dropped on a `DropArea`, are pointer gestures (ADR 0039); their keyboard way is a row or

@@ -93,6 +93,15 @@
             "source": "brix"
           },
           {
+            "name": "expandGroup",
+            "type": "(recipient: Recipient) => Recipient[] | Promise<Recipient[]>",
+            "required": false,
+            "default": "undefined",
+            "description": "The members of a group recipient, or a promise of them. Given, a group chip draws a button that shows them, with an action that replaces the group by them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "commitOnBlur",
             "type": "boolean",
             "required": false,
@@ -178,6 +187,24 @@
           }
         ],
         "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "RecipientFieldGroup",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "Joins recipient fields (To, Cc and Bcc), so that a recipient moves from one to another by a pointer and by the keys. A `RecipientField` inside it joins it; give each one a `listLabel`, which names it when a move is said (\"Jonas Brecht moved to Cc\"). The group has no model: each field keeps emitting its own `update:modelValue`, and a move is an addition to the field it goes to, then a removal from the field it left, each through that field's `commit`. A refused addition leaves both as they were; a refused removal leaves the recipient in both.",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The fields, laid out in elements of your own."
+          }
+        ],
         "exposed": []
       }
     ],
@@ -305,6 +332,15 @@
             "source": "brix"
           },
           {
+            "name": "expandGroup",
+            "type": "(recipient: Recipient) => Recipient[] | Promise<Recipient[]>",
+            "required": false,
+            "default": null,
+            "description": "The members of a group recipient, or a promise of them. Given, a group chip draws a button that shows them, with an action that replaces the group by them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "commitOnBlur",
             "type": "boolean",
             "required": false,
@@ -365,6 +401,28 @@
             "default": null,
             "description": "Called with every change the field itself accepts, before it is reported, as the tag input's `commit`: a promise holds the field busy, and a string or a rejection refuses.",
             "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "RecipientFieldGroup",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "Joins recipient fields (To, Cc and Bcc), so that a recipient moves from one to another by a pointer and by the keys. A `RecipientField` inside it joins it; give each one a `listLabel`, which names it when a move is said (\"Jonas Brecht moved to Cc\"). The group has no value: each field keeps calling its own `onValueChange`, and a move is an addition to the field it goes to, then a removal from the field it left, each through that field's `commit`. A refused addition leaves both as they were; a refused removal leaves the recipient in both.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The fields, laid out in elements of your own.",
+            "kind": "render",
             "source": "brix"
           }
         ],

@@ -267,6 +267,10 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
         declares: { 'min-width': '2rem', 'min-height': '2rem' },
         why: "32 x 32, the chip's remove button, inside the recipient chip's 48px",
     },
+    "[data-slot='recipient-field-expand']": {
+        declares: { 'min-width': '2rem', 'min-height': '2rem' },
+        why: "32 x 32, a group chip's expand button, beside its remove button",
+    },
     [`${DATES} > div > button`]: {
         declares: { 'min-width': '3rem', height: 'auto', 'align-self': 'stretch' },
         why: "48 x 46: 48px wide and the box's height less its 1px edges",
@@ -463,6 +467,7 @@ const NOT_A_TARGET = new Set([
     // A recipient chip's width cap, its face, a group's glyph and a suggestion row's face: read
     // inside a target, not pressed apart from it.
     "[data-slot='recipient-field-remove'] svg",
+    "[data-slot='recipient-field-expand'] svg",
     "[data-slot='recipient-field-chip-icon'] svg",
     "[data-slot='recipient-field-chip']",
     "[data-slot='recipient-field-box'] [data-slot='recipient-field-chip'] > [data-slot='record-avatar']",

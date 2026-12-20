@@ -6,8 +6,9 @@
  *
  * An optional role a theme leaves unbound (the info roles, in all three) is not listed: under an
  * accent it reads as its fallback, which is a derived role. The three surfaces are given once, as
- * `background`, `card` and `popover`, and not repeated in `roles`. No value here is translucent;
- * kingfisher's translucent dark edges are named by no entry that names a derived role.
+ * `background`, `card` and `popover`, and not repeated in `roles`. One value here is translucent:
+ * kingfisher's dark `--input`, which the recipient field's drop bar entries wash over a surface, so
+ * it is read with the alpha the entry gives it over that surface, as the theme gate reads it.
  */
 
 import type { AccentGrounds } from './accent';
@@ -24,6 +25,7 @@ const GROUNDS: Record<string, { light: AccentGrounds; dark: AccentGrounds }> = {
                 '--brand-alt-light': '#fb923c',
                 '--destructive': '#e30117',
                 '--foreground': 'oklch(0.145 0 0)',
+                '--input': 'oklch(0.922 0 0)',
                 '--muted': 'oklch(0.97 0 0)',
                 '--muted-foreground': 'oklch(0.556 0 0)',
                 '--sidebar': 'oklch(0.985 0 0)',
@@ -43,6 +45,7 @@ const GROUNDS: Record<string, { light: AccentGrounds; dark: AccentGrounds }> = {
                 '--brand-alt-light': '#fb923c',
                 '--destructive': '#ff6568',
                 '--foreground': 'oklch(0.985 0 0)',
+                '--input': 'oklch(1 0 0 / 15%)',
                 '--muted': 'oklch(0.269 0 0)',
                 '--muted-foreground': 'oklch(0.708 0 0)',
                 '--sidebar': 'oklch(0.205 0 0)',
@@ -64,6 +67,7 @@ const GROUNDS: Record<string, { light: AccentGrounds; dark: AccentGrounds }> = {
                 '--brand-alt-light': '#8fb6d1',
                 '--destructive': '#b42318',
                 '--foreground': '#16181a',
+                '--input': '#e1e4e7',
                 '--muted': '#f4f5f6',
                 '--muted-foreground': '#606970',
                 '--sidebar': '#f7f8f9',
@@ -83,6 +87,7 @@ const GROUNDS: Record<string, { light: AccentGrounds; dark: AccentGrounds }> = {
                 '--brand-alt-light': '#8fb6d1',
                 '--destructive': '#f27163',
                 '--foreground': '#e9ecee',
+                '--input': '#363c42',
                 '--muted': '#262a2e',
                 '--muted-foreground': '#a3abb2',
                 '--sidebar': '#1b1e21',
@@ -104,6 +109,7 @@ const GROUNDS: Record<string, { light: AccentGrounds; dark: AccentGrounds }> = {
                 '--brand-alt-light': '#a6a0f0',
                 '--destructive': '#c22d1f',
                 '--foreground': '#0f1c20',
+                '--input': '#dde7e9',
                 '--muted': '#f1f6f7',
                 '--muted-foreground': '#5c6b6f',
                 '--sidebar': '#f6fafb',
@@ -123,6 +129,7 @@ const GROUNDS: Record<string, { light: AccentGrounds; dark: AccentGrounds }> = {
                 '--brand-alt-light': '#a6a0f0',
                 '--destructive': '#f08679',
                 '--foreground': '#e6eef0',
+                '--input': '#2b444b',
                 '--muted': '#1b2a2f',
                 '--muted-foreground': '#9db0b5',
                 '--sidebar': '#121d21',

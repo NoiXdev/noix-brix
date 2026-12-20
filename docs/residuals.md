@@ -6616,10 +6616,28 @@ by the suites, and has not been looked at:
 - **The highlighted suggestion row's ring** is the option row's, recorded at 2.90 in noix light
   against the 10% highlight wash, under 3:1, and travels with the owner's ring bundle (CLAUDE.md,
   the navigation-ring paragraph). The create row's is the quick-create row's, 2.85 at worst.
-- **An unknown chip's label on a drop target's wash** is not drawn: dragging a chip between fields
-  is a later slice, and its drop bar's two indicators come with it.
+- **A drop target takes no wash**, so no chip is read on one; the drop bar's two indicators are
+  entries (CLAUDE.md, invariant 3).
 - **The duplicate's ring on a chip's own fill** is the tag input's `--warning` ring against the
   page and a card; against the chip's opaque `--muted` it is not an entry.
+
+## Recipient field: the group and the members, what is open
+
+- **No browser has seen the drag.** The suites lay the chips out with a stubbed
+  `getBoundingClientRect`; the copy's place under the pointer, the bar's place in a wrapped line,
+  the target edge and the ghost, a touch drag (the engine's long press, with the chip's
+  `select-none` and no callout) and a drag in a right-to-left page have not been looked at. Neither has the members panel's place beside a chip.
+- **A single-pointer way to move a chip** (WCAG 2.5.7) is the keys only: Alt+ArrowUp and
+  Alt+ArrowDown on the remove button. A "Move to…" menu on the chip was not built.
+- **No reordering within a field**, by the pointer or the keys.
+- **A move is two writes**, the target's then the source's. While the target's `commit` waits, both
+  fields hold the recipient and no other move starts in the group; a source whose `commit` refuses
+  the removal leaves the recipient in both, which the source field says.
+- **A source that leaves while its removal after a move waits** (it is unmounted while its own
+  commit is pending) keeps nothing queued, so the recipient stays in both fields and nothing says
+  so. Acceptable for a field taken away in the middle of a commit, and not handled.
+- **The members panel lists members as given**, with no limit and no scroller of its own beyond the
+  panel's; a large group draws every row.
 
 ## Recipient field: known limits left as they are
 

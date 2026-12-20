@@ -121,6 +121,7 @@ import {
     RadioGroup,
     Rating,
     RecipientField,
+    RecipientFieldGroup,
     RecordAvatar,
     RelativeTime,
     RepeatableRows,
@@ -820,6 +821,10 @@ function noop(): void {}
     <RecipientField v-bind="need(RecipientField)" @click="noop" />
     <RecipientField v-bind="need(RecipientField)" @focus="noop" />
     <RecipientField v-bind="need(RecipientField)" name="x" />
+    <RecipientFieldGroup v-bind="need(RecipientFieldGroup)" id="x" />
+    <RecipientFieldGroup v-bind="need(RecipientFieldGroup)" title="x" />
+    <RecipientFieldGroup v-bind="need(RecipientFieldGroup)" @click="noop" />
+    <RecipientFieldGroup v-bind="need(RecipientFieldGroup)" @focus="noop" />
     <RecordAvatar v-bind="need(RecordAvatar)" id="x" />
     <RecordAvatar v-bind="need(RecordAvatar)" title="x" />
     <RecordAvatar v-bind="need(RecordAvatar)" @click="noop" />

@@ -5,13 +5,14 @@ import {
     isRecipientAddress,
     readRecipient,
     recipientKey,
+    replaceRecipientGroup,
     recipientLabel,
     recipientTextIsOpen,
     splitRecipientText,
     type Recipient,
     type RecipientSuggestion,
 } from '@noix-dev/brix-core';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type {
     ChangeEvent,
     ClipboardEvent,
@@ -21,6 +22,7 @@ import type {
     FocusEvent,
     KeyboardEvent,
     MouseEvent,
+    PointerEvent,
 } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { isChord, useChipEntry, type ChipCommit, type ChipJudgement } from '../../lib/useChipEntry';
@@ -29,7 +31,9 @@ import { useClickOutside } from '../../lib/useClickOutside';
 import { useControllableState } from '../../lib/useControllableState';
 import { useDebouncedCallback } from '../../lib/useDebouncedCallback';
 import { useEscapeGuard } from '../../lib/useEscapeGuard';
-import { AtSignIcon, CircleAlertIcon, PlusIcon, UsersIcon, XIcon } from '../icon';
+import { Button } from '../button';
+import { AtSignIcon, ChevronDownIcon, CircleAlertIcon, PlusIcon, UsersIcon, XIcon } from '../icon';
+import { PopoverPanel } from '../popover-panel';
 import { RecordAvatar } from '../record-avatar';
 import { Spinner } from '../spinner';
 import { Tooltip } from '../tooltip';
@@ -52,11 +56,16 @@ import {
     RECIPIENT_BOX,
     RECIPIENT_BOX_DISABLED,
     RECIPIENT_BOX_READONLY,
+    RECIPIENT_BOX_TARGET,
     RECIPIENT_BUSY,
     RECIPIENT_CHIP,
     RECIPIENT_CHIP_AVATAR,
     RECIPIENT_CHIP_COUNT,
+    RECIPIENT_CHIP_EXPAND,
+    RECIPIENT_CHIP_EXPAND_ICON,
     RECIPIENT_CHIP_FILLED,
+    RECIPIENT_CHIP_DRAGGABLE,
+    RECIPIENT_CHIP_GHOST,
     RECIPIENT_CHIP_GROUP_GLYPH,
     RECIPIENT_CHIP_ICON,
     RECIPIENT_CHIP_INVALID,
@@ -67,11 +76,16 @@ import {
     RECIPIENT_CHIP_UNKNOWN,
     RECIPIENT_CHIPS,
     RECIPIENT_CREATE_GLYPH,
+    RECIPIENT_DROP,
     RECIPIENT_DUPLICATE,
     RECIPIENT_FOOT,
     RECIPIENT_INPUT,
     RECIPIENT_LIST_NAME,
     RECIPIENT_LIVE,
+    RECIPIENT_MEMBER,
+    RECIPIENT_MEMBER_ADDRESS,
+    RECIPIENT_MEMBERS,
+    RECIPIENT_MEMBERS_FOOT,
     RECIPIENT_ROOT,
     RECIPIENT_ROW,
     RECIPIENT_ROW_AVATAR,
@@ -80,6 +94,7 @@ import {
     RECIPIENT_SR,
     RECIPIENT_STATUS,
 } from './recipientFieldClasses';
+import { useRecipientFieldGroup } from './recipientFieldGroupContext';
 
 export type RecipientFieldProps = Omit<
     ComponentPropsWithRef<'input'>,
@@ -119,6 +134,11 @@ export type RecipientFieldProps = Omit<
     validate?: (address: string) => string | undefined;
     /** The characters, besides Enter, that commit the text as they are typed. */
     separators?: string[];
+    /**
+     * The members of a group recipient, or a promise of them. Given, a group chip draws a button
+     * that shows them, with an action that replaces the group by them.
+     */
+    expandGroup?: (recipient: Recipient) => Recipient[] | Promise<Recipient[]>;
     /** Commits the text when the input loses focus. */
     commitOnBlur?: boolean;
     /** The most recipients the field holds. At the limit the input is read only. */
@@ -213,6 +233,12 @@ function asRecipient(suggestion: RecipientSuggestion): Recipient {
  * root; ArrowLeft at the start of the input goes to the last remove button, ArrowLeft and
  * ArrowRight move between them, and Backspace in an empty input removes the last chip, once per
  * press.
+ *
+ * With `expandGroup` a group chip draws an expand button before its remove button, which opens
+ * the group's members in a panel, read only, with one action: "Replace with members" puts them in
+ * the group's place, drops those already there, says it, and gives focus to the first member's
+ * remove button. Inside a `RecipientFieldGroup` a chip moves to another field of the group by a
+ * pointer, and by Alt+ArrowUp and Alt+ArrowDown on its remove button (see the group).
  */
 export function RecipientField({
     value,
@@ -225,6 +251,7 @@ export function RecipientField({
     isKnown,
     resolve,
     validate,
+    expandGroup,
     separators = DEFAULT_SEPARATORS,
     commitOnBlur = false,
     max,
@@ -321,6 +348,8 @@ export function RecipientField({
         keepRefused: (parts) => parts.join(', '),
         keepsDuplicates: false,
         fullIsUnread: true,
+        // A group chip draws an expand button before its remove button.
+        removeSelector: '[data-slot="recipient-field-remove"]',
         max: () => max,
         disabled: () => disabled,
         readonly: () => readonly,
@@ -439,6 +468,20 @@ export function RecipientField({
         setTipFor((was) => (was === key ? null : was));
     }
     function onRemoveKeyDown(index: number, event: KeyboardEvent<HTMLButtonElement>): void {
+        // Alt+ArrowUp and Alt+ArrowDown move the recipient to the field before or after, in a
+        // group.
+        if (
+            group !== null &&
+            event.altKey &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.shiftKey &&
+            (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+        ) {
+            event.preventDefault();
+            if (!event.repeat) group.moveBy(fieldId, index, event.key === 'ArrowUp' ? -1 : 1);
+            return;
+        }
         if (event.key !== 'Delete' && event.key !== 'Backspace') return;
         event.preventDefault();
         removeFromChip(index);
@@ -773,6 +816,168 @@ export function RecipientField({
             .filter((part) => typeof part === 'string' && part !== '')
             .join(' ') || undefined;
 
+    // ---- A group of fields: the drag and the key move ----
+
+    const group = useRecipientFieldGroup();
+    const fieldId = `${baseId}-field`;
+
+    /** The chips' list items, in order, without the drop bar. */
+    const chipItems = (): HTMLElement[] =>
+        Array.from(
+            chipsRef.current?.querySelectorAll<HTMLElement>(
+                ':scope > [data-slot="recipient-field-chip-item"]',
+            ) ?? [],
+        );
+
+    // The remove button to focus once the value that holds it is drawn: a key, or an index to
+    // fall back on (the input when there is no chip there).
+    const pendingFocus = useRef<{ key?: string; index?: number } | null>(null);
+    useLayoutEffect(() => {
+        const pending = pendingFocus.current;
+        if (pending === null) return;
+        const items = chipItems();
+        let item: HTMLElement | undefined;
+        if (pending.key !== undefined) {
+            const index = recipients.findIndex((each) => recipientKey(each) === pending.key);
+            if (index < 0) return;
+            item = items[index];
+        } else if (pending.index !== undefined) {
+            item = items[pending.index] ?? items[pending.index - 1];
+        }
+        pendingFocus.current = null;
+        const button = item?.querySelector<HTMLButtonElement>(
+            '[data-slot="recipient-field-remove"]',
+        );
+        if (button) button.focus();
+        else inputRef.current?.focus();
+    });
+
+    // What the group reads of this field, always the latest render's.
+    const latest = useRef({ recipients, shut, removable, entry, listLabel, labels });
+    useLayoutEffect(() => {
+        latest.current = { recipients, shut, removable, entry, listLabel, labels };
+    });
+    /**
+     * A recipient moved out while this field's own commit waited: it is removed once that is over,
+     * so that it never stays in two fields. While it waits the field counts as busy.
+     */
+    const waitingGive = useRef<string | null>(null);
+    const giveNow = (key: string) => {
+        const { recipients: now, entry: machine } = latest.current;
+        const index = now.findIndex((each) => recipientKey(each) === key);
+        if (index >= 0) machine.removeAt(index, undefined, undefined, null);
+    };
+    useEffect(() => {
+        const key = waitingGive.current;
+        if (busy !== null || key === null) return;
+        waitingGive.current = null;
+        giveNow(key);
+    });
+    const register = group?.register;
+    useEffect(() => {
+        if (register === undefined) return undefined;
+        return register({
+            id: fieldId,
+            label: () => latest.current.listLabel ?? latest.current.labels.recipientFieldListLabel,
+            value: () => latest.current.recipients,
+            box: () => boxRef.current,
+            chips: chipItems,
+            takes: () => !latest.current.shut && !latest.current.entry.isBusy(),
+            gives: () => latest.current.removable && !latest.current.entry.isBusy(),
+            busy: () => latest.current.entry.isBusy() || waitingGive.current !== null,
+            take: (recipient, at, said, moved) =>
+                latest.current.entry.commitItem(recipient, moved, { at, said }),
+            give: (index) => {
+                const recipient = latest.current.recipients[index];
+                if (recipient === undefined) return;
+                if (latest.current.entry.isBusy()) waitingGive.current = recipientKey(recipient);
+                else giveNow(recipientKey(recipient));
+            },
+            focusChip: (key) => {
+                pendingFocus.current = { key };
+            },
+        });
+    }, [register, fieldId]);
+
+    const targeted = group?.targeted(fieldId) ?? false;
+    const barAt = group?.barIn(fieldId) ?? null;
+
+    function onChipPointerDown(key: string, event: PointerEvent<HTMLElement>): void {
+        group?.press(event, fieldId, key);
+    }
+
+    // ---- A group recipient's members ----
+
+    /** The group whose members panel is open, by its key, and what the panel shows. */
+    const [membersFor, setMembersFor] = useState<string | null>(null);
+    const [members, setMembers] = useState<
+        { state: 'loading' } | { state: 'ready'; list: Recipient[] } | { state: 'failed' }
+    >({ state: 'loading' });
+    const asked = useRef(0);
+
+    function onMembersOpen(recipient: Recipient, now: boolean): void {
+        const key = recipientKey(recipient);
+        if (!now) {
+            setMembersFor((was) => (was === key ? null : was));
+            return;
+        }
+        if (expandGroup === undefined) return;
+        setMembersFor(key);
+        const ask = ++asked.current;
+        let given: Recipient[] | Promise<Recipient[]>;
+        try {
+            given = expandGroup(recipient);
+        } catch {
+            setMembers({ state: 'failed' });
+            return;
+        }
+        if (Array.isArray(given)) {
+            setMembers({ state: 'ready', list: given });
+            return;
+        }
+        setMembers({ state: 'loading' });
+        Promise.resolve(given).then(
+            (list) => {
+                if (ask === asked.current) {
+                    setMembers({ state: 'ready', list: Array.isArray(list) ? list : [] });
+                }
+            },
+            () => {
+                if (ask === asked.current) setMembers({ state: 'failed' });
+            },
+        );
+    }
+
+    function membersHeading(recipient: Recipient): string {
+        const count =
+            members.state === 'ready' ? members.list.length : (recipient.group?.count ?? 0);
+        return formatLabel(labels.recipientFieldMembersHeading, { name: name(recipient), count });
+    }
+
+    /** Puts the members in the group's place, and hands focus to the first member's remove button. */
+    function replaceGroup(recipient: Recipient): void {
+        if (members.state !== 'ready') return;
+        const key = recipientKey(recipient);
+        const index = recipients.findIndex((each) => recipientKey(each) === key);
+        const replaced = replaceRecipientGroup(recipients, index, members.list, max);
+        if (replaced === undefined) return;
+        let said = formatLabel(labels.recipientFieldReplaced, {
+            group: name(recipient),
+            count: replaced.added.length,
+        });
+        if (replaced.unread > 0 && max !== undefined) {
+            said = `${said} ${formatLabel(labels.recipientFieldPasteFull, {
+                count: replaced.unread,
+                max,
+            })}`;
+        }
+        entry.rewrite(replaced.next, { added: replaced.added, removed: [recipient] }, said, () => {
+            setMembersFor(null);
+            const first = replaced.added[0];
+            pendingFocus.current = first !== undefined ? { key: recipientKey(first) } : { index };
+        });
+    }
+
     /** A suggestion's sections, a heading only for one with rows. */
     const sections = [
         { id: peopleId, heading: labels.recipientFieldPeople, rows: people, from: 0 },
@@ -791,19 +996,24 @@ export function RecipientField({
                     RECIPIENT_BOX,
                     readonly && RECIPIENT_BOX_READONLY,
                     disabled && RECIPIENT_BOX_DISABLED,
+                    targeted && RECIPIENT_BOX_TARGET,
                 )}
                 onClick={onBoxClick}
                 onKeyDown={onBoxKeyDown}
             >
-                {recipients.length > 0 ? (
+                {recipients.length > 0 || barAt !== null ? (
                     <>
-                        <span id={nameId} className={RECIPIENT_LIST_NAME}>
-                            {listName}
-                        </span>
+                        {/* An empty field draws its list only for the drop bar: it is not a list to read. */}
+                        {recipients.length > 0 ? (
+                            <span id={nameId} className={RECIPIENT_LIST_NAME}>
+                                {listName}
+                            </span>
+                        ) : null}
                         <ul
                             ref={chipsRef}
                             data-slot="recipient-field-chips"
-                            aria-labelledby={nameId}
+                            aria-labelledby={recipients.length > 0 ? nameId : undefined}
+                            aria-hidden={recipients.length > 0 ? undefined : 'true'}
                             className={RECIPIENT_CHIPS}
                         >
                             {recipients.map((recipient, index) => {
@@ -811,109 +1021,310 @@ export function RecipientField({
                                 const kind = kindOf(recipient);
                                 const removing = busy?.removing === key;
                                 return (
-                                    <li key={key} className={RECIPIENT_CHIP_ITEM}>
-                                        <Tooltip
-                                            open={tipFor === key}
-                                            onOpenChange={(now) => onTip(key, now)}
-                                            content={recipient.address}
-                                            trigger={
-                                                <span
-                                                    data-slot="recipient-field-chip"
-                                                    data-kind={kind}
-                                                    data-removable={removable ? '' : undefined}
-                                                    className={cn(
-                                                        RECIPIENT_CHIP,
-                                                        CHIP_CLASSES[kindOf(recipient)],
-                                                        key === marked && RECIPIENT_DUPLICATE,
-                                                    )}
-                                                >
-                                                    {kind === 'known' && recipient.avatar ? (
-                                                        <RecordAvatar
-                                                            shape="round"
-                                                            aria-hidden="true"
-                                                            initials={recipient.avatar.initials}
-                                                            src={recipient.avatar.src}
-                                                            className={RECIPIENT_CHIP_AVATAR}
-                                                        />
-                                                    ) : kind === 'group' ? (
-                                                        <span
-                                                            data-slot="recipient-field-group-glyph"
-                                                            className={RECIPIENT_CHIP_GROUP_GLYPH}
-                                                        >
-                                                            <UsersIcon />
-                                                        </span>
-                                                    ) : kind === 'unknown' ? (
-                                                        <span
-                                                            data-slot="recipient-field-chip-icon"
-                                                            className={RECIPIENT_CHIP_ICON}
-                                                        >
-                                                            <AtSignIcon />
-                                                        </span>
-                                                    ) : kind === 'invalid' ? (
-                                                        <span
-                                                            data-slot="recipient-field-chip-icon"
-                                                            className={RECIPIENT_CHIP_ICON}
-                                                        >
-                                                            <CircleAlertIcon />
-                                                        </span>
-                                                    ) : null}
+                                    <Fragment key={key}>
+                                        {barAt === index ? (
+                                            <li
+                                                data-slot="recipient-field-drop"
+                                                aria-hidden="true"
+                                                className={RECIPIENT_DROP}
+                                            />
+                                        ) : null}
+                                        <li
+                                            data-slot="recipient-field-chip-item"
+                                            className={RECIPIENT_CHIP_ITEM}
+                                        >
+                                            <Tooltip
+                                                open={tipFor === key}
+                                                onOpenChange={(now) => onTip(key, now)}
+                                                content={recipient.address}
+                                                trigger={
                                                     <span
-                                                        data-slot="recipient-field-chip-label"
-                                                        className={RECIPIENT_CHIP_LABEL}
+                                                        data-slot="recipient-field-chip"
+                                                        data-kind={kind}
+                                                        data-removable={removable ? '' : undefined}
+                                                        className={cn(
+                                                            RECIPIENT_CHIP,
+                                                            CHIP_CLASSES[kindOf(recipient)],
+                                                            key === marked && RECIPIENT_DUPLICATE,
+                                                            (group?.ghostIn(fieldId, key) ??
+                                                                false) &&
+                                                                RECIPIENT_CHIP_GHOST,
+                                                            group !== null &&
+                                                                removable &&
+                                                                RECIPIENT_CHIP_DRAGGABLE,
+                                                        )}
+                                                        onPointerDown={(event) =>
+                                                            onChipPointerDown(key, event)
+                                                        }
                                                     >
-                                                        {name(recipient)}
-                                                        <span className={RECIPIENT_SR}>
-                                                            {restOf(recipient, kind)}
-                                                        </span>
-                                                    </span>
-                                                    {kind === 'group' && recipient.group ? (
+                                                        {kind === 'known' && recipient.avatar ? (
+                                                            <RecordAvatar
+                                                                shape="round"
+                                                                aria-hidden="true"
+                                                                initials={recipient.avatar.initials}
+                                                                src={recipient.avatar.src}
+                                                                className={RECIPIENT_CHIP_AVATAR}
+                                                            />
+                                                        ) : kind === 'group' ? (
+                                                            <span
+                                                                data-slot="recipient-field-group-glyph"
+                                                                className={
+                                                                    RECIPIENT_CHIP_GROUP_GLYPH
+                                                                }
+                                                            >
+                                                                <UsersIcon />
+                                                            </span>
+                                                        ) : kind === 'unknown' ? (
+                                                            <span
+                                                                data-slot="recipient-field-chip-icon"
+                                                                className={RECIPIENT_CHIP_ICON}
+                                                            >
+                                                                <AtSignIcon />
+                                                            </span>
+                                                        ) : kind === 'invalid' ? (
+                                                            <span
+                                                                data-slot="recipient-field-chip-icon"
+                                                                className={RECIPIENT_CHIP_ICON}
+                                                            >
+                                                                <CircleAlertIcon />
+                                                            </span>
+                                                        ) : null}
                                                         <span
-                                                            data-slot="recipient-field-chip-count"
-                                                            aria-hidden="true"
-                                                            className={RECIPIENT_CHIP_COUNT}
+                                                            data-slot="recipient-field-chip-label"
+                                                            className={RECIPIENT_CHIP_LABEL}
                                                         >
-                                                            {recipient.group.count}
+                                                            {name(recipient)}
+                                                            <span className={RECIPIENT_SR}>
+                                                                {restOf(recipient, kind)}
+                                                            </span>
                                                         </span>
-                                                    ) : null}
-                                                    {removable ? (
-                                                        <button
-                                                            type="button"
-                                                            data-slot="recipient-field-remove"
-                                                            aria-label={removeName(recipient)}
-                                                            aria-disabled={removing || undefined}
-                                                            className={RECIPIENT_CHIP_REMOVE}
-                                                            onClick={() => removeFromChip(index)}
-                                                            onKeyDown={(event) =>
-                                                                onRemoveKeyDown(index, event)
-                                                            }
-                                                            onFocus={(event) =>
-                                                                onRemoveFocus(key, event)
-                                                            }
-                                                            onBlur={() => onRemoveBlur(key)}
-                                                        >
-                                                            {removing ? (
-                                                                <Spinner
-                                                                    size="sm"
-                                                                    className={
-                                                                        RECIPIENT_CHIP_REMOVE_ICON
-                                                                    }
-                                                                />
-                                                            ) : (
-                                                                <XIcon
-                                                                    className={
-                                                                        RECIPIENT_CHIP_REMOVE_ICON
-                                                                    }
-                                                                    strokeWidth="2.6"
-                                                                />
-                                                            )}
-                                                        </button>
-                                                    ) : null}
-                                                </span>
-                                            }
-                                        />
-                                    </li>
+                                                        {kind === 'group' && recipient.group ? (
+                                                            <span
+                                                                data-slot="recipient-field-chip-count"
+                                                                aria-hidden="true"
+                                                                className={RECIPIENT_CHIP_COUNT}
+                                                            >
+                                                                {recipient.group.count}
+                                                            </span>
+                                                        ) : null}
+                                                        {expandGroup &&
+                                                        kind === 'group' &&
+                                                        !disabled ? (
+                                                            <PopoverPanel
+                                                                open={membersFor === key}
+                                                                onOpenChange={(now) =>
+                                                                    onMembersOpen(recipient, now)
+                                                                }
+                                                                className={RECIPIENT_MEMBERS}
+                                                                trigger={
+                                                                    <button
+                                                                        type="button"
+                                                                        data-slot="recipient-field-expand"
+                                                                        aria-label={formatLabel(
+                                                                            labels.recipientFieldShowMembers,
+                                                                            {
+                                                                                name: name(
+                                                                                    recipient,
+                                                                                ),
+                                                                            },
+                                                                        )}
+                                                                        className={
+                                                                            RECIPIENT_CHIP_EXPAND
+                                                                        }
+                                                                    >
+                                                                        <ChevronDownIcon
+                                                                            className={
+                                                                                RECIPIENT_CHIP_EXPAND_ICON
+                                                                            }
+                                                                            strokeWidth="2.4"
+                                                                        />
+                                                                    </button>
+                                                                }
+                                                                panel={
+                                                                    <div data-slot="recipient-field-members">
+                                                                        <div
+                                                                            className={OPTION_GROUP}
+                                                                        >
+                                                                            {membersHeading(
+                                                                                recipient,
+                                                                            )}
+                                                                        </div>
+                                                                        {members.state ===
+                                                                        'loading' ? (
+                                                                            <p
+                                                                                className={
+                                                                                    OPTION_LOADING
+                                                                                }
+                                                                            >
+                                                                                {
+                                                                                    labels.loadingResults
+                                                                                }
+                                                                            </p>
+                                                                        ) : members.state ===
+                                                                          'failed' ? (
+                                                                            <p
+                                                                                className={
+                                                                                    OPTION_EMPTY
+                                                                                }
+                                                                            >
+                                                                                {
+                                                                                    labels.recipientFieldMembersFailed
+                                                                                }
+                                                                            </p>
+                                                                        ) : (
+                                                                            <ul>
+                                                                                {members.list.map(
+                                                                                    (member) => (
+                                                                                        <li
+                                                                                            key={recipientKey(
+                                                                                                member,
+                                                                                            )}
+                                                                                            data-slot="recipient-field-member"
+                                                                                            className={
+                                                                                                RECIPIENT_MEMBER
+                                                                                            }
+                                                                                        >
+                                                                                            <RecordAvatar
+                                                                                                shape="round"
+                                                                                                aria-hidden="true"
+                                                                                                initials={
+                                                                                                    member
+                                                                                                        .avatar
+                                                                                                        ?.initials ??
+                                                                                                    name(
+                                                                                                        member,
+                                                                                                    )
+                                                                                                        .slice(
+                                                                                                            0,
+                                                                                                            1,
+                                                                                                        )
+                                                                                                        .toUpperCase()
+                                                                                                }
+                                                                                                src={
+                                                                                                    member
+                                                                                                        .avatar
+                                                                                                        ?.src
+                                                                                                }
+                                                                                                className={
+                                                                                                    RECIPIENT_ROW_AVATAR
+                                                                                                }
+                                                                                            />
+                                                                                            <span
+                                                                                                className={
+                                                                                                    RECIPIENT_ROW_LABEL
+                                                                                                }
+                                                                                            >
+                                                                                                {name(
+                                                                                                    member,
+                                                                                                )}
+                                                                                                {name(
+                                                                                                    member,
+                                                                                                ) !==
+                                                                                                member.address ? (
+                                                                                                    <span
+                                                                                                        className={
+                                                                                                            RECIPIENT_MEMBER_ADDRESS
+                                                                                                        }
+                                                                                                    >
+                                                                                                        {
+                                                                                                            member.address
+                                                                                                        }
+                                                                                                    </span>
+                                                                                                ) : null}
+                                                                                            </span>
+                                                                                        </li>
+                                                                                    ),
+                                                                                )}
+                                                                            </ul>
+                                                                        )}
+                                                                        {removable ? (
+                                                                            <div
+                                                                                className={
+                                                                                    RECIPIENT_MEMBERS_FOOT
+                                                                                }
+                                                                            >
+                                                                                <Button
+                                                                                    variant="outline"
+                                                                                    size="sm"
+                                                                                    disabled={
+                                                                                        members.state !==
+                                                                                            'ready' ||
+                                                                                        members.list
+                                                                                            .length ===
+                                                                                            0 ||
+                                                                                        busy !==
+                                                                                            null
+                                                                                    }
+                                                                                    onClick={() =>
+                                                                                        replaceGroup(
+                                                                                            recipient,
+                                                                                        )
+                                                                                    }
+                                                                                >
+                                                                                    {
+                                                                                        labels.recipientFieldReplace
+                                                                                    }
+                                                                                </Button>
+                                                                            </div>
+                                                                        ) : null}
+                                                                    </div>
+                                                                }
+                                                            />
+                                                        ) : null}
+                                                        {removable ? (
+                                                            <button
+                                                                type="button"
+                                                                data-slot="recipient-field-remove"
+                                                                aria-label={removeName(recipient)}
+                                                                aria-describedby={
+                                                                    group?.instructionsId
+                                                                }
+                                                                aria-disabled={
+                                                                    removing || undefined
+                                                                }
+                                                                className={RECIPIENT_CHIP_REMOVE}
+                                                                onClick={() =>
+                                                                    removeFromChip(index)
+                                                                }
+                                                                onKeyDown={(event) =>
+                                                                    onRemoveKeyDown(index, event)
+                                                                }
+                                                                onFocus={(event) =>
+                                                                    onRemoveFocus(key, event)
+                                                                }
+                                                                onBlur={() => onRemoveBlur(key)}
+                                                            >
+                                                                {removing ? (
+                                                                    <Spinner
+                                                                        size="sm"
+                                                                        className={
+                                                                            RECIPIENT_CHIP_REMOVE_ICON
+                                                                        }
+                                                                    />
+                                                                ) : (
+                                                                    <XIcon
+                                                                        className={
+                                                                            RECIPIENT_CHIP_REMOVE_ICON
+                                                                        }
+                                                                        strokeWidth="2.6"
+                                                                    />
+                                                                )}
+                                                            </button>
+                                                        ) : null}
+                                                    </span>
+                                                }
+                                            />
+                                        </li>
+                                    </Fragment>
                                 );
                             })}
+                            {barAt !== null && barAt >= recipients.length ? (
+                                <li
+                                    data-slot="recipient-field-drop"
+                                    aria-hidden="true"
+                                    className={RECIPIENT_DROP}
+                                />
+                            ) : null}
                         </ul>
                     </>
                 ) : null}
