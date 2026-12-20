@@ -284,6 +284,45 @@ describe('RichEditor submitKey', () => {
         expect(editor.getHTML()).toBe('<pre><code>wheel\n</code></pre><p></p>');
     });
 
+    it('takes Shift+Enter in a code block as a second line, never leaving the block', async () => {
+        const wrapper = await mountEditor({
+            modelValue: '<pre><code>wheel</code></pre>',
+            submitKey: 'enter',
+        });
+        const editor = editorOf(wrapper);
+        editor.commands.focus('end');
+        const shift = press(area(wrapper), { key: 'Enter', shiftKey: true });
+        await flushPromises();
+        expect(shift.defaultPrevented).toBe(true);
+        expect(wrapper.emitted('submit')).toBeUndefined();
+        expect(editor.isActive('codeBlock')).toBe(true);
+        expect(editor.getHTML()).toMatch(/^<pre><code>wheel\n<\/code><\/pre>/);
+    });
+
+    it('leaves a code block on a third Enter at its end, with submitKey enter', async () => {
+        const wrapper = await mountEditor({
+            modelValue: '<pre><code>wheel</code></pre>',
+            submitKey: 'enter',
+        });
+        const editor = editorOf(wrapper);
+        editor.commands.focus('end');
+        for (let i = 0; i < 3; i += 1) press(area(wrapper), { key: 'Enter' });
+        await flushPromises();
+        expect(wrapper.emitted('submit')).toBeUndefined();
+        expect(editor.isActive('codeBlock')).toBe(false);
+        expect(editor.getHTML()).toMatch(/^<pre><code>wheel<\/code><\/pre><p><\/p>/);
+    });
+
+    it('leaves Shift+Enter in a code block to the editor without submitKey enter', async () => {
+        const wrapper = await mountEditor({ modelValue: '<pre><code>wheel</code></pre>' });
+        const editor = editorOf(wrapper);
+        editor.commands.focus('end');
+        press(area(wrapper), { key: 'Enter', shiftKey: true });
+        await flushPromises();
+        // The library's hard break leaves the block, as it always has here.
+        expect(editor.isActive('codeBlock')).toBe(false);
+    });
+
     it('leaves Enter to a list, which adds an item, and sends once an empty item has left it', async () => {
         const wrapper = await mountEditor({
             modelValue: '<ul><li><p>Chain</p></li></ul>',

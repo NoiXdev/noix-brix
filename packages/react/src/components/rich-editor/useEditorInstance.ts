@@ -3,12 +3,17 @@ import { type AnyExtension, Editor } from '@tiptap/core';
 import { type RefObject, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { editorKit, roundTrips } from './kit';
 
-/** What the key handler reads of the editor's view: a composition, and where the caret is. */
+/**
+ * What the key handler reads of the editor's view: a composition and where the caret is, and the
+ * transaction that writes a code block's new line.
+ */
 export interface KeyView {
     composing: boolean;
     state: {
         selection: { $from: { depth: number; node(depth: number): { type: { name: string } } } };
+        tr: { insertText(text: string): { scrollIntoView(): unknown } };
     };
+    dispatch(transaction: unknown): void;
 }
 
 /** What the editor is built from and held to, as of the latest commit. */

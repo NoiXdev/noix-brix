@@ -364,6 +364,60 @@ describe('RichEditor submitKey', () => {
         expect(editor().getHTML()).toBe('<pre><code>wheel\n</code></pre><p></p>');
     });
 
+    it('leaves a code block on a third Enter at its end, with submitKey enter', async () => {
+        const onSubmit = vi.fn();
+        const { area, editor } = await mountEditor({
+            defaultValue: '<pre><code>wheel</code></pre>',
+            submitKey: 'enter',
+            onSubmit,
+        });
+        act(() => {
+            editor().commands.focus('end');
+        });
+        for (let i = 0; i < 3; i += 1) {
+            act(() => {
+                press(area(), { key: 'Enter' });
+            });
+        }
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(editor().isActive('codeBlock')).toBe(false);
+        expect(editor().getHTML()).toMatch(/^<pre><code>wheel<\/code><\/pre><p><\/p>/);
+    });
+
+    it('takes Shift+Enter in a code block as a second line, never leaving the block', async () => {
+        const onSubmit = vi.fn();
+        const { area, editor } = await mountEditor({
+            defaultValue: '<pre><code>wheel</code></pre>',
+            submitKey: 'enter',
+            onSubmit,
+        });
+        act(() => {
+            editor().commands.focus('end');
+        });
+        let shift: KeyboardEvent | undefined;
+        act(() => {
+            shift = press(area(), { key: 'Enter', shiftKey: true });
+        });
+        expect(shift?.defaultPrevented).toBe(true);
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(editor().isActive('codeBlock')).toBe(true);
+        expect(editor().getHTML()).toMatch(/^<pre><code>wheel\n<\/code><\/pre>/);
+    });
+
+    it('leaves Shift+Enter in a code block to the editor without submitKey enter', async () => {
+        const { area, editor } = await mountEditor({
+            defaultValue: '<pre><code>wheel</code></pre>',
+        });
+        act(() => {
+            editor().commands.focus('end');
+        });
+        act(() => {
+            press(area(), { key: 'Enter', shiftKey: true });
+        });
+        // The library's hard break leaves the block, as it always has here.
+        expect(editor().isActive('codeBlock')).toBe(false);
+    });
+
     it('leaves Enter to a list, which adds an item, and sends once an empty item has left it', async () => {
         const onSubmit = vi.fn();
         const { area, editor } = await mountEditor({

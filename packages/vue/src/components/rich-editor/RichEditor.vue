@@ -237,10 +237,11 @@ const props = defineProps<
         readonly?: boolean;
         /**
          * The key that sends. `mod-enter` (the default): Ctrl+Enter or Cmd+Enter, and a plain Enter
-         * breaks the paragraph. `enter`: a plain Enter sends as well, except in a code block (a
-         * new line) or a list (a new item, and on an empty item, leaving the list), Shift+Enter
-         * breaks the line, and Ctrl+Enter or Cmd+Enter still sends. Either way, not during a composition and not while
-         * the mention list is open. Live.
+         * breaks the paragraph. `enter`: a plain Enter sends as well, except in a code block (a new
+         * line) or a list (a new item, and on an empty item, leaving the list), Shift+Enter breaks
+         * the line (in a code block, a new line in the block), and Ctrl+Enter or Cmd+Enter still
+         * sends; a code block is left by pressing Enter three times at its end. Either way, not
+         * during a composition and not while the mention list is open. Live.
          */
         submitKey?: 'mod-enter' | 'enter';
         class?: HTMLAttributes['class'];
@@ -407,12 +408,17 @@ function editorProps() {
     };
 }
 
-/** What the key handler reads of the editor's view: a composition, and where the caret is. */
+/**
+ * What the key handler reads of the editor's view: a composition and where the caret is, and the
+ * transaction that writes a code block's new line.
+ */
 interface KeyView {
     composing: boolean;
     state: {
         selection: { $from: { depth: number; node(depth: number): { type: { name: string } } } };
+        tr: { insertText(text: string): { scrollIntoView(): unknown } };
     };
+    dispatch(transaction: unknown): void;
 }
 
 /**
@@ -429,10 +435,20 @@ function enterStaysInBlock(view: KeyView): boolean {
     return false;
 }
 
+/** Whether the caret is in a code block. */
+function inCodeBlock(view: KeyView): boolean {
+    const { $from } = view.state.selection;
+    for (let depth = $from.depth; depth > 0; depth -= 1) {
+        if ($from.node(depth).type.name === 'codeBlock') return true;
+    }
+    return false;
+}
+
 /**
  * Escape and Ctrl/Cmd+Enter (with `submitKey` `enter`, a plain Enter too, except in a code block
- * or a list), reported; true only where the key is the editor's to cancel. Key code 229 is a key
- * an input method holds.
+ * or a list), reported; true only where the key is the editor's to cancel. With `submitKey`
+ * `enter`, Shift+Enter in a code block writes a new line in it. Key code 229 is a key an input
+ * method holds.
  */
 function reportKey(view: KeyView, event: KeyboardEvent): boolean {
     if (event.isComposing || view.composing || event.keyCode === 229) return false;
@@ -462,6 +478,20 @@ function reportKey(view: KeyView, event: KeyboardEvent): boolean {
         !enterStaysInBlock(view)
     ) {
         emit('submit', event);
+        return true;
+    }
+    if (
+        props.submitKey === 'enter' &&
+        event.key === 'Enter' &&
+        event.shiftKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !listOpen &&
+        inCodeBlock(view)
+    ) {
+        // The library's hard break would leave the block; a code block takes the key as a line.
+        view.dispatch(view.state.tr.insertText('\n').scrollIntoView());
         return true;
     }
     return false;

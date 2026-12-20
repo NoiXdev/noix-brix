@@ -66,6 +66,15 @@ function enterStaysInBlock(view: KeyView): boolean {
     return false;
 }
 
+/** Whether the caret is in a code block. */
+function inCodeBlock(view: KeyView): boolean {
+    const { $from } = view.state.selection;
+    for (let depth = $from.depth; depth > 0; depth -= 1) {
+        if ($from.node(depth).type.name === 'codeBlock') return true;
+    }
+    return false;
+}
+
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
 declare const process: { env: { NODE_ENV?: string } };
@@ -249,9 +258,10 @@ type RichEditorProps = Omit<
     /**
      * The key that sends. `mod-enter` (the default): Ctrl+Enter or Cmd+Enter, and a plain Enter
      * breaks the paragraph. `enter`: a plain Enter sends as well, except in a code block (a new
-     * line) or a list (a new item, and on an empty item, leaving the list), Shift+Enter breaks
-     * the line, and Ctrl+Enter or Cmd+Enter still sends. Either way, not during a composition and not while
-     * the mention list is open. Live.
+     * line) or a list (a new item, and on an empty item, leaving the list), Shift+Enter breaks the
+     * line (in a code block, a new line in the block), and Ctrl+Enter or Cmd+Enter still sends; a
+     * code block is left by pressing Enter three times at its end. Either way, not during a
+     * composition and not while the mention list is open. Live.
      */
     submitKey?: 'mod-enter' | 'enter';
     /** The bold button's glyph. */
@@ -742,6 +752,20 @@ export function RichEditor({
                 !enterStaysInBlock(view)
             ) {
                 onSubmit?.(event);
+                return true;
+            }
+            if (
+                submitKey === 'enter' &&
+                event.key === 'Enter' &&
+                event.shiftKey &&
+                !event.ctrlKey &&
+                !event.metaKey &&
+                !event.altKey &&
+                !listOpen &&
+                inCodeBlock(view)
+            ) {
+                // The library's hard break would leave the block; a code block takes the key as a line.
+                view.dispatch(view.state.tr.insertText('\n').scrollIntoView());
                 return true;
             }
             return false;

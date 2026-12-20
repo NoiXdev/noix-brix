@@ -160,7 +160,7 @@
             "type": "'mod-enter' | 'enter'",
             "required": false,
             "default": null,
-            "description": "The key that sends. `mod-enter` (the default): Ctrl+Enter or Cmd+Enter, and a plain Enter breaks the paragraph. `enter`: a plain Enter sends as well, except in a code block (a new line) or a list (a new item, and on an empty item, leaving the list), Shift+Enter breaks the line, and Ctrl+Enter or Cmd+Enter still sends. Either way, not during a composition and not while the mention list is open. Live.",
+            "description": "The key that sends. `mod-enter` (the default): Ctrl+Enter or Cmd+Enter, and a plain Enter breaks the paragraph. `enter`: a plain Enter sends as well, except in a code block (a new line) or a list (a new item, and on an empty item, leaving the list), Shift+Enter breaks the line (in a code block, a new line in the block), and Ctrl+Enter or Cmd+Enter still sends; a code block is left by pressing Enter three times at its end. Either way, not during a composition and not while the mention list is open. Live.",
             "kind": "prop",
             "source": "brix"
           }
@@ -456,7 +456,7 @@
             "type": "'mod-enter' | 'enter'",
             "required": false,
             "default": "'mod-enter'",
-            "description": "The key that sends. `mod-enter` (the default): Ctrl+Enter or Cmd+Enter, and a plain Enter breaks the paragraph. `enter`: a plain Enter sends as well, except in a code block (a new line) or a list (a new item, and on an empty item, leaving the list), Shift+Enter breaks the line, and Ctrl+Enter or Cmd+Enter still sends. Either way, not during a composition and not while the mention list is open. Live.",
+            "description": "The key that sends. `mod-enter` (the default): Ctrl+Enter or Cmd+Enter, and a plain Enter breaks the paragraph. `enter`: a plain Enter sends as well, except in a code block (a new line) or a list (a new item, and on an empty item, leaving the list), Shift+Enter breaks the line (in a code block, a new line in the block), and Ctrl+Enter or Cmd+Enter still sends; a code block is left by pressing Enter three times at its end. Either way, not during a composition and not while the mention list is open. Live.",
             "kind": "prop",
             "source": "brix"
           },
