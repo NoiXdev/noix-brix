@@ -44,14 +44,10 @@ export const PROBES = Object.freeze([
  * Components whose attributes land on no element (a fragment root with no `$attrs` binding, or
  * `inheritAttrs: false` with the attributes unused). They are not typed, because a type would
  * promise what is dropped; each row says why. A component that draws exactly one element of its
- * own hands its attributes to it instead (the owner's decision of 2026-12-16): three rows are pure
- * providers, and the fourth draws two elements and none of its own.
+ * own hands its attributes to it instead (the owner's decision of 2026-12-16): the three rows are
+ * pure providers. `SessionDialogs`, which draws two dialogs, hands them to the ended one.
  */
 export const DROPS_ATTRIBUTES = Object.freeze([
-    Object.freeze({
-        name: 'SessionDialogs',
-        reason: "two `Dialog` roots, the warning and the notice, and no element of its own: an `id` handed to both would name two dialogs, so which one takes it is the owner's call; until then Vue drops every attribute",
-    }),
     Object.freeze({
         name: 'Select',
         reason: "a pure provider: its only root is the engine's `SelectRoot`, which draws only the hidden native select a named select submits and never an attribute's element, so an attribute falls onto nothing",
@@ -82,6 +78,11 @@ export const OWN_WRITE = Object.freeze([
         name: 'NavItem',
         attribute: 'title',
         reason: 'the row binds `title` after the attributes, to its text while the column is collapsed and to nothing otherwise',
+    }),
+    Object.freeze({
+        name: 'SessionDialogs',
+        attribute: 'title',
+        reason: 'the attributes go to the ended dialog, which takes `title` as its own prop, bound after them to its heading',
     }),
 ]);
 

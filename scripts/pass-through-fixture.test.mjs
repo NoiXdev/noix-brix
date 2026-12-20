@@ -127,12 +127,12 @@ describe('the lists', () => {
     it('hold the DROPS_ATTRIBUTES and OWN_WRITE rows by name and no OWN_PROP row yet', () => {
         assert.deepEqual(
             DROPS_ATTRIBUTES.map(({ name }) => name),
-            ['SessionDialogs', 'Select', 'MenuRoot', 'MenuSub'],
+            ['Select', 'MenuRoot', 'MenuSub'],
         );
         assert.deepEqual([...OWN_PROP], []);
         assert.deepEqual(
             OWN_WRITE.map(({ name, attribute }) => `${name}#${attribute}`),
-            ['NavItem#title'],
+            ['NavItem#title', 'SessionDialogs#title'],
         );
     });
 

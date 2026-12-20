@@ -1,6 +1,6 @@
 import { SESSION_LABELS } from '@noix-dev/brix-core';
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode, SyntheticEvent } from 'react';
+import type { HTMLAttributes, ReactNode, SyntheticEvent } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import {
     SESSION_WARNING_MS,
@@ -13,7 +13,13 @@ import { Dialog } from '../dialog';
 import { CircleAlertIcon, CircleCheckIcon, TriangleAlertIcon } from '../icon';
 import { Spinner } from '../spinner';
 
-export interface SessionDialogsProps {
+/**
+ * The attributes the ended dialog's panel takes: the element's, less the `role` and the `title`
+ * the dialog writes, and the `children` that are the body.
+ */
+type EndedAttributes = Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'role' | 'title'>;
+
+export interface SessionDialogsProps extends EndedAttributes {
     /**
      * The monitor's phase, which alone opens the dialogs: `warning` the warning, `ended` the
      * notice, `stopped` and `active` nothing.
@@ -120,6 +126,10 @@ export interface SessionDialogsProps {
  * is cancelled and the focus placed, so reordering the footer cannot make signing out the
  * default.
  *
+ * ATTRIBUTES. The attributes you pass land on the ended dialog's panel, the one that holds your
+ * body; the warning takes none, so an `id` never names two elements while one dialog closes and
+ * the other opens. Its `role` and `title` are the component's own.
+ *
  * COLOUR. Roles only, no `dark:` branch. The tone rides in a 44px tile: a 10% `--warning` wash
  * with `--warning-on-wash` ink for the warning, the same shape in `--primary` for the ended
  * dialog. The panel is `--popover`, lighter than the page in dark; the tile's glyph is not text
@@ -143,6 +153,7 @@ export function SessionDialogs({
     checking,
     hideLogout,
     onAcknowledge,
+    ...rest
 }: SessionDialogsProps) {
     const labels = useFamilyLabels(SESSION_LABELS);
     const stay = useRef<HTMLButtonElement>(null);
@@ -327,6 +338,7 @@ export function SessionDialogs({
             </Dialog>
 
             <Dialog
+                {...rest}
                 open={phase === 'ended' || again}
                 title={again ? labels.endedAgainTitle : labels.endedTitle}
                 description={again ? labels.endedAgainText : endedText}

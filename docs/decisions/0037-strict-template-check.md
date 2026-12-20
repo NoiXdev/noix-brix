@@ -354,7 +354,24 @@ Behaviour, in a running application:
 - a consumer's `type="number"` on the Vue `SearchField`, `MultiSelect`, `TagInput` and `Textarea`
   (and so `LimitedTextarea`) no longer turns typed digits into a number: their models stay text,
   where `MultiSelect` and `TagInput` used to throw. `Input` still emits a number for it.
+- `SessionDialogs` takes the attributes it dropped (Vue) or did not type (React), and hands them
+  to its ended dialog (the amendment of 2026-12-20, item 1): a loosening, so nothing stops
+  compiling, but an attribute a Vue template gave it now lands there.
 
 The version derived from the commit messages is a patch, because the type removals are `fix`
 commits without a breaking marker; a release that is to say it breaks needs its version set by
 hand.
+
+## Amendment (2026-12-20): the rest of issue 131
+
+1. **`SessionDialogs` hands its attributes to the ended dialog**, in both packages: the panel of
+   the notice that holds the consumer's body (a sign-in form) and the dialog an `id` is most likely
+   to name. The warning takes none. Handing them to both would put the same `id` on two elements
+   for as long as the closing dialog is still mounted, and the phase can go from the warning to the
+   ended dialog in one change. Its `role` (`alertdialog`) and its `title` (its heading, a prop of
+   the dialog) are written after the attributes and are not in its type (`OWN_WRITE` in the
+   fixture's script); it left `DROPS_ATTRIBUTES`, which keeps the three pure providers. What it
+   costs: nothing that compiled stops compiling, but an attribute a Vue consumer gave and Vue
+   dropped now lands on the ended dialog, and a React consumer's `id`, `className` or listener,
+   which the type rejected, is now accepted. A consumer who wants an attribute on the warning has
+   no way to give it one.

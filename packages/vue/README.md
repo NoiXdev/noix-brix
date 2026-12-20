@@ -255,8 +255,8 @@ Importing the package (the barrel or any of its own paths) adds attribute types 
 any `data-*` attribute on an element, and any `data-*` or `aria-*` attribute on a component, with
 any value. That loosens your own templates for those names too. Every component types the attributes it
 hands on to its element, such as a `Button`'s `type` and `@click`, or an `id`, a `title` and a
-listener; the four that draw no element of their own (`Select`, `MenuRoot`, `MenuSub`,
-`SessionDialogs`) drop them, and a strict check reports one written on them. Those attributes are
+listener; the three that draw no element of their own (`Select`, `MenuRoot`, `MenuSub`) drop them,
+and a strict check reports one written on them. `SessionDialogs` hands them to its ended dialog. Those attributes are
 checked on every component, strict or not, as Vue checks them on the element, with `null` beside
 them (`id` and `title` also take a number, a listener `null`): a value of another kind, such as
 `:hidden="'yes'"`, is now an error where most components took any value before. No Node types are

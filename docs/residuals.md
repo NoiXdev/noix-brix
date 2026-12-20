@@ -55,16 +55,14 @@ listed as dropping them (ADR 0037): `pnpm typecheck` reads `packages/vue/typeche
 under `strictTemplates`, and `pnpm passthrough:check` holds that file to the exports. What that
 leaves:
 
-- **Four components take no attribute.** `DROPS_ATTRIBUTES` in `scripts/pass-through-fixture.mjs`
+- **Three components take no attribute.** `DROPS_ATTRIBUTES` in `scripts/pass-through-fixture.mjs`
   names `Select`, `MenuRoot` and `MenuSub`, pure providers (each an engine root that draws no
-  element an attribute could go to), and `SessionDialogs`, which draws two `Dialog` roots, the
-  warning and the notice, and no element of its own. Vue drops an attribute given to them, and
-  always has, so a strict consumer's `id`, `title` or listener on them stays an unknown prop: a
-  type would promise what is dropped. The owner's decision of 2026-12-16 hands attributes on where
-  a component draws one element; for `SessionDialogs` an `id` handed to both dialogs would name
-  two, so which one takes it is left to the owner. The React twins type only their library
-  root's props (`Select`, `MenuRoot`), or their own (`MenuSub`, `SessionDialogs`), and take no
-  element's either.
+  element an attribute could go to). Vue drops an attribute given to them, and always has, so a
+  strict consumer's `id`, `title` or listener on them stays an unknown prop: a type would promise
+  what is dropped. The React twins type only their library root's props (`Select`, `MenuRoot`) or
+  their own (`MenuSub`). `SessionDialogs` left the list on 2026-12-20: it hands its attributes to
+  the ended dialog and none to the warning (ADR 0037's amendment of that day), so a consumer has no
+  way to put an attribute on the warning.
 - **`NavItem` keeps four keys of the button's type.** It takes the link's type less `title`
   (`Omit<LinkPassThrough, 'title'>`) and, beside it, the button's own `disabled`, `name`, `value`
   and `form`, though it draws a link or a `div` and never a button. The owner decided on

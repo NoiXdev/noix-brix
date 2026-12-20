@@ -1,4 +1,5 @@
 import { StrictMode, useEffect } from 'react';
+import type { ComponentProps } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
@@ -86,6 +87,37 @@ describe('SessionDialogs', () => {
         expect(warning()).not.toBeNull();
         expect(ended()).toBeNull();
         expect(document.body.textContent).toContain('Signing out soon');
+    });
+
+    it('hands the attributes to the ended dialog and none to the warning', async () => {
+        const onClick = vi.fn();
+        const rest = { id: 'sign-in-again', lang: 'en', onClick };
+        const base = { remainingMs: 90_000, reason: null } as const;
+        const result = render(<SessionDialogs {...base} phase="warning" {...rest} />);
+        await settle();
+        expect(warning()!.id).not.toBe('sign-in-again');
+        expect(warning()!.hasAttribute('lang')).toBe(false);
+        result.rerender(<SessionDialogs {...base} phase="ended" reason="idle" {...rest} />);
+        await settle();
+        expect(ended()!.id).toBe('sign-in-again');
+        expect(ended()!.getAttribute('lang')).toBe('en');
+        // Its role and its name are the component's own.
+        expect(ended()!.getAttribute('role')).toBe('alertdialog');
+        expect(ended()!.textContent).toContain('Signed out');
+        act(() => (ended() as HTMLElement).click());
+        expect(onClick).toHaveBeenCalledTimes(1);
+        expect(document.querySelectorAll('#sign-in-again')).toHaveLength(1);
+    });
+
+    it('takes an id, and no role or title, which the ended dialog writes', () => {
+        const written: Partial<ComponentProps<typeof SessionDialogs>>[] = [
+            { id: 'sign-in-again' },
+            // @ts-expect-error — the ended dialog is an `alertdialog`, written after the attributes
+            { role: 'dialog' },
+            // @ts-expect-error — the ended dialog's `title` is its own prop, its heading
+            { title: 'Signed out' },
+        ];
+        expect(written).toHaveLength(3);
     });
 
     it('opens the ended dialog on phase=ended', async () => {

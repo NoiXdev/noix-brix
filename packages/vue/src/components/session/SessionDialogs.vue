@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { SESSION_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
-import { type ComponentPublicInstance, computed, nextTick, ref, useSlots, watch } from 'vue';
+import {
+    type ComponentPublicInstance,
+    computed,
+    nextTick,
+    ref,
+    useAttrs,
+    useSlots,
+    watch,
+} from 'vue';
+import type { ElementPassThrough } from '../../lib/passThrough';
 import {
     SESSION_WARNING_MS,
     type SessionEndReason,
@@ -71,6 +80,10 @@ import { Spinner } from '../spinner';
  * reka's own default would take the first button, which is the sign-out. The event is cancelled
  * and the focus placed, so reordering the footer cannot make signing out the default.
  *
+ * ATTRIBUTES. The attributes you pass land on the ended dialog's panel, the one that holds your
+ * body; the warning takes none, so an `id` never names two elements while one dialog closes and
+ * the other opens. Its `role` and `title` are the component's own.
+ *
  * COLOUR. Roles only, no `dark:` branch. The tone rides in a 44px tile: a 10% `--warning` wash
  * with `--warning-on-wash` ink for the warning, the same shape in `--primary` for the ended
  * dialog. The panel is `--popover`, lighter than the page in dark; the tile's glyph is not text
@@ -78,38 +91,42 @@ import { Spinner } from '../spinner';
  * The bar is a tint and a fill of `--warning` with nothing read on it (the number beside it is
  * the reading).
  */
-const props = defineProps<{
-    /**
-     * The monitor's phase, which alone opens the dialogs: `warning` the warning, `ended` the
-     * notice, `stopped` and `active` nothing.
-     */
-    phase: SessionPhase;
-    /** Milliseconds until the client deadline; the warning counts it down. */
-    remainingMs: number;
-    /** Why the session ended; picks the ended dialog's body. */
-    reason: SessionEndReason | null;
-    /**
-     * A request is in flight: the stay request in the warning, the application's sign-in in the
-     * ended dialog. The primary turns busy and the other button unavailable.
-     */
-    busy?: boolean;
-    /**
-     * The warning window the monitor was given, so the bar measures it. `SESSION_WARNING_MS`
-     * when absent or not a finite number of zero or more, as the monitor reads it; 0 draws an
-     * empty bar.
-     */
-    warningMs?: number;
-    /** Replaces the ended dialog's reason sentence, for an end the three reasons do not name. */
-    endedText?: string;
-    /** The id of a form in the body: the primary then submits it and emits no `signIn`. */
-    signInForm?: string;
-    /** The person signed in again in place: with phase `active`, the success state stays open. */
-    signedInAgain?: boolean;
-    /** A `confirmExpiry` question is out: the warning shows the checking line. */
-    checking?: boolean;
-    /** Draws no sign-out button, in the warning or beside a body. */
-    hideLogout?: boolean;
-}>();
+defineOptions({ inheritAttrs: false });
+
+const props = defineProps<
+    {
+        /**
+         * The monitor's phase, which alone opens the dialogs: `warning` the warning, `ended` the
+         * notice, `stopped` and `active` nothing.
+         */
+        phase: SessionPhase;
+        /** Milliseconds until the client deadline; the warning counts it down. */
+        remainingMs: number;
+        /** Why the session ended; picks the ended dialog's body. */
+        reason: SessionEndReason | null;
+        /**
+         * A request is in flight: the stay request in the warning, the application's sign-in in the
+         * ended dialog. The primary turns busy and the other button unavailable.
+         */
+        busy?: boolean;
+        /**
+         * The warning window the monitor was given, so the bar measures it. `SESSION_WARNING_MS`
+         * when absent or not a finite number of zero or more, as the monitor reads it; 0 draws an
+         * empty bar.
+         */
+        warningMs?: number;
+        /** Replaces the ended dialog's reason sentence, for an end the three reasons do not name. */
+        endedText?: string;
+        /** The id of a form in the body: the primary then submits it and emits no `signIn`. */
+        signInForm?: string;
+        /** The person signed in again in place: with phase `active`, the success state stays open. */
+        signedInAgain?: boolean;
+        /** A `confirmExpiry` question is out: the warning shows the checking line. */
+        checking?: boolean;
+        /** Draws no sign-out button, in the warning or beside a body. */
+        hideLogout?: boolean;
+    } & /* @vue-ignore */ Omit<ElementPassThrough, 'role' | 'title'>
+>();
 
 const emit = defineEmits<{
     /** The reader chose to stay signed in. */
@@ -129,6 +146,7 @@ defineSlots<{
 
 const labels = useFamilyLabels(SESSION_LABELS);
 const slots = useSlots();
+const attrs = useAttrs();
 
 /** A component ref, so the element is behind `$el`. */
 const stay = ref<ComponentPublicInstance | null>(null);
@@ -349,6 +367,7 @@ const endedText = computed(() => {
     </Dialog>
 
     <Dialog
+        v-bind="attrs"
         :open="endedOpen"
         :title="again ? labels.endedAgainTitle : labels.endedTitle"
         :description="again ? labels.endedAgainText : endedText"

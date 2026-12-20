@@ -52,6 +52,31 @@ describe('SessionDialogs', () => {
         wrapper.unmount();
     });
 
+    it('hands the attributes to the ended dialog and none to the warning', async () => {
+        const clicks: Event[] = [];
+        const attrs = { id: 'sign-in-again', lang: 'en', onClick: (e: Event) => clicks.push(e) };
+        const wrapper = mount(SessionDialogs, {
+            props: { phase: 'warning', remainingMs: 90_000, reason: null },
+            attrs: { ...attrs, role: 'dialog', title: 'Ignored' },
+            attachTo: document.body,
+        });
+        await flushPromises();
+        expect(warning()!.id).not.toBe('sign-in-again');
+        expect(warning()!.hasAttribute('lang')).toBe(false);
+        await wrapper.setProps({ phase: 'ended', reason: 'idle' });
+        await flushPromises();
+        expect(ended()!.id).toBe('sign-in-again');
+        expect(ended()!.getAttribute('lang')).toBe('en');
+        // Its role and its name are the component's own.
+        expect(ended()!.getAttribute('role')).toBe('alertdialog');
+        expect(ended()!.textContent).toContain('Signed out');
+        expect(ended()!.textContent).not.toContain('Ignored');
+        (ended() as HTMLElement).click();
+        expect(clicks).toHaveLength(1);
+        expect(document.querySelectorAll('#sign-in-again')).toHaveLength(1);
+        wrapper.unmount();
+    });
+
     it('opens the ended dialog on phase=ended', async () => {
         const wrapper = await show({ phase: 'ended', reason: 'idle' });
 
@@ -277,5 +302,19 @@ describe('SessionDialogs', () => {
             'The bench was handed to the next shift.',
         );
         wrapper.unmount();
+    });
+});
+
+describe('SessionDialogs types', () => {
+    // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+    it("takes an id, and no role or title, which the ended dialog writes over a consumer's", () => {
+        const written: Partial<InstanceType<typeof SessionDialogs>['$props']>[] = [
+            { id: 'sign-in-again' },
+            // @ts-expect-error — the ended dialog is an `alertdialog`, bound after the attributes
+            { role: 'dialog' },
+            // @ts-expect-error — the ended dialog's `title` is its own prop, its heading
+            { title: 'Signed out' },
+        ];
+        expect(written).toHaveLength(3);
     });
 });
