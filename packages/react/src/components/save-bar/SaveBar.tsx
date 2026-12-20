@@ -28,6 +28,11 @@ export type SaveBarProps = Omit<ComponentProps<'div'>, 'children'> & {
     savedFor?: number;
     /** Discard was pressed. */
     onDiscard?: () => void;
+    /**
+     * The bar could not keep the focus: the root, or the element it would focus, draws no box.
+     * Called once, with no argument; move the focus to a place of your own.
+     */
+    onFocusLost?: () => void;
 };
 
 const BAR =
@@ -38,6 +43,11 @@ const DOT = 'bg-warning size-[7px] shrink-0 rounded-full';
 const TICK = 'text-success size-3.5';
 const ALERT = 'size-3.5 shrink-0';
 const BUTTONS = 'ms-auto flex flex-wrap justify-end gap-2';
+
+/** Whether `element` draws a box: a client rect and a height above zero. */
+function drawsBox(element: HTMLElement): boolean {
+    return element.getClientRects().length > 0 && element.getBoundingClientRect().height > 0;
+}
 
 /**
  * The bar at the foot of a form that says its changes are not saved and offers to save them. Put
@@ -65,9 +75,18 @@ const BUTTONS = 'ms-auto flex flex-wrap justify-end gap-2';
  * the application's guard.
  *
  * **Focus.** Nothing is focused when the bar appears. When the button that holds the focus leaves,
- * the focus stays in the bar, never on the page: after a failed save it moves to Try again ("Save
- * and close" is not drawn on error), and otherwise (Saved draws no button) to the bar's root
- * (`tabindex="-1"`).
+ * the bar keeps the focus where it can: after a failed save on Try again ("Save and close" is not
+ * drawn on error), and otherwise (Saved draws no button) on the bar's root (`tabindex="-1"`). **It
+ * never moves the focus onto an element that draws no box**: before it focuses, the root and the
+ * element it picks must each have a client rect and a height above zero. While the bar draws
+ * nothing its root still holds the empty status line, which keeps about one line of height, so it
+ * is focused as before. A root you collapse while clean (no height and `overflow-hidden`, so the
+ * status line is there before it speaks) is not focused, and nor is anything inside it. When the
+ * bar cannot keep the focus it calls `onFocusLost`, once and with no argument. It looks only when
+ * it renders: when the leaving button leaves the focus nowhere a box can show, and when the root
+ * holds the focus and has lost its box by the time the bar next renders; then the focus stays on
+ * the root. The bar moves the focus nowhere else itself, so put it where your page wants it. While
+ * the root draws a box the focus behaves as above and nothing is called.
  *
  * **What is announced.** The root (`data-slot="save-bar"`) is always rendered, and so is the
  * polite status line (`role="status"`) inside it, empty while there is nothing to say: a live
@@ -90,6 +109,7 @@ export function SaveBar({
     saveAndClose = false,
     savedFor = 2000,
     onDiscard,
+    onFocusLost,
     className,
     'aria-label': ariaLabel,
     onFocus,
@@ -121,17 +141,47 @@ export function SaveBar({
 
     const expired = state === 'saved' && expiredVisit === visit;
 
+    // Whether `onFocusLost` was called for the focus the bar holds now, so it is called once.
+    const reported = useRef(false);
+
     // When the focused button leaves, the focus stays in the bar: on Try again after a failure
-    // ("Save and close" is not drawn then), otherwise on the bar's root (Saved draws no button).
+    // ("Save and close" is not drawn then), otherwise on the bar's root (Saved draws no button). It
+    // never goes onto an element that draws no box; the bar calls `onFocusLost` instead, once.
     useLayoutEffect(() => {
         const element = root.current;
-        if (!focusInside.current || !element) return;
-        if (element.contains(document.activeElement)) return;
+        if (!focusInside.current || !element) {
+            reported.current = false;
+            return;
+        }
+        const active = document.activeElement;
+        if (active !== element && element.contains(active)) {
+            reported.current = false;
+            return;
+        }
+        if (active === element) {
+            // The root holds the focus: it stays while the root has a box, reported once if not.
+            if (drawsBox(element)) reported.current = false;
+            else if (!reported.current) {
+                reported.current = true;
+                onFocusLost?.();
+            }
+            return;
+        }
         const retry =
             state === 'error'
                 ? element.querySelector<HTMLButtonElement>('button[type="submit"][value="save"]')
                 : null;
-        (retry ?? element).focus({ preventScroll: true });
+        const target = retry ?? element;
+        // The root is checked as well as the target: a root with no height clips what is inside.
+        if (drawsBox(element) && drawsBox(target)) {
+            reported.current = false;
+            target.focus({ preventScroll: true });
+            return;
+        }
+        // The focus is on the page now, and no blur says so: the bar no longer holds it.
+        focusInside.current = false;
+        reported.current = false;
+        onFocusLost?.();
     });
     const shown = state !== 'clean' && !expired;
     const busy = state === 'saving';

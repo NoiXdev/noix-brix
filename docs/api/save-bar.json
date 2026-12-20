@@ -64,6 +64,12 @@
             "payload": "",
             "description": "Discard was pressed.",
             "source": "brix"
+          },
+          {
+            "name": "focus-lost",
+            "payload": "",
+            "description": "The bar could not keep the focus: the root, or the element it would focus, draws no box. Emitted once, with no argument; move the focus to a place of your own.",
+            "source": "brix"
           }
         ],
         "slots": [],
@@ -127,6 +133,15 @@
             "required": false,
             "default": null,
             "description": "Discard was pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onFocusLost",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The bar could not keep the focus: the root, or the element it would focus, draws no box. Called once, with no argument; move the focus to a place of your own.",
             "kind": "callback",
             "source": "brix"
           }

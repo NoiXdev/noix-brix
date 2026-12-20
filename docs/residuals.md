@@ -7690,3 +7690,28 @@ jsdom, as the rest of the tree was.
   effect then re-arms the clock of every folder still loading and keeps a set of the folders already
   said, so the ask is not repeated and "Loading {name}…" is said once per wait. Pinned under
   StrictMode in the React suite; `<Activity>` itself is not driven in a test.
+
+## Save bar: the box check, what no browser has seen
+
+- **The check is proven against stubs only.** `SaveBar` focuses its root, or Try again, only when
+  the root and that element each have a client rect and a height above zero
+  (`getClientRects().length > 0` and `getBoundingClientRect().height > 0`), and otherwise emits
+  `focus-lost` (`onFocusLost` in React). jsdom draws no box, so both suites stub the two methods on
+  `Element.prototype`; no browser, Safari and Firefox included, has run a collapsed root
+  (`h-0 overflow-hidden`) through it.
+- **What counts as a box is a height, not what can be seen.** A root with a height whose ancestor
+  clips it, scrolls it away or hides it with `visibility: hidden` or `opacity: 0` passes the check
+  and takes the focus as before.
+- **The idle root keeps a box.** While the bar draws nothing (`clean`, or once Saved has left) its
+  root holds only the empty `inline-flex` status line, whose line box keeps the root about one line
+  high: 24px measured in headless Chromium, and in no other engine. So Discard and an expired Saved
+  still focus the root as before, and only a root the consumer collapses takes the `focus-lost`
+  path.
+- **A focused root that loses its box keeps the focus.** The bar reports it once and leaves the
+  focus where it is, on the boxless root, so a consumer that does not listen keeps the issue's
+  symptom on this path. The bar looks only when it renders: a box lost with no render of the bar
+  (an ancestor collapsing, a class changed outside it) is not reported.
+- **jsdom reads every root as boxless.** This is an effect of the test environment, not of a
+  browser: a consumer's own jsdom suite that presses Discard or drives a save into the saved state
+  sees the focus left on the page and `focus-lost` emitted, where it saw the root focused before,
+  unless it stubs a box as these suites do.

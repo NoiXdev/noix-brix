@@ -35,9 +35,18 @@ import Spinner from '../spinner/Spinner.vue';
  * the application's guard.
  *
  * **Focus.** Nothing is focused when the bar appears. When the button that holds the focus leaves,
- * the focus stays in the bar, never on the page: after a failed save it moves to Try again ("Save
- * and close" is not drawn on error), and otherwise (Saved draws no button) to the bar's root
- * (`tabindex="-1"`).
+ * the bar keeps the focus where it can: after a failed save on Try again ("Save and close" is not
+ * drawn on error), and otherwise (Saved draws no button) on the bar's root (`tabindex="-1"`). **It
+ * never moves the focus onto an element that draws no box**: before it focuses, the root and the
+ * element it picks must each have a client rect and a height above zero. While the bar draws
+ * nothing its root still holds the empty status line, which keeps about one line of height, so it
+ * is focused as before. A root you collapse while clean (no height and `overflow-hidden`, so the
+ * status line is there before it speaks) is not focused, and nor is anything inside it. When the
+ * bar cannot keep the focus it emits `focus-lost`, once and with no argument. It looks only when it
+ * renders: when the leaving button leaves the focus nowhere a box can show, and when the root holds
+ * the focus and has lost its box by the time the bar next renders; then the focus stays on the
+ * root. The bar moves the focus nowhere else itself, so put it where your page wants it. While the
+ * root draws a box the focus behaves as above and nothing is emitted.
  *
  * **What is announced.** The root (`data-slot="save-bar"`) is always rendered, and so is the
  * polite status line (`role="status"`) inside it, empty while there is nothing to say: a live
@@ -71,6 +80,16 @@ const props = withDefaults(
     { error: undefined, saveAndClose: false, savedFor: 2000 },
 );
 
+const emit = defineEmits<{
+    /** Discard was pressed. */
+    discard: [];
+    /**
+     * The bar could not keep the focus: the root, or the element it would focus, draws no box.
+     * Emitted once, with no argument; move the focus to a place of your own.
+     */
+    'focus-lost': [];
+}>();
+
 const root = ref<HTMLElement | null>(null);
 const closeSubmitter = ref<HTMLButtonElement | null>(null);
 
@@ -80,26 +99,54 @@ function saveAndCloseNow(): void {
     submitter?.form?.requestSubmit(submitter);
 }
 
+/** Whether `element` draws a box: a client rect and a height above zero. */
+function drawsBox(element: HTMLElement): boolean {
+    return element.getClientRects().length > 0 && element.getBoundingClientRect().height > 0;
+}
+
 // When the focused button leaves, the focus stays in the bar: on Try again after a failure
-// ("Save and close" is not drawn then), otherwise on the bar's root (Saved draws no button).
+// ("Save and close" is not drawn then), otherwise on the bar's root (Saved draws no button). It
+// never goes onto an element that draws no box; the bar says `focus-lost` instead, once.
 let hadFocus = false;
+let reported = false;
 onBeforeUpdate(() => {
     hadFocus = root.value?.contains(document.activeElement) ?? false;
 });
 onUpdated(() => {
     const element = root.value;
-    if (!hadFocus || !element || element.contains(document.activeElement)) return;
+    if (!hadFocus || !element) {
+        reported = false;
+        return;
+    }
+    const active = document.activeElement;
+    if (active !== element && element.contains(active)) {
+        reported = false;
+        return;
+    }
+    if (active === element) {
+        // The root holds the focus: it stays while the root has a box, and is reported once if not.
+        if (drawsBox(element)) reported = false;
+        else if (!reported) {
+            reported = true;
+            emit('focus-lost');
+        }
+        return;
+    }
     const retry =
         props.state === 'error'
             ? element.querySelector<HTMLButtonElement>('button[type="submit"][value="save"]')
             : null;
-    (retry ?? element).focus({ preventScroll: true });
+    const target = retry ?? element;
+    // The root is checked as well as the target: a root with no height clips what is inside it.
+    if (drawsBox(element) && drawsBox(target)) {
+        reported = false;
+        target.focus({ preventScroll: true });
+        return;
+    }
+    // The focus is on the page now and the bar no longer holds it: nothing is left to latch.
+    reported = false;
+    emit('focus-lost');
 });
-
-const emit = defineEmits<{
-    /** Discard was pressed. */
-    discard: [];
-}>();
 
 const labels = useFamilyLabels(SAVE_BAR_LABELS);
 const expired = ref(false);

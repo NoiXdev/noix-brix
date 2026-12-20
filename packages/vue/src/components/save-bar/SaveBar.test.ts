@@ -6,7 +6,26 @@ import SaveBar from './SaveBar.vue';
 
 enableAutoUnmount(afterEach);
 beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+});
+
+/**
+ * jsdom draws no box at all. Give every element a 56px box, except one `collapsed` names, which
+ * keeps its client rect at no height, as a root kept collapsed with `h-0 overflow-hidden` does.
+ */
+function layout(collapsed: (element: Element) => boolean = () => false): void {
+    vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
+        return [{ height: collapsed(this) ? 0 : 56 }] as unknown as DOMRectList;
+    });
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element,
+    ) {
+        return { height: collapsed(this) ? 0 : 56 } as DOMRect;
+    });
+}
+const isRoot = (element: Element) => element.getAttribute('data-slot') === 'save-bar';
 
 type State = 'clean' | 'dirty' | 'saving' | 'saved' | 'error';
 const bar = (
@@ -108,6 +127,7 @@ describe('SaveBar', () => {
     });
 
     it('never drops the focus to the page when the pressed button leaves', async () => {
+        layout();
         const wrapper = mount(SaveBar, { props: { state: 'dirty' }, attachTo: document.body });
         const save = wrapper.findAll('button').at(-1)!.element as HTMLButtonElement;
         save.focus();
@@ -119,6 +139,7 @@ describe('SaveBar', () => {
     });
 
     it('names the focused region by its state once it is saved', async () => {
+        layout();
         const wrapper = mount(SaveBar, { props: { state: 'dirty' }, attachTo: document.body });
         const save = wrapper.findAll('button').at(-1)!.element as HTMLButtonElement;
         save.focus();
@@ -130,6 +151,7 @@ describe('SaveBar', () => {
     });
 
     it('puts the focus on Try again when Save and close fails', async () => {
+        layout();
         const wrapper = mount(SaveBar, {
             props: { state: 'dirty', saveAndClose: true },
             attachTo: document.body,
@@ -150,6 +172,62 @@ describe('SaveBar', () => {
         await wrapper.setProps({ state: 'saving' });
         await wrapper.setProps({ state: 'error', error: 'the shop is offline' });
         expect(document.activeElement!.textContent).toBe('Try again');
+    });
+
+    it('focuses a root that draws a box, and emits no focus-lost', async () => {
+        layout();
+        const wrapper = mount(SaveBar, { props: { state: 'dirty' }, attachTo: document.body });
+        const save = wrapper.findAll('button').at(-1)!.element as HTMLButtonElement;
+        save.focus();
+        await wrapper.setProps({ state: 'saving' });
+        await wrapper.setProps({ state: 'saved' });
+        expect(document.activeElement).toBe(wrapper.element);
+        expect(wrapper.emitted('focus-lost')).toBeUndefined();
+    });
+
+    it('never focuses a root that draws no box, and emits focus-lost once', async () => {
+        layout(isRoot);
+        const wrapper = mount(SaveBar, { props: { state: 'dirty' }, attachTo: document.body });
+        const discard = wrapper.findAll('button')[0]!.element as HTMLButtonElement;
+        discard.focus();
+        await wrapper.setProps({ state: 'clean' });
+        expect(document.activeElement).not.toBe(wrapper.element);
+        expect(wrapper.element.contains(document.activeElement)).toBe(false);
+        expect(wrapper.emitted('focus-lost')).toEqual([[]]);
+        await wrapper.setProps({ savedFor: 1000 });
+        await wrapper.setProps({ state: 'dirty' });
+        expect(wrapper.emitted('focus-lost')).toHaveLength(1);
+    });
+
+    it('never focuses Try again inside a root that draws no box', async () => {
+        layout(isRoot);
+        const wrapper = mount(SaveBar, {
+            props: { state: 'dirty', saveAndClose: true },
+            attachTo: document.body,
+        });
+        const close = wrapper.findAll('button').find((b) => b.text() === 'Save and close')!;
+        (close.element as HTMLButtonElement).focus();
+        await wrapper.setProps({ state: 'saving' });
+        await wrapper.setProps({ state: 'error', error: 'the shop is offline' });
+        expect(wrapper.element.contains(document.activeElement)).toBe(false);
+        expect(wrapper.emitted('focus-lost')).toHaveLength(1);
+    });
+
+    it('emits focus-lost once when the focused root loses its box', async () => {
+        let collapsed = false;
+        layout((element) => collapsed && isRoot(element));
+        const wrapper = mount(SaveBar, { props: { state: 'dirty' }, attachTo: document.body });
+        const save = wrapper.findAll('button').at(-1)!.element as HTMLButtonElement;
+        save.focus();
+        await wrapper.setProps({ state: 'saving' });
+        await wrapper.setProps({ state: 'saved' });
+        expect(document.activeElement).toBe(wrapper.element);
+        expect(wrapper.emitted('focus-lost')).toBeUndefined();
+        collapsed = true;
+        await wrapper.setProps({ state: 'clean' });
+        expect(wrapper.emitted('focus-lost')).toHaveLength(1);
+        await wrapper.setProps({ savedFor: 1000 });
+        expect(wrapper.emitted('focus-lost')).toHaveLength(1);
     });
 
     it('lets the buttons wrap and pads by the safe area', () => {

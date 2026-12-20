@@ -7,7 +7,24 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    vi.restoreAllMocks();
 });
+
+/**
+ * jsdom draws no box at all. Give every element a 56px box, except one `collapsed` names, which
+ * keeps its client rect at no height, as a root kept collapsed with `h-0 overflow-hidden` does.
+ */
+function layout(collapsed: (element: Element) => boolean = () => false): void {
+    vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
+        return [{ height: collapsed(this) ? 0 : 56 }] as unknown as DOMRectList;
+    });
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element,
+    ) {
+        return { height: collapsed(this) ? 0 : 56 } as DOMRect;
+    });
+}
+const isRoot = (element: Element) => element.getAttribute('data-slot') === 'save-bar';
 
 const bar = (props: SaveBarProps) => render(<SaveBar {...props} />);
 const q = (container: HTMLElement, selector: string) => container.querySelector(selector);
@@ -100,6 +117,7 @@ describe('SaveBar', () => {
     });
 
     it('never drops the focus to the page when the pressed button leaves', () => {
+        layout();
         const { container, rerender } = bar({ state: 'dirty' });
         const save = buttons(container).at(-1)!;
         act(() => save.focus());
@@ -112,6 +130,7 @@ describe('SaveBar', () => {
     });
 
     it('names the focused region by its state once it is saved', () => {
+        layout();
         const { container, rerender } = bar({ state: 'dirty' });
         const save = buttons(container).at(-1)!;
         act(() => save.focus());
@@ -124,6 +143,7 @@ describe('SaveBar', () => {
     });
 
     it('puts the focus on Try again when Save and close fails', () => {
+        layout();
         const { container, rerender } = bar({ state: 'dirty', saveAndClose: true });
         const close = buttons(container).find((b) => b.textContent === 'Save and close')!;
         act(() => close.focus());
@@ -141,6 +161,70 @@ describe('SaveBar', () => {
         rerender(<SaveBar state="saving" />);
         rerender(<SaveBar state="error" error="the shop is offline" />);
         expect(document.activeElement!.textContent).toBe('Try again');
+    });
+
+    it('focuses a root that draws a box, and calls no onFocusLost', () => {
+        layout();
+        const onFocusLost = vi.fn();
+        const { container, rerender } = bar({ state: 'dirty', onFocusLost });
+        act(() => buttons(container).at(-1)!.focus());
+        rerender(<SaveBar state="saving" onFocusLost={onFocusLost} />);
+        rerender(<SaveBar state="saved" onFocusLost={onFocusLost} />);
+        expect(document.activeElement).toBe(q(container, '[data-slot="save-bar"]'));
+        expect(onFocusLost).not.toHaveBeenCalled();
+    });
+
+    it('never focuses a root that draws no box, and calls onFocusLost once', () => {
+        layout(isRoot);
+        const onFocusLost = vi.fn();
+        const { container, rerender } = bar({ state: 'dirty', onFocusLost });
+        const root = q(container, '[data-slot="save-bar"]')!;
+        act(() => buttons(container)[0]!.focus());
+        rerender(<SaveBar state="clean" onFocusLost={onFocusLost} />);
+        expect(root.contains(document.activeElement)).toBe(false);
+        expect(onFocusLost).toHaveBeenCalledTimes(1);
+        expect(onFocusLost).toHaveBeenCalledWith();
+        rerender(<SaveBar state="clean" savedFor={1000} onFocusLost={onFocusLost} />);
+        rerender(<SaveBar state="dirty" onFocusLost={onFocusLost} />);
+        expect(onFocusLost).toHaveBeenCalledTimes(1);
+    });
+
+    it('never focuses Try again inside a root that draws no box', () => {
+        layout(isRoot);
+        const onFocusLost = vi.fn();
+        const { container, rerender } = bar({ state: 'dirty', saveAndClose: true, onFocusLost });
+        const root = q(container, '[data-slot="save-bar"]')!;
+        const close = buttons(container).find((b) => b.textContent === 'Save and close')!;
+        act(() => close.focus());
+        rerender(<SaveBar state="saving" saveAndClose onFocusLost={onFocusLost} />);
+        rerender(
+            <SaveBar
+                state="error"
+                saveAndClose
+                error="the shop is offline"
+                onFocusLost={onFocusLost}
+            />,
+        );
+        expect(root.contains(document.activeElement)).toBe(false);
+        expect(onFocusLost).toHaveBeenCalledTimes(1);
+    });
+
+    it('calls onFocusLost once when the focused root loses its box', () => {
+        let collapsed = false;
+        layout((element) => collapsed && isRoot(element));
+        const onFocusLost = vi.fn();
+        const { container, rerender } = bar({ state: 'dirty', onFocusLost });
+        const root = q(container, '[data-slot="save-bar"]')!;
+        act(() => buttons(container).at(-1)!.focus());
+        rerender(<SaveBar state="saving" onFocusLost={onFocusLost} />);
+        rerender(<SaveBar state="saved" onFocusLost={onFocusLost} />);
+        expect(document.activeElement).toBe(root);
+        expect(onFocusLost).not.toHaveBeenCalled();
+        collapsed = true;
+        rerender(<SaveBar state="clean" onFocusLost={onFocusLost} />);
+        expect(onFocusLost).toHaveBeenCalledTimes(1);
+        rerender(<SaveBar state="clean" savedFor={1000} onFocusLost={onFocusLost} />);
+        expect(onFocusLost).toHaveBeenCalledTimes(1);
     });
 
     it("keeps the consumer's ref: an object, a function and one that returns a cleanup", () => {
