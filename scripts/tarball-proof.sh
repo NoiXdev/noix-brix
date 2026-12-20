@@ -445,6 +445,22 @@ assert_tarball_pins() {
     (cd "$dir/node_modules/.pnpm" && ls -d @noix-dev+brix-core@* @noix-dev+brix-tokens@* | sed 's/^/  /')
 }
 
+# Asserts that an application's install holds exactly one copy of `@floating-ui/dom`. The core
+# wraps that library's shared platform for a portal target said to be turned (ADR 0030's amendment
+# of 2026-12-20), and the engines (reka-ui through `@floating-ui/vue`, `radix-ui` through
+# `@floating-ui/react-dom`) place their panels with it: a second copy would leave the engines on a
+# platform the core never wrapped, and every turned panel would be placed as though nothing were
+# turned, with no error anywhere. One copy holds while the core's range and the engines' meet.
+assert_one_positioning_library() {
+    local dir="$1" copies=() found
+    for found in "$dir"/node_modules/.pnpm/@floating-ui+dom@*; do
+        if [ -e "$found" ]; then copies+=("$(basename "$found")"); fi
+    done
+    [ "${#copies[@]}" = 1 ] ||
+        fail "$(basename "$dir") holds ${#copies[@]} copies of @floating-ui/dom, not one: the core's turned-target wrapper would miss the engines' copy"
+    echo "$(basename "$dir"): one copy of @floating-ui/dom (${copies[0]})"
+}
+
 TARBALLS="$WORK/tarballs"
 APP="$WORK/app"
 mkdir -p "$TARBALLS" "$APP/src"
@@ -803,6 +819,7 @@ step "installing"
 (cd "$APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
     fail "install failed"
 assert_tarball_pins "$APP"
+assert_one_positioning_library "$APP"
 
 # 4. Build. An unresolvable subpath fails here, naming the subpath.
 step "building"
@@ -1735,6 +1752,7 @@ JS
 (cd "$REACT_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
     fail "the react install failed"
 assert_tarball_pins "$REACT_APP"
+assert_one_positioning_library "$REACT_APP"
 
 # `radix-ui`, the headless primitive library (ADR 0023), arrives through the React package's own
 # `dependencies` and through nothing else: this application's manifest does not name it, so
@@ -3419,6 +3437,7 @@ const events: CalendarEvent[] = [{ id: 1, title: 'Wheel build', start: '2026-12-
 VUE
 (cd "$NUXT_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) || fail "the Nuxt application's install failed"
 assert_tarball_pins "$NUXT_APP"
+assert_one_positioning_library "$NUXT_APP"
 NUXT_USED="$(cd "$NUXT_APP" && node -p "require('nuxt/package.json').version")"
 [ "$NUXT_USED" = "$NUXT_VERSION" ] || fail "the Nuxt application installed nuxt $NUXT_USED, not $NUXT_VERSION"
 (cd "$NUXT_APP" && pnpm exec nuxt build) >"$WORK/nuxt-build.log" 2>&1 || {
