@@ -866,6 +866,7 @@
   "frameListDetailSkip": "Naar de details",
   "frameListDetailResize": "Formaat van de lijst wijzigen",
   "frameListDetailDetails": "Details",
+  "frameInspectorResize": "Formaat van het paneel wijzigen",
   "treeNavSum": "In deze map en de submappen: {count}",
   "treeNavSectionSum": "In deze sectie: {count}",
   "treeNavMove": "Verplaatsen",

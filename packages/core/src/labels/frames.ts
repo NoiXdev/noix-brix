@@ -1,6 +1,7 @@
 // Type-only on purpose: a family's module graph must not reach the module that holds the whole
 // table of defaults.
 import type { UiLabels } from '../labels';
+import { close } from './common';
 
 // Declared first, so its values are typed `string` rather than their literal wording.
 const frames = {
@@ -9,6 +10,8 @@ const frames = {
     frameListDetailSkip: 'Skip to the details',
     frameListDetailResize: 'Resize the list',
     frameListDetailDetails: 'Details',
+    frameInspectorResize: 'Resize the panel',
+    close,
 } satisfies Partial<UiLabels>;
 
 /** The labels the frames family reads, with their English defaults. */

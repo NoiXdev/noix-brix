@@ -866,6 +866,7 @@
   "frameListDetailSkip": "Zu den Details springen",
   "frameListDetailResize": "Breite der Liste ändern",
   "frameListDetailDetails": "Einzelheiten",
+  "frameInspectorResize": "Breite des Bereichs ändern",
   "treeNavSum": "In diesem Ordner und seinen Unterordnern: {count}",
   "treeNavSectionSum": "In diesem Bereich: {count}",
   "treeNavMove": "Verschieben",

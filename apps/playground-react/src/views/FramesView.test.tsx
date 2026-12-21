@@ -222,4 +222,39 @@ describe('the frames page', () => {
         expect(box.querySelector<HTMLLabelElement>('label[for="sign-in-email"]')).not.toBeNull();
         expect(demo(container, 'verify').querySelector('[data-slot="form-field"]')).not.toBeNull();
     });
+
+    it('draws the inspector: the parts table wide and the chosen part in the panel it opens', () => {
+        const { container } = render(<FramesView />);
+        const box = demo(container, 'inspector');
+
+        const main = box.querySelector<HTMLElement>('[data-slot="frame-inspector-main"]')!;
+        expect(main.querySelector('table')).not.toBeNull();
+        // It starts closed, so a narrow page loads behind no sheet.
+        expect(box.querySelector('[data-slot="frame-inspector-panel"]')).toBeNull();
+        const toggle = [...main.querySelectorAll('button')].find(
+            (button) => button.textContent === 'Details',
+        )!;
+        expect(toggle.getAttribute('aria-controls')).toBe('parts-inspector');
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        fireEvent.click(toggle);
+        const panel = box.querySelector<HTMLElement>('[data-slot="frame-inspector-panel"]')!;
+        expect(panel.id).toBe('parts-inspector');
+        expect(panel.tagName).toBe('ASIDE');
+        expect(panel.querySelector('h2')!.textContent).toBe('Brake pad #00003');
+        expect(panel.textContent).toContain('part-00003');
+        expect(box.querySelector('[role="separator"]')).not.toBeNull();
+
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        fireEvent.click(toggle);
+        expect(box.querySelector('[data-slot="frame-inspector-panel"]')).toBeNull();
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('puts the narrow inspector in a box under its breakpoint, closed', () => {
+        const { container } = render(<FramesView />);
+        const box = demo(container, 'inspector-narrow');
+
+        expect(box.classList).toContain('w-[600px]');
+        expect(box.querySelector('[data-slot="frame-inspector-panel"]')).toBeNull();
+    });
 });

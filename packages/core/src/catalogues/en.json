@@ -866,6 +866,7 @@
   "frameListDetailSkip": "Skip to the details",
   "frameListDetailResize": "Resize the list",
   "frameListDetailDetails": "Details",
+  "frameInspectorResize": "Resize the panel",
   "treeNavSum": "In this folder and its sub-folders: {count}",
   "treeNavSectionSum": "In this section: {count}",
   "treeNavMove": "Move",

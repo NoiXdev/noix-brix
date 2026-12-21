@@ -18,6 +18,7 @@ export * from './duration';
 export * from './fileType';
 export * from './dialogFocus';
 export * from './focusReturn';
+export * from './frameInspector';
 export * from './frameListDetail';
 export * from './groupText';
 export * from './iconCatalogue';

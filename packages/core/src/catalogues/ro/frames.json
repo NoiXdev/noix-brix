@@ -1,7 +1,9 @@
 {
+  "close": "Închidere",
   "frameListDetailEmptyTitle": "Nimic selectat",
   "frameListDetailEmptyText": "Alegeți un element din listă pentru a-l vedea aici.",
   "frameListDetailSkip": "Salt la detalii",
   "frameListDetailResize": "Redimensionați lista",
-  "frameListDetailDetails": "Detalii"
+  "frameListDetailDetails": "Detalii",
+  "frameInspectorResize": "Redimensionați panoul"
 }

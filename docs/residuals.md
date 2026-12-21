@@ -7809,3 +7809,20 @@ jsdom, as the rest of the tree was.
   browser: a consumer's own jsdom suite that presses Discard or drives a save into the saved state
   sees the focus left on the page and `focus-lost` emitted, where it saw the root focused before,
   unless it stubs a box as these suites do.
+
+## Inspector frame: what is left, and what no browser has seen
+
+`FrameInspector` was built without a browser: its suites run in jsdom with a stubbed width and a
+stubbed `ResizeObserver`, so the container query, the sheet's slide and the focus moves on a
+resize are pinned by the code and not by a paint.
+
+- **The sheet is anchored to the viewport, not to the frame.** It is `DialogSurface` with
+  `edge="end"`: `fixed` at the viewport's end edge, over a full-viewport scrim. On a phone that is
+  the intended shape; a frame that does not reach the viewport's end edge (a raised `sheetBelow`
+  beside a trailing column, the playground's 600px box on a desktop page) opens its sheet away
+  from the frame. A sheet anchored to the frame would need a surface the dialog family does not
+  have. The docblocks say so.
+- **The title is always an `h2`.** That is right under a page's `h1`; a frame inside a section
+  that already uses `h2` gets a sibling level where a child level would be correct. No prop sets
+  the level, and `FrameListDetail`, which names its panes with `aria-label` and draws no heading,
+  sets no precedent. Left for when a caller needs it.

@@ -866,6 +866,7 @@
   "frameListDetailSkip": "Przejdź do szczegółów",
   "frameListDetailResize": "Zmień szerokość listy",
   "frameListDetailDetails": "Szczegóły",
+  "frameInspectorResize": "Zmień szerokość panelu",
   "treeNavSum": "W tym folderze i jego podfolderach: {count}",
   "treeNavSectionSum": "W tej sekcji: {count}",
   "treeNavMove": "Przenieś",

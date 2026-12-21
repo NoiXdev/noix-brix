@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { FrameCentred, FrameListDetail } from '@noix-dev/brix-vue';
+import { FrameCentred, FrameInspector, FrameListDetail } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 
 const jobs = ['W-1042 · Drivetrain overhaul', 'W-1043 · Wheel build'];
 const chosen = ref<string | null>(null);
+const details = ref(false);
 </script>
 
 <template>
@@ -27,4 +28,8 @@ const chosen = ref<string | null>(null);
             <p>{{ chosen }} is on the bench.</p>
         </template>
     </FrameListDetail>
+    <FrameInspector v-model:open="details" panel-title="Chain, 11-speed">
+        <button type="button" :aria-expanded="details" @click="details = !details">Details</button>
+        <template #panel><p>Fourteen on the shelf.</p></template>
+    </FrameInspector>
 </template>

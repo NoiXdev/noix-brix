@@ -9389,3 +9389,82 @@ leaves no box and so no gap. It is drawn on a row a keyboard carries and in the 
 which is a picture of the row; it is not drawn in the rail or on a failed row. Its content joins the
 row's accessible name, must hold nothing that can be pressed or focused, and its contrast is the
 caller's: no contract entry names it.
+
+## Frames: the inspector frame, as built (no page, 2026-12-22, issue #159)
+
+**Status: approved by the owner on 2026-12-22 and built in both packages the same day.** The
+approved mockup shows three states: wide with the panel open (a wide table with a toolbar holding a
+Details toggle, the panel at the end edge in `sm`, `md` or `lg`, with an optional resize separator,
+a head holding a title and a close button, and a body that scrolls on its own), the panel closed
+(the main region takes the whole frame), and a frame narrower than its breakpoint (the panel as a
+sheet from the end edge over the main region, with a scrim, the focus moved into it and Escape
+closing it). It is `FrameInspector` in the `frames` family, beside `FrameListDetail`, and not an
+option on it: that frame leads with a narrow list and shows its detail instead of the list on a
+phone, this one leads with a wide main region and opens and closes its detail as a panel.
+
+**What it touches.** Core holds the sizes and the range (`frameInspector.ts`):
+`FRAME_INSPECTOR_SIZES` (320, 380 and 440px), `FRAME_INSPECTOR_MIN_WIDTH` and `_MAX_WIDTH` (280 and
+560px), `FRAME_INSPECTOR_MAIN_MIN_WIDTH` (360px), `frameInspectorBounds` and
+`clampFrameInspectorWidth`. The separator's keys and drag are `FrameListDetail`'s own
+(`frameSeparatorStep`, `frameSeparatorDrag`), which take a new last parameter, `side`, `'start'` by
+default: an end pane turns the arrows and the drag round. The separator, its grip, the pane head and
+the panel body are `listDetailClasses.ts`'s strings, imported; the rest is `inspectorClasses.ts`
+(the root's `@container/frame-inspector`, the main region, the panel, the title, and the per-breakpoint
+table that hides the side-by-side parts). The sheet is `DialogSurface` with `edge="end"`, so the
+focus move, Escape, the scrim, the focus return, the portal target and the layer are the dialog's.
+Two labels: `close`, the common word, and one new key, `frameInspectorResize` ("Resize the panel"),
+in en, de, fr and pl.
+
+**The contract.** No new entry. The panel sits on the page's ground, as the list-detail frame's
+detail pane does, and the sheet on the surface's `--popover`, so every pairing was an entry already;
+the `--border` rule, the grip's `--muted-foreground`, the `--ring` against the page, and
+`--foreground` and `--muted-foreground` on the page name `frames/FrameInspector` as a site, and so
+do the sheet's: `--foreground` and `--muted-foreground` on `--popover` (its title and close glyph),
+and `--border` and `--ring` against `--popover` (the rule under its head and the close button's
+ring).
+
+**Decisions the mockup left open, taken here.**
+
+- **The numbers.** The mockup names the three sizes and no range. The resizable panel is held to
+  280-560px and to what leaves the main region 360px, the list-detail frame's detail minimum; the
+  breakpoint is `sheetBelow`, a name of core's `BREAKPOINTS`, `md` (768px) by default, as
+  `stackBelow` is.
+- **A fixed size gives way too.** Without `resizable` the size is drawn narrower where it would
+  leave the main region under 360px (`lg` reads 420px in a 780px frame), never under 280px. Of the
+  two ways the review offered, shrinking beats falling back to the sheet: a sheet for a frame wide
+  enough to hold a panel beside the main region would open a modal where none is needed, and since
+  the smallest breakpoint is 640px, 280px always leaves the main region its 360px.
+- **The frame's width is read at its fraction** (the bounding box less padding and border), as the
+  container query reads it, so at 767.5px the panel is a sheet rather than open and drawn nowhere.
+- **`panelId`** names the panel's `id`, so a caller's toggle can point `aria-controls` at it; one is
+  made up when it is not given.
+- **The arrows.** The arrow pointing away from the panel widens it: ArrowLeft in a left-to-right
+  page, ArrowRight in a right-to-left one, the mirror of the list-detail frame's list.
+- **A closed panel is not drawn**, so what it held is rendered again when it opens; the list-detail
+  frame keeps its hidden pane mounted because a phone swaps the two, which this frame never does.
+- **The sheet is drawn only once the frame has measured itself.** A server and a first render
+  cannot know the width, so they draw the panel beside the main region and a container query hides
+  it below the breakpoint; the frame then swaps it for the sheet. Nothing differs at hydration.
+- **Deviation: a frame that narrows closes the panel.** The mockup shows the narrow frame with the
+  sheet open. A narrow frame that mounts with the panel open does show it, since the caller asked
+  for it open. But a frame that narrows under its breakpoint with the panel open writes `open`
+  false, because a window resize, a column collapsing or a tablet turning is no request from the
+  reader, and a modal sheet appearing then would take the focus from wherever it was (a field in
+  the page's bar, say), lock the page and return the focus to an opener minutes old. This follows
+  the list-detail frame, which moves focus on a layout change only when the focus is its own. The
+  exception is the same: a panel that holds the focus as the frame narrows becomes the sheet and
+  carries the focus in, without scrolling, because the reader was working there. The next explicit
+  open draws the sheet.
+- **A frame that widens with the sheet open** draws the panel beside the main region again, and
+  focus the sheet held goes to the panel without scrolling, not to the opener, which is kept for
+  the panel's own close.
+- **Focus beside the main region.** Opening moves nothing (the panel is not modal there); closing
+  while the panel held the focus returns it to the element that held it as the panel opened, else
+  to the main region (`tabindex="-1"`). The toggle that opens the panel is the caller's.
+- **The sheet's title.** The sheet is named by the surface's `label`, a visually hidden title, so
+  the visible `h2` in its head is `aria-hidden` there; beside the main region the `aside` is named
+  by its visible `h2` through `aria-labelledby`.
+- **The playground's demo starts closed**, so a page under 768px wide loads behind no sheet.
+- **The main region pays no ring room**: it is the caller's scroller, with no padding, as the
+  list-detail frame's list body is. A windowed `DataTable` inside keeps its own box (`virtualHeight`)
+  and scrolls in it; the region's own `overflow-auto` scrolls whatever is taller than the frame.

@@ -196,4 +196,37 @@ describe('the frames page', () => {
         expect(box.find('[data-slot="frame-form"]').exists()).toBe(true);
         expect(box.attributes('style')).toMatch(/height: \d+px/);
     });
+
+    it('draws the inspector: the parts table wide and the chosen part in the panel it opens', async () => {
+        const page = await mountPage();
+        const box = demo(page, 'inspector');
+
+        const main = box.find('[data-slot="frame-inspector-main"]');
+        expect(main.find('table').exists()).toBe(true);
+        // It starts closed, so a narrow page loads behind no sheet.
+        expect(box.find('[data-slot="frame-inspector-panel"]').exists()).toBe(false);
+        const toggle = main.findAll('button').find((button) => button.text() === 'Details')!;
+        expect(toggle.attributes('aria-controls')).toBe('parts-inspector');
+        expect(toggle.attributes('aria-expanded')).toBe('false');
+        await toggle.trigger('click');
+        const panel = box.find('[data-slot="frame-inspector-panel"]');
+        expect(panel.attributes('id')).toBe('parts-inspector');
+        expect(panel.element.tagName).toBe('ASIDE');
+        expect(panel.find('h2').text()).toBe('Brake pad #00003');
+        expect(panel.text()).toContain('part-00003');
+        expect(box.find('[role="separator"]').exists()).toBe(true);
+
+        expect(toggle.attributes('aria-expanded')).toBe('true');
+        await toggle.trigger('click');
+        expect(box.find('[data-slot="frame-inspector-panel"]').exists()).toBe(false);
+        expect(toggle.attributes('aria-expanded')).toBe('false');
+    });
+
+    it('puts the narrow inspector in a box under its breakpoint, closed', async () => {
+        const page = await mountPage();
+        const box = demo(page, 'inspector-narrow');
+
+        expect(box.classes()).toContain('w-[600px]');
+        expect(box.find('[data-slot="frame-inspector-panel"]').exists()).toBe(false);
+    });
 });

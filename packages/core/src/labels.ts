@@ -1809,6 +1809,8 @@ export interface UiLabels {
      * with no `detailLabel`, or a detail that draws no built-in empty state.
      */
     frameListDetailDetails: string;
+    /** A resizable `FrameInspector`'s separator, its accessible name. */
+    frameInspectorResize: string;
     /** Read after a shut tree folder's name, for a count that sums its sub-folders; takes `{count}`. */
     treeNavSum: string;
     /** Read after a shut tree section's heading, for the count of its whole tree; takes `{count}`. */

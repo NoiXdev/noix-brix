@@ -1,8 +1,20 @@
 import { useState, type FormEvent } from 'react';
-import { Button, FrameSplit, Input, Label, PinField } from '@noix-dev/brix-react';
+import {
+    Button,
+    DataTable,
+    defaultVisibleKeys,
+    DescriptionList,
+    FrameInspector,
+    FrameSplit,
+    Input,
+    Label,
+    PinField,
+    type DataTableColumn,
+} from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import { LogoMark } from '../components/LogoMark';
+import { makeParts, type CataloguePart } from '../../../playground/src/fixtures/parts';
 
 /**
  * The five forms below are demonstrations, not published components: five authentication
@@ -156,8 +168,32 @@ function SignInFields({ prefix }: { prefix: string }) {
     );
 }
 
+// The inspector: the parts store wide, the chosen part's details in the panel at the end edge.
+const parts = makeParts(1, 400);
+const partColumns: DataTableColumn[] = [
+    { key: 'name', label: 'Part', alwaysVisible: true },
+    { key: 'shelf', label: 'Shelf' },
+    { key: 'stock', label: 'In stock', align: 'right' },
+];
+const partCells = {
+    name: ({ row }: { row: CataloguePart }) => row.name,
+    shelf: ({ row }: { row: CataloguePart }) => row.shelf,
+    stock: ({ row }: { row: CataloguePart }) => row.stock,
+};
+const partFacts = (part: CataloguePart) => [
+    { label: 'Number', value: part.id },
+    { label: 'Shelf', value: part.shelf },
+    { label: 'In stock', value: part.stock },
+];
+
 export function FramesView() {
     const [code, setCode] = useState('427');
+    const [partKeys, setPartKeys] = useState(() => defaultVisibleKeys(partColumns));
+    const [narrowKeys, setNarrowKeys] = useState(() => defaultVisibleKeys(partColumns));
+    const [chosenPart, setChosenPart] = useState<CataloguePart>(parts[2] as CataloguePart);
+    const [inspectorOpen, setInspectorOpen] = useState(false);
+    const [inspectorWidth, setInspectorWidth] = useState<number | undefined>(undefined);
+    const [narrowOpen, setNarrowOpen] = useState(false);
 
     /** What each demonstration's own form last sent, by demo name; absent until it is submitted. */
     const [submitted, setSubmitted] = useState<Record<string, string>>({});
@@ -355,7 +391,8 @@ export function FramesView() {
               takes the whole frame. The frame takes its height from the box it sits in.
               FrameSidebar and FrameCentred are built too, but a frame cannot be shown inside this
               page's bordered column: they are drawn full-bleed on their own pages, /frame-sidebar
-              and /frame-centred. This page shows FrameSplit."
+              and /frame-centred. This page shows FrameSplit, and FrameInspector, which reads its
+              own width and so fits a box."
             variants={
                 <>
                     {[
@@ -375,6 +412,104 @@ export function FramesView() {
                             {readoutLine(demo.name)}
                         </DemoBlock>
                     ))}
+                    <DemoBlock
+                        title="Inspector"
+                        note="FrameInspector: the parts store wide, a windowed table in a main region that
+                  scrolls on its own, and the chosen part's details in a resizable panel at the
+                  end edge. Activate a row to show it; the toolbar's Details toggles the panel."
+                    >
+                        <div
+                            data-demo="inspector"
+                            className="border-border bg-background h-[480px] overflow-hidden rounded-lg border"
+                        >
+                            <FrameInspector
+                                open={inspectorOpen}
+                                onOpenChange={setInspectorOpen}
+                                panelWidth={inspectorWidth}
+                                onPanelWidthChange={setInspectorWidth}
+                                panelTitle={chosenPart.name}
+                                panelId="parts-inspector"
+                                resizable
+                                panel={<DescriptionList items={partFacts(chosenPart)} />}
+                            >
+                                <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2">
+                                    <span className="text-muted-foreground text-sm">400 parts</span>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        aria-controls="parts-inspector"
+                                        aria-expanded={inspectorOpen}
+                                        onClick={() => setInspectorOpen(!inspectorOpen)}
+                                    >
+                                        Details
+                                    </Button>
+                                </div>
+                                <div className="px-4 pb-4">
+                                    <DataTable<CataloguePart>
+                                        aria-label="Parts in the store"
+                                        visibleKeys={partKeys}
+                                        onVisibleKeysChange={setPartKeys}
+                                        stickySurface="page"
+                                        sort={null}
+                                        columns={partColumns}
+                                        rows={parts}
+                                        rowKey={(part) => part.id}
+                                        virtualHeight="22rem"
+                                        virtual
+                                        rowActivatable
+                                        onRowActivate={(part) => {
+                                            setChosenPart(part);
+                                            setInspectorOpen(true);
+                                        }}
+                                        cells={partCells}
+                                    />
+                                </div>
+                            </FrameInspector>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Inspector, narrow"
+                        note="A 600px box, under the frame's md breakpoint: Details opens the panel as a
+                  sheet from the end edge over the main region, with the focus in it. Escape,
+                  the scrim and the close button close it."
+                    >
+                        <div
+                            data-demo="inspector-narrow"
+                            className="border-border bg-background h-[360px] w-[600px] max-w-full overflow-hidden rounded-lg border"
+                        >
+                            <FrameInspector
+                                open={narrowOpen}
+                                onOpenChange={setNarrowOpen}
+                                panelTitle={chosenPart.name}
+                                panelId="bench-inspector"
+                                panel={<DescriptionList items={partFacts(chosenPart)} />}
+                            >
+                                <div className="flex items-center justify-end px-4 pt-3 pb-2">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        aria-controls="bench-inspector"
+                                        aria-expanded={narrowOpen}
+                                        onClick={() => setNarrowOpen(!narrowOpen)}
+                                    >
+                                        Details
+                                    </Button>
+                                </div>
+                                <div className="px-4 pb-4">
+                                    <DataTable<CataloguePart>
+                                        aria-label="Parts on the bench"
+                                        visibleKeys={narrowKeys}
+                                        onVisibleKeysChange={setNarrowKeys}
+                                        sort={null}
+                                        columns={partColumns}
+                                        rows={parts.slice(0, 6)}
+                                        rowKey={(part) => part.id}
+                                        cells={partCells}
+                                    />
+                                </div>
+                            </FrameInspector>
+                        </div>
+                    </DemoBlock>
                 </>
             }
             states={

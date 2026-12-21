@@ -70,6 +70,7 @@ import {
     FilterCheckMenu,
     FormField,
     FrameCentred,
+    FrameInspector,
     FrameListDetail,
     FrameSidebar,
     FrameSplit,
@@ -586,6 +587,10 @@ function noop(): void {}
     <FrameCentred v-bind="need(FrameCentred)" title="x" />
     <FrameCentred v-bind="need(FrameCentred)" @click="noop" />
     <FrameCentred v-bind="need(FrameCentred)" @focus="noop" />
+    <FrameInspector v-bind="need(FrameInspector)" id="x" />
+    <FrameInspector v-bind="need(FrameInspector)" title="x" />
+    <FrameInspector v-bind="need(FrameInspector)" @click="noop" />
+    <FrameInspector v-bind="need(FrameInspector)" @focus="noop" />
     <FrameListDetail v-bind="need(FrameListDetail)" id="x" />
     <FrameListDetail v-bind="need(FrameListDetail)" title="x" />
     <FrameListDetail v-bind="need(FrameListDetail)" @click="noop" />

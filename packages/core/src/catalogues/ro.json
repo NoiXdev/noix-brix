@@ -866,6 +866,7 @@
   "frameListDetailSkip": "Salt la detalii",
   "frameListDetailResize": "Redimensionați lista",
   "frameListDetailDetails": "Detalii",
+  "frameInspectorResize": "Redimensionați panoul",
   "treeNavSum": "În acest dosar și în subdosarele lui: {count}",
   "treeNavSectionSum": "În această secțiune: {count}",
   "treeNavMove": "Mutați",

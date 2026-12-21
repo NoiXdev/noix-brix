@@ -3,7 +3,7 @@
   "family": "frames",
   "title": "Frames",
   "group": "Structure & overlays",
-  "summary": "Page frames that lay out an application's regions: split, sidebar, centred, and a list beside its detail.",
+  "summary": "Page frames that lay out an application's regions: split, sidebar, centred, a list beside its detail, and a main region beside an inspector panel.",
   "playground": {
     "vue": "/frames",
     "react": "/frames"
@@ -50,6 +50,127 @@
           }
         ],
         "exposed": []
+      },
+      {
+        "name": "FrameInspector",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A wide main region with a panel at the end edge (the owner's approved design of 2026-12-22): the frame of a file table beside the chosen file's details, where the details open and close and the table keeps the width. It is not `FrameListDetail` turned round: that frame leads with a narrow list and shows its detail instead of the list on a phone; this one leads with the main region and draws the detail as a panel over it on a phone.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "panelTitle",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The panel's title, drawn in its head; it names the panel's region and its sheet.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "FrameInspectorSize",
+            "required": false,
+            "default": "'md'",
+            "description": "The panel's width: 320, 380 or 440px; the start and the reset of a resizable frame.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "resizable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the separator that resizes the panel.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "sheetBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": "'md'",
+            "description": "Below this width of the frame itself, the panel is a sheet over the main region.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "panelId",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The panel's `id`, for a toggle's `aria-controls`. Made up when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether the panel is open. Closed by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "panelWidth",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The panel's width in pixels, with `resizable`. Written per key and at the end of a drag.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:open", "v-model:panelWidth"],
+        "events": [
+          {
+            "name": "update:open",
+            "payload": "value: boolean",
+            "description": "Emitted with the new value when `open` changes.",
+            "source": "brix"
+          },
+          {
+            "name": "update:panelWidth",
+            "payload": "value: number | undefined",
+            "description": "Emitted with the new value when `panelWidth` changes.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The main region: a toolbar and a table, say."
+          },
+          {
+            "name": "panel",
+            "props": "",
+            "description": "The panel's body: the details of what is chosen in the main region."
+          },
+          {
+            "name": "panel-actions",
+            "props": "",
+            "description": "Controls in the panel's head, between the title and the close button."
+          }
+        ],
+        "exposed": [
+          {
+            "name": "main",
+            "type": "HTMLElement | null",
+            "description": ""
+          },
+          {
+            "name": "panel",
+            "type": "HTMLElement | null",
+            "description": ""
+          },
+          {
+            "name": "focusPanel",
+            "type": "() => void",
+            "description": ""
+          }
+        ]
       },
       {
         "name": "FrameListDetail",
@@ -384,7 +505,7 @@
       }
     ],
     "types": [],
-    "example": "<script setup lang=\"ts\">\nimport { FrameCentred, FrameListDetail } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst jobs = ['W-1042 · Drivetrain overhaul', 'W-1043 · Wheel build'];\nconst chosen = ref<string | null>(null);\n</script>\n\n<template>\n    <FrameCentred>\n        <template #bar>Cycle Workshop</template>\n        <p>Three repair jobs are open.</p>\n        <template #footer>Open Monday to Saturday</template>\n    </FrameCentred>\n    <FrameListDetail\n        :open=\"chosen !== null\"\n        list-label=\"Repair jobs\"\n        :detail-label=\"chosen ?? undefined\"\n        @back=\"chosen = null\"\n    >\n        <template #list>\n            <button v-for=\"job in jobs\" :key=\"job\" type=\"button\" @click=\"chosen = job\">\n                {{ job }}\n            </button>\n        </template>\n        <template #detail>\n            <p>{{ chosen }} is on the bench.</p>\n        </template>\n    </FrameListDetail>\n</template>\n"
+    "example": "<script setup lang=\"ts\">\nimport { FrameCentred, FrameInspector, FrameListDetail } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst jobs = ['W-1042 · Drivetrain overhaul', 'W-1043 · Wheel build'];\nconst chosen = ref<string | null>(null);\nconst details = ref(false);\n</script>\n\n<template>\n    <FrameCentred>\n        <template #bar>Cycle Workshop</template>\n        <p>Three repair jobs are open.</p>\n        <template #footer>Open Monday to Saturday</template>\n    </FrameCentred>\n    <FrameListDetail\n        :open=\"chosen !== null\"\n        list-label=\"Repair jobs\"\n        :detail-label=\"chosen ?? undefined\"\n        @back=\"chosen = null\"\n    >\n        <template #list>\n            <button v-for=\"job in jobs\" :key=\"job\" type=\"button\" @click=\"chosen = job\">\n                {{ job }}\n            </button>\n        </template>\n        <template #detail>\n            <p>{{ chosen }} is on the bench.</p>\n        </template>\n    </FrameListDetail>\n    <FrameInspector v-model:open=\"details\" panel-title=\"Chain, 11-speed\">\n        <button type=\"button\" :aria-expanded=\"details\" @click=\"details = !details\">Details</button>\n        <template #panel><p>Fourteen on the shelf.</p></template>\n    </FrameInspector>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -439,6 +560,161 @@
         "events": [],
         "slots": [],
         "exposed": []
+      },
+      {
+        "name": "FrameInspector",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A wide main region with a panel at the end edge (the owner's approved design of 2026-12-22): the frame of a file table beside the chosen file's details, where the details open and close and the table keeps the width. It is not `FrameListDetail` turned round: that frame leads with a narrow list and shows its detail instead of the list on a phone; this one leads with the main region and draws the detail as a panel over it on a phone.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the panel is open. Give it and the caller owns it; leave it out and it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether the panel starts open while it keeps its own state. Closed by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Called when the panel asks to open or close: its close button, Escape on the sheet.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "panelTitle",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The panel's title, drawn in its head; it names the panel's region and its sheet.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "FrameInspectorSize",
+            "required": false,
+            "default": "'md'",
+            "description": "The panel's width: 320, 380 or 440px; the start and the reset of a resizable frame.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "resizable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the separator that resizes the panel.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "panelWidth",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The panel's width in pixels, with `resizable`. The parent owns it when given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultPanelWidth",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The panel's starting width while the parent gives none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onPanelWidthChange",
+            "type": "(width: number) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the width per separator key and at the end of a drag.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "sheetBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": "'md'",
+            "description": "Below this width of the frame itself, the panel is a sheet over the main region.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "panelId",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The panel's `id`, for a toggle's `aria-controls`. Made up when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "panel",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The panel's body: the details of what is chosen in the main region.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "panelActions",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Controls in the panel's head, between the title and the close button.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "ref",
+            "type": "Ref<FrameInspectorHandle>",
+            "required": false,
+            "default": null,
+            "description": "The two scrollers and the focus move.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": [
+          {
+            "name": "main",
+            "type": "HTMLDivElement | null",
+            "description": "The main region, its own scroller."
+          },
+          {
+            "name": "panel",
+            "type": "HTMLDivElement | null",
+            "description": "The panel's body, its scroller, while the panel is drawn."
+          },
+          {
+            "name": "focusPanel",
+            "type": "void",
+            "description": "Focus to the panel beside the main region."
+          }
+        ]
       },
       {
         "name": "FrameListDetail",
@@ -853,6 +1129,6 @@
       }
     ],
     "types": [],
-    "example": "import { FrameCentred, FrameListDetail } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst jobs = ['W-1042 · Drivetrain overhaul', 'W-1043 · Wheel build'];\n\nexport function Example() {\n    const [chosen, setChosen] = useState<string | null>(null);\n    return (\n        <>\n            <FrameCentred bar=\"Cycle Workshop\" footer=\"Open Monday to Saturday\">\n                <p>Three repair jobs are open.</p>\n            </FrameCentred>\n            <FrameListDetail\n                open={chosen !== null}\n                listLabel=\"Repair jobs\"\n                detailLabel={chosen ?? undefined}\n                onBack={() => setChosen(null)}\n                list={jobs.map((job) => (\n                    <button key={job} type=\"button\" onClick={() => setChosen(job)}>\n                        {job}\n                    </button>\n                ))}\n                detail={<p>{chosen} is on the bench.</p>}\n            />\n        </>\n    );\n}\n"
+    "example": "import { FrameCentred, FrameInspector, FrameListDetail } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst jobs = ['W-1042 · Drivetrain overhaul', 'W-1043 · Wheel build'];\n\nexport function Example() {\n    const [chosen, setChosen] = useState<string | null>(null);\n    const [details, setDetails] = useState(false);\n    return (\n        <>\n            <FrameCentred bar=\"Cycle Workshop\" footer=\"Open Monday to Saturday\">\n                <p>Three repair jobs are open.</p>\n            </FrameCentred>\n            <FrameListDetail\n                open={chosen !== null}\n                listLabel=\"Repair jobs\"\n                detailLabel={chosen ?? undefined}\n                onBack={() => setChosen(null)}\n                list={jobs.map((job) => (\n                    <button key={job} type=\"button\" onClick={() => setChosen(job)}>\n                        {job}\n                    </button>\n                ))}\n                detail={<p>{chosen} is on the bench.</p>}\n            />\n            <FrameInspector\n                open={details}\n                onOpenChange={setDetails}\n                panelTitle=\"Chain, 11-speed\"\n                panel={<p>Fourteen on the shelf.</p>}\n            >\n                <button type=\"button\" aria-expanded={details} onClick={() => setDetails(!details)}>\n                    Details\n                </button>\n            </FrameInspector>\n        </>\n    );\n}\n"
   }
 }

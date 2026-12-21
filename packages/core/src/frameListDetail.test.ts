@@ -104,6 +104,18 @@ describe('frameSeparatorStep', () => {
         expect(frameSeparatorStep({ key: 'ArrowLeft' }, 240, bounds)).toBe(240);
     });
 
+    it('turns the arrows round for a pane at the end, in both reading directions', () => {
+        expect(frameSeparatorStep({ key: 'ArrowLeft' }, 340, bounds, 'ltr', 'end')).toBe(356);
+        expect(frameSeparatorStep({ key: 'ArrowRight' }, 340, bounds, 'ltr', 'end')).toBe(324);
+        expect(frameSeparatorStep({ key: 'ArrowRight' }, 340, bounds, 'rtl', 'end')).toBe(356);
+        expect(frameSeparatorStep({ key: 'ArrowLeft' }, 340, bounds, 'rtl', 'end')).toBe(324);
+        expect(frameSeparatorStep({ key: 'Home' }, 340, bounds, 'ltr', 'end')).toBe(240);
+        expect(frameSeparatorStep({ key: 'End' }, 340, bounds, 'rtl', 'end')).toBe(480);
+        expect(
+            frameSeparatorStep({ key: 'ArrowLeft', altKey: true }, 340, bounds, 'ltr', 'end'),
+        ).toBeNull();
+    });
+
     it('takes no other key', () => {
         for (const key of ['ArrowUp', 'ArrowDown', 'Enter', ' ', 'PageUp', 'Escape', 'a']) {
             expect(frameSeparatorStep({ key }, 340, bounds)).toBeNull();
@@ -123,5 +135,11 @@ describe('frameSeparatorDrag', () => {
     it('reads the travel the other way in a right-to-left page', () => {
         expect(frameSeparatorDrag(340, -32, bounds, 'rtl')).toBe(372);
         expect(frameSeparatorDrag(340, 32, bounds, 'rtl')).toBe(308);
+    });
+
+    it('grows a pane at the end as the pointer travels towards the start', () => {
+        expect(frameSeparatorDrag(340, -32, bounds, 'ltr', 'end')).toBe(372);
+        expect(frameSeparatorDrag(340, 32, bounds, 'ltr', 'end')).toBe(308);
+        expect(frameSeparatorDrag(340, 32, bounds, 'rtl', 'end')).toBe(372);
     });
 });

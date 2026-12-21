@@ -1,9 +1,22 @@
 <script setup lang="ts">
-import { Button, FrameSplit, Input, Label, PinField } from '@noix-dev/brix-vue';
-import { reactive, ref } from 'vue';
+import {
+    Button,
+    DataTable,
+    defaultVisibleKeys,
+    DescriptionList,
+    FrameInspector,
+    FrameSplit,
+    Input,
+    Label,
+    PinField,
+    type DataTableColumn,
+    type TableSort,
+} from '@noix-dev/brix-vue';
+import { computed, reactive, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import LogoMark from '../components/LogoMark.vue';
+import { makeParts, type CataloguePart } from '../fixtures/parts';
 
 /**
  * The five forms below are demonstrations, not published components: five authentication
@@ -98,6 +111,30 @@ const send = (name: string, label: string): void => {
     submitted[name] = label;
 };
 const readout = (name: string): string => submitted[name] ?? 'nothing sent yet';
+
+// The inspector: the parts store wide, the chosen part's details in the panel at the end edge.
+const parts = makeParts(1, 400);
+const partColumns: DataTableColumn[] = [
+    { key: 'name', label: 'Part', alwaysVisible: true },
+    { key: 'shelf', label: 'Shelf' },
+    { key: 'stock', label: 'In stock', align: 'right' },
+];
+const partKeys = ref(defaultVisibleKeys(partColumns));
+const narrowKeys = ref(defaultVisibleKeys(partColumns));
+const noSort = ref<TableSort>(null);
+const chosenPart = ref<CataloguePart>(parts[2] as CataloguePart);
+const inspectorOpen = ref(false);
+const inspectorWidth = ref<number | undefined>(undefined);
+const narrowOpen = ref(false);
+const partFacts = computed(() => [
+    { label: 'Number', value: chosenPart.value.id },
+    { label: 'Shelf', value: chosenPart.value.shelf },
+    { label: 'In stock', value: chosenPart.value.stock },
+]);
+function choosePart(part: CataloguePart, open: (value: boolean) => void): void {
+    chosenPart.value = part;
+    open(true);
+}
 </script>
 
 <template>
@@ -113,7 +150,7 @@ const readout = (name: string): string => submitted[name] ?? 'nothing sent yet';
               FrameSidebar, FrameListDetail and FrameCentred are built too, but a frame cannot be
               shown inside this page's bordered column: they are drawn full-bleed on their own
               pages, /frame-sidebar, /frame-list-detail and /frame-centred. This page shows
-              FrameSplit."
+              FrameSplit, and FrameInspector, which reads its own width and so fits a box."
     >
         <template #variants>
             <template
@@ -381,6 +418,108 @@ const readout = (name: string): string => submitted[name] ?? 'nothing sent yet';
                     </p>
                 </DemoBlock>
             </template>
+
+            <DemoBlock
+                title="Inspector"
+                note="FrameInspector: the parts store wide, a windowed table in a main region that
+                      scrolls on its own, and the chosen part's details in a resizable panel at the
+                      end edge. Activate a row to show it; the toolbar's Details toggles the panel."
+            >
+                <div
+                    data-demo="inspector"
+                    class="border-border bg-background h-[480px] overflow-hidden rounded-lg border"
+                >
+                    <FrameInspector
+                        v-model:open="inspectorOpen"
+                        v-model:panel-width="inspectorWidth"
+                        :panel-title="chosenPart.name"
+                        panel-id="parts-inspector"
+                        resizable
+                    >
+                        <div class="flex items-center justify-between gap-2 px-4 pt-3 pb-2">
+                            <span class="text-muted-foreground text-sm">400 parts</span>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                aria-controls="parts-inspector"
+                                :aria-expanded="inspectorOpen"
+                                @click="inspectorOpen = !inspectorOpen"
+                                >Details</Button
+                            >
+                        </div>
+                        <div class="px-4 pb-4">
+                            <DataTable
+                                v-model:visible-keys="partKeys"
+                                aria-label="Parts in the store"
+                                sticky-surface="page"
+                                :sort="noSort"
+                                :columns="partColumns"
+                                :rows="parts"
+                                :row-key="(part: CataloguePart) => part.id"
+                                virtual-height="22rem"
+                                virtual
+                                row-activatable
+                                @row-activate="
+                                    (part: CataloguePart) =>
+                                        choosePart(part, (value) => (inspectorOpen = value))
+                                "
+                            >
+                                <template #cell:name="{ row }">{{ row.name }}</template>
+                                <template #cell:shelf="{ row }">{{ row.shelf }}</template>
+                                <template #cell:stock="{ row }">{{ row.stock }}</template>
+                            </DataTable>
+                        </div>
+                        <template #panel>
+                            <DescriptionList :items="partFacts" />
+                        </template>
+                    </FrameInspector>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Inspector, narrow"
+                note="A 600px box, under the frame's md breakpoint: Details opens the panel as a
+                      sheet from the end edge over the main region, with the focus in it. Escape,
+                      the scrim and the close button close it."
+            >
+                <div
+                    data-demo="inspector-narrow"
+                    class="border-border bg-background h-[360px] w-[600px] max-w-full overflow-hidden rounded-lg border"
+                >
+                    <FrameInspector
+                        v-model:open="narrowOpen"
+                        :panel-title="chosenPart.name"
+                        panel-id="bench-inspector"
+                    >
+                        <div class="flex items-center justify-end px-4 pt-3 pb-2">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                aria-controls="bench-inspector"
+                                :aria-expanded="narrowOpen"
+                                @click="narrowOpen = !narrowOpen"
+                                >Details</Button
+                            >
+                        </div>
+                        <div class="px-4 pb-4">
+                            <DataTable
+                                v-model:visible-keys="narrowKeys"
+                                aria-label="Parts on the bench"
+                                :sort="noSort"
+                                :columns="partColumns"
+                                :rows="parts.slice(0, 6)"
+                                :row-key="(part: CataloguePart) => part.id"
+                            >
+                                <template #cell:name="{ row }">{{ row.name }}</template>
+                                <template #cell:shelf="{ row }">{{ row.shelf }}</template>
+                                <template #cell:stock="{ row }">{{ row.stock }}</template>
+                            </DataTable>
+                        </div>
+                        <template #panel>
+                            <DescriptionList :items="partFacts" />
+                        </template>
+                    </FrameInspector>
+                </div>
+            </DemoBlock>
         </template>
 
         <template #states>

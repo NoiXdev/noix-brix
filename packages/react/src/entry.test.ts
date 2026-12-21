@@ -75,6 +75,7 @@ describe('the root barrel', () => {
             'FilterCheckMenu',
             'FormField',
             'FrameCentred',
+            'FrameInspector',
             'FrameListDetail',
             'FrameSidebar',
             'FrameSplit',

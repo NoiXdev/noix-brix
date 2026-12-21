@@ -1,9 +1,13 @@
 /**
  * What the list-detail frames of both component packages compute without a framework: the list
  * pane's named sizes, the range a resizable list's width is held to, and the separator's keys.
- * It lives here so that the Vue and React packages hold one copy, and touches neither `window` nor
- * `document`.
+ * The separator's keys and drag serve the inspector frame too, whose resized pane is at the end
+ * (`side`). It lives here so that the Vue and React packages hold one copy, and touches neither
+ * `window` nor `document`.
  */
+
+/** Which edge of the frame the pane a separator resizes sits at: the list's start, an inspector's end. */
+export type FrameSeparatorSide = 'start' | 'end';
 
 /** The list pane's named widths, in CSS pixels. Frozen. */
 export const FRAME_LIST_SIZES: Readonly<{ sm: 280; md: 340; lg: 400 }> = Object.freeze({
@@ -73,10 +77,12 @@ export interface FrameSeparatorKey {
 }
 
 /**
- * The list's width after a key press on the separator, or `null` for a key the separator does not
+ * The pane's width after a key press on the separator, or `null` for a key the separator does not
  * take. ArrowLeft and ArrowRight move it `FRAME_LIST_STEP` pixels, `FRAME_LIST_STEP_LARGE` with
- * Shift, following the reading direction: the list is at the start, so the arrow that points away
- * from it widens it (ArrowRight in a left-to-right page, ArrowLeft in a right-to-left one). Home
+ * Shift, following the reading direction: the arrow that points away from the pane widens it. A
+ * list is at the start (`side` `'start'`, the default), so ArrowRight widens it in a left-to-right
+ * page and ArrowLeft in a right-to-left one; an inspector's panel is at the end (`'end'`), so the
+ * same arrows narrow it there. Home
  * goes to the minimum and End to the maximum. The result is clamped, so at either end a further
  * press answers the same width: the separator clamps, it never wraps. A key pressed with Alt,
  * Ctrl or Meta is the browser's (Alt with ArrowLeft goes back in the history), so it answers
@@ -87,12 +93,16 @@ export function frameSeparatorStep(
     width: number,
     bounds: FrameListBounds,
     direction: 'ltr' | 'rtl' = 'ltr',
+    side: FrameSeparatorSide = 'start',
 ): number | null {
     if (press.altKey || press.ctrlKey || press.metaKey) return null;
     const hold = (next: number): number => Math.min(bounds.max, Math.max(bounds.min, next));
     const step = press.shiftKey ? FRAME_LIST_STEP_LARGE : FRAME_LIST_STEP;
-    const widen = direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-    const narrow = direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+    // The arrow that points to the right widens a start pane in a left-to-right page; each of a
+    // right-to-left page and an end pane turns that round once.
+    const rightWidens = (direction === 'rtl') === (side === 'end');
+    const widen = rightWidens ? 'ArrowRight' : 'ArrowLeft';
+    const narrow = rightWidens ? 'ArrowLeft' : 'ArrowRight';
     if (press.key === widen) return hold(width + step);
     if (press.key === narrow) return hold(width - step);
     if (press.key === 'Home') return bounds.min;
@@ -101,15 +111,18 @@ export function frameSeparatorStep(
 }
 
 /**
- * The list's width while a pointer drags the separator: the width it had when the drag began,
- * moved by the pointer's horizontal travel `dx` in the reading direction, clamped.
+ * The pane's width while a pointer drags the separator: the width it had when the drag began,
+ * moved by the pointer's horizontal travel `dx` in the reading direction, clamped. A pane at the
+ * end (`side` `'end'`) grows as the pointer travels towards the start.
  */
 export function frameSeparatorDrag(
     startWidth: number,
     dx: number,
     bounds: FrameListBounds,
     direction: 'ltr' | 'rtl' = 'ltr',
+    side: FrameSeparatorSide = 'start',
 ): number {
-    const next = startWidth + (direction === 'rtl' ? -dx : dx);
+    const rightWidens = (direction === 'rtl') === (side === 'end');
+    const next = startWidth + (rightWidens ? dx : -dx);
     return Math.min(bounds.max, Math.max(bounds.min, Math.round(next)));
 }
