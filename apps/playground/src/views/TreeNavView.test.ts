@@ -121,10 +121,50 @@ describe('the tree navigation page', () => {
         await flushPromises();
         await rowNamed('Tyres').trigger('keydown', { key: 'Enter' });
         await flushPromises();
+        // Drawn where it was dropped while the stock list answers.
+        expect(rowNamed('Tyres').attributes('aria-level')).toBe('2');
+        await new Promise((resolve) => setTimeout(resolve, 450));
+        await flushPromises();
         expect(page.text()).toContain('Last move: Tyres into Tools, at 2.');
         expect(rowNamed('Tyres').attributes('aria-level')).toBe('2');
         expect(rowNamed('Returns, locked').find('[data-slot="tree-nav-more"]').exists()).toBe(
             false,
+        );
+    });
+
+    // Fails if: the stock list's refusal does not put the folder back, or the badges are missing.
+    it('puts a folder the locked cabinet refuses back, and shows each row its stock', async () => {
+        const page = await draw();
+        const shelf = page.get('[data-testid="tree-nav-shelf"]');
+        const rowNamed = (name: string) =>
+            shelf
+                .findAll('[data-slot="tree-nav-row"]')
+                .find((row) => row.get('[data-slot="tree-nav-label"]').text() === name)!;
+        expect(rowNamed('Brake pads').get('[data-slot="tree-nav-row-end"]').text()).toBe('14');
+        expect(rowNamed('Tyres').find('[data-slot="tree-nav-row-end"]').exists()).toBe(false);
+        const tyres = rowNamed('Tyres');
+        (tyres.element as HTMLElement).focus();
+        await tyres.trigger('keydown', { key: 'F10', shiftKey: true });
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        const move = document.querySelector<HTMLElement>('[data-testid="tree-nav-move"]')!;
+        move.focus();
+        move.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        // Down past the locked cabinet's place, then into it.
+        await rowNamed('Tyres').trigger('keydown', { key: 'ArrowDown' });
+        await flushPromises();
+        await rowNamed('Tyres').trigger('keydown', { key: 'ArrowRight' });
+        await flushPromises();
+        await rowNamed('Tyres').trigger('keydown', { key: 'Enter' });
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 450));
+        await flushPromises();
+        expect(page.text()).toContain('Last move: Tyres refused.');
+        expect(rowNamed('Tyres').attributes('aria-level')).toBe('1');
+        expect(shelf.get('[data-slot="tree-nav-alert"]').text()).toBe(
+            'Tyres was not moved: The locked cabinet stays shut until the stocktake.',
         );
     });
 

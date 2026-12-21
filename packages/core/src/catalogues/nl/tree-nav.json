@@ -13,6 +13,7 @@
   "treeNavDroppedTop": "{label} neergezet op het hoogste niveau, {position} van {count}.",
   "treeNavCancelledIn": "Geannuleerd. {label} staat weer in {folder}, {position} van {count}.",
   "treeNavCancelledTop": "Geannuleerd. {label} staat weer op het hoogste niveau, {position} van {count}.",
+  "treeNavRefused": "{label} is niet verplaatst: {reason}",
   "treeNavHintPlace": "plaatsen",
   "treeNavHintInto": "in de map erboven",
   "treeNavHintOut": "eruit",

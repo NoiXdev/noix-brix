@@ -49,7 +49,8 @@ function draw(props: Record<string, unknown> = {}, start = FRONT_DESK, opened = 
                         open.value = next;
                     },
                     onMove: (move: TreeNavMoveEvent) => {
-                        moves.push(move);
+                        // The tree's own part of the move; the row and `from` are held in the answer suite.
+                        moves.push({ key: move.key, parentKey: move.parentKey, index: move.index });
                         rows.value = moveTreeNavRow(rows.value, move);
                     },
                 });

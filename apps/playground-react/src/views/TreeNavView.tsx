@@ -1,11 +1,13 @@
-import { moveTreeNavRow, type TreeNavMoveEvent } from '@noix-dev/brix-core';
+import { moveTreeNavRow } from '@noix-dev/brix-core';
 import { useRef, useState } from 'react';
 import {
+    Badge,
     FormField,
     Input,
     NavSidebar,
     TreeNav,
     TreeNavSection,
+    type TreeNavMoveRequest,
     type TreeNavRow,
 } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
@@ -24,7 +26,9 @@ import { treeNavOpenStates } from '../../../playground/src/lib/treeNavDrive';
  * The chip beside the states' tree is something to drag: it carries its name as `text/plain`.
  *
  * The shelf's tree is `movable`: its rows are dragged by pointer, or lifted by the keyboard with
- * the row menu's "Move", and every `onMove` is written back with core's `moveTreeNavRow`.
+ * the row menu's "Move". A stand-in for the stock list answers every `onMove` after a moment: it
+ * writes the move back with core's `moveTreeNavRow`, or refuses one into or out of the locked
+ * cabinet with a reason, and the row goes back. Each row shows its stock at its end (`rowEnd`).
  *
  * The parts store's tree holds folders that load their children (`unloaded`): opening one asks
  * for them, and a stand-in for the stock list answers after a moment. Wheels fails on its first
@@ -88,6 +92,16 @@ const states: TreeNavRow[] = [
     { key: 'trash-2', label: 'Trash', icon: trashIcon },
 ];
 
+/** How long the stand-in stock list takes to answer a move. */
+const SHELF_ANSWER_MS = 400;
+/** What each shelf holds, shown at its row's end. */
+const stock: Record<string, string> = {
+    'shelf-brakes': '14',
+    'shelf-chains': '6',
+    'shelf-spokes': 'Inactive',
+    'shelf-solvents': '3',
+};
+
 const shelfStart: TreeNavRow[] = [
     { key: 'shelf-parts', label: 'Parts', to: folder('shelf-parts') },
     {
@@ -105,6 +119,13 @@ const shelfStart: TreeNavRow[] = [
         to: folder('shelf-spokes'),
     },
     { key: 'shelf-tyres', label: 'Tyres', to: folder('shelf-tyres') },
+    { key: 'shelf-cabinet', label: 'Locked cabinet', to: folder('shelf-cabinet') },
+    {
+        key: 'shelf-solvents',
+        parentKey: 'shelf-cabinet',
+        label: 'Solvents',
+        to: folder('shelf-solvents'),
+    },
     { key: 'shelf-returns', label: 'Returns, locked', to: folder('shelf-returns'), disabled: true },
 ];
 
@@ -167,13 +188,28 @@ export function TreeNavView() {
             });
         }, 1500);
     };
-    const move = (event: TreeNavMoveEvent) => {
-        const next = moveTreeNavRow(shelf, event);
-        setShelf(next);
-        const label = next.find((row) => row.key === event.key)?.label ?? event.key;
-        const parent = next.find((row) => row.key === event.parentKey)?.label ?? 'the top';
-        setMoved(`${label} into ${parent}, at ${event.index + 1}`);
-    };
+    /** The stock list's answer: the locked cabinet takes nothing and gives nothing up. */
+    const move = (event: TreeNavMoveRequest) =>
+        new Promise<true | string>((resolve) => {
+            setTimeout(() => {
+                if (
+                    event.parentKey === 'shelf-cabinet' ||
+                    event.from.parentKey === 'shelf-cabinet'
+                ) {
+                    setMoved(`${event.row.label} refused`);
+                    resolve('The locked cabinet stays shut until the stocktake.');
+                    return;
+                }
+                setShelf((rows) => {
+                    const next = moveTreeNavRow(rows, event);
+                    const parent =
+                        next.find((row) => row.key === event.parentKey)?.label ?? 'the top';
+                    setMoved(`${event.row.label} into ${parent}, at ${event.index + 1}`);
+                    return next;
+                });
+                resolve(true);
+            }, SHELF_ANSWER_MS);
+        });
 
     const actions = (row: TreeNavRow) => [
         { label: 'Mark all read', handler: () => setMenuNote(`mark ${row.label} read`) },
@@ -224,7 +260,9 @@ export function TreeNavView() {
                         note="Drag a folder over the upper or lower quarter of a row to place it beside that
                       row, over its middle to put it inside. From the keyboard, open the row's menu
                       (Shift+F10) and choose Move: the arrows place it, Enter drops and Escape puts
-                      it back. The locked row does not move."
+                      it back. The locked row does not move. The stock list answers each move after
+                      a moment, and refuses one into or out of the locked cabinet: the folder goes
+                      back and the reason is said. Each row shows its stock at its end."
                     >
                         <div className="flex items-start gap-6">
                             <NavSidebar
@@ -239,6 +277,11 @@ export function TreeNavView() {
                                     aria-label="Shelf"
                                     movable
                                     onMove={move}
+                                    rowEnd={({ row }) =>
+                                        stock[row.key] ? (
+                                            <Badge tone="neutral">{stock[row.key]}</Badge>
+                                        ) : null
+                                    }
                                 />
                             </NavSidebar>
                             <p className="text-muted-foreground text-sm">Last move: {moved}.</p>

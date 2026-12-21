@@ -5,7 +5,12 @@
  */
 export { default as TreeNav } from './TreeNav.vue';
 export { default as TreeNavSection } from './TreeNavSection.vue';
-export type { TreeNavRow } from './types';
+export type {
+    TreeNavMoveAnswer,
+    TreeNavMoveRequest,
+    TreeNavRow,
+    TreeNavRowEndProps,
+} from './types';
 
 // The attribute types a consumer's strict template check asks for (ADR 0037).
 import type {} from '../../attributes';

@@ -575,6 +575,7 @@ describe('package exports', () => {
             'treeNavDroppedTop',
             'treeNavCancelledIn',
             'treeNavCancelledTop',
+            'treeNavRefused',
             'treeNavHintPlace',
             'treeNavHintInto',
             'treeNavHintOut',

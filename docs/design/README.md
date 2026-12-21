@@ -9345,3 +9345,47 @@ out as the week's agenda does, titles it by its month, steps by a month, and dra
 **A day press**: a press on a month cell's ground, its number or its day header calls `day-open`,
 only when something listens (core's `calendarCellGround` decides); a press on an event or on "+n
 more" keeps its own action.
+
+## Tree navigation: an answered move and the row's end, as built (issue 165, 2026-12-22)
+
+**Status: built in both packages on 2026-12-22**, with no page of its own. Neither part gives the
+tree a look it does not have: the answer takes `Board`'s contract and draws nothing new, and the
+row's end is a box for the caller's content.
+
+**The answer.** `onMove` (Vue: the `onMove` prop, written `@move`, as `Board`'s is; React: the
+`onMove` it had) now returns `TreeNavMoveAnswer`, `boolean | string | void` or a promise of one, and
+is given `TreeNavMoveRequest`: core's `{ key, parentKey, index }`, which `moveTreeNavRow` takes as
+it is, with the caller's `row` and where it was (`from: { parentKey, index }`). It is one channel,
+as on the board: the Vue `move` emit is gone from `defineEmits` and the prop takes its place, so a
+caller's `@move` binds as before and is called once per drop that changes a place, never before or
+after it as a second event. `true` or nothing keeps the move and says the drop; `false` puts the
+row back and says the cancelled line; a string puts it back and says `treeNavRefused`, "{label} was
+not moved: {reason}" (`boardRefused`'s wording), in a new `role="alert"` region, `tree-nav-alert`,
+beside `tree-nav-live` and mounted with it; a promise is waited for, and a rejection or a throw is
+`false`. Putting a row back shuts the folders a keyboard carry opened, and the focus stays on the
+row in its old place after a keyboard drop.
+
+**What it does differently from `Board`:**
+
+- **A plain answer is taken at once.** `Board` always awaits, so even a plain answer is said a
+  microtask later. The tree awaits a thenable only, so every caller that answers with nothing sees
+  the drop said in the same turn as before; the existing move suites changed only to leave the
+  payload's new fields out of what they compare.
+- **`false` is an answer.** The board's type has no boolean; the issue asked for one. It is the
+  board's rejection path: the row goes back as on Escape, said with the cancelled line, no reason.
+- **No visible refusal line.** The board draws its reason at the foot of the column that refused for
+  6 seconds; the tree has no place for a line and no approved look for one, so the reason is only
+  said (`docs/residuals.md`). A caller that wants a sighted reader to see it shows it.
+- **While an answer waits** the row is drawn where it was dropped, by either way of moving, and no
+  row is lifted, by the menu's "Move" or a pointer, as the board starts no drag. There is no busy
+  look, as there is none on the board.
+
+**The row's end.** A `row-end` slot (React: `rowEnd`, a render function), given
+`TreeNavRowEndProps`: the row, its level, whether it is current and whether it is an open folder. It
+is drawn after the label and the count and before the kebab, in `TREE_NAV_ROW_END`
+(`inline-flex shrink-0 items-center`, `data-slot="tree-nav-row-end"`), so the label
+(`min-w-0 flex-1 truncate`) gives way and the kebab is never pushed out; a slot that draws nothing
+leaves no box and so no gap. It is drawn on a row a keyboard carries and in the pointer's copy,
+which is a picture of the row; it is not drawn in the rail or on a failed row. Its content joins the
+row's accessible name, must hold nothing that can be pressed or focused, and its contrast is the
+caller's: no contract entry names it.

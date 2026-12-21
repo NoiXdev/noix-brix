@@ -1831,6 +1831,8 @@ export interface UiLabels {
     treeNavCancelledIn: string;
     /** A tree row put back at the top level; takes `{label}`, `{position}` and `{count}`. */
     treeNavCancelledTop: string;
+    /** A tree row the caller refused to move, said assertively; takes `{label}` and `{reason}`. */
+    treeNavRefused: string;
     /** The carry hint's word for the up and down arrows: a place among the rows. */
     treeNavHintPlace: string;
     /** The carry hint's word for the arrow that puts a row into the folder above it. */

@@ -75,6 +75,15 @@
             "source": "brix"
           },
           {
+            "name": "onMove",
+            "type": "(move: TreeNavMoveRequest) => TreeNavMoveAnswer",
+            "required": false,
+            "default": "undefined",
+            "description": "A row was moved (written `@move`): its key, its new parent (`null` for the top), its index there, the row and where it was. `false` puts it back; a string puts it back and is said as the reason; a promise is waited for.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "countCap",
             "type": "number",
             "required": false,
@@ -108,12 +117,6 @@
             "source": "brix"
           },
           {
-            "name": "move",
-            "payload": "payload: TreeNavMoveEvent",
-            "description": "A row was moved: its key, its new parent (`null` for the top) and its index there.",
-            "source": "brix"
-          },
-          {
             "name": "drop",
             "payload": "payload: { key: string; event: DragEvent }",
             "description": "Something was dropped on a row that takes it: the row's key and the drop event.",
@@ -131,6 +134,11 @@
             "name": "icon",
             "props": "{ row: TreeNavRow }",
             "description": "The leading glyph of a row, in place of its `icon`."
+          },
+          {
+            "name": "row-end",
+            "props": "TreeNavRowEndProps",
+            "description": "The caller's content at a row's end, before its kebab."
           }
         ],
         "exposed": []
@@ -189,7 +197,7 @@
         "exposed": []
       }
     ],
-    "types": ["TreeNavRow"],
+    "types": ["TreeNavMoveAnswer", "TreeNavMoveRequest", "TreeNavRow", "TreeNavRowEndProps"],
     "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport { NavSidebar, TreeNav, TreeNavSection, type TreeNavRow } from '@noix-dev/brix-vue';\n\nconst rows: TreeNavRow[] = [\n    { key: 'inbox', label: 'Inbox', to: '/mail/inbox', count: 3, strong: true },\n    { key: 'drafts', label: 'Drafts', to: '/mail/drafts' },\n    { key: 'sent', label: 'Sent', to: '/mail/sent' },\n    { key: 'suppliers', label: 'Suppliers', to: '/mail/suppliers' },\n    { key: 'tyres', parentKey: 'suppliers', label: 'Tyres', to: '/mail/tyres', count: 2 },\n    { key: 'bench', label: 'Bench notes', to: '/mail/bench' },\n];\nconst open = ref<string[]>([]);\n</script>\n\n<template>\n    <NavSidebar aria-label=\"Mail\">\n        <TreeNavSection title=\"Front desk\">\n            <TreeNav v-model:open=\"open\" :rows=\"rows\" current=\"inbox\" />\n        </TreeNavSection>\n    </NavSidebar>\n</template>\n"
   },
   "react": {
@@ -269,10 +277,10 @@
           },
           {
             "name": "onMove",
-            "type": "(payload: TreeNavMoveEvent) => void",
+            "type": "(move: TreeNavMoveRequest) => TreeNavMoveAnswer",
             "required": false,
             "default": null,
-            "description": "A row was moved: its key, its new parent (`null` for the top) and its index there.",
+            "description": "A row was moved: its key, its new parent (`null` for the top), its index there, the row and where it was. `false` puts it back; a string puts it back and is said as the reason; a promise is waited for.",
             "kind": "callback",
             "source": "brix"
           },
@@ -345,6 +353,15 @@
             "required": false,
             "default": null,
             "description": "A row's leading glyph, in place of its `icon` (the Vue `#icon` slot).",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "rowEnd",
+            "type": "(props: TreeNavRowEndProps) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The caller's content at a row's end, after its label and count, before its kebab (the Vue `#row-end` slot).",
             "kind": "render",
             "source": "brix"
           },
@@ -431,7 +448,7 @@
         "exposed": []
       }
     ],
-    "types": ["TreeNavRow"],
+    "types": ["TreeNavMoveAnswer", "TreeNavMoveRequest", "TreeNavRow", "TreeNavRowEndProps"],
     "example": "import { useState } from 'react';\nimport { NavSidebar, TreeNav, TreeNavSection, type TreeNavRow } from '@noix-dev/brix-react';\n\nconst rows: TreeNavRow[] = [\n    { key: 'inbox', label: 'Inbox', to: '/mail/inbox', count: 3, strong: true },\n    { key: 'drafts', label: 'Drafts', to: '/mail/drafts' },\n    { key: 'sent', label: 'Sent', to: '/mail/sent' },\n    { key: 'suppliers', label: 'Suppliers', to: '/mail/suppliers' },\n    { key: 'tyres', parentKey: 'suppliers', label: 'Tyres', to: '/mail/tyres', count: 2 },\n    { key: 'bench', label: 'Bench notes', to: '/mail/bench' },\n];\n\nexport function Example() {\n    const [open, setOpen] = useState<string[]>([]);\n    return (\n        <NavSidebar\n            aria-label=\"Mail\"\n            onNavigate={(to, event) => {\n                event.preventDefault();\n                window.history.pushState(null, '', to);\n            }}\n        >\n            <TreeNavSection title=\"Front desk\">\n                <TreeNav rows={rows} current=\"inbox\" open={open} onOpenChange={setOpen} />\n            </TreeNavSection>\n        </NavSidebar>\n    );\n}\n"
   }
 }

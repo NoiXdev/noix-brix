@@ -66,6 +66,13 @@ export const TREE_NAV_FAILED_RETRY =
 /** An unread folder's name. */
 export const TREE_NAV_LABEL_STRONG = 'font-bold';
 
+/**
+ * The caller's content at a row's end (the `row-end` slot), after the label and the count and before
+ * the kebab: a flex item that keeps its own width, so the label (`min-w-0 flex-1 truncate`) is what
+ * gives way and is cut short, and the kebab is never pushed out. It adds no look of its own.
+ */
+export const TREE_NAV_ROW_END = 'inline-flex shrink-0 items-center';
+
 /** The count gives its place to the kebab while the row is hovered, focused or its menu is open. */
 export const TREE_NAV_COUNT_YIELDS =
     'group-hover/tree-nav-row:hidden group-focus-visible/tree-nav-row:hidden group-data-[menu-open]/tree-nav-row:hidden';

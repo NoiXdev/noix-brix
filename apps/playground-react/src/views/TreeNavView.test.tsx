@@ -157,9 +157,62 @@ describe('the tree navigation page', () => {
         await settle();
         key(rowNamed('Tyres'), 'Enter');
         await settle();
+        // Drawn where it was dropped while the stock list answers.
+        expect(rowNamed('Tyres').getAttribute('aria-level')).toBe('2');
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 450));
+        });
         expect(container.textContent).toContain('Last move: Tyres into Tools, at 2.');
         expect(rowNamed('Tyres').getAttribute('aria-level')).toBe('2');
         expect(rowNamed('Returns, locked').querySelector('[data-slot="tree-nav-more"]')).toBeNull();
+    });
+
+    // Fails if: the stock list's refusal does not put the folder back, or the badges are missing.
+    it('puts a folder the locked cabinet refuses back, and shows each row its stock', async () => {
+        const { container } = render(<TreeNavView />);
+        const shelf = container.querySelector('[data-testid="tree-nav-shelf"]')!;
+        const rowNamed = (name: string) =>
+            [...shelf.querySelectorAll<HTMLElement>('[data-slot="tree-nav-row"]')].find(
+                (row) => row.querySelector('[data-slot="tree-nav-label"]')?.textContent === name,
+            )!;
+        const key = (el: Element, name: string, init: KeyboardEventInit = {}) =>
+            act(() => {
+                el.dispatchEvent(
+                    new KeyboardEvent('keydown', {
+                        key: name,
+                        bubbles: true,
+                        cancelable: true,
+                        ...init,
+                    }),
+                );
+            });
+        const settle = (ms = 10) =>
+            act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, ms));
+            });
+        expect(
+            rowNamed('Brake pads').querySelector('[data-slot="tree-nav-row-end"]')!.textContent,
+        ).toBe('14');
+        expect(rowNamed('Tyres').querySelector('[data-slot="tree-nav-row-end"]')).toBeNull();
+        act(() => rowNamed('Tyres').focus());
+        key(rowNamed('Tyres'), 'F10', { shiftKey: true });
+        await settle();
+        const move = document.querySelector<HTMLElement>('[data-testid="tree-nav-move"]')!;
+        act(() => move.focus());
+        key(move, 'Enter');
+        await settle();
+        // Down past the locked cabinet's place, then into it.
+        key(rowNamed('Tyres'), 'ArrowDown');
+        await settle();
+        key(rowNamed('Tyres'), 'ArrowRight');
+        await settle();
+        key(rowNamed('Tyres'), 'Enter');
+        await settle(450);
+        expect(container.textContent).toContain('Last move: Tyres refused.');
+        expect(rowNamed('Tyres').getAttribute('aria-level')).toBe('1');
+        expect(shelf.querySelector('[data-slot="tree-nav-alert"]')!.textContent).toBe(
+            'Tyres was not moved: The locked cabinet stays shut until the stocktake.',
+        );
     });
 
     it('asks for a folder’s children, fails Wheels once and tries again', () => {

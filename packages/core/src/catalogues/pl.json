@@ -877,6 +877,7 @@
   "treeNavDroppedTop": "Upuszczono: {label}, najwyższy poziom, pozycja {position} z {count}.",
   "treeNavCancelledIn": "Anulowano. {label} – z powrotem w folderze {folder}, pozycja {position} z {count}.",
   "treeNavCancelledTop": "Anulowano. {label} – z powrotem na najwyższym poziomie, pozycja {position} z {count}.",
+  "treeNavRefused": "Nie przeniesiono: {label}. {reason}",
   "treeNavHintPlace": "miejsce",
   "treeNavHintInto": "do folderu wyżej",
   "treeNavHintOut": "wyżej o poziom",

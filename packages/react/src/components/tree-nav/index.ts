@@ -5,4 +5,9 @@
  */
 export { TreeNav } from './TreeNav';
 export { TreeNavSection } from './TreeNavSection';
-export type { TreeNavRow } from './types';
+export type {
+    TreeNavMoveAnswer,
+    TreeNavMoveRequest,
+    TreeNavRow,
+    TreeNavRowEndProps,
+} from './types';

@@ -162,7 +162,14 @@ export {
     type NavCountTone,
     type NavNode,
 } from './components/nav';
-export { TreeNav, TreeNavSection, type TreeNavRow } from './components/tree-nav';
+export {
+    TreeNav,
+    TreeNavSection,
+    type TreeNavMoveAnswer,
+    type TreeNavMoveRequest,
+    type TreeNavRow,
+    type TreeNavRowEndProps,
+} from './components/tree-nav';
 export { Pagination } from './components/pagination';
 export { PageHeader } from './components/page-header';
 export { PinField } from './components/pin-field';

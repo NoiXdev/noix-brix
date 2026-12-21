@@ -877,6 +877,7 @@
   "treeNavDroppedTop": "Déposé : {label}, au premier niveau, {position} sur {count}.",
   "treeNavCancelledIn": "Annulé. {label} revient dans {folder}, {position} sur {count}.",
   "treeNavCancelledTop": "Annulé. {label} revient au premier niveau, {position} sur {count}.",
+  "treeNavRefused": "Impossible de déplacer {label} : {reason}",
   "treeNavHintPlace": "placer",
   "treeNavHintInto": "dans le dossier au-dessus",
   "treeNavHintOut": "sortir",

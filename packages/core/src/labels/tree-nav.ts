@@ -17,6 +17,7 @@ const treeNav = {
     treeNavDroppedTop: '{label} dropped at the top, {position} of {count}.',
     treeNavCancelledIn: 'Cancelled. {label} is back in {folder}, {position} of {count}.',
     treeNavCancelledTop: 'Cancelled. {label} is back at the top, {position} of {count}.',
+    treeNavRefused: '{label} was not moved: {reason}',
     treeNavHintPlace: 'place',
     treeNavHintInto: 'into the folder above',
     treeNavHintOut: 'out',

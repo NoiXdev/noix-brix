@@ -6922,10 +6922,11 @@ synthetic events. What follows is held by class names and by the suites, and has
 
 ## Tree navigation: moving rows, what is left
 
-- **No way for a caller to refuse a place.** Every place a row can take is offered, by pointer and
-  by keyboard, except the row's own sub-tree; a caller that forbids some folders writes the move it
-  is given or ignores it. A `canMoveTo(row, parentKey)` hook would need the page's refusal look for
-  a line, which the page does not draw.
+- **No way for a caller to refuse a place before the drop.** Every place a row can take is offered,
+  by pointer and by keyboard, except the row's own sub-tree. Since issue 165 a caller refuses after
+  the drop, with `onMove`'s answer (the row goes back and the reason is said), but a place it will
+  refuse is still drawn as one it takes. A `canMoveTo(row, parentKey)` hook would need the page's
+  refusal look for a line, which the page does not draw.
 - **A movable link row is no native drag source.** The pointer engine cancels `dragstart` on the
   row it presses, so a movable row's link cannot be dragged into another tab or window. A tree that
   wants both keeps `movable` off.
@@ -6942,6 +6943,34 @@ synthetic events. What follows is held by class names and by the suites, and has
 - **Not seen in a browser**: the copy's position while the column scrolls (the engine re-measures,
   and the tree aims again on every scroll), and the drop line at the first and the last row against
   the column's clip.
+
+## Tree navigation: the answered move and the row's end, what is left
+
+- **The refusal is said, never drawn.** `Board` draws its reason at the foot of the refusing column
+  for 6 seconds; the tree puts the row back and says the reason in a `role="alert"` region only, so
+  a sighted pointer user sees the row return with no reason on the screen. A line for it needs an
+  approved look; until then the caller shows the reason (a toast).
+- **No busy look while an answer waits.** The row is drawn where it was dropped and no row lifts,
+  as on the board, but nothing says on the screen that the move is not yet kept.
+- **A handler that returns by accident refuses, and the Vue `move` is a prop now.** As on `Board`,
+  the Vue tree takes `onMove` as a prop written `@move`, so `wrapper.emitted('move')` stays empty
+  and a test passes `onMove` to see the move. An inline `@move="last = $event.key"` compiles to an
+  arrow that returns the key, a string, so the move is refused with the key as its reason; vue-tsc
+  does not see it, because it types an inline statement as a block. A `@move="save($event)"` whose
+  call resolves to a string or `false`, or rejects, puts the row back (after a rejection, even if the
+  caller already wrote it). React's `(move) => (last = move.key)` does the same. Every shipped caller
+  returns nothing; a handler written as a block or a function that returns nothing keeps every move.
+- **An answer that settles after the tree is gone** writes to state nobody reads; nothing cancels.
+- **A pointer drop into a shut folder vanishes while it waits.** The row is drawn where it was
+  dropped, which is inside the shut folder, so it is out of sight until the answer comes, and comes
+  back on a refusal. A plain answer is taken at once and shows nothing; a slow one shows the blink.
+  A focused row that leaves the drawn rows hands the focus to a neighbour meanwhile; a refusal of a
+  pointer drop gives it back to the row in its old place, and a kept move leaves it where it went.
+- **"Move" says nothing while an answer waits.** The menu's row is offered and lifts nothing, as the
+  board starts no drag then; no line says why.
+- **The row's end in a browser.** That the label truncates and the kebab stays is held by the
+  classes in jsdom only; a wide badge in a narrow column, the touch size and a right-to-left page are
+  not looked at. The slot's content joins the row's name; whether a reader says it well is unheard.
 
 ## Meter: what no screen reader and no browser has seen
 

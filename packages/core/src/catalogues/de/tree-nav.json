@@ -13,6 +13,7 @@
   "treeNavDroppedTop": "{label} abgelegt auf der obersten Ebene, Position {position} von {count}.",
   "treeNavCancelledIn": "Abgebrochen. {label} ist zurück in {folder}, Position {position} von {count}.",
   "treeNavCancelledTop": "Abgebrochen. {label} ist zurück auf der obersten Ebene, Position {position} von {count}.",
+  "treeNavRefused": "{label} wurde nicht verschoben: {reason}",
   "treeNavHintPlace": "Platz",
   "treeNavHintInto": "in den Ordner darüber",
   "treeNavHintOut": "heraus",

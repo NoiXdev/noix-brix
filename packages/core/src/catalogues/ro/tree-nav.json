@@ -13,6 +13,7 @@
   "treeNavDroppedTop": "Plasat: {label}, la nivelul superior, {position} din {count}.",
   "treeNavCancelledIn": "Anulat. {label} este din nou în {folder}, {position} din {count}.",
   "treeNavCancelledTop": "Anulat. {label} este din nou la nivelul superior, {position} din {count}.",
+  "treeNavRefused": "Nu s-a mutat {label}: {reason}",
   "treeNavHintPlace": "plasare",
   "treeNavHintInto": "în dosarul de deasupra",
   "treeNavHintOut": "afară",

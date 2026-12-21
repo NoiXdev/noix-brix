@@ -42,6 +42,8 @@ import {
     type TreeRow,
 } from '@noix-dev/brix-core';
 import {
+    Fragment,
+    isValidElement,
     use,
     useCallback,
     useEffect,
@@ -125,6 +127,7 @@ import {
     TREE_NAV_ROW,
     TREE_NAV_ROW_DISABLED,
     TREE_NAV_ROW_DROP,
+    TREE_NAV_ROW_END,
     TREE_NAV_ROW_LIFTED,
     TREE_NAV_TOGGLE,
     TREE_NAV_TOGGLE_GLYPH,
@@ -134,7 +137,12 @@ import {
     TREE_NAV_TOGGLE_SPINNER,
 } from './treeNavClasses';
 import { TREE_NAV_SECTION } from './treeNavContext';
-import type { TreeNavRow } from './types';
+import type {
+    TreeNavMoveAnswer,
+    TreeNavMoveRequest,
+    TreeNavRow,
+    TreeNavRowEndProps,
+} from './types';
 
 export type TreeNavProps = Omit<
     HTMLAttributes<HTMLUListElement>,
@@ -154,8 +162,12 @@ export type TreeNavProps = Omit<
     canDrop?: (row: TreeNavRow, event: DragEvent) => boolean;
     /** Whether rows can be moved, by drag and by the menu's "Move": all, or by a predicate. */
     movable?: boolean | ((row: TreeNavRow) => boolean);
-    /** A row was moved: its key, its new parent (`null` for the top) and its index there. */
-    onMove?: (payload: TreeNavMoveEvent) => void;
+    /**
+     * A row was moved: its key, its new parent (`null` for the top), its index there, the row and
+     * where it was. `false` puts it back; a string puts it back and is said as the reason; a
+     * promise is waited for.
+     */
+    onMove?: (move: TreeNavMoveRequest) => TreeNavMoveAnswer;
     /** Above it a count reads `cap+`. Unset, the column's `countCap`, else 99. */
     countCap?: number;
     /** The keys of the open folders (the Vue `v-model:open`). */
@@ -172,6 +184,8 @@ export type TreeNavProps = Omit<
     onLoadChildren?: (key: string) => void;
     /** A row's leading glyph, in place of its `icon` (the Vue `#icon` slot). */
     icon?: (props: { row: TreeNavRow }) => ReactNode;
+    /** The caller's content at a row's end, after its label and count, before its kebab (the Vue `#row-end` slot). */
+    rowEnd?: (props: TreeNavRowEndProps) => ReactNode;
     /**
      * Called for a primary press without modifier keys on a row with a string `to`, after the
      * consumer's own `onClick`. Cancel the event and route. Given here it stands in for the one
@@ -184,6 +198,27 @@ export type TreeNavProps = Omit<
 const NO_BREAK_SPACE = String.fromCharCode(0xa0);
 /** How long the pointer rests on one place before a pointer drag says it. */
 const POINTER_REST_MS = 300;
+
+/** Whether a node draws anything: nothing, a boolean, empty text and empty lists draw nothing. */
+function drewSomething(node: ReactNode): boolean {
+    if (node === null || node === undefined || typeof node === 'boolean' || node === '') {
+        return false;
+    }
+    if (Array.isArray(node)) return node.some((each: ReactNode) => drewSomething(each));
+    if (isValidElement<{ children?: ReactNode }>(node) && node.type === Fragment) {
+        return drewSomething(node.props.children);
+    }
+    return true;
+}
+
+/** Whether an answer is a promise to wait for; a plain answer is taken at once. */
+function isThenable(value: unknown): value is PromiseLike<boolean | string | void> {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        typeof (value as { then?: unknown }).then === 'function'
+    );
+}
 
 /** The menu's "Move" glyph: arrows up and down, as the page draws it. */
 function MoveGlyph({ className }: { className?: string }) {
@@ -285,10 +320,11 @@ function startOf(el: HTMLElement, edge: 'top' | 'bottom' = 'top'): RowMenuPoint 
  *
  * MOVING ROWS (`movable`, `true` or a predicate). A movable row (never a disabled one, and none in
  * the rail) is moved two ways, and either ends in `onMove` with its key, its new `parentKey`
- * (`null` for the top) and its index among its new siblings; the caller writes the rows (core's
- * `moveTreeNavRow`). A POINTER drags it (core's `createPointerDrag`): the row stays as a ghost at
- * 40% with what it shows, a lifted copy follows the pointer, and over a row the top quarter places
- * it before that row, the bottom quarter after it (before the first child of an open folder) and
+ * (`null` for the top), its index among its new siblings, the caller's `row` and where it was
+ * (`from`); the caller writes the rows (core's `moveTreeNavRow`) for a move it keeps, and answers,
+ * and writes nothing for one it refuses. A POINTER drags it (core's `createPointerDrag`): the row
+ * stays as a ghost at 40% with what it shows, a lifted copy follows the pointer, and over a row
+ * the top quarter places it before that row, the bottom quarter after it (before the first child of an open folder) and
  * the middle half into it, marked as a drop target is; the row itself and its sub-rows refuse. The
  * KEYBOARD lifts it with the row menu's "Move" (the tree adds that menu row first): the row is
  * drawn where it would land, ArrowUp and ArrowDown move it through the places and clamp, ArrowRight
@@ -298,7 +334,29 @@ function startOf(el: HTMLElement, edge: 'top' | 'bottom' = 'top'): RowMenuPoint 
  * it back and is cancelled in the capture phase (core's `carryEscapeGuard`). Type-ahead, `*` and
  * the menu key do nothing while a row is carried, and no row menu opens. A polite live region says each place; a hint bar under the tree names the
  * keys. The carry belongs to the row's key and ends, said as removed, only when the row leaves the
- * rows. A drop that changes nothing emits nothing.
+ * rows. A drop that changes nothing asks nothing.
+ *
+ * THE ANSWER. `onMove` is called once per drop that changes a row's place, as `Board`'s is: there is
+ * no second event before or after it. Its answer decides: `true` or nothing keeps the move and the
+ * drop is said; `false` puts the row back and says so as Escape does; a string puts the row back and
+ * says "{label} was not moved: {reason}" assertively (`treeNavRefused`). A promise is waited for:
+ * the row stays drawn where it was dropped, no row can be lifted or dragged, and the drop is said
+ * once it settles; a rejection, or a throw, puts the row back as `false` does. A plain answer is
+ * taken at once. Putting a row back also shuts the folders a keyboard carry opened on the way, and
+ * the focus stays on the row, in its old place. The reason is only said, never drawn: a caller who
+ * wants a sighted person to read it shows it, a toast say. A handler that returns a value by
+ * accident (`(move) => (last = move.key)` returns the key, a string) refuses the move, so return
+ * nothing to keep it.
+ *
+ * THE ROW'S END (`rowEnd`). The caller's content after a row's label and count and before its
+ * kebab: a badge, a word, a number that is not the count. It is given the row, its level, whether it
+ * is current and whether it is an open folder, and adds only a box that keeps its width, so the label
+ * is what is cut short. It is inside the treeitem, so its text joins the row's name, and it must hold
+ * nothing that can be pressed or focused (a control inside a link is invalid, and a press on it would
+ * start a drag). Its colours and their contrast are the caller's. It is drawn on every row of the
+ * tree, on a row a keyboard carries and in the copy a pointer drags (a picture of the row); it is not
+ * drawn in the rail, whose rows are an icon and a name, nor on a failed row. A `rowEnd` that returns
+ * `null`, `undefined`, a boolean, `''`, an empty array or an empty fragment draws nothing.
  *
  * FOLDERS THAT LOAD THEIR CHILDREN (stage 15). A row marked `unloaded` is a folder before `rows`
  * holds its children. When it opens (a press, ArrowRight,
@@ -331,6 +389,7 @@ export function TreeNav({
     onDrop,
     onLoadChildren,
     icon,
+    rowEnd,
     onNavigate,
     className,
     onKeyDown,
@@ -418,6 +477,13 @@ export function TreeNav({
         carryRef.current = next;
         setCarryState(next);
     };
+    /** A drop the caller has not answered yet: the row is drawn where it was dropped. */
+    const [pending, setPendingState] = useState<TreeNavMoveEvent | null>(null);
+    const pendingRef = useRef<TreeNavMoveEvent | null>(null);
+    const setPending = (next: TreeNavMoveEvent | null) => {
+        pendingRef.current = next;
+        setPendingState(next);
+    };
     /** Whether a row can be moved: `movable` says so, it is not disabled, the tree is no rail. */
     const canMove = (row: TreeNavRow): boolean => {
         if (collapsed || row.disabled) return false;
@@ -425,12 +491,19 @@ export function TreeNav({
     };
     const movableOn = movable !== false && !collapsed;
     const keyCarry = carry !== null && carry.by === 'key' && byKey.has(carry.key) ? carry : null;
-    /** The rows as drawn: during a keyboard carry, with the carried row where it would land. */
+    /**
+     * The rows as drawn: during a keyboard carry, with the carried row where it would land, and
+     * while a drop waits for its answer, with the row where it was dropped.
+     */
     const drawnRows = useMemo(() => {
-        if (keyCarry === null) return rows;
+        if (keyCarry === null) {
+            return pending !== null && byKey.has(pending.key)
+                ? moveTreeNavRow(rows, pending)
+                : rows;
+        }
         const at = treeNavCarryResolve(rows, keyCarry.key, keyCarry.place);
         return moveTreeNavRow(rows, { key: keyCarry.key, ...at });
-    }, [rows, keyCarry]);
+    }, [rows, byKey, keyCarry, pending]);
     /** The open folders as drawn: a row carried by the keyboard is drawn shut. */
     const drawnOpen = useMemo(
         () => (keyCarry === null ? open : open.filter((key) => key !== keyCarry.key)),
@@ -824,10 +897,16 @@ export function TreeNav({
     // ---- Moving rows ---------------------------------------------------------------------------
 
     const [announcement, setAnnouncement] = useState('');
+    /** The assertive region: the reason a caller refused a move. */
+    const [alertText, setAlertText] = useState('');
     const restTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const stopRest = () => {
         clearTimeout(restTimer.current);
         restTimer.current = undefined;
+    };
+    const sayAlert = (text: string) => {
+        stopRest();
+        setAlertText((previous) => (previous === text ? `${text}${NO_BREAK_SPACE}` : text));
     };
     /** Writes a line to the live region; the same line twice is still a change, read again. */
     const say = (text: string) => {
@@ -909,7 +988,8 @@ export function TreeNav({
 
     function lift(key: string, by: 'key' | 'pointer'): boolean {
         const row = byKey.get(key);
-        if (row === undefined || !canMove(row)) return false;
+        // No row is lifted while a drop waits for its answer.
+        if (row === undefined || !canMove(row) || pendingRef.current !== null) return false;
         if (carryRef.current !== null) cancel(false);
         const home = treeNavCarryHome(rows, key);
         setCarry({
@@ -948,16 +1028,62 @@ export function TreeNav({
     function drop(focus: boolean) {
         const current = carryRef.current;
         if (current === null) return;
+        // A place a pointer rested on is not said once the row is dropped, whatever the answer.
+        stopRest();
         setCarry(null);
         stopPointerWatch();
-        if (!byKey.has(current.key)) return;
+        const row = byKey.get(current.key);
+        if (row === undefined) return;
         const at = treeNavCarryResolve(rows, current.key, current.place);
-        const now = treeNavCarryResolve(rows, current.key, treeNavCarryHome(rows, current.key));
-        say(carryLine('Dropped', current.key, current.label, current.place));
-        if (at.parentKey !== now.parentKey || at.index !== now.index) {
-            onMove?.({ key: current.key, ...at });
+        const from = treeNavCarryResolve(rows, current.key, treeNavCarryHome(rows, current.key));
+        // Said from the rows as they are before the caller writes the move.
+        const dropped = carryLine('Dropped', current.key, current.label, current.place);
+        // Said from these rows too: a refused row is back where it was in them.
+        const cancelled = carryLine('Cancelled', current.key, current.label, current.home);
+        // A pointer drop's row that holds the focus may be drawn out of sight while the answer
+        // waits (inside a shut folder); a refusal gives the focus back to it in its old place.
+        const held =
+            current.by === 'pointer' && document.activeElement === rowEls.current.get(current.key);
+        if (at.parentKey === from.parentKey && at.index === from.index) {
+            say(dropped);
+            if (focus) refocusCarried(current.key);
+            return;
         }
-        if (focus) refocusCarried(current.key);
+        const settle = (answer: boolean | string | void) => {
+            setPending(null);
+            if (answer === false || typeof answer === 'string') {
+                if (current.opened.length > 0) {
+                    changeOpen(openNow.current.filter((key) => !current.opened.includes(key)));
+                }
+                if (typeof answer === 'string') {
+                    sayAlert(
+                        formatLabel(labels.treeNavRefused, {
+                            label: current.label,
+                            reason: answer,
+                        }),
+                    );
+                } else {
+                    say(cancelled);
+                }
+            } else {
+                say(dropped);
+            }
+            const refused = answer === false || typeof answer === 'string';
+            if (focus || (refused && held)) refocusCarried(current.key);
+        };
+        let answer: TreeNavMoveAnswer;
+        try {
+            answer = onMove?.({ key: current.key, ...at, row, from });
+        } catch {
+            settle(false);
+            return;
+        }
+        if (!isThenable(answer)) {
+            settle(answer);
+            return;
+        }
+        setPending({ key: current.key, ...at });
+        answer.then(settle, () => settle(false));
     }
 
     // The carried row leaving the caller's rows ends the carry, and says so.
@@ -1664,6 +1790,23 @@ export function TreeNav({
         };
     }
 
+    /** The caller's content at a row's end, in a box that keeps its width; nothing when empty. */
+    function rowEndOf(tree: TreeRow<TreeNavRow>, isCurrent: boolean): ReactNode {
+        if (rowEnd === undefined) return null;
+        const drawn = rowEnd({
+            row: tree.row,
+            level: tree.level,
+            current: isCurrent,
+            open: tree.open,
+        });
+        if (!drewSomething(drawn)) return null;
+        return (
+            <span data-slot="tree-nav-row-end" className={TREE_NAV_ROW_END}>
+                {drawn}
+            </span>
+        );
+    }
+
     function rowOf(tree: TreeRow<TreeNavRow>): ReactNode {
         const row = tree.row;
         const key = row.key;
@@ -1743,6 +1886,7 @@ export function TreeNav({
                     <span className="sr-only">{railName}</span>
                 ) : null}
                 {count}
+                {collapsed ? null : rowEndOf(tree, isCurrent)}
                 {withMenu ? moreOf(key, isCurrent, count !== null) : null}
             </Row>
         );
@@ -1896,6 +2040,16 @@ export function TreeNav({
                     className="sr-only"
                 >
                     {announcement}
+                </span>
+            ) : null}
+            {movableOn ? (
+                <span
+                    data-slot="tree-nav-alert"
+                    role="alert"
+                    aria-atomic="true"
+                    className="sr-only"
+                >
+                    {alertText}
                 </span>
             ) : null}
             {anyMenu ? (
