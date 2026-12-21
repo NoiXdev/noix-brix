@@ -1,0 +1,10 @@
+{
+  "changeFrom": "din",
+  "changeTo": "în",
+  "changeEmpty": "gol",
+  "changeRemoved": "eliminat",
+  "changeAdded": "adăugat",
+  "changeShowMore": "Afișați mai mult",
+  "changeShowLess": "Afișați mai puțin",
+  "changeRest": "și încă {count}"
+}

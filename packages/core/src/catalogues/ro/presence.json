@@ -1,0 +1,14 @@
+{
+  "presenceAvailable": "Disponibil",
+  "presenceBusy": "Ocupat",
+  "presenceMeeting": "În ședință",
+  "presenceAway": "Absent",
+  "presenceDoNotDisturb": "Nu deranjați",
+  "presenceUnknown": "Necunoscut",
+  "presenceHidden": "Stare ascunsă",
+  "presenceUntil": "până la {time}",
+  "presenceManual": "setat manual",
+  "presenceName": "{name}, {state}",
+  "avatarGroupMore": "+{count}",
+  "avatarGroupSummary": "{names} și încă {count}"
+}

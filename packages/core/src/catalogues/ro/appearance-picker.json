@@ -1,0 +1,22 @@
+{
+  "appearanceTitle": "Aspect",
+  "appearanceOpen": "Setări de aspect: {theme}",
+  "appearanceTheme": "Temă",
+  "appearanceThemeText": "Paleta de culori folosită în întreaga aplicație.",
+  "appearanceMode": "Mod",
+  "appearanceModeText": "Urmați setarea sistemului sau fixați modul luminos ori întunecat.",
+  "appearanceModeLight": "Luminos",
+  "appearanceModeDark": "Întunecat",
+  "appearanceModeSystem": "Sistem",
+  "appearanceDensity": "Densitate",
+  "appearanceTableDensity": "Densitatea tabelelor",
+  "appearanceTableDensityText": "Cât spațiu ocupă fiecare rând de tabel.",
+  "appearancePageDensity": "Densitatea paginilor",
+  "appearancePageDensityText": "Cât de compacte sunt paginile de detalii și de formular.",
+  "appearanceDensityTables": "Tabele",
+  "appearanceDensityPages": "Pagini",
+  "appearanceDensityComfortable": "Aerisit",
+  "appearanceDensityNormal": "Normal",
+  "appearanceDensityCompact": "Compact",
+  "appearanceDensityDense": "Dens"
+}

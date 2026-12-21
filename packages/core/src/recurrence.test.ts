@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import de from './catalogues/de.json';
 import fr from './catalogues/fr.json';
+import nl from './catalogues/nl.json';
 import pl from './catalogues/pl.json';
+import ro from './catalogues/ro.json';
 import { RECURRENCE_FIELD_LABELS } from './labels/recurrence-field';
 import {
     RECURRENCE_COUNT_MAX,
@@ -360,7 +362,7 @@ describe('describeRecurrence', () => {
 
     it('reads right at 1 when a caller reaches the count keys with it', () => {
         expect(
-            [RECURRENCE_FIELD_LABELS, de, pl, fr].map((labels) =>
+            [RECURRENCE_FIELD_LABELS, de, pl, fr, nl, ro].map((labels) =>
                 [labels.recurrenceEveryDays, labels.recurrenceTimes]
                     .join(' | ')
                     .replaceAll('{count}', '1'),
@@ -370,6 +372,8 @@ describe('describeRecurrence', () => {
             'Jeden 1. Tag | {rule}, 1-mal',
             'Co 1. dzień | {rule}, liczba powtórzeń: 1',
             'Quotidien (intervalle\u202f: 1) | {rule}, 1 fois',
+            'Dagelijks (interval: 1) | {rule}, 1 keer',
+            'Zilnic (interval: 1) | {rule}, repetări: 1',
         ]);
     });
 
@@ -390,6 +394,49 @@ describe('describeRecurrence', () => {
         );
         expect(describe('FREQ=YEARLY;INTERVAL=22;COUNT=1')).toBe(
             'Annuel (intervalle\u202f: 22), le 18 janvier, une seule fois',
+        );
+    });
+
+    it('describes rules in Dutch', () => {
+        const describe = (text: string) => {
+            const reading = parseRecurrence(text, text.includes('-1') ? {} : { start: START });
+            if (reading.kind !== 'rule') throw new Error(text);
+            return describeRecurrence(reading.rule, { start: START, locale: 'nl-NL', labels: nl });
+        };
+        expect(describe('FREQ=MONTHLY;BYDAY=3MO;COUNT=6')).toBe(
+            'Elke maand op de derde maandag, 6 keer',
+        );
+        expect(describe('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1')).toBe(
+            'Elke maand op de laatste werkdag',
+        );
+        expect(describe('FREQ=MONTHLY;INTERVAL=5;BYMONTHDAY=18')).toBe(
+            'Maandelijks (interval: 5), dag van de maand: 18',
+        );
+        expect(describe('FREQ=YEARLY;INTERVAL=22;COUNT=1')).toBe(
+            'Jaarlijks (interval: 22) op 18 januari, één keer',
+        );
+    });
+
+    it('describes rules in Romanian, where every weekday and a working day are feminine', () => {
+        const describe = (text: string) => {
+            const reading = parseRecurrence(text, text.includes('-1') ? {} : { start: START });
+            if (reading.kind !== 'rule') throw new Error(text);
+            return describeRecurrence(reading.rule, { start: START, locale: 'ro-RO', labels: ro });
+        };
+        expect(describe('FREQ=MONTHLY;BYDAY=3MO;COUNT=6')).toBe(
+            'În fiecare lună, în a treia luni, repetări: 6',
+        );
+        expect(describe('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1')).toBe(
+            'În fiecare lună, în ultima zi lucrătoare',
+        );
+        expect(describe('FREQ=MONTHLY;INTERVAL=5;BYMONTHDAY=18')).toBe(
+            'Lunar (interval: 5), ziua lunii: 18',
+        );
+        expect(describe('FREQ=YEARLY;INTERVAL=22;COUNT=1')).toBe(
+            'Anual (interval: 22), pe 18 ianuarie, o singură dată',
+        );
+        expect(describe('FREQ=WEEKLY;BYDAY=SU,WE,MO')).toBe(
+            'În fiecare săptămână, în zilele: luni, miercuri și duminică',
         );
     });
 

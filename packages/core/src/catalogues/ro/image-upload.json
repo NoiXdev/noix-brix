@@ -1,0 +1,9 @@
+{
+  "uploadHintImages": "JPG sau PNG · max. {max}",
+  "uploadRecrop": "Ajustați decuparea",
+  "uploadRemove": "Eliminați",
+  "uploadConverting": "Se convertește PDF-ul…",
+  "uploadConvertError": "Conversia PDF-ului a eșuat.",
+  "uploadPdfUnsupported": "Fișierele PDF nu pot fi folosite aici.",
+  "uploadPreviewPending": "Se creează previzualizarea…"
+}

@@ -1,0 +1,10 @@
+{
+  "calendarViewToday": "astăzi",
+  "calendarViewPreviousMonth": "Luna anterioară",
+  "calendarViewNextMonth": "Luna următoare",
+  "calendarViewWeekNumber": "Săpt. {n}",
+  "calendarViewWeek": "Săptămână",
+  "calendarViewEvents": "evenimente: {count}",
+  "calendarViewEvent": "1 eveniment",
+  "monthNavigatorMarked": "are evenimente"
+}

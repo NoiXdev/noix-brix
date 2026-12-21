@@ -1,0 +1,6 @@
+{
+  "blockingRetry": "Nu proberen",
+  "blockingRetryIn": "Nieuwe poging over {seconds} s",
+  "blockingReconnecting": "Opnieuw verbinden…",
+  "blockingConnected": "Verbonden"
+}

@@ -1,0 +1,9 @@
+{
+  "statTileNoValue": "Fără date",
+  "statTileLoading": "Se încarcă {label}",
+  "statTileError": "Această valoare nu a putut fi încărcată",
+  "statTileRetry": "Încercați din nou",
+  "statTileUp": "În creștere",
+  "statTileDown": "În scădere",
+  "statTileFlat": "Nicio schimbare"
+}

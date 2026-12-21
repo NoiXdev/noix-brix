@@ -1,0 +1,15 @@
+{
+  "notificationsName": "Meldingen",
+  "notificationsNameUnread": "Meldingen (ongelezen: {count})",
+  "notificationsReadAll": "Alles als gelezen markeren",
+  "notificationsReadOne": "Als gelezen markeren",
+  "notificationsUnreadOne": "Als ongelezen markeren",
+  "notificationsDismissOne": "Sluiten",
+  "notificationsError": "De meldingen konden niet worden geladen.",
+  "notificationsRetry": "Opnieuw proberen",
+  "notificationsEmpty": "Geen meldingen",
+  "notificationsLoading": "Meldingen laden",
+  "notificationsCount": "Meldingen: {count}",
+  "notificationsShowing": "De nieuwste ongelezen worden getoond: {shown} van {total}.",
+  "notificationsShowingOne": "De nieuwste ongelezen wordt getoond: 1 van {total}."
+}

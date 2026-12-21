@@ -1,0 +1,16 @@
+{
+  "commentAttachments": "Bijlagen",
+  "commentAttachmentName": "{name}, {size}",
+  "commentsUnread": "Ongelezen",
+  "commentsLoading": "Opmerkingen laden",
+  "commentsEmpty": "Nog geen opmerkingen",
+  "commentsEmptyFiltered": "Geen opmerkingen op dit niveau",
+  "commentsAllLevels": "Alle niveaus",
+  "commentsFilterName": "Opmerkingen filteren op niveau",
+  "commentsLevelName": "Wie dit kan lezen",
+  "commentsExternalWarning": "Gaat buiten de organisatie. {label} ziet deze opmerking.",
+  "commentsNoEscalation": "Een antwoord kan niet verder reiken dan de opmerking waarop het antwoordt.",
+  "commentsSend": "Versturen",
+  "commentsSending": "Versturen…",
+  "commentsBody": "Opmerking"
+}

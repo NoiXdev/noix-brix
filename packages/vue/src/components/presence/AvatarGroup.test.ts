@@ -1,7 +1,9 @@
 import { mergeUiLabels } from '@noix-dev/brix-core';
 import de from '@noix-dev/brix-core/catalogues/de.json';
 import fr from '@noix-dev/brix-core/catalogues/fr.json';
+import nl from '@noix-dev/brix-core/catalogues/nl.json';
 import pl from '@noix-dev/brix-core/catalogues/pl.json';
+import ro from '@noix-dev/brix-core/catalogues/ro.json';
 import { mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -145,6 +147,8 @@ describe('AvatarGroup', () => {
         ['German', de, 'Nadia, Finn, Lea und weitere: 3'],
         ['Polish', pl, 'Nadia, Finn, Lea i pozostali: 3'],
         ['French', fr, 'Nadia, Finn, Lea et 3 de plus'],
+        ['Dutch', nl, 'Nadia, Finn, Lea en nog 3'],
+        ['Romanian', ro, 'Nadia, Finn, Lea și încă 3'],
     ])('prints the summary in %s, the names set apart', (_, catalogue, sentence) => {
         const Host = defineComponent({
             setup() {

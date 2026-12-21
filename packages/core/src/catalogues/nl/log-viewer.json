@@ -1,0 +1,14 @@
+{
+  "logViewerSearch": "Het logboek doorzoeken",
+  "logViewerMatches": "{current} van {total}",
+  "logViewerNoMatches": "Geen overeenkomsten",
+  "logViewerPrevious": "Vorige overeenkomst",
+  "logViewerNext": "Volgende overeenkomst",
+  "logViewerFollow": "Volgen",
+  "logViewerCopy": "Het hele logboek kopiëren",
+  "logViewerDownload": "Het logboek downloaden",
+  "logViewerJump": "Naar het nieuwste",
+  "logViewerNewLines": "Nieuw: {count}",
+  "copied": "Gekopieerd",
+  "copyFailed": "Kopiëren is niet gelukt."
+}

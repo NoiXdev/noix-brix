@@ -1,0 +1,15 @@
+{
+  "resultWindowName": "Zoeken en ernaartoe gaan",
+  "resultWindowField": "Zoeken",
+  "resultWindowPlaceholder": "Typ om te zoeken",
+  "resultWindowEmpty": "Geen resultaten",
+  "resultWindowFailed": "De resultaten konden niet worden geladen",
+  "resultWindowCount": "Resultaten: {count}",
+  "resultWindowScope": "Getoond: {scope}",
+  "resultWindowHintMove": "Verplaatsen",
+  "resultWindowHintOpen": "Openen",
+  "resultWindowHintClose": "Sluiten",
+  "resultWindowMinQuery": "Minimaal aantal tekens om te zoeken: {count}.",
+  "resultWindowSearching": "Zoeken…",
+  "resultWindowRetry": "Opnieuw proberen"
+}

@@ -1,0 +1,14 @@
+{
+  "logViewerSearch": "Căutați în jurnal",
+  "logViewerMatches": "{current} din {total}",
+  "logViewerNoMatches": "Nicio potrivire",
+  "logViewerPrevious": "Potrivirea anterioară",
+  "logViewerNext": "Potrivirea următoare",
+  "logViewerFollow": "Urmăriți",
+  "logViewerCopy": "Copiați tot jurnalul",
+  "logViewerDownload": "Descărcați jurnalul",
+  "logViewerJump": "Salt la cele mai noi",
+  "logViewerNewLines": "Rânduri noi: {count}",
+  "copied": "Copiat",
+  "copyFailed": "Copierea nu a funcționat."
+}

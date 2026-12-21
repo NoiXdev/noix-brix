@@ -1,0 +1,10 @@
+{
+  "saveBarLabel": "Modificări nesalvate",
+  "saveBarSaving": "Se salvează…",
+  "saveBarSaved": "Salvat",
+  "saveBarError": "Nu s-a putut salva: {error}",
+  "saveBarSave": "Salvați",
+  "saveBarSaveClose": "Salvați și închideți",
+  "saveBarDiscard": "Renunțați",
+  "saveBarRetry": "Încercați din nou"
+}

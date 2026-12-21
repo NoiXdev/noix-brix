@@ -1,0 +1,15 @@
+{
+  "emptyStateEmptyTitle": "Hier staat nog niets",
+  "emptyStateEmptyText": "Items verschijnen hier zodra ze zijn toegevoegd.",
+  "emptyStateNoResultsTitle": "Niets komt overeen",
+  "emptyStateNoResultsText": "Niets komt overeen met de huidige filters.",
+  "emptyStateResetFilters": "Filters herstellen",
+  "emptyStateErrorTitle": "Dit kon niet worden geladen",
+  "emptyStateErrorText": "Er ging iets mis. Niets van wat open stond, is gewijzigd.",
+  "emptyStateRetry": "Opnieuw proberen",
+  "emptyStateNoAccessTitle": "Geen toegang",
+  "emptyStateNoAccessText": "Vraag de beheerder om het met u te delen.",
+  "emptyStateNotFoundTitle": "Niet gevonden",
+  "emptyStateNotFoundText": "Het is misschien verplaatst of verwijderd.",
+  "skeletonLoading": "Laden…"
+}

@@ -1,0 +1,10 @@
+{
+  "pinFieldGroup": "Cod de securitate",
+  "pinFieldDigit": "Cifra {position} din {total}",
+  "pinFieldFilled": "Cifre introduse: {filled} din {total}",
+  "pinFieldRepeat": "Repetați codul PIN",
+  "pinFieldMatch": "Codurile PIN coincid",
+  "pinFieldMismatch": "Codurile PIN nu coincid. Introduceți-l din nou.",
+  "pinFieldCharacter": "Caracterul {position} din {total}",
+  "pinFieldCharactersFilled": "Caractere introduse: {filled} din {total}"
+}

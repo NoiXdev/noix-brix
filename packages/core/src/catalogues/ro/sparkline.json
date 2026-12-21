@@ -1,0 +1,5 @@
+{
+  "sparklineRangeText": "de la {min} la {max}",
+  "sparklineFlatText": "constant {value}",
+  "sparklineEmpty": "fără date"
+}

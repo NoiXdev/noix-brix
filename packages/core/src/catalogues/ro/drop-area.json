@@ -1,0 +1,20 @@
+{
+  "uploadTooLarge": "Fișierul „{name}” este prea mare ({size}) – maximul este {max}.",
+  "uploadFiles": "Încărcați fișiere",
+  "uploadFolder": "Încărcați un dosar",
+  "dropAreaDrop": "Plasați fișierele pentru a le încărca",
+  "dropAreaDropTo": "Plasați fișierele pentru a le încărca în {target}",
+  "dropAreaInto": "Plasați pentru a încărca în „{name}”",
+  "dropAreaRefused": "Aceste fișiere nu pot fi încărcate aici",
+  "dropAreaDisabled": "Nu puteți încărca aici",
+  "dropAreaDisabledTo": "Nu puteți încărca în {target}",
+  "dropAreaReading": "Se citesc dosarele…",
+  "dropAreaReadCount": "Fișiere citite: {count}",
+  "dropAreaNotUploaded": "Fișiere neîncărcate: {count}",
+  "dropAreaWrongType": "„{name}” nu este un tip de fișier care poate fi încărcat aici.",
+  "dropAreaFolder": "Dosarele nu pot fi încărcate aici.",
+  "dropAreaTooMany": "„{name}” depășește limita de fișiere per plasare ({max}).",
+  "dropAreaUnreadable": "Nu s-a putut citi „{name}”.",
+  "dropAreaUnreadableItem": "Un element plasat nu a putut fi citit.",
+  "dropAreaMoreRefused": "Și încă {count}"
+}

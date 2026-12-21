@@ -1,0 +1,6 @@
+{
+  "proseTable": "Tabel",
+  "proseCode": "Code",
+  "mergeFieldName": "{label}, veld",
+  "mergeFieldUnknown": "{token}, onbekend veld"
+}

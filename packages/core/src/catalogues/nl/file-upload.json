@@ -1,0 +1,18 @@
+{
+  "uploadTooLarge": "“{name}” is te groot ({size}) – het maximum is {max}.",
+  "fileUploadWrongType": "“{name}” is geen bestandstype dat dit veld accepteert.",
+  "uploadHint": "JPG, PNG of PDF · max. {max}",
+  "uploadDropzone": "Kies een bestand of sleep het hierheen",
+  "uploadPreviewPending": "Voorbeeld maken…",
+  "uploadUploading": "Uploaden…",
+  "uploadReplace": "Bestand vervangen",
+  "uploadOpen": "Openen",
+  "uploadOpenName": "{name} openen, in een nieuw tabblad",
+  "uploadDownload": "Downloaden",
+  "uploadDownloadName": "{name} downloaden",
+  "uploadRemoveName": "{name} verwijderen",
+  "uploadRemoved": "{name} verwijderd",
+  "uploadDone": "Geüpload",
+  "uploadUnnamed": "Bestand",
+  "uploadRequired": "Verplicht"
+}

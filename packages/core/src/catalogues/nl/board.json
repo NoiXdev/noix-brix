@@ -1,0 +1,18 @@
+{
+  "boardCount": "Kaarten: {count}",
+  "boardCountLimit": "Kaarten: {count}, limiet {limit}",
+  "boardOverLimit": "Boven de limiet van {limit}: {over}",
+  "boardOverLimitMove": "{column} zit boven de limiet van {limit}.",
+  "boardPickedUp": "{card} opgepakt, {column}, positie {position} van {count}.",
+  "boardMovedTo": "{column}, positie {position} van {count}.",
+  "boardDropped": "{card} neergezet in {column}, positie {position} van {count}.",
+  "boardCancelled": "Geannuleerd. {card} staat weer in {column}.",
+  "boardRemoved": "{card} is verwijderd.",
+  "boardRefused": "{card} is niet verplaatst: {reason}",
+  "boardRefusedLine": "{card} kan hier niet heen: {reason}",
+  "boardCollapse": "{column} samenvouwen",
+  "boardCollapsed": "{column}, {count}, samengevouwen",
+  "boardEmpty": "Hier staan nog geen kaarten.",
+  "boardInstructions": "Druk op Spatie om op te pakken. De pijltoetsen verplaatsen. Spatie zet het neer. Escape annuleert. Enter opent.",
+  "boardHandle": "{card} verplaatsen"
+}

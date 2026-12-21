@@ -1,0 +1,22 @@
+{
+  "messageListUnread": "Necitit",
+  "messageListFlagged": "Marcat",
+  "messageListAttachments": "Atașamente: {count}",
+  "messageListAnswered": "Răspuns trimis",
+  "messageListForwarded": "Redirecționat",
+  "messageListThread": "În conversație: {count}",
+  "messageListSelected": "Selectate: {count}",
+  "messageListSelectAll": "Selectați toate mesajele încărcate",
+  "messageListClearSelection": "Ștergeți selecția",
+  "messageListLoadMore": "Încărcați mai multe",
+  "messageListLoadMoreCount": "Încărcați încă {count}",
+  "messageListLoadingMore": "Se încarcă mai multe…",
+  "messageListLoadingMoreCount": "Se încarcă încă {count}…",
+  "messageListLoadMoreFailed": "Mesajele următoare nu au putut fi încărcate.",
+  "messageListLoadMoreFailedCount": "Încărcarea următoarelor a eșuat: {count}.",
+  "messageListShowing": "Se afișează: {shown} din {total}",
+  "messageListAllShown": "Afișate toate: {total}.",
+  "messageListLoading": "Se încarcă mesajele",
+  "messageListEmpty": "Niciun mesaj",
+  "messageListRetry": "Încercați din nou"
+}

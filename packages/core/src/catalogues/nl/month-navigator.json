@@ -1,0 +1,10 @@
+{
+  "calendarViewToday": "vandaag",
+  "calendarViewPreviousMonth": "Vorige maand",
+  "calendarViewNextMonth": "Volgende maand",
+  "calendarViewWeekNumber": "Week {n}",
+  "calendarViewWeek": "Week",
+  "calendarViewEvents": "afspraken: {count}",
+  "calendarViewEvent": "1 afspraak",
+  "monthNavigatorMarked": "heeft afspraken"
+}

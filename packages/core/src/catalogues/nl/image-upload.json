@@ -1,0 +1,9 @@
+{
+  "uploadHintImages": "JPG of PNG · max. {max}",
+  "uploadRecrop": "Uitsnede aanpassen",
+  "uploadRemove": "Verwijderen",
+  "uploadConverting": "PDF omzetten…",
+  "uploadConvertError": "Het omzetten van de PDF is mislukt.",
+  "uploadPdfUnsupported": "PDF-bestanden kunnen hier niet worden gebruikt.",
+  "uploadPreviewPending": "Voorbeeld maken…"
+}

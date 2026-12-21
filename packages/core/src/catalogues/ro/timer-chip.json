@@ -1,0 +1,14 @@
+{
+  "timerChipRunning": "Cronometrul rulează pentru {label} din {time}",
+  "timerChipRunningUnnamed": "Cronometrul rulează din {time}",
+  "timerChipPausedName": "Cronometrul este întrerupt pentru {label}",
+  "timerChipPausedUnnamed": "Cronometru întrerupt",
+  "timerChipPausedWord": "Întrerupt",
+  "timerChipStart": "Porniți cronometrul",
+  "timerChipPause": "Întrerupeți cronometrul",
+  "timerChipResume": "Reluați cronometrul",
+  "timerChipStop": "Opriți cronometrul",
+  "timerChipAnnounceRunning": "Cronometrul rulează",
+  "timerChipAnnouncePaused": "Cronometru întrerupt",
+  "timerChipAnnounceStopped": "Cronometru oprit"
+}

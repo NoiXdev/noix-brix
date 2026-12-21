@@ -1,0 +1,14 @@
+{
+  "cancel": "Anulați",
+  "addressFieldTitle": "Adresă",
+  "addressFieldEmpty": "Încă nicio adresă",
+  "addressFieldEdit": "Editați",
+  "addressFieldAdd": "Adăugați",
+  "addressFieldStreet": "Stradă",
+  "addressFieldHouseNumber": "Număr",
+  "addressFieldPostalCode": "Cod poștal",
+  "addressFieldCity": "Localitate",
+  "addressFieldCountry": "Țară",
+  "addressFieldSave": "Salvați",
+  "addressFieldAddition": "Rând suplimentar"
+}

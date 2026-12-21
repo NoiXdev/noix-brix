@@ -1,0 +1,9 @@
+{
+  "locationMapHint": "Săgețile mută marcajul, plus și minus modifică zoomul.",
+  "locationMapZoomIn": "Mărire",
+  "locationMapZoomOut": "Micșorare",
+  "locationMapMarkerAt": "Marcaj la {lat}, {lng}",
+  "locationMapLoading": "Se încarcă harta…",
+  "locationMapFailed": "Harta nu a putut fi încărcată. Coordonatele pot fi tastate în continuare.",
+  "locationMapEmpty": "Tastați coordonatele, apăsați pe hartă sau apăsați Enter pe hartă pentru a pune marcajul în mijloc."
+}

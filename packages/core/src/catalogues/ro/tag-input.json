@@ -1,0 +1,16 @@
+{
+  "loadingResults": "Se încarcă…",
+  "multiSelectListName": "{label}: {count}",
+  "tagInputListLabel": "Etichete",
+  "tagInputRemove": "Eliminați eticheta {tag}",
+  "tagInputAdded": "Etichetă adăugată: {tag}",
+  "tagInputRemoved": "Etichetă eliminată: {tag}",
+  "tagInputDuplicate": "{tag} este deja o etichetă.",
+  "tagInputPasted": "Etichete adăugate: {added}, refuzate: {refused}",
+  "tagInputPasteDropped": "Necitite: {count}. O lipire adaugă cel mult {max}.",
+  "tagInputCount": "Etichete: {count} din {max}",
+  "tagInputSuggestionHint": "Enter adaugă „{term}” așa cum a fost tastat; ↓ alege o sugestie.",
+  "tagInputNotAdded": "Eticheta {tag} nu a fost adăugată",
+  "tagInputNotRemoved": "Eticheta {tag} nu a fost eliminată",
+  "tagInputNotSaved": "Etichetele nu au fost salvate"
+}

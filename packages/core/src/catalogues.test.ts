@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import de from './catalogues/de.json';
 import en from './catalogues/en.json';
 import fr from './catalogues/fr.json';
+import nl from './catalogues/nl.json';
 import pl from './catalogues/pl.json';
+import ro from './catalogues/ro.json';
 import { DEFAULT_UI_LABELS, type UiLabels } from './labels';
 import { CHART_LABELS } from './labels/chart';
 
@@ -10,6 +12,8 @@ const german: Record<string, string> = de;
 const english: Record<string, string> = en;
 const polish: Record<string, string> = pl;
 const french: Record<string, string> = fr;
+const dutch: Record<string, string> = nl;
+const romanian: Record<string, string> = ro;
 
 /**
  * Keys whose German and English wording genuinely coincide. Every entry needs a reason:
@@ -177,11 +181,199 @@ const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
     chatMessageName: "A message's name is only its two placeholders and a comma in both languages.",
 };
 
+/**
+ * Keys whose Dutch and English wording genuinely coincide, under the same rule as the lists
+ * above: a reason each, because this is where an untranslated key would hide.
+ */
+const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
+    idleTimerMinutes: 'The unit abbreviation "min" is the same in Dutch and English.',
+    idleTimerSeconds: 'The unit symbol "s" is the same in Dutch and English.',
+    datePlaceholderDay: 'The day placeholder "DD" stands for "dag", the same letters in Dutch.',
+    datePlaceholderMonth: 'The month placeholder "MM" is the same letters in Dutch and English.',
+    appearanceDensityCompact: 'The density step "Compact" is the same word in Dutch and English.',
+    timeZoneRegionAntarctica: 'The region "Antarctica" is spelled the same in Dutch and English.',
+    iconPickerGroupSport: 'The group heading "Sport" is the same word in Dutch and English.',
+    addressFieldPostalCode: 'The field "Postcode" is the Dutch word, which British English shares.',
+    commentAttachmentName: 'An attachment link\'s "{name}, {size}" holds no word to translate.',
+    tableSortAscending: 'The sort menu\'s "A–Z" is the same notation in Dutch and English.',
+    tableSortDescending: 'The sort menu\'s "Z–A" is the same notation in Dutch and English.',
+    navMenu: 'The button word "Menu" is the same word in Dutch and English.',
+    lineChartReadout:
+        'The readout line is only its two placeholders and a colon in both languages.',
+    segmentedBarPart:
+        "A bar part's name is only its three placeholders and commas in both languages.",
+    meterValueText:
+        "A meter's value text is only its two placeholders and a comma in both languages.",
+    progressBarAnnounce:
+        "A progress bar's announcement is only its two placeholders and a colon in both languages.",
+    taskTrayName: "A tray's name is only its two placeholders and a comma in both languages.",
+    calendarViewWeekNumber: 'A week\'s number reads "Week {n}", the same word in Dutch.',
+    calendarViewWeek: 'The view "Week" is the same word in Dutch and English.',
+    calendarViewAgenda: 'The view "Agenda" is the same word in Dutch and English.',
+    calendarViewMoved: "A carried event's step is only its day and time, a comma between them.",
+    filterBarFold: 'The button word "Filter" is the same word in Dutch and English.',
+    multiSelectListName: "The chip list's name is the list label and a count, in either language.",
+    tagInputListLabel: 'The list\'s name "Tags" is the word Dutch interfaces use as well.',
+    dashboardGridSize:
+        'The size readout is two numbers and a multiplication sign, in every language.',
+    dashboardGridSizeLimit:
+        'The size readout at a limit is two numbers, a sign and a word filled in from another key.',
+    proseCode: 'A scrolling code block is named "Code", the same word in Dutch and English.',
+    cronDayOfMonth: 'A day of the month is its bare number in Dutch, as in English.',
+    cronSentenceAt: 'The sentence is only its day and time clauses in both languages.',
+    cronSentenceEvery: 'The sentence is only its day clause, a comma and its frequency in both.',
+    cronInMonths: 'The months clause is "{schedule}, in {months}", "in" the same word in Dutch.',
+    presenceName: "An avatar's name is only its two placeholders and a comma in both languages.",
+    avatarGroupMore: "A stack's counter is only a plus sign and its count in both languages.",
+    frameListDetailDetails: 'The pane\'s name "Details" is the same word in Dutch and English.',
+    treeNavLoadFailedReason:
+        "A failed tree folder said with the caller's words is the name, a colon and the words.",
+    dataTableDragCount: 'The drag chip\'s "Items" is the word Dutch interfaces use as well.',
+    numericKeypadSubmit: 'A number pad\'s confirm key reads "OK" in Dutch as in English.',
+    messageReaderCc: 'The recipient list\'s term "Cc" is the same in Dutch and English mail.',
+    messageReaderBcc: 'The recipient list\'s term "Bcc" is the same in Dutch and English mail.',
+    availabilityGridOnDay:
+        'A cell entry with its day is the day, a colon and the entry, in every language.',
+    availabilityGridLater: 'The button word "Later" is the same word in Dutch and English.',
+    chatListAuthor: "A preview's author is only the placeholder and a colon in both languages.",
+    chatMessageName: "A message's name is only its two placeholders and a comma in both languages.",
+    chatArrivedOne: 'A new message is only its author, a colon and its text in both languages.',
+};
+
+/**
+ * Keys whose Romanian and English wording genuinely coincide, under the same rule as the lists
+ * above: a reason each, because this is where an untranslated key would hide.
+ */
+const SAME_IN_ROMANIAN_AND_ENGLISH: Record<string, string> = {
+    idleTimerMinutes: 'The unit abbreviation "min" is the same in Romanian and English.',
+    idleTimerSeconds: 'The unit symbol "s" is the same in Romanian and English.',
+    dateCalendar: 'The button\'s name "Calendar" is the same word in Romanian and English.',
+    datePlaceholderTime: 'The time placeholder "HH:MM" is the notation Romanian uses as well.',
+    appearanceDensityNormal: 'The density step "Normal" is the same word in Romanian and English.',
+    appearanceDensityCompact:
+        'The density step "Compact" is the same word in Romanian and English.',
+    timeZoneRegionAfrica: 'The region "Africa" is spelled the same in Romanian and English.',
+    timeZoneRegionAmerica: 'The region "America" is spelled the same in Romanian and English.',
+    timeZoneRegionAntarctica:
+        'The region "Antarctica" is spelled the same in Romanian and English.',
+    timeZoneRegionAsia: 'The region "Asia" is spelled the same in Romanian and English.',
+    timeZoneRegionAtlantic: 'The region "Atlantic" is spelled the same in Romanian and English.',
+    timeZoneRegionAustralia: 'The region "Australia" is spelled the same in Romanian and English.',
+    timeZoneRegionPacific: 'The region "Pacific" is spelled the same in Romanian and English.',
+    iconPickerGroupSport: 'The group heading "Sport" is the same word in Romanian and English.',
+    commentAttachmentName: 'An attachment link\'s "{name}, {size}" holds no word to translate.',
+    tableSortAscending: 'The sort menu\'s "A–Z" is the same notation in Romanian and English.',
+    tableSortDescending: 'The sort menu\'s "Z–A" is the same notation in Romanian and English.',
+    lineChartReadout:
+        'The readout line is only its two placeholders and a colon in both languages.',
+    stackedBarChartTotal: 'The stacked chart\'s "Total" is the same word in Romanian and English.',
+    segmentedBarPart:
+        "A bar part's name is only its three placeholders and commas in both languages.",
+    meterValueText:
+        "A meter's value text is only its two placeholders and a comma in both languages.",
+    progressBarAnnounce:
+        "A progress bar's announcement is only its two placeholders and a colon in both languages.",
+    taskTrayName: "A tray's name is only its two placeholders and a comma in both languages.",
+    calendarViewMoved: "A carried event's step is only its day and time, a comma between them.",
+    multiSelectListName: "The chip list's name is the list label and a count, in either language.",
+    dashboardGridSize:
+        'The size readout is two numbers and a multiplication sign, in every language.',
+    dashboardGridSizeLimit:
+        'The size readout at a limit is two numbers, a sign and a word filled in from another key.',
+    repeatableRowsViewText: 'The view switch\'s "Text" is the same word in Romanian and English.',
+    durationFieldUnitShort: 'The unit symbol "h" is the one Romanian uses for hours as well.',
+    durationFieldReading: 'A duration\'s reading is an equals sign, the hours and the unit "h".',
+    cronDayOfMonth: 'A day of the month is its bare number in Romanian, as in English.',
+    cronSentenceEvery: 'The sentence is only its day clause, a comma and its frequency in both.',
+    presenceName: "An avatar's name is only its two placeholders and a comma in both languages.",
+    avatarGroupMore: "A stack's counter is only a plus sign and its count in both languages.",
+    treeNavLoadFailedReason:
+        "A failed tree folder said with the caller's words is the name, a colon and the words.",
+    numericKeypadSubmit: 'A number pad\'s confirm key reads "OK" in Romanian as in English.',
+    messageReaderCc: 'The recipient list\'s term "Cc" is the same in Romanian and English mail.',
+    messageReaderBcc: 'The recipient list\'s term "Bcc" is the same in Romanian and English mail.',
+    availabilityGridOnDay:
+        'A cell entry with its day is the day, a colon and the entry, in every language.',
+    chatListAuthor: "A preview's author is only the placeholder and a colon in both languages.",
+    chatMessageName: "A message's name is only its two placeholders and a comma in both languages.",
+    chatArrivedOne: 'A new message is only its author, a colon and its text in both languages.',
+};
+
+/**
+ * The placeholders that carry a quantity. The label contract has no plural forms (ADR 0035's
+ * amendment of 2026-12-17), so a word that follows a quantity has to read right after every
+ * number. Dutch takes the singular at 1 only; Romanian takes it at 1, the plural from 2 to 19,
+ * and the plural with "de" from 20 ("20 de fișiere"), so a noun after a count is wrong somewhere
+ * in both. An index or a position ("Rij {index}", "positie {position}") follows its noun and is
+ * not on the list.
+ */
+const QUANTITIES = [
+    'count',
+    'total',
+    'shown',
+    'filled',
+    'set',
+    'free',
+    'busy',
+    'tentative',
+    'hidden',
+    'over',
+    'max',
+    'min',
+    'excess',
+    'removed',
+    'added',
+    'refused',
+    'seconds',
+    'step',
+    'accuracy',
+    'size',
+    'width',
+    'height',
+    'columns',
+    'rows',
+    'limit',
+    'years',
+];
+
+/** The words a quantity may stand before, because none of them changes with the number. */
+const WORDS_AFTER_A_QUANTITY: Record<string, Record<string, string>> = {
+    nl: {
+        van: 'The preposition of "{position} van {count}" does not change with the number.',
+        tot: 'The preposition of "{min} tot {max}" does not change with the number.',
+        op: 'The preposition of "Nog {count} op {day}" does not change with the number.',
+        bij: 'The preposition of "{columns} bij {rows}" does not change with the number.',
+        per: 'The preposition of "{size} per pagina" does not change with the number.',
+        in: 'The particle of "voer … {max} in" does not change with the number.',
+        toe: 'The particle of "voegt maximaal {max} toe" does not change with the number.',
+        liggen: 'The verb of "tussen 1 en {max} liggen" agrees with its subject, not the number.',
+        tonen: 'The verb of "Nog {count} tonen" does not change with the number.',
+        laden: 'The verb of "Nog {count} laden" does not change with the number.',
+        meer: '"+{count} meer" reads for one and for many: "meer" has no plural.',
+        keer: '"{count} keer" reads for one and for many: "keer" after a number has no plural.',
+        s: 'A unit symbol does not change with the number.',
+        min: 'A unit symbol does not change with the number.',
+        u: 'A unit symbol does not change with the number.',
+        m: 'A unit symbol does not change with the number.',
+    },
+    ro: {
+        din: 'The preposition of "{position} din {count}" does not change with the number.',
+        la: 'The preposition of "de la {min} la {max}" does not change with the number.',
+        pe: 'The preposition of "{size} pe pagină" does not change with the number.',
+        s: 'A unit symbol does not change with the number, and takes no "de" from 20.',
+        min: 'A unit symbol does not change with the number, and takes no "de" from 20.',
+        h: 'A unit symbol does not change with the number, and takes no "de" from 20.',
+        m: 'A unit symbol does not change with the number, and takes no "de" from 20.',
+    },
+};
+
 const CATALOGUES: Record<string, Record<string, string>> = {
     de: german,
     en: english,
     fr: french,
+    nl: dutch,
     pl: polish,
+    ro: romanian,
 };
 
 const placeholders = (text: string): string[] => (text.match(/\{\w+\}/g) ?? []).sort();
@@ -195,7 +387,7 @@ describe('label catalogues', () => {
     });
 
     it("lists every translation's keys in the English catalogue's order", () => {
-        for (const catalogue of [german, french, polish]) {
+        for (const catalogue of [german, french, dutch, polish, romanian]) {
             expect(Object.keys(catalogue)).toEqual(Object.keys(english));
         }
     });
@@ -221,6 +413,20 @@ describe('label catalogues', () => {
         }
     });
 
+    it('leaves no English string in the Dutch catalogue', () => {
+        for (const key of Object.keys(nl)) {
+            if (key in SAME_IN_DUTCH_AND_ENGLISH) continue;
+            expect(dutch[key], key).not.toBe(english[key]);
+        }
+    });
+
+    it('leaves no English string in the Romanian catalogue', () => {
+        for (const key of Object.keys(ro)) {
+            if (key in SAME_IN_ROMANIAN_AND_ENGLISH) continue;
+            expect(romanian[key], key).not.toBe(english[key]);
+        }
+    });
+
     it('leaves no German string in the Polish catalogue', () => {
         for (const key of Object.keys(pl)) {
             if (key in SAME_IN_POLISH_AND_GERMAN) continue;
@@ -242,6 +448,14 @@ describe('label catalogues', () => {
             expect(reason.length, `${key} has a reason`).toBeGreaterThan(20);
             expect(french[key], `${key} really coincides`).toBe(english[key]);
         }
+        for (const [key, reason] of Object.entries(SAME_IN_DUTCH_AND_ENGLISH)) {
+            expect(reason.length, `${key} has a reason`).toBeGreaterThan(20);
+            expect(dutch[key], `${key} really coincides`).toBe(english[key]);
+        }
+        for (const [key, reason] of Object.entries(SAME_IN_ROMANIAN_AND_ENGLISH)) {
+            expect(reason.length, `${key} has a reason`).toBeGreaterThan(20);
+            expect(romanian[key], `${key} really coincides`).toBe(english[key]);
+        }
         for (const [key, reason] of Object.entries(SAME_IN_POLISH_AND_GERMAN)) {
             expect(reason.length, `${key} has a reason`).toBeGreaterThan(20);
             expect(polish[key], `${key} really coincides`).toBe(german[key]);
@@ -258,12 +472,27 @@ describe('label catalogues', () => {
             expect(placeholders(german[key] ?? ''), key).toEqual(placeholders(english[key] ?? ''));
             expect(placeholders(polish[key] ?? ''), key).toEqual(placeholders(english[key] ?? ''));
             expect(placeholders(french[key] ?? ''), key).toEqual(placeholders(english[key] ?? ''));
+            expect(placeholders(dutch[key] ?? ''), key).toEqual(placeholders(english[key] ?? ''));
+            expect(placeholders(romanian[key] ?? ''), key).toEqual(
+                placeholders(english[key] ?? ''),
+            );
         }
     });
 
     it("words a select's resting text in both languages", () => {
         expect((en as Record<string, string>).selectPlaceholder).toBe('Select…');
         expect((de as Record<string, string>).selectPlaceholder).toBe('Auswählen…');
+    });
+
+    it('keeps the spaces a component joins a label by', () => {
+        // `stepperDone` ("Done: ") and `repeatableRowsAtLeast` (" (at least {min})") are put
+        // straight beside other text, so a translation keeps the English edges exactly.
+        const edges = (text: string) => [/^\s*/.exec(text)?.[0], /\s*$/.exec(text)?.[0]];
+        for (const catalogue of [dutch, romanian]) {
+            for (const key of Object.keys(english)) {
+                expect(edges(catalogue[key] ?? ''), key).toEqual(edges(english[key] ?? ''));
+            }
+        }
     });
 
     it('has no empty string in any catalogue', () => {
@@ -290,6 +519,12 @@ describe('the line chart summary', () => {
         // "1 séries" is wrong French: the count follows a colon, which reads for one and many.
         expect(french.lineChartSummary).toBe('{start} – {end}, séries\u202f: {count}');
     });
+
+    it('reads with one series as with many in Dutch and in Romanian', () => {
+        // "1 reeksen" is wrong Dutch, and Romanian would need "1 serie", "2 serii", "20 de serii".
+        expect(dutch.lineChartSummary).toBe('{start} tot {end}, reeksen: {count}');
+        expect(romanian.lineChartSummary).toBe('{start} – {end}, serii: {count}');
+    });
 });
 
 describe("the stacked chart's total", () => {
@@ -298,6 +533,8 @@ describe("the stacked chart's total", () => {
         expect(german.stackedBarChartTotal).toBe('Summe');
         expect(polish.stackedBarChartTotal).toBe('Suma');
         expect(french.stackedBarChartTotal).toBe('Total');
+        expect(dutch.stackedBarChartTotal).toBe('Totaal');
+        expect(romanian.stackedBarChartTotal).toBe('Total');
     });
 });
 
@@ -318,6 +555,68 @@ describe("the avatar group's summary", () => {
     it('reads with one more person as with many in French, where "de plus" needs no plural', () => {
         expect(french.avatarGroupSummary).toBe('{names} et {count} de plus');
     });
+
+    it('reads with one more person as with many in Dutch and in Romanian, the count last', () => {
+        expect(dutch.avatarGroupSummary).toBe('{names} en nog {count}');
+        expect(romanian.avatarGroupSummary).toBe('{names} și încă {count}');
+    });
+});
+
+/**
+ * The words in a catalogue that follow a quantity and would change with its number: a word after
+ * the placeholder, past spaces and closing brackets ("({count}) bestanden" is caught), that the
+ * language does not allow, and any word after "meer", which is allowed only as the last word
+ * ("+{count} meer items" says "1 meer items").
+ *
+ * Its limits, on purpose: a word BEFORE a quantity is not read, so a verb that agrees with the
+ * count ("Er zijn {count}", "Mai sunt {count}") passes. Telling it from a verb that agrees with its
+ * own subject ("Het maximum is {max}") needs a parser, not a list. And of the allowed words only
+ * "meer" is read for a word after it: the others are prepositions, particles and units, and the
+ * word after them belongs to the next phrase ("{position} van {count} in {column}").
+ */
+function countProblems(lang: string, catalogue: Record<string, string>): string[] {
+    const allowed = WORDS_AFTER_A_QUANTITY[lang] ?? {};
+    const quantity = new RegExp(
+        `\\{(?:${QUANTITIES.join('|')})\\}[\\s)\\]]+(\\p{L}+)(?:\\s+(\\p{L}+))?`,
+        'gu',
+    );
+    const problems: string[] = [];
+    for (const [key, value] of Object.entries(catalogue)) {
+        for (const [, word = '', next] of value.matchAll(quantity)) {
+            if (!(word in allowed)) problems.push(`${lang} ${key}: "${word}" after a quantity`);
+            else if (word === 'meer' && next) problems.push(`${lang} ${key}: "meer ${next}"`);
+        }
+    }
+    return problems;
+}
+
+describe('Dutch and Romanian counts', () => {
+    it('never puts a word that changes with the number after a quantity', () => {
+        expect(countProblems('nl', dutch)).toEqual([]);
+        expect(countProblems('ro', romanian)).toEqual([]);
+    });
+
+    it('gives every word allowed after a quantity a reason', () => {
+        for (const words of Object.values(WORDS_AFTER_A_QUANTITY)) {
+            for (const [word, reason] of Object.entries(words)) {
+                expect(reason.length, `${word} has a reason`).toBeGreaterThan(20);
+            }
+        }
+    });
+
+    it('catches a noun after a count, so the check is known to work', () => {
+        expect(countProblems('ro', { a: '{count} fișiere' })).toEqual([
+            'ro a: "fișiere" after a quantity',
+        ]);
+        expect(countProblems('nl', { a: '{count} resultaten' })).toHaveLength(1);
+        expect(countProblems('nl', { a: '({count}) bestanden' })).toHaveLength(1);
+        expect(countProblems('ro', { a: '{count}) fișiere' })).toHaveLength(1);
+        expect(countProblems('nl', { a: '+{count} meer items' })).toEqual(['nl a: "meer items"']);
+        expect(countProblems('nl', { a: 'Kaarten: {limit} kaarten' })).toHaveLength(1);
+        expect(countProblems('ro', { a: 'Ani: {years} ani' })).toHaveLength(1);
+        expect(countProblems('nl', { a: '+{count} meer', b: '{shown} van {total}' })).toEqual([]);
+        expect(countProblems('ro', { a: 'Fișiere: {count}', b: '({count})' })).toEqual([]);
+    });
 });
 
 describe('French typography', () => {
@@ -334,6 +633,45 @@ describe('French typography', () => {
         for (const [key, value] of Object.entries(french)) {
             expect(value, key).not.toMatch(/["“”]/);
             expect(value, key).not.toMatch(/«(?!\u202f)|(?<!\u202f)»/);
+        }
+    });
+});
+
+describe('Dutch typography', () => {
+    it('quotes with curly double quotes and writes the apostrophe curly', () => {
+        for (const [key, value] of Object.entries(dutch)) {
+            expect(value, key).not.toMatch(/["„«»']/);
+        }
+    });
+
+    it('sets no space before a colon, a semicolon, a question or an exclamation mark', () => {
+        for (const [key, value] of Object.entries(dutch)) {
+            // The cron field's token `?` stands alone between spaces and is not punctuation.
+            expect(value.replaceAll(' ? ', ' '), key).not.toMatch(/[ \u00a0\u202f][:;?!]/);
+        }
+    });
+});
+
+describe('Romanian typography', () => {
+    it('writes ș and ț with a comma below, never with a cedilla', () => {
+        for (const [key, value] of Object.entries(romanian)) {
+            // U+015E, U+015F, U+0162 and U+0163 are the cedilla forms, wrong in Romanian.
+            expect(value, key).not.toMatch(/[\u015e\u015f\u0162\u0163]/);
+        }
+        expect(Object.values(romanian).join('')).toMatch(/[\u0219\u021b]/);
+    });
+
+    it('quotes with „…”', () => {
+        for (const [key, value] of Object.entries(romanian)) {
+            expect(value, key).not.toMatch(/["“«»]/);
+            expect(value.split('„').length, key).toBe(value.split('”').length);
+        }
+    });
+
+    it('sets no space before a colon, a semicolon, a question or an exclamation mark', () => {
+        for (const [key, value] of Object.entries(romanian)) {
+            // The cron field's token `?` stands alone between spaces and is not punctuation.
+            expect(value.replaceAll(' ? ', ' '), key).not.toMatch(/[ \u00a0\u202f][:;?!]/);
         }
     });
 });

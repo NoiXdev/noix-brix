@@ -1,0 +1,15 @@
+{
+  "resultWindowName": "Căutați și accesați",
+  "resultWindowField": "Căutare",
+  "resultWindowPlaceholder": "Tastați pentru a căuta",
+  "resultWindowEmpty": "Niciun rezultat",
+  "resultWindowFailed": "Rezultatele nu au putut fi încărcate",
+  "resultWindowCount": "Rezultate: {count}",
+  "resultWindowScope": "Se afișează: {scope}",
+  "resultWindowHintMove": "Deplasare",
+  "resultWindowHintOpen": "Deschidere",
+  "resultWindowHintClose": "Închidere",
+  "resultWindowMinQuery": "Număr minim de caractere pentru căutare: {count}.",
+  "resultWindowSearching": "Se caută…",
+  "resultWindowRetry": "Încercați din nou"
+}

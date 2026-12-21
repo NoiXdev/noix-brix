@@ -1,0 +1,20 @@
+{
+  "uploadTooLarge": "“{name}” is te groot ({size}) – het maximum is {max}.",
+  "uploadFiles": "Bestanden uploaden",
+  "uploadFolder": "Map uploaden",
+  "dropAreaDrop": "Zet bestanden neer om ze te uploaden",
+  "dropAreaDropTo": "Zet bestanden neer om ze naar {target} te uploaden",
+  "dropAreaInto": "Neerzetten om te uploaden naar “{name}”",
+  "dropAreaRefused": "Deze bestanden kunnen hier niet worden geüpload",
+  "dropAreaDisabled": "U kunt hier niets uploaden",
+  "dropAreaDisabledTo": "U kunt niets uploaden naar {target}",
+  "dropAreaReading": "Mappen lezen…",
+  "dropAreaReadCount": "Gelezen bestanden: {count}",
+  "dropAreaNotUploaded": "Niet-geüploade bestanden: {count}",
+  "dropAreaWrongType": "“{name}” is geen bestandstype dat hier kan worden geüpload.",
+  "dropAreaFolder": "Mappen kunnen hier niet worden geüpload.",
+  "dropAreaTooMany": "“{name}” overschrijdt het maximum aantal bestanden per keer ({max}).",
+  "dropAreaUnreadable": "“{name}” kon niet worden gelezen.",
+  "dropAreaUnreadableItem": "Een neergezet item kon niet worden gelezen.",
+  "dropAreaMoreRefused": "En nog {count}"
+}

@@ -1,0 +1,16 @@
+{
+  "loadingResults": "Laden…",
+  "multiSelectListName": "{label}: {count}",
+  "tagInputListLabel": "Tags",
+  "tagInputRemove": "Tag {tag} verwijderen",
+  "tagInputAdded": "Tag {tag} toegevoegd",
+  "tagInputRemoved": "Tag {tag} verwijderd",
+  "tagInputDuplicate": "{tag} is al een tag.",
+  "tagInputPasted": "Tags toegevoegd: {added}, geweigerd: {refused}",
+  "tagInputPasteDropped": "Niet gelezen: {count}. Eén keer plakken voegt maximaal {max} toe.",
+  "tagInputCount": "Tags: {count} van {max}",
+  "tagInputSuggestionHint": "Enter voegt “{term}” toe zoals getypt; ↓ kiest een suggestie.",
+  "tagInputNotAdded": "Tag {tag} is niet toegevoegd",
+  "tagInputNotRemoved": "Tag {tag} is niet verwijderd",
+  "tagInputNotSaved": "De tags zijn niet opgeslagen"
+}

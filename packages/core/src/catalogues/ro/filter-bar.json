@@ -1,0 +1,7 @@
+{
+  "filterBarFold": "Filtru",
+  "filterBarFoldCount": "Filtru, active: {count}",
+  "filterRemove": "Eliminați filtrul {label}",
+  "filterReset": "Resetați filtrele",
+  "resultCount": "{noun}: {shown} din {total}"
+}

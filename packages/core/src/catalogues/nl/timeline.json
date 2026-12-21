@@ -1,0 +1,13 @@
+{
+  "changeTo": "naar",
+  "timelineToday": "Vandaag",
+  "timelineYesterday": "Gisteren",
+  "timelineLoadMore": "Oudere activiteit laden",
+  "timelineMoreLoaded": "Meer items: {count}",
+  "timelineEmptyTitle": "Nog geen activiteit",
+  "timelineEmptyText": "Wijzigingen worden hier vermeld.",
+  "timelineShowEntries": "Items tonen: {count}",
+  "timelineShowEntriesOne": "1 item tonen",
+  "timelineHideEntries": "Items verbergen: {count}",
+  "timelineHideEntriesOne": "1 item verbergen"
+}

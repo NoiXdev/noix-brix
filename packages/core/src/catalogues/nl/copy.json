@@ -1,0 +1,13 @@
+{
+  "copy": "Kopiëren",
+  "copyCode": "Code kopiëren",
+  "copied": "Gekopieerd",
+  "copyFailed": "Kopiëren is niet gelukt.",
+  "copyPressKeys": "Druk op {keys} om te kopiëren.",
+  "copyRevealFirst": "Toon de waarde en druk dan op {keys} om te kopiëren.",
+  "copyReveal": "Waarde tonen",
+  "copyMasked": "Verborgen waarde",
+  "copyOnceTitle": "Kopieer deze waarde nu.",
+  "copyOnceText": "Ze wordt één keer getoond en kan niet opnieuw worden getoond.",
+  "codeSnippet": "Codefragment"
+}

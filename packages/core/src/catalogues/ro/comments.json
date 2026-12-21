@@ -1,0 +1,16 @@
+{
+  "commentAttachments": "Atașamente",
+  "commentAttachmentName": "{name}, {size}",
+  "commentsUnread": "Necitite",
+  "commentsLoading": "Se încarcă comentariile",
+  "commentsEmpty": "Încă niciun comentariu",
+  "commentsEmptyFiltered": "Niciun comentariu la acest nivel",
+  "commentsAllLevels": "Toate nivelurile",
+  "commentsFilterName": "Filtrați comentariile după nivel",
+  "commentsLevelName": "Cine poate citi acest lucru",
+  "commentsExternalWarning": "Iese din organizație. Comentariul este vizibil pentru: {label}.",
+  "commentsNoEscalation": "Un răspuns nu poate ajunge mai departe decât comentariul la care răspunde.",
+  "commentsSend": "Trimiteți",
+  "commentsSending": "Se trimite…",
+  "commentsBody": "Comentariu"
+}

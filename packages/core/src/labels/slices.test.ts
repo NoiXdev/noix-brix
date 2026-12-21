@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest';
 import de from '../catalogues/de.json';
 import en from '../catalogues/en.json';
 import fr from '../catalogues/fr.json';
+import nl from '../catalogues/nl.json';
 import pl from '../catalogues/pl.json';
+import ro from '../catalogues/ro.json';
 import * as barrel from '../index';
 
 // The catalogue slices, held against the family constants as the compiler builds them and the
@@ -14,7 +16,7 @@ import * as barrel from '../index';
 // reading their source, so a generator that misread a key would fail here too.
 
 const catalogues = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'catalogues');
-const whole: Record<string, Record<string, string>> = { de, en, fr, pl };
+const whole: Record<string, Record<string, string>> = { de, en, fr, nl, pl, ro };
 
 // Every family constant of the barrel, by the slice's file name: `DATA_TABLE_LABELS` is
 // `data-table`, which is its module's name too.

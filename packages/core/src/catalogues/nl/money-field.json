@@ -1,0 +1,6 @@
+{
+  "moneyFieldNegative": "Het bedrag kan niet negatief zijn.",
+  "moneyFieldAtMost": "Maximaal {amount}.",
+  "moneyFieldAtLeast": "Minimaal {amount}.",
+  "moneyFieldUnreadable": "Typ een bedrag zoals {example}."
+}

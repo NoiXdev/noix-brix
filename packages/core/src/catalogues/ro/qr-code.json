@@ -1,0 +1,5 @@
+{
+  "qrCodeLoading": "Se încarcă codul",
+  "qrCodeTooLong": "Prea lung pentru a fi desenat ca un cod.",
+  "qrCodeFailed": "Codul nu a putut fi desenat."
+}

@@ -1,0 +1,21 @@
+{
+  "diffViewRemoved": "eliminat",
+  "diffViewAdded": "adăugat",
+  "diffViewShowUnchanged": "Afișați rândurile neschimbate: {count}",
+  "diffViewLinesShown": "Rânduri afișate: {count}",
+  "diffViewShowing": "Rânduri afișate: {shown} din {total}.",
+  "diffViewShowAll": "Afișați tot",
+  "diffViewTooLarge": "Această comparație este prea mare pentru a fi afișată",
+  "diffViewTooLargeText": "Rânduri modificate: {total}, mai mult de {max}. Textele complete sunt neschimbate.",
+  "diffViewNoChanges": "Nicio modificare",
+  "diffViewLayout": "Aspect",
+  "diffViewUnified": "Unificat",
+  "diffViewSplit": "Alăturat",
+  "diffViewCounts": "eliminate: {removed}, adăugate: {added}",
+  "diffViewShowMore": "Afișați încă {count}",
+  "diffViewSimplified": "Comparația a fost simplificată",
+  "diffViewSimplifiedText": "După începutul și sfârșitul comune, rândurile modificate sunt afișate ca un bloc eliminat și un bloc adăugat.",
+  "diffViewOld": "vechi",
+  "diffViewNew": "nou",
+  "diffViewBoth": "vechi și nou"
+}

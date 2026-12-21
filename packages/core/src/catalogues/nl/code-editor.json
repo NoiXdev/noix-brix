@@ -1,0 +1,10 @@
+{
+  "codeEditorProblemsCount": "Problemen: {count}",
+  "codeEditorProblem": "Regel {line}, kolom {column}, {severity}: {message}",
+  "codeEditorError": "fout",
+  "codeEditorWarning": "waarschuwing",
+  "codeEditorHint": "tip",
+  "codeEditorTabHintShort": "{tab} springt in · {esc} en dan {tab} verlaat",
+  "codeEditorTabHint": "Tab springt in. Druk op Escape en dan op Tab om de editor te verlaten.",
+  "codeEditorProblemsMore": "en nog {count}"
+}

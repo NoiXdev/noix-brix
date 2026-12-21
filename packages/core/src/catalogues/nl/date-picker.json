@@ -1,0 +1,19 @@
+{
+  "datePlaceholder": "DD.MM.JJJJ",
+  "dateOpen": "Kalender openen",
+  "dateCalendar": "Kalender",
+  "dateClear": "Wissen",
+  "dateToday": "Vandaag",
+  "dateOpenEnd": "tot vandaag",
+  "dateInvalid": "Voer een geldige datum in (DD.MM.JJJJ).",
+  "dateInvalidFormat": "Voer een geldige datum in ({format}).",
+  "dateBeforeMin": "Kies een datum vanaf {date}.",
+  "dateAfterMax": "Kies een datum tot en met {date}.",
+  "datePlaceholderDay": "DD",
+  "datePlaceholderMonth": "MM",
+  "datePlaceholderYear": "JJJJ",
+  "datePrevMonth": "Vorige maand",
+  "dateNextMonth": "Volgende maand",
+  "dateMonth": "Maand",
+  "dateYear": "Jaar"
+}

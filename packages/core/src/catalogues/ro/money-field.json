@@ -1,0 +1,6 @@
+{
+  "moneyFieldNegative": "Suma nu poate fi negativă.",
+  "moneyFieldAtMost": "Cel mult {amount}.",
+  "moneyFieldAtLeast": "Cel puțin {amount}.",
+  "moneyFieldUnreadable": "Tastați o sumă precum {example}."
+}

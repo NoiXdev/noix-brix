@@ -1,0 +1,7 @@
+{
+  "statusDotSuccess": "bereikbaar",
+  "statusDotWarning": "traag",
+  "statusDotDanger": "onbereikbaar",
+  "statusDotNeutral": "onbekend",
+  "statusDotInfo": "actief"
+}

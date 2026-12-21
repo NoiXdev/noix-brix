@@ -1,0 +1,10 @@
+{
+  "codeEditorProblemsCount": "Probleme: {count}",
+  "codeEditorProblem": "Rândul {line}, coloana {column}, {severity}: {message}",
+  "codeEditorError": "eroare",
+  "codeEditorWarning": "avertisment",
+  "codeEditorHint": "indiciu",
+  "codeEditorTabHintShort": "{tab} indentează · {esc}, apoi {tab} iese",
+  "codeEditorTabHint": "Tab indentează. Apăsați Escape, apoi Tab, pentru a părăsi editorul.",
+  "codeEditorProblemsMore": "și încă {count}"
+}

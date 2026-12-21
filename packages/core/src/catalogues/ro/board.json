@@ -1,0 +1,18 @@
+{
+  "boardCount": "Carduri: {count}",
+  "boardCountLimit": "Carduri: {count}, limită: {limit}",
+  "boardOverLimit": "Peste limita de {limit}: {over}",
+  "boardOverLimitMove": "{column} depășește limita de {limit}.",
+  "boardPickedUp": "Ridicat: {card}, {column}, poziția {position} din {count}.",
+  "boardMovedTo": "{column}, poziția {position} din {count}.",
+  "boardDropped": "Plasat: {card}, {column}, poziția {position} din {count}.",
+  "boardCancelled": "Anulat. {card} este din nou în {column}.",
+  "boardRemoved": "Eliminat: {card}.",
+  "boardRefused": "Nu s-a mutat {card}: {reason}",
+  "boardRefusedLine": "Aici nu se poate plasa {card}: {reason}",
+  "boardCollapse": "Restrângeți {column}",
+  "boardCollapsed": "{column}, {count}, restrânsă",
+  "boardEmpty": "Încă niciun card aici.",
+  "boardInstructions": "Apăsați Spațiu pentru a ridica. Săgețile mută. Spațiu plasează. Escape anulează. Enter deschide.",
+  "boardHandle": "Mutați {card}"
+}

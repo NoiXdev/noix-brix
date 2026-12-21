@@ -1,0 +1,7 @@
+{
+  "lineChartSummary": "{start} tot {end}, reeksen: {count}",
+  "lineChartSeries": "Reeksen",
+  "lineChartEmptyTitle": "Geen gegevens in dit venster",
+  "lineChartReadout": "{time}: {values}",
+  "stackedBarChartTotal": "Totaal"
+}

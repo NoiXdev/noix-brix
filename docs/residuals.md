@@ -903,14 +903,16 @@ not driven. **Repair:** the same walk in the other two engines.
 
 ### Label wording the catalogues leave open
 
-The label catalogues (`packages/core/src/catalogues/`, ADR 0035 and its amendments of 2026-12-17
-and 2026-12-20) leave five things as they are.
+The label catalogues (`packages/core/src/catalogues/`, ADR 0035 and its amendments of 2026-12-17,
+2026-12-20 and 2026-12-22) leave eight things as they are.
 
 - **`variants` takes one form for every number.** `FilterCheckMenu` joins a group's child count
   and the noun itself (`${count} ${children}`, the toggle's `aria-label`), so one value has to
   read after every number. It reads wrong for 1 in English and German ("1 variants",
-  "1 Varianten"), for 1 in French ("1 variantes") and for 1 and 5 to 21 in Polish ("warianty"
-  is the form for 2 to 4 and 22 to 24). No catalogue value closes it. **Repair:** a component
+  "1 Varianten"), for 1 in French ("1 variantes") and in Dutch ("1 varianten"), for 1 and 5 to 21
+  in Polish ("warianty" is the form for 2 to 4 and 22 to 24), and for 1 and from 20 in Romanian
+  ("1 variante", and "20 variante" where Romanian wants "20 de variante"). No catalogue value
+  closes it. **Repair:** a component
   change that hands the count to the label (`Variants: {count}`, as the other count labels read),
   with a new key or a changed one.
 - **The Polish catalogue is model-written and no native speaker has read it.** A reviewer who
@@ -919,6 +921,17 @@ and 2026-12-20) leave five things as they are.
   drawn.
 - **The French catalogue is model-written and no native speaker has read it.** **Repair:** a
   native speaker's read of `fr.json`, in the components where each value is drawn.
+- **The Dutch catalogue is model-written and no native speaker has read it.** **Repair:** a
+  native speaker's read of `nl.json`, in the components where each value is drawn.
+- **The Romanian catalogue is model-written and no native speaker has read it.** **Repair:** a
+  native speaker's read of `ro.json`, in the components where each value is drawn.
+- **The duration field's shown unit is not one it reads.** `parseDuration`
+  (`packages/core/src/duration.ts`) reads `h` for hours and `m` or `min` for minutes, and nothing
+  else, while the German, the Polish and the Dutch catalogue show hours as "Std.", "godz." and "u"
+  (`durationFieldUnitShort`, `durationFieldReading`, `durationFieldAtMost`, `durationFieldAtLeast`).
+  A person who types the unit the field shows ("1,5 u", "1,5 Std.") gets the unreadable message.
+  The message's own examples (`1:30, 1,5 … 90m`) all parse. **Repair:** a parser that also reads
+  the language's shown unit, as a change of its own.
 - **German "weitere" after a count of one does not agree.** `codeEditorProblemsMore` and
   `changeRest` ("und {count} weitere") read "und 1 weitere" where one problem or one change wants
   "weiteres", and `calendarViewMoreName` ("{count} weitere am {day}") reads "1 weitere am …"

@@ -1,0 +1,18 @@
+{
+  "uploadTooLarge": "Fișierul „{name}” este prea mare ({size}) – maximul este {max}.",
+  "fileUploadWrongType": "„{name}” nu este un tip de fișier acceptat de acest câmp.",
+  "uploadHint": "JPG, PNG sau PDF · max. {max}",
+  "uploadDropzone": "Alegeți un fișier sau trageți-l aici",
+  "uploadPreviewPending": "Se creează previzualizarea…",
+  "uploadUploading": "Se încarcă…",
+  "uploadReplace": "Înlocuiți fișierul",
+  "uploadOpen": "Deschideți",
+  "uploadOpenName": "Deschideți {name}, într-o filă nouă",
+  "uploadDownload": "Descărcați",
+  "uploadDownloadName": "Descărcați {name}",
+  "uploadRemoveName": "Eliminați {name}",
+  "uploadRemoved": "Eliminat: {name}",
+  "uploadDone": "Încărcat",
+  "uploadUnnamed": "Fișier",
+  "uploadRequired": "Obligatoriu"
+}

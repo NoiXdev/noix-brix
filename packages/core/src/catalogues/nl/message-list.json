@@ -1,0 +1,22 @@
+{
+  "messageListUnread": "Ongelezen",
+  "messageListFlagged": "Gemarkeerd",
+  "messageListAttachments": "Bijlagen: {count}",
+  "messageListAnswered": "Beantwoord",
+  "messageListForwarded": "Doorgestuurd",
+  "messageListThread": "In de conversatie: {count}",
+  "messageListSelected": "Geselecteerd: {count}",
+  "messageListSelectAll": "Alle geladen berichten selecteren",
+  "messageListClearSelection": "De selectie wissen",
+  "messageListLoadMore": "Meer laden",
+  "messageListLoadMoreCount": "Nog {count} laden",
+  "messageListLoadingMore": "Meer laden…",
+  "messageListLoadingMoreCount": "Nog {count} laden…",
+  "messageListLoadMoreFailed": "De volgende berichten konden niet worden geladen.",
+  "messageListLoadMoreFailedCount": "Laden van de volgende mislukt: {count}.",
+  "messageListShowing": "Getoond: {shown} van {total}",
+  "messageListAllShown": "Alles getoond: {total}.",
+  "messageListLoading": "Berichten laden",
+  "messageListEmpty": "Geen berichten",
+  "messageListRetry": "Opnieuw proberen"
+}

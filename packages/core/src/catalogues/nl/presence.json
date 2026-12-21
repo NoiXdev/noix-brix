@@ -1,0 +1,14 @@
+{
+  "presenceAvailable": "Beschikbaar",
+  "presenceBusy": "Bezet",
+  "presenceMeeting": "In vergadering",
+  "presenceAway": "Afwezig",
+  "presenceDoNotDisturb": "Niet storen",
+  "presenceUnknown": "Onbekend",
+  "presenceHidden": "Status verborgen",
+  "presenceUntil": "tot {time}",
+  "presenceManual": "handmatig ingesteld",
+  "presenceName": "{name}, {state}",
+  "avatarGroupMore": "+{count}",
+  "avatarGroupSummary": "{names} en nog {count}"
+}

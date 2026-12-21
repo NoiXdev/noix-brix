@@ -1,0 +1,18 @@
+{
+  "pagerRange": "{from}–{to} van {total}",
+  "pagerEmpty": "0 items",
+  "pagerPerPage": "{size} per pagina",
+  "pagerPerPageName": "Items per pagina",
+  "pagerShowAll": "Alles tonen (max. 500)",
+  "pagerShowAllActive": "Alles (max. 500)",
+  "pagerShowAllTitle": "Alle items tonen?",
+  "pagerShowAllText": "Er worden maximaal 500 items tegelijk geladen. Dat kan iets langer duren.",
+  "pagerShowAllConfirm": "Alles laden",
+  "pagerShowAllCancel": "Annuleren",
+  "pagerShowAllHint": "Er worden maximaal 500 items tegelijk getoond – verder met ›.",
+  "pagerPage": "Pagina {current} / {last}",
+  "pagerPrevious": "Vorige pagina",
+  "pagerNext": "Volgende pagina",
+  "pagerPages": "Pagina’s",
+  "pagerPageButton": "Pagina {page}"
+}

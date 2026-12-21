@@ -1,0 +1,7 @@
+{
+  "lineChartSummary": "{start} – {end}, serii: {count}",
+  "lineChartSeries": "Serii",
+  "lineChartEmptyTitle": "Fără date în acest interval",
+  "lineChartReadout": "{time}: {values}",
+  "stackedBarChartTotal": "Total"
+}

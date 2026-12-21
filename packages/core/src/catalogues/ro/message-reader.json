@@ -1,0 +1,20 @@
+{
+  "moreActions": "Mai multe acțiuni",
+  "messageReaderNoSubject": "(fără subiect)",
+  "messageReaderSelf": "eu",
+  "messageReaderTo": "Către",
+  "messageReaderCc": "Cc",
+  "messageReaderBcc": "Bcc",
+  "messageReaderMore": "și încă {count}",
+  "messageReaderShowFewer": "Afișați mai puțini",
+  "messageReaderAttachments": "Atașamente: {count}",
+  "messageReaderBlocked": "Imaginile externe au fost blocate.",
+  "messageReaderBlockedCount": "Imagini de pe alt server: {count}",
+  "messageReaderShowRemote": "Afișați-le",
+  "messageReaderAlwaysShow": "Întotdeauna pentru acest expeditor",
+  "messageReaderShown": "Imagini afișate",
+  "messageReaderBlockedImage": "Imagine blocată",
+  "messageReaderFrameTitle": "Mesaj: {subject}",
+  "messageReaderEmpty": "Acest mesaj nu are conținut.",
+  "messageReaderUnsafe": "Acest mesaj nu a putut fi afișat în siguranță."
+}

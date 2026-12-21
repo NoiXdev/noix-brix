@@ -16,13 +16,13 @@ applications. These things, with one dependency (below):
   blocks the script, silently, and the appearance arrives late, from `initAppearance`, with a flash
   of the default look.
 - **The label contract.** A typed set of interface strings an application fills
-  with its own wording, with German, English, French and Polish catalogues to start from, so the
-  components carry no hard-coded text. `mergeUiLabels` lays an application's
+  with its own wording, with German, English, French, Dutch, Polish and Romanian catalogues to
+  start from, so the components carry no hard-coded text. `mergeUiLabels` lays an application's
   wording over the defaults. Each family's defaults are a constant of their own
   (`TOAST_LABELS`, `DATA_TABLE_LABELS`, …), so a bundle carries the words only of the
   families it draws. The catalogues come whole (`catalogues/de.json`, `catalogues/fr.json`,
-  `catalogues/pl.json`) and in one slice per family (`catalogues/de/toast.json`); see "Wording"
-  below.
+  `catalogues/nl.json`, `catalogues/pl.json`, `catalogues/ro.json`) and in one slice per family
+  (`catalogues/de/toast.json`); see "Wording" below.
 - **The toast store.** `toast.success` and `toast.error` queue a message, and each takes a
   per-toast `duration`. `toast.task` returns a handle that reports progress and then settles in
   place, `toast.promise` does the same for a promise, and a running task is never dropped by the
@@ -143,8 +143,9 @@ stylesheet there is nothing for `data-brix-theme` to select.
 The catalogues are plain JSON, a partial label set each, handed to the component package's
 provider (`createUiLabels` in `@noix-dev/brix-vue`, `UiLabelsProvider` in
 `@noix-dev/brix-react`). The whole catalogue, `catalogues/de.json`, still works and brings every
-family's wording; `catalogues/fr.json` is the French one, `catalogues/pl.json` the Polish one, and
-`catalogues/en.json` the English defaults. To ship only the families you draw, import the slice
+family's wording; `catalogues/fr.json` is the French one, `catalogues/nl.json` the Dutch one,
+`catalogues/pl.json` the Polish one, `catalogues/ro.json` the Romanian one, and `catalogues/en.json`
+the English defaults. To ship only the families you draw, import the slice
 named after each of them and spread them together:
 
 ```ts

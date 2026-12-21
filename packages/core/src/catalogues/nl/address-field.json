@@ -1,0 +1,14 @@
+{
+  "cancel": "Annuleren",
+  "addressFieldTitle": "Adres",
+  "addressFieldEmpty": "Nog geen adres",
+  "addressFieldEdit": "Bewerken",
+  "addressFieldAdd": "Toevoegen",
+  "addressFieldStreet": "Straat",
+  "addressFieldHouseNumber": "Huisnummer",
+  "addressFieldPostalCode": "Postcode",
+  "addressFieldCity": "Plaats",
+  "addressFieldCountry": "Land",
+  "addressFieldSave": "Opslaan",
+  "addressFieldAddition": "Extra regel"
+}

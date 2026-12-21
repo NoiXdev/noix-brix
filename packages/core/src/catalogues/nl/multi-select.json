@@ -1,0 +1,16 @@
+{
+  "search": "Zoeken…",
+  "loadingResults": "Laden…",
+  "noMatches": "Geen overeenkomsten",
+  "createOption": "“{term}” aanmaken",
+  "multiSelectListLabel": "Gekozen",
+  "multiSelectListName": "{label}: {count}",
+  "multiSelectMore": "+{count} meer",
+  "multiSelectShowMore": "Alle gekozen tonen (+{count})",
+  "multiSelectShowFewer": "Minder tonen",
+  "multiSelectMaxReason": "Maximaal {max}. Verwijder er een om een ander te kiezen.",
+  "multiSelectLimitReached": "Limiet bereikt",
+  "multiSelectAdded": "{label} toegevoegd. Gekozen: {count}.",
+  "multiSelectRemoved": "{label} verwijderd. Gekozen: {count}.",
+  "multiSelectUnfolded": "Alle gekozen worden getoond: {count}. Nog een keer Backspace verwijdert {label}."
+}

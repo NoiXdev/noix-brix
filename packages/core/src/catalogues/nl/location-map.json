@@ -1,0 +1,9 @@
+{
+  "locationMapHint": "De pijltoetsen verplaatsen de markering, plus en min zoomen.",
+  "locationMapZoomIn": "Inzoomen",
+  "locationMapZoomOut": "Uitzoomen",
+  "locationMapMarkerAt": "Markering op {lat}, {lng}",
+  "locationMapLoading": "De kaart laden…",
+  "locationMapFailed": "De kaart kon niet worden geladen. De coördinaten kunnen nog steeds worden getypt.",
+  "locationMapEmpty": "Typ de coördinaten, druk op de kaart, of druk op Enter op de kaart om de markering in het midden te zetten."
+}

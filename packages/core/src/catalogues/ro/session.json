@@ -1,0 +1,21 @@
+{
+  "idleTimerPrefix": "Deconectare în",
+  "idleTimerTitle": "Deconectare după inactivitate",
+  "idleTimerMinutes": "min",
+  "idleTimerSeconds": "s",
+  "warningTitle": "Veți fi deconectat în curând",
+  "warningText": "Sesiunea dvs. se încheie din cauza inactivității. Modificările nesalvate se vor pierde.",
+  "warningLogout": "Deconectați-vă acum",
+  "warningStay": "Rămâneți conectat",
+  "endedTitle": "Deconectat",
+  "endedIdle": "Sesiunea dvs. s-a încheiat din cauza inactivității. Conectați-vă din nou pentru a continua.",
+  "endedExpired": "Sesiunea dvs. a expirat. Conectați-vă din nou pentru a continua.",
+  "endedElsewhere": "Ați fost deconectat într-o altă fereastră. Conectați-vă din nou pentru a continua.",
+  "endedSignIn": "Conectați-vă din nou",
+  "endedSignOut": "Deconectare",
+  "endedAgainTitle": "Sunteți din nou conectat",
+  "endedAgainText": "Totul pe pagină este așa cum l-ați lăsat.",
+  "warningChecking": "Se verifică dacă sunteți încă conectat…",
+  "warningCheckFailed": "Sesiunea nu a putut fi verificată. Va fi verificată din nou în curând.",
+  "close": "Închidere"
+}

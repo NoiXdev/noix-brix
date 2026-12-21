@@ -1,0 +1,6 @@
+{
+  "blockingRetry": "Încercați acum",
+  "blockingRetryIn": "Nouă încercare în {seconds} s",
+  "blockingReconnecting": "Se reconectează…",
+  "blockingConnected": "Conectat"
+}

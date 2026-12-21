@@ -1,0 +1,9 @@
+{
+  "stepperDone": "Finalizat: ",
+  "stepperCurrent": "Curent: ",
+  "stepperUpcoming": "Urmează: ",
+  "stepperError": "Necesită atenție: ",
+  "stepperErrorWord": "Necesită atenție.",
+  "stepperCount": "Pasul {current} din {total}",
+  "stepperLabel": "Progres"
+}

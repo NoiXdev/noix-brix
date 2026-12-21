@@ -23,10 +23,11 @@ Everything in the repository is **English**: code, comments, tests, fixtures, co
 messages, documentation, branch names, file names. The chat language is free — this rule
 survives being addressed in another language, which is exactly when it gets broken.
 
-The carve-out is label **data**, and it is not confined to one file. The German, the Polish and
-the French catalogue (`packages/core/src/catalogues/de.json`, `pl.json` and `fr.json`) are data,
-not prose: their values are user-facing wording, while their keys and the code around them stay
-English. Their per-family slices under `catalogues/de/`, `catalogues/pl/` and `catalogues/fr/` are
+The carve-out is label **data**, and it is not confined to one file. The German, the Polish,
+the French, the Dutch and the Romanian catalogue (`packages/core/src/catalogues/de.json`,
+`pl.json`, `fr.json`, `nl.json` and `ro.json`) are data, not prose: their values are user-facing
+wording, while their keys and the code around them stay English. Their per-family slices under
+`catalogues/de/`, `catalogues/pl/`, `catalogues/fr/`, `catalogues/nl/` and `catalogues/ro/` are
 generated from them and are the same data. A count label is worded the same for every number in every catalogue
 (`Results: {count}`), because the label contract has no plural forms (ADR 0035's amendment of
 2026-12-17). The same holds for the German
@@ -1829,7 +1830,7 @@ else — the three packages whose suites live inside `src` exclude them there �
 `exports` map points straight at source: `.css` (the entry; `./wiring.css`, the wiring without Tailwind's entry and without the page rules; `./shadow.css`, Tailwind's registered properties for a shadow root only, beside the ordinary entry; `./host.css`, the four properties a host page sets on a widget, mapped to roles inside its root, ADR 0044; the themes; the fonts; ADR 0032), `.ts` (the colour maths, the theme check, the runtime accent; ADR 0033; a tone from any colour, `./tone`; ADR 0041) and `.json` (the contract, the registry; ADR 0021) in the tokens package — where `src/css.ts`, the reader the check uses, ships in the tarball but is not an export and is private, reachable only through `./theme-check`, as `src/readings.ts` is only through `./theme-check` and `./accent`, `src/accentEntries.json`, the accent's slice of the contract that `pnpm accent:entries` writes and the tokens suite holds to it (ADR 0044), only through `./accent`, `src/lightness.ts` only through `./accent` and `./tone`, and `src/accentGrounds.ts` only through `./accent`, which re-exports its function, and `./tone`, and `src/base.css`, the entry's page rules, ships and is imported by the entry alone — `.ts`, `.tsx` and `.css`
 in the components packages (the React package's barrel is a `.ts` file that re-exports `.tsx`
 components), and in `core` both `.ts` and the label catalogues as
-`./catalogues/*.json` (`de.json`, `en.json`, `fr.json` and `pl.json` are public API, not internals, and so are the
+`./catalogues/*.json` (`de.json`, `en.json`, `fr.json`, `nl.json`, `pl.json` and `ro.json` are public API, not internals, and so are the
 per-family slices the same pattern reaches, `catalogues/<lang>/<family>.json`; ADR 0035), plus
 `./package.json` in all four. So the consuming application's own bundler compiles the
 components and its own Tailwind compiles the classes. That is what lets a theme, a mode and
@@ -3220,7 +3221,7 @@ pnpm facts:check      # both playgrounds' generated facts bars, against the sour
 pnpm parity:check     # every ported React family against its Vue family: every utility, slots, exports
 pnpm api:check        # docs/api/ (families and reference/functions.json) against the source; every family has a summary and a page; every export is documented; every family has an example of at most 40 lines
 pnpm records:check    # the design records: token copies byte-identical, no unkeyed attribute write
-pnpm labels:check     # every family's catalogue slices against de.json, en.json, fr.json, pl.json and its label constant (`pnpm labels` writes them)
+pnpm labels:check     # every family's catalogue slices against de.json, en.json, fr.json, nl.json, pl.json, ro.json and its label constant (`pnpm labels` writes them)
 pnpm passthrough:check # the strict pass-through fixture against the exports (`pnpm passthrough` writes it)
 pnpm proof            # packs the four packages and builds strangers' applications from the tarballs, a React one, a framework-free one and a Nuxt one among them, and serves two with a dev server
 pnpm numbers:check    # the counted figures in this file and the spec, against the generated sources

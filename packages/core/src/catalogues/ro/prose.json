@@ -1,0 +1,6 @@
+{
+  "proseTable": "Tabel",
+  "proseCode": "Cod",
+  "mergeFieldName": "{label}, câmp",
+  "mergeFieldUnknown": "{token}, câmp necunoscut"
+}

@@ -1,0 +1,15 @@
+{
+  "notificationsName": "Notificări",
+  "notificationsNameUnread": "Notificări (necitite: {count})",
+  "notificationsReadAll": "Marcați toate ca citite",
+  "notificationsReadOne": "Marcați ca citită",
+  "notificationsUnreadOne": "Marcați ca necitită",
+  "notificationsDismissOne": "Închideți",
+  "notificationsError": "Notificările nu au putut fi încărcate.",
+  "notificationsRetry": "Încercați din nou",
+  "notificationsEmpty": "Nicio notificare",
+  "notificationsLoading": "Se încarcă notificările",
+  "notificationsCount": "Notificări: {count}",
+  "notificationsShowing": "Se afișează cele mai noi necitite: {shown} din {total}.",
+  "notificationsShowingOne": "Se afișează cea mai nouă necitită: 1 din {total}."
+}

@@ -1,0 +1,19 @@
+{
+  "datePlaceholder": "ZZ.LL.AAAA",
+  "dateOpen": "Deschideți calendarul",
+  "dateCalendar": "Calendar",
+  "dateClear": "Ștergeți",
+  "dateToday": "Astăzi",
+  "dateOpenEnd": "până astăzi",
+  "dateInvalid": "Introduceți o dată validă (ZZ.LL.AAAA).",
+  "dateInvalidFormat": "Introduceți o dată validă ({format}).",
+  "dateBeforeMin": "Alegeți o dată începând cu {date}.",
+  "dateAfterMax": "Alegeți o dată până la {date} inclusiv.",
+  "datePlaceholderDay": "ZZ",
+  "datePlaceholderMonth": "LL",
+  "datePlaceholderYear": "AAAA",
+  "datePrevMonth": "Luna anterioară",
+  "dateNextMonth": "Luna următoare",
+  "dateMonth": "Luna",
+  "dateYear": "Anul"
+}

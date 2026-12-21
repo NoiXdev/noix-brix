@@ -1,0 +1,16 @@
+{
+  "search": "Căutare…",
+  "loadingResults": "Se încarcă…",
+  "noMatches": "Nicio potrivire",
+  "createOption": "Creați „{term}”",
+  "multiSelectListLabel": "Alese",
+  "multiSelectListName": "{label}: {count}",
+  "multiSelectMore": "+{count}",
+  "multiSelectShowMore": "Afișați selecția (+{count})",
+  "multiSelectShowFewer": "Afișați mai puține",
+  "multiSelectMaxReason": "Cel mult {max}. Eliminați unul pentru a alege altul.",
+  "multiSelectLimitReached": "Limită atinsă",
+  "multiSelectAdded": "Adăugat: {label}. Alese: {count}.",
+  "multiSelectRemoved": "Eliminat: {label}. Alese: {count}.",
+  "multiSelectUnfolded": "Se afișează toate cele alese: {count}. Încă o apăsare pe Backspace elimină {label}."
+}

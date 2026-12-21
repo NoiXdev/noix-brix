@@ -1,0 +1,19 @@
+{
+  "datePlaceholder": "ZZ.LL.AAAA",
+  "dateRangePlaceholder": "Alegeți o perioadă",
+  "dateInvalid": "Introduceți o dată validă (ZZ.LL.AAAA).",
+  "dateInvalidFormat": "Introduceți o dată validă ({format}).",
+  "datePlaceholderDay": "ZZ",
+  "datePlaceholderMonth": "LL",
+  "datePlaceholderYear": "AAAA",
+  "dateRangeFrom": "de la {date}",
+  "dateRangeTo": "până la {date}",
+  "dateRangePickEnd": "Acum alegeți data de sfârșit",
+  "datePresetToday": "Astăzi",
+  "datePresetThisWeek": "Săptămâna aceasta",
+  "datePresetThisMonth": "Luna aceasta",
+  "datePresetLastMonth": "Luna trecută",
+  "datePresetLast30Days": "Ultimele 30 de zile",
+  "datePresetThisYear": "Anul acesta",
+  "datePresetLastYear": "Anul trecut"
+}

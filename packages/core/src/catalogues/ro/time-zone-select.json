@@ -1,0 +1,17 @@
+{
+  "timeZoneDevice": "Pe acest dispozitiv",
+  "timeZoneSearch": "Căutați un oraș sau un decalaj",
+  "timeZoneNow": "acum {offset}",
+  "timeZonePlaceholder": "Alegeți un fus orar",
+  "timeZoneRegionAfrica": "Africa",
+  "timeZoneRegionAmerica": "America",
+  "timeZoneRegionAntarctica": "Antarctica",
+  "timeZoneRegionArctic": "Arctica",
+  "timeZoneRegionAsia": "Asia",
+  "timeZoneRegionAtlantic": "Atlantic",
+  "timeZoneRegionAustralia": "Australia",
+  "timeZoneRegionEurope": "Europa",
+  "timeZoneRegionIndian": "Oceanul Indian",
+  "timeZoneRegionPacific": "Pacific",
+  "timeZoneRegionOther": "Altele"
+}

@@ -1,6 +1,8 @@
 import de from '@noix-dev/brix-core/catalogues/de.json';
 import fr from '@noix-dev/brix-core/catalogues/fr.json';
+import nl from '@noix-dev/brix-core/catalogues/nl.json';
 import pl from '@noix-dev/brix-core/catalogues/pl.json';
+import ro from '@noix-dev/brix-core/catalogues/ro.json';
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
@@ -712,7 +714,7 @@ describe('DatePicker limit words follow what is current', () => {
         return track(mount(Harness, { attachTo: document.body }));
     }
 
-    it('words the limit in German, Polish and French through the component', async () => {
+    it('words the limit in German, Polish, French, Dutch and Romanian through the component', async () => {
         for (const [catalogue, before, after] of [
             [
                 de,
@@ -728,6 +730,12 @@ describe('DatePicker limit words follow what is current', () => {
                 fr,
                 'Choisissez une date à partir du 03.11.2026.',
                 'Choisissez une date jusqu’au 09.11.2026 inclus.',
+            ],
+            [nl, 'Kies een datum vanaf 03.11.2026.', 'Kies een datum tot en met 09.11.2026.'],
+            [
+                ro,
+                'Alegeți o dată începând cu 03.11.2026.',
+                'Alegeți o dată până la 09.11.2026 inclusiv.',
             ],
         ] as const) {
             const wrapper = mountUnder(

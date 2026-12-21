@@ -1,0 +1,18 @@
+{
+  "pagerRange": "{from}–{to} din {total}",
+  "pagerEmpty": "0 înregistrări",
+  "pagerPerPage": "{size} pe pagină",
+  "pagerPerPageName": "Înregistrări pe pagină",
+  "pagerShowAll": "Afișați tot (max. 500)",
+  "pagerShowAllActive": "Tot (max. 500)",
+  "pagerShowAllTitle": "Afișați toate înregistrările?",
+  "pagerShowAllText": "Se încarcă cel mult 500 de înregistrări odată. Poate dura puțin mai mult.",
+  "pagerShowAllConfirm": "Încărcați tot",
+  "pagerShowAllCancel": "Anulați",
+  "pagerShowAllHint": "Se afișează cel mult 500 de înregistrări odată – continuați cu ›.",
+  "pagerPage": "Pagina {current} / {last}",
+  "pagerPrevious": "Pagina anterioară",
+  "pagerNext": "Pagina următoare",
+  "pagerPages": "Pagini",
+  "pagerPageButton": "Pagina {page}"
+}

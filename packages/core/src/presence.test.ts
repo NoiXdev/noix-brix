@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import de from './catalogues/de.json';
 import en from './catalogues/en.json';
 import fr from './catalogues/fr.json';
+import nl from './catalogues/nl.json';
 import pl from './catalogues/pl.json';
+import ro from './catalogues/ro.json';
 import { PRESENCE_LABELS } from './labels/presence';
 import {
     PRESENCES,
@@ -206,6 +208,16 @@ describe('avatarGroupSummaryParts', () => {
         [22, 'Nadia, Finn, Rike et 22 de plus'],
     ])('reads with %i counted in French, where 0 and 1 take the singular', (count, inFr) => {
         expect(sentence(avatarGroupSummaryParts(shown, count, fr.avatarGroupSummary))).toBe(inFr);
+    });
+
+    it.each([
+        [0, 'Nadia, Finn, Rike', 'Nadia, Finn, Rike'],
+        [1, 'Nadia, Finn, Rike en nog 1', 'Nadia, Finn, Rike și încă 1'],
+        [2, 'Nadia, Finn, Rike en nog 2', 'Nadia, Finn, Rike și încă 2'],
+        [22, 'Nadia, Finn, Rike en nog 22', 'Nadia, Finn, Rike și încă 22'],
+    ])('reads with %i counted in Dutch and in Romanian, the count last', (count, inNl, inRo) => {
+        expect(sentence(avatarGroupSummaryParts(shown, count, nl.avatarGroupSummary))).toBe(inNl);
+        expect(sentence(avatarGroupSummaryParts(shown, count, ro.avatarGroupSummary))).toBe(inRo);
     });
 
     it('sets the names apart from the template round them', () => {

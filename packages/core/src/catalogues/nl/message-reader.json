@@ -1,0 +1,20 @@
+{
+  "moreActions": "Meer acties",
+  "messageReaderNoSubject": "(geen onderwerp)",
+  "messageReaderSelf": "ik",
+  "messageReaderTo": "Aan",
+  "messageReaderCc": "Cc",
+  "messageReaderBcc": "Bcc",
+  "messageReaderMore": "en nog {count}",
+  "messageReaderShowFewer": "Minder tonen",
+  "messageReaderAttachments": "Bijlagen: {count}",
+  "messageReaderBlocked": "Externe afbeeldingen zijn geblokkeerd.",
+  "messageReaderBlockedCount": "Afbeeldingen op een andere server: {count}",
+  "messageReaderShowRemote": "Toon ze",
+  "messageReaderAlwaysShow": "Altijd voor deze afzender",
+  "messageReaderShown": "Afbeeldingen getoond",
+  "messageReaderBlockedImage": "Geblokkeerde afbeelding",
+  "messageReaderFrameTitle": "Bericht: {subject}",
+  "messageReaderEmpty": "Dit bericht heeft geen inhoud.",
+  "messageReaderUnsafe": "Dit bericht kon niet veilig worden getoond."
+}

@@ -1,0 +1,7 @@
+{
+  "numericKeypadGroup": "Numeriek toetsenblok",
+  "numericKeypadBackspace": "Laatste cijfer verwijderen",
+  "numericKeypadSubmit": "OK",
+  "numericKeypadMinimum": "Minimaal aantal cijfers: {min}",
+  "numericKeypadCount": "Ingevoerde cijfers: {count}"
+}

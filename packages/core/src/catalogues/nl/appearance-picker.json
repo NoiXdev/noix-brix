@@ -1,0 +1,22 @@
+{
+  "appearanceTitle": "Weergave",
+  "appearanceOpen": "Weergave-instellingen: {theme}",
+  "appearanceTheme": "Thema",
+  "appearanceThemeText": "Het kleurenpalet van de hele applicatie.",
+  "appearanceMode": "Modus",
+  "appearanceModeText": "Volg de systeeminstelling, of kies vast licht of donker.",
+  "appearanceModeLight": "Licht",
+  "appearanceModeDark": "Donker",
+  "appearanceModeSystem": "Systeem",
+  "appearanceDensity": "Dichtheid",
+  "appearanceTableDensity": "Tabeldichtheid",
+  "appearanceTableDensityText": "Hoeveel ruimte elke tabelrij inneemt.",
+  "appearancePageDensity": "Paginadichtheid",
+  "appearancePageDensityText": "Hoe compact detail- en formulierpagina’s zijn opgebouwd.",
+  "appearanceDensityTables": "Tabellen",
+  "appearanceDensityPages": "Pagina’s",
+  "appearanceDensityComfortable": "Ruim",
+  "appearanceDensityNormal": "Normaal",
+  "appearanceDensityCompact": "Compact",
+  "appearanceDensityDense": "Dicht"
+}

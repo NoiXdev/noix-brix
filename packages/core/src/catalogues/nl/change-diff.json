@@ -1,0 +1,10 @@
+{
+  "changeFrom": "van",
+  "changeTo": "naar",
+  "changeEmpty": "leeg",
+  "changeRemoved": "verwijderd",
+  "changeAdded": "toegevoegd",
+  "changeShowMore": "Meer tonen",
+  "changeShowLess": "Minder tonen",
+  "changeRest": "en nog {count}"
+}

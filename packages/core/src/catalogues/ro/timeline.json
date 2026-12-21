@@ -1,0 +1,13 @@
+{
+  "changeTo": "în",
+  "timelineToday": "Astăzi",
+  "timelineYesterday": "Ieri",
+  "timelineLoadMore": "Încărcați activitatea mai veche",
+  "timelineMoreLoaded": "Alte înregistrări: {count}",
+  "timelineEmptyTitle": "Încă nicio activitate",
+  "timelineEmptyText": "Modificările vor fi listate aici.",
+  "timelineShowEntries": "Afișați înregistrările: {count}",
+  "timelineShowEntriesOne": "Afișați 1 înregistrare",
+  "timelineHideEntries": "Ascundeți înregistrările: {count}",
+  "timelineHideEntriesOne": "Ascundeți 1 înregistrare"
+}

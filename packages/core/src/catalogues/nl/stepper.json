@@ -1,0 +1,9 @@
+{
+  "stepperDone": "Voltooid: ",
+  "stepperCurrent": "Huidig: ",
+  "stepperUpcoming": "Komend: ",
+  "stepperError": "Vraagt aandacht: ",
+  "stepperErrorWord": "Vraagt aandacht.",
+  "stepperCount": "Stap {current} van {total}",
+  "stepperLabel": "Voortgang"
+}

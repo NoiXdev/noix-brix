@@ -1,0 +1,13 @@
+{
+  "copy": "Copiați",
+  "copyCode": "Copiați codul",
+  "copied": "Copiat",
+  "copyFailed": "Copierea nu a funcționat.",
+  "copyPressKeys": "Apăsați {keys} pentru a copia.",
+  "copyRevealFirst": "Afișați valoarea, apoi apăsați {keys} pentru a copia.",
+  "copyReveal": "Afișați valoarea",
+  "copyMasked": "Valoare ascunsă",
+  "copyOnceTitle": "Copiați această valoare acum.",
+  "copyOnceText": "Este afișată o singură dată și nu mai poate fi afișată.",
+  "codeSnippet": "Fragment de cod"
+}

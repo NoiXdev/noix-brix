@@ -203,3 +203,62 @@ grammar:
 Every weekday is masculine in French, and so is `jour ouvré`, so the position words of a
 recurrence (`premier`, `deuxième`, `troisième`, `quatrième`, `dernier`) agree with every weekday
 they are put beside.
+
+## Amendment (2026-12-22): a Dutch and a Romanian catalogue
+
+**A fifth and a sixth catalogue ship.** `catalogues/nl.json` and `catalogues/ro.json` hold every
+key of `en.json`, in its order and with the same placeholders, and `pnpm labels` writes their
+slices to `catalogues/nl/<family>.json` and `catalogues/ro/<family>.json`; nothing in the
+generator changed. `catalogues.test.ts` holds both to what it holds the French one to (the English
+keys in the English order, no empty value, the same placeholders per key, and no value equal to
+its English one unless a reasoned list says the two coincide), and adds that a value keeps the
+spaces at the edges of its English one, because some labels are joined to other text as they are
+(`Done: `, ` (at least {min})`). `labels/slices.test.ts` reads the new slices, core's export suite
+resolves both catalogues and a slice of each, and the proof asserts all four ship in the tarball.
+
+**The Dutch and the Romanian wording were written by a model and have not been read by a native
+speaker.** Both are complete and held to their placeholders and to the count rule below, but
+nobody who speaks either language as a first language has checked a word. Until someone has,
+treat them as drafts an application can start from and override.
+
+**Still no plural forms.** Romanian has three plural categories: the singular at 1, a plural from
+2 to 19, and from 20 a plural that takes "de" between the number and the noun ("1 fișier",
+"2 fișiere", "20 de fișiere"). Dutch takes the singular at 1 only. A string-shaped plural would
+have to carry three forms and a particle for Romanian alone, and the contract stays without plural
+forms by the owner's decision of 2026-12-16. Both catalogues follow the rule of the amendment of
+2026-12-17 instead: a count goes after a colon (`Resultaten: {count}`, `Rezultate: {count}`), into
+parentheses, after "van" or "din" (`{position} van {count}`, `{position} din {count}`), or beside a
+word that does not change with the number (`{count} keer`, `+{count} meer`, a unit symbol). A
+test holds it: in Dutch and in Romanian, a word after a placeholder that carries a quantity
+(`{count}`, `{total}`, `{shown}`, `{max}` and the rest) has to be on a short list of such words,
+each with its reason, so a noun after a count fails the suite. The Romanian list is prepositions
+and unit symbols only, because a unit takes no "de" from 20 and a noun always would. The
+issue's request for plural-form checks is answered by that test, not by plural forms.
+
+**Register.** The German catalogue mixes its forms: most of its instructions avoid a pronoun
+(`Bitte neu anmelden`), several say "Sie" (`Geben Sie eine Dauer … ein`), the chat keys and a few
+others say "du" (`Drücke {keys} zum Kopieren.`, `Bitte schließe den Dialog …`). The French one says
+"vous" throughout. Dutch is more consistent than German rather than a mirror of it: "u" and "uw"
+in every sentence outside chat that needs a pronoun (`endedIdle`, `emptyStateNoAccessText`), "je"
+and "jij" only in the six chat keys that address the reader (`Jij: `, `chatReactionMine`), which
+is where German says "du" too, and an imperative everywhere else, which reads the same in either
+register. Romanian follows French: the formal plural imperative (`Introduceți`, `Alegeți`) and
+"dvs." throughout, which is the usual register of Romanian interfaces.
+
+**Typography.** Romanian writes ș and ț with a comma below (U+0219, U+021B); the cedilla forms
+ş and ţ (U+015F, U+0163) are a legacy encoding's stand-in and are rejected by the suite, as are
+straight and English quotes: Romanian quotes „…”. Dutch quotes “…” and writes the apostrophe ’
+(`Pagina’s`); the suite rejects a straight quote, a straight apostrophe, „ and guillemets. Neither
+language sets a space before a colon, a semicolon, a question or an exclamation mark. Date
+placeholders keep the dots every catalogue uses, with each language's letters: `DD.MM.JJJJ UU:MM`
+in Dutch, `ZZ.LL.AAAA HH:MM` in Romanian. Key names follow the Polish catalogue: Enter, Shift,
+Ctrl, Escape and Backspace stay as the keys print them, and only Space and the arrows are
+translated (`Spatie`, `Pijl`; `Spațiu`, `Săgeată`).
+
+**Two Romanian choices follow from its grammar.** Every weekday is feminine, and so is
+`zi lucrătoare`, so the position words of a recurrence (`prima`, `a doua`, `a treia`, `a patra`,
+`ultima`) agree with every weekday they are put beside. And a message that names an item whose
+gender the catalogue cannot know (`{label}`, `{name}`, `{card}`) puts the participle before a
+colon (`Ridicat: {label}`) or uses an impersonal form (`Nu s-a putut încărca {name}`), so nothing
+has to agree with it. The reader is a different case: a session message that speaks to them
+takes the masculine default (`Ați fost deconectat`), which is the norm of Romanian interfaces.

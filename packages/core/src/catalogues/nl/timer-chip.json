@@ -1,0 +1,14 @@
+{
+  "timerChipRunning": "Timer loopt voor {label} sinds {time}",
+  "timerChipRunningUnnamed": "Timer loopt sinds {time}",
+  "timerChipPausedName": "Timer gepauzeerd voor {label}",
+  "timerChipPausedUnnamed": "Timer gepauzeerd",
+  "timerChipPausedWord": "Gepauzeerd",
+  "timerChipStart": "Timer starten",
+  "timerChipPause": "De timer pauzeren",
+  "timerChipResume": "De timer hervatten",
+  "timerChipStop": "De timer stoppen",
+  "timerChipAnnounceRunning": "Timer loopt",
+  "timerChipAnnouncePaused": "Timer gepauzeerd",
+  "timerChipAnnounceStopped": "Timer gestopt"
+}

@@ -1,0 +1,21 @@
+{
+  "diffViewRemoved": "verwijderd",
+  "diffViewAdded": "toegevoegd",
+  "diffViewShowUnchanged": "Ongewijzigde regels tonen: {count}",
+  "diffViewLinesShown": "Getoonde regels: {count}",
+  "diffViewShowing": "Getoonde regels: {shown} van {total}.",
+  "diffViewShowAll": "Alles tonen",
+  "diffViewTooLarge": "Deze vergelijking is te groot om te tonen",
+  "diffViewTooLargeText": "Gewijzigde regels: {total}, meer dan {max}. De volledige teksten zijn ongewijzigd.",
+  "diffViewNoChanges": "Geen wijzigingen",
+  "diffViewLayout": "Indeling",
+  "diffViewUnified": "Samengevoegd",
+  "diffViewSplit": "Naast elkaar",
+  "diffViewCounts": "verwijderd: {removed}, toegevoegd: {added}",
+  "diffViewShowMore": "Nog {count} tonen",
+  "diffViewSimplified": "De vergelijking is vereenvoudigd",
+  "diffViewSimplifiedText": "Na het gemeenschappelijke begin en einde worden de gewijzigde regels getoond als één verwijderd blok en één toegevoegd blok.",
+  "diffViewOld": "oud",
+  "diffViewNew": "nieuw",
+  "diffViewBoth": "oud en nieuw"
+}

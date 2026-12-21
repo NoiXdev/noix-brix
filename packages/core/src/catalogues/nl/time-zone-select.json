@@ -1,0 +1,17 @@
+{
+  "timeZoneDevice": "Op dit apparaat",
+  "timeZoneSearch": "Zoek een stad of een verschil",
+  "timeZoneNow": "nu {offset}",
+  "timeZonePlaceholder": "Kies een tijdzone",
+  "timeZoneRegionAfrica": "Afrika",
+  "timeZoneRegionAmerica": "Amerika",
+  "timeZoneRegionAntarctica": "Antarctica",
+  "timeZoneRegionArctic": "Noordpoolgebied",
+  "timeZoneRegionAsia": "Azië",
+  "timeZoneRegionAtlantic": "Atlantische Oceaan",
+  "timeZoneRegionAustralia": "Australië",
+  "timeZoneRegionEurope": "Europa",
+  "timeZoneRegionIndian": "Indische Oceaan",
+  "timeZoneRegionPacific": "Stille Oceaan",
+  "timeZoneRegionOther": "Overig"
+}

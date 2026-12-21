@@ -1,0 +1,10 @@
+{
+  "pinFieldGroup": "Beveiligingscode",
+  "pinFieldDigit": "Cijfer {position} van {total}",
+  "pinFieldFilled": "Ingevoerde cijfers: {filled} van {total}",
+  "pinFieldRepeat": "Herhaal de pincode",
+  "pinFieldMatch": "De pincodes komen overeen",
+  "pinFieldMismatch": "De pincodes komen niet overeen. Voer de code opnieuw in.",
+  "pinFieldCharacter": "Teken {position} van {total}",
+  "pinFieldCharactersFilled": "Ingevoerde tekens: {filled} van {total}"
+}

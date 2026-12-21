@@ -1,0 +1,21 @@
+{
+  "idleTimerPrefix": "Afmelden over",
+  "idleTimerTitle": "Afmelden na inactiviteit",
+  "idleTimerMinutes": "min",
+  "idleTimerSeconds": "s",
+  "warningTitle": "U wordt zo afgemeld",
+  "warningText": "Uw sessie loopt af wegens inactiviteit. Niet-opgeslagen wijzigingen gaan verloren.",
+  "warningLogout": "Nu afmelden",
+  "warningStay": "Aangemeld blijven",
+  "endedTitle": "Afgemeld",
+  "endedIdle": "Uw sessie is beëindigd wegens inactiviteit. Meld u opnieuw aan om verder te gaan.",
+  "endedExpired": "Uw sessie is verlopen. Meld u opnieuw aan om verder te gaan.",
+  "endedElsewhere": "U bent in een ander venster afgemeld. Meld u opnieuw aan om verder te gaan.",
+  "endedSignIn": "Opnieuw aanmelden",
+  "endedSignOut": "Afmelden",
+  "endedAgainTitle": "U bent weer aangemeld",
+  "endedAgainText": "Alles op de pagina staat nog zoals u het achterliet.",
+  "warningChecking": "Controleren of u nog bent aangemeld…",
+  "warningCheckFailed": "De sessie kon niet worden gecontroleerd. Dat gebeurt zo opnieuw.",
+  "close": "Sluiten"
+}

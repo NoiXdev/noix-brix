@@ -1,0 +1,12 @@
+{
+  "datePlaceholder": "DD.MM.JJJJ",
+  "dateTimePlaceholder": "DD.MM.JJJJ UU:MM",
+  "dateInvalid": "Voer een geldige datum in (DD.MM.JJJJ).",
+  "dateInvalidFormat": "Voer een geldige datum in ({format}).",
+  "datePlaceholderDay": "DD",
+  "datePlaceholderMonth": "MM",
+  "datePlaceholderYear": "JJJJ",
+  "datePlaceholderTime": "UU:MM",
+  "dateTime": "Tijd",
+  "dateTimeZone": "Tijden in {city}, {offset}"
+}

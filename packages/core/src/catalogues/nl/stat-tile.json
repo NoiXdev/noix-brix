@@ -1,0 +1,9 @@
+{
+  "statTileNoValue": "Geen gegevens",
+  "statTileLoading": "{label} laden",
+  "statTileError": "Dit cijfer kon niet worden geladen",
+  "statTileRetry": "Opnieuw proberen",
+  "statTileUp": "Omhoog",
+  "statTileDown": "Omlaag",
+  "statTileFlat": "Geen verandering"
+}

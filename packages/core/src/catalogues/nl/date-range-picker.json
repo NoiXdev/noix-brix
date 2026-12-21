@@ -1,0 +1,19 @@
+{
+  "datePlaceholder": "DD.MM.JJJJ",
+  "dateRangePlaceholder": "Kies een periode",
+  "dateInvalid": "Voer een geldige datum in (DD.MM.JJJJ).",
+  "dateInvalidFormat": "Voer een geldige datum in ({format}).",
+  "datePlaceholderDay": "DD",
+  "datePlaceholderMonth": "MM",
+  "datePlaceholderYear": "JJJJ",
+  "dateRangeFrom": "vanaf {date}",
+  "dateRangeTo": "tot {date}",
+  "dateRangePickEnd": "Kies nu de einddatum",
+  "datePresetToday": "Vandaag",
+  "datePresetThisWeek": "Deze week",
+  "datePresetThisMonth": "Deze maand",
+  "datePresetLastMonth": "Vorige maand",
+  "datePresetLast30Days": "Afgelopen 30 dagen",
+  "datePresetThisYear": "Dit jaar",
+  "datePresetLastYear": "Vorig jaar"
+}

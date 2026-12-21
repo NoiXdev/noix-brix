@@ -1,0 +1,12 @@
+{
+  "datePlaceholder": "ZZ.LL.AAAA",
+  "dateTimePlaceholder": "ZZ.LL.AAAA HH:MM",
+  "dateInvalid": "Introduceți o dată validă (ZZ.LL.AAAA).",
+  "dateInvalidFormat": "Introduceți o dată validă ({format}).",
+  "datePlaceholderDay": "ZZ",
+  "datePlaceholderMonth": "LL",
+  "datePlaceholderYear": "AAAA",
+  "datePlaceholderTime": "HH:MM",
+  "dateTime": "Ora",
+  "dateTimeZone": "Ore în {city}, {offset}"
+}

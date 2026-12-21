@@ -1,0 +1,15 @@
+{
+  "emptyStateEmptyTitle": "Încă nu este nimic aici",
+  "emptyStateEmptyText": "Înregistrările apar aici imediat ce sunt adăugate.",
+  "emptyStateNoResultsTitle": "Nimic nu se potrivește",
+  "emptyStateNoResultsText": "Nimic nu se potrivește filtrelor actuale.",
+  "emptyStateResetFilters": "Resetați filtrele",
+  "emptyStateErrorTitle": "Acest conținut nu a putut fi încărcat",
+  "emptyStateErrorText": "Ceva nu a funcționat. Nimic din ce era deschis nu s-a schimbat.",
+  "emptyStateRetry": "Încercați din nou",
+  "emptyStateNoAccessTitle": "Fără acces",
+  "emptyStateNoAccessText": "Cereți persoanei care îl administrează să vi-l partajeze.",
+  "emptyStateNotFoundTitle": "Negăsit",
+  "emptyStateNotFoundText": "Este posibil să fi fost mutat sau șters.",
+  "skeletonLoading": "Se încarcă…"
+}

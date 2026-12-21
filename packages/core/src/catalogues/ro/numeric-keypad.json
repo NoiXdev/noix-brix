@@ -1,0 +1,7 @@
+{
+  "numericKeypadGroup": "Tastatură numerică",
+  "numericKeypadBackspace": "Ștergeți ultima cifră",
+  "numericKeypadSubmit": "OK",
+  "numericKeypadMinimum": "Număr minim de cifre: {min}",
+  "numericKeypadCount": "Cifre introduse: {count}"
+}

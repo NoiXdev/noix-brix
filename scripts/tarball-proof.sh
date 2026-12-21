@@ -552,12 +552,13 @@ done
 # one directory further down than the glob's first use, so a `files` list could drop them alone.
 # Not `grep -q`: it exits at the first match, GNU tar then dies of the closed pipe, and under
 # `pipefail` a slice that IS there reads as missing (the release runner, not bsdtar on a Mac).
-for slice in de/toast.json en/toast.json fr/toast.json pl/toast.json de/cron-field.json; do
+for slice in de/toast.json en/toast.json fr/toast.json nl/toast.json pl/toast.json ro/toast.json \
+    de/cron-field.json; do
     tar -tzf "$CORE_TGZ" | grep -xF "package/src/catalogues/$slice" >/dev/null ||
         fail "$(basename "$CORE_TGZ") lacks the catalogue slice src/catalogues/$slice"
 done
-# And every whole catalogue, the French and the Polish one included.
-for whole in de.json en.json fr.json pl.json; do
+# And every whole catalogue, the French, the Dutch, the Polish and the Romanian one included.
+for whole in de.json en.json fr.json nl.json pl.json ro.json; do
     tar -tzf "$CORE_TGZ" | grep -xF "package/src/catalogues/$whole" >/dev/null ||
         fail "$(basename "$CORE_TGZ") lacks the catalogue src/catalogues/$whole"
 done

@@ -1,0 +1,5 @@
+{
+  "sparklineRangeText": "{min} tot {max}",
+  "sparklineFlatText": "steeds {value}",
+  "sparklineEmpty": "geen gegevens"
+}

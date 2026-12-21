@@ -1,0 +1,10 @@
+{
+  "saveBarLabel": "Niet-opgeslagen wijzigingen",
+  "saveBarSaving": "Opslaan…",
+  "saveBarSaved": "Opgeslagen",
+  "saveBarError": "Opslaan mislukt: {error}",
+  "saveBarSave": "Opslaan",
+  "saveBarSaveClose": "Opslaan en sluiten",
+  "saveBarDiscard": "Verwerpen",
+  "saveBarRetry": "Opnieuw proberen"
+}
