@@ -1,7 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
+import { toneFromColour, toneGrounds } from '@noix-dev/brix-tokens/tone';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { stateToneDotClasses } from '../badge';
+import { resetToneColourForTests } from '../../lib/toneColour';
+import { colourToneClasses, stateToneDotClasses } from '../badge';
+import { STATUS_DOT_HOLLOW } from './statusDotClasses';
 import StatusDot from './StatusDot.vue';
 
 class Observer {
@@ -235,5 +238,140 @@ describe('StatusDot, decorative', () => {
         expect(root.attributes('aria-labelledby')).toBeUndefined();
         expect(root.classes()).not.toContain('focus-visible:ring-2');
         expect(document.querySelector('[data-slot="tooltip-name"]')).toBeNull();
+    });
+});
+
+describe('StatusDot, colour tone', () => {
+    let warn: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+        resetToneColourForTests();
+        warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+    afterEach(() => {
+        warn.mockRestore();
+        vi.unstubAllEnvs();
+    });
+
+    const BAY = { colour: '#2563eb' };
+    const derived = toneFromColour(BAY.colour, { grounds: toneGrounds() });
+    const fill = (dot: ReturnType<typeof part>) => {
+        for (const cls of colourToneClasses.dot.split(' ')) expect(dot.classes()).toContain(cls);
+        const style = dot.attributes('style') ?? '';
+        expect(style).toContain(`--brix-tone-mark: ${derived.light.mark}`);
+        expect(style).toContain(`--brix-tone-mark-dark: ${derived.dark.mark}`);
+        expect(style).toContain(`--brix-tone-wash: ${derived.wash}`);
+        expect(style).toContain(`--brix-tone-ink: ${derived.light.ink}`);
+        expect(style).toContain(`--brix-tone-ink-dark: ${derived.dark.ink}`);
+    };
+
+    it('fills the dot with the derived mark and prints the label alone', () => {
+        const wrapper = draw({ label: 'Bay 1', tone: BAY });
+        const root = part(wrapper, 'status-dot');
+        expect(root.attributes('data-tone')).toBe('colour');
+        expect(root.attributes('style')).toBeUndefined();
+        fill(part(wrapper, 'status-dot-dot'));
+        expect(part(wrapper, 'status-dot-dot').classes()).not.toContain('bg-transparent');
+        expect(part(wrapper, 'status-dot-label').text()).toBe('Bay 1');
+        expect(wrapper.find('[data-slot="status-dot-state"]').exists()).toBe(false);
+        expect(root.text()).toBe('Bay 1');
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('takes a derived tone as given', () => {
+        const wrapper = draw({ label: 'Bay 1', tone: derived });
+        expect(part(wrapper, 'status-dot').attributes('data-tone')).toBe('colour');
+        fill(part(wrapper, 'status-dot-dot'));
+    });
+
+    it('says no state word, even when given one', () => {
+        const wrapper = draw({ label: 'Bay 1', tone: BAY, state: 'down' });
+        expect(wrapper.find('[data-slot="status-dot-state"]').exists()).toBe(false);
+        expect(part(wrapper, 'status-dot').text()).toBe('Bay 1');
+    });
+
+    it('bare, is an image named by the label, which its tooltip shows', () => {
+        const root = part(draw({ label: '  Bay 1 ', tone: BAY, bare: true }), 'status-dot');
+        expect(root.attributes('role')).toBe('img');
+        expect(root.attributes('aria-label')).toBe('Bay 1');
+        expect(root.attributes('data-tone')).toBe('colour');
+        expect(root.text()).toBe('');
+        const id = root.attributes('aria-labelledby');
+        expect(id).toBeTruthy();
+        expect(document.getElementById(id!)?.textContent).toBe('Bay 1');
+    });
+
+    it('decorative, is hidden and filled', () => {
+        const wrapper = mount(StatusDot, {
+            props: { tone: BAY, decorative: true },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        const root = part(wrapper, 'status-dot');
+        expect(root.attributes('aria-hidden')).toBe('true');
+        expect(root.attributes('data-tone')).toBe('colour');
+        fill(part(wrapper, 'status-dot-dot'));
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('is always filled at every size', () => {
+        for (const size of ['sm', 'default', 'lg']) {
+            const dot = part(
+                draw({ label: 'Bay 1', tone: BAY, size, bare: true }),
+                'status-dot-dot',
+            );
+            expect(dot.classes()).not.toContain('bg-transparent');
+            for (const cls of colourToneClasses.dot.split(' '))
+                expect(dot.classes()).toContain(cls);
+        }
+    });
+
+    it('says a missing or blank label in development, and draws with no name', () => {
+        for (const label of [undefined, '  ']) {
+            warn.mockClear();
+            const root = part(draw({ label, tone: BAY, bare: true }), 'status-dot');
+            expect(root.attributes('role')).toBe('img');
+            expect(root.attributes('aria-label')).toBeUndefined();
+            expect(root.attributes('aria-labelledby')).toBeUndefined();
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(String(warn.mock.calls[0]![0])).toContain('[brix] StatusDot');
+        }
+    });
+
+    it('says a missing label once per dot, however often it changes', async () => {
+        const wrapper = draw({ label: undefined, tone: BAY, bare: true });
+        await wrapper.setProps({ label: '  ' });
+        await wrapper.setProps({ size: 'lg' });
+        expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('says nothing about a missing label in production', () => {
+        vi.stubEnv('NODE_ENV', 'production');
+        draw({ label: undefined, tone: BAY, bare: true });
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('draws a refused colour as the hollow ring, keeps the words, and says it once', () => {
+        const wrapper = draw({ label: 'Bay 1', tone: { colour: 'rgb(0 0 0 / 50%)' } });
+        draw({ label: 'Bay 2', tone: { colour: 'rgb(0 0 0 / 50%)' } });
+        const root = part(wrapper, 'status-dot');
+        expect(root.attributes('data-tone')).toBe('neutral');
+        const dot = part(wrapper, 'status-dot-dot');
+        for (const cls of STATUS_DOT_HOLLOW.split(' ')) expect(dot.classes()).toContain(cls);
+        expect(dot.attributes('style')).toBeUndefined();
+        expect(wrapper.find('[data-slot="status-dot-state"]').exists()).toBe(false);
+        expect(root.text()).toBe('Bay 1');
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]![0])).toBe(
+            '[brix] StatusDot: the tone colour "rgb(0 0 0 / 50%)" was not used: it is ' +
+                'translucent, and a tone is derived from an opaque colour. The dot is drawn as the ' +
+                "unknown state's hollow ring.",
+        );
+    });
+
+    it('draws a pair as the unknown state and says it', () => {
+        const wrapper = draw({ tone: { wash: '--a', ink: '--b' } });
+        expect(part(wrapper, 'status-dot').attributes('data-tone')).toBe('neutral');
+        expect(part(wrapper, 'status-dot-state').text()).toBe('unknown');
+        expect(warn).toHaveBeenCalledTimes(1);
     });
 });

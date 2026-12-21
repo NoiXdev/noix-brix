@@ -1,8 +1,11 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { toneFromColour, toneGrounds } from '@noix-dev/brix-tokens/tone';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
-import { stateToneDotClasses } from '../badge';
-import { StatusDot, type StatusDotProps } from './StatusDot';
+import { resetToneColourForTests } from '../../lib/toneColour';
+import { colourToneClasses, stateToneDotClasses, type ColourTone } from '../badge';
+import { STATUS_DOT_HOLLOW } from './statusDotClasses';
+import { StatusDot, type StatusDotProps, type StatusDotTone } from './StatusDot';
 
 installDomShims();
 afterEach(() => {
@@ -11,7 +14,7 @@ afterEach(() => {
 });
 
 function draw(props: Partial<StatusDotProps> = {}) {
-    return render(<StatusDot label="Server" {...props} />).container;
+    return render(<StatusDot label="Server" {...(props as StatusDotProps)} />).container;
 }
 const part = (root: Element, slot: string) =>
     root.querySelector<HTMLElement>(`[data-slot="${slot}"]`)!;
@@ -213,5 +216,115 @@ describe('StatusDot, decorative', () => {
         expect(dot.hasAttribute('aria-labelledby')).toBe(false);
         expect(dot.classList).not.toContain('focus-visible:ring-2');
         expect(document.querySelector('[data-slot="tooltip-name"]')).toBeNull();
+    });
+});
+
+describe('StatusDot, colour tone', () => {
+    let warn: ReturnType<typeof vi.spyOn>;
+    beforeEach(() => {
+        resetToneColourForTests();
+        warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+    afterEach(() => warn.mockRestore());
+
+    const BAY = { colour: '#2563eb' };
+    const derived = toneFromColour(BAY.colour, { grounds: toneGrounds() });
+    const fill = (dot: HTMLElement) => {
+        for (const cls of colourToneClasses.dot.split(' ')) expect(dot.classList).toContain(cls);
+        expect(dot.style.getPropertyValue('--brix-tone-mark')).toBe(derived.light.mark);
+        expect(dot.style.getPropertyValue('--brix-tone-mark-dark')).toBe(derived.dark.mark);
+        expect(dot.style.getPropertyValue('--brix-tone-wash')).toBe(derived.wash);
+        expect(dot.style.getPropertyValue('--brix-tone-ink')).toBe(derived.light.ink);
+        expect(dot.style.getPropertyValue('--brix-tone-ink-dark')).toBe(derived.dark.ink);
+    };
+
+    it('fills the dot with the derived mark and prints the label alone', () => {
+        const root = render(<StatusDot label="Bay 1" tone={BAY} />).container;
+        const item = part(root, 'status-dot');
+        expect(item.dataset.tone).toBe('colour');
+        expect(item.hasAttribute('style')).toBe(false);
+        fill(part(root, 'status-dot-dot'));
+        expect(part(root, 'status-dot-dot').classList).not.toContain('bg-transparent');
+        expect(part(root, 'status-dot-label').textContent).toBe('Bay 1');
+        expect(root.querySelector('[data-slot="status-dot-state"]')).toBeNull();
+        expect(item.textContent).toBe('Bay 1');
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('takes a derived tone as given', () => {
+        const root = render(<StatusDot label="Bay 1" tone={derived} />).container;
+        expect(part(root, 'status-dot').dataset.tone).toBe('colour');
+        fill(part(root, 'status-dot-dot'));
+    });
+
+    it('bare, is an image named by the label, which its tooltip shows', () => {
+        const root = render(<StatusDot label="  Bay 1 " tone={BAY} bare />).container;
+        const item = part(root, 'status-dot');
+        expect(item.getAttribute('role')).toBe('img');
+        expect(item.getAttribute('aria-label')).toBe('Bay 1');
+        expect(item.dataset.tone).toBe('colour');
+        expect(item.textContent).toBe('');
+        const id = item.getAttribute('aria-labelledby');
+        expect(id).toBeTruthy();
+        expect(document.getElementById(id!)?.textContent).toBe('Bay 1');
+    });
+
+    it('decorative, is hidden and filled, with no label', () => {
+        const root = render(<StatusDot tone={BAY} decorative />).container;
+        const item = part(root, 'status-dot');
+        expect(item.getAttribute('aria-hidden')).toBe('true');
+        expect(item.dataset.tone).toBe('colour');
+        fill(part(root, 'status-dot-dot'));
+    });
+
+    it('is always filled at every size', () => {
+        for (const size of ['sm', 'default', 'lg'] as const) {
+            const root = render(<StatusDot label="Bay 1" tone={BAY} size={size} bare />).container;
+            const dot = part(root, 'status-dot-dot');
+            expect(dot.classList).not.toContain('bg-transparent');
+            for (const cls of colourToneClasses.dot.split(' '))
+                expect(dot.classList).toContain(cls);
+        }
+    });
+
+    it('draws a blank label with no name', () => {
+        const item = part(render(<StatusDot label="  " tone={BAY} bare />).container, 'status-dot');
+        expect(item.getAttribute('role')).toBe('img');
+        expect(item.hasAttribute('aria-label')).toBe(false);
+        expect(item.hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('requires a label but for the decorative form, and takes no state word', () => {
+        // @ts-expect-error a colour tone needs a label
+        void (<StatusDot tone={BAY} />);
+        // @ts-expect-error a bare colour dot needs a label
+        void (<StatusDot tone={BAY} bare />);
+        // @ts-expect-error a colour tone says no state word
+        void (<StatusDot tone={BAY} label="Bay 1" state="down" />);
+        void (<StatusDot tone={BAY} decorative />);
+        void (<StatusDot tone={BAY} label="Bay 1" bare />);
+        const either: StatusDotTone | ColourTone = BAY as StatusDotTone | ColourTone;
+        void (<StatusDot tone={either} label="Bay 1" />);
+        // @ts-expect-error a tone that may be a colour needs a label
+        void (<StatusDot tone={either} bare />);
+    });
+
+    it('draws a refused colour as the hollow ring, keeps the words, and says it once', () => {
+        const tone = { colour: 'rgb(0 0 0 / 50%)' };
+        const root = render(<StatusDot label="Bay 1" tone={tone} />).container;
+        render(<StatusDot label="Bay 2" tone={tone} />);
+        const item = part(root, 'status-dot');
+        expect(item.dataset.tone).toBe('neutral');
+        const dot = part(root, 'status-dot-dot');
+        for (const cls of STATUS_DOT_HOLLOW.split(' ')) expect(dot.classList).toContain(cls);
+        expect(dot.hasAttribute('style')).toBe(false);
+        expect(root.querySelector('[data-slot="status-dot-state"]')).toBeNull();
+        expect(item.textContent).toBe('Bay 1');
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]![0])).toBe(
+            '[brix] StatusDot: the tone colour "rgb(0 0 0 / 50%)" was not used: it is ' +
+                'translucent, and a tone is derived from an opaque colour. The dot is drawn as the ' +
+                "unknown state's hollow ring.",
+        );
     });
 });

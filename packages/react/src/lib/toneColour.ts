@@ -1,8 +1,8 @@
 /**
- * A tone from any colour, made drawable: the one place a badge, a chip and a calendar event turn a
- * `{ colour }` tone, or a tone derived ahead, into the five inline custom properties
- * `colourToneClasses` read, and the one place a tone a part cannot use is said, once per family and
- * value, in development.
+ * A tone from any colour, made drawable: the one place a badge, a chip, a calendar event and a
+ * status dot turn a `{ colour }` tone, or a tone derived ahead, into the five inline custom
+ * properties `colourToneClasses` read, and the one place a tone a part cannot use is said, once
+ * per family and value, in development.
  *
  * A colour is derived by `@noix-dev/brix-tokens/tone` over the shipped themes' grounds
  * (`toneGrounds()`), and the result kept in a small cache by colour: the same on a server and in a
@@ -25,7 +25,7 @@ import type { ColourTone, DerivedToneShape } from '../components/badge';
 declare const process: { env: { NODE_ENV?: string } };
 
 /** The families that take a colour tone, as a development message names them. */
-export type ToneFamily = 'Badge' | 'Chip' | 'CalendarView' | 'AvailabilityGrid';
+export type ToneFamily = 'Badge' | 'Chip' | 'CalendarView' | 'AvailabilityGrid' | 'StatusDot';
 
 /** What each family draws in place of a tone it cannot use, the end of every refusal it says. */
 const INSTEAD: Record<ToneFamily, string> = {
@@ -33,6 +33,7 @@ const INSTEAD: Record<ToneFamily, string> = {
     Chip: 'The chip is drawn in the neutral tone.',
     CalendarView: 'The event is drawn in the neutral tone.',
     AvailabilityGrid: 'The block is drawn in the neutral tone.',
+    StatusDot: "The dot is drawn as the unknown state's hollow ring.",
 };
 
 /**

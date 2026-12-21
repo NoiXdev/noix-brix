@@ -89,3 +89,23 @@ If the union of three themes' grounds moves an ink too far for a theme a consume
 `toneFromColour(colour, { grounds })` derives for that theme alone. If the cache or the warnings
 cost too much, both are private to `lib/toneColour.ts` in each package and can change without an
 API change.
+
+## Amendment (2026-12-22): the status dot takes a colour tone
+
+The decision above kept `StatusDot` on its five semantic tones, because its tone named a state and
+printed that state's word. A consumer draws a dot in the colour stored for a thing (a category, a
+bay) in a list or a legend, where there is no state to say, so the status dot now takes a colour
+tone too, `{ colour }` or a `DerivedTone`, in both packages, through `lib/toneColour.ts` like the
+other families (its development messages are prefixed `[brix] StatusDot:`).
+
+- **A colour says no state word.** The labelled item prints its label alone, a `bare` dot is
+  named by its label, and a `decorative` dot is as before. `label` is required in every form but
+  `decorative`: by the type in React, by a development warning in Vue, whose props cannot type the
+  union. `state` is ignored in Vue and not taken by the React type.
+- **The dot is the calendar's colour dot**, the derived mark at full strength, always filled. A
+  colour the maths refuses draws the unknown state's hollow ring with the colour tone's words.
+- **No contract entry**, as for every colour tone: the derived readings are the consumer's.
+
+It costs a wider React props union: a caller who spreads a `Partial<StatusDotProps>` casts it. If a
+colour dot turns out to need a state after all, the caller draws the semantic tone beside it in
+words, or a badge.

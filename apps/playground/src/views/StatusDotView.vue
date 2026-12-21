@@ -3,6 +3,7 @@ import { BuildStamp, Button, FormField, Input, StatusDot } from '@noix-dev/brix-
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
+import { jobCategories } from '../fixtures/jobCategories';
 
 const tones = ['success', 'warning', 'danger', 'neutral', 'info'] as const;
 const tag = ref('T-1042');
@@ -34,6 +35,16 @@ const tag = ref('T-1042');
                     <StatusDot label="Server" tone="success" title="Checked 12 s ago" />
                     <StatusDot label="Live updates" tone="danger" title="No answer since 14:02" />
                 </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Colour tones"
+                note="The job categories, each in the colour stored for it, as a legend. A colour says no state, so no word follows the label; the dot is the colour's derived mark, always filled."
+            >
+                <ul aria-label="Job categories" class="grid gap-1.5 text-xs">
+                    <li v-for="category in jobCategories" :key="category.name">
+                        <StatusDot :label="category.name" :tone="{ colour: category.colour }" />
+                    </li>
+                </ul>
             </DemoBlock>
         </template>
 

@@ -25,16 +25,16 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "What the state is of: \"Server\". Required unless `bare` or `decorative`, which ignore it.",
+            "description": "What the state is of: \"Server\". Required unless `bare` or `decorative`, which ignore it; with a colour tone it names the item in every form but `decorative`.",
             "kind": "prop",
             "source": "brix"
           },
           {
             "name": "tone",
-            "type": "StateTone",
+            "type": "StateTone | ColourTone",
             "required": false,
             "default": "'neutral'",
-            "description": "The state, as a semantic tone: fine, slow, down, unknown, or active as `info`.",
+            "description": "The state, as a semantic tone: fine, slow, down, unknown, or active as `info`. Or a colour tone, `{ colour }` or a derived tone, which says no state word.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "The state word, in place of the label contract's word for the tone.",
+            "description": "The state word, in place of the label contract's word for the tone; not with a colour tone.",
             "kind": "prop",
             "source": "brix"
           },
@@ -70,7 +70,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Draws the dot alone, as an image named by the state word.",
+            "description": "Draws the dot alone, as an image named by the state word, or by the label for a colour.",
             "kind": "prop",
             "source": "brix"
           },
@@ -91,7 +91,7 @@
       }
     ],
     "types": ["StatusDotTone"],
-    "example": "<script setup lang=\"ts\">\nimport { StatusDot } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <StatusDot label=\"Server\" tone=\"success\" />\n    <StatusDot label=\"Live updates\" tone=\"danger\" />\n</template>\n"
+    "example": "<script setup lang=\"ts\">\nimport { StatusDot } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <StatusDot label=\"Server\" tone=\"success\" />\n    <StatusDot label=\"Live updates\" tone=\"danger\" />\n    <StatusDot label=\"Brake service\" :tone=\"{ colour: '#f97316' }\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -110,16 +110,16 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "What the state is of: \"Server\". Required unless `bare` or `decorative`, which ignore it.",
+            "description": "What the state is of: \"Server\". Required unless `bare` or `decorative`, which ignore it; with a colour tone it names the item in every form but `decorative`.",
             "kind": "prop",
             "source": "brix"
           },
           {
             "name": "tone",
-            "type": "StatusDotTone",
+            "type": "StatusDotTone | ColourTone",
             "required": false,
             "default": "'neutral'",
-            "description": "The state, as a semantic tone: fine, slow, down, unknown, or active as `info`.",
+            "description": "The state, as a semantic tone: fine, slow, down, unknown, or active as `info`. Or a colour tone, `{ colour }` or a derived tone, which says no state word.",
             "kind": "prop",
             "source": "brix"
           },
@@ -128,7 +128,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The state word, in place of the label contract's word for the tone.",
+            "description": "The state word, in place of the label contract's word for the tone; not with a colour tone.",
             "kind": "prop",
             "source": "brix"
           },
@@ -155,7 +155,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Draws the dot alone, as an image named by the state word.",
+            "description": "Draws the dot alone, as an image named by the state word, or by the label for a colour.",
             "kind": "prop",
             "source": "brix"
           },
@@ -176,6 +176,6 @@
       }
     ],
     "types": ["StatusDotTone"],
-    "example": "import { StatusDot } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <>\n            <StatusDot label=\"Server\" tone=\"success\" />\n            <StatusDot label=\"Live updates\" tone=\"danger\" />\n        </>\n    );\n}\n"
+    "example": "import { StatusDot } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <>\n            <StatusDot label=\"Server\" tone=\"success\" />\n            <StatusDot label=\"Live updates\" tone=\"danger\" />\n            <StatusDot label=\"Brake service\" tone={{ colour: '#f97316' }} />\n        </>\n    );\n}\n"
   }
 }

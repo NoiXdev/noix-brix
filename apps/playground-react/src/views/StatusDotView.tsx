@@ -2,6 +2,7 @@ import { BuildStamp, Button, FormField, Input, StatusDot } from '@noix-dev/brix-
 import { useState } from 'react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
+import { jobCategories } from '../../../playground/src/fixtures/jobCategories';
 
 const tones = ['success', 'warning', 'danger', 'neutral', 'info'] as const;
 
@@ -39,6 +40,21 @@ export function StatusDotView() {
                                 title="No answer since 14:02"
                             />
                         </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Colour tones"
+                        note="The job categories, each in the colour stored for it, as a legend. A colour says no state, so no word follows the label; the dot is the colour's derived mark, always filled."
+                    >
+                        <ul aria-label="Job categories" className="grid gap-1.5 text-xs">
+                            {jobCategories.map((category) => (
+                                <li key={category.name}>
+                                    <StatusDot
+                                        label={category.name}
+                                        tone={{ colour: category.colour }}
+                                    />
+                                </li>
+                            ))}
+                        </ul>
                     </DemoBlock>
                 </>
             }

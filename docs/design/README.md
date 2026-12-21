@@ -3822,6 +3822,39 @@ shape cue beside the colour. The words are the label contract's and `state` repl
   and an announcement on every poll would be noise.
 - **The focus ring is drawn only with `title`**, the recipe's ring with its gap, on a 3px radius.
 
+**A colour tone (2026-12-22).** `tone` also takes a colour tone, `{ colour }` or a `DerivedTone`,
+the shapes `Badge`, `Chip` and the calendar view's events take (ADR 0041), for a dot in the colour
+stored for a thing (a category, a bay) in a list or a legend. This supersedes "`StatusDot` left on
+its five semantic tones" in the Stage 12 record below, which stands as the history of that stage.
+It is **not a new look**: the dot is the calendar view's colour dot, `colourToneClasses.dot` (the
+derived mark, `--brix-tone-mark` in light and `--brix-tone-mark-dark` in dark) on the status dot's
+own 7px circle, which is `CALENDAR_DOT`'s size and shape; `sm` and `lg` keep their 6px and 10px.
+The five properties are written inline on the dot (`colourToneStyle`), never on the root, which
+keeps the consumer's `style`. Both packages resolve the tone in a private `statusDotTone.ts`, the
+same file in each, through `lib/toneColour.ts`, as the other three families do.
+
+- **Every form takes it, and none prints a state word.** A colour says no state, so the labelled
+  item prints the label alone after the dot ("Brake service"), a `bare` dot is `role="img"` named by
+  the label, trimmed, with the label as its tooltip, and a `decorative` dot is hidden and unnamed as
+  for any tone. `state` is ignored in Vue and not taken by the React type. No form is restricted,
+  because the labelled form already prints the label and only loses its state word.
+- **`label` is required in every form but `decorative`.** React says it in the type (a colour arm
+  of the props union with `label`, or with `decorative`); Vue cannot type that union and says a
+  missing or blank label in development (`[brix] StatusDot: …`), which is how the family told a
+  missing name before: React by type, Vue by nothing. A dot with no label is drawn with no name and
+  its tooltip stays shut.
+- **Always filled.** The unknown state's hollow ring is not a colour tone's look, at any size.
+- **A refused colour** (translucent, or a function the maths does not read) draws the unknown
+  state's hollow ring and `data-tone="neutral"`, keeps the colour tone's words (the label, no state
+  word), and is said once in development: "The dot is drawn as the unknown state's hollow ring."
+  An object of no colour tone's shape, a `{ wash, ink }` pair included, is no tone the dot takes:
+  it draws the unknown state, with its word, and is said once. A string that names no state stays
+  silent, as before.
+- **Contrast**: no `contract.json` entry, as for every colour tone. The mark is derived to 3:1
+  against the page, a card, a popover, `--muted` and `--sidebar` of the three shipped themes, and
+  its readings are the consumer's to hold in their own test. The playground pages draw the job
+  categories (`fixtures/jobCategories.ts`) as a legend of colour dots.
+
 ## BuildStamp status slot (`stage-3a-data-views.html`, "StatusDot")
 
 The build stamp takes trailing status items: a `status` slot in Vue, a `status` prop in React. With

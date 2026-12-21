@@ -1,5 +1,6 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { jobCategories } from '../fixtures/jobCategories';
 import StatusDotView from './StatusDotView.vue';
 
 enableAutoUnmount(afterEach);
@@ -29,5 +30,18 @@ describe('the status dot page', () => {
             expect(tones).toContain(tone);
         expect(page.find('[data-slot="build-stamp"]').exists()).toBe(true);
         expect(page.findAll('[data-slot="status-dot"][tabindex="0"]')).toHaveLength(2);
+    });
+
+    it('draws the job categories as a legend of colour dots, each named by its label', async () => {
+        const page = mount(StatusDotView, { attachTo: document.body });
+        await flushPromises();
+        const legend = page.get('ul[aria-label="Job categories"]');
+        const items = legend.findAll('[data-slot="status-dot"]');
+        expect(items).toHaveLength(jobCategories.length);
+        for (const [index, item] of items.entries()) {
+            expect(item.attributes('data-tone')).toBe('colour');
+            expect(item.text()).toBe(jobCategories[index]!.name);
+            expect(item.find('[data-slot="status-dot-state"]').exists()).toBe(false);
+        }
     });
 });

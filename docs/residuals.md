@@ -4456,6 +4456,18 @@ rather than a small change, and the first family that wires the engine is its de
   `tabindex="0"` so the detail is reachable by keyboard; a screen reader meets a focusable span.
 - **The status dot pages were not looked at in a browser, and the `?dev` instrument was not run on
   them.** The figures are the contract gate's.
+- **A colour tone's dot is measured by its derivation alone** (2026-12-22). Its mark is held to 3:1
+  against the five grounds of the shipped themes when it is derived, and the readings are the
+  consumer's; no entry and no playground walk measures it, and the legend on the status dot pages
+  was not looked at in a browser. Over a host the five grounds do not name (a hovered row, the code
+  surface) nothing measures it, as for the semantic dots.
+- **A Vue colour dot with no label is said, not refused** (2026-12-22). The React type requires
+  `label` beside a colour tone except on `decorative`; the Vue props cannot type that union, so the
+  dot is drawn with no name and a development warning says so, once per dot and only once it is
+  mounted, so a server render says nothing.
+- **React's `StatusDotProps` is a wider union** (2026-12-22). A caller who builds the props as
+  `Partial<StatusDotProps>` and spreads them needs a cast now, because the colour arm's `tone` is
+  required; the family's own suite took one. Code that writes the props out is unchanged.
 
 ## Stage 4: what the closing round left open (2026-12-12)
 

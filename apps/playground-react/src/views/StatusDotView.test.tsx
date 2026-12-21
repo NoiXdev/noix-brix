@@ -1,5 +1,6 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { jobCategories } from '../../../playground/src/fixtures/jobCategories';
 import { StatusDotView } from './StatusDotView';
 
 afterEach(cleanup);
@@ -19,5 +20,17 @@ describe('the status dot page', () => {
         expect(container.querySelectorAll('[data-slot="status-dot"][tabindex="0"]')).toHaveLength(
             2,
         );
+    });
+
+    it('draws the job categories as a legend of colour dots, each named by its label', () => {
+        const { container } = render(<StatusDotView />);
+        const legend = container.querySelector('ul[aria-label="Job categories"]')!;
+        const items = [...legend.querySelectorAll<HTMLElement>('[data-slot="status-dot"]')];
+        expect(items).toHaveLength(jobCategories.length);
+        for (const [index, item] of items.entries()) {
+            expect(item.dataset.tone).toBe('colour');
+            expect(item.textContent).toBe(jobCategories[index]!.name);
+            expect(item.querySelector('[data-slot="status-dot-state"]')).toBeNull();
+        }
     });
 });
