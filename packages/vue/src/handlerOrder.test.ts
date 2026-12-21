@@ -2607,7 +2607,7 @@ const NO_OWN_HANDLER: Record<string, string> = {
     'build-stamp': 'One paragraph with no listener.',
     button: 'A bare primitive element: no listener of its own, unless it is busy or disabled with a reason (GUARD_FIRST).',
     'calendar-view':
-        "The root is a bare div: a consumer listener lands there alone. The grid's keydown, the day cells' focus and the event buttons' click and keydown are on internal elements no consumer listener reaches. An event link's own click is the link door's, on an internal element no consumer listener reaches. In the compact presentation the strip's keydown, its days' click and the rows' click and keydown are on internal elements as well.",
+        "The root is a bare div: a consumer listener lands there alone. The grid's keydown, the day cells' focus, the month cells' click and the event buttons' click and keydown are on internal elements no consumer listener reaches. An event link's own click is the link door's, on an internal element no consumer listener reaches. In the compact presentation the strip's keydown, its days' click and the rows' click and keydown are on internal elements as well.",
     meter: 'A div with a head and a track, or a list of them, and no listener of its own; a consumer listener lands on the root.',
     'progress-bar':
         'A bar, a head and a status line with no listener of its own; a consumer listener lands on the root.',

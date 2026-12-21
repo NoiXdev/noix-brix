@@ -43,6 +43,7 @@ describe('the calendar view page', () => {
             'Day header and details',
             'Editing',
             'An agenda over a month',
+            'A press on a day starts a job',
             'Usage',
         ]) {
             expect(text).toContain(title);
@@ -70,6 +71,7 @@ describe('the calendar view page', () => {
             'month',
             'workweek',
             'agenda',
+            'month',
         ]);
         expect(page.text()).toContain('On the bench');
         expect(page.text()).toContain('Nothing planned');
@@ -180,6 +182,17 @@ describe('the calendar view page', () => {
         await agenda.get('[aria-label="Next month"]').trigger('click');
         await flushPromises();
         expect(agenda.get('[data-slot="calendar-view-title"]').text()).toBe('January 2027');
+    });
+
+    it('starts a new job on the day pressed', async () => {
+        const page = mount(CalendarViewView, { attachTo: document.body });
+        await flushPromises();
+        const month = page.get('[data-testid="calendar-new-job"]');
+        await month.get('[data-slot="calendar-view-day"][data-day="2026-12-17"]').trigger('click');
+        await flushPromises();
+        expect(page.get('[data-testid="calendar-new-job-log"]').text()).toBe(
+            'New job on: 2026-12-17',
+        );
     });
 
     it('edits week 50 by keyboard, keeps the cancelled service still and logs the change', async () => {

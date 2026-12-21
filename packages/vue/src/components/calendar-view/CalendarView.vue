@@ -2,6 +2,7 @@
 import {
     CALENDAR_VIEW_LABELS,
     addDays,
+    calendarCellGround,
     calendarDate,
     calendarDayPieces,
     calendarEventName,
@@ -203,7 +204,9 @@ declare const process: { env: { NODE_ENV?: string } };
  * week's first day). The arrow keys move a day, Up and Down a week (in the month; in the week they
  * are left to the browser, which scrolls the hours), Home and End to the week's ends, Ctrl+Home and
  * Ctrl+End to the range's ends, PageUp and PageDown a range back or on (asking for `date`), and
- * Enter calls `day-open` when it has a listener (a press on a day calls nothing). An arrow with
+ * Enter calls `day-open` when it has a listener. So does a press on a month cell's empty area (its
+ * ground, its number or its day header; a press on an event opens the event and one on "+n more"
+ * opens its panel), and with no listener a press does nothing but focus the day. An arrow with
  * Alt, Ctrl or Meta, and Home or End with Alt or Meta, Ctrl or not, is left to the
  * browser. In the work week Home and End go to its first and last shown day, and the day view
  * takes none of Home, End, Ctrl+Home and Ctrl+End, which stay the browser's. Left and right
@@ -384,7 +387,7 @@ const emit = defineEmits<{
     'range-change': [range: CalendarRange];
     /** The reader pressed an event, or Enter or Space on it; the caller's own event object. */
     'event-open': [event: CalendarEvent];
-    /** Enter on a day; only offered when something listens. */
+    /** Enter on a day, or a press on a month cell's empty area; only offered when something listens. */
     'day-open': [day: string];
     /** An editable event was dropped somewhere new: the caller moves it by giving new `events`. */
     'event-change': [change: CalendarEventChange];
@@ -818,6 +821,13 @@ function shownDayFor(from: string, to: string): string {
         props.workDays,
     );
     return previous[previous.length - 1]!;
+}
+
+/** A press on a month cell: `day-open` when it landed on the cell's empty area and is listened to. */
+function onCellClick(day: string, event: MouseEvent): void {
+    if (!listened('onDayOpen')) return;
+    if (!calendarCellGround(event.currentTarget as Element, event.target)) return;
+    emit('day-open', day);
 }
 
 /** A day, or one of its events, took the focus: that day is the tab stop now. */
@@ -2011,6 +2021,7 @@ const emptyText = computed(() =>
                     "
                     :aria-describedby="describedBy(cell.day, 'cell')"
                     @focusin="onDayFocus(cell.day)"
+                    @click="onCellClick(cell.day, $event)"
                 >
                     <DayHead :on="!!$slots['day-header']"
                         ><span

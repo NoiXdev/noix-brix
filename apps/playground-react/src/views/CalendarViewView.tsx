@@ -27,6 +27,7 @@ const zone = 'Europe/Berlin';
 /** The bench a booking is on, read by its id: the calendar's events carry no such field. */
 const EDIT_VIEWS: CalendarViewName[] = ['day', 'workweek', 'week'];
 const AGENDA_ONLY: CalendarViewName[] = ['agenda'];
+const MONTH_ONLY: CalendarViewName[] = ['month'];
 const EDIT_HOURS: [number, number] = [7, 19];
 const benches = new Map(benchCalendar.map((booking) => [booking.id, booking.bench]));
 const benchOf = (event: CalendarEvent) => benches.get(String(event.id));
@@ -72,6 +73,8 @@ export function CalendarViewView() {
     const [detailView, setDetailView] = useState<CalendarViewName>('month');
     const [detailLines, setDetailLines] = useState<'1' | '2'>('2');
     const [monthAgendaDate, setMonthAgendaDate] = useState('2026-12-09');
+    const [newJobDate, setNewJobDate] = useState('2026-12-09');
+    const [newJob, setNewJob] = useState('none yet');
     const [editDate, setEditDate] = useState('2026-12-09');
     const [editView, setEditView] = useState<CalendarViewName>('workweek');
     const [editable, setEditable] = useState(true);
@@ -401,6 +404,30 @@ export function CalendarViewView() {
                             locale="en-GB"
                             data-testid="calendar-month-agenda"
                         />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A press on a day starts a job"
+                        note="With `onDayOpen` a press on a day's empty area, its number or its
+                      header calls it, as Enter does; a press on a booking still opens the booking
+                      and '+n more' still opens the day's list."
+                    >
+                        <CalendarView
+                            date={newJobDate}
+                            onDateChange={setNewJobDate}
+                            views={MONTH_ONLY}
+                            events={benchCalendar}
+                            now={benchNow}
+                            timeZone={zone}
+                            locale="en-GB"
+                            data-testid="calendar-new-job"
+                            onDayOpen={setNewJob}
+                        />
+                        <p
+                            className="text-muted-foreground mt-2 text-sm"
+                            data-testid="calendar-new-job-log"
+                        >
+                            New job on: {newJob}
+                        </p>
                     </DemoBlock>
                     <DemoBlock title="Usage">
                         <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">

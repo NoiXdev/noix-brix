@@ -1,5 +1,6 @@
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
+import { createPortalTarget } from '../../portalTarget';
 import CalendarView from './CalendarView.vue';
 import type { CalendarEvent } from './calendarEvent';
 
@@ -80,5 +81,81 @@ describe('CalendarView, the agenda over a month', () => {
         expect(w.emitted('range-change')?.at(-1)).toEqual([
             { view: 'agenda', start: '2026-12-07', end: '2026-12-13', layout: 'compact' },
         ]);
+    });
+});
+
+const crowded: CalendarEvent[] = [
+    { id: 'm1', title: 'Service, Mara Linden', start: '2026-12-09T08:00:00Z' },
+    { id: 'm2', title: 'Wheel build #1042', start: '2026-12-09T09:00:00Z' },
+    { id: 'm3', title: 'Fitting, Ida Roth', start: '2026-12-09T10:00:00Z' },
+    { id: 'm4', title: 'Pick-up #1042', start: '2026-12-09T16:00:00Z' },
+];
+
+describe('CalendarView, a press on a month day', () => {
+    const cell = (w: VueWrapper, day: string) =>
+        w.get(`[data-slot="calendar-view-day"][data-day="${day}"]`);
+
+    it("calls day-open for a press on a cell's empty area, its number or its header", async () => {
+        const w = mount(CalendarView, {
+            props: {
+                events: crowded,
+                now: NOW,
+                timeZone: 'UTC',
+                locale: 'en-GB',
+                date: '2026-12-09',
+                layout: 'full',
+                onDayOpen: () => {},
+            },
+            slots: {
+                'day-header': ({ day }: { day: string }) =>
+                    day === '2026-12-10' ? 'Parts day' : '',
+            },
+            attachTo: document.body,
+        });
+        wrapper = w;
+        await cell(w, '2026-12-14').trigger('click');
+        expect(w.emitted('day-open')).toEqual([['2026-12-14']]);
+        await cell(w, '2026-12-15').get('[aria-hidden="true"]').trigger('click');
+        expect(w.emitted('day-open')?.at(-1)).toEqual(['2026-12-15']);
+        await cell(w, '2026-12-10').get('[data-slot="calendar-view-day-header"]').trigger('click');
+        expect(w.emitted('day-open')?.at(-1)).toEqual(['2026-12-10']);
+        // An outside day is a day as well.
+        await cell(w, '2027-01-02').trigger('click');
+        expect(w.emitted('day-open')?.at(-1)).toEqual(['2027-01-02']);
+        expect(w.emitted('day-open')).toHaveLength(4);
+    });
+
+    it('keeps a press on an event and on "+n more" their own', async () => {
+        const w = mount(CalendarView, {
+            props: {
+                events: crowded,
+                now: NOW,
+                timeZone: 'UTC',
+                locale: 'en-GB',
+                date: '2026-12-09',
+                layout: 'full',
+                onDayOpen: () => {},
+            },
+            global: { plugins: [createPortalTarget(null)] },
+            attachTo: document.body,
+        });
+        wrapper = w;
+        await cell(w, '2026-12-09').get('[data-event="m1"]').trigger('click');
+        expect(w.emitted('event-open')).toHaveLength(1);
+        await cell(w, '2026-12-09').get('[data-slot="calendar-view-more"]').trigger('click');
+        await flushPromises();
+        // Drawn in place, the panel sits inside the cell; a press on its rows opens the event.
+        const panelRow = cell(w, '2026-12-09')
+            .findAll('[data-slot="calendar-view-event"][data-event="m4"]')
+            .at(-1)!;
+        await panelRow.trigger('click');
+        expect(w.emitted('event-open')).toHaveLength(2);
+        expect(w.emitted('day-open')).toBeUndefined();
+    });
+
+    it('does nothing for a press with no listener', async () => {
+        const w = draw({ events: crowded });
+        await cell(w, '2026-12-14').trigger('click');
+        expect(w.emitted('day-open')).toBeUndefined();
     });
 });

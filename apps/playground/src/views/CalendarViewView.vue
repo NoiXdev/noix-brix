@@ -42,6 +42,8 @@ const detailDate = ref('2026-12-09');
 const detailView = ref<CalendarViewName>('month');
 const detailLines = ref<'1' | '2'>('2');
 const monthAgendaDate = ref('2026-12-09');
+const newJobDate = ref('2026-12-09');
+const newJob = ref('none yet');
 const editDate = ref('2026-12-09');
 const editView = ref<CalendarViewName>('workweek');
 const editViews: CalendarViewName[] = ['day', 'workweek', 'week'];
@@ -355,6 +357,27 @@ const linkedHref = (event: CalendarEvent) =>
                     locale="en-GB"
                     data-testid="calendar-month-agenda"
                 />
+            </DemoBlock>
+
+            <DemoBlock
+                title="A press on a day starts a job"
+                note="With a `day-open` listener a press on a day's empty area, its number or its
+                      header calls it, as Enter does; a press on a booking still opens the booking
+                      and '+n more' still opens the day's list."
+            >
+                <CalendarView
+                    v-model:date="newJobDate"
+                    :views="['month']"
+                    :events="benchCalendar"
+                    :now="benchNow"
+                    :time-zone="zone"
+                    locale="en-GB"
+                    data-testid="calendar-new-job"
+                    @day-open="(day: string) => (newJob = day)"
+                />
+                <p class="text-muted-foreground mt-2 text-sm" data-testid="calendar-new-job-log">
+                    New job on: {{ newJob }}
+                </p>
             </DemoBlock>
 
             <DemoBlock title="Usage">

@@ -248,7 +248,7 @@
           {
             "name": "day-open",
             "payload": "day: string",
-            "description": "Enter on a day; only offered when something listens.",
+            "description": "Enter on a day, or a press on a month cell's empty area; only offered when something listens.",
             "source": "brix"
           },
           {
@@ -487,7 +487,7 @@
             "type": "(day: string) => void",
             "required": false,
             "default": null,
-            "description": "Called with a day on Enter; the day takes Enter only when this is given. Never in the compact presentation.",
+            "description": "Called with a day on Enter, or on a press on a month cell's empty area; the day takes Enter and the press only when this is given. Never in the compact presentation.",
             "kind": "callback",
             "source": "brix"
           },

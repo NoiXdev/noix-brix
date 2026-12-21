@@ -1563,6 +1563,13 @@
             "description": "The agenda of `date`'s week, or of its month with `agendaRange: 'month'`: each day that has events, with its events (all-day and multi-day ones first, on every day they cover, then the timed ones in start order). Days without events are left out. A timed event across midnight is one item on its first day, or on the range's first day when it began before it, so every view shows the part in range. The compact list and the components' agenda print a day's parts with `calendarDayPieces`, which also lists a short night job on its second day."
           },
           {
+            "name": "calendarCellGround",
+            "kind": "function",
+            "signature": "(cell: Element, target: EventTarget | null) => boolean",
+            "value": null,
+            "description": "Whether a press on a month cell landed on the cell's own ground: the cell itself, or its first row (the day number, and the day header beside it). A press on an event, on \"+n more\" or inside a panel the cell holds is not, and neither is one whose target the cell does not contain (a portalled panel's, which a framework may still deliver to the cell)."
+          },
+          {
             "name": "calendarDate",
             "kind": "function",
             "signature": "(date: unknown) => string | null",

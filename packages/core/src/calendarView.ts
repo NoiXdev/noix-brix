@@ -359,6 +359,20 @@ export function calendarStep(
     return addDays(day, 7 * by);
 }
 
+/**
+ * Whether a press on a month cell landed on the cell's own ground: the cell itself, or its first
+ * row (the day number, and the day header beside it). A press on an event, on "+n more" or inside
+ * a panel the cell holds is not, and neither is one whose target the cell does not contain (a
+ * portalled panel's, which a framework may still deliver to the cell).
+ */
+export function calendarCellGround(cell: Element, target: EventTarget | null): boolean {
+    if (target === cell) return true;
+    if (!(target instanceof Element) || !cell.contains(target)) return false;
+    let top: Element = target;
+    while (top.parentElement !== null && top.parentElement !== cell) top = top.parentElement;
+    return top.parentElement === cell && top === cell.firstElementChild;
+}
+
 /** `minutes` rounded to the nearest whole `step` (a step under 1 leaves them as they are). */
 export function calendarSnap(minutes: number, step: number): number {
     if (!Number.isFinite(minutes)) return minutes;

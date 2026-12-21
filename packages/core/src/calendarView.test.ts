@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     addDays,
     calendarAgenda,
+    calendarCellGround,
     calendarDate,
     calendarDayPieces,
     calendarEventName,
@@ -1228,5 +1229,24 @@ describe('day and work-week views, snapping and moved times', () => {
         expect(calendarEventName(event, text, 'All day', { state: 'tentative' })).toBe(
             '10:00, Brake bleed #1045, Bench 2, tentative, Booked',
         );
+    });
+});
+
+describe('calendarCellGround', () => {
+    it('takes the cell and its first row, and nothing else the cell holds', () => {
+        const cell = document.createElement('div');
+        cell.innerHTML =
+            '<div><span>9</span><span data-kind="cell"><b>Parts day</b></span></div>' +
+            '<button>Wheel build</button><div><p><span data-kind="heading">x</span></p></div>';
+        const outside = document.createElement('button');
+        const [head, event, panel] = [...cell.children] as Element[];
+        expect(calendarCellGround(cell, cell)).toBe(true);
+        expect(calendarCellGround(cell, head!)).toBe(true);
+        expect(calendarCellGround(cell, head!.querySelector('span')!)).toBe(true);
+        expect(calendarCellGround(cell, head!.querySelector('b')!)).toBe(true);
+        expect(calendarCellGround(cell, event!)).toBe(false);
+        expect(calendarCellGround(cell, panel!.querySelector('span')!)).toBe(false);
+        expect(calendarCellGround(cell, outside)).toBe(false);
+        expect(calendarCellGround(cell, null)).toBe(false);
     });
 });

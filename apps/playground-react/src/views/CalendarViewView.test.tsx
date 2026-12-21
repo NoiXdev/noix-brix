@@ -41,6 +41,7 @@ describe('the calendar view page', () => {
             'Day header and details',
             'Editing',
             'An agenda over a month',
+            'A press on a day starts a job',
             'Usage',
         ]) {
             expect(text).toContain(title);
@@ -64,6 +65,7 @@ describe('the calendar view page', () => {
             'month',
             'workweek',
             'agenda',
+            'month',
         ]);
         expect(container.textContent).toContain('On the bench');
         expect(container.textContent).toContain('Nothing planned');
@@ -174,6 +176,17 @@ describe('the calendar view page', () => {
         expect(days).toContain('2026-12-24');
         fireEvent.click(agenda.querySelector('[aria-label="Next month"]')!);
         expect(title()).toBe('January 2027');
+    });
+
+    it('starts a new job on the day pressed', () => {
+        const { container } = render(<CalendarViewView />);
+        const month = container.querySelector('[data-testid="calendar-new-job"]')!;
+        fireEvent.click(
+            month.querySelector('[data-slot="calendar-view-day"][data-day="2026-12-17"]')!,
+        );
+        expect(container.querySelector('[data-testid="calendar-new-job-log"]')!.textContent).toBe(
+            'New job on: 2026-12-17',
+        );
     });
 
     it('edits week 50 by keyboard, keeps the cancelled service still and logs the change', () => {

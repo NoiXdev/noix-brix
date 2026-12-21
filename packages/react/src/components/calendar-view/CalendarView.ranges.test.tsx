@@ -92,3 +92,61 @@ describe('CalendarView, the agenda over a month', () => {
         });
     });
 });
+
+const crowded: CalendarEvent[] = [
+    { id: 'm1', title: 'Service, Mara Linden', start: '2026-12-09T08:00:00Z' },
+    { id: 'm2', title: 'Wheel build #1042', start: '2026-12-09T09:00:00Z' },
+    { id: 'm3', title: 'Fitting, Ida Roth', start: '2026-12-09T10:00:00Z' },
+    { id: 'm4', title: 'Pick-up #1042', start: '2026-12-09T16:00:00Z' },
+];
+
+describe('CalendarView, a press on a month day', () => {
+    const cell = (day: string) =>
+        document.querySelector<HTMLElement>(`[data-slot="calendar-view-day"][data-day="${day}"]`)!;
+    const press = (element: Element) =>
+        act(() => {
+            fireEvent.click(element);
+        });
+
+    it("calls onDayOpen for a press on a cell's empty area, its number or its header", () => {
+        const onDayOpen = vi.fn();
+        draw({
+            events: crowded,
+            onDayOpen,
+            dayHeader: ({ day }) => (day === '2026-12-10' ? 'Parts day' : null),
+        });
+        press(cell('2026-12-14'));
+        expect(onDayOpen).toHaveBeenLastCalledWith('2026-12-14');
+        press(cell('2026-12-15').querySelector('[aria-hidden="true"]')!);
+        expect(onDayOpen).toHaveBeenLastCalledWith('2026-12-15');
+        press(cell('2026-12-10').querySelector('[data-slot="calendar-view-day-header"]')!);
+        expect(onDayOpen).toHaveBeenLastCalledWith('2026-12-10');
+        // An outside day is a day as well.
+        press(cell('2027-01-02'));
+        expect(onDayOpen).toHaveBeenLastCalledWith('2027-01-02');
+        expect(onDayOpen).toHaveBeenCalledTimes(4);
+    });
+
+    it('keeps a press on an event and on "+n more" their own', async () => {
+        const onDayOpen = vi.fn();
+        const onEventOpen = vi.fn();
+        draw({ events: crowded, onDayOpen, onEventOpen });
+        press(cell('2026-12-09').querySelector('[data-event="m1"]')!);
+        expect(onEventOpen).toHaveBeenCalledTimes(1);
+        press(cell('2026-12-09').querySelector('[data-slot="calendar-view-more"]')!);
+        await act(async () => {});
+        // The panel is portalled, and React still delivers its events through the cell.
+        const rows = document.querySelectorAll(
+            '[data-slot="calendar-view-event"][data-event="m4"]',
+        );
+        expect(rows.length).toBeGreaterThan(0);
+        press(rows[rows.length - 1]!);
+        expect(onEventOpen).toHaveBeenCalledTimes(2);
+        expect(onDayOpen).not.toHaveBeenCalled();
+    });
+
+    it('does nothing for a press with no listener', () => {
+        draw({ events: crowded });
+        expect(() => press(cell('2026-12-14'))).not.toThrow();
+    });
+});

@@ -1,6 +1,7 @@
 import {
     CALENDAR_VIEW_LABELS,
     addDays,
+    calendarCellGround,
     calendarDate,
     calendarDayPieces,
     calendarEventName,
@@ -224,7 +225,7 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     titleAs?: Heading;
     /** Called when the reader presses an event, or Enter or Space on it, with the caller's own object. */
     onEventOpen?: (event: CalendarEvent) => void;
-    /** Called with a day on Enter; the day takes Enter only when this is given. Never in the compact presentation. */
+    /** Called with a day on Enter, or on a press on a month cell's empty area; the day takes Enter and the press only when this is given. Never in the compact presentation. */
     onDayOpen?: (day: string) => void;
     /** Lets the reader move a timed block of the hours views and change its end, by pointer (and by keyboard); `onEventChange` says where. An event's own `editable: false`, and `state: 'cancelled'`, keep it still. */
     editable?: boolean;
@@ -795,7 +796,9 @@ const DEFAULT_VIEWS: CalendarViewName[] = ['month', 'week', 'agenda'];
  * week's first day). The arrow keys move a day, Up and Down a week (in the month; in the week they
  * are left to the browser, which scrolls the hours), Home and End to the week's ends, Ctrl+Home and
  * Ctrl+End to the range's ends, PageUp and PageDown a range back or on (asking for `date`), and
- * Enter calls `onDayOpen` when it is given (a press on a day calls nothing). An arrow with Alt,
+ * Enter calls `onDayOpen` when it is given. So does a press on a month cell's empty area (its
+ * ground, its number or its day header; a press on an event opens the event and one on "+n more"
+ * opens its panel), and without it a press does nothing but focus the day. An arrow with Alt,
  * Ctrl or Meta, and Home or End with Alt or Meta, Ctrl or not, is left to the
  * browser. In the work week Home and End go to its first and last shown day, and the day view
  * takes none of Home, End, Ctrl+Home and Ctrl+End, which stay the browser's. Left and right
@@ -2386,6 +2389,20 @@ export function CalendarView({
                                         )}
                                         aria-describedby={describedBy(cell.day, 'cell')}
                                         onFocus={() => setActive(cell.day)}
+                                        onClick={
+                                            onDayOpen
+                                                ? (event) => {
+                                                      if (
+                                                          calendarCellGround(
+                                                              event.currentTarget,
+                                                              event.target,
+                                                          )
+                                                      ) {
+                                                          onDayOpen(cell.day);
+                                                      }
+                                                  }
+                                                : undefined
+                                        }
                                     >
                                         {hasHeader ? (
                                             <div className={CALENDAR_DAY_HEAD}>
