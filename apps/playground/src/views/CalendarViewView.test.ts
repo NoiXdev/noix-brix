@@ -42,6 +42,7 @@ describe('the calendar view page', () => {
             'Colour tones',
             'Day header and details',
             'Editing',
+            'An agenda over a month',
             'Usage',
         ]) {
             expect(text).toContain(title);
@@ -68,6 +69,7 @@ describe('the calendar view page', () => {
             'week',
             'month',
             'workweek',
+            'agenda',
         ]);
         expect(page.text()).toContain('On the bench');
         expect(page.text()).toContain('Nothing planned');
@@ -162,6 +164,22 @@ describe('the calendar view page', () => {
         await page.get('[data-testid="calendar-lines-1"]').trigger('click');
         await flushPromises();
         expect(block.attributes('data-lines')).toBeUndefined();
+    });
+
+    it('lists every day of December that has a booking in the month agenda', async () => {
+        const page = mount(CalendarViewView, { attachTo: document.body });
+        await flushPromises();
+        const agenda = page.get('[data-testid="calendar-month-agenda"]');
+        expect(agenda.get('[data-slot="calendar-view-title"]').text()).toBe('December 2026');
+        const days = agenda
+            .findAll('[data-slot="calendar-view-agenda-day"]')
+            .map((day) => day.attributes('data-day'));
+        expect(days[0]).toBe('2026-12-08');
+        expect(days).toContain('2026-12-16');
+        expect(days).toContain('2026-12-24');
+        await agenda.get('[aria-label="Next month"]').trigger('click');
+        await flushPromises();
+        expect(agenda.get('[data-slot="calendar-view-title"]').text()).toBe('January 2027');
     });
 
     it('edits week 50 by keyboard, keeps the cancelled service still and logs the change', async () => {

@@ -48,6 +48,15 @@
             "source": "brix"
           },
           {
+            "name": "agendaRange",
+            "type": "'week' | 'month'",
+            "required": false,
+            "default": "'week'",
+            "description": "How far the agenda reaches: the week of `date`, or with `'month'` its month, day by day, with Previous and Next a month back or on.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "workDays",
             "type": "number[]",
             "required": false,
@@ -335,6 +344,15 @@
             "required": false,
             "default": "DEFAULT_VIEWS",
             "description": "The views the switch offers, drawn in the order Day, Work week, Week, Month, Agenda; one view hides the switch.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "agendaRange",
+            "type": "'week' | 'month'",
+            "required": false,
+            "default": "'week'",
+            "description": "How far the agenda reaches: the week of `date`, or with `'month'` its month, day by day, with Previous and Next a month back or on.",
             "kind": "prop",
             "source": "brix"
           },

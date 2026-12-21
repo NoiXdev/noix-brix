@@ -26,6 +26,7 @@ const zone = 'Europe/Berlin';
 
 /** The bench a booking is on, read by its id: the calendar's events carry no such field. */
 const EDIT_VIEWS: CalendarViewName[] = ['day', 'workweek', 'week'];
+const AGENDA_ONLY: CalendarViewName[] = ['agenda'];
 const EDIT_HOURS: [number, number] = [7, 19];
 const benches = new Map(benchCalendar.map((booking) => [booking.id, booking.bench]));
 const benchOf = (event: CalendarEvent) => benches.get(String(event.id));
@@ -70,6 +71,7 @@ export function CalendarViewView() {
     const [detailDate, setDetailDate] = useState('2026-12-09');
     const [detailView, setDetailView] = useState<CalendarViewName>('month');
     const [detailLines, setDetailLines] = useState<'1' | '2'>('2');
+    const [monthAgendaDate, setMonthAgendaDate] = useState('2026-12-09');
     const [editDate, setEditDate] = useState('2026-12-09');
     const [editView, setEditView] = useState<CalendarViewName>('workweek');
     const [editable, setEditable] = useState(true);
@@ -381,6 +383,24 @@ export function CalendarViewView() {
                                 Last change: {editLog}
                             </p>
                         </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="An agenda over a month"
+                        note="`agendaRange` 'month' lists every day of December that has a booking,
+                      day by day, under the month's title; Previous and Next move a month."
+                    >
+                        <CalendarView
+                            date={monthAgendaDate}
+                            onDateChange={setMonthAgendaDate}
+                            view="agenda"
+                            views={AGENDA_ONLY}
+                            agendaRange="month"
+                            events={benchCalendar}
+                            now={benchNow}
+                            timeZone={zone}
+                            locale="en-GB"
+                            data-testid="calendar-month-agenda"
+                        />
                     </DemoBlock>
                     <DemoBlock title="Usage">
                         <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">

@@ -94,6 +94,30 @@ describe('calendarRange and calendarStep', () => {
         expect(calendarStep('week', '2026-12-09', 1)).toBe('2026-12-16');
         expect(calendarStep('agenda', '2026-12-09', -1)).toBe('2026-12-02');
     });
+
+    it('spans the month of the date for an agenda over a month, and steps it by months', () => {
+        const month = { agendaRange: 'month' } as const;
+        expect(calendarRange('agenda', '2026-12-09', 1, undefined, month)).toEqual({
+            start: '2026-12-01',
+            end: '2026-12-31',
+        });
+        expect(calendarRange('agenda', '2028-02-15', 0, undefined, month)).toEqual({
+            start: '2028-02-01',
+            end: '2028-02-29',
+        });
+        expect(calendarStep('agenda', '2026-12-09', 1, undefined, 1, month)).toBe('2027-01-09');
+        expect(calendarStep('agenda', '2027-03-31', -1, undefined, 1, month)).toBe('2027-02-28');
+        // The week is the default, and the option says nothing to another view.
+        expect(calendarRange('agenda', '2026-12-09', 0, undefined, {})).toEqual({
+            start: '2026-12-06',
+            end: '2026-12-12',
+        });
+        expect(calendarRange('week', '2026-12-09', 1, undefined, month)).toEqual({
+            start: '2026-12-07',
+            end: '2026-12-13',
+        });
+        expect(calendarStep('week', '2026-12-09', 1, undefined, 1, month)).toBe('2026-12-16');
+    });
 });
 
 describe('calendarMonth', () => {
@@ -758,6 +782,28 @@ describe('calendarAgenda', () => {
         );
         expect(days.map((d) => d.day)).toEqual(['2026-12-08', '2026-12-09']);
     });
+
+    it('lists the days of the month that have events over a month, and leaves empty days out', () => {
+        const days = calendarAgenda(
+            '2026-12-09',
+            1,
+            [
+                ev('before', '2026-11-30T09:00:00Z'),
+                ev('first', '2026-12-01T09:00:00Z'),
+                ev('service', '2026-12-17T09:00:00Z'),
+                ev('stocktake', '2026-12-30', '2027-01-02', true),
+                ev('after', '2027-01-01T09:00:00Z'),
+            ],
+            UTC,
+            { agendaRange: 'month' },
+        );
+        expect(days.map((d) => [d.day, d.events.map((e) => e.id)])).toEqual([
+            ['2026-12-01', ['first']],
+            ['2026-12-17', ['service']],
+            ['2026-12-30', ['stocktake']],
+            ['2026-12-31', ['stocktake']],
+        ]);
+    });
 });
 
 describe('the calendar text', () => {
@@ -766,6 +812,9 @@ describe('the calendar text', () => {
     it('titles a month and a week, and writes days and times in the zone', () => {
         expect(text.title('month', '2026-12-09', 1)).toBe('December 2026');
         expect(text.title('week', '2026-12-09', 1)).toMatch(/^7\s*–\s*13 December 2026$/);
+        expect(text.title('agenda', '2026-12-09', 1, undefined, { agendaRange: 'month' })).toBe(
+            'December 2026',
+        );
         expect(text.weekday('2026-12-09')).toBe('Wed');
         expect(text.dayName('2026-12-09')).toBe('Wednesday 9 December');
         expect(text.fullDate('2026-12-09')).toBe('Wednesday, 9 December 2026');

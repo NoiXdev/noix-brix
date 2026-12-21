@@ -194,6 +194,8 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     defaultView?: CalendarViewName;
     /** The views the switch offers, drawn in the order Day, Work week, Week, Month, Agenda; one view hides the switch. */
     views?: CalendarViewName[];
+    /** How far the agenda reaches: the week of `date`, or with `'month'` its month, day by day, with Previous and Next a month back or on. */
+    agendaRange?: 'week' | 'month';
     /** The work week's days, ISO weekdays from 1 (Monday) to 7 (Sunday), in the week's order; Monday to Friday when not given or when none is valid. */
     workDays?: number[];
     /** Called with the view the reader asked for. */
@@ -618,6 +620,13 @@ function toMs(now: number | string | undefined, clock: number): number {
     return typeof now === 'number' ? now : new Date(now).getTime();
 }
 
+/** The days from `start` to `end`, both included. */
+function daysFrom(start: string, end: string): string[] {
+    const days: string[] = [];
+    for (let day = start; day <= end; day = addDays(day, 1)) days.push(day);
+    return days;
+}
+
 function isRtl(element: HTMLElement): boolean {
     return element.closest('[dir]')?.getAttribute('dir') === 'rtl';
 }
@@ -802,7 +811,9 @@ const DEFAULT_VIEWS: CalendarViewName[] = ['month', 'week', 'agenda'];
  * at least 14px high either way.
  *
  * The agenda is no grid: a heading per day that has events (one level below `titleAs`) and a list
- * of buttons, with `eventStatus` at the end of each row, inside its button, or the empty state. A
+ * of buttons, over the week of `date`, or over its month with `agendaRange="month"` (titled by the
+ * month, Previous and Next a month back or on; the compact presentation keeps its week), with
+ * `eventStatus` at the end of each row, inside its button, or the empty state. A
  * day lists its part of every event that touches it: the first day of a timed event over several
  * days prints its start until 24:00, the last day from 00:00 until its end, and a day in the
  * middle of a longer event reads as all day; an end at the next midnight is written 24:00. A timed
@@ -867,6 +878,7 @@ export function CalendarView({
     view: viewProp,
     defaultView = 'month',
     views = DEFAULT_VIEWS,
+    agendaRange = 'week',
     workDays,
     onViewChange,
     date: dateProp,
@@ -917,6 +929,8 @@ export function CalendarView({
     // Read as the date fields read it, so that one page has one week start.
     const weekStartDay = +resolveWeekStart(weekStart ?? defaults.weekStart ?? 'mon', locale);
     const text = useMemo(() => calendarText(locale, zone), [locale, zone]);
+    /** What the range functions read beyond the view: how far the agenda reaches. */
+    const rangeOptions = useMemo(() => ({ agendaRange }), [agendaRange]);
     const warned = useRef(new Set<string>());
     const warnOnce = (what: string, words: string) => {
         if (process.env.NODE_ENV === 'production' || warned.current.has(what)) return;
@@ -1044,7 +1058,7 @@ export function CalendarView({
     const announcedFor = (nextView: CalendarViewName, nextDate: string) =>
         compact
             ? text.title('week', nextDate, weekStartDay)
-            : text.title(nextView, nextDate, weekStartDay, workDays);
+            : text.title(nextView, nextDate, weekStartDay, workDays, rangeOptions);
 
     const [sayAgain, setSayAgain] = useState(0);
     const askView = (next: string) => {
@@ -1060,7 +1074,9 @@ export function CalendarView({
     /** A day chosen in the strip: the date model and nothing said, since the pressed day says it. */
     const chooseDay = (next: string) => setDate(next);
 
-    const range = calendarRange(view, date, weekStartDay, workDays);
+    const range = calendarRange(view, date, weekStartDay, workDays, rangeOptions);
+    /** The agenda over a month: titled by the month and moved a month at a time. */
+    const monthAgenda = view === 'agenda' && agendaRange === 'month';
     /** The views drawn as hour columns: the week, the work week and the day. */
     const hoursView = HOURS_VIEWS.has(view);
     /** The days an hours view shows, in order. */
@@ -1069,12 +1085,12 @@ export function CalendarView({
     const workKey = workDays?.join(',');
     /** `calendarStep` for this calendar: the work week's days and the week start ride along. */
     const stepOf = (v: CalendarViewName, day: string, n: number) =>
-        calendarStep(v, day, n, workDays, weekStartDay);
+        calendarStep(v, day, n, workDays, weekStartDay, rangeOptions);
     /** The strip's week in the compact presentation. */
     const stripRange = calendarRange('week', date, weekStartDay);
     /** The range drawn: the strip's week in the compact presentation, the view's otherwise. */
     const shownRange = compact ? stripRange : range;
-    const title = text.title(compact ? 'month' : view, date, weekStartDay, workDays);
+    const title = text.title(compact ? 'month' : view, date, weekStartDay, workDays, rangeOptions);
     const announced = announcedFor(view, date);
 
     const latestRange = useRef(onRangeChange);
@@ -1259,14 +1275,14 @@ export function CalendarView({
 
     const previousLabel = compact
         ? labels.calendarViewPreviousWeek
-        : view === 'month'
+        : view === 'month' || monthAgenda
           ? labels.calendarViewPreviousMonth
           : view === 'day'
             ? labels.calendarViewPreviousDay
             : labels.calendarViewPreviousWeek;
     const nextLabel = compact
         ? labels.calendarViewNextWeek
-        : view === 'month'
+        : view === 'month' || monthAgenda
           ? labels.calendarViewNextMonth
           : view === 'day'
             ? labels.calendarViewNextDay
@@ -1396,14 +1412,15 @@ export function CalendarView({
             ? ({ '--brix-calendar-days': String(week.days.length) } as CSSProperties)
             : undefined;
     // The agenda's days that have events, each with its part of every event that touches it.
+    const rangeEnd = range.end;
     const agenda = useMemo(
         () =>
             view === 'agenda'
-                ? Array.from({ length: 7 }, (_, i) => addDays(weekKey, i))
+                ? daysFrom(weekKey, rangeEnd)
                       .map((day) => ({ day, pieces: calendarDayPieces(day, events, zone) }))
                       .filter((entry) => entry.pieces.length > 0)
                 : [],
-        [view, weekKey, events, zone],
+        [view, weekKey, rangeEnd, events, zone],
     );
 
     const firstHour = Math.max(0, Math.min(23, Math.floor(hours[0])));
@@ -2231,7 +2248,7 @@ export function CalendarView({
                 <Title data-slot="calendar-view-title" className={CALENDAR_TITLE}>
                     {title}
                 </Title>
-                {weekNumbers && (compact || view !== 'month') ? (
+                {weekNumbers && (compact || (view !== 'month' && !monthAgenda)) ? (
                     <span className={CALENDAR_TITLE_WEEK}>
                         {formatLabel(labels.calendarViewWeekNumber, {
                             n: isoWeek(addDays(shownRange.start, 3)),

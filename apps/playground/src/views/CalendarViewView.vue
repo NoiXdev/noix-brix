@@ -41,6 +41,7 @@ const colourWeekView = ref<CalendarViewName>('week');
 const detailDate = ref('2026-12-09');
 const detailView = ref<CalendarViewName>('month');
 const detailLines = ref<'1' | '2'>('2');
+const monthAgendaDate = ref('2026-12-09');
 const editDate = ref('2026-12-09');
 const editView = ref<CalendarViewName>('workweek');
 const editViews: CalendarViewName[] = ['day', 'workweek', 'week'];
@@ -336,6 +337,24 @@ const linkedHref = (event: CalendarEvent) =>
                         Last change: {{ editLog }}
                     </p>
                 </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="An agenda over a month"
+                note="`agenda-range` 'month' lists every day of December that has a booking, day by
+                      day, under the month's title; Previous and Next move a month."
+            >
+                <CalendarView
+                    v-model:date="monthAgendaDate"
+                    view="agenda"
+                    :views="['agenda']"
+                    agenda-range="month"
+                    :events="benchCalendar"
+                    :now="benchNow"
+                    :time-zone="zone"
+                    locale="en-GB"
+                    data-testid="calendar-month-agenda"
+                />
             </DemoBlock>
 
             <DemoBlock title="Usage">

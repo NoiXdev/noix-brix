@@ -218,7 +218,8 @@ declare const process: { env: { NODE_ENV?: string } };
  * last at its foot, at least 14px high either way.
  *
  * The agenda is no grid: a heading per day that has events (one level below `titleAs`) and a list
- * of buttons, with the `event-status` slot at the end of each row, or the empty state. A day lists
+ * of buttons, over the week of `date`, or over its month with `agendaRange="month"` (titled by the
+ * month, Previous and Next a month back or on; the compact presentation keeps its week), with the `event-status` slot at the end of each row, or the empty state. A day lists
  * its part of every event that touches it: the first day of a timed event over several days
  * prints its start until 24:00, the last day from 00:00 until its end, and a day in the middle of
  * a longer event reads as all day; an end at the next midnight is written 24:00. A timed event
@@ -309,6 +310,8 @@ const props = withDefaults(
             view?: CalendarViewName;
             /** The views the switch offers, drawn in the order Day, Work week, Week, Month, Agenda; one view hides the switch. */
             views?: CalendarViewName[];
+            /** How far the agenda reaches: the week of `date`, or with `'month'` its month, day by day, with Previous and Next a month back or on. */
+            agendaRange?: 'week' | 'month';
             /** The work week's days, ISO weekdays from 1 (Monday) to 7 (Sunday), in the week's order; Monday to Friday when not given or when none is valid. */
             workDays?: number[];
             /** Any day of the range ('YYYY-MM-DD'), as `v-model:date`; today when not given. */
@@ -350,6 +353,7 @@ const props = withDefaults(
     {
         view: undefined,
         views: () => ['month', 'week', 'agenda'],
+        agendaRange: 'week',
         workDays: undefined,
         date: undefined,
         timeZone: undefined,
@@ -577,9 +581,13 @@ function chooseDay(next: string): void {
     emit('update:date', next);
 }
 
+/** What the range functions read beyond the view: how far the agenda reaches. */
+const rangeOptions = computed(() => ({ agendaRange: props.agendaRange }));
 const range = computed(() =>
-    calendarRange(view.value, date.value, weekStartDay.value, props.workDays),
+    calendarRange(view.value, date.value, weekStartDay.value, props.workDays, rangeOptions.value),
 );
+/** The agenda over a month: titled by the month and moved a month at a time. */
+const monthAgenda = computed(() => view.value === 'agenda' && props.agendaRange === 'month');
 /** The views drawn as hour columns: the week, the work week and the day. */
 const hoursView = computed(() => HOURS_VIEWS.has(view.value));
 /** The days an hours view shows, in order. */
@@ -590,7 +598,7 @@ const shownDays = computed(() =>
 );
 /** `calendarStep` for this calendar: the work week's days and the week start ride along. */
 const stepOf = (v: CalendarViewName, day: string, n: number) =>
-    calendarStep(v, day, n, props.workDays, weekStartDay.value);
+    calendarStep(v, day, n, props.workDays, weekStartDay.value, rangeOptions.value);
 
 // --- the layout ----------------------------------------------------------------------------------
 
@@ -620,13 +628,20 @@ const title = computed(() =>
         date.value,
         weekStartDay.value,
         props.workDays,
+        rangeOptions.value,
     ),
 );
 /** What the status line says of a range: the week in the compact presentation, else the title. */
 function announcedFor(nextView: CalendarViewName, nextDate: string): string {
     return compact.value
         ? text.value.title('week', nextDate, weekStartDay.value)
-        : text.value.title(nextView, nextDate, weekStartDay.value, props.workDays);
+        : text.value.title(
+              nextView,
+              nextDate,
+              weekStartDay.value,
+              props.workDays,
+              rangeOptions.value,
+          );
 }
 const announced = computed(() => announcedFor(view.value, date.value));
 const status = ref('');
@@ -831,7 +846,7 @@ function goBy(n: number): void {
 const previousLabel = computed(() =>
     compact.value
         ? labels.value.calendarViewPreviousWeek
-        : view.value === 'month'
+        : view.value === 'month' || monthAgenda.value
           ? labels.value.calendarViewPreviousMonth
           : view.value === 'day'
             ? labels.value.calendarViewPreviousDay
@@ -840,7 +855,7 @@ const previousLabel = computed(() =>
 const nextLabel = computed(() =>
     compact.value
         ? labels.value.calendarViewNextWeek
-        : view.value === 'month'
+        : view.value === 'month' || monthAgenda.value
           ? labels.value.calendarViewNextMonth
           : view.value === 'day'
             ? labels.value.calendarViewNextDay
@@ -970,8 +985,10 @@ const runOnTitles = computed(() =>
 /** The agenda's days that have events, each with its part of every event that touches it. */
 const agenda = computed(() => {
     if (view.value !== 'agenda') return [];
-    const { start } = calendarRange('agenda', date.value, weekStartDay.value);
-    return Array.from({ length: 7 }, (_, i) => addDays(start, i))
+    const { start, end } = range.value;
+    const days: string[] = [];
+    for (let day = start; day <= end; day = addDays(day, 1)) days.push(day);
+    return days
         .map((day) => ({ day, pieces: calendarDayPieces(day, eventList.value, zone.value) }))
         .filter((entry) => entry.pieces.length > 0);
 });
@@ -1884,7 +1901,7 @@ const emptyText = computed(() =>
                 title
             }}</component>
             <span
-                v-if="weekNumbers && (compact || view !== 'month')"
+                v-if="weekNumbers && (compact || (view !== 'month' && !monthAgenda))"
                 :class="CALENDAR_TITLE_WEEK"
                 >{{ weekNumberLabel }}</span
             >

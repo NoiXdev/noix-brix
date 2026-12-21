@@ -26,6 +26,20 @@ export interface CalendarEventLike {
 /** The views of the calendar: a month, a week, its work days, one day, and the week's agenda. */
 export type CalendarViewKind = 'month' | 'week' | 'workweek' | 'day' | 'agenda';
 
+/** How far the agenda reaches: the week of its date (the default) or the month of its date. */
+export type CalendarAgendaRange = 'week' | 'month';
+
+/** What the range functions read beyond the view: how far the agenda reaches. */
+export interface CalendarRangeOptions {
+    /** The agenda's range: `'week'` (the default) or `'month'`, the month of the date. */
+    agendaRange?: CalendarAgendaRange;
+}
+
+/** Whether the options ask for an agenda over a month. */
+function monthAgenda(view: CalendarViewKind, options?: CalendarRangeOptions): boolean {
+    return view === 'agenda' && options?.agendaRange === 'month';
+}
+
 /** One bar of an all-day or multi-day event within a week. */
 export interface CalendarBar<E> {
     event: E;
@@ -273,17 +287,23 @@ export function calendarShownDays(
 /**
  * The first and last day a view shows for `date`: the weeks that cover its month, its week from
  * `weekStart` (0 is Sunday) for the week and the agenda, the first and the last of its week's
- * `workDays` for the work week, and the day itself for the day view.
+ * `workDays` for the work week, and the day itself for the day view. With `agendaRange: 'month'`
+ * the agenda spans the month of `date`, its first day to its last.
  */
 export function calendarRange(
     view: CalendarViewKind,
     given: string,
     givenWeekStart: number,
     workDays?: readonly number[],
+    options?: CalendarRangeOptions,
 ): { start: string; end: string } {
     const date = readDay(given);
     const weekStart = readWeekStart(givenWeekStart);
     if (view === 'day') return { start: date, end: date };
+    if (monthAgenda(view, options)) {
+        const first = `${date.slice(0, 7)}-01`;
+        return { start: first, end: addDays(`${addMonth(first, 1).slice(0, 7)}-01`, -1) };
+    }
     if (view === 'workweek') {
         const days = calendarShownDays('workweek', date, weekStart, workDays);
         return { start: days[0]!, end: days[days.length - 1]! };
@@ -318,7 +338,8 @@ function isLeap(year: number): boolean {
  * The `date` `n` ranges away: the same day `n` months on for the month view (the month's last day
  * when it has fewer), `n` weeks on for the week and the agenda, `n` days on for the day view, and
  * for the work week `n` weeks on and then the first work day of that week (from `weekStart`, 0 is
- * Sunday, Monday when it is not given).
+ * Sunday, Monday when it is not given). An agenda over a month (`agendaRange: 'month'`) steps by
+ * months, as the month view does.
  */
 export function calendarStep(
     view: CalendarViewKind,
@@ -326,10 +347,11 @@ export function calendarStep(
     n: number,
     workDays?: readonly number[],
     weekStart = 1,
+    options?: CalendarRangeOptions,
 ): string {
     const day = readDay(date);
     const by = Number.isFinite(n) ? Math.trunc(n) : 0;
-    if (view === 'month') return addMonth(day, by);
+    if (view === 'month' || monthAgenda(view, options)) return addMonth(day, by);
     if (view === 'day') return addDays(day, by);
     if (view === 'workweek') {
         return calendarShownDays('workweek', addDays(day, 7 * by), weekStart, workDays)[0]!;
@@ -991,23 +1013,24 @@ export function calendarWeek<E extends CalendarEventLike>(
 }
 
 /**
- * The agenda of `date`'s week: each day that has events, with its events (all-day and multi-day
- * ones first, on every day they cover, then the timed ones in start order). Days without events
- * are left out. A timed event across midnight is one item on its first day, or on the week's first
- * day when it began before it, so every view shows the part in range. The compact list and the
- * components' agenda print a day's parts with `calendarDayPieces`, which also lists a short night
- * job on its second day.
+ * The agenda of `date`'s week, or of its month with `agendaRange: 'month'`: each day that has
+ * events, with its events (all-day and multi-day ones first, on every day they cover, then the
+ * timed ones in start order). Days without events are left out. A timed event across midnight is
+ * one item on its first day, or on the range's first day when it began before it, so every view
+ * shows the part in range. The compact list and the components' agenda print a day's parts with
+ * `calendarDayPieces`, which also lists a short night job on its second day.
  */
 export function calendarAgenda<E extends CalendarEventLike>(
     date: string,
     weekStart: number,
     events: readonly E[],
     timeZone?: string,
+    options?: CalendarRangeOptions,
 ): { day: string; events: E[] }[] {
-    const { start, end } = calendarRange('agenda', date, weekStart);
+    const { start, end } = calendarRange('agenda', date, weekStart, undefined, options);
     const { spanning, timedByDay } = read(events, start, end, readZone(timeZone));
     spanning.sort(byStart);
-    return weekDays(start)
+    return Array.from({ length: daysBetween(start, end) + 1 }, (_, i) => addDays(start, i))
         .map((day) => ({
             day,
             events: [
@@ -1121,14 +1144,16 @@ export interface CalendarText {
     /** The zone times are written in, as checked: `undefined` for the runtime's own. */
     readonly timeZone: string | undefined;
     /**
-     * The range title: "December 2026" for a month, "7–13 December 2026" for a week, the work
-     * days' range for a work week (`workDays`, Monday to Friday by default) and the day for a day.
+     * The range title: "December 2026" for a month, and for an agenda over a month
+     * (`agendaRange: 'month'`), "7–13 December 2026" for a week, the work days' range for a work
+     * week (`workDays`, Monday to Friday by default) and the day for a day.
      */
     title(
         view: CalendarViewKind,
         date: string,
         weekStart: number,
         workDays?: readonly number[],
+        options?: CalendarRangeOptions,
     ): string;
     /** A short weekday name: "Wed". */
     weekday(day: string): string;
@@ -1192,10 +1217,12 @@ export function calendarText(locale: string, timeZone?: string): CalendarText {
         dayStart: midnight,
         dayEnd: () =>
             cycle === 'h23' || cycle === 'h24' ? endOfDay.format(Date.UTC(2000, 0, 1)) : midnight(),
-        title(view, date, weekStart, workDays) {
+        title(view, date, weekStart, workDays, options) {
             const at = readDay(date);
-            if (view === 'month') return month.format(dayToUtc(`${at.slice(0, 7)}-01`));
-            const { start, end } = calendarRange(view, at, weekStart, workDays);
+            if (view === 'month' || monthAgenda(view, options)) {
+                return month.format(dayToUtc(`${at.slice(0, 7)}-01`));
+            }
+            const { start, end } = calendarRange(view, at, weekStart, workDays, options);
             return range.formatRange(dayToUtc(start), dayToUtc(end));
         },
         weekday: (d) => weekday.format(dayToUtc(readDay(d))),

@@ -40,6 +40,7 @@ describe('the calendar view page', () => {
             'Colour tones',
             'Day header and details',
             'Editing',
+            'An agenda over a month',
             'Usage',
         ]) {
             expect(text).toContain(title);
@@ -62,6 +63,7 @@ describe('the calendar view page', () => {
             'week',
             'month',
             'workweek',
+            'agenda',
         ]);
         expect(container.textContent).toContain('On the bench');
         expect(container.textContent).toContain('Nothing planned');
@@ -157,6 +159,21 @@ describe('the calendar view page', () => {
         expect(wheel.textContent).toContain('· Bench 2');
         fireEvent.click(container.querySelector('[data-testid="calendar-lines-1"]')!);
         expect(block.hasAttribute('data-lines')).toBe(false);
+    });
+
+    it('lists every day of December that has a booking in the month agenda', () => {
+        const { container } = render(<CalendarViewView />);
+        const agenda = container.querySelector('[data-testid="calendar-month-agenda"]')!;
+        const title = () => agenda.querySelector('[data-slot="calendar-view-title"]')!.textContent;
+        expect(title()).toBe('December 2026');
+        const days = [...agenda.querySelectorAll('[data-slot="calendar-view-agenda-day"]')].map(
+            (day) => day.getAttribute('data-day'),
+        );
+        expect(days[0]).toBe('2026-12-08');
+        expect(days).toContain('2026-12-16');
+        expect(days).toContain('2026-12-24');
+        fireEvent.click(agenda.querySelector('[aria-label="Next month"]')!);
+        expect(title()).toBe('January 2027');
     });
 
     it('edits week 50 by keyboard, keeps the cancelled service still and logs the change', () => {
