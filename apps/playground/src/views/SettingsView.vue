@@ -183,7 +183,7 @@ const tabletActions: DropdownItem[] = [
                         </template>
                         <template #label-aside><Badge tone="neutral">Required</Badge></template>
                     </SettingsRow>
-                    <SettingsRow label="Recovery codes" align="end">
+                    <SettingsRow label="Recovery codes" align="end" names-itself>
                         <template #default="{ describedBy }">
                             <Button variant="outline" :aria-describedby="describedBy"
                                 >Make new codes</Button
@@ -220,7 +220,12 @@ const tabletActions: DropdownItem[] = [
                         title="Passkeys"
                         description="Sign in to the workshop with a fingerprint, a face or a device PIN."
                     >
-                        <SettingsRow :id="`passkeys-${variant}`" label="Your passkeys" align="end">
+                        <SettingsRow
+                            :id="`passkeys-${variant}`"
+                            label="Your passkeys"
+                            align="end"
+                            names-itself
+                        >
                             <template #default="{ describedBy }">
                                 <Button variant="outline" :aria-describedby="describedBy"
                                     ><PlusGlyph />Add passkey</Button
@@ -287,7 +292,7 @@ const tabletActions: DropdownItem[] = [
             >
                 <div class="grid max-w-3xl gap-4">
                     <SettingsCard title="Recovery codes">
-                        <SettingsRow label="Codes" align="end">
+                        <SettingsRow label="Codes" align="end" names-itself>
                             <template #default="{ describedBy }">
                                 <Button variant="outline" :aria-describedby="describedBy"
                                     >Make new codes</Button
@@ -307,7 +312,7 @@ const tabletActions: DropdownItem[] = [
                         </SettingsBlock>
                     </SettingsCard>
                     <SettingsCard title="Passkeys on the front desk">
-                        <SettingsRow label="Front desk passkeys" align="end">
+                        <SettingsRow label="Front desk passkeys" align="end" names-itself>
                             <Button variant="outline"><PlusGlyph />Add passkey</Button>
                         </SettingsRow>
                         <SettingsBlock>

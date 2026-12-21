@@ -227,6 +227,7 @@ export function SettingsView() {
                             <SettingsRow
                                 label="Recovery codes"
                                 align="end"
+                                namesItself
                                 hint={
                                     <>
                                         <SettingsFigure>3</SettingsFigure> of{' '}
@@ -275,6 +276,7 @@ export function SettingsView() {
                                         id={`passkeys-${variant}`}
                                         label="Your passkeys"
                                         align="end"
+                                        namesItself
                                         hint={
                                             <>
                                                 <SettingsFigure>4</SettingsFigure> saved for this
@@ -363,6 +365,7 @@ export function SettingsView() {
                                 <SettingsRow
                                     label="Codes"
                                     align="end"
+                                    namesItself
                                     hint={
                                         <>
                                             <SettingsFigure>3</SettingsFigure> of{' '}
@@ -388,7 +391,7 @@ export function SettingsView() {
                                 </SettingsBlock>
                             </SettingsCard>
                             <SettingsCard title="Passkeys on the front desk">
-                                <SettingsRow label="Front desk passkeys" align="end">
+                                <SettingsRow label="Front desk passkeys" align="end" namesItself>
                                     {() => (
                                         <Button variant="outline">{plusGlyph}Add passkey</Button>
                                     )}

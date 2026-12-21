@@ -22,4 +22,24 @@ describe('the settings page', () => {
         expect(label?.textContent).toBe('Open on Saturdays');
         expect(container.querySelectorAll('[aria-invalid="true"]')).toHaveLength(1);
     });
+
+    it('points every label at a control, and lets a button keep its own name', () => {
+        const { container } = render(<SettingsView />);
+
+        for (const label of container.querySelectorAll('label[for]')) {
+            expect(document.getElementById(label.getAttribute('for')!)).not.toBeNull();
+        }
+        const labels = [...container.querySelectorAll('label')];
+        for (const text of ['Recovery codes', 'Your passkeys', 'Codes', 'Front desk passkeys']) {
+            const named = labels.filter((label) => label.textContent === text);
+            expect(named.length).toBeGreaterThan(0);
+            for (const label of named) expect(label.hasAttribute('for')).toBe(false);
+        }
+        const button = [...container.querySelectorAll('button')].find(
+            (b) => b.textContent === 'Make new codes',
+        )!;
+        expect(button.hasAttribute('aria-labelledby')).toBe(false);
+        const hint = document.getElementById(button.getAttribute('aria-describedby')!);
+        expect(hint?.textContent).toContain('Each code works once.');
+    });
 });

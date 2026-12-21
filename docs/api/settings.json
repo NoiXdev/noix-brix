@@ -264,6 +264,15 @@
             "description": "The control is a group of controls rather than one labelable element: checkboxes under `role=\"group\"`, a `SegmentedChoice`, a `RadioGroup`. The label is drawn without `for`, and `attrs` still names the group by `aria-labelledby`.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "namesItself",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The control names itself, such as a button: the label is a heading for the row. The label is drawn without `for`, and `attrs` carries no `aria-labelledby`; `aria-describedby` stays. Wins over `group`.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -570,6 +579,15 @@
             "required": false,
             "default": "false",
             "description": "The control is a group of controls rather than one labelable element: checkboxes under `role=\"group\"`, a `SegmentedChoice`, a `RadioGroup`. The label is drawn without `htmlFor`, and `attrs` still names the group by `aria-labelledby`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "namesItself",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The control names itself, such as a button: the label is a heading for the row. The label is drawn without `htmlFor`, and `attrs` carries no `aria-labelledby`; `aria-describedby` stays. Wins over `group`.",
             "kind": "prop",
             "source": "brix"
           },

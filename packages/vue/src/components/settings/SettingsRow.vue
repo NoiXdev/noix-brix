@@ -26,10 +26,21 @@ import type { SettingsRowSlotProps } from './types';
  * `SettingsFigure` goes in it; it keeps the hint's id and stays the first `aria-describedby`
  * target. A slot that renders nothing draws the row as it is without one.
  *
- * `group` is for a control that is a group of controls rather than one labelable element
- * (checkboxes under `role="group"`, a `SegmentedChoice`, a `RadioGroup`): the label then has no
- * `for`, which would point at nothing, and the group is named by `aria-labelledby` from `attrs`
- * alone.
+ * Which of three a row is follows from its control:
+ *
+ * - **By default** the control is one labelable field (an `Input`, a `Switch`) and the label is
+ *   its name: `for` points at `id`, and `attrs` carries `aria-labelledby` as well.
+ * - **`group`** is for a control that is a group of controls rather than one labelable element
+ *   (checkboxes under `role="group"`, a `SegmentedChoice`, a `RadioGroup`): the label then has no
+ *   `for`, which would point at nothing, and the group is named by `aria-labelledby` from `attrs`
+ *   alone.
+ * - **`namesItself`** is for a control that has a name of its own, such as a button ("Make new
+ *   codes", "Add passkey"): the label is a heading for the row, not the control's name. It is
+ *   drawn without `for`, so a press on it presses nothing, and `attrs` carries no
+ *   `aria-labelledby`, so the control keeps its own name. `aria-describedby` stays, so the hint
+ *   still describes the control. `attrs` keeps `id`, which nothing points at then: it is harmless,
+ *   keeps the control's id stable for a caller that reads it, and keeps `attrs` the one shape in
+ *   every mode. With `group` beside it, `namesItself` wins.
  *
  * `align="end"` puts the control at the row's end, the place for a switch. The attributes you pass
  * and `class` land on the row.
@@ -57,10 +68,23 @@ const props = withDefaults(
              * without `for`, and `attrs` still names the group by `aria-labelledby`.
              */
             group?: boolean;
+            /**
+             * The control names itself, such as a button: the label is a heading for the row.
+             * The label is drawn without `for`, and `attrs` carries no `aria-labelledby`;
+             * `aria-describedby` stays. Wins over `group`.
+             */
+            namesItself?: boolean;
             class?: HTMLAttributes['class'];
         } & /* @vue-ignore */ Omit<ElementPassThrough, 'id'>
     >(),
-    { hint: undefined, error: undefined, align: 'fill', id: undefined, group: false },
+    {
+        hint: undefined,
+        error: undefined,
+        align: 'fill',
+        id: undefined,
+        group: false,
+        namesItself: false,
+    },
 );
 
 defineSlots<{
@@ -75,8 +99,9 @@ const controlId = computed(() => props.id ?? generatedId);
 const labelId = computed(() => `${controlId.value}-label`);
 const hintId = computed(() => `${controlId.value}-hint`);
 const errorId = computed(() => `${controlId.value}-error`);
-// A group holds no labelable element with the control's id, so a `for` would point at nothing.
-const labelFor = computed(() => (props.group ? undefined : controlId.value));
+// A group holds no labelable element with the control's id, so a `for` would point at nothing;
+// a control that names itself must not be pressed, or renamed, by the label.
+const labelFor = computed(() => (props.group || props.namesItself ? undefined : controlId.value));
 const invalid = computed(() => Boolean(props.error));
 
 // Read per render, never in a `computed`: a slot's content is not reactive state.
@@ -94,10 +119,9 @@ function slotProps(): SettingsRowSlotProps {
         [hasHint() ? hintId.value : undefined, invalid.value ? errorId.value : undefined]
             .filter(Boolean)
             .join(' ') || undefined;
-    const attrs: SettingsRowSlotProps['attrs'] = {
-        id: controlId.value,
-        'aria-labelledby': labelId.value,
-    };
+    const attrs: SettingsRowSlotProps['attrs'] = { id: controlId.value };
+    // A control that names itself keeps its name: `aria-labelledby` would replace it.
+    if (!props.namesItself) attrs['aria-labelledby'] = labelId.value;
     if (describedBy) attrs['aria-describedby'] = describedBy;
     if (invalid.value) attrs['aria-invalid'] = 'true';
     return {

@@ -245,6 +245,82 @@ describe('SettingsRow, a group control', () => {
     });
 });
 
+describe('SettingsRow, a control that names itself', () => {
+    function selfRow(
+        props: { namesItself?: boolean; group?: boolean; error?: string },
+        aside: boolean,
+        onPress?: () => void,
+    ) {
+        let seen: SettingsRowSlotProps | undefined;
+        const { container } = render(
+            <SettingsRow
+                label="Recovery codes"
+                hint="Each code works once."
+                id="codes"
+                align="end"
+                {...props}
+                labelAside={aside ? <Badge tone="neutral">New</Badge> : undefined}
+            >
+                {(field) => {
+                    seen = field;
+                    return (
+                        <button type="button" {...field.attrs} onClick={onPress}>
+                            Make new codes
+                        </button>
+                    );
+                }}
+            </SettingsRow>,
+        );
+        return { container, slot: () => seen! };
+    }
+
+    it.each([false, true])('draws the label without for, aside %s', (aside) => {
+        const { container, slot } = selfRow({ namesItself: true }, aside);
+        const label = container.querySelector('label')!;
+        expect(label.hasAttribute('for')).toBe(false);
+        expect(label.id).toBe('codes-label');
+        expect(slot().labelId).toBe('codes-label');
+        expect(slot().attrs).toEqual({ id: 'codes', 'aria-describedby': 'codes-hint' });
+        expect(slot().attrs).not.toHaveProperty('aria-labelledby');
+    });
+
+    it('leaves the button its own name and keeps the hint describing it', () => {
+        const { container, slot } = selfRow({ namesItself: true, error: 'Try again.' }, false);
+        const button = container.querySelector('button')!;
+        expect(button.hasAttribute('aria-labelledby')).toBe(false);
+        expect(button.textContent).toBe('Make new codes');
+        expect(slot().describedBy).toBe('codes-hint codes-error');
+        expect(button.getAttribute('aria-describedby')).toBe('codes-hint codes-error');
+        expect(button.getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it.each([
+        [true, 0],
+        [false, 1],
+    ])('presses the button from the label only without it, namesItself %s', (on, count) => {
+        let presses = 0;
+        const { container } = selfRow({ namesItself: on }, false, () => presses++);
+        container.querySelector('label')!.click();
+        expect(presses).toBe(count);
+    });
+
+    it.each([false, true])('wins over group, aside %s', (aside) => {
+        const { container, slot } = selfRow({ namesItself: true, group: true }, aside);
+        expect(container.querySelector('label')!.hasAttribute('for')).toBe(false);
+        expect(slot().attrs).toEqual({ id: 'codes', 'aria-describedby': 'codes-hint' });
+    });
+
+    it.each([false, true])('changes nothing without it, aside %s', (aside) => {
+        const { container, slot } = selfRow({}, aside);
+        expect(container.querySelector('label')!.getAttribute('for')).toBe('codes');
+        expect(slot().attrs).toEqual({
+            id: 'codes',
+            'aria-labelledby': 'codes-label',
+            'aria-describedby': 'codes-hint',
+        });
+    });
+});
+
 describe('SettingsFigure', () => {
     it('draws its class string and its children, and merges a class', () => {
         const { container } = render(

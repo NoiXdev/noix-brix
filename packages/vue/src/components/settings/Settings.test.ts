@@ -244,6 +244,84 @@ describe('SettingsRow, a group control', () => {
     });
 });
 
+describe('SettingsRow, a control that names itself', () => {
+    function selfRow(props: Record<string, unknown>, aside = false) {
+        let seen: SettingsRowSlotProps | undefined;
+        const wrapper = mount(SettingsRow, {
+            props: {
+                label: 'Recovery codes',
+                hint: 'Each code works once.',
+                id: 'codes',
+                align: 'end',
+                ...props,
+            },
+            slots: {
+                default: (field: SettingsRowSlotProps) => {
+                    seen = field;
+                    return h('button', { type: 'button', ...field.attrs }, 'Make new codes');
+                },
+                ...(aside
+                    ? { 'label-aside': () => h(Badge, { tone: 'neutral' }, () => 'New') }
+                    : {}),
+            },
+        });
+        return { wrapper, slot: () => seen! };
+    }
+
+    it.each([false, true])('draws the label without for, aside %s', (aside) => {
+        const { wrapper, slot } = selfRow({ namesItself: true }, aside);
+        const label = wrapper.get('label');
+        expect(label.attributes()).not.toHaveProperty('for');
+        expect(label.attributes('id')).toBe('codes-label');
+        expect(slot().labelId).toBe('codes-label');
+        expect(slot().attrs).toEqual({ id: 'codes', 'aria-describedby': 'codes-hint' });
+        expect(slot().attrs).not.toHaveProperty('aria-labelledby');
+    });
+
+    it('leaves the button its own name and keeps the hint describing it', () => {
+        const { wrapper, slot } = selfRow({ namesItself: true, error: 'Try again.' });
+        const button = wrapper.get('button');
+        expect(button.attributes()).not.toHaveProperty('aria-labelledby');
+        expect(button.text()).toBe('Make new codes');
+        expect(slot().describedBy).toBe('codes-hint codes-error');
+        expect(button.attributes('aria-describedby')).toBe('codes-hint codes-error');
+        expect(button.attributes('aria-invalid')).toBe('true');
+    });
+
+    it.each([
+        [true, 0],
+        [false, 1],
+    ])('presses the button from the label only without it, namesItself %s', async (on, count) => {
+        let presses = 0;
+        const wrapper = mount(SettingsRow, {
+            props: { label: 'Recovery codes', namesItself: on },
+            slots: {
+                default: (field: SettingsRowSlotProps) =>
+                    h('button', { ...field.attrs, onClick: () => presses++ }, 'Make new codes'),
+            },
+            attachTo: document.body,
+        });
+        await wrapper.get('label').trigger('click');
+        expect(presses).toBe(count);
+    });
+
+    it.each([false, true])('wins over group, aside %s', (aside) => {
+        const { wrapper, slot } = selfRow({ namesItself: true, group: true }, aside);
+        expect(wrapper.get('label').attributes()).not.toHaveProperty('for');
+        expect(slot().attrs).toEqual({ id: 'codes', 'aria-describedby': 'codes-hint' });
+    });
+
+    it.each([false, true])('changes nothing without it, aside %s', (aside) => {
+        const { wrapper, slot } = selfRow({}, aside);
+        expect(wrapper.get('label').attributes('for')).toBe('codes');
+        expect(slot().attrs).toEqual({
+            id: 'codes',
+            'aria-labelledby': 'codes-label',
+            'aria-describedby': 'codes-hint',
+        });
+    });
+});
+
 describe('SettingsFigure', () => {
     it('draws its class string and its children, and merges a class', () => {
         const wrapper = mount(SettingsFigure, {

@@ -6,9 +6,12 @@ import { Label } from '../label';
 
 /** What a `SettingsRow` hands its control, as the argument of `children`. */
 export interface SettingsRowSlotProps {
-    /** The control's id, which the label points at unless the row is a `group`. */
+    /** The control's id, which the label points at unless the row is a `group` or `namesItself`. */
     id: string;
-    /** The label's own id, for a control no `<label for>` names (a switch, a group). */
+    /**
+     * The label's own id, for a control no `<label for>` names (a switch, a group); not for a
+     * control that names itself, which `aria-labelledby` would rename.
+     */
     labelId: string;
     /** The ids of the hint and the error, in that order; `undefined` with neither. */
     describedBy: string | undefined;
@@ -16,8 +19,9 @@ export interface SettingsRowSlotProps {
     invalid: boolean;
     /**
      * The attributes a control spreads whole (`{...field.attrs}`), in the shape a `FormField`
-     * hands its control: `id`, `aria-labelledby` naming the label, and `aria-describedby` and
-     * `aria-invalid` only while they apply.
+     * hands its control: `id`, `aria-labelledby` naming the label (left out with `namesItself`,
+     * so the control keeps its own name), and `aria-describedby` and `aria-invalid` only while
+     * they apply.
      */
     attrs: FormFieldSlotProps['attrs'];
 }
@@ -44,6 +48,12 @@ export type SettingsRowProps = Omit<ComponentProps<'div'>, 'children' | 'id'> & 
      * and `attrs` still names the group by `aria-labelledby`.
      */
     group?: boolean;
+    /**
+     * The control names itself, such as a button: the label is a heading for the row. The label
+     * is drawn without `htmlFor`, and `attrs` carries no `aria-labelledby`; `aria-describedby`
+     * stays. Wins over `group`.
+     */
+    namesItself?: boolean;
     /** The control, drawn from what the row hands it. */
     children?: (field: SettingsRowSlotProps) => ReactNode;
 };
@@ -78,10 +88,21 @@ const CONTROL_COLUMN = 'min-w-0';
  * hint's id and stays the first `aria-describedby` target. An aside or a hint that is nothing
  * (`null`, `false`, an empty fragment) draws the row as it is without one.
  *
- * `group` is for a control that is a group of controls rather than one labelable element
- * (checkboxes under `role="group"`, a `SegmentedChoice`, a `RadioGroup`): the label then has no
- * `htmlFor`, which would point at nothing, and the group is named by `aria-labelledby` from `attrs`
- * alone.
+ * Which of three a row is follows from its control:
+ *
+ * - **By default** the control is one labelable field (an `Input`, a `Switch`) and the label is
+ *   its name: `htmlFor` points at `id`, and `attrs` carries `aria-labelledby` as well.
+ * - **`group`** is for a control that is a group of controls rather than one labelable element
+ *   (checkboxes under `role="group"`, a `SegmentedChoice`, a `RadioGroup`): the label then has no
+ *   `htmlFor`, which would point at nothing, and the group is named by `aria-labelledby` from
+ *   `attrs` alone.
+ * - **`namesItself`** is for a control that has a name of its own, such as a button ("Make new
+ *   codes", "Add passkey"): the label is a heading for the row, not the control's name. It is
+ *   drawn without `htmlFor`, so a press on it presses nothing, and `attrs` carries no
+ *   `aria-labelledby`, so the control keeps its own name. `aria-describedby` stays, so the hint
+ *   still describes the control. `attrs` keeps `id`, which nothing points at then: it is harmless,
+ *   keeps the control's id stable for a caller that reads it, and keeps `attrs` the one shape in
+ *   every mode. With `group` beside it, `namesItself` wins.
  *
  * `align="end"` puts the control at the row's end, the place for a switch. The other props and
  * `className` land on the row.
@@ -94,6 +115,7 @@ export function SettingsRow({
     align = 'fill',
     id,
     group = false,
+    namesItself = false,
     className,
     children,
     ...rest
@@ -103,15 +125,18 @@ export function SettingsRow({
     const labelId = `${controlId}-label`;
     const hintId = `${controlId}-hint`;
     const errorId = `${controlId}-error`;
-    // A group holds no labelable element with the control's id, so a `for` would point at nothing.
-    const labelFor = group ? undefined : controlId;
+    // A group holds no labelable element with the control's id, so a `for` would point at nothing;
+    // a control that names itself must not be pressed, or renamed, by the label.
+    const labelFor = group || namesItself ? undefined : controlId;
     const invalid = Boolean(error);
     // A string hint is drawn while it is truthy, as it always was; a node while it holds content.
     const hasHint = typeof hint === 'string' ? Boolean(hint) : hasContent(hint);
     const describedBy =
         [hasHint ? hintId : undefined, invalid ? errorId : undefined].filter(Boolean).join(' ') ||
         undefined;
-    const attrs: SettingsRowSlotProps['attrs'] = { id: controlId, 'aria-labelledby': labelId };
+    const attrs: SettingsRowSlotProps['attrs'] = { id: controlId };
+    // A control that names itself keeps its name: `aria-labelledby` would replace it.
+    if (!namesItself) attrs['aria-labelledby'] = labelId;
     if (describedBy) attrs['aria-describedby'] = describedBy;
     if (invalid) attrs['aria-invalid'] = 'true';
 
