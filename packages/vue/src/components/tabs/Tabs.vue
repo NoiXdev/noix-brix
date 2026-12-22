@@ -12,13 +12,20 @@ import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui';
 import { scrollActiveTab, type BreakpointName } from '@noix-dev/brix-core';
 import {
     computed,
+    getCurrentInstance,
+    h,
     nextTick,
     onBeforeUnmount,
     onMounted,
+    onUpdated,
+    reactive,
     ref,
+    useId,
     watch,
     watchEffect,
+    type Component,
     type HTMLAttributes,
+    type SetupContext,
 } from 'vue';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { cn } from '../../lib/cn';
@@ -26,6 +33,7 @@ import { useLinkDoor } from '../../lib/routerLink';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { Badge, stateToneClasses } from '../badge';
 import { Button } from '../button';
+import { reasonOf } from '../button/busy';
 import { CheckIcon } from '../icon';
 import {
     MenuContent,
@@ -36,6 +44,7 @@ import {
     MenuTrigger,
     menuItemHintClass,
 } from '../menu';
+import { Tooltip } from '../tooltip';
 import type { TabItem, TabsChange } from './tabItem';
 
 /**
@@ -48,7 +57,8 @@ import type { TabItem, TabsChange } from './tabItem';
  * Keyboard, as the ARIA tabs pattern: the tab list is the single tab stop and hands focus to the
  * selected tab (reka's roving group: the list is `tabindex=0`, every trigger starts at `-1`,
  * and the focused one takes `0`; do not "fix" either), the left and
- * right arrows move to the previous or next tab and select it, **wrapping at the ends**
+ * right arrows move to the previous or next tab and select it (a disabled tab is focused and not
+ * selected), **wrapping at the ends**
  * (a tab bar is the radio-group shape in CLAUDE.md's "Keyboard ends", not the listbox
  * one), and Home and End jump to the first and last. The suite drives each of these.
  *
@@ -132,12 +142,27 @@ import type { TabItem, TabsChange } from './tabItem';
  * stand-in) the bar is drawn; on a client the bar is the first frame and the menu replaces it on
  * mount, without touching the panels.
  *
+ * DISABLED TABS. An item with `disabled`, or with `disabledReason` (which disables it and wins), is
+ * drawn faded and carries `aria-disabled="true"`, and is never chosen: a press on it, Enter or
+ * Space on it and the selection that follows the arrows emit nothing. It stays focusable and in
+ * the arrow sequence, so the arrows and Home and End still land on it (the ARIA tabs pattern keeps
+ * a disabled tab discoverable), and the engine is not told it is disabled, because the engine
+ * would take it out of both. An active tab that is disabled stays active and keeps its panel. The
+ * fade never halves the focus ring: the tab's children are drawn at half opacity and its own
+ * edge and fill at half strength, the element itself keeps full opacity, and the pointer changes
+ * nothing. With `kind="links"` a disabled item is no link: a `span` with `role="link"`, a tab
+ * stop, that navigates nowhere. In the overflow menu its row is a disabled row, faded and skipped,
+ * which cannot be chosen and does not show the reason. A reason is a hidden element inside the
+ * tab, which its `aria-describedby` names, and a tooltip that shows it on hover and on keyboard
+ * focus, anchored to the tab from inside (as `Button`'s `disabledReason` is), so a reason that
+ * arrives or leaves does not mount the tab again; its id is taken only while a reason is there.
+ *
  * @slot <value> - - The panel of the tab whose `value` this is. A tab with no slot has an empty
  * panel.
  */
 const props = defineProps<
     {
-        /** The tabs, in order: each a `value`, a `label`, and optionally a count or a short tag. */
+        /** The tabs, in order: each a `value`, a `label`, and optionally a count, a tag or `disabled`. */
         items: TabItem[];
         /** The active tab's `value`. */
         modelValue: string;
@@ -230,7 +255,18 @@ function pickFromMenu(value: string): void {
     if (value !== props.modelValue) onChange(value);
     else keyed = false;
 }
+/** Whether an item is disabled: `disabled`, or a reason, which disables it. */
+function isOff(item: TabItem): boolean {
+    return item.disabled === true || reasonOf(item.disabledReason) !== null;
+}
 function onChange(value: unknown): void {
+    // The one place a change is refused: a press, Enter, Space and the selection that follows the
+    // arrows all reach the engine's change, which the engine is never told to skip.
+    const target = props.items.find((item) => item.value === String(value));
+    if (target && isOff(target)) {
+        keyed = false;
+        return;
+    }
     const source = keyed ? 'keyboard' : 'pointer';
     keyed = false;
     emit('update:modelValue', String(value), { source });
@@ -250,12 +286,44 @@ function countParts(item: TabItem): { shown: string; read: string | undefined } 
     return { shown, read };
 }
 
-/** A trigger's value for the engine, or a link's destination and state in a link bar. */
-function itemBind(item: TabItem): Record<string, unknown> {
-    if (!links.value) return { value: item.value };
+/**
+ * The ids of the reasons' hidden elements, by item value, each taken by that element's own
+ * component while its reason is there, so a bar without a reason takes no id.
+ */
+const reasonIds = reactive(new Map<string, string>());
+
+/** What a disabled item adds: `aria-disabled` and its reason as the description. */
+function offBind(item: TabItem): Record<string, unknown> {
+    if (!isOff(item)) return {};
+    const reasonId = reasonIds.get(item.value);
+    return {
+        'aria-disabled': 'true',
+        ...(reasonId === undefined ? {} : { 'aria-describedby': reasonId }),
+    };
+}
+
+/** The element a link bar draws an item as: the door's link, else a `span`. */
+function linkTag(item: TabItem): unknown {
+    return (isOff(item) ? null : door(item.to)?.is) ?? 'span';
+}
+
+/**
+ * A trigger's value for the engine, or a link's destination and state in a link bar. A disabled
+ * link item is no link; in the bar it is a tab stop named a link that navigates nowhere, and in
+ * the menu (`row`) the engine's disabled row, whose role and state are the engine's.
+ */
+function itemBind(item: TabItem, row = false): Record<string, unknown> {
+    if (!links.value) return { value: item.value, ...offBind(item) };
+    const active = item.value === props.modelValue;
+    if (isOff(item)) {
+        return {
+            ...(row ? {} : { role: 'link', tabindex: '0', ...offBind(item) }),
+            'data-state': active ? 'active' : 'inactive',
+            'aria-current': active ? 'page' : undefined,
+        };
+    }
     const link = door(item.to);
     if (link === null) return { 'data-state': 'inactive' };
-    const active = item.value === props.modelValue;
     return {
         ...link.bind,
         ...link.on,
@@ -267,7 +335,7 @@ function itemBind(item: TabItem): Record<string, unknown> {
 watchEffect(() => {
     if (!links.value || process.env.NODE_ENV === 'production') return;
     for (const item of props.items) {
-        if (!item.to) {
+        if (!item.to && !isOff(item)) {
             console.warn(
                 `Warning: the \`Tabs\` link item "${item.value}" has no \`to\`.\n\n` +
                     'A link bar draws an item without `to` as plain text. Give it `to`.',
@@ -368,6 +436,31 @@ function tonedCountClass(item: TabItem): string {
 const FOCUS_RING =
     'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
+/**
+ * A disabled tab's fade, keyed on `aria-disabled`, which neither engine writes. The tab is never
+ * given `opacity-50`, which would halve the focus ring it draws (a halved ring is no indicator,
+ * CLAUDE.md "Focus"): its own children are drawn at half opacity (the tag, the label, the count),
+ * and its own edge and fill at half strength. A resting tab keeps its ink under the pointer. The
+ * reason's box (`data-slot="tabs-reason"`) is left out of the fade: under a portal target of
+ * `null` the reason's tooltip is drawn in that box, inside the tab, and must not be faded with it.
+ */
+const TAB_OFF =
+    'aria-disabled:cursor-not-allowed aria-disabled:*:not-data-[slot=tabs-reason]:opacity-50 aria-disabled:data-[state=inactive]:hover:text-muted-foreground';
+
+/**
+ * The box a reason's parts are drawn in inside the tab: no box of its own (`contents`), out of
+ * the fade, and hidden from assistive technology, so a tooltip drawn in place (a portal target of
+ * `null`) adds nothing to the tab's name. The hidden text inside it is still read, because the
+ * tab's `aria-describedby` names it, and a description reads a hidden element it names.
+ */
+const REASON_BOX = 'contents';
+
+/** A menu row with a reason: the label, and the reason under it as the row's second line. */
+const MENU_REASON_ROW = 'flex flex-col';
+const TAB_OFF_UNDERLINE = 'aria-disabled:data-[state=active]:border-b-primary/50';
+const TAB_OFF_PILL =
+    'aria-disabled:data-[state=inactive]:border-border/50 aria-disabled:data-[state=active]:border-primary/50 aria-disabled:data-[state=active]:bg-accent-tint/50';
+
 const triggerClass = computed(() =>
     cn(
         FOCUS_RING,
@@ -375,6 +468,8 @@ const triggerClass = computed(() =>
         pill.value
             ? 'border-border text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-accent-tint data-[state=active]:text-primary-on-wash rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold'
             : 'text-muted-foreground hover:text-foreground data-[state=active]:text-primary-on-wash data-[state=active]:border-b-primary border-b-2 border-transparent px-2.5 py-2 text-[12.5px] font-semibold data-[state=active]:font-bold',
+        TAB_OFF,
+        pill.value ? TAB_OFF_PILL : TAB_OFF_UNDERLINE,
     ),
 );
 
@@ -384,6 +479,85 @@ const countClass = computed(() =>
         ? 'bg-background text-primary-on-wash rounded-full px-1.5 text-[10px] leading-4 font-extrabold'
         : 'bg-accent-tint text-primary-on-wash rounded-full px-1.5 text-[10px] leading-4 font-extrabold',
 );
+
+/**
+ * The tooltip's trigger for a reason drawn inside the tab: it draws nothing of its own and hands
+ * the engine the tab it sits in, the tab around its own comment node, so the tooltip
+ * opens and is placed against the tab without wrapping it. A wrapper would make a reason that
+ * arrives or leaves mount the tab again, and the focus on it would be lost. The engine's
+ * listeners, which reach it as attributes, are bound on the tab; its attributes are not written,
+ * so the open tooltip is not added to the tab's description and the reason is read once.
+ * `Button`'s reason anchor, restated.
+ */
+const ReasonAnchor: Component = {
+    inheritAttrs: false,
+    setup(_own: unknown, { attrs: given, expose }: SetupContext) {
+        const self = getCurrentInstance();
+        const host = (): HTMLElement | null =>
+            (self?.vnode.el as Node | null | undefined)?.parentElement?.closest<HTMLElement>(
+                '[data-slot="tabs-trigger"]',
+            ) ?? null;
+        // The engine and the shell read the trigger's element from `$el`.
+        expose({
+            get $el() {
+                return host();
+            },
+        });
+        let bound: [HTMLElement, string, EventListener][] = [];
+        function unbind(): void {
+            for (const [el, type, fn] of bound) el.removeEventListener(type, fn);
+            bound = [];
+        }
+        function bind(): void {
+            unbind();
+            const el = host();
+            if (!el) return;
+            for (const [key, value] of Object.entries(given)) {
+                if (!/^on[A-Z]/.test(key)) continue;
+                const type = key.slice(2).toLowerCase();
+                for (const fn of [value].flat()) {
+                    if (typeof fn !== 'function') continue;
+                    el.addEventListener(type, fn as EventListener);
+                    bound.push([el, type, fn as EventListener]);
+                }
+            }
+        }
+        onMounted(bind);
+        onUpdated(bind);
+        onBeforeUnmount(unbind);
+        return () => null;
+    },
+};
+
+/**
+ * A reason's parts inside the tab, in the reason's box: its hidden element, which the tab's
+ * `aria-describedby` names (`hidden`, so it is no part of the tab's name), and the tooltip that
+ * shows it on hover and on keyboard focus. The id is taken here, so only a tab with a reason
+ * takes one.
+ */
+const TabReason: Component = {
+    props: ['value', 'reason'],
+    setup(own: Record<string, unknown>) {
+        const id = useId();
+        const value = String(own.value);
+        reasonIds.set(value, id);
+        onBeforeUnmount(() => {
+            if (reasonIds.get(value) === id) reasonIds.delete(value);
+        });
+        return () =>
+            h('span', { 'data-slot': 'tabs-reason', 'aria-hidden': 'true', class: REASON_BOX }, [
+                h(Tooltip, null, {
+                    trigger: () => h(ReasonAnchor),
+                    content: () => own.reason,
+                }),
+                h(
+                    'span',
+                    { id, hidden: true, 'data-slot': 'tabs-reason-text' },
+                    String(own.reason ?? ''),
+                ),
+            ]);
+    },
+};
 </script>
 
 <template>
@@ -437,10 +611,15 @@ const countClass = computed(() =>
                 @keydown.capture="onMenuKeydown"
             >
                 <template v-if="links">
-                    <MenuItem v-for="item in props.items" :key="item.value" as-child>
+                    <MenuItem
+                        v-for="item in props.items"
+                        :key="item.value"
+                        as-child
+                        :disabled="isOff(item)"
+                    >
                         <component
-                            :is="door(item.to)?.is ?? 'span'"
-                            v-bind="itemBind(item)"
+                            :is="linkTag(item)"
+                            v-bind="itemBind(item, true)"
                             :data-testid="`tabs-menu-${item.value}`"
                             :class="item.value === props.modelValue ? 'pr-8' : undefined"
                         >
@@ -449,7 +628,15 @@ const countClass = computed(() =>
                                 class="pointer-events-none absolute right-2 flex size-4 items-center justify-center"
                                 ><CheckIcon
                             /></span>
-                            <span>{{ item.label }}</span>
+                            <span
+                                v-if="reasonOf(item.disabledReason) !== null"
+                                :class="MENU_REASON_ROW"
+                                ><span>{{ item.label }}</span
+                                ><span data-slot="tabs-menu-reason" :class="menuItemHintClass">{{
+                                    reasonOf(item.disabledReason)
+                                }}</span></span
+                            >
+                            <span v-else>{{ item.label }}</span>
                             <template v-if="(item.count ?? 0) > 0">
                                 <span
                                     :aria-hidden="
@@ -470,10 +657,17 @@ const countClass = computed(() =>
                         v-for="item in props.items"
                         :key="item.value"
                         :value="item.value"
+                        :disabled="isOff(item)"
                         :data-testid="`tabs-menu-${item.value}`"
                         @select="pickFromMenu(item.value)"
                     >
-                        <span>{{ item.label }}</span>
+                        <span v-if="reasonOf(item.disabledReason) !== null" :class="MENU_REASON_ROW"
+                            ><span>{{ item.label }}</span
+                            ><span data-slot="tabs-menu-reason" :class="menuItemHintClass">{{
+                                reasonOf(item.disabledReason)
+                            }}</span></span
+                        >
+                        <span v-else>{{ item.label }}</span>
                         <template v-if="(item.count ?? 0) > 0">
                             <span
                                 :aria-hidden="
@@ -515,7 +709,7 @@ const countClass = computed(() =>
                 "
             >
                 <component
-                    :is="links ? (door(item.to)?.is ?? 'span') : TabsTrigger"
+                    :is="links ? linkTag(item) : TabsTrigger"
                     v-for="item in props.items"
                     :key="item.value"
                     v-bind="itemBind(item)"
@@ -555,6 +749,11 @@ const countClass = computed(() =>
                             >{{ countParts(item).read }}</span
                         >
                     </template>
+                    <TabReason
+                        v-if="reasonOf(item.disabledReason) !== null"
+                        :value="item.value"
+                        :reason="reasonOf(item.disabledReason)"
+                    />
                 </component>
             </component>
         </div>

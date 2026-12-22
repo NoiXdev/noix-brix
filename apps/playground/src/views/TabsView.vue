@@ -89,6 +89,18 @@ const strip: TabItem[] = [
     { value: 'customer', label: 'Customer' },
     { value: 'history', label: 'History' },
 ];
+const locked: TabItem[] = [
+    { value: 'work', label: 'Work' },
+    { value: 'parts', label: 'Parts', count: 4, disabled: true },
+    {
+        value: 'invoice',
+        label: 'Invoice',
+        disabledReason: 'The invoice opens once the repair is done.',
+    },
+    { value: 'history', label: 'History' },
+];
+const lockedLine = ref('work');
+const lockedPill = ref('work');
 const toned = ref('alerts');
 const wrapped = ref('work');
 const phone = ref('alerts');
@@ -177,6 +189,30 @@ const phone = ref('alerts');
                         </p>
                     </template>
                 </Tabs>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Disabled tabs"
+                note="Parts is `disabled` and Invoice has a `disabledReason`, shown in a tooltip on
+                      hover and on keyboard focus and read as the tab's description. A disabled tab
+                      is faded and cannot be chosen, by a press, Enter or Space, or the arrows; the
+                      arrows still land on it, and its focus ring stays whole."
+            >
+                <div data-testid="tabs-disabled" class="grid gap-4">
+                    <Tabs v-model="lockedLine" :items="locked" list-label="Job record, locked">
+                        <template v-for="item in locked" :key="item.value" #[item.value]>
+                            <p class="text-muted-foreground p-3 text-sm">
+                                The {{ item.label }} section.
+                            </p>
+                        </template>
+                    </Tabs>
+                    <Tabs
+                        v-model="lockedPill"
+                        :items="locked"
+                        list-label="Job record, locked pills"
+                        variant="pill"
+                    />
+                </div>
             </DemoBlock>
 
             <DemoBlock

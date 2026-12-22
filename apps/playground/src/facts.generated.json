@@ -1196,12 +1196,12 @@
       "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2747, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "reka-ui"],
-    "files": 6,
+    "files": 7,
     "fixed": 0,
-    "lines": 2112,
-    "roles": 17,
+    "lines": 2710,
+    "roles": 21,
     "source": "brix",
-    "tests": 3
+    "tests": 4
   },
   "tag-input": {
     "composes": {},

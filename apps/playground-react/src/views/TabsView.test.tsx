@@ -93,4 +93,22 @@ describe('the tabs page', () => {
             container.querySelector('[data-testid="tabs-phone"] [data-slot="tabs-list"]'),
         ).not.toBeNull();
     });
+    it('draws a disabled tab and one with a reason, and refuses both', () => {
+        // Reddened by: dropping `disabled` or `disabledReason` from the locked tabs.
+        const { container } = render(<TabsView />);
+        const bar = container.querySelector('[role="tablist"][aria-label="Job record, locked"]')!;
+        const tabs = Array.from(bar.querySelectorAll<HTMLElement>('[role="tab"]'));
+        expect(tabs.map((tab) => tab.getAttribute('aria-disabled'))).toEqual([
+            null,
+            'true',
+            'true',
+            null,
+        ]);
+        expect(tabs[2]!.getAttribute('aria-describedby')).toBeTruthy();
+        expect(tabs[2]!.querySelector('[data-slot="tabs-reason-text"]')!.textContent).toBe(
+            'The invoice opens once the repair is done.',
+        );
+        fireEvent.mouseDown(tabs[1]!);
+        expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
+    });
 });

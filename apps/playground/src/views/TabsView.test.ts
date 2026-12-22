@@ -72,4 +72,24 @@ describe('the tabs page', () => {
         // jsdom has no matchMedia, so the menu bar draws its scrolling bar.
         expect(page.find('[data-testid="tabs-phone"] [data-slot="tabs-list"]').exists()).toBe(true);
     });
+
+    it('draws a disabled tab and one with a reason, and refuses both', async () => {
+        // Reddened by: dropping `disabled` or `disabledReason` from the locked tabs.
+        const { page } = await mountPage();
+        const bar = page.get('[role="tablist"][aria-label="Job record, locked"]');
+        const tabs = bar.findAll('[role="tab"]');
+        expect(tabs.map((tab) => tab.attributes('aria-disabled'))).toEqual([
+            undefined,
+            'true',
+            'true',
+            undefined,
+        ]);
+        await nextTick();
+        expect(tabs[2]!.attributes('aria-describedby')).toBeTruthy();
+        expect(tabs[2]!.get('[data-slot="tabs-reason-text"]').text()).toBe(
+            'The invoice opens once the repair is done.',
+        );
+        await tabs[1]!.trigger('mousedown');
+        expect(tabs[0]!.attributes('aria-selected')).toBe('true');
+    });
 });

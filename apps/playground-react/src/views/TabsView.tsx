@@ -72,6 +72,17 @@ const strip: TabItem[] = [
     { value: 'history', label: 'History' },
 ];
 
+const locked: TabItem[] = [
+    { value: 'work', label: 'Work' },
+    { value: 'parts', label: 'Parts', count: 4, disabled: true },
+    {
+        value: 'invoice',
+        label: 'Invoice',
+        disabledReason: 'The invoice opens once the repair is done.',
+    },
+    { value: 'history', label: 'History' },
+];
+
 /** The section the address names, read once as the page mounts. */
 function sectionInAddress(): string {
     const job = new URLSearchParams(window.location.search).get('job');
@@ -91,6 +102,8 @@ export function TabsView() {
     const [changes, setChanges] = useState<string[]>([]);
     const [jobSection, setJobSection] = useState(sectionInAddress);
     const [countedValue, setCountedValue] = useState('open');
+    const [lockedLine, setLockedLine] = useState('work');
+    const [lockedPill, setLockedPill] = useState('work');
     const [toned, setToned] = useState('alerts');
     const [wrapped, setWrapped] = useState('work');
     const [phone, setPhone] = useState('alerts');
@@ -218,6 +231,41 @@ export function TabsView() {
                                 ),
                             }}
                         />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Disabled tabs"
+                        note="Parts is `disabled` and Invoice has a `disabledReason`, shown in a tooltip on
+                      hover and on keyboard focus and read as the tab's description. A disabled tab
+                      is faded and cannot be chosen, by a press, Enter or Space, or the arrows; the
+                      arrows still land on it, and its focus ring stays whole."
+                    >
+                        <div data-testid="tabs-disabled" className="grid gap-4">
+                            <Tabs
+                                value={lockedLine}
+                                onValueChange={setLockedLine}
+                                items={locked}
+                                listLabel="Job record, locked"
+                                panels={Object.fromEntries(
+                                    locked.map((item) => [
+                                        item.value,
+                                        <p
+                                            key={item.value}
+                                            className="text-muted-foreground p-3 text-sm"
+                                        >
+                                            The {item.label} section.
+                                        </p>,
+                                    ]),
+                                )}
+                            />
+                            <Tabs
+                                value={lockedPill}
+                                onValueChange={setLockedPill}
+                                items={locked}
+                                listLabel="Job record, locked pills"
+                                variant="pill"
+                            />
+                        </div>
                     </DemoBlock>
 
                     <DemoBlock

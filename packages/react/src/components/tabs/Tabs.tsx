@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useId,
+    useImperativeHandle,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from 'react';
 import type {
     CSSProperties,
     ComponentPropsWithRef,
@@ -6,6 +14,8 @@ import type {
     FocusEvent,
     MouseEvent,
     ReactNode,
+    Ref,
+    RefObject,
 } from 'react';
 import { Tabs as TabsPrimitive } from 'radix-ui';
 import { scrollActiveTab, type BreakpointName } from '@noix-dev/brix-core';
@@ -17,6 +27,7 @@ import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useControllableState } from '../../lib/useControllableState';
 import { Badge, stateToneClasses } from '../badge';
 import { Button } from '../button';
+import { reasonOf } from '../button/busy';
 import { CheckIcon } from '../icon';
 import {
     MenuContent,
@@ -27,6 +38,7 @@ import {
     MenuTrigger,
     menuItemHintClass,
 } from '../menu';
+import { Tooltip } from '../tooltip';
 import type { TabItem, TabsChange } from './tabItem';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
@@ -37,7 +49,7 @@ export type TabsProps = Omit<
     ComponentPropsWithRef<'div'>,
     'defaultValue' | 'onChange' | 'children' | 'role' | 'dir'
 > & {
-    /** The tabs, in order: each a `value`, a `label`, and optionally a count or a short tag. */
+    /** The tabs, in order: each a `value`, a `label`, and optionally a count, a tag or `disabled`. */
     items: TabItem[];
     /** The active tab. Give it and the caller owns it; leave it out and the bar keeps its own. */
     value?: string;
@@ -112,6 +124,118 @@ const TONED_COUNT = 'rounded-full px-1.5 text-[10px] leading-4 font-extrabold ta
 const FOCUS_RING =
     'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
+/**
+ * A disabled tab's fade, keyed on `aria-disabled`, which neither engine writes. The tab is never
+ * given `opacity-50`, which would halve the focus ring it draws (a halved ring is no indicator,
+ * CLAUDE.md "Focus"): its own children are drawn at half opacity (the tag, the label, the count),
+ * and its own edge and fill at half strength. A resting tab keeps its ink under the pointer. The
+ * reason's box (`data-slot="tabs-reason"`) is left out of the fade: under a portal target of
+ * `null` the reason's tooltip is drawn in that box, inside the tab, and must not be faded with it.
+ */
+const TAB_OFF =
+    'aria-disabled:cursor-not-allowed aria-disabled:*:not-data-[slot=tabs-reason]:opacity-50 aria-disabled:data-[state=inactive]:hover:text-muted-foreground';
+
+/**
+ * The box a reason's parts are drawn in inside the tab: no box of its own (`contents`), out of
+ * the fade, and hidden from assistive technology, so a tooltip drawn in place (a portal target of
+ * `null`) adds nothing to the tab's name. The hidden text inside it is still read, because the
+ * tab's `aria-describedby` names it, and a description reads a hidden element it names.
+ */
+const REASON_BOX = 'contents';
+
+/** A menu row with a reason: the label, and the reason under it as the row's second line. */
+const MENU_REASON_ROW = 'flex flex-col';
+const TAB_OFF_UNDERLINE = 'aria-disabled:data-[state=active]:border-b-primary/50';
+const TAB_OFF_PILL =
+    'aria-disabled:data-[state=inactive]:border-border/50 aria-disabled:data-[state=active]:border-primary/50 aria-disabled:data-[state=active]:bg-accent-tint/50';
+
+/** Whether an item is disabled: `disabled`, or a reason, which disables it. */
+function isOff(item: TabItem): boolean {
+    return item.disabled === true || reasonOf(item.disabledReason) !== null;
+}
+
+const ANCHOR_EVENTS = {
+    onPointerMove: 'pointermove',
+    onPointerLeave: 'pointerleave',
+    onPointerDown: 'pointerdown',
+    onFocus: 'focus',
+    onBlur: 'blur',
+    onClick: 'click',
+} as const;
+
+/** The tab a reason's element sits in. */
+function hostOf(note: HTMLElement | null): HTMLElement | null {
+    return note?.closest<HTMLElement>('[data-slot="tabs-trigger"]') ?? null;
+}
+
+/**
+ * The tooltip's trigger for a reason drawn inside the tab: it draws nothing of its own and hands
+ * the engine the tab its reason's element sits in, so the tooltip opens and is placed against the
+ * tab without wrapping it. A wrapper would make a reason that arrives or leaves mount the tab
+ * again, and the focus on it would be lost. The engine's listeners are bound on the tab; the
+ * engine's attributes are not written, so the open tooltip is not added to the tab's description
+ * and the reason is read once. `Button`'s reason anchor, restated.
+ */
+function ReasonAnchor({
+    note,
+    ref,
+    ...given
+}: {
+    note: RefObject<HTMLElement | null>;
+    ref?: Ref<HTMLElement>;
+} & Record<string, unknown>) {
+    const latest = useRef(given);
+    useLayoutEffect(() => {
+        latest.current = given;
+    });
+    useImperativeHandle(ref, () => hostOf(note.current) as HTMLElement, [note]);
+    useEffect(() => {
+        const host = hostOf(note.current);
+        if (!host) return;
+        const bound = Object.entries(ANCHOR_EVENTS).map(([name, type]) => {
+            const listener = (event: Event) => {
+                const handler = latest.current[name];
+                if (typeof handler === 'function') (handler as (event: Event) => void)(event);
+            };
+            host.addEventListener(type, listener);
+            return () => host.removeEventListener(type, listener);
+        });
+        return () => bound.forEach((unbind) => unbind());
+    }, [note]);
+    return null;
+}
+
+/**
+ * A reason's parts inside the tab, in the reason's box: its hidden element, which the tab's
+ * `aria-describedby` names (`hidden`, so it is no part of the tab's name), and the tooltip that
+ * shows it on hover and on keyboard focus. The id is taken here, so only a tab with a reason takes one, and every other id
+ * on the page (the library's tab and panel ids among them) stays what it was.
+ */
+function TabReason({
+    value,
+    reason,
+    onId,
+}: {
+    value: string;
+    reason: string;
+    onId: (value: string, id: string | null) => void;
+}) {
+    const id = useId();
+    const note = useRef<HTMLSpanElement | null>(null);
+    useLayoutEffect(() => {
+        onId(value, id);
+        return () => onId(value, null);
+    }, [value, id, onId]);
+    return (
+        <span data-slot="tabs-reason" aria-hidden="true" className={REASON_BOX}>
+            <Tooltip trigger={<ReasonAnchor note={note} />} content={reason} />
+            <span id={id} ref={note} hidden data-slot="tabs-reason-text">
+                {reason}
+            </span>
+        </span>
+    );
+}
+
 /** Counts the menu buttons drawn, for an id that moves no generated id of the library. */
 let menuSeq = 0;
 
@@ -128,7 +252,7 @@ const TRIGGER_WIDTH = {
  * a reload, or when someone follows a link.
  *
  * Keyboard, as the ARIA tabs pattern: the left and right arrows move to the previous or next
- * tab and select it, **wrapping at the ends** (a tab bar is the radio-group shape in
+ * tab and select it (a disabled tab is focused and not selected), **wrapping at the ends** (a tab bar is the radio-group shape in
  * CLAUDE.md's "Keyboard ends", not the listbox one), and Home and End jump to the first and
  * last. The suite drives each of these.
  *
@@ -218,6 +342,21 @@ const TRIGGER_WIDTH = {
  * remounts a panel (a typed value and the focus inside it stay), and below it each panel is still
  * a `tabpanel`, named by the menu button. Where `matchMedia` is missing (a server, jsdom) the bar
  * is drawn.
+ *
+ * DISABLED TABS. An item with `disabled`, or with `disabledReason` (which disables it and wins), is
+ * drawn faded and carries `aria-disabled="true"`, and is never chosen: a press on it, Enter or
+ * Space on it and the selection that follows the arrows call nothing. It stays focusable and in
+ * the arrow sequence, so the arrows and Home and End still land on it (the ARIA tabs pattern keeps
+ * a disabled tab discoverable), and the library is not told it is disabled, because the library
+ * would take it out of both. An active tab that is disabled stays active and keeps its panel. The
+ * fade never halves the focus ring: the tab's children are drawn at half opacity and its own
+ * edge and fill at half strength, the element itself keeps full opacity, and the pointer changes
+ * nothing. With `kind="links"` a disabled item is no link: a `span` with `role="link"`, a tab
+ * stop, that navigates nowhere and is never handed to `onNavigate`. In the overflow menu its row
+ * is a disabled row, faded and skipped, which cannot be chosen and does not show the reason. A
+ * reason is a hidden element inside the tab, which its `aria-describedby` names, and a tooltip
+ * that shows it on hover and on keyboard focus, anchored to the tab from inside (as `Button`'s
+ * `disabledReason` is), so a reason that arrives or leaves does not mount the tab again.
  */
 export function Tabs({
     items,
@@ -262,11 +401,40 @@ export function Tabs({
         },
     });
     const links = kind === 'links';
+    // The one place a change is refused: a press, Enter, Space and the selection that follows the
+    // arrows all reach the library's change, which the library is never told to skip.
+    const choose = (next: string) => {
+        const target = items.find((item) => item.value === next);
+        if (target && isOff(target)) {
+            keyed.current = false;
+            return;
+        }
+        setCurrent(next);
+    };
+    // The ids of the reasons' hidden elements, by item value, each taken by that element's own
+    // component while its reason is there, so a bar without a reason takes no id.
+    const [reasonIds, setReasonIds] = useState<Record<string, string>>({});
+    const onReasonId = useCallback((item: string, id: string | null) => {
+        setReasonIds((was) => {
+            if (id === null ? !(item in was) : was[item] === id) return was;
+            const next = { ...was };
+            if (id === null) delete next[item];
+            else next[item] = id;
+            return next;
+        });
+    }, []);
+    const reasonOfItem = (item: TabItem) => reasonOf(item.disabledReason);
+    /** What a disabled item adds: `aria-disabled` and its reason as the description. */
+    const offProps = (item: TabItem): Record<string, unknown> => {
+        if (!isOff(item)) return {};
+        const id = reasonOfItem(item) === null ? undefined : reasonIds[item.value];
+        return { 'aria-disabled': 'true', ...(id === undefined ? {} : { 'aria-describedby': id }) };
+    };
 
     useEffect(() => {
         if (!links || process.env.NODE_ENV === 'production') return;
         for (const item of items) {
-            if (!item.to) {
+            if (!item.to && !isOff(item)) {
                 console.warn(
                     `Warning: the \`Tabs\` link item "${item.value}" has no \`to\`.\n\n` +
                         'A link bar draws an item without `to` as plain text. Give it `to`.',
@@ -307,6 +475,8 @@ export function Tabs({
         pill
             ? 'border-border text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-accent-tint data-[state=active]:text-primary-on-wash rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold'
             : 'text-muted-foreground hover:text-foreground data-[state=active]:text-primary-on-wash data-[state=active]:border-b-primary border-b-2 border-transparent px-2.5 py-2 text-[12.5px] font-semibold data-[state=active]:font-bold',
+        TAB_OFF,
+        pill ? TAB_OFF_PILL : TAB_OFF_UNDERLINE,
     );
     /** On a pill the wash is the selected state, so the count needs its own ground. */
     const countClass = pill
@@ -336,15 +506,18 @@ export function Tabs({
                 {countParts(item).shown}
             </span>
         );
-    /** A link bar item's link, or `null` for plain text (no `to`, or nothing to draw it with). */
+    /**
+     * A link bar item's link, or `null` for plain text (no `to`, nothing to draw it with, or a
+     * disabled item, which is no link and is never handed to `onNavigate`).
+     */
     const tabLink = (item: TabItem) =>
-        links ? linkDoor(item.to, { onNavigate, addressOnly: true }) : null;
+        links && !isOff(item) ? linkDoor(item.to, { onNavigate, addressOnly: true }) : null;
 
     // One tree for both kinds, so the classes are written once: a link bar swaps the library's
     // parts for a plain root, a `nav` and anchors, and draws no panels.
     const Root: ElementType = links ? 'div' : TabsPrimitive.Root;
     const List: ElementType = links ? 'nav' : TabsPrimitive.List;
-    const rootProps = links ? {} : { value: current, onValueChange: setCurrent, activationMode };
+    const rootProps = links ? {} : { value: current, onValueChange: choose, activationMode };
     const listProps = links
         ? { 'data-kind': 'links' }
         : {
@@ -364,14 +537,26 @@ export function Tabs({
                   }
               },
           };
-    /** A trigger's value for the library, or a link's destination and state in a link bar. */
-    const itemProps = (item: TabItem): Record<string, unknown> => {
-        if (!links) return { value: item.value };
-        const link = tabLink(item);
-        if (link === null) return { 'data-state': 'inactive' };
+    /**
+     * A trigger's value for the library, or a link's destination and state in a link bar. A
+     * disabled link item is no link; in the bar it is a tab stop named a link that navigates
+     * nowhere, and in the menu (`row`) the library's disabled row, whose role and state are the
+     * library's.
+     */
+    const itemProps = (item: TabItem, row = false): Record<string, unknown> => {
+        if (!links) return { value: item.value, ...offProps(item) };
         // A link bar never changes its value, so it has no first-item fallback: with neither
         // `value` nor `defaultValue` no link is the current page.
         const active = item.value === (value ?? defaultValue);
+        if (isOff(item)) {
+            return {
+                ...(row ? {} : { role: 'link', tabIndex: 0, ...offProps(item) }),
+                'data-state': active ? 'active' : 'inactive',
+                'aria-current': active ? 'page' : undefined,
+            };
+        }
+        const link = tabLink(item);
+        if (link === null) return { 'data-state': 'inactive' };
         return {
             ...link.props,
             onClick: (event: MouseEvent<HTMLAnchorElement>) => {
@@ -406,7 +591,7 @@ export function Tabs({
         </span>
     );
     const pick = (next: string) => {
-        if (next !== current) setCurrent(next);
+        if (next !== current) choose(next);
         else keyed.current = false;
     };
     // Below `menuBelow` the bar is one menu button; drawn only in menu mode.
@@ -456,12 +641,12 @@ export function Tabs({
                 {links ? (
                     items.map((item) => {
                         const Item: ElementType = tabLink(item)?.as ?? 'span';
-                        const props = itemProps(item);
+                        const props = itemProps(item, true);
                         const follow = props.onClick as
                             ((event: MouseEvent<HTMLAnchorElement>) => void) | undefined;
                         const isCurrent = item.value === currentValue;
                         return (
-                            <MenuItem key={item.value} asChild>
+                            <MenuItem key={item.value} asChild disabled={isOff(item)}>
                                 <Item
                                     {...props}
                                     // The library skips its own close on a cancelled click, so a
@@ -482,7 +667,19 @@ export function Tabs({
                                             <CheckIcon />
                                         </span>
                                     ) : null}
-                                    <span>{item.label}</span>
+                                    {reasonOfItem(item) === null ? (
+                                        <span>{item.label}</span>
+                                    ) : (
+                                        <span className={MENU_REASON_ROW}>
+                                            <span>{item.label}</span>
+                                            <span
+                                                data-slot="tabs-menu-reason"
+                                                className={menuItemHintClass}
+                                            >
+                                                {reasonOfItem(item)}
+                                            </span>
+                                        </span>
+                                    )}
                                     {(item.count ?? 0) > 0 ? hint(item) : null}
                                     {(item.count ?? 0) > 0 && hintParts(item).read !== undefined ? (
                                         <span className="sr-only">{hintParts(item).read}</span>
@@ -497,10 +694,23 @@ export function Tabs({
                             <MenuRadioItem
                                 key={item.value}
                                 value={item.value}
+                                disabled={isOff(item)}
                                 data-testid={`tabs-menu-${item.value}`}
                                 onSelect={() => pick(item.value)}
                             >
-                                <span>{item.label}</span>
+                                {reasonOfItem(item) === null ? (
+                                    <span>{item.label}</span>
+                                ) : (
+                                    <span className={MENU_REASON_ROW}>
+                                        <span>{item.label}</span>
+                                        <span
+                                            data-slot="tabs-menu-reason"
+                                            className={menuItemHintClass}
+                                        >
+                                            {reasonOfItem(item)}
+                                        </span>
+                                    </span>
+                                )}
                                 {(item.count ?? 0) > 0 ? hint(item) : null}
                                 {(item.count ?? 0) > 0 && hintParts(item).read !== undefined ? (
                                     <span className="sr-only">{hintParts(item).read}</span>
@@ -570,6 +780,13 @@ export function Tabs({
                                                 </span>
                                             ) : null}
                                         </>
+                                    ) : null}
+                                    {reasonOfItem(item) !== null ? (
+                                        <TabReason
+                                            value={item.value}
+                                            reason={reasonOfItem(item) as string}
+                                            onId={onReasonId}
+                                        />
                                     ) : null}
                                 </Item>
                             );

@@ -28,6 +28,19 @@ export interface TabItem {
      * in both variants; absent, it keeps the bar's own count look.
      */
     countTone?: StateTone;
+    /**
+     * Draws the tab faded and refuses it: a press, Enter, Space and the selection that follows
+     * the arrows do not choose it. It stays focusable and in the arrow sequence, and carries
+     * `aria-disabled="true"`. An active tab that is disabled stays active and keeps its panel.
+     * With `kind="links"` it is no link, and in the overflow menu its row is disabled.
+     */
+    disabled?: boolean;
+    /**
+     * Why the tab is disabled, shown in a tooltip on hover and on keyboard focus and read as the
+     * tab's description. Disables the tab, and wins over `disabled`. An empty or blank string is
+     * no reason.
+     */
+    disabledReason?: string;
 }
 
 /** How a tab change came: after a key press on the list, or otherwise (a press). */
