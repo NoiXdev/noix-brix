@@ -12,6 +12,7 @@
   "recurrenceOnWeekdays": "{rule}, în zilele: {weekdays}",
   "recurrenceOnMonthDay": "{rule}, ziua lunii: {day}",
   "recurrenceOnPosition": "{rule}, în {position} {weekday}",
+  "recurrenceOnPositionOfMonth": "{rule}, în {position} {weekday} din {month}",
   "recurrencePositionFirst": "prima",
   "recurrencePositionSecond": "a doua",
   "recurrencePositionThird": "a treia",
@@ -37,6 +38,8 @@
   "recurrenceOn": "În",
   "recurrenceChoiceMonthDay": "Ziua lunii: {day}",
   "recurrenceChoicePosition": "În {position} {weekday}",
+  "recurrenceChoiceDate": "Pe {date}",
+  "recurrenceChoicePositionOfMonth": "În {position} {weekday} din {month}",
   "recurrenceYearlyNote": "Pe {date} în fiecare an, de la data de început.",
   "recurrenceEnds": "Se termină",
   "recurrenceEndNever": "Niciodată",
@@ -50,5 +53,9 @@
   "recurrenceErrorWhole": "Introduceți un număr întreg de la 1 la {max}.",
   "recurrenceErrorUntil": "Data finală este înainte de început, {date}.",
   "recurrenceErrorNoDay": "Alegeți cel puțin o zi.",
-  "recurrenceApply": "Aplicați"
+  "recurrenceApply": "Aplicați",
+  "recurrenceDates": "Date",
+  "recurrenceDatesKept": "Păstrate: {kept} din {count}",
+  "recurrenceDatesLimit": "Sunt afișate doar primele date (număr: {count}).",
+  "recurrenceDatesShowMore": "Afișați încă {count}"
 }

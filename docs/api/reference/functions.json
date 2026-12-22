@@ -1951,21 +1951,28 @@
             "kind": "function",
             "signature": "<L extends RecurrenceDescribeLabels>(rule: RecurrenceRule, options?: RecurrenceStartOptions & { locale?: string; labels?: L; weekStart?: Weekday; }) => string",
             "value": null,
-            "description": "The rule in plain words, built from the label contract's templates (`labels`, the English defaults when not given) in three steps, each wrapping the last: the frequency and interval, what it falls on, how it ends. Weekday names and dates come from `Intl` in `locale` (the document's language when not given); a weekly rule's weekdays are listed in the week's order from `weekStart` (Monday, 1, when not given), joined as a list. A rule that leaves its day to the start, and a yearly rule, name the start's; with no readable `start` that part is left out."
+            "description": "The rule in plain words, built from the label contract's templates (`labels`, the English defaults when not given) in three steps, each wrapping the last: the frequency and interval, what it falls on, how it ends. Weekday names and dates come from `Intl` in `locale` (the document's language when not given); a weekly rule's weekdays are listed in the week's order from `weekStart` (Monday, 1, when not given), joined as a list. A rule that leaves its day to the start, and a yearly rule on the start's date, name the start's; with no readable `start` that part is left out. A yearly rule on a place in a month names the place and the month."
+          },
+          {
+            "name": "expandRecurrence",
+            "kind": "function",
+            "signature": "(rule: RecurrenceRule, options: RecurrenceExpandOptions) => RecurrenceExpansion",
+            "value": null,
+            "description": "The dates a rule falls on, from its start (`DTSTART`), in order: every date the rule makes, the excluded ones (`EXDATE`) included and marked, so that a list can show them struck through."
           },
           {
             "name": "followStart",
             "kind": "function",
             "signature": "(text: string, from: string, to: string, options?: { timeZone?: string; weekStart?: Weekday; }) => string",
             "value": null,
-            "description": "The rule rewritten for a start moved from `from` to `to` (decision 7 of the approved page): a weekly rule whose only day is `from`'s weekday takes `to`'s; a monthly rule on `from`'s day takes `to`'s day, on `from`'s place in the month takes `to`'s, and on the last working day keeps it when `to` is one and takes `to`'s place otherwise. A yearly rule, and a rule that leaves its day to the start, follow by themselves. A last date is rewritten in the new start's kind when the start gains or loses a time. Anything else, a kept rule and `''` come back as given, the same string."
+            "description": "The rule rewritten for a start moved from `from` to `to` (decision 7 of the approved page): a weekly rule whose only day is `from`'s weekday takes `to`'s; a monthly rule on `from`'s day takes `to`'s day, on `from`'s place in the month takes `to`'s, and on the last working day keeps it when `to` is one and takes `to`'s place otherwise; a yearly rule on a place in a month takes `to`'s month and place by the same rule. A yearly rule on the start's date, and a rule that leaves its day to the start, follow by themselves. A last date is rewritten in the new start's kind when the start gains or loses a time. Anything else, a kept rule and `''` come back as given, the same string."
           },
           {
             "name": "formatRecurrence",
             "kind": "function",
             "signature": "(rule: RecurrenceRule, options?: RecurrenceStartOptions & { weekStart?: Weekday; }) => string",
             "value": null,
-            "description": "The rule's text, its parts in a fixed order (`FREQ`, `INTERVAL` only over 1, `BYDAY`, `BYMONTHDAY`, `BYSETPOS`, `COUNT` or `UNTIL`, `WKST`), so the same rule is always the same text. `UNTIL` takes the start's kind: a date for a start that is a date (or none), else the last second of the chosen day in `timeZone`, as UTC. `WKST` is the rule's own when it has one, else it is written when `weekStart` (Monday, 1, when not given) is not Monday and a weekly rule has an interval over 1 and more than one day, where it changes which weeks are hit."
+            "description": "The rule's text, its parts in a fixed order (`FREQ`, `INTERVAL` only over 1, `BYMONTH`, `BYDAY`, `BYMONTHDAY`, `BYSETPOS`, `COUNT` or `UNTIL`, `WKST`), so the same rule is always the same text. `UNTIL` takes the start's kind: a date for a start that is a date (or none), else the last second of the chosen day in `timeZone`, as UTC. `WKST` is the rule's own when it has one, else it is written when `weekStart` (Monday, 1, when not given) is not Monday and a weekly rule has an interval over 1 and more than one day, where it changes which weeks are hit."
           },
           {
             "name": "formatRecurrenceDate",
@@ -1973,6 +1980,13 @@
             "signature": "(date: string, options?: { locale?: string; year?: boolean; }) => string",
             "value": null,
             "description": "A day as `describeRecurrence` names it, from `'YYYY-MM-DD'`: in full (`'30 June 2027'` in `en-GB`) or, with `year: false`, its day and month only. The text as given when it is no date."
+          },
+          {
+            "name": "formatRecurrenceOccurrence",
+            "kind": "function",
+            "signature": "(occurrence: Pick<RecurrenceOccurrence, \"date\" | \"time\">, options?: { locale?: string; }) => string",
+            "value": null,
+            "description": "A date as a list of dates names it, from its wall date and time: the weekday, the day, the month and the year, and the time when it has one (`'Tue, 19 Jan 2027, 18:00'` in `en-GB`). The zone plays no part, so a server and a browser in different zones word it alike."
           },
           {
             "name": "parseRecurrence",
@@ -1994,6 +2008,27 @@
             "signature": "number",
             "value": "99",
             "description": "The largest interval the field edits: every 99 days, weeks, months or years."
+          },
+          {
+            "name": "RECURRENCE_OCCURRENCE_LIMIT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "100",
+            "description": "The most dates `expandRecurrence` lists when no `limit` is given, and the field's preview."
+          },
+          {
+            "name": "recurrenceExcludes",
+            "kind": "function",
+            "signature": "(exdate: string, occurrence: Pick<RecurrenceOccurrence, \"date\" | \"time\" | \"instant\">) => boolean",
+            "value": null,
+            "description": "Whether an excluded date (`EXDATE`), in any form `expandRecurrence` reads, names `occurrence`: what a list of dates asks to take an exclusion back out, whatever form it was written in."
+          },
+          {
+            "name": "recurrenceMonthName",
+            "kind": "function",
+            "signature": "(month: number, options?: { locale?: string; }) => string",
+            "value": null,
+            "description": "A month's name in `locale`, from its number (1 to 12): `'March'` for 3 in `en`."
           },
           {
             "name": "recurrenceOffStart",
@@ -2036,18 +2071,31 @@
             "signature": "(weekday: Weekday, options?: { locale?: string; width?: \"long\" | \"short\"; }) => string",
             "value": null,
             "description": "A weekday's name in `locale`, `long` or `short`; 7 January 2001 was a Sunday."
+          },
+          {
+            "name": "recurrenceWithin",
+            "kind": "function",
+            "signature": "(rule: RecurrenceRule, limits?: RecurrenceLimits) => boolean",
+            "value": null,
+            "description": "Whether a rule is within `limits`: its frequency among `frequencies` and its end's kind among `ends`. A list not given, or given empty, limits nothing."
           }
         ],
         "types": [
           "RecurrenceDescribeLabels",
           "RecurrenceEnd",
+          "RecurrenceExpandOptions",
+          "RecurrenceExpansion",
           "RecurrenceFrequency",
+          "RecurrenceLimits",
           "RecurrenceMonthly",
+          "RecurrenceOccurrence",
           "RecurrencePosition",
           "RecurrencePreset",
           "RecurrenceReading",
           "RecurrenceRule",
-          "RecurrenceStartOptions"
+          "RecurrenceStartOptions",
+          "RecurrenceStop",
+          "RecurrenceYearly"
         ]
       },
       {

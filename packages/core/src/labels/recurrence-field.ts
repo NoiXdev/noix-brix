@@ -18,6 +18,7 @@ const recurrenceField = {
     recurrenceOnWeekdays: '{rule} on {weekdays}',
     recurrenceOnMonthDay: '{rule} on day {day}',
     recurrenceOnPosition: '{rule} on the {position} {weekday}',
+    recurrenceOnPositionOfMonth: '{rule} on the {position} {weekday} of {month}',
     recurrencePositionFirst: 'first',
     recurrencePositionSecond: 'second',
     recurrencePositionThird: 'third',
@@ -43,6 +44,8 @@ const recurrenceField = {
     recurrenceOn: 'On',
     recurrenceChoiceMonthDay: 'On day {day}',
     recurrenceChoicePosition: 'On the {position} {weekday}',
+    recurrenceChoiceDate: 'On {date}',
+    recurrenceChoicePositionOfMonth: 'On the {position} {weekday} of {month}',
     recurrenceYearlyNote: 'On {date} every year, from the start date.',
     recurrenceEnds: 'Ends',
     recurrenceEndNever: 'Never',
@@ -58,6 +61,10 @@ const recurrenceField = {
     recurrenceErrorUntil: 'The last date is before the start, {date}.',
     recurrenceErrorNoDay: 'Choose at least one day.',
     recurrenceApply: 'Apply',
+    recurrenceDates: 'Dates',
+    recurrenceDatesKept: '{kept} of {count} kept',
+    recurrenceDatesLimit: 'Only the first {count} dates are listed.',
+    recurrenceDatesShowMore: 'Show {count} more',
 } satisfies Partial<UiLabels>;
 
 /** The labels the recurrence field family reads, with their English defaults. */

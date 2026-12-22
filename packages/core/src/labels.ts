@@ -1682,6 +1682,8 @@ export interface UiLabels {
     recurrenceOnMonthDay: string;
     /** A monthly rule on a weekday's place in the month; `{position}` is a position word, `{weekday}` a weekday or `recurrenceWorkday`. */
     recurrenceOnPosition: string;
+    /** A yearly rule on a weekday's place in a month; `{position}` and `{weekday}` as in `recurrenceOnPosition`, `{month}` the month's name. */
+    recurrenceOnPositionOfMonth: string;
     /** The first of a weekday in its month, in `recurrenceOnPosition`. */
     recurrencePositionFirst: string;
     /** The second of a weekday in its month. */
@@ -1732,6 +1734,10 @@ export interface UiLabels {
     recurrenceChoiceMonthDay: string;
     /** The builder's monthly choice on the start's place in the month. */
     recurrenceChoicePosition: string;
+    /** The builder's yearly choice on the start's date; `{date}` is its day and month. */
+    recurrenceChoiceDate: string;
+    /** The builder's yearly choice on the start's place in its month; `{month}` is the month's name. */
+    recurrenceChoicePositionOfMonth: string;
     /** The builder's note for a yearly rule; `{date}` is the start's day and month. */
     recurrenceYearlyNote: string;
     /** The word before the builder's choice of how a rule ends, and that choice's name. */
@@ -1760,6 +1766,14 @@ export interface UiLabels {
     recurrenceErrorNoDay: string;
     /** The builder's button that writes the rule into the field. */
     recurrenceApply: string;
+    /** The heading of a `RecurrenceField`'s list of dates, and that list's name. */
+    recurrenceDates: string;
+    /** The count under that heading; `{kept}` dates of `{count}` are not excluded. Worded to read right for every number. */
+    recurrenceDatesKept: string;
+    /** The line under the dates when the list stops before the rule does; `{count}` is how many it lists. */
+    recurrenceDatesLimit: string;
+    /** The button that shows the rest of the dates; `{count}` is how many more. */
+    recurrenceDatesShowMore: string;
     /** The visually hidden sentence a `QrCode` carries while its code is not drawn yet. */
     qrCodeLoading: string;
     /** What a `QrCode` shows when its value is too long to draw as a code at its size. */

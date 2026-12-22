@@ -12,6 +12,7 @@
   "recurrenceOnWeekdays": "{rule} am {weekdays}",
   "recurrenceOnMonthDay": "{rule} am {day}.",
   "recurrenceOnPosition": "{rule} am {position} {weekday}",
+  "recurrenceOnPositionOfMonth": "{rule} am {position} {weekday} im {month}",
   "recurrencePositionFirst": "ersten",
   "recurrencePositionSecond": "zweiten",
   "recurrencePositionThird": "dritten",
@@ -37,6 +38,8 @@
   "recurrenceOn": "Am",
   "recurrenceChoiceMonthDay": "Am {day}.",
   "recurrenceChoicePosition": "Am {position} {weekday}",
+  "recurrenceChoiceDate": "Am {date}",
+  "recurrenceChoicePositionOfMonth": "Am {position} {weekday} im {month}",
   "recurrenceYearlyNote": "Am {date} jedes Jahr, ab dem Startdatum.",
   "recurrenceEnds": "Endet",
   "recurrenceEndNever": "Nie",
@@ -50,5 +53,9 @@
   "recurrenceErrorWhole": "Geben Sie eine ganze Zahl von 1 bis {max} ein.",
   "recurrenceErrorUntil": "Das letzte Datum liegt vor dem Start, {date}.",
   "recurrenceErrorNoDay": "Wählen Sie mindestens einen Tag.",
-  "recurrenceApply": "Übernehmen"
+  "recurrenceApply": "Übernehmen",
+  "recurrenceDates": "Termine",
+  "recurrenceDatesKept": "Behalten: {kept} von {count}",
+  "recurrenceDatesLimit": "Nur die ersten {count} Termine werden aufgeführt.",
+  "recurrenceDatesShowMore": "{count} weitere zeigen"
 }

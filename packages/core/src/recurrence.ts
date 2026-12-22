@@ -3,17 +3,20 @@
  * value of the `RRULE` property), read, written and described in plain words from the label
  * contract. No library, as `cron.ts`: the subset is small, everything outside it is kept as given
  * and never rewritten, and the sentence has to be the label contract's in every catalogue anyway.
- * No occurrence is ever computed.
+ * The dates a rule the field edits falls on are computed by `expandRecurrence`, from the start,
+ * the excluded dates and a zone, up to a limit; a kept rule is never expanded.
  *
  * What the field edits: every n days, weeks, months or years; chosen weekdays for a weekly rule; a
  * day of the month, the first to fourth or the last given weekday, or the last working day for a
- * monthly rule, each one that follows from the start; a yearly rule on the start's date; and
- * ending never, after a number of times, or on a last date. Anything else is `kept`.
+ * monthly rule, each one that follows from the start; a yearly rule on the start's date, or on the
+ * start's place in its month in that month; and ending never, after a number of times, or on a last
+ * date. Anything else is `kept`.
  */
 import type { Weekday } from './dateInput';
 import type { UiLabels } from './labels';
 import { formatLabel } from './labels/format';
 import { RECURRENCE_FIELD_LABELS } from './labels/recurrence-field';
+import { dateFormatter } from './wallClock';
 import { instantToWall, wallToInstant } from './zonedTime';
 
 /** The largest interval the field edits: every 99 days, weeks, months or years. */
@@ -33,20 +36,40 @@ export type RecurrenceMonthly =
     | { kind: 'day'; day: number }
     | { kind: 'position'; position: RecurrencePosition; weekday: Weekday | 'workday' };
 
-/** How a rule ends: never, after `count` times, or on a last `date` (`'YYYY-MM-DD'`). */
+/**
+ * What a yearly rule falls on besides the start's date: a weekday's (or a working day's) place in
+ * `month` (1 to 12), written `BYMONTH` with `BYDAY` (and `BYSETPOS` for the working day), as a
+ * monthly rule writes its place.
+ */
+export interface RecurrenceYearly {
+    month: number;
+    position: RecurrencePosition;
+    weekday: Weekday | 'workday';
+}
+
+/**
+ * How a rule ends: never, after `count` times, or on a last `date` (`'YYYY-MM-DD'`). A last date
+ * read from an `UNTIL` with a time also keeps that time as `at`: an instant (`'…Z'`) for a UTC
+ * one, a wall date and time (`'YYYY-MM-DDTHH:MM:SS'`, read in the rule's zone) for a floating one.
+ * `expandRecurrence` stops at that moment; `formatRecurrence` writes the end of `date`.
+ */
 export type RecurrenceEnd =
-    { kind: 'never' } | { kind: 'count'; count: number } | { kind: 'until'; date: string };
+    | { kind: 'never' }
+    | { kind: 'count'; count: number }
+    | { kind: 'until'; date: string; at?: string };
 
 /**
  * A rule the field can edit. `weekdays` (weekly) and `monthly` are left out by a rule that leaves
- * its day to the start; `weekStart` is the rule's own `WKST`, written back as it was read. Weekdays
- * are numbered as `Date#getDay()` numbers them, Sunday 0.
+ * its day to the start, and `yearly` by a yearly rule on the start's date; `weekStart` is the
+ * rule's own `WKST`, written back as it was read. Weekdays are numbered as `Date#getDay()` numbers
+ * them, Sunday 0.
  */
 export interface RecurrenceRule {
     frequency: RecurrenceFrequency;
     interval: number;
     weekdays?: Weekday[];
     monthly?: RecurrenceMonthly;
+    yearly?: RecurrenceYearly;
     end: RecurrenceEnd;
     weekStart?: Weekday;
 }
@@ -83,6 +106,7 @@ const KNOWN_PARTS = new Set([
     'BYDAY',
     'BYMONTHDAY',
     'BYSETPOS',
+    'BYMONTH',
     'COUNT',
     'UNTIL',
     'WKST',
@@ -180,15 +204,21 @@ export function recurrenceStartChoices(
     return day ? choicesOf(day) : [];
 }
 
-function readUntil(value: string, timeZone: string | undefined): string | null {
+function readUntil(
+    value: string,
+    timeZone: string | undefined,
+): { date: string; at?: string } | null {
     const match = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(value);
     if (!match) return null;
     const [, y, m, d, hh, mm, ss, utc] = match;
     if (hh !== undefined && utc) {
-        const wall = instantToWall(`${y}-${m}-${d}T${hh}:${mm}:${ss}Z`, timeZone);
-        return wall && readIsoDay(wall.date) ? wall.date : null;
+        const at = `${y}-${m}-${d}T${hh}:${mm}:${ss}Z`;
+        const wall = instantToWall(at, timeZone);
+        return wall && readIsoDay(wall.date) ? { date: wall.date, at } : null;
     }
-    return dayOf(Number(y), Number(m), Number(d))?.iso ?? null;
+    const date = dayOf(Number(y), Number(m), Number(d))?.iso;
+    if (!date) return null;
+    return hh === undefined ? { date } : { date, at: `${date}T${hh}:${mm}:${ss}` };
 }
 
 const kept = (text: string): RecurrenceReading => ({ kind: 'kept', text });
@@ -235,9 +265,9 @@ export function parseRecurrence(
         end = { kind: 'count', count: Number(value) };
     }
     if (parts.has('UNTIL')) {
-        const date = readUntil(parts.get('UNTIL')!, options.timeZone);
-        if (!date) return kept(text);
-        end = { kind: 'until', date };
+        const until = readUntil(parts.get('UNTIL')!, options.timeZone);
+        if (!until) return kept(text);
+        end = { kind: 'until', ...until };
     }
 
     const rule: RecurrenceRule = { frequency, interval, end };
@@ -251,9 +281,37 @@ export function parseRecurrence(
     const byDay = parts.get('BYDAY');
     const byMonthDay = parts.get('BYMONTHDAY');
     const bySetPos = parts.get('BYSETPOS');
+    const byMonth = parts.get('BYMONTH');
+    if (byMonth !== undefined && frequency !== 'yearly') return kept(text);
 
-    if (frequency === 'daily' || frequency === 'yearly') {
+    if (frequency === 'daily') {
         if (byDay || byMonthDay || bySetPos) return kept(text);
+    } else if (frequency === 'yearly') {
+        if (byMonth === undefined) {
+            if (byDay || byMonthDay || bySetPos) return kept(text);
+        } else {
+            // A place in a month: the month with the monthly rule's own `BYDAY` forms.
+            if (!/^\d{1,2}$/.test(byMonth) || byMonthDay || !byDay) return kept(text);
+            const month = Number(byMonth);
+            const place = readMonthly(byDay, undefined, bySetPos);
+            if (
+                month < 1 ||
+                month > 12 ||
+                !place ||
+                place === 'kept' ||
+                place.kind !== 'position'
+            ) {
+                return kept(text);
+            }
+            if (
+                start &&
+                (start.m !== month ||
+                    !choicesOf(start).some((choice) => sameMonthly(choice, place)))
+            ) {
+                return kept(text);
+            }
+            rule.yearly = { month, position: place.position, weekday: place.weekday };
+        }
     } else if (frequency === 'weekly') {
         if (byMonthDay || bySetPos) return kept(text);
         if (byDay) {
@@ -310,6 +368,13 @@ function readMonthly(
     return null;
 }
 
+/** A weekday's place in its month as `BYDAY` (and `BYSETPOS` for the last working day). */
+function placeParts(position: RecurrencePosition, weekday: Weekday | 'workday'): string[] {
+    return weekday === 'workday'
+        ? ['BYDAY=MO,TU,WE,TH,FR', 'BYSETPOS=-1']
+        : [`BYDAY=${position}${CODES[weekday]}`];
+}
+
 function writeUntil(date: string, start: Day | null, timeZone: string | undefined): string {
     if (!start?.hasTime) return date.replaceAll('-', '');
     // The last second of the chosen day in the zone: the next day's first minute, less a second.
@@ -328,7 +393,7 @@ function writeUntil(date: string, start: Day | null, timeZone: string | undefine
 }
 
 /**
- * The rule's text, its parts in a fixed order (`FREQ`, `INTERVAL` only over 1, `BYDAY`,
+ * The rule's text, its parts in a fixed order (`FREQ`, `INTERVAL` only over 1, `BYMONTH`, `BYDAY`,
  * `BYMONTHDAY`, `BYSETPOS`, `COUNT` or `UNTIL`, `WKST`), so the same rule is always the same text.
  * `UNTIL` takes the start's kind: a date for a start that is a date (or none), else the last second
  * of the chosen day in `timeZone`, as UTC. `WKST` is the rule's own when it has one, else it is
@@ -348,8 +413,11 @@ export function formatRecurrence(
     if (rule.frequency === 'monthly' && rule.monthly) {
         const monthly = rule.monthly;
         if (monthly.kind === 'day') parts.push(`BYMONTHDAY=${monthly.day}`);
-        else if (monthly.weekday === 'workday') parts.push('BYDAY=MO,TU,WE,TH,FR', 'BYSETPOS=-1');
-        else parts.push(`BYDAY=${monthly.position}${CODES[monthly.weekday]}`);
+        else parts.push(...placeParts(monthly.position, monthly.weekday));
+    }
+    if (rule.frequency === 'yearly' && rule.yearly) {
+        const yearly = rule.yearly;
+        parts.push(`BYMONTH=${yearly.month}`, ...placeParts(yearly.position, yearly.weekday));
     }
     if (rule.end.kind === 'count') parts.push(`COUNT=${rule.end.count}`);
     if (rule.end.kind === 'until') {
@@ -416,8 +484,9 @@ export function recurrenceOffStart(
  * The rule rewritten for a start moved from `from` to `to` (decision 7 of the approved page): a
  * weekly rule whose only day is `from`'s weekday takes `to`'s; a monthly rule on `from`'s day takes
  * `to`'s day, on `from`'s place in the month takes `to`'s, and on the last working day keeps it
- * when `to` is one and takes `to`'s place otherwise. A yearly rule, and a rule that leaves its day
- * to the start, follow by themselves. A last date is rewritten in the new start's kind when the
+ * when `to` is one and takes `to`'s place otherwise; a yearly rule on a place in a month takes
+ * `to`'s month and place by the same rule. A yearly rule on the start's date, and a rule that
+ * leaves its day to the start, follow by themselves. A last date is rewritten in the new start's kind when the
  * start gains or loses a time. Anything else, a kept rule and `''` come back as given, the same
  * string.
  */
@@ -448,6 +517,24 @@ export function followStart(
         if (!sameMonthly(next, rule.monthly)) {
             rule.monthly = next;
             moved = true;
+        }
+    }
+    if (rule.frequency === 'yearly' && rule.yearly) {
+        const place = followMonthly({ kind: 'position', ...rule.yearly }, toDay);
+        if (place.kind === 'position') {
+            const next: RecurrenceYearly = {
+                month: toDay.m,
+                position: place.position,
+                weekday: place.weekday,
+            };
+            if (
+                next.month !== rule.yearly.month ||
+                next.position !== rule.yearly.position ||
+                next.weekday !== rule.yearly.weekday
+            ) {
+                rule.yearly = next;
+                moved = true;
+            }
         }
     }
     // A last date takes the start's kind (RFC 5545, 3.3.10), so a start that gains or loses its
@@ -482,6 +569,7 @@ export type RecurrenceDescribeLabels = Pick<
     | 'recurrenceOnWeekdays'
     | 'recurrenceOnMonthDay'
     | 'recurrenceOnPosition'
+    | 'recurrenceOnPositionOfMonth'
     | 'recurrencePositionFirst'
     | 'recurrencePositionSecond'
     | 'recurrencePositionThird'
@@ -494,12 +582,9 @@ export type RecurrenceDescribeLabels = Pick<
     | 'recurrenceUntil'
 >;
 
+/** A formatter of wall dates, which are held as UTC: core's cached one, so a list words fast. */
 function dateFormat(locale: string | undefined, options: Intl.DateTimeFormatOptions) {
-    try {
-        return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' });
-    } catch {
-        return new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' });
-    }
+    return dateFormatter(locale, 'UTC', options);
 }
 
 function listFormat(locale: string | undefined): Intl.ListFormat {
@@ -533,6 +618,13 @@ export function recurrenceWeekdayName(
     return dateFormat(wordingLocale(options.locale), {
         weekday: options.width ?? 'long',
     }).format(new Date(Date.UTC(2001, 0, 7 + weekday)));
+}
+
+/** A month's name in `locale`, from its number (1 to 12): `'March'` for 3 in `en`. */
+export function recurrenceMonthName(month: number, options: { locale?: string } = {}): string {
+    return dateFormat(wordingLocale(options.locale), { month: 'long' }).format(
+        new Date(Date.UTC(2001, month - 1, 1)),
+    );
 }
 
 /**
@@ -585,7 +677,8 @@ const FREQUENCY_KEYS: Record<
  * what it falls on, how it ends. Weekday names and dates come from `Intl` in `locale` (the
  * document's language when not given); a weekly rule's weekdays are listed in the week's order
  * from `weekStart` (Monday, 1, when not given), joined as a list. A rule that leaves its day to the
- * start, and a yearly rule, name the start's; with no readable `start` that part is left out.
+ * start, and a yearly rule on the start's date, name the start's; with no readable `start` that
+ * part is left out. A yearly rule on a place in a month names the place and the month.
  */
 export function describeRecurrence<L extends RecurrenceDescribeLabels>(
     rule: RecurrenceRule,
@@ -629,6 +722,16 @@ export function describeRecurrence<L extends RecurrenceDescribeLabels>(
                         : recurrenceWeekdayName(monthly.weekday, { locale }),
             });
         }
+    } else if (rule.frequency === 'yearly' && rule.yearly) {
+        sentence = formatLabel(labels.recurrenceOnPositionOfMonth, {
+            rule: sentence,
+            position: recurrencePositionWord(rule.yearly.position, labels),
+            weekday:
+                rule.yearly.weekday === 'workday'
+                    ? labels.recurrenceWorkday
+                    : recurrenceWeekdayName(rule.yearly.weekday, { locale }),
+            month: recurrenceMonthName(rule.yearly.month, { locale }),
+        });
     } else if (rule.frequency === 'yearly' && start) {
         sentence = formatLabel(labels.recurrenceOnDate, {
             rule: sentence,
@@ -659,4 +762,328 @@ export function recurrenceStartDate(
     options: { timeZone?: string } = {},
 ): string | null {
     return startDay(start, options.timeZone)?.iso ?? null;
+}
+
+// --- The dates a rule falls on. ---
+
+/** The most dates `expandRecurrence` lists when no `limit` is given, and the field's preview. */
+export const RECURRENCE_OCCURRENCE_LIMIT = 100;
+
+/** The most periods (days, weeks, months or years) one expansion looks through. */
+const PERIOD_SCAN_MAX = 20_000;
+
+/** One date a rule falls on, as `expandRecurrence` lists it. */
+export interface RecurrenceOccurrence {
+    /** The day, `'YYYY-MM-DD'`, in the start's zone. */
+    date: string;
+    /** The wall time, `'HH:MM'`, when the start has a time. */
+    time?: string;
+    /** The instant, as `toISOString()` writes it, when the start has a time. */
+    instant?: string;
+    /**
+     * The date in the start's kind: the day for a start that is a day, the wall date and time
+     * (`'YYYY-MM-DDTHH:MM'`) for a start that is one, and the instant for a start that is an
+     * instant. What the recurrence field writes into its excluded dates.
+     */
+    value: string;
+    /** Whether one of the excluded dates names it. */
+    excluded: boolean;
+}
+
+/**
+ * Why `expandRecurrence` stopped: the rule's own end, the `limit` reached, the `horizon` passed,
+ * or `'scan'` when it looked through its most periods (20,000) without reaching any of those.
+ */
+export type RecurrenceStop = 'end' | 'limit' | 'horizon' | 'scan';
+
+/** What `expandRecurrence` returns: the dates in order, and why it stopped. */
+export interface RecurrenceExpansion {
+    occurrences: RecurrenceOccurrence[];
+    stopped: RecurrenceStop;
+}
+
+/** The options of `expandRecurrence`. */
+export interface RecurrenceExpandOptions {
+    /** The event's start (`DTSTART`), in any form `parseRecurrence` reads. */
+    start: string;
+    /** The zone the dates repeat in; the runtime's when not given. */
+    timeZone?: string;
+    /**
+     * The excluded dates (`EXDATE`): a day (`'YYYY-MM-DD'` or `'YYYYMMDD'`), which names every date
+     * on that day; a wall date and time (`'YYYY-MM-DDTHH:MM'` or `'YYYYMMDDTHHMMSS'`), read in
+     * `timeZone`; or an instant (with `Z` or an offset). Seconds are not compared.
+     */
+    exdates?: readonly string[];
+    /** The most dates to list, excluded ones included; `RECURRENCE_OCCURRENCE_LIMIT` when not given. */
+    limit?: number;
+    /** The last day to list, `'YYYY-MM-DD'`; none when not given. */
+    horizon?: string;
+}
+
+/** An excluded date, read: a day, a wall date and time, or an instant in epoch minutes. */
+type Exclusion = { day: string } | { wall: string } | { minute: number };
+
+function readExclusion(text: string): Exclusion | null {
+    const value = text.trim();
+    const basic = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/i.exec(value);
+    if (basic) {
+        const [, y, m, d, hh, mm, ss, utc] = basic;
+        if (hh === undefined) return { day: `${y}-${m}-${d}` };
+        if (!utc) return { wall: `${y}-${m}-${d}T${hh}:${mm}` };
+        return readExclusion(`${y}-${m}-${d}T${hh}:${mm}:${ss}Z`);
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return { day: value };
+    if (/(Z|[+-]\d{2}:?\d{2})$/i.test(value)) {
+        const ms = new Date(value).getTime();
+        return Number.isNaN(ms) ? null : { minute: Math.floor(ms / 60_000) };
+    }
+    const wall = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/.exec(value);
+    return wall ? { wall: wall[1]! } : null;
+}
+
+function excludes(
+    entry: Exclusion,
+    occurrence: Pick<RecurrenceOccurrence, 'date' | 'time' | 'instant'>,
+): boolean {
+    if ('day' in entry) return entry.day === occurrence.date;
+    if (occurrence.time === undefined) return false;
+    if ('wall' in entry) return entry.wall === `${occurrence.date}T${occurrence.time}`;
+    if (occurrence.instant === undefined) return false;
+    return entry.minute === Math.floor(new Date(occurrence.instant).getTime() / 60_000);
+}
+
+/**
+ * Whether an excluded date (`EXDATE`), in any form `expandRecurrence` reads, names `occurrence`:
+ * what a list of dates asks to take an exclusion back out, whatever form it was written in.
+ */
+export function recurrenceExcludes(
+    exdate: string,
+    occurrence: Pick<RecurrenceOccurrence, 'date' | 'time' | 'instant'>,
+): boolean {
+    const entry = readExclusion(exdate);
+    return entry !== null && excludes(entry, occurrence);
+}
+
+/** The day `n` days after `day`. */
+function addDays(day: Day, n: number): Day {
+    const date = new Date(0);
+    date.setUTCFullYear(day.y, day.m - 1, day.d + n);
+    return dayOf(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), day.hasTime)!;
+}
+
+/** The days of a month a place names: the nth or last given weekday, or the last working day. */
+function placeIn(
+    y: number,
+    m: number,
+    position: RecurrencePosition,
+    weekday: Weekday | 'workday',
+): Day | null {
+    const first = dayOf(y, m, 1);
+    if (!first) return null;
+    const days: Day[] = [];
+    for (let d = 1; d <= first.monthLength; d += 1) {
+        const day = dayOf(y, m, d)!;
+        if (weekday === 'workday' ? WORKDAYS.includes(day.weekday) : day.weekday === weekday) {
+            days.push(day);
+        }
+    }
+    return (position === -1 ? days[days.length - 1] : days[position - 1]) ?? null;
+}
+
+/** The days one period of the rule holds, in order, from the period `index` after the start's. */
+function periodDays(rule: RecurrenceRule, start: Day, index: number): Day[] {
+    const step = index * rule.interval;
+    switch (rule.frequency) {
+        case 'daily':
+            return [addDays(start, step)];
+        case 'weekly': {
+            // The week is counted from the rule's week start, Monday when it names none (RFC 5545).
+            const weekStart = rule.weekStart ?? 1;
+            const first = addDays(start, -((start.weekday - weekStart + 7) % 7) + step * 7);
+            const weekdays = rule.weekdays ?? [start.weekday];
+            return Array.from({ length: 7 }, (_, offset) => addDays(first, offset)).filter((day) =>
+                weekdays.includes(day.weekday),
+            );
+        }
+        case 'monthly': {
+            const months = start.y * 12 + (start.m - 1) + step;
+            const y = Math.floor(months / 12);
+            const m = (months % 12) + 1;
+            const monthly = rule.monthly ?? { kind: 'day' as const, day: start.d };
+            const day =
+                monthly.kind === 'day'
+                    ? dayOf(y, m, monthly.day)
+                    : placeIn(y, m, monthly.position, monthly.weekday);
+            return day ? [day] : [];
+        }
+        case 'yearly': {
+            const y = start.y + step;
+            const day = rule.yearly
+                ? placeIn(y, rule.yearly.month, rule.yearly.position, rule.yearly.weekday)
+                : dayOf(y, start.m, start.d);
+            return day ? [day] : [];
+        }
+    }
+}
+
+/** The start read with its time: its day, its wall time and whether it was an instant. */
+function startMoment(
+    start: string,
+    timeZone: string | undefined,
+): { day: Day; time?: string; instant: boolean } | null {
+    const text = start.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+        const day = readIsoDay(text);
+        return day ? { day, instant: false } : null;
+    }
+    if (/(Z|[+-]\d{2}:?\d{2})$/i.test(text)) {
+        const wall = instantToWall(text, timeZone);
+        const day = wall ? readIsoDay(wall.date, true) : null;
+        return day && wall ? { day, time: wall.time, instant: true } : null;
+    }
+    const wall = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(text);
+    const day = wall ? readIsoDay(wall[1]!, true) : null;
+    return day && wall ? { day, time: wall[2]!, instant: false } : null;
+}
+
+/**
+ * The dates a rule falls on, from its start (`DTSTART`), in order: every date the rule makes, the
+ * excluded ones (`EXDATE`) included and marked, so that a list can show them struck through.
+ *
+ * As RFC 5545 has it, the start is always the first date and counts towards `COUNT`, also when
+ * it is off the rule's pattern; `COUNT` counts the dates the rule makes before any is excluded;
+ * `UNTIL` is a last day, read in the start's zone, and with a time it is that moment for a start
+ * with a time (a UTC one as an instant, a floating one in `timeZone`); and a date that does not exist (the 31st of a
+ * short month, 29 February in a common year, a fifth weekday) is skipped, never moved. A weekly
+ * rule's weeks are counted from its own week start, Monday when it names none. A rule that leaves
+ * its day to the start takes the start's.
+ *
+ * A start with a time repeats at that wall time in `timeZone`, across the zone's changes of
+ * offset. Each date's instant is core's `wallToInstant`: a wall time the zone skips (inside the
+ * hour the clocks go forward) moves forward by the gap, and one it shows twice takes the earlier
+ * instant. The date keeps its wall time as written.
+ *
+ * It lists at most `limit` dates and none after `horizon`, and says why it stopped: `'end'` when
+ * the rule ran out, `'limit'` or `'horizon'` when it would go on, and `'scan'` when it looked through
+ * its most periods without listing `limit` dates. A start that cannot be read gives
+ * no dates. Pure: no document, no clock.
+ */
+export function expandRecurrence(
+    rule: RecurrenceRule,
+    options: RecurrenceExpandOptions,
+): RecurrenceExpansion {
+    const moment = startMoment(options.start, options.timeZone);
+    if (!moment) return { occurrences: [], stopped: 'end' };
+    const limit = Math.max(0, Math.floor(options.limit ?? RECURRENCE_OCCURRENCE_LIMIT));
+    const exclusions = (options.exdates ?? [])
+        .map(readExclusion)
+        .filter((entry): entry is Exclusion => entry !== null);
+    const until = rule.end.kind === 'until' ? rule.end.date : null;
+    const untilMs = rule.end.kind === 'until' ? untilMoment(rule.end.at, options.timeZone) : null;
+    const count = rule.end.kind === 'count' ? rule.end.count : Infinity;
+
+    const occurrenceOf = (day: Day): RecurrenceOccurrence => {
+        const occurrence: Omit<RecurrenceOccurrence, 'excluded'> =
+            moment.time === undefined
+                ? { date: day.iso, value: day.iso }
+                : (() => {
+                      const instant = wallToInstant(
+                          { date: day.iso, time: moment.time },
+                          options.timeZone,
+                      );
+                      const wall = `${day.iso}T${moment.time}`;
+                      return {
+                          date: day.iso,
+                          time: moment.time,
+                          instant,
+                          value: moment.instant ? instant : wall,
+                      };
+                  })();
+        const excluded = exclusions.some((entry) => excludes(entry, occurrence));
+        return { ...occurrence, excluded };
+    };
+
+    const occurrences: RecurrenceOccurrence[] = [];
+    // Whether the rule makes another date after the last one listed.
+    const next = (day: Day): RecurrenceStop | null => {
+        if (until !== null && day.iso > until) return 'end';
+        if (untilMs !== null && moment.time !== undefined) {
+            const instant = wallToInstant({ date: day.iso, time: moment.time }, options.timeZone);
+            if (new Date(instant).getTime() > untilMs) return 'end';
+        }
+        if (occurrences.length >= count) return 'end';
+        if (options.horizon !== undefined && day.iso > options.horizon) return 'horizon';
+        if (occurrences.length >= limit) return 'limit';
+        return null;
+    };
+
+    const first = next(moment.day);
+    if (first) return { occurrences, stopped: first };
+    occurrences.push(occurrenceOf(moment.day));
+    for (let index = 0; index < PERIOD_SCAN_MAX; index += 1) {
+        for (const day of periodDays(rule, moment.day, index)) {
+            if (day.iso <= moment.day.iso) continue;
+            const stop = next(day);
+            if (stop) return { occurrences, stopped: stop };
+            occurrences.push(occurrenceOf(day));
+        }
+    }
+    // The scan ran out before the rule, the limit or the horizon did: a rule that falls on a day
+    // too rarely to list another date within it.
+    return { occurrences, stopped: 'scan' };
+}
+
+/** The moment an `UNTIL` with a time names, in epoch milliseconds; `null` for a last day. */
+function untilMoment(at: string | undefined, timeZone: string | undefined): number | null {
+    if (at === undefined) return null;
+    if (at.endsWith('Z')) return new Date(at).getTime();
+    const [date = '', clock = ''] = at.split('T');
+    const seconds = Number(clock.slice(6, 8)) || 0;
+    return (
+        new Date(wallToInstant({ date, time: clock.slice(0, 5) }, timeZone)).getTime() +
+        seconds * 1000
+    );
+}
+
+/**
+ * A date as a list of dates names it, from its wall date and time: the weekday, the day, the month
+ * and the year, and the time when it has one (`'Tue, 19 Jan 2027, 18:00'` in `en-GB`). The zone
+ * plays no part, so a server and a browser in different zones word it alike.
+ */
+export function formatRecurrenceOccurrence(
+    occurrence: Pick<RecurrenceOccurrence, 'date' | 'time'>,
+    options: { locale?: string } = {},
+): string {
+    const day = readIsoDay(occurrence.date);
+    if (!day) return occurrence.date;
+    const [hour = 0, minute = 0] = (occurrence.time ?? '').split(':').map(Number);
+    const when = new Date(0);
+    when.setUTCFullYear(day.y, day.m - 1, day.d);
+    when.setUTCHours(hour, minute, 0, 0);
+    const parts: Intl.DateTimeFormatOptions = {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    };
+    if (occurrence.time !== undefined) Object.assign(parts, { hour: '2-digit', minute: '2-digit' });
+    return dateFormat(wordingLocale(options.locale), parts).format(when);
+}
+
+/** The frequencies and end kinds a field offers; every one when not given. */
+export interface RecurrenceLimits {
+    frequencies?: readonly RecurrenceFrequency[];
+    ends?: readonly RecurrenceEnd['kind'][];
+}
+
+/**
+ * Whether a rule is within `limits`: its frequency among `frequencies` and its end's kind among
+ * `ends`. A list not given, or given empty, limits nothing.
+ */
+export function recurrenceWithin(rule: RecurrenceRule, limits: RecurrenceLimits = {}): boolean {
+    const { frequencies, ends } = limits;
+    if (frequencies && frequencies.length > 0 && !frequencies.includes(rule.frequency)) {
+        return false;
+    }
+    return !ends || ends.length === 0 || ends.includes(rule.end.kind);
 }

@@ -171,6 +171,7 @@ const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
     cronDayOfMonth: 'A day of the month is its bare number in French, as in English.',
     cronSentenceEvery: 'The sentence is only its day clause, a comma and its frequency in both.',
     cronBuilderExpression: 'The field "Expression" is the same word in French and English.',
+    recurrenceDates: 'The list\'s heading "Dates" is the same word in French and English.',
     presenceName: "An avatar's name is only its two placeholders and a comma in both languages.",
     avatarGroupMore: "A stack's counter is only a plus sign and its count in both languages.",
     numericKeypadSubmit: 'A number pad\'s confirm key reads "OK" in French as in English.',

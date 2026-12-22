@@ -121,7 +121,21 @@ describe('parseRecurrence', () => {
         expect(reading.kind === 'rule' && reading.rule.end).toEqual({
             kind: 'until',
             date: '2027-06-30',
+            at: '2027-06-30T21:59:59Z',
         });
+    });
+
+    it('keeps the time of a floating last date, and none of a last day', () => {
+        const end = (text: string) => {
+            const reading = parseRecurrence(text, { start: '2027-01-18T09:00' });
+            return reading.kind === 'rule' && reading.rule.end;
+        };
+        expect(end('FREQ=DAILY;UNTIL=20270105T080000')).toEqual({
+            kind: 'until',
+            date: '2027-01-05',
+            at: '2027-01-05T08:00:00',
+        });
+        expect(end('FREQ=DAILY;UNTIL=20270105')).toEqual({ kind: 'until', date: '2027-01-05' });
     });
 
     it.each([
@@ -592,6 +606,83 @@ describe('names and dates', () => {
         expect(formatRecurrenceDate('2027-06-30', { locale: 'de-DE' })).toBe('30. Juni 2027');
         expect(formatRecurrenceDate('2027-01-18', { locale: 'en-GB', year: false })).toBe(
             '18 January',
+        );
+    });
+});
+
+describe('a yearly rule on a place in a month', () => {
+    // Saturday 27 March 2027: the fourth Saturday of its month and the last, which the start's
+    // choices name (decision 5 of the approved page).
+    const SEASON = '2027-03-27';
+
+    it('reads the start place with its month, in the monthly rule forms', () => {
+        expect(ruleOf('FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA', SEASON).yearly).toEqual({
+            month: 3,
+            position: -1,
+            weekday: 6,
+        });
+        expect(
+            ruleOf('FREQ=YEARLY;BYMONTH=1;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1', LAST_FRIDAY).yearly,
+        ).toEqual({ month: 1, position: -1, weekday: 'workday' });
+        const bare = parseRecurrence('FREQ=YEARLY;BYMONTH=11;BYDAY=2TU');
+        expect(bare.kind === 'rule' && bare.rule.yearly).toEqual({
+            month: 11,
+            position: 2,
+            weekday: 2,
+        });
+    });
+
+    it.each([
+        'FREQ=YEARLY;BYMONTH=3',
+        'FREQ=YEARLY;BYDAY=-1SA',
+        'FREQ=YEARLY;BYMONTH=13;BYDAY=-1SA',
+        'FREQ=YEARLY;BYMONTH=3;BYDAY=SA;BYSETPOS=-1',
+        'FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA;BYMONTHDAY=27',
+        'FREQ=YEARLY;BYMONTH=4;BYDAY=-1SA',
+        'FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU',
+        'FREQ=YEARLY;BYMONTH=3;BYDAY=4SA',
+        'FREQ=MONTHLY;BYMONTH=3;BYDAY=-1SA',
+    ])('keeps %s, which is not one of the start choices', (text) => {
+        expect(parseRecurrence(text, { start: SEASON }).kind).toBe('kept');
+    });
+
+    it('writes the month before the place, as the monthly rule writes its place', () => {
+        const rule: RecurrenceRule = {
+            frequency: 'yearly',
+            interval: 1,
+            yearly: { month: 3, position: -1, weekday: 6 },
+            end: { kind: 'never' },
+        };
+        expect(formatRecurrence(rule)).toBe('FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA');
+        expect(
+            formatRecurrence({ ...rule, yearly: { month: 1, position: -1, weekday: 'workday' } }),
+        ).toBe('FREQ=YEARLY;BYMONTH=1;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1');
+    });
+
+    it('describes the place and the month', () => {
+        expect(
+            describeRecurrence(ruleOf('FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA', SEASON), {
+                locale: 'en-GB',
+            }),
+        ).toBe('Every year on the last Saturday of March');
+        expect(
+            describeRecurrence(ruleOf('FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA', SEASON), {
+                locale: 'de-DE',
+                labels: de,
+            }),
+        ).toBe('Jedes Jahr am letzten Samstag im März');
+    });
+
+    it('follows a moved start to its month and place', () => {
+        // Saturday 30 April 2027 is the last of its month.
+        expect(followStart('FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA', SEASON, '2027-04-24')).toBe(
+            'FREQ=YEARLY;BYMONTH=4;BYDAY=-1SA',
+        );
+        expect(followStart('FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA', SEASON, '2027-03-20')).toBe(
+            'FREQ=YEARLY;BYMONTH=3;BYDAY=3SA',
+        );
+        expect(followStart('FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA', SEASON, '2028-03-25')).toBe(
+            'FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA',
         );
     });
 });
