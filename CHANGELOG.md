@@ -1,3 +1,26 @@
+# [1.6.0](https://github.com/NoiXdev/noix-brix/compare/v1.5.0...v1.6.0) (2026-12-22)
+
+
+### Features
+
+* **availability-grid:** create on a press, closures, overlaps and day columns ([dc85b6d](https://github.com/NoiXdev/noix-brix/commit/dc85b6d36d31d10dc894e09dec0dc197c8296410)), closes [#163](https://github.com/NoiXdev/noix-brix/issues/163)
+* **calendar-view:** draw an event on three lines ([8a9efc4](https://github.com/NoiXdev/noix-brix/commit/8a9efc4406c588ff670bb98de151904731a7b8aa))
+* **calendar-view:** list an agenda over a month ([c33407d](https://github.com/NoiXdev/noix-brix/commit/c33407d39bd43e87e2dad39656d9fe046f1e061a))
+* **calendar-view:** open a day on a press on its empty area ([ff7f082](https://github.com/NoiXdev/noix-brix/commit/ff7f08238a1ee2b3bc8a00f60f3a3a30a3ca8701))
+* **calendar-view:** show the hours of a span of days ([221ec2e](https://github.com/NoiXdev/noix-brix/commit/221ec2e5aba5470238813d191111fe48b5121c54))
+* **core:** add Dutch and Romanian label catalogues ([c317461](https://github.com/NoiXdev/noix-brix/commit/c3174616c91e90dc3638c5dddc464836b1eccfd5))
+* **core:** add the timeline rows' times, lanes, moves and labels ([44edcfa](https://github.com/NoiXdev/noix-brix/commit/44edcfaf775e0941303d8ce544142f0dab2bdc92))
+* **core:** expand a repeat rule into its dates and read a yearly place ([184135c](https://github.com/NoiXdev/noix-brix/commit/184135cbcec40ac3feb11fa0eef028124b5c3256))
+* **frames:** add an inspector frame ([f25e3e0](https://github.com/NoiXdev/noix-brix/commit/f25e3e0b0301d1ea3724bdcf45c348bf19ee617e))
+* **recurrence-field:** list a rule's dates, limit the builder, offer a yearly place ([0e85ad0](https://github.com/NoiXdev/noix-brix/commit/0e85ad01a5d52d534b3d61e27537d282eea5e347))
+* **settings:** let a row's control name itself ([8c5d90c](https://github.com/NoiXdev/noix-brix/commit/8c5d90c56de8156555808cf406c30d9fffd62e5f))
+* **status-dot:** take a colour tone ([4b97fc7](https://github.com/NoiXdev/noix-brix/commit/4b97fc7644f494efa226847168b8513aaaf3ae07))
+* **timeline-rows:** add timeline rows to the React package ([6e2ce71](https://github.com/NoiXdev/noix-brix/commit/6e2ce712fcc5390090221c57dc4afa95ac9b65f5))
+* **timeline-rows:** add timeline rows to the Vue package ([cc7b9a9](https://github.com/NoiXdev/noix-brix/commit/cc7b9a9ecca781ab34492294abd0a4b232c1edaa))
+* **tree-nav:** answer a move, and draw the caller's content at a row's end ([23e3b89](https://github.com/NoiXdev/noix-brix/commit/23e3b893bbc014529bb8e8bff4431979c276083d))
+
+
+
 # [1.5.0](https://github.com/NoiXdev/noix-brix/compare/v1.4.0...v1.5.0) (2026-12-20)
 
 
@@ -1053,41 +1076,6 @@
 * **user-menu:** add the wide row trigger and mark links to another site ([50389e6](https://github.com/NoiXdev/noix-brix/commit/50389e6ec6e6ab5935ddb86d0a4a41aafbb4ef3a)), closes [#66](https://github.com/NoiXdev/noix-brix/issues/66)
 * **user-menu:** let a link row save a file with download ([f0df653](https://github.com/NoiXdev/noix-brix/commit/f0df653dd09b9ac3f547e9e9bfc6a33f65b95357))
 * **vue:** provide the language once for dates, money and time zones ([ee8e408](https://github.com/NoiXdev/noix-brix/commit/ee8e408559a953c396a65c1d7fc003c8007e8746))
-
-
-
-# [1.1.0](https://github.com/NoiXdev/noix-brix/compare/v1.0.0...v1.1.0) (2026-12-09)
-
-
-### Bug Fixes
-
-* **code-editor:** log what a load listener throws and steady the colour cases ([c6bdc57](https://github.com/NoiXdev/noix-brix/commit/c6bdc57e5c5941e4f10390cc10f8b91735df8788))
-* **code-editor:** report a failed load of the editor library ([a4a46cc](https://github.com/NoiXdev/noix-brix/commit/a4a46ccbac28df1ee1d5f9080a5f9a52e53a8225))
-* **comments:** name the composer's field and hold a send while busy ([3c2d955](https://github.com/NoiXdev/noix-brix/commit/3c2d9550bebf9b9ed8a8e51b555ec4230b219115))
-* **playground:** pick a day the range calendar shows ([1980ab6](https://github.com/NoiXdev/noix-brix/commit/1980ab6f43e848494d4d81a0fbd01d143a0d5c19))
-* **react:** close the date field once on Escape ([6c37a63](https://github.com/NoiXdev/noix-brix/commit/6c37a6343184164cd8b1a10f7fef72f1efd66c54))
-* **react:** drop the range picker's second copy of its pending start ([2a6bea6](https://github.com/NoiXdev/noix-brix/commit/2a6bea62efc8ee7d8869bac2e0404b7bbf5430ec))
-* **react:** fall back to German names for an invalid document language ([0172964](https://github.com/NoiXdev/noix-brix/commit/0172964985695c9cfeebfc8ef4027c055dec9845))
-* **react:** keep the text when a controlled value is withdrawn ([7076596](https://github.com/NoiXdev/noix-brix/commit/7076596487981935a7cbb7fd94f4fcb774e783a3))
-* **rich-editor:** call the link button's hint a description and read the state once ([ccbea69](https://github.com/NoiXdev/noix-brix/commit/ccbea69bfd8fe6d77000315d887495f6abd70086))
-* **rich-editor:** disable the link button where a link cannot go ([a2d2e1b](https://github.com/NoiXdev/noix-brix/commit/a2d2e1b12e363168b3daafffae1dc733ff2b83a5))
-* **rich-editor:** keep the link dialog open on a refused target ([a0aae07](https://github.com/NoiXdev/noix-brix/commit/a0aae0761ff64c15328b142116434c78550c6bfb))
-* **rich-editor:** say why the link button is disabled ([17995f7](https://github.com/NoiXdev/noix-brix/commit/17995f7239c112101feb0b5139c2bb1fc11e97ba))
-* **vue:** ask the code editor's load listener only by the keys emit reads ([eeae9f9](https://github.com/NoiXdev/noix-brix/commit/eeae9f9c0e1b290ead6077a457565591e94401a3))
-* **vue:** report a failed code editor load to a once listener too ([033a903](https://github.com/NoiXdev/noix-brix/commit/033a903e39a0a1f9c06b9a12f8814acbae60b1da))
-
-
-### Features
-
-* **react:** add BarChart and StackedBarChart ([3b93fcc](https://github.com/NoiXdev/noix-brix/commit/3b93fcc3c0840a5e89c10a2b309f8011edd2f8a4))
-* **react:** add CodeEditor ([a2eaa73](https://github.com/NoiXdev/noix-brix/commit/a2eaa737050eccdac84991b88df6dadf5eb9d35e))
-* **react:** add DatePicker ([1add7b6](https://github.com/NoiXdev/noix-brix/commit/1add7b6e4493d63f9a96aea66b4032e3ab6a0430))
-* **react:** add DateRangePicker ([039f0a0](https://github.com/NoiXdev/noix-brix/commit/039f0a03b4b9812826613791294fdfff39e7ebf9))
-* **react:** add DateTimePicker ([03629b0](https://github.com/NoiXdev/noix-brix/commit/03629b06f0e4c81288305c7a707063c9bc5abdc1))
-* **react:** add ImageCropDialog ([21b3fc6](https://github.com/NoiXdev/noix-brix/commit/21b3fc624fcf9df2d036e5a92fbc054b678a8c7b))
-* **react:** add ImageUpload ([1764a2d](https://github.com/NoiXdev/noix-brix/commit/1764a2db0a08e4f2d2d360544a50e18a069494ad))
-* **react:** add RichEditor ([449be05](https://github.com/NoiXdev/noix-brix/commit/449be058316a80437b8d547dadb68892068a1bb5))
-* **react:** add the comments family ([8c77be4](https://github.com/NoiXdev/noix-brix/commit/8c77be472b93e65bade2c2d7d82852b7b8c18488))
 
 
 
