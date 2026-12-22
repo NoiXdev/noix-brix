@@ -75,6 +75,51 @@
             "source": "brix"
           },
           {
+            "name": "frequencies",
+            "type": "RecurrenceFrequency[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The frequencies the builder offers; every one when not given. A rule outside them is kept.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ends",
+            "type": "RecurrenceEnd['kind'][]",
+            "required": false,
+            "default": "undefined",
+            "description": "The ways a rule may end; every one when not given. A rule outside them is kept.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "preview",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lists the dates the rule falls on under the field, each with a checkbox.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "exdates",
+            "type": "string[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The excluded dates (`EXDATE`), which unticking a date writes in the start's kind and its ISO form (`'2027-01-26'`, `'2027-01-26T18:00'` or an instant), not iCalendar's. Leave it out and the field keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "occurrenceBadge",
+            "type": "(occurrence: RecurrenceOccurrence) => RecurrenceBadge | null",
+            "required": false,
+            "default": "undefined",
+            "description": "A badge at the end of a date's row, in a semantic tone, or `null` for none. Called for the dates shown only: five, then every listed date once the rest is shown.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "disabled",
             "type": "boolean",
             "required": false,
@@ -84,12 +129,18 @@
             "source": "brix"
           }
         ],
-        "models": ["v-model"],
+        "models": ["v-model", "v-model:exdates"],
         "events": [
           {
             "name": "update:modelValue",
             "payload": "value: string",
             "description": "Called with the rule's text a preset, Apply or a moved start writes.",
+            "source": "brix"
+          },
+          {
+            "name": "update:exdates",
+            "payload": "value: string[]",
+            "description": "Called with the excluded dates when a date of the list is unticked or ticked again.",
             "source": "brix"
           }
         ],
@@ -97,7 +148,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["RecurrenceBadge"],
     "example": "<script setup lang=\"ts\">\nimport { FormField } from '@noix-dev/brix-vue';\nimport { RecurrenceField } from '@noix-dev/brix-vue/recurrence-field';\nimport { ref } from 'vue';\n\n// The bench clean starts on Monday 18 January 2027 and repeats every week.\nconst rule = ref('FREQ=WEEKLY;BYDAY=MO');\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Clean the workbench\">\n        <RecurrenceField v-bind=\"attrs\" v-model=\"rule\" start=\"2027-01-18\" />\n    </FormField>\n</template>\n"
   },
   "react": {
@@ -185,6 +236,69 @@
             "source": "brix"
           },
           {
+            "name": "frequencies",
+            "type": "RecurrenceFrequency[]",
+            "required": false,
+            "default": null,
+            "description": "The frequencies the builder offers; every one when not given. A rule outside them is kept.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ends",
+            "type": "RecurrenceEnd['kind'][]",
+            "required": false,
+            "default": null,
+            "description": "The ways a rule may end; every one when not given. A rule outside them is kept.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "preview",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lists the dates the rule falls on under the field, each with a checkbox.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "exdates",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The excluded dates (`EXDATE`), which unticking a date writes in the start's kind and its ISO form (`'2027-01-26'`, `'2027-01-26T18:00'` or an instant), not iCalendar's. Give it and the caller owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultExdates",
+            "type": "string[]",
+            "required": false,
+            "default": "NO_EXDATES",
+            "description": "The excluded dates the field starts with while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onExdatesChange",
+            "type": "(exdates: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the excluded dates when a date of the list is unticked or ticked again.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "occurrenceBadge",
+            "type": "(occurrence: RecurrenceOccurrence) => RecurrenceBadge | null",
+            "required": false,
+            "default": null,
+            "description": "A badge at the end of a date's row, in a semantic tone, or `null` for none. Called for the dates shown only: five, then every listed date once the rest is shown.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "disabled",
             "type": "boolean",
             "required": false,
@@ -200,7 +314,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["RecurrenceBadge"],
     "example": "import { FormField } from '@noix-dev/brix-react';\nimport { RecurrenceField } from '@noix-dev/brix-react/recurrence-field';\nimport { useState } from 'react';\n\n// The bench clean starts on Monday 18 January 2027 and repeats every week.\nexport function Example() {\n    const [rule, setRule] = useState('FREQ=WEEKLY;BYDAY=MO');\n    return (\n        <FormField label=\"Clean the workbench\">\n            {(field) => (\n                <RecurrenceField\n                    {...field.attrs}\n                    value={rule}\n                    onValueChange={setRule}\n                    start=\"2027-01-18\"\n                />\n            )}\n        </FormField>\n    );\n}\n"
   }
 }

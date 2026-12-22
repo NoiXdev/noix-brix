@@ -1,4 +1,4 @@
-import { mergeUiLabels } from '@noix-dev/brix-core';
+import { mergeUiLabels, type RecurrenceOccurrence } from '@noix-dev/brix-core';
 import de from '@noix-dev/brix-core/catalogues/de.json';
 import { useState } from 'react';
 import { Button, FormField, UiLabelsProvider } from '@noix-dev/brix-react';
@@ -13,6 +13,16 @@ import {
 
 // The bench clean starts on Monday 18 January 2027; every rule on the page counts from it.
 const START = '2027-01-18';
+
+// The evening repair course: ten Tuesdays at 18:00 from 19 January 2027, one of them called off.
+const COURSE_START = '2027-01-19T18:00';
+
+/** The workshop's own calendar: the days it is shut, and the days the bench is booked. */
+function courseBadge(occurrence: RecurrenceOccurrence) {
+    if (occurrence.date === '2027-02-09') return { label: 'Closed', tone: 'danger' as const };
+    if (occurrence.date === '2027-02-16') return { label: 'Bench busy', tone: 'warning' as const };
+    return null;
+}
 
 /** The German catalogue for the one block that shows it; the rest of the page stays English. */
 const GERMAN = mergeUiLabels(de);
@@ -48,6 +58,12 @@ export function RecurrenceFieldView() {
     const [german, setGerman] = useState('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;UNTIL=20270630');
     const [moved, setMoved] = useState('FREQ=WEEKLY;BYDAY=MO');
     const [movedStart, setMovedStart] = useState(START);
+    const [course, setCourse] = useState('FREQ=WEEKLY;BYDAY=TU;COUNT=10');
+    const [courseOff, setCourseOff] = useState(['2027-01-26T18:00']);
+    // The open bench every Saturday, with no end: weekly only, and never ending.
+    const [slot, setSlot] = useState('FREQ=WEEKLY;BYDAY=SA');
+    // The season opens on the last Saturday of March, 27 March in 2027.
+    const [season, setSeason] = useState('FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA');
     const [inspection, setInspection] = useState('FREQ=YEARLY');
     const [saved, setSaved] = useState('none yet');
 
@@ -115,6 +131,73 @@ export function RecurrenceFieldView() {
                                         value={monthly}
                                         onValueChange={setMonthly}
                                         start={START}
+                                        locale="en-GB"
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A course with its dates"
+                        note="Ten Tuesday evenings, listed under the field. Unticking a date excludes it;
+                      the workshop's calendar badges the days it is closed or the bench is busy."
+                    >
+                        <div className="grid max-w-md gap-2">
+                            <FormField label="Evening repair course">
+                                {({ attrs }) => (
+                                    <RecurrenceField
+                                        {...attrs}
+                                        value={course}
+                                        onValueChange={setCourse}
+                                        exdates={courseOff}
+                                        onExdatesChange={setCourseOff}
+                                        start={COURSE_START}
+                                        timeZone="Europe/Berlin"
+                                        locale="en-GB"
+                                        preview
+                                        occurrenceBadge={courseBadge}
+                                    />
+                                )}
+                            </FormField>
+                            <span className="text-muted-foreground text-xs">
+                                Excluded: {courseOff.join(', ') || 'none'}
+                            </span>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A standing slot"
+                        note="Weekly only, and never ending: the builder offers neither a frequency nor an
+                      end, only the days."
+                    >
+                        <div className="grid max-w-md">
+                            <FormField label="Open bench">
+                                {({ attrs }) => (
+                                    <RecurrenceField
+                                        {...attrs}
+                                        value={slot}
+                                        onValueChange={setSlot}
+                                        start="2027-01-23"
+                                        locale="en-GB"
+                                        frequencies={['weekly']}
+                                        ends={['never']}
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A yearly place in a month"
+                        note="The last Saturday of March, which the start falls on. The builder offers the
+                      start's date and its place in the month."
+                    >
+                        <div className="grid max-w-md">
+                            <FormField label="Open the season">
+                                {({ attrs }) => (
+                                    <RecurrenceField
+                                        {...attrs}
+                                        value={season}
+                                        onValueChange={setSeason}
+                                        start="2027-03-27"
                                         locale="en-GB"
                                     />
                                 )}

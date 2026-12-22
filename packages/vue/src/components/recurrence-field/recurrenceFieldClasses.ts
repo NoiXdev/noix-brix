@@ -1,7 +1,7 @@
 /**
- * The recurrence field's class strings: five compositions of shipped looks. Every other part is
+ * The recurrence field's class strings: compositions of shipped looks. Every other part is
  * the composed families' own (the select, the dialog, the segmented choice, the chips, the radio
- * group, the input, the date field, the button). The other component package holds the same
+ * group, the input, the date field, the button, the checkbox and the badge). The other component package holds the same
  * strings, and `pnpm parity:check` fails on a difference.
  */
 
@@ -26,3 +26,34 @@ export const RECURRENCE_ROW = 'flex flex-wrap items-center gap-2 text-sm';
 
 /** The word that starts a row. */
 export const RECURRENCE_ROW_WORD = 'min-w-[3.2em] font-medium';
+
+/** The list of dates under the field. */
+export const RECURRENCE_DATES = 'grid gap-1.5 pt-1';
+
+/** The list's heading and its count, on one line. */
+export const RECURRENCE_DATES_HEAD = 'flex flex-wrap items-baseline justify-between gap-x-3';
+
+/** The list's heading. */
+export const RECURRENCE_DATES_HEADING = 'text-foreground text-sm font-medium';
+
+/** The count of dates kept: the note ink and size. */
+export const RECURRENCE_DATES_COUNT = 'text-muted-foreground text-xs';
+
+/** The dates. */
+export const RECURRENCE_DATES_LIST = 'grid gap-1';
+
+/** A date's row: its checkbox, the date, and a badge at its end. */
+export const RECURRENCE_DATE_ROW = 'flex min-h-7 items-center gap-2 text-sm';
+
+/** A date, which names its checkbox. */
+export const RECURRENCE_DATE = 'text-foreground tabular-nums';
+
+/** An excluded date: the change diff's old value, struck through in the secondary ink. */
+export const RECURRENCE_DATE_EXCLUDED = 'text-muted-foreground line-through';
+
+/** A date's badge, pushed to the row's end. */
+export const RECURRENCE_DATE_BADGE = 'ms-auto';
+
+/** The button that shows the rest of the dates: the change diff's Show more. */
+export const RECURRENCE_DATES_MORE =
+    'justify-self-start rounded-[3px] text-xs font-semibold text-primary-on-wash underline underline-offset-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';

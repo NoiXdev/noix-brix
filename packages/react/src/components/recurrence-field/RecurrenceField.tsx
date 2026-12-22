@@ -3,33 +3,42 @@ import {
     RECURRENCE_COUNT_MAX,
     RECURRENCE_FIELD_LABELS,
     RECURRENCE_INTERVAL_MAX,
+    RECURRENCE_OCCURRENCE_LIMIT,
     describeRecurrence,
+    expandRecurrence,
     followStart,
     formatLabel,
     formatRecurrence,
     formatRecurrenceDate,
+    formatRecurrenceOccurrence,
     parseRecurrence,
+    recurrenceExcludes,
+    recurrenceMonthName,
     recurrenceOffStart,
     recurrencePositionWord,
     recurrencePresets,
     recurrenceStartChoices,
     recurrenceStartDate,
     recurrenceWeekdayName,
+    recurrenceWithin,
     type RecurrenceEnd,
     type RecurrenceFrequency,
     type RecurrenceMonthly,
+    type RecurrenceOccurrence,
     type RecurrenceRule,
     type Weekday,
     type WeekStart,
 } from '@noix-dev/brix-core';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ComponentPropsWithRef } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useControllableState } from '../../lib/useControllableState';
+import { Badge } from '../badge';
 import { Button } from '../button';
+import { Checkbox } from '../checkbox';
 import { Chip, ChipGroup } from '../chip';
 import { DatePicker } from '../date-picker';
 import { resolveWeekStart } from '../date-picker/CalendarPanel';
@@ -49,6 +58,16 @@ import {
     SelectValue,
 } from '../select';
 import {
+    RECURRENCE_DATE,
+    RECURRENCE_DATE_BADGE,
+    RECURRENCE_DATE_EXCLUDED,
+    RECURRENCE_DATE_ROW,
+    RECURRENCE_DATES,
+    RECURRENCE_DATES_COUNT,
+    RECURRENCE_DATES_HEAD,
+    RECURRENCE_DATES_HEADING,
+    RECURRENCE_DATES_LIST,
+    RECURRENCE_DATES_MORE,
     RECURRENCE_ERROR,
     RECURRENCE_KEPT,
     RECURRENCE_NOTE,
@@ -56,6 +75,7 @@ import {
     RECURRENCE_ROW_WORD,
     RECURRENCE_SUMMARY,
 } from './recurrenceFieldClasses';
+import { RECURRENCE_PREVIEW_ROWS, type RecurrenceBadge } from './preview';
 
 export type RecurrenceFieldProps = Omit<
     ComponentPropsWithRef<'button'>,
@@ -80,11 +100,37 @@ export type RecurrenceFieldProps = Omit<
     weekStart?: WeekStart;
     /** Lists the presets that follow from the start; `false` lists only none, the rule and Custom. */
     presets?: boolean;
+    /** The frequencies the builder offers; every one when not given. A rule outside them is kept. */
+    frequencies?: RecurrenceFrequency[];
+    /** The ways a rule may end; every one when not given. A rule outside them is kept. */
+    ends?: RecurrenceEnd['kind'][];
+    /** Lists the dates the rule falls on under the field, each with a checkbox. */
+    preview?: boolean;
+    /**
+     * The excluded dates (`EXDATE`), which unticking a date writes in the start's kind and its ISO
+     * form (`'2027-01-26'`, `'2027-01-26T18:00'` or an instant), not iCalendar's. Give it and the
+     * caller owns it.
+     */
+    exdates?: string[];
+    /** The excluded dates the field starts with while it keeps its own. */
+    defaultExdates?: string[];
+    /** Called with the excluded dates when a date of the list is unticked or ticked again. */
+    onExdatesChange?: (exdates: string[]) => void;
+    /**
+     * A badge at the end of a date's row, in a semantic tone, or `null` for none. Called for the
+     * dates shown only: five, then every listed date once the rest is shown.
+     */
+    occurrenceBadge?: (occurrence: RecurrenceOccurrence) => RecurrenceBadge | null;
     /** Greys the field out; nothing opens. */
     disabled?: boolean;
 };
 
 type EndKind = 'never' | 'after' | 'on';
+
+/** The frequencies and ends in the builder's order. */
+const FREQUENCIES: RecurrenceFrequency[] = ['daily', 'weekly', 'monthly', 'yearly'];
+const END_KINDS = { never: 'never', count: 'after', until: 'on' } as const;
+const NO_EXDATES: string[] = [];
 
 const whole = (text: string, max: number): number | null => {
     const raw = text.trim();
@@ -113,14 +159,34 @@ function sameChoice(a: RecurrenceMonthly, b: RecurrenceMonthly): boolean {
  *
  * THE BUILDER is a dialog (the bottom sheet below `md`): the frequency, its interval, the
  * weekdays of a weekly rule (the start's pressed on a new rule, a warning when it is not), the
- * monthly choices that follow from the start, the yearly rule's note, how it ends (never, after a
- * number of times, on a last date no earlier than the start), and the sentence, said politely
- * once the edits pause for 700 ms. Apply writes the rule and closes; Cancel and Escape drop the
- * draft; Apply is disabled while the draft is refused. The focus returns to the trigger.
+ * monthly choices that follow from the start, the yearly choices (the start's date, with its note,
+ * or the start's place in its month, such as the last Saturday of March), how it ends (never,
+ * after a number of times, on a last date no earlier than the start), and the sentence, said
+ * politely once the edits pause for 700 ms. Apply writes the rule and closes; Cancel and Escape
+ * drop the draft; Apply is disabled while the draft is refused. The focus returns to the trigger.
+ *
+ * LIMITS: `frequencies` and `ends` narrow what the builder offers and which presets are listed.
+ * A choice left with one option is not drawn at all (the sentence still says it), and the builder
+ * opens on the first allowed frequency (weekly when it is allowed) and end (never when it is). The
+ * focus then starts where the dialog puts it, since no frequency is drawn to start on.
  *
  * A RULE THE FIELD CANNOT EDIT is shown as its text in the monospace face, with a note joined to
  * the trigger's description, and kept: never rewritten, unless the person replaces it by a preset
- * or by the builder, which then opens on the start's defaults.
+ * or by the builder, which then opens on the start's defaults. A rule outside `frequencies` or
+ * `ends` is shown and kept the same way, never rewritten to fit them.
+ *
+ * THE DATES (`preview`): under the field, a group named "Dates" listing the dates the rule falls
+ * on (core's `expandRecurrence`, from `start` in `timeZone`), the first five and a button that
+ * shows the rest, up to 100 with a line saying the list stops there. Each date has a checkbox
+ * named by the date; unticking one writes it into `exdates` (`onExdatesChange`) in the start's
+ * kind, in the ISO forms `start` takes rather than iCalendar's: `'2027-01-26'` for a day,
+ * `'2027-01-26T18:00'` for a wall date and time, `'2027-01-26T17:00:00.000Z'` for an instant (a
+ * caller writing an `EXDATE` line converts them). Ticking it again takes out every entry that names
+ * it, in those forms or iCalendar's. An excluded date is struck through. `occurrenceBadge` gives a
+ * date a badge at the row's end, in a semantic tone, and is called for the dates shown and no
+ * others: five, then every listed date (up to 100) once the rest is shown. Nothing is listed for no repeat, a
+ * rule the field keeps as text (one outside `frequencies` or `ends` included), or a start that
+ * cannot be read.
  *
  * A MOVED START: when `start` changes on its own, the parts of the rule that came from the old
  * start follow the new one, and the field writes the rewritten rule (core's `followStart`). It
@@ -142,6 +208,13 @@ export function RecurrenceField({
     locale: localeProp,
     weekStart,
     presets = true,
+    frequencies,
+    ends,
+    preview = false,
+    exdates,
+    defaultExdates = NO_EXDATES,
+    onExdatesChange,
+    occurrenceBadge,
     disabled = false,
     className,
     style,
@@ -177,7 +250,11 @@ export function RecurrenceField({
     const startDate = recurrenceStartDate(start, { timeZone });
 
     const reading = parseRecurrence(text, startOptions);
-    const isKept = reading.kind === 'kept';
+    const limits = { frequencies, ends };
+    /** The rule the field edits: read, and within the limits. */
+    const editable =
+        reading.kind === 'rule' && recurrenceWithin(reading.rule, limits) ? reading.rule : null;
+    const isKept = reading.kind !== 'none' && editable === null;
 
     const sentenceOf = (rule: RecurrenceRule): string =>
         describeRecurrence(rule, { ...startOptions, locale, labels, weekStart: firstWeekday });
@@ -190,7 +267,11 @@ export function RecurrenceField({
     };
 
     const presetRows = presets
-        ? recurrencePresets(start, { timeZone }).filter((preset) => preset.id !== 'none')
+        ? recurrencePresets(start, { timeZone }).filter((preset) => {
+              if (preset.id === 'none') return false;
+              const read = parseRecurrence(preset.text, startOptions);
+              return read.kind === 'rule' && recurrenceWithin(read.rule, limits);
+          })
         : [];
 
     const presetSentence = (rule: string): string => {
@@ -209,7 +290,9 @@ export function RecurrenceField({
             ? labels.recurrenceNone
             : reading.kind === 'kept'
               ? reading.text
-              : sentenceOf(reading.rule);
+              : editable
+                ? sentenceOf(reading.rule)
+                : text;
 
     const describedBy =
         [rest['aria-describedby'], isKept ? keptNoteId : undefined].filter(Boolean).join(' ') ||
@@ -222,9 +305,12 @@ export function RecurrenceField({
         const before = seen.current;
         seen.current = { start, text };
         if (before.start === start || before.text !== text) return;
+        // A rule outside the limits is kept as given, as a rule the field cannot read is.
+        const read = parseRecurrence(text, { start: before.start, timeZone });
+        if (read.kind === 'rule' && !recurrenceWithin(read.rule, { frequencies, ends })) return;
         const next = followStart(text, before.start, start, { timeZone, weekStart: firstWeekday });
         if (next !== text) setCurrent(next);
-    }, [start, text, timeZone, firstWeekday, setCurrent]);
+    }, [start, text, timeZone, firstWeekday, setCurrent, frequencies, ends]);
 
     // --- The builder. ---
 
@@ -236,6 +322,7 @@ export function RecurrenceField({
     const [interval, setIntervalText] = useState('1');
     const [weekdays, setWeekdays] = useState<Weekday[]>([]);
     const [monthlyIndex, setMonthlyIndex] = useState('0');
+    const [yearlyIndex, setYearlyIndex] = useState('0');
     const [endKind, setEndKind] = useState<EndKind>('never');
     const [count, setCount] = useState('1');
     const [until, setUntil] = useState('');
@@ -251,20 +338,38 @@ export function RecurrenceField({
         return startDate ? [new Date(`${startDate}T00:00:00Z`).getUTCDay() as Weekday] : [];
     }
 
+    const allowedFrequencies =
+        frequencies && frequencies.length > 0
+            ? FREQUENCIES.filter((entry) => frequencies.includes(entry))
+            : FREQUENCIES;
+    const allowedEnds = (['never', 'count', 'until'] as const)
+        .filter((kind) => !ends || ends.length === 0 || ends.includes(kind))
+        .map((kind) => END_KINDS[kind]);
+
     function openBuilder(): void {
         if (disabled) return;
-        const rule = reading.kind === 'rule' ? reading.rule : null;
-        setFrequency(rule?.frequency ?? 'weekly');
+        const rule = editable;
+        setFrequency(
+            rule?.frequency ??
+                (allowedFrequencies.includes('weekly') ? 'weekly' : allowedFrequencies[0]!),
+        );
         setIntervalText(String(rule?.interval ?? 1));
         setWeekdays(rule?.weekdays ? [...rule.weekdays] : startWeekdays());
         const found = rule?.monthly
             ? choices.findIndex((choice) => sameChoice(choice, rule.monthly!))
             : -1;
         setMonthlyIndex(String(Math.max(0, found)));
-        const end: RecurrenceEnd = rule?.end ?? { kind: 'never' };
-        setEndKind(end.kind === 'count' ? 'after' : end.kind === 'until' ? 'on' : 'never');
-        setCount(String(end.kind === 'count' ? end.count : 1));
-        setUntil(end.kind === 'until' ? end.date : '');
+        const yearly = rule?.yearly;
+        const place = yearly
+            ? choices.findIndex((choice) => sameChoice(choice, { kind: 'position', ...yearly }))
+            : -1;
+        setYearlyIndex(String(Math.max(0, place)));
+        const end = rule?.end;
+        setEndKind(
+            end ? END_KINDS[end.kind] : allowedEnds.includes('never') ? 'never' : allowedEnds[0]!,
+        );
+        setCount(String(end?.kind === 'count' ? end.count : 1));
+        setUntil(end?.kind === 'until' ? end.date : '');
         setWeekStartRead(rule?.weekStart);
         setOpen(true);
     }
@@ -301,6 +406,13 @@ export function RecurrenceField({
             if (frequency === 'monthly') {
                 const choice = choices[Number(monthlyIndex)];
                 if (choice) draft.monthly = choice;
+            }
+            if (frequency === 'yearly') {
+                const choice = choices[Number(yearlyIndex)];
+                const month = startDate ? Number(startDate.slice(5, 7)) : null;
+                if (choice?.kind === 'position' && month !== null) {
+                    draft.yearly = { month, position: choice.position, weekday: choice.weekday };
+                }
             }
             if (weekStartRead !== undefined) draft.weekStart = weekStartRead;
         }
@@ -389,7 +501,7 @@ export function RecurrenceField({
         { value: 'weekly' as const, label: labels.recurrenceFrequencyWeekly },
         { value: 'monthly' as const, label: labels.recurrenceFrequencyMonthly },
         { value: 'yearly' as const, label: labels.recurrenceFrequencyYearly },
-    ];
+    ].filter((option) => allowedFrequencies.includes(option.value));
 
     const intervalLabel = {
         daily: labels.recurrenceIntervalDays,
@@ -402,7 +514,7 @@ export function RecurrenceField({
         { value: 'never' as const, label: labels.recurrenceEndNever },
         { value: 'after' as const, label: labels.recurrenceEndAfter },
         { value: 'on' as const, label: labels.recurrenceEndOn },
-    ];
+    ].filter((option) => allowedEnds.includes(option.value));
 
     /** The seven days, from the week's first, by their short names, named by their long ones. */
     const weekdayChips = Array.from({ length: 7 }, (_, index) => {
@@ -435,9 +547,102 @@ export function RecurrenceField({
                   }),
     }));
 
+    const startMonth = startDate
+        ? recurrenceMonthName(Number(startDate.slice(5, 7)), { locale })
+        : '';
+    const yearlyOptions = choices.map((choice, index) => ({
+        value: String(index),
+        label:
+            choice.kind === 'day'
+                ? formatLabel(labels.recurrenceChoiceDate, {
+                      date: startDate
+                          ? formatRecurrenceDate(startDate, { locale, year: false })
+                          : '',
+                  })
+                : formatLabel(labels.recurrenceChoicePositionOfMonth, {
+                      position: recurrencePositionWord(choice.position, labels),
+                      weekday:
+                          choice.weekday === 'workday'
+                              ? labels.recurrenceWorkday
+                              : recurrenceWeekdayName(choice.weekday, { locale }),
+                      month: startMonth,
+                  }),
+    }));
+    const onStartDate = choices[Number(yearlyIndex)]?.kind !== 'position';
+
     const yearlyNote = formatLabel(labels.recurrenceYearlyNote, {
         date: startDate ? formatRecurrenceDate(startDate, { locale, year: false }) : '',
     });
+
+    // --- The dates (`preview`). ---
+
+    const [excluded, setExcluded] = useControllableState<string[]>({
+        value: exdates,
+        defaultValue: defaultExdates,
+        onChange: onExdatesChange,
+        latch: true,
+    });
+    const datesId = useId();
+    const datesCountId = useId();
+    const [showAll, setShowAll] = useState(false);
+    const root = useRef<HTMLDivElement | null>(null);
+    const focusAfterMore = useRef(false);
+    useEffect(() => {
+        if (!showAll || !focusAfterMore.current) return;
+        focusAfterMore.current = false;
+        root.current
+            ?.querySelector<HTMLElement>(`[id="${datesId}-${RECURRENCE_PREVIEW_ROWS}"]`)
+            ?.focus();
+    }, [showAll, datesId]);
+
+    // A rule the field keeps as text, one outside the limits included, lists nothing.
+    const expandable = preview && editable !== null && startDate !== null;
+    const expansion = useMemo(
+        () =>
+            expandable && editable !== null
+                ? expandRecurrence(editable, {
+                      start,
+                      timeZone,
+                      exdates: excluded ?? [],
+                      limit: RECURRENCE_OCCURRENCE_LIMIT,
+                  })
+                : null,
+        // The rule is read from `text` and `start`; a new reading each render is the same rule.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [expandable, text, start, timeZone, excluded],
+    );
+    const occurrences = expansion?.occurrences ?? [];
+    // Only the rows on the screen are worded and badged, so `occurrenceBadge` is asked about the
+    // shown dates only: five, then every listed date once the rest is shown.
+    const shownRows = (showAll ? occurrences : occurrences.slice(0, RECURRENCE_PREVIEW_ROWS)).map(
+        (occurrence, index) => ({
+            occurrence,
+            key: occurrence.value,
+            id: `${datesId}-${index}`,
+            text: formatRecurrenceOccurrence(occurrence, { locale }),
+            badge: occurrenceBadge?.(occurrence) ?? null,
+        }),
+    );
+    const hiddenCount = occurrences.length - shownRows.length;
+    const datesCount = formatLabel(labels.recurrenceDatesKept, {
+        kept: occurrences.filter((occurrence) => !occurrence.excluded).length,
+        count: occurrences.length,
+    });
+    const datesLimit =
+        expansion?.stopped === 'limit'
+            ? formatLabel(labels.recurrenceDatesLimit, { count: occurrences.length })
+            : null;
+
+    /** Shows the rest, and moves the focus to the first date it shows, since the button goes. */
+    function showMore(): void {
+        focusAfterMore.current = true;
+        setShowAll(true);
+    }
+
+    function keepDate(occurrence: RecurrenceOccurrence, kept: boolean): void {
+        const others = (excluded ?? []).filter((entry) => !recurrenceExcludes(entry, occurrence));
+        setExcluded(kept ? others : [...others, occurrence.value]);
+    }
 
     const weekdaysDescribedBy =
         [noDay ? noDayId : undefined, offStart ? offStartId : undefined]
@@ -446,6 +651,7 @@ export function RecurrenceField({
 
     return (
         <div
+            ref={root}
             data-slot="recurrence-field"
             data-kept={isKept ? '' : undefined}
             className={cn('grid gap-1.5', className)}
@@ -489,6 +695,71 @@ export function RecurrenceField({
                 </p>
             ) : null}
 
+            {occurrences.length > 0 ? (
+                <div
+                    role="group"
+                    aria-labelledby={datesId}
+                    aria-describedby={datesCountId}
+                    data-slot="recurrence-field-dates"
+                    className={RECURRENCE_DATES}
+                >
+                    <div className={RECURRENCE_DATES_HEAD}>
+                        <span id={datesId} className={RECURRENCE_DATES_HEADING}>
+                            {labels.recurrenceDates}
+                        </span>
+                        <span id={datesCountId} className={RECURRENCE_DATES_COUNT}>
+                            {datesCount}
+                        </span>
+                    </div>
+                    <ul className={RECURRENCE_DATES_LIST}>
+                        {shownRows.map((row) => (
+                            <li
+                                key={row.key}
+                                data-slot="recurrence-field-date"
+                                data-excluded={row.occurrence.excluded ? '' : undefined}
+                                className={RECURRENCE_DATE_ROW}
+                            >
+                                <Checkbox
+                                    id={row.id}
+                                    value={!row.occurrence.excluded}
+                                    disabled={disabled}
+                                    onValueChange={(kept) => keepDate(row.occurrence, kept)}
+                                />
+                                <label
+                                    htmlFor={row.id}
+                                    className={cn(
+                                        RECURRENCE_DATE,
+                                        row.occurrence.excluded && RECURRENCE_DATE_EXCLUDED,
+                                    )}
+                                >
+                                    {row.text}
+                                </label>
+                                {row.badge ? (
+                                    <Badge tone={row.badge.tone} className={RECURRENCE_DATE_BADGE}>
+                                        {row.badge.label}
+                                    </Badge>
+                                ) : null}
+                            </li>
+                        ))}
+                    </ul>
+                    {hiddenCount > 0 ? (
+                        <button
+                            type="button"
+                            data-slot="recurrence-field-dates-more"
+                            className={RECURRENCE_DATES_MORE}
+                            onClick={showMore}
+                        >
+                            {formatLabel(labels.recurrenceDatesShowMore, { count: hiddenCount })}
+                        </button>
+                    ) : null}
+                    {datesLimit ? (
+                        <p data-slot="recurrence-field-dates-limit" className={RECURRENCE_NOTE}>
+                            {datesLimit}
+                        </p>
+                    ) : null}
+                </div>
+            ) : null}
+
             <Dialog
                 open={open}
                 onOpenChange={setOpen}
@@ -514,15 +785,17 @@ export function RecurrenceField({
                 }
             >
                 <div data-slot="recurrence-field-builder" className="grid gap-4">
-                    <div data-slot="recurrence-field-frequency">
-                        <SegmentedChoice
-                            value={frequency}
-                            options={frequencyOptions}
-                            groupLabel={labels.recurrenceFrequency}
-                            testidPrefix="recurrence-frequency"
-                            onValueChange={setFrequency}
-                        />
-                    </div>
+                    {frequencyOptions.length > 1 ? (
+                        <div data-slot="recurrence-field-frequency">
+                            <SegmentedChoice
+                                value={frequency}
+                                options={frequencyOptions}
+                                groupLabel={labels.recurrenceFrequency}
+                                testidPrefix="recurrence-frequency"
+                                onValueChange={setFrequency}
+                            />
+                        </div>
+                    ) : null}
 
                     <div data-slot="recurrence-field-interval">
                         <FormField label={intervalLabel} error={intervalError}>
@@ -618,21 +891,40 @@ export function RecurrenceField({
                     ) : null}
 
                     {frequency === 'yearly' ? (
-                        <p data-slot="recurrence-field-note" className={RECURRENCE_NOTE}>
-                            {yearlyNote}
-                        </p>
+                        <div data-slot="recurrence-field-yearly" className="grid gap-1.5">
+                            {yearlyOptions.length > 0 ? (
+                                <div className={cn(RECURRENCE_ROW, 'items-start')}>
+                                    <span id={`${onId}-yearly`} className={RECURRENCE_ROW_WORD}>
+                                        {labels.recurrenceOn}
+                                    </span>
+                                    <RadioGroup
+                                        value={yearlyIndex}
+                                        options={yearlyOptions}
+                                        aria-labelledby={`${onId}-yearly`}
+                                        onValueChange={setYearlyIndex}
+                                    />
+                                </div>
+                            ) : null}
+                            {onStartDate ? (
+                                <p data-slot="recurrence-field-note" className={RECURRENCE_NOTE}>
+                                    {yearlyNote}
+                                </p>
+                            ) : null}
+                        </div>
                     ) : null}
 
-                    <div data-slot="recurrence-field-ends" className={RECURRENCE_ROW}>
-                        <span className={RECURRENCE_ROW_WORD}>{labels.recurrenceEnds}</span>
-                        <SegmentedChoice
-                            value={endKind}
-                            options={endOptions}
-                            groupLabel={labels.recurrenceEnds}
-                            testidPrefix="recurrence-end"
-                            onValueChange={setEndKind}
-                        />
-                    </div>
+                    {endOptions.length > 1 ? (
+                        <div data-slot="recurrence-field-ends" className={RECURRENCE_ROW}>
+                            <span className={RECURRENCE_ROW_WORD}>{labels.recurrenceEnds}</span>
+                            <SegmentedChoice
+                                value={endKind}
+                                options={endOptions}
+                                groupLabel={labels.recurrenceEnds}
+                                testidPrefix="recurrence-end"
+                                onValueChange={setEndKind}
+                            />
+                        </div>
+                    ) : null}
 
                     {endKind === 'after' ? (
                         <div data-slot="recurrence-field-count">

@@ -7804,8 +7804,8 @@ the floor, and existing**: the highlighted list row's inset ring in noix light (
 resting chip's `--border` edge and the sheet's handle (1.26 to 1.43, recorded, decoration). **Not
 measurable**: the chosen segment in kingfisher dark, as at every `SegmentedChoice`. **Not
 verified**: that a repeat-rule library builds its sentence in English word order (B, not chosen).
-**Open**: an occurrence preview is not part of this; if it is asked for, core grows an occurrence
-search as `cron.ts` did, and decision 2 returns.
+**Open** then: an occurrence preview was not part of this; it has since been built, with core
+computing the dates, in "Recurrence field: dates, limits and a yearly place (issue 162)" below.
 
 **What the shipped parts do differently from the page** (both packages):
 
@@ -7834,6 +7834,86 @@ search as `cron.ts` did, and decision 2 returns.
   which the page drew inline.
 - **The playground opens the builder by pointer** (a press on the trigger, a release on the last
   row), for the reason the select's pages do; that driver has not been run in a browser.
+
+## Recurrence field: dates, limits and a yearly place (issue 162, 2026-12-22)
+
+**Status: approved by the owner on 2026-12-22 and built in both packages on 2026-12-22**: three
+additions to `RecurrenceField` and core's `recurrence.ts`. This answers the record above, which held
+an occurrence preview open: core now computes occurrences, with no library, as `cron.ts` does.
+
+**Core.** `expandRecurrence(rule, { start, timeZone, exdates, limit, horizon })` lists every date a
+rule the field edits falls on, from `DTSTART`, the excluded ones included and marked, and says why it
+stopped (`'end'`, `'limit'` when it listed `limit` dates, `'horizon'`, and `'scan'` when it looked
+through its most periods without reaching any of those). It follows RFC 5545: the start is always the first date
+and counts towards `COUNT`, also off the pattern; `COUNT` counts before `EXDATE`; a date that does
+not exist (the 31st, 29 February, a fifth weekday) is skipped, never moved; a weekly rule's weeks
+count from its own `WKST`, Monday when it names none; an `UNTIL` with only a day includes that day,
+and one with a time is that moment for a start with a time (a UTC one as an instant, a floating one
+read in the zone), which `parseRecurrence` keeps beside the day as `end.at`. A start with a time
+repeats at its wall time across the zone's changes of offset (see the last decision for a wall time
+the zone skips). A scan limit of 20,000 periods stops a rule
+that never falls on a day. Beside it: `RECURRENCE_OCCURRENCE_LIMIT` (100),
+`formatRecurrenceOccurrence` (the wall date and time in a locale, with no zone, so server and browser
+word it alike), `recurrenceExcludes`, `recurrenceMonthName`, `recurrenceWithin` and the types.
+
+**The decisions the approved design left to the build:**
+
+- **The excluded dates are a second model**, `exdates` (`v-model:exdates`; React `exdates`,
+  `onExdatesChange`, `defaultExdates`), never part of the rule's text: the value stays the `RRULE`
+  value, and `parseRecurrence` keeps any text with a part it does not know, so an `EXDATE` in the
+  text would make the field read-only the moment a date was unticked. Unticking writes the date in
+  the start's kind (a day, a wall date and time, or an instant, as `UNTIL` follows the start's kind)
+  and in the ISO forms `start` takes, not iCalendar's: `'2027-01-26'`, `'2027-01-26T18:00'` and
+  `'2027-01-26T17:00:00.000Z'`, where an `EXDATE` line would read `VALUE=DATE:20270126`,
+  `TZID=…:20270126T180000` and `20270126T170000Z`. A caller writing the line converts them; both
+  docblocks say so. Ticking again takes out every entry that names that date, in either form.
+- **`preview`** turns the list on. **Five rows**, then "Show {count} more", which shows the rest at
+  once and moves the focus to the first date it showed, since the button goes. The list stops at 100
+  dates and says so in a line under it. The count reads "9 of 10 kept": excluded dates still count
+  towards `COUNT`.
+- **No start, no list.** The field's `start` is required already; a start that cannot be read, no
+  repeat, and a rule kept as text (one outside `frequencies` or `ends` included) list nothing and
+  show no hint.
+- **`occurrenceBadge` is asked about the shown dates only**: five, then every listed date once the
+  rest is shown, in both packages, so a caller's lookup runs for what is on the screen.
+- **`occurrenceBadge` takes the occurrence**, not a bare string: `{ date, time?, instant?, value,
+excluded }`, so a caller can key on the day whatever the start's kind. The badge sits outside the
+  label, so the checkbox is named by its date alone.
+- **A choice of one is not drawn.** With one frequency the frequency control is gone; with one end
+  kind the ends control is gone; the sentence still says both. The builder then opens on the first
+  allowed frequency (weekly when allowed) and end (never when allowed), and the focus goes where the
+  dialog puts it, since no frequency is drawn to start on.
+- **A rule outside `frequencies` or `ends` is shown as a kept rule**: its text, the lock note, never
+  rewritten by a moved start, and replaced only by a preset or the builder. Its dates are not
+  listed, as for any kept rule. Presets outside the limits are not listed.
+- **The yearly place follows from the start**, as the monthly choices do (decision 5 of the page
+  above): the start's date, its place in the start's month, and the last working day when the start
+  is one, written `BYMONTH=3;BYDAY=-1SA` (or `BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1`), in the monthly
+  rule's forms. A yearly rule in either form whose month and place are the start's is editable; any
+  other month or place is kept. A free month picker was not built: it would break the start's place
+  in `parseRecurrence`, `recurrenceOffStart` and `followStart`, which all assume a yearly rule holds
+  its start. The yearly note now shows only under the start's date. `followStart` moves a yearly
+  place to the new start's month and place.
+- **A wall time the zone skips is listed at the time the rule writes, not the time the clock
+  shows.** A daily 02:30 in Berlin is listed on 28 March 2027 as "Sun, 28 Mar 2027, 02:30", a time
+  the clock never reads that day; its `instant` is 03:30 local, forward by the gap
+  (`wallToInstant`'s rule, as RFC 5545 has it), and an exclusion of it is written as that instant
+  or as the 02:30 wall time, by the start's kind. Listing the clock's 03:30 instead, from
+  `instant`, is the owner's call and is not made here.
+
+**Contract**: no new entry. Every ink and ground the list draws was an entry already, and the list is
+now a site of them: `--foreground` and `--muted-foreground` on the page, a card and a popover (the
+date, the heading, the count, the limit line and a struck date), `--primary-on-wash` plain on the
+three (Show more, the change diff's toggle restated), the badge's semantic tones over the three, the
+checkbox's resting `--muted-foreground` and ticked `--primary` against the three, its tick's
+`--primary-foreground` against `--primary`, and `--ring`
+against the three. Two badge entries carry no `site` at all (the success and danger tones over the
+page) and were left so. No hover wash is drawn on a row, because that ground has no entry.
+
+**Labels**: seven keys, `recurrenceOnPositionOfMonth`, `recurrenceChoiceDate`,
+`recurrenceChoicePositionOfMonth`, `recurrenceDates`, `recurrenceDatesKept`, `recurrenceDatesLimit`
+and `recurrenceDatesShowMore`, in English, German, French, Polish, Dutch and Romanian. French words a
+place in a month as ", en {month}", which needs no elision before a vowel.
 
 ## Stage 13: repeatable rows move buttons (`stage-13-repeatable-rows-move.html`, 2026-12-18)
 

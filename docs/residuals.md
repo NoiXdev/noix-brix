@@ -7453,6 +7453,44 @@ nothing out. Nothing below was run in a browser or heard with a screen reader.
   start and reads a rule written for either, but a calendar that wrote the fourth for a start the
   field would call the last still reads back as the fourth.
 
+- **A yearly rule's place keeps the same choice limit.** A start on the 27th of March is offered
+  the last Saturday, never the fourth, as for a monthly rule; a calendar that wrote
+  `BYMONTH=3;BYDAY=4SA` for it reads back as kept.
+
+## Recurrence field: the list of dates, and the limits (issue 162)
+
+- **No browser has drawn the list, and no screen reader has read it.** The rows, the strike, the
+  badge at the row's end and the wrapping of a long date beside a badge are read from the class
+  strings in jsdom. How a reader voices the group, its description (the count) and a checkbox named
+  by a `<label for>` is not heard.
+- **The list starts at the start, not at today.** A series that began long ago lists its old dates
+  first, up to 100; `expandRecurrence` takes a `horizon` but no first day, and the field reads no
+  clock, so a server and a browser list the same dates.
+- **Five rows is fixed.** No prop changes it, and "Show more" shows the rest at once rather than in
+  steps; neither is reset when the rule changes.
+- **A wall time the zone skips keeps its written time in the row.** On the day the clocks go forward
+  an 02:30 date is listed as 02:30 while its instant is 03:30 local; the row says what the rule says,
+  not what the clock will show. Listing the clock's time is the owner's call (the design record's
+  last decision for the field).
+- **No server or hydration suite draws the list.** The usage example has no `preview`, so the
+  server and hydration suites never render it. The rows read no clock, and for a day or a wall start
+  no zone; but an instant start with no `timeZone` words its rows in the runtime's zone, so a server
+  in UTC and a browser in Berlin would list different times, as the trigger's sentence already
+  does. Give `timeZone` with an instant start.
+- **"Show more" is never put back.** Once the rest is shown it stays shown when the rule, the start
+  or the excluded dates change.
+- **A stale exclusion can come back to life.** An entry left in `exdates` after the rule or the start
+  moved names no listed date; if the start moves back, it names one again and that date is listed
+  excluded. A later option to prune entries that name no listed date would close it.
+- **Excluded dates are never pruned.** When the rule changes, or a moved start rewrites it, an
+  entry that no longer names any date stays in `exdates` and is handed back on the next change;
+  the field takes out only the entries that name the date being ticked again.
+- **A disabled list fades its checkboxes, not its dates.** The date labels keep their ink, as a
+  `FormField`'s hint does, but nothing says the dates themselves are unavailable.
+- **Limited to one frequency, the builder's focus goes where the dialog puts it**, since there is no
+  checked frequency to start on; that has been read from the code, not tried with a keyboard in a
+  browser.
+
 ## Location field: what no browser has seen, and what is held
 
 - **No browser has drawn it.** The family was built and tested in jsdom only: the container query

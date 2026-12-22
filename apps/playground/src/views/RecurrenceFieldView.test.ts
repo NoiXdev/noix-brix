@@ -21,6 +21,17 @@ describe('the recurrence field page', () => {
         expect(text).toContain('Jede 2. Woche am Montag und Mittwoch, bis 30. Juni 2027');
     });
 
+    it('shows the course dates, the standing slot and the season opening', async () => {
+        const page = mount(RecurrenceFieldView, { attachTo: document.body });
+        await flushPromises();
+        const text = page.text();
+        expect(text).toContain('9 of 10 kept');
+        expect(text).toContain('Closed');
+        expect(text).toContain('Bench busy');
+        expect(text).toContain('Every week on Saturday');
+        expect(text).toContain('Every year on the last Saturday of March');
+    });
+
     it('rewrites the weekday when the start moves', async () => {
         const page = mount(RecurrenceFieldView, { attachTo: document.body });
         await flushPromises();

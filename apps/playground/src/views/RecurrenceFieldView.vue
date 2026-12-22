@@ -3,6 +3,7 @@ import { mergeUiLabels } from '@noix-dev/brix-core';
 import de from '@noix-dev/brix-core/catalogues/de.json';
 import { Button, FormField, provideUiLabels } from '@noix-dev/brix-vue';
 import { RecurrenceField } from '@noix-dev/brix-vue/recurrence-field';
+import type { RecurrenceOccurrence } from '@noix-dev/brix-core';
 import { defineComponent, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -20,6 +21,24 @@ const german = ref('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;UNTIL=20270630');
 
 const moved = ref('FREQ=WEEKLY;BYDAY=MO');
 const movedStart = ref(START);
+
+// The evening repair course: ten Tuesdays at 18:00 from 19 January 2027, one of them called off.
+const COURSE_START = '2027-01-19T18:00';
+const course = ref('FREQ=WEEKLY;BYDAY=TU;COUNT=10');
+const courseOff = ref(['2027-01-26T18:00']);
+
+/** The workshop's own calendar: the days it is shut, and the days the bench is booked. */
+function courseBadge(occurrence: RecurrenceOccurrence) {
+    if (occurrence.date === '2027-02-09') return { label: 'Closed', tone: 'danger' as const };
+    if (occurrence.date === '2027-02-16') return { label: 'Bench busy', tone: 'warning' as const };
+    return null;
+}
+
+// The open bench every Saturday, with no end: weekly only, and never ending.
+const slot = ref('FREQ=WEEKLY;BYDAY=SA');
+
+// The season opens on the last Saturday of March, 27 March in 2027.
+const season = ref('FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA');
 
 const inspection = ref('FREQ=YEARLY');
 const saved = ref('none yet');
@@ -116,6 +135,63 @@ function moveStart(): void {
                             v-bind="attrs"
                             v-model="monthly"
                             :start="START"
+                            locale="en-GB"
+                        />
+                    </FormField>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A course with its dates"
+                note="Ten Tuesday evenings, listed under the field. Unticking a date excludes it;
+                      the workshop's calendar badges the days it is closed or the bench is busy."
+            >
+                <div class="grid max-w-md gap-2">
+                    <FormField v-slot="{ attrs }" label="Evening repair course">
+                        <RecurrenceField
+                            v-bind="attrs"
+                            v-model="course"
+                            v-model:exdates="courseOff"
+                            :start="COURSE_START"
+                            time-zone="Europe/Berlin"
+                            locale="en-GB"
+                            preview
+                            :occurrence-badge="courseBadge"
+                        />
+                    </FormField>
+                    <span class="text-muted-foreground text-xs">
+                        Excluded: {{ courseOff.join(', ') || 'none' }}
+                    </span>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A standing slot"
+                note="Weekly only, and never ending: the builder offers neither a frequency nor an
+                      end, only the days."
+            >
+                <div class="grid max-w-md">
+                    <FormField v-slot="{ attrs }" label="Open bench">
+                        <RecurrenceField
+                            v-bind="attrs"
+                            v-model="slot"
+                            start="2027-01-23"
+                            locale="en-GB"
+                            :frequencies="['weekly']"
+                            :ends="['never']"
+                        />
+                    </FormField>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A yearly place in a month"
+                note="The last Saturday of March, which the start falls on. The builder offers the
+                      start's date and its place in the month."
+            >
+                <div class="grid max-w-md">
+                    <FormField v-slot="{ attrs }" label="Open the season">
+                        <RecurrenceField
+                            v-bind="attrs"
+                            v-model="season"
+                            start="2027-03-27"
                             locale="en-GB"
                         />
                     </FormField>

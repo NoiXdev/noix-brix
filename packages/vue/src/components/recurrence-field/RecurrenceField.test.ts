@@ -352,12 +352,47 @@ describe('RecurrenceField, the builder', () => {
         expect(values).toEqual(['FREQ=MONTHLY;BYMONTHDAY=29']);
     });
 
-    it('says a yearly rule repeats on the start, with nothing to choose', async () => {
+    it('says a yearly rule on the start date repeats on it, and offers its place', async () => {
         await mountField({ modelValue: 'FREQ=YEARLY' });
         await openBuilder();
         expect(dialog()!.textContent).toContain('On 18 January every year, from the start date.');
         expect(inDialog('[data-slot="recurrence-field-summary"]')?.textContent).toBe(
             'Every year on 18 January',
+        );
+    });
+
+    it('applies a yearly rule on the start place in its month', async () => {
+        // Saturday 27 March 2027 is the last Saturday of its month.
+        const { values } = await mountField({ modelValue: 'FREQ=YEARLY', start: '2027-03-27' });
+        await openBuilder();
+        const place = [
+            ...dialog()!.querySelectorAll<HTMLElement>(
+                '[data-slot="recurrence-field-yearly"] [role="radio"]',
+            ),
+        ];
+        expect(dialog()!.textContent).toContain('On 27 March');
+        expect(dialog()!.textContent).toContain('On the last Saturday of March');
+        place[1]!.click();
+        await settle();
+        expect(dialog()!.textContent).not.toContain('every year, from the start date');
+        expect(inDialog('[data-slot="recurrence-field-summary"]')?.textContent).toBe(
+            'Every year on the last Saturday of March',
+        );
+        button('Apply')!.click();
+        await settle();
+        expect(values).toEqual(['FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA']);
+    });
+
+    it('edits a yearly rule on a place in a month, which it no longer keeps', async () => {
+        await mountField({ modelValue: 'FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA', start: '2027-03-27' });
+        expect(trigger().textContent).toContain('Every year on the last Saturday of March');
+        expect(document.querySelector('[data-slot="recurrence-field-kept-note"]')).toBeNull();
+        await openBuilder();
+        const checked = dialog()!.querySelector(
+            '[data-slot="recurrence-field-yearly"] [role="radio"][aria-checked="true"]',
+        );
+        expect(checked?.closest('[data-slot="radio-option"], label')?.textContent).toContain(
+            'last Saturday of March',
         );
     });
 
@@ -442,6 +477,58 @@ describe('RecurrenceField, the builder', () => {
         button('Apply')!.click();
         await settle();
         expect(values).toEqual(['FREQ=WEEKLY;BYDAY=MO']);
+    });
+});
+
+describe('RecurrenceField, limits', () => {
+    it('offers only the allowed frequencies and ends, and draws no choice of one', async () => {
+        const { values } = await mountField({
+            modelValue: '',
+            frequencies: ['weekly'],
+            ends: ['never'],
+        });
+        await openList();
+        expect(rowTexts()).toEqual(['Does not repeat', 'Every week on Monday', 'Custom…']);
+        trigger().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await settle();
+        await openBuilder();
+        expect(inDialog('[data-slot="recurrence-field-frequency"]')).toBeNull();
+        expect(inDialog('[data-slot="recurrence-field-ends"]')).toBeNull();
+        expect(inDialog('[data-slot="recurrence-field-weekdays"]')).not.toBeNull();
+        chip(3).click();
+        await settle();
+        button('Apply')!.click();
+        await settle();
+        expect(values).toEqual(['FREQ=WEEKLY;BYDAY=MO,WE']);
+    });
+
+    it('opens on the first allowed frequency and end', async () => {
+        await mountField({ modelValue: '', frequencies: ['yearly', 'monthly'], ends: ['count'] });
+        await openBuilder();
+        const options = [
+            ...dialog()!.querySelectorAll(
+                '[data-slot="recurrence-field-frequency"] [role="radio"]',
+            ),
+        ].map((radio) => radio.textContent?.trim());
+        expect(options).toEqual(['Monthly', 'Yearly']);
+        expect(
+            inDialog('[data-testid="recurrence-frequency-monthly"]')?.getAttribute('aria-checked'),
+        ).toBe('true');
+        expect(inDialog('[data-slot="recurrence-field-count"]')).not.toBeNull();
+        expect(inDialog('[data-slot="recurrence-field-ends"]')).toBeNull();
+    });
+
+    it('keeps a rule outside the limits as its text, and never rewrites it', async () => {
+        const { wrapper, values } = await mountField({
+            modelValue: 'FREQ=WEEKLY;BYDAY=MO;COUNT=5',
+            frequencies: ['weekly'],
+            ends: ['never'],
+        });
+        expect(trigger().textContent).toContain('FREQ=WEEKLY;BYDAY=MO;COUNT=5');
+        expect(document.querySelector('[data-slot="recurrence-field-kept-note"]')).not.toBeNull();
+        await wrapper.setProps({ start: '2027-01-19' });
+        await settle();
+        expect(values).toEqual([]);
     });
 });
 
