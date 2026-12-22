@@ -196,6 +196,7 @@ import {
     TimeZoneSelect,
     Timeline,
     TimelineEntry,
+    TimelineRows,
     TimerChip,
     ToastHost,
     Tooltip,
@@ -1119,6 +1120,10 @@ function noop(): void {}
     <TimelineEntry v-bind="need(TimelineEntry)" title="x" />
     <TimelineEntry v-bind="need(TimelineEntry)" @click="noop" />
     <TimelineEntry v-bind="need(TimelineEntry)" @focus="noop" />
+    <TimelineRows v-bind="need(TimelineRows)" id="x" />
+    <TimelineRows v-bind="need(TimelineRows)" title="x" />
+    <TimelineRows v-bind="need(TimelineRows)" @click="noop" />
+    <TimelineRows v-bind="need(TimelineRows)" @focus="noop" />
     <TimerChip v-bind="need(TimerChip)" id="x" />
     <TimerChip v-bind="need(TimerChip)" title="x" />
     <TimerChip v-bind="need(TimerChip)" @click="noop" />

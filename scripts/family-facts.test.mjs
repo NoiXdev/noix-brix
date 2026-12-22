@@ -155,6 +155,7 @@ describe('familyFacts, over the real tree', () => {
             'time-picker',
             'time-zone-select',
             'timeline',
+            'timeline-rows',
             'timer-chip',
             'toast',
             'tooltip',

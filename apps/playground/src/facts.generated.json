@@ -1269,6 +1269,16 @@
     "source": "brix",
     "tests": 4
   },
+  "timeline-rows": {
+    "composes": {},
+    "deps": ["@noix-dev/brix-core"],
+    "files": 5,
+    "fixed": 0,
+    "lines": 1951,
+    "roles": 18,
+    "source": "brix",
+    "tests": 1
+  },
   "timer-chip": {
     "composes": {
       "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2747, "roles": 0, "tests": 1 }

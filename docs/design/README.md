@@ -9656,3 +9656,51 @@ ring).
 - **The main region pays no ring room**: it is the caller's scroller, with no padding, as the
   list-detail frame's list body is. A windowed `DataTable` inside keeps its own box (`virtualHeight`)
   and scrolls in it; the region's own `overflow-auto` scrolls whatever is taller than the frame.
+
+## Timeline rows, as built (issue 164, no page, owner-approved 2026-12-22)
+
+**Status: built in the Vue package on 2026-12-22**, from issue 164 and the owner's sketch of the
+same day, with no page of its own. The sketch, in words:
+
+- **One row per resource**, top to bottom, inside a card (`TIMELINE_ROWS_BOX`, the card's
+  `--foreground/10` hairline). At the start of each row a 160px label column holds the name in
+  `--foreground` at weight 600 and a second line in `--muted-foreground`, which is the row's window
+  ("09:00–15:00") unless the caller gives another.
+- **One shared time axis** runs across the top: whole hours from the earliest window's start to the
+  latest window's end, unless `axis` is given, with an hour label above each hour and a 1px
+  `--border` line through every row under it.
+- **Each row is open in its own window.** Outside it the row is `--muted`, with a 1px
+  `--muted-foreground` edge at the window's bounds. Nothing ever stands there: every move and
+  resize is clamped to the window.
+- **Blocks** are drawn as the calendar view's hour blocks: the badge's tone (a 10% wash and its
+  on-wash ink, the neutral tone an opaque `--muted`), a 3px tone edge at the start, the title in
+  bold and the time below it, 36px tall in a 40px lane. **Overlapping blocks stack into lanes**
+  (core's `timelineLanes`, shared so the availability grid can take it later), and the row grows by
+  a lane for each.
+- **The selected block shows two edge handles**, 8px wide (24px under a coarse pointer), each a
+  3px by 16px bar in the block's own ink. A press or the focus selects.
+- **The focused block draws the inset focus ring**, the control-state recipe's seventeenth kind.
+- **A carried block, and the copy a pointer drag draws, take the calendar's lift**: a 2px
+  `--primary` ring and a soft shadow. During a pointer drag the block stays behind at 40% and the
+  copy, snapped to where it would land, spans the target row's height over an opaque card. A hint
+  bar under the rows names the keys while a block is carried.
+
+**Decisions taken in the build, not in the sketch.** Times travel as the time picker's `'HH:MM'`
+strings (`'24:00'` the end of the day), drawn with no locale so a server and a browser print the
+same. A key move to another row goes to the nearest row that way whose window holds the block,
+skipping rows that cannot; a pointer over such a row keeps the block in its own. `change` is a
+prop, as on `Board` and `TreeNav`, because its return value is the answer. Each row is a `group`
+named by its label and its second line, and each block a button whose name says its title, its row
+and its two times: a block is one thing to press and move, so a grid of cells would make a reader
+walk minutes that carry nothing. While a block moves (carried, or dropped and waiting for its
+answer) the other blocks keep the lanes they have at rest, and the moving one takes the lowest lane
+free where it is drawn (core's `timelineFreeLane`), adding a lane while it needs one; the lanes are
+worked out anew once the move is settled. The selected movable block draws its overflow open
+(`TIMELINE_ROWS_BLOCK_OPEN`, the calendar's `CALENDAR_BLOCK_OPEN`), so the 24px coarse handles
+keep their pointer events past its edges.
+
+**Deviations from the sketch.** One: a block's `tone` also takes the badge's consumer pair
+`{ wash, ink }`, as the calendar's events do, beside the state tones and `{ colour }` or a
+`DerivedTone` the sketch named. Like every consumer pair it is the caller's to measure. No contract
+entry is added; every pairing is an entry's, and invariant 3's paragraph on the family gives the
+figures.

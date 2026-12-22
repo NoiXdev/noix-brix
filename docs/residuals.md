@@ -7898,3 +7898,37 @@ resize are pinned by the code and not by a paint.
   that already uses `h2` gets a sibling level where a child level would be correct. No prop sets
   the level, and `FrameListDetail`, which names its panes with `aria-label` and draws no heading,
   sets no precedent. Left for when a caller needs it.
+
+## Timeline rows: what no browser has seen, and what is left
+
+- **Nothing of the family has been seen in a browser.** The lanes, the closed time, the handles,
+  the copy a drag draws and the hint bar are read from the class strings and the suites, and the
+  pointer paths are driven in jsdom with a mocked layout. A touch drag's hold and a scroll that
+  starts on a block are the pointer engine's and are not exercised here.
+- **The focus ring on a tone's wash is under 3:1 in noix light** (2.81 to 2.87, the calendar's
+  recorded entries), and travels with the owner's ring bundle (CLAUDE.md, invariant 3).
+- **A colour tone is measured by hand only.** For the playground's violet (`#7c3aed`) its ink
+  reads 4.91 at worst on its 10% wash over the card (light, every theme) and the inset ring 2.83 in
+  noix light, under 3:1; the lift ring reads 4.99 there. Another colour is the caller's to measure,
+  as "Colour tones: what no entry can hold, and what is the owner's" says.
+- **A block's 3px tone edge on its own wash has no spelling**, as the calendar's bar edge has
+  none: an indicator's ground is a bare role.
+- **A carried block keeps the focus, so its inset focus ring paints over the lift ring** while it
+  is carried, as the calendar's block does; the lift ring shows again once the focus moves on.
+- **A lift ring at the axis's ends may be clipped.** The 2px `--primary` ring is outset, and the
+  box scrolls sideways (`overflow-x-auto`), which clips: a block lifted at the first or the last
+  minute of the axis may lose the ring's outer pixels on that side. The window's edge sits on the
+  axis there only when a window reaches the axis's end; not seen in a browser.
+- **The hint bar names its keys in English glyphs** (`←`, `→`, `↑`, `↓`, `Shift`, `Esc`), as the
+  sortable list's does; only the word for Space comes from the label contract.
+- **Space on a block while an answer is pending does nothing and says nothing.** The block is
+  `aria-busy` and no block can be lifted until the answer settles, but no sentence says why the
+  key did nothing. The tree navigation behaves the same; a word for it would be a new label.
+- **A locked block, and every block under `readonly`, carries no instructions.** Its
+  `aria-describedby` is left off because it cannot be lifted, so "Enter opens" is never said for it
+  either; Enter and a double click still open it.
+- **The family's names sit close to the timeline's.** Its exported types are `TimelineRow` and
+  `TimelineBlock`, beside the `Timeline` family's `TimelineEntry` and `TimelineItem`, and core's
+  `timelineSpan`, `timelineClock` and `timelineStep` share the `timeline` prefix with
+  `timelineDays` and `timelineDayKey`. Nothing collides today and the family's name is the owner's;
+  `TimelineRowsRow` and `TimelineRowsBlock` would read apart if a collision ever arrives.

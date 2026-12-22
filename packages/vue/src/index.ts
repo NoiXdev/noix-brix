@@ -290,6 +290,15 @@ export {
     type MessageScheme,
 } from './components/message-reader';
 export {
+    TimelineRows,
+    type TimelineBlock,
+    type TimelineBlockScope,
+    type TimelineRow,
+    type TimelineRowsAnswer,
+    type TimelineRowsChange,
+    type TimelineRowsTone,
+} from './components/timeline-rows';
+export {
     AvailabilityGrid,
     type AvailabilityBlock,
     type AvailabilityClosure,

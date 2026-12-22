@@ -631,6 +631,12 @@ export const routes = [
         component: () => import('./views/CalendarViewView.vue'),
     },
     {
+        path: '/timeline-rows',
+        name: 'timeline-rows',
+        meta: { nav: 'Timeline rows' },
+        component: () => import('./views/TimelineRowsView.vue'),
+    },
+    {
         path: '/availability-grid',
         name: 'availability-grid',
         meta: { nav: 'Availability grid' },

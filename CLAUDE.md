@@ -1186,6 +1186,32 @@ The overlap's words are plain `--destructive` on the page, and a day cell's inse
 `--ring` against a card and against `--muted` (3.28 and 3.01 at worst, noix light), entries already.
 Figures are the gate's own, indicator path, in all three themes and both dark preludes.
 
+**One more family, and no new entry, arrived with the timeline rows.** Its box is a card, and
+everything it draws there was an entry already and names it as a site. A block takes the badge's
+tone on the card: the title and the time are each tone's on-wash ink on its 10% wash (warning 6.94,
+danger 4.63, success 6.70 and info 5.03 at worst, all light) and the neutral block's `--foreground`
+on an opaque `--muted` (12.18 at worst, graphite dark). The row's label is `--foreground` on the
+card (14.11, graphite dark), and its second line and the hour labels `--muted-foreground` on it
+(4.73, kingfisher light). The time outside a row's window is `--muted` against the card, the
+skeleton's recorded entry (1.09-1.18), and no block ever stands on it, because every place is
+clamped to the window; the 1px `--muted-foreground` edge at a window's bounds carries the bound,
+against the card inside (4.74, kingfisher light) and the `--muted` outside (4.35, kingfisher
+light). The hour lines and rules are the recorded `--border` against a card. A carried block, and
+the copy a pointer drag draws, take the calendar's 2px `--primary` lift ring: on each tone's wash
+the calendar's editing entries (4.96 at worst, danger in noix light), on the neutral `--muted` the
+`--primary` against `--muted` entry (5.32, noix light), and on its outer side against the card
+(5.79, noix light). A selected block's edge handles are bars in the block's own ink
+(`bg-current`), so the ink's figures above hold them. A block's inset focus ring is `--ring` on its own ground: on the four tone
+washes the calendar's recorded entries, **2.86, 2.87, 2.81 and 2.85 in noix light, under 3:1** and
+in the owner's ring bundle, and on the neutral `--muted` the enforced entry (3.01, noix light, 0.01
+to spare). A colour tone is measured by hand only: for the page's violet (`#7c3aed`) its ink reads
+4.91 at worst on its wash (light) and the ring 2.83 in noix light (`docs/residuals.md`). A block's
+tone edge on its wash has no spelling, as the calendar's bar edge has none. In house order the
+warning ink reads 6.94 8.89 6.96 8.25 6.96 8.54, the danger ink 4.63 5.49 5.58 5.09 4.87 5.88, the
+success ink 6.70 9.84 6.70 9.09 6.70 9.33 and the info ink 7.89 9.80 8.21 5.50 5.03 6.36. Figures
+are the gate's own, pair path for the inks and indicator path for the rest, in all three themes
+and both dark preludes.
+
 #### Six pairings this system draws that nothing measures
 
 The rung half of the rule is broken in exactly one place. Its **purpose** — never draw text
@@ -1565,7 +1591,7 @@ pairings, and the figures are not a near miss — they are an order of magnitude
 --border  against a card     1.26 1.32 1.28 1.33 1.26 1.43     (a row rule: the appearance
                                                                 picker's, a row-actions row)
 split-button join divider    2.54 1.93 2.63 1.80 1.98 1.74     (`primary-foreground/35`)
---foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (twenty-one declarations, below — a card's
+--foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (twenty-two declarations, below — a card's
 --foreground/10 vs the page  1.24 1.24 1.23 1.28 1.23 1.27      own edge is this, not --border)
 --foreground/25 vs the group 1.78 2.23 1.71 2.11 1.70 2.10     (the appearance swatch's ring,
                                                                 over the --muted behind it)
@@ -1592,8 +1618,9 @@ kingfisher's dark `--border` and `--input` are translucent white (`oklch(1 0 0 /
 `/ 15%`), so the gate refuses them outright and **all four** of their figures in that column are
 composited by hand over the ground named — the same refusal `--accent-tint` gets above.
 
-**`--foreground/10` is the edge of every panel and card in the catalogue, and twenty-one declarations
-in eighteen files draw it** (re-derived on 2026-12-19, from the grep below, which prints 52 lines,
+**`--foreground/10` is the edge of every panel and card in the catalogue, and twenty-two declarations
+in nineteen files draw it** (re-derived on 2026-12-22, from the grep below, which prints 53 lines,
+after the timeline rows' box took the card's hairline; on 2026-12-19 twenty-one in eighteen files,
 after the chat family's message toolbar took the panel's hairline; earlier that day twenty in
 seventeen files, after the availability grid's box took the card's hairline, and nineteen in
 sixteen files, after the drop area's
@@ -1623,7 +1650,8 @@ card that stands for an empty or a failed list, two declarations that are a card
 `--popover`, `drop-area/dropAreaClasses.ts`, the message panel while files are over the area, and
 `data-table/dataTableDragClasses.ts`, the chip pictured under the pointer while rows are dragged,
 both the panel's look on `--popover`, `availability-grid/availabilityGridClasses.ts`, the grid's
-box, which is a card's edge, `chat/chatClasses.ts`, a chat message's toolbar (`CHAT_TOOLBAR`), the
+box, which is a card's edge, `timeline-rows/timelineRowsClasses.ts`, the rows' box
+(`TIMELINE_ROWS_BOX`), a card's edge too, `chat/chatClasses.ts`, a chat message's toolbar (`CHAT_TOOLBAR`), the
 panel's look on `--popover` too, and `qr-code/qrClasses.ts`, the QR code's plate, whose ground
 is the fixed white of ADR 0036 rather than a role, so of the block's two rows only the one against
 the page reads it. `grep -rn 'ring-foreground/10' packages/vue/src`
@@ -1641,7 +1669,7 @@ than over the panel, and is then read on both of its sides. In light mode `--bac
 `--card` and `--popover` are the same colour in all three themes, so the two rows agree; in
 dark the panel is lighter than the page and the edge reads **lower** against the panel it rings
 (1.13–1.18) than against the page beyond it. A single figure of 1.23–1.32 is what an _inset_
-ring would measure, which is not what any of the twenty-one declarations draws.
+ring would measure, which is not what any of the twenty-two declarations draws.
 
 **The appearance swatch's ring is the same shape, and the edit that added the row above got it
 wrong first.** `appearance-picker/AppearanceSegment.vue:145` is `ring-foreground/25 … ring-1` on
@@ -2156,9 +2184,9 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 `--background` and `--card` are the same colour in all three themes (1.00), and in dark they
 are **1.08–1.10** apart.
 
-**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Seventeen kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **fifty-nine declarations**, out of
-the **one hundred and thirty-four** lines that grep prints. Three more are declarations but not of a
+**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Eighteen kinds of
+site keep `ring-2 ring-inset`, with no offset and no gap — **sixty declarations**, out of
+the **one hundred and thirty-five** lines that grep prints. Three more are declarations but not of a
 focus ring: the board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`,
 `BOARD_COLUMN_OVER`), an edge, the calendar view's tentative dot
 (`calendar-view/calendarClasses.ts`, `CALENDAR_DOT_TENTATIVE`), a 1.5px ring that draws the dot
@@ -2400,6 +2428,14 @@ The cells sit edge to edge with a 1px rule between them, inside a scroller under
 column, so an outset ring and its gap would land on the next day or clip at the scroller's edge.
 Its ink is `--ring` against the card (3.28 at worst, noix light) and, on a day with no working
 hours, against `--muted` (3.01 at worst, noix light), both entries already.
+
+**The eighteenth kind is one declaration in one family**: a timeline row's block
+(`TIMELINE_ROWS_BLOCK`, `timeline-rows/timelineRowsClasses.ts`). The blocks are one tab stop with a
+roving `tabindex`, inside a box that scrolls sideways and clips, and a block sits flush with the next
+lane and the next block, so an outset ring and its gap would clip at the box's edge or land on its
+neighbour. Its ink is `--ring` over the block's own ground: a tone's 10% wash over the card, where
+the calendar's recorded entries read it (2.81 to 2.87 in noix light, under 3:1, the owner's ring
+bundle), or the neutral block's opaque `--muted` (3.01 at worst, noix light, enforced).
 
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches

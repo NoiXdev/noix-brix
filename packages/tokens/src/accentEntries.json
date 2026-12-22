@@ -164,7 +164,7 @@
       "over": "--card",
       "mix": 0.1,
       "min": 4.5,
-      "site": "the semantic info tone: `stateToneClasses.info` and the families that draw it, as the --info-on-wash over --background entry lists them — the same on a card: a 10% wash of --info over --card; calendar-view/calendarClasses.ts — a week block's detail, in the tone's ink on its 10% wash over a card; recurrence-field/recurrenceFieldClasses.ts — a date's badge in the info tone, on a card"
+      "site": "the semantic info tone: `stateToneClasses.info` and the families that draw it, as the --info-on-wash over --background entry lists them — the same on a card: a 10% wash of --info over --card; calendar-view/calendarClasses.ts — a week block's detail, in the tone's ink on its 10% wash over a card; recurrence-field/recurrenceFieldClasses.ts — a date's badge in the info tone, on a card; timeline-rows/timelineRowsClasses.ts — an info block's title and time on its 10% --info wash over the card"
     },
     {
       "index": 82,
@@ -367,14 +367,14 @@
       "ink": "--primary",
       "against": "--muted",
       "min": 3,
-      "site": "toast/ToastHost.vue — the task bar read against its --muted track; confirm-dialog/ConfirmDialog.vue — the dialog's bar on the same track; rich-editor/RichEditor.vue — an upload's bar on the same track, and its spinner's --primary arc, read against full --muted as the lower bound of the 40% --muted block it sits on; slider/ — the filled part (`bg-primary`) and a thumb's 2px --primary edge, read against the --muted track; meter/ — a bar's fill, by default, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the active row's 3px bar, its unread dot and its checked box, against its opaque --muted; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); rich-editor/RichEditor.vue — a selected merge field chip's 2px ring, against the chip's own fill; calendar-view/calendarClasses.ts — the 2px --primary ring of a lifted neutral block (`CALENDAR_LIFTED`), against the block's opaque --muted; availability-grid/availabilityGridClasses.ts — an edge and the now line outside working hours, where no block is under them; chat/chatClasses.ts — the active conversation row's bar and its count pill, against its opaque --muted; recipient-field/ — the dragged copy's 2px --primary ring where it crosses a known or group chip's --muted fill"
+      "site": "toast/ToastHost.vue — the task bar read against its --muted track; confirm-dialog/ConfirmDialog.vue — the dialog's bar on the same track; rich-editor/RichEditor.vue — an upload's bar on the same track, and its spinner's --primary arc, read against full --muted as the lower bound of the 40% --muted block it sits on; slider/ — the filled part (`bg-primary`) and a thumb's 2px --primary edge, read against the --muted track; meter/ — a bar's fill, by default, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the active row's 3px bar, its unread dot and its checked box, against its opaque --muted; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); rich-editor/RichEditor.vue — a selected merge field chip's 2px ring, against the chip's own fill; calendar-view/calendarClasses.ts — the 2px --primary ring of a lifted neutral block (`CALENDAR_LIFTED`), against the block's opaque --muted; availability-grid/availabilityGridClasses.ts — an edge and the now line outside working hours, where no block is under them; chat/chatClasses.ts — the active conversation row's bar and its count pill, against its opaque --muted; recipient-field/ — the dragged copy's 2px --primary ring where it crosses a known or group chip's --muted fill; timeline-rows/timelineRowsClasses.ts — the same lifted ring on a neutral block's --muted"
     },
     {
       "index": 32,
       "ink": "--primary",
       "against": "--card",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on a card; calendar-view/ — the week's 2px now line with its 8px dot, on a card; slider/ — a thumb's 2px --primary edge and the filled part's end, on a card; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a card; numeric-keypad/ — the OK key's --primary shape, read against a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/ — the compact strip's chosen day's filled circle, on a card; dashboard-grid/ — the lifted widget's 2px --primary edge against its own card; sortable-list/ — a grouped list's 2px target bar and a pointer drag's dashed empty slot, on a card; drop-area/dropAreaClasses.ts — the 2px dashed edge while files are over the area, on a card; data-table/ — the drop mark's dashed 2px edge, outer side, on a table drawn on a card; availability-grid/availabilityGridClasses.ts — the range's 2px edges and the now line, read across their 1px --card gap, and a handle against the head; recipient-field/ — a field's 1px --primary edge while a dragged chip would land in it, and the dragged copy's 2px --primary ring, read against a card; recurrence-field/recurrenceFieldClasses.ts — a date's ticked checkbox in the list of dates, on a card"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on a card; calendar-view/ — the week's 2px now line with its 8px dot, on a card; slider/ — a thumb's 2px --primary edge and the filled part's end, on a card; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a card; numeric-keypad/ — the OK key's --primary shape, read against a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/ — the compact strip's chosen day's filled circle, on a card; dashboard-grid/ — the lifted widget's 2px --primary edge against its own card; sortable-list/ — a grouped list's 2px target bar and a pointer drag's dashed empty slot, on a card; drop-area/dropAreaClasses.ts — the 2px dashed edge while files are over the area, on a card; data-table/ — the drop mark's dashed 2px edge, outer side, on a table drawn on a card; availability-grid/availabilityGridClasses.ts — the range's 2px edges and the now line, read across their 1px --card gap, and a handle against the head; recipient-field/ — a field's 1px --primary edge while a dragged chip would land in it, and the dragged copy's 2px --primary ring, read against a card; recurrence-field/recurrenceFieldClasses.ts — a date's ticked checkbox in the list of dates, on a card; timeline-rows/timelineRowsClasses.ts — the lifted ring's outer side, against the card the block sits on"
     },
     {
       "index": 33,
@@ -405,7 +405,7 @@
       "over": "--card",
       "against": "--ring",
       "min": 3,
-      "site": "calendar-view/calendarClasses.ts — the inset focus-visible ring of a bar or an hour block in the success tone, on its 10% wash of --success over the card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round",
+      "site": "calendar-view/calendarClasses.ts — the inset focus-visible ring of a bar or an hour block in the success tone, on its 10% wash of --success over the card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round; timeline-rows/timelineRowsClasses.ts — a block's inset focus-visible ring in the success tone, on its 10% wash over the card; 2.86 in noix light, the owner's ring bundle",
       "enforced": false
     },
     {
@@ -415,7 +415,7 @@
       "over": "--card",
       "against": "--ring",
       "min": 3,
-      "site": "calendar-view/calendarClasses.ts — the inset focus-visible ring of a bar or an hour block in the warning tone, on its 10% wash of --warning over the card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round",
+      "site": "calendar-view/calendarClasses.ts — the inset focus-visible ring of a bar or an hour block in the warning tone, on its 10% wash of --warning over the card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round; timeline-rows/timelineRowsClasses.ts — a block's inset focus-visible ring in the warning tone, on its wash; 2.87 in noix light",
       "enforced": false
     },
     {
@@ -425,7 +425,7 @@
       "over": "--card",
       "against": "--ring",
       "min": 3,
-      "site": "calendar-view/calendarClasses.ts — the inset focus-visible ring of a bar or an hour block in the danger tone, on its 10% wash of --destructive over the card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round",
+      "site": "calendar-view/calendarClasses.ts — the inset focus-visible ring of a bar or an hour block in the danger tone, on its 10% wash of --destructive over the card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round; timeline-rows/timelineRowsClasses.ts — a block's inset focus-visible ring in the danger tone, on its wash; 2.81 in noix light",
       "enforced": false
     },
     {
@@ -463,7 +463,7 @@
       "over": "--card",
       "against": "--ring",
       "min": 3,
-      "site": "calendar-view/calendarClasses.ts — the inset focus-visible ring of a bar or an hour block in the info tone, on its 10% wash of --info over the card (`bg-info/10`). An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round. Unbound, --info reads as --primary, so these are the figures of the --primary wash this entry replaced, whose only site this was",
+      "site": "calendar-view/calendarClasses.ts — the inset focus-visible ring of a bar or an hour block in the info tone, on its 10% wash of --info over the card (`bg-info/10`). An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round. Unbound, --info reads as --primary, so these are the figures of the --primary wash this entry replaced, whose only site this was; timeline-rows/timelineRowsClasses.ts — a block's inset focus-visible ring in the info tone, on its wash; 2.85 in noix light",
       "enforced": false
     },
     {
@@ -547,7 +547,7 @@
       "ink": "--ring",
       "against": "--muted",
       "min": 3,
-      "site": "month-navigator/ — the inset focus ring of a day inside the shown range's --muted band: --ring against --muted, 3.01 at worst (noix light); table/TableRow.vue — a body row's inset focus ring (the data table's ROW_FOCUS_RING) on a chosen row's opaque --muted (`data-[state=selected]:bg-muted`), the list row stage 10 draws in a FrameListDetail's list pane; message-list/messageListClasses.ts — the inset focus ring on the active row while the list holds keyboard focus (MESSAGE_LIST_ROW_FOCUS), on its opaque --muted; message-reader/messageReaderClasses.ts — the outer side of the banner buttons' outset ring on the neutral banner's --muted; chat/chatClasses.ts — the active conversation row's inset focus ring while the list holds keyboard focus, on its --muted"
+      "site": "month-navigator/ — the inset focus ring of a day inside the shown range's --muted band: --ring against --muted, 3.01 at worst (noix light); table/TableRow.vue — a body row's inset focus ring (the data table's ROW_FOCUS_RING) on a chosen row's opaque --muted (`data-[state=selected]:bg-muted`), the list row stage 10 draws in a FrameListDetail's list pane; message-list/messageListClasses.ts — the inset focus ring on the active row while the list holds keyboard focus (MESSAGE_LIST_ROW_FOCUS), on its opaque --muted; message-reader/messageReaderClasses.ts — the outer side of the banner buttons' outset ring on the neutral banner's --muted; chat/chatClasses.ts — the active conversation row's inset focus ring while the list holds keyboard focus, on its --muted; timeline-rows/timelineRowsClasses.ts — a neutral block's inset focus-visible ring on its opaque --muted, 3.01 at worst (noix light)"
     },
     {
       "index": 85,
@@ -720,7 +720,7 @@
       "over": "--card",
       "against": "--primary",
       "min": 3,
-      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring (`CALENDAR_LIFTED`) of the copy a pointer drag draws of a block (`CALENDAR_COPY`), in the success tone, on its 10% wash of --success over the copy's card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round"
+      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring (`CALENDAR_LIFTED`) of the copy a pointer drag draws of a block (`CALENDAR_COPY`), in the success tone, on its 10% wash of --success over the copy's card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round; timeline-rows/timelineRowsClasses.ts — the 2px --primary ring (TIMELINE_ROWS_LIFTED) of a carried block and of a pointer drag's copy, on a success block's wash"
     },
     {
       "index": 123,
@@ -729,7 +729,7 @@
       "over": "--card",
       "against": "--primary",
       "min": 3,
-      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring (`CALENDAR_LIFTED`) of the copy a pointer drag draws of a block (`CALENDAR_COPY`), in the warning tone, on its 10% wash of --warning over the copy's card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round"
+      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring (`CALENDAR_LIFTED`) of the copy a pointer drag draws of a block (`CALENDAR_COPY`), in the warning tone, on its 10% wash of --warning over the copy's card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round; timeline-rows/timelineRowsClasses.ts — the same lifted ring on a warning block's wash"
     },
     {
       "index": 124,
@@ -738,7 +738,7 @@
       "over": "--card",
       "against": "--primary",
       "min": 3,
-      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring (`CALENDAR_LIFTED`) of the copy a pointer drag draws of a block (`CALENDAR_COPY`), in the danger tone, on its 10% wash of --destructive over the copy's card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round"
+      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring (`CALENDAR_LIFTED`) of the copy a pointer drag draws of a block (`CALENDAR_COPY`), in the danger tone, on its 10% wash of --destructive over the copy's card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round; timeline-rows/timelineRowsClasses.ts — the same lifted ring on a danger block's wash"
     },
     {
       "index": 125,
@@ -747,7 +747,7 @@
       "over": "--card",
       "against": "--primary",
       "min": 3,
-      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring (`CALENDAR_LIFTED`) of the copy a pointer drag draws of a block (`CALENDAR_COPY`), in the info tone, on its 10% wash of --info over the copy's card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round"
+      "site": "calendar-view/calendarClasses.ts — the 2px --primary ring (`CALENDAR_LIFTED`) of the copy a pointer drag draws of a block (`CALENDAR_COPY`), in the info tone, on its 10% wash of --info over the copy's card. The ring is outset and its inner side meets the wash; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role and a contrast ratio reads the same either way round; timeline-rows/timelineRowsClasses.ts — the same lifted ring on an info block's wash"
     },
     {
       "index": 126,

@@ -111,6 +111,7 @@ import StatTile from './components/stat-tile/StatTile.vue';
 import Sparkline from './components/sparkline/Sparkline.vue';
 import Spinner from './components/spinner/Spinner.vue';
 import SegmentedBar from './components/segmented-bar/SegmentedBar.vue';
+import TimelineRows from './components/timeline-rows/TimelineRows.vue';
 import Meter from './components/meter/Meter.vue';
 import MeterList from './components/meter/MeterList.vue';
 import ProgressBar from './components/progress-bar/ProgressBar.vue';
@@ -2642,6 +2643,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
     session:
         'The idle timer is a bare div. The dialogs are two Dialog parts in a fragment root, so a consumer listener lands on no element (Vue warns): there is no same-element order to keep.',
     'segmented-bar': 'A bar and a legend with no listener; a consumer listener lands on the root.',
+    'timeline-rows':
+        "The root is a bare div: a consumer listener lands there alone. The blocks' keydown, focus, focusout, pointerdown, click and dblclick are on internal buttons no consumer listener reaches; the pointer engine guards the box inside the root, and a drag's and a carry's own listeners are on the window.",
     'section-nav':
         "A consumer's listener lands on the nav, which has none of its own: the links' and the narrow trigger's are inside it.",
     settings:
@@ -2930,6 +2933,28 @@ describe('where a part has no own handler', () => {
                 h(MeterList, {
                     items: [{ id: 'early', label: '08:00 to 12:00', value: 41 }],
                     label: 'Saturday opening hours',
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+        },
+        'timeline-rows': {
+            rows: () =>
+                h(TimelineRows, {
+                    rows: [
+                        {
+                            id: 'bench-1',
+                            label: 'Bench 1',
+                            window: { start: '09:00', end: '15:00' },
+                        },
+                    ],
+                    blocks: [
+                        {
+                            id: 'truing',
+                            rowId: 'bench-1',
+                            start: '09:00',
+                            end: '10:00',
+                            title: 'Wheel truing',
+                        },
+                    ],
                     ...onAll(NO_OWN_EVENTS),
                 }),
         },
@@ -3388,6 +3413,7 @@ describe('the families', () => {
             'spinner',
             'table',
             'task-list',
+            'timeline-rows',
         ]);
     });
 });
