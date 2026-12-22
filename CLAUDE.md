@@ -1488,7 +1488,7 @@ pair is drawn the same way and is the one thing that gate cannot see, so its own
 their own run of the exported theme check. A colour tone (`{ colour }`, or a `DerivedTone`), on the
 badge, the chip and the calendar's events, is no entry either: `@noix-dev/brix-tokens/tone` derives
 its ink and mark at run time and measures them there, against the page, a card, a popover,
-`--muted` and `--sidebar` of the three shipped themes, and its `readings` are the consumer's to
+`--muted` and `--sidebar` of the four shipped themes, and its `readings` are the consumer's to
 hold in their own test; a theme of one's own passes its grounds (`toneFromColour(colour,
 { grounds })`).
 

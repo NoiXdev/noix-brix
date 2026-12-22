@@ -16,7 +16,7 @@ import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
 
-const themes = ['kingfisher', 'graphite', 'noix'];
+const themes = ['kingfisher', 'graphite', 'noix', 'klubkern'];
 
 /**
  * What is actually written on the document root, read back live. It is here because the

@@ -13,7 +13,7 @@ import { checkTheme } from '../src/themeCheck';
  * theme and under every selector the gate walks.
  */
 
-const THEMES = ['kingfisher', 'graphite', 'noix'] as const;
+const THEMES = ['kingfisher', 'graphite', 'noix', 'klubkern'] as const;
 
 function sheetOf(theme: string): string {
     return readFileSync(resolve(import.meta.dirname, `../src/themes/${theme}.css`), 'utf8');

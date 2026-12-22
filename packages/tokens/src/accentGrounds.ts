@@ -4,8 +4,10 @@
  * values are typed in, so an accent can be measured with no stylesheet in reach;
  * `tests/accentGrounds.test.ts` holds each of them to its theme file under that mode's selector.
  *
- * An optional role a theme leaves unbound (the info roles, in all three) is not listed: under an
- * accent it reads as its fallback, which is a derived role. The three surfaces are given once, as
+ * An optional role a theme leaves unbound (the info roles, in every theme but klubkern) is not
+ * listed: under an accent it reads as its fallback, which is a derived role. A theme that binds
+ * them lists all of them, at its own values, because `accentRoles` reads a role it is not given
+ * through that fallback while the page draws the theme's own value. The three surfaces are given once, as
  * `background`, `card` and `popover`, and not repeated in `roles`. One value here is translucent:
  * kingfisher's dark `--input`, which the recipient field's drop bar entries wash over a surface, so
  * it is read with the alpha the entry gives it over that surface, as the theme gate reads it.
@@ -137,6 +139,54 @@ const GROUNDS: Record<string, { light: AccentGrounds; dark: AccentGrounds }> = {
                 '--sidebar-foreground': '#e6eef0',
                 '--success': '#34d399',
                 '--warning': '#f0b429',
+            },
+        },
+    },
+    klubkern: {
+        light: {
+            background: '#fafaf9',
+            card: '#ffffff',
+            popover: '#ffffff',
+            roles: {
+                '--accent': '#f1f5f9',
+                '--brand-alt': '#7c3aed',
+                '--brand-alt-light': '#c4b5fd',
+                '--destructive': '#b91c1c',
+                '--foreground': '#0f172a',
+                '--info': '#1e40af',
+                '--info-foreground': '#ffffff',
+                '--info-on-wash': '#1e40af',
+                '--input': '#cbd5e1',
+                '--muted': '#f1f5f9',
+                '--muted-foreground': '#475569',
+                '--sidebar': '#ffffff',
+                '--sidebar-accent': '#f1f5f9',
+                '--sidebar-foreground': '#0f172a',
+                '--success': '#15803d',
+                '--warning': '#b45309',
+            },
+        },
+        dark: {
+            background: '#020617',
+            card: '#0f172a',
+            popover: '#0f172a',
+            roles: {
+                '--accent': '#1e293b',
+                '--brand-alt': '#7c3aed',
+                '--brand-alt-light': '#c4b5fd',
+                '--destructive': '#f87171',
+                '--foreground': '#f1f5f9',
+                '--info': '#60a5fa',
+                '--info-foreground': '#172554',
+                '--info-on-wash': '#93c5fd',
+                '--input': '#475569',
+                '--muted': '#1e293b',
+                '--muted-foreground': '#94a3b8',
+                '--sidebar': '#0f172a',
+                '--sidebar-accent': '#1e293b',
+                '--sidebar-foreground': '#f1f5f9',
+                '--success': '#86efac',
+                '--warning': '#fbbf24',
             },
         },
     },

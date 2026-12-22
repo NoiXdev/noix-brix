@@ -457,7 +457,7 @@
       "min": 4.5,
       "enforced": false,
       "why": "The resting idle-timer chip (`session/IdleTimer.vue`) on a sidebar host: a 40% `--muted` wash under `--muted-foreground` ink, the shape the pager's hint already ships. It reads 4.46 over `--sidebar` in kingfisher light, a known sub-AA reading, and clears 4.5 in the other five theme/mode pairs. It is recorded rather than fixed because inheriting the pager's shape inherits its ink, and darkening an ink is a palette decision that is left for the decision that owns it. Over `--background` and `--card` the same chip measures 4.57 or more in all six pairs.",
-      "recorded": [4.46, 7.21]
+      "recorded": [4.46, 7.31]
     },
     {
       "text": "--muted-foreground",
@@ -1278,7 +1278,7 @@
       },
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
-      "recorded": [1.48, 1.82]
+      "recorded": [1.48, 2.67]
     },
     {
       "ink": "--input",
@@ -1290,7 +1290,7 @@
       },
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
-      "recorded": [1.5, 1.66]
+      "recorded": [1.5, 2.36]
     },
     {
       "ink": "--border",
@@ -1299,7 +1299,7 @@
       "site": "tabs/Tabs.vue:109 — the resting pill's edge; pagination/Pagination.vue:206 — the pager's container; keycap/Keycap.vue — a key's edge, read on the page; frames/FrameListDetail — the 1px rule between the list pane and the detail pane (the list pane's `border-e`, and a resizable frame's separator at rest), read on the page; frames/FrameInspector — the 1px rule between the main region and the panel (the panel's `border-s`, and a resizable frame's separator at rest, the same SEPARATOR string), and the rule under the panel's head, read on the page; numeric-keypad/ — a key's resting edge, the outline button's (light), read against the page; message-list/messageListClasses.ts — the rule under each row and the thread count's ring, decoration, read on the page; dashboard-grid/ — the empty box's dashed edge in the plain view, read against the page; sortable-list/SortableList — a grouped empty list's dashed edge, read against the page; message-reader/messageReaderClasses.ts — the rule under the header; chat/chatClasses.ts — the day and new dividers' rules, a reaction chip's and an attachment's edge, and a muted row's outlined count; recipient-field/ — the dashed --border outline a dragged chip leaves in its place, on the field box over the page; the copy under the pointer carries the chip; location-map/ — the map box's resting edge, recorded: the imagery inside it shows where the box is",
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
-      "recorded": [1.26, 1.57]
+      "recorded": [1.18, 1.95]
     },
     {
       "ink": "--border",
@@ -1308,7 +1308,7 @@
       "site": "keycap/Keycap.vue — a key's edge, read against its own --muted face and against a --muted surface the keycap is placed on; message-reader/messageReaderClasses.ts — the neutral banner's bottom edge",
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
-      "recorded": [1.15, 1.37]
+      "recorded": [1.12, 1.42]
     },
     {
       "ink": "--border",
@@ -1317,7 +1317,7 @@
       "site": "appearance-picker/AppearancePicker.vue:375 — divide-border between rows on a card; row-actions/RowActions.vue:222 — a row rule; numeric-keypad/ — a key's resting edge, the outline button's (light), read against a card; sortable-list/ — a grouped empty list's 1px dashed edge, on a card; availability-grid/availabilityGridClasses.ts — the hour lines, the row rules and the name column's edge; recipient-field/ — the dashed --border outline a dragged chip leaves in its place, on the field box over a card; timeline-rows/timelineRowsClasses.ts — an hour line and the head's and a row's rule (`bg-border`, `border-border`), on the card",
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
-      "recorded": [1.26, 1.43]
+      "recorded": [1.23, 1.73]
     },
     {
       "ink": "--primary-foreground",
@@ -1339,7 +1339,7 @@
       "site": "card/Card.vue:22, dialog/Dialog.vue:211, select/SelectContent.vue:44, menu/menuClasses.ts, appearance-picker/AppearancePicker.vue:375 — ring-foreground/10, read against the panel it rings",
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
-      "recorded": [1.13, 1.24]
+      "recorded": [1.07, 1.29]
     },
     {
       "ink": "--foreground",
@@ -1350,7 +1350,7 @@
       "site": "the same five sites, read against the page beyond the panel: a ring-1 is painted outside the border box, so the ink composites over the page and is read on both of its sides",
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
-      "recorded": [1.23, 1.28]
+      "recorded": [1.21, 1.28]
     },
     {
       "ink": "--foreground",
@@ -1470,7 +1470,7 @@
       "site": "nav-sidebar, which slice D ships — the guide line the rows of an open group hang from, read against the column it is drawn in; tree-nav/ — the guide line a tree's open folder hangs its rows from (navKidsClass)",
       "enforced": false,
       "why": "The nesting guide line of the navigation column (nav-sidebar, slice D), read against the column itself. `--sidebar-border` reads 1.20 to 1.43 against `--sidebar`, which is under 3:1 in all three themes and both modes — no theme draws this role at a figure that would clear it. It is recorded rather than enforced because it is a hairline beside the cues that carry the state: which row is active is said by that row's fill, by its ink and by the bar beside it, and all three are gated above. Closing it means darkening a role in three themes, which is the same open palette decision the other recorded edges are waiting on and is the owner's, not this slice's. THIS FIGURE IS ONE SIDE. The same role also draws the rail's outer edge, against `--background`, which is a different colour from `--sidebar` in every theme and both modes; an edge with two sides is two entries rather than one figure that is wrong on one of them, and that second side is the entry below.",
-      "recorded": [1.2, 1.43]
+      "recorded": [1.2, 1.73]
     },
     {
       "ink": "--sidebar-border",
@@ -1479,7 +1479,7 @@
       "site": "nav/navClasses.ts — the column's own outer edge against the page beside it (`border-e border-sidebar-border` on `navSidebarClass`, so the 216px column and the 56px rail both draw it). The other side of the same role is the guide-line entry above, read against the column",
       "enforced": false,
       "why": "The outer edge of the navigation column, read against the page it is drawn against rather than the column it is drawn in. `--sidebar-border` reads 1.26 to 1.57 there — 1.26 at worst in noix light, under 3:1 in all three themes and both modes, as the guide-line side is. The two sides are separate entries because `--sidebar` and `--background` are different colours in every theme and both modes, so one figure would be wrong on one of them. It is recorded rather than enforced for the guide line's reason and is the same open palette decision: the edge separates two surfaces that are themselves distinguishable, and nothing is read on it or from it. Worth knowing before a theme is changed on the strength of this: every shipped theme binds `--sidebar-border` and `--border` to the same value today, which is why this range equals the `--border` against `--background` entry's; they are two roles all the same, and a theme is free to part them.",
-      "recorded": [1.26, 1.57]
+      "recorded": [1.18, 1.95]
     },
     {
       "ink": "--sidebar-accent",
@@ -1488,7 +1488,7 @@
       "site": "nav-sidebar, which slice D ships — the fill of a hovered row and of the active one, read against the column it sits in; tree-nav/ — the fill of a hovered, current or menu-holding tree row",
       "enforced": false,
       "why": "The ground a hovered or active navigation row is drawn on (nav-sidebar, slice D), read against the column itself. Every theme binds it as a deliberately faint tint of the column — 1.04 to 1.18 across the three themes and both modes, under 3:1 everywhere — because a row that announced itself at 3:1 would read as a filled block in a list of them. What carries the cue is the enforced `--accent-base` entry above: the bar beside the active row and its section dot, 3.12 at worst against the same column among the theme-level bindings the gate walks. The fill is measured all the same, and this is the reason it is here rather than left out: a theme that bound `--sidebar-accent` to the column's own value would read 1.00, fall out of the range below and be named by the gate, where nothing else in the contract would notice an active row whose ground had gone flat.",
-      "recorded": [1.04, 1.18]
+      "recorded": [1.04, 1.23]
     },
     {
       "ink": "--success",
@@ -1533,7 +1533,7 @@
       "site": "toast/ToastHost.vue — the bar's track (`bg-muted`) read against the --popover panel it lies on; confirm-dialog/ConfirmDialog.vue — the dialog's track on the same panel; month-navigator/ — the shown range's opaque --muted band in a popover; meter/ — the empty part of every bar, on a popover; progress-bar/ProgressBar.vue — the track, the same part",
       "enforced": false,
       "why": "The unfilled track of a progress bar, read against the panel behind it. `--muted` is a deliberately faint tint of the surface in every theme, so the track reads 1.09 to 1.18 in all three themes and both modes, under 3:1 everywhere. The track is not what carries the progress: the filled part is the enforced entries above, and the bar's length against the track's carries the amount, so the track is measured to keep a theme that bound `--muted` to the panel's own value (1.00, a bar with no visible extent) from passing unnoticed.",
-      "recorded": [1.09, 1.18]
+      "recorded": [1.09, 1.23]
     },
     {
       "ink": "--code-foreground",
@@ -1548,7 +1548,7 @@
       "site": "empty-state/Skeleton.vue — a placeholder block (`bg-muted`) read against the --card it lies on; file-upload/FileUpload.vue — a stored file's preview, its --muted well at every previewSize, against the card row it sits in; slider/ — the track (`bg-muted`), read against the card it lies on; month-navigator/ — the shown range's opaque --muted band on a card; meter/ — the empty part of every bar, on a card; progress-bar/ProgressBar.vue — the track, the same part; prose/contentRules.ts — a merge field chip's fill, on a card; data-table/ — a reserved row's skeleton bars (reserveRows, the Skeleton line), read against the --card they lie on; availability-grid/availabilityGridClasses.ts — time outside a row's working hours, and a loading row's skeleton bars; timeline-rows/timelineRowsClasses.ts — the closed time outside a row's window (TIMELINE_ROWS_CLOSED), --muted against the card",
       "enforced": false,
       "why": "A skeleton block is a deliberately faint tint of its card, the same shape as the toast's track against its panel: --muted reads 1.09 to 1.18 against --card in all three themes and both modes, under 3:1 everywhere. The block says a value is on its way by its shape and its pulse, not by contrast, so it is recorded to keep a theme that bound --muted to the card's own value (1.00, a skeleton nobody can see) from passing unnoticed.",
-      "recorded": [1.09, 1.18]
+      "recorded": [1.09, 1.23]
     },
     {
       "ink": "--primary",
@@ -1641,7 +1641,7 @@
       "site": "dialog/ — the bottom sheet's grab handle, read against the --popover panel; chart/ — the rule above a stacked chart's total in its readout; location-map/ — the map box's resting edge in the field's dialog; frames/FrameInspector — the rule under the sheet's head (PANE_HEAD), read against the sheet's --popover panel",
       "enforced": false,
       "why": "The bottom sheet's grab handle, a 40 by 4px bar of `--border` on the sheet's `--popover` panel, as the date field's private sheet already draws it. It reads 1.26 to 1.43 across the three themes and both modes, under 3:1 everywhere. The handle is decoration, `aria-hidden`: the close button, Escape and the scrim are what close the sheet, so nothing depends on seeing it. It is measured to catch a theme that bound `--border` to the panel's own value (1.00, a handle with no extent), and raising it to 3:1 would be one more edge in the palette decision on resting edges (CLAUDE.md, invariant 3).",
-      "recorded": [1.26, 1.43]
+      "recorded": [1.23, 1.73]
     },
     {
       "ink": "--muted",
@@ -1650,7 +1650,7 @@
       "site": "nav/ — the neutral count's fill, read against the --sidebar column; month-navigator/ — the shown range's opaque --muted band in a navigation column; tree-nav/ — a tree row's neutral count's fill",
       "enforced": false,
       "why": "The fill of a neutral navigation count, `--muted` on the `--sidebar` column. It reads 1.03 to 1.18 across the three themes and both modes, under 3:1 everywhere, and that is what the fill is for: a faint opaque tint that gives the number a ground which is the same on the column, on a hovered row and on the current row. The number is what carries the count, and its ink is the gated `--foreground` on `--muted` pair, so the fill is measured only to catch a theme that bound `--muted` to the column's own value (1.00, a count with no ground) instead of shipping it unnoticed.",
-      "recorded": [1.03, 1.18]
+      "recorded": [1.03, 1.23]
     },
     {
       "ink": "--ring",
@@ -1681,7 +1681,7 @@
       "site": "diff-view/DiffView.vue — an added line's 10% wash of --success, read against the bare code surface",
       "enforced": false,
       "why": "The band is decoration; the marker in the text carries the difference. A 10% wash of --success reads 1.08 to 1.21 against the surface, which stays dark in both modes; the marker (a plus in the code ink, with a hidden word) is what says the line was added. Recorded so that a theme that bound the two to one value is named.",
-      "recorded": [1.08, 1.21]
+      "recorded": [1.08, 1.26]
     },
     {
       "ink": "--syntax-attribute",
@@ -1806,7 +1806,7 @@
       "site": "slider/ — the track (`bg-muted`), read against the page it lies on; meter/ — the empty part of every bar, on the page; progress-bar/ProgressBar.vue — the track, the same part; message-list/messageListClasses.ts — the active row's fill and the skeleton rows' bars, a tint the bar carries the cue for; prose/contentRules.ts — a merge field chip's fill, on the page; data-table/ — a reserved row's skeleton bars (reserveRows, the Skeleton line), read against the page; message-reader/messageReaderClasses.ts — the neutral banner's fill and the body's skeleton; chat/chatClasses.ts — the active conversation row's fill, the skeleton rows and a room tile's ground",
       "enforced": false,
       "why": "A slider's track is a faint tint of the page by design, the shape of the toast's track against its panel and the skeleton's block against its card: --muted reads 1.09 to 1.31 against --background in all three themes and both modes, under 3:1 everywhere. The thumb and the filled part carry the value, and the end labels say how far the range goes; the entry is recorded so that a theme binding --muted to the page's own value (1.00, a track nobody can see) does not pass unnoticed.",
-      "recorded": [1.09, 1.31]
+      "recorded": [1.04, 1.38]
     },
     {
       "ink": "--primary",
@@ -2153,7 +2153,7 @@
       "site": "dashboard-grid/ — the column guides in edit mode, the board tray's 40% --muted wash over the page, read against the page; decoration: the slot, the lifted edge and the handles carry every cue, and the entry names a theme that binds --muted to the page's own value",
       "enforced": false,
       "why": "A guide is a faint tint of the page by design: it shows where the columns run while a widget is arranged, and the drop slot, the lifted widget's edge and the handles carry every cue. The entry is there to catch a theme that binds the wash to the page's own value.",
-      "recorded": [1.03, 1.08]
+      "recorded": [1.01, 1.1]
     },
     {
       "ink": "--muted",
@@ -2191,7 +2191,7 @@
       "enforced": false,
       "why": "An area is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the wash only says how much. Recorded so that a theme that moves the card until a wash vanishes, or turns into a colour of its own, is named.",
       "site": "chart/LineChart.vue — a series' area (`area`), its 10% wash of --series-2 over the card, read against the card",
-      "recorded": [1.14, 1.19]
+      "recorded": [1.13, 1.2]
     },
     {
       "ink": "--series-3",
@@ -2251,7 +2251,7 @@
       "enforced": false,
       "why": "A drop mark's wash is a faint tint of its ground by design; the enforced dashed edge beside it is what carries the mark. The entry is there to catch a theme that binds the two to one value.",
       "site": "data-table/ — the drop mark's 10% --primary wash alone, read against the page; breadcrumbs/ — a drop-marked crumb's wash; 1.18 1.18 1.18 1.16 1.15 1.16 in house order",
-      "recorded": [1.15, 1.18]
+      "recorded": [1.14, 1.18]
     },
     {
       "ink": "--primary",

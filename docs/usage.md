@@ -813,9 +813,10 @@ kept beside them — 4,170 bytes more for 399 selectors in both, not one of them
 
 No theme is imported for you: the token contract says which roles exist, a theme
 says what they look like, and picking one is a decision an application makes.
-Three themes ship with the package: `graphite`, neutral greys with one blue-grey
+Four themes ship with the package: `graphite`, neutral greys with one blue-grey
 accent and the one to copy when starting a palette of your own; `noix`, cyan on
-cool greys; and `kingfisher`, deep teal and orange.
+cool greys; `kingfisher`, deep teal and orange; and `klubkern`, emerald on slate,
+with white cards on a warm stone page.
 
 Choose the imported theme by setting `data-brix-theme` on the root element. Dark mode
 is a mode of every theme and is switched with the `dark` class:
@@ -899,7 +900,7 @@ light and a blue in dark, and becomes the colour.
 - **A named accent set on the same element loses.** The runtime accent's rules
   are more specific. The two are not meant to be combined.
 - **A theme of your own needs `grounds`.** `applyAccent` reads the nearest
-  `data-brix-theme` and knows the grounds of the three shipped themes. For any
+  `data-brix-theme` and knows the grounds of the four shipped themes. For any
   other theme pass `{ grounds: { light, dark } }`, each with `background`,
   `card` and `popover` (and in `roles` any other role a contract entry reads);
   without them it throws and writes nothing.
@@ -946,7 +947,7 @@ does not (a pale yellow in light, a near-black in dark) gets an ink of its own
 hue that does.
 
 The grounds are the page, a card, a popover, `--muted` and `--sidebar` of the
-three shipped themes, all at once, which `toneGrounds()` returns. For a theme of
+four shipped themes, all at once, which `toneGrounds()` returns. For a theme of
 your own, derive the tone ahead against its grounds and pass the result as the
 tone; it is drawn as given:
 
@@ -1332,8 +1333,8 @@ The contract lists them under `optionalRoles`, each with the role it falls back
 to: `--primary`, `--primary-foreground` and `--primary-on-wash`. Every part that
 draws the info tone (a badge, a callout, a status dot, a timeline marker, a
 calendar bar, a running timer chip, and the rest) names them with that fallback,
-so a theme that binds none of them draws info in its primary family. The three
-shipped themes bind none of them.
+so a theme that binds none of them draws info in its primary family. Of the
+shipped themes, `klubkern` binds all three and the other three bind none.
 
 To give info a hue of its own, bind all three, in both modes:
 
@@ -1438,7 +1439,7 @@ What the check does **not** cover:
 - **Accent sets** (`data-brix-accent`) are not walked. A theme that ships them
   has to look at each one in both modes.
 - **The recorded ranges** are not applied. The contract marks some entries as
-  recorded rather than enforced, with the range they read in the three shipped
+  recorded rather than enforced, with the range they read in the shipped
   palettes. Your theme gets their figures in the report, never a failure: those
   ranges describe other palettes. One entry is the exception: the distance
   between info and success is recorded for a theme that binds no info role, and

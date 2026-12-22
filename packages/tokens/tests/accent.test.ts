@@ -289,10 +289,10 @@ describe('accentRoles', () => {
     });
 });
 
-/** The three shipped themes' grounds, read from their files, in both modes. */
+/** The shipped themes' grounds, read from their files, in both modes. */
 function themeGrounds(): { label: string; mode: AccentMode; grounds: Grounds }[] {
     const sets: { label: string; mode: AccentMode; grounds: Grounds }[] = [];
-    for (const theme of ['kingfisher', 'graphite', 'noix']) {
+    for (const theme of ['kingfisher', 'graphite', 'noix', 'klubkern']) {
         const css = readFileSync(
             resolve(import.meta.dirname, `../src/themes/${theme}.css`),
             'utf8',

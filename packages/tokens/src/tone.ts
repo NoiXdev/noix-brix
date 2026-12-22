@@ -19,7 +19,7 @@
  * would tie it to one framework.
  *
  * The grounds are, unless given, the page, a card, a popover, `--muted` and `--sidebar` of all
- * three shipped themes at once, so one result serves every shipped theme and no document is
+ * four shipped themes at once, so one result serves every shipped theme and no document is
  * needed. A consumer's colour is in no theme, so no `contract.json` entry can hold a pairing drawn
  * with it: the derivation is the measurement. Its `readings` run the theme gate's own maths, and a
  * consumer holds them in their own test; a theme of one's own passes its grounds.
@@ -98,13 +98,13 @@ const MARK_FLOOR = 3;
 const WASH_SHARE = 0.1;
 
 /** The shipped themes, in the registry's order. */
-const THEMES = ['kingfisher', 'graphite', 'noix'] as const;
+const THEMES = ['kingfisher', 'graphite', 'noix', 'klubkern'] as const;
 
 /** The roles of a theme a tone is derived over, besides its three surfaces. */
 const ROLES = ['--muted', '--sidebar'] as const;
 
 /**
- * The page, a card, a popover, `--muted` and `--sidebar` of the three shipped themes, per mode,
+ * The page, a card, a popover, `--muted` and `--sidebar` of the four shipped themes, per mode,
  * deduplicated by value as written. A fresh copy on every call, so a caller's edit cannot change
  * the next caller's.
  */

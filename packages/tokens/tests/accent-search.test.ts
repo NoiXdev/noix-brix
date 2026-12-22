@@ -11,14 +11,14 @@ import { contrastRatio, parseColor } from '../src/contrast';
  * the shut group's `--sidebar`). An unenforced entry never drives the search.
  */
 
-const THEMES = ['kingfisher', 'graphite', 'noix'] as const;
+const THEMES = ['kingfisher', 'graphite', 'noix', 'klubkern'] as const;
 const MODES: AccentMode[] = ['light', 'dark'];
 const SEARCHED = ['--primary-on-wash', '--ring'];
 
 /**
  * The enforced entries drawn with a searched role as their ink that fail in a report. The info
- * inks count too: the shipped themes bind no info role, so `--info-on-wash` reads as the primary's
- * on-wash ink.
+ * inks count too: in a theme that binds no info role, `--info-on-wash` reads as the primary's
+ * on-wash ink. Where a theme binds it, it is a ground of its own and is never searched.
  */
 function failingSearched(report: AccentReport): string[] {
     return report.entries

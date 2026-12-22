@@ -40,9 +40,10 @@ parts of form controls follow it, in a dark subtree under a light page too. It i
 in `wiring.css`, so it comes with every entry; no theme carries it.
 
 `graphite` (neutral greys, the one to copy when starting a palette), `noix`
-(cyan on cool greys) and `kingfisher` (deep teal and orange) ship with the
-package. No theme is imported for you: the contract says which roles exist, a
-theme says what they look like.
+(cyan on cool greys), `kingfisher` (deep teal and orange) and `klubkern` (emerald
+on slate, white cards on a warm stone page) ship with the package. No theme is
+imported for you: the contract says which roles exist, a theme says what they
+look like.
 
 Density is a user preference, never part of a theme: `data-brix-table-density` for tables
 and `data-brix-page-density` for pages, both on the root element, where the value
@@ -138,7 +139,7 @@ on its root (the document, or the shadow root it is in), never inline styles.
 `accentCss(colour, { selector, grounds })` returns that stylesheet's text for one
 selector of your own, and `accentRoles(colour, { mode, background, card, popover })`
 the roles and a report for one mode, with nothing written. `accentGrounds(theme)`
-gives the grounds of the three shipped themes; a theme of your own passes
+gives the grounds of the four shipped themes; a theme of your own passes
 `grounds`.
 
 The colour is never changed. The on-wash ink and the ring move in lightness to

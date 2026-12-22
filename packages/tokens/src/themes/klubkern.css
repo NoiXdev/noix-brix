@@ -1,0 +1,274 @@
+/* ---------------------------------------------------------------------------
+   klubkern — a product theme: slate neutrals for ink and lines, a warm stone page
+   behind white cards, and emerald as the brand. The page and the card are two
+   colours on purpose: the card is what lifts off the page, in light by being
+   white on stone, in dark by being the lighter of two slates.
+
+   Emerald is an accent with two jobs, and one rung cannot do both. The bright
+   rungs (#10b981, #059669) are 2.5 and 3.8:1 on white, so they stay on bars,
+   rings and fills that carry no text; the deep rung #036b4c is 6.5:1 and is the
+   primary, under white type and as ink. It sits a step below Tailwind's
+   emerald-700 because white at 85% on that one reads 4.4:1, under the update
+   notice's 4.5. In dark mode it turns round: the light rung is the ink, and the
+   deepest emerald is the type on top of it.
+
+   Info is bound to a blue of its own rather than left to fall back to the
+   primary, because an emerald primary sits right beside the green of success.
+   Blue and green fall together under tritanopia unless they also differ in
+   lightness, so the two are held apart by both: a deep blue against a mid green
+   in light, a mid blue against a light green in dark.
+
+   Every role in contract.json is bound in both modes. The dark rule carries two
+   selectors because the mode class and `data-brix-theme` normally land on the same
+   element (the document root), while a preview can put the theme on a subtree
+   under a dark page; one block serves both.
+   --------------------------------------------------------------------------- */
+
+[data-brix-theme='klubkern'] {
+    /* Surfaces and ink: slate ink on a stone page, with white cards and popovers
+       standing on it. --muted and its relatives are the slate fill a hovered row or
+       a grey chip takes inside a card. */
+    --background: #fafaf9;
+    --foreground: #0f172a;
+    --card: #ffffff;
+    --card-foreground: #0f172a;
+    --popover: #ffffff;
+    --popover-foreground: #0f172a;
+    --muted: #f1f5f9;
+    --muted-foreground: #475569;
+    --secondary: #f1f5f9;
+    --secondary-foreground: #1e293b;
+    --accent: #f1f5f9;
+    --accent-foreground: #1e293b;
+    --border: #e2e8f0;
+    --input: #cbd5e1;
+
+    /* The brand ramp. One ramp serves both modes: application code picks the rung
+       per mode, so the rungs themselves do not change when the mode does. --brand is
+       the mid emerald and --brand-light the one above it, both for fills only;
+       --brand-dark is the readable rung and --brand-deep the darkest, the type on a
+       light emerald. The second accent is a violet, the hue that reads as plainly
+       "not the accent" beside a green. `--brand-ink` is the slate of the caps field
+       labels, the same as --muted-foreground here.
+
+       Seven of the eight rungs are identical in the dark block. --brand-ink is the
+       exception, because it is ink rather than a hue: there is no light/dark pair of
+       it for code to choose between. */
+    --brand: #10b981;
+    --brand-light: #34d399;
+    --brand-dark: #036b4c;
+    --brand-deep: #022c22;
+    --brand-alt: #7c3aed;
+    --brand-alt-light: #c4b5fd;
+    --brand-alt-dark: #5b21b6;
+    --brand-ink: #475569;
+
+    /* State. --primary is the deep rung: white on it is 6.5:1, where white on the mid
+       emerald would be 2.5:1. The mid rung keeps the focus ring, where nothing has to
+       be read. */
+    --primary: var(--brand-dark);
+    --primary-foreground: #ffffff;
+    --ring: #059669;
+    /* The primary hue as TEXT on a 10% wash of itself. The deep rung clears the wash
+       too, so it serves as both. */
+    --primary-on-wash: var(--primary);
+    --destructive: #b91c1c;
+    --destructive-on-wash: var(--destructive);
+    --warning: #b45309;
+    --warning-foreground: #ffffff;
+    --warning-on-wash: #92400e;
+    /* Success is a green, not the brand emerald, so a "saved" badge does not read as
+       a primary chip. The fill takes white type; on its own wash the ink steps down a
+       rung. */
+    --success: #15803d;
+    --success-foreground: #ffffff;
+    --success-on-wash: #166534;
+    /* Info: a deep blue, darker than the success green so the two stay apart by
+       lightness where a reader cannot tell them apart by hue. */
+    --info: #1e40af;
+    --info-foreground: #ffffff;
+    --info-on-wash: var(--info);
+
+    /* Progress bands (high >= 70, mid >= 30, low below), read as an inline
+       `var(--progress-*)` so one inline style serves both modes: the deep emerald,
+       the amber of the warning and the red of the destructive role, each of which
+       also reads as a label on the page. */
+    --progress-high: #036b4c;
+    --progress-mid: #b45309;
+    --progress-low: #b91c1c;
+
+    /* Shape and type. A theme only names the family; delivering the webfont stays
+       the application's choice (see fonts.css). */
+    --radius: 0.75rem;
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: var(--font-sans);
+
+    /* Charts: the two emeralds, a blue, the violet second accent and a slate last,
+       so series stay apart by lightness as well as by hue. */
+    --chart-1: #036b4c;
+    --chart-2: #10b981;
+    --chart-3: #2563eb;
+    --chart-4: #7c3aed;
+    --chart-5: #64748b;
+
+    /* Series roles for charts with several series, read from the document by the
+       chart family. One set per mode, shared by every theme: lightness steps of about
+       0.10 in OKLab L plus a hue spread, chroma fitted per hue to stay inside sRGB. The
+       contrast test holds them 3:1 off --card and 0.09 apart under every vision. */
+    --series-1: #460011;
+    --series-2: #4d3a05;
+    --series-3: #096c45;
+    --series-4: #0985b2;
+    --series-5: #b575ff;
+
+    /* Code editor. One syntax set serves every theme and both modes, because the editor
+       is a dark surface even under a light page: the surface and ink are this theme's own
+       dark card and foreground, restated in both blocks. The gate holds each syntax role
+       4.5:1 off --code-surface and 0.08 apart under every vision. --code-selection is
+       this theme's --brand-light at 40%. It is bound to that rung rather than to a role,
+       because a role follows the mode and this surface does not, and it is written out as
+       a literal because the gate reads declared values and cannot parse a color-mix. */
+    --syntax-tag: oklch(0.7 0.15 278);
+    --syntax-attribute: oklch(0.82 0.16 76);
+    --syntax-string: oklch(0.84 0.19 154);
+    --syntax-keyword: oklch(0.78 0.1 298);
+    --syntax-number: oklch(0.7 0.11 62);
+    --syntax-comment: oklch(0.62 0.025 60);
+    --syntax-meta: oklch(0.74 0.13 178);
+    --syntax-invalid: oklch(0.66 0.27 344);
+    --code-surface: #0f172a;
+    --code-foreground: #f1f5f9;
+    --code-selection: #34d39966;
+
+    /* The sidebar is a white panel on the stone page, like a card. */
+    --sidebar: #ffffff;
+    --sidebar-foreground: #0f172a;
+    --sidebar-primary: #036b4c;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #f1f5f9;
+    --sidebar-accent-foreground: #1e293b;
+    --sidebar-border: #e2e8f0;
+    --sidebar-ring: #059669;
+
+    /* Neutral fallback for everything outside an accent set, so the accent utilities
+       resolve on a page that sets no [data-brix-accent]. This theme ships no accent sets.
+       --accent-base is the mid emerald — a bar and a dot here, never text. */
+    --accent-base: #059669;
+    --accent-tint: #ecfdf5;
+}
+
+.dark [data-brix-theme='klubkern'],
+[data-brix-theme='klubkern'].dark {
+    /* The card is the lighter of the two grounds, the way elevation reads on a dark
+       page. Above the card the slates climb: the low steps are fills that sit on it
+       (a hovered row, a grey chip), then the lines, then the text from muted to body
+       copy. */
+    --background: #020617;
+    --foreground: #f1f5f9;
+    --card: #0f172a;
+    --card-foreground: #f1f5f9;
+    --popover: #0f172a;
+    --popover-foreground: #f1f5f9;
+    --muted: #1e293b;
+    --muted-foreground: #94a3b8;
+    --secondary: #1e293b;
+    --secondary-foreground: #f1f5f9;
+    --accent: #1e293b;
+    --accent-foreground: #f1f5f9;
+    --border: #334155;
+    --input: #475569;
+
+    /* The ramp is restated, not inherited: the light rule matches this same element
+       and its declarations would beat anything inherited from an ancestor. Same
+       rungs, same values — what changes in dark mode is which rung a utility picks. */
+    --brand: #10b981;
+    --brand-light: #34d399;
+    --brand-dark: #036b4c;
+    --brand-deep: #022c22;
+    --brand-alt: #7c3aed;
+    --brand-alt-light: #c4b5fd;
+    --brand-alt-dark: #5b21b6;
+    /* The one rung that changes with the mode, because it is the one rung that is
+       ink: a light slate, a step clearer than --muted-foreground. */
+    --brand-ink: #cbd5e1;
+
+    /* On the dark ground the light emerald is the readable one, and the deepest
+       emerald becomes the type on top of it. */
+    --primary: var(--brand-light);
+    --primary-foreground: var(--brand-deep);
+    --ring: var(--brand-light);
+    --primary-on-wash: var(--brand-light);
+    --destructive: #f87171;
+    --destructive-on-wash: var(--destructive);
+    --warning: #fbbf24;
+    --warning-foreground: #451a03;
+    --warning-on-wash: #fcd34d;
+    /* Light rungs on a dark ground, each family's ink on its fill the deepest rung of
+       the same hue, so the pair reads as one colour. */
+    --success: #86efac;
+    --success-foreground: #052e16;
+    --success-on-wash: #bbf7d0;
+    /* Darker than the success green here, the reverse of light mode, for the same
+       reason: the two differ in lightness as well as hue. */
+    --info: #60a5fa;
+    --info-foreground: #172554;
+    --info-on-wash: #93c5fd;
+
+    /* The light bands would sink into the dark ground, so each is lightened: the
+       light emerald, a light amber and a light red. */
+    --progress-high: #34d399;
+    --progress-mid: #fbbf24;
+    --progress-low: #f87171;
+
+    --radius: 0.75rem;
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: var(--font-sans);
+
+    /* The chart ramp is lightened for the dark ground. */
+    --chart-1: #34d399;
+    --chart-2: #6ee7b7;
+    --chart-3: #60a5fa;
+    --chart-4: #c4b5fd;
+    --chart-5: #94a3b8;
+
+    /* Series roles for charts with several series, read from the document by the
+       chart family. One set per mode, shared by every theme: lightness steps of about
+       0.10 in OKLab L plus a hue spread, chroma fitted per hue to stay inside sRGB. The
+       contrast test holds them 3:1 off --card and 0.09 apart under every vision. */
+    --series-1: #916748;
+    --series-2: #82986a;
+    --series-3: #77bcc0;
+    --series-4: #becbfc;
+    --series-5: #fee7f3;
+
+    /* Code editor. One syntax set serves every theme and both modes, because the editor
+       is a dark surface even under a light page: the surface and ink are this theme's own
+       dark card and foreground, restated in both blocks. The gate holds each syntax role
+       4.5:1 off --code-surface and 0.08 apart under every vision. --code-selection is
+       this theme's --brand-light at 40%. It is bound to that rung rather than to a role,
+       because a role follows the mode and this surface does not, and it is written out as
+       a literal because the gate reads declared values and cannot parse a color-mix. */
+    --syntax-tag: oklch(0.7 0.15 278);
+    --syntax-attribute: oklch(0.82 0.16 76);
+    --syntax-string: oklch(0.84 0.19 154);
+    --syntax-keyword: oklch(0.78 0.1 298);
+    --syntax-number: oklch(0.7 0.11 62);
+    --syntax-comment: oklch(0.62 0.025 60);
+    --syntax-meta: oklch(0.74 0.13 178);
+    --syntax-invalid: oklch(0.66 0.27 344);
+    --code-surface: #0f172a;
+    --code-foreground: #f1f5f9;
+    --code-selection: #34d39966;
+
+    --sidebar: #0f172a;
+    --sidebar-foreground: #f1f5f9;
+    --sidebar-primary: #34d399;
+    --sidebar-primary-foreground: #022c22;
+    --sidebar-accent: #1e293b;
+    --sidebar-accent-foreground: #f1f5f9;
+    --sidebar-border: #334155;
+    --sidebar-ring: #10b981;
+
+    --accent-base: var(--brand-light);
+    --accent-tint: #0f343a;
+}

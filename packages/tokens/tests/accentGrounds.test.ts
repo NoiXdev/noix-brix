@@ -77,7 +77,7 @@ const SELECTORS = {
 const optional = new Set(contract.optionalRoles.map((role) => role.token));
 
 describe('accentGrounds', () => {
-    for (const theme of ['kingfisher', 'graphite', 'noix']) {
+    for (const theme of ['kingfisher', 'graphite', 'noix', 'klubkern']) {
         const css = readFileSync(
             resolve(import.meta.dirname, `../src/themes/${theme}.css`),
             'utf8',
@@ -93,10 +93,16 @@ describe('accentGrounds', () => {
                     expect(grounds.card, selector).toBe(read('--card'));
                     expect(grounds.popover, selector).toBe(read('--popover'));
                     // An optional role the theme leaves unbound is not a ground: under an accent
-                    // it reads as its fallback, which is a derived role.
-                    const expected = [...namedRoles()].filter(
-                        (token) => !optional.has(token) || raw[token] !== undefined,
-                    );
+                    // it reads as its fallback, which is a derived role. One the theme binds is
+                    // listed whether or not an entry naming a derived role reads it, because the
+                    // accent reads a role it is not given through that fallback, and an accent
+                    // does not rebind it: the theme's own value is what is drawn.
+                    const expected = [
+                        ...new Set([
+                            ...[...namedRoles()].filter((token) => !optional.has(token)),
+                            ...[...optional].filter((token) => raw[token] !== undefined),
+                        ]),
+                    ];
                     expect(Object.keys(grounds.roles ?? {}).sort()).toEqual(expected.sort());
                     for (const token of expected) {
                         expect(grounds.roles![token], `${token} under ${selector}`).toBe(

@@ -10,7 +10,7 @@
  * stale or hand-edited `brix.theme` falls back to a theme that exists instead of putting
  * `data-brix-theme="banana"` on the document and unbinding all 71 roles.
  */
-export const themes = ['kingfisher', 'graphite', 'noix'];
+export const themes = ['kingfisher', 'graphite', 'noix', 'klubkern'];
 
 /** The theme a visitor with nothing stored lands on: the brand-free reference palette. */
 export const fallbackTheme = 'graphite';
