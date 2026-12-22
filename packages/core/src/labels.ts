@@ -2124,6 +2124,30 @@ export interface UiLabels {
     availabilityGridEmptyTitle: string;
     /** A grid's empty state's text. */
     availabilityGridEmptyText: string;
+    /** A closure in a grid row's cell and on its band's tooltip, and a closed day in the day columns. */
+    availabilityGridClosed: string;
+    /** The summary's words for a proposed meeting that overlaps busy time or a closure; takes `{title}` and `{name}`, the row's name. */
+    availabilityGridConflict: string;
+    /** The same words when the meeting overlaps more than one block or closure; takes `{title}`, `{name}` and `{count}`, the others. */
+    availabilityGridConflictMore: string;
+    /** `{title}` in the overlap words for a block with no title: busy time, as a sentence's object. */
+    availabilityGridConflictBusy: string;
+    /** `{title}` in the overlap words for a closure with a label; takes `{label}`. */
+    availabilityGridConflictClosed: string;
+    /** `{title}` in the overlap words for a closure with no label, as a sentence's object. */
+    availabilityGridConflictClosure: string;
+    /** A day cell of a row with nothing taken in its working window. */
+    availabilityGridDayFree: string;
+    /** A day cell of a row partly taken; takes `{taken}` and `{window}`, two durations. */
+    availabilityGridDayPartial: string;
+    /** A day cell of a row taken for its whole working window. */
+    availabilityGridDayBusy: string;
+    /** A day cell of a row with no working hours that day. */
+    availabilityGridDayOff: string;
+    /** The day columns' toolbar button that shows the days before. */
+    availabilityGridEarlierDays: string;
+    /** The day columns' toolbar button that shows the days after. */
+    availabilityGridLaterDays: string;
     /** A conversation row's preview before the last message's text; takes `{author}`. */
     chatListAuthor: string;
     /** A conversation row's preview before the reader's own last message. */

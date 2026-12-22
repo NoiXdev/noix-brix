@@ -31,6 +31,8 @@ describe('the availability grid page', () => {
         for (const title of [
             'One day',
             'Several days',
+            'Benches, a closed morning and an overlap',
+            'A month in day columns',
             'On a phone',
             'Rows that show no blocks',
             'Read-only, disabled and invalid',
@@ -40,7 +42,7 @@ describe('the availability grid page', () => {
         ]) {
             expect(text).toContain(title);
         }
-        expect(container.querySelectorAll('[data-slot="availability-grid"]')).toHaveLength(9);
+        expect(container.querySelectorAll('[data-slot="availability-grid"]')).toHaveLength(11);
     });
 
     it('prints the summary and moves the range to the suggestion', async () => {
@@ -77,5 +79,24 @@ describe('the availability grid page', () => {
         expect(container.textContent).toContain('Last retry: lea');
         const readOnly = within(container, '[data-testid="availability-grid-read-only"]');
         expect(readOnly.querySelector('[data-slot="availability-grid-draft"]')).toBeNull();
+    });
+
+    it('marks the overlap, says a press on a bench and draws the month', () => {
+        const { container } = render(<AvailabilityGridView />);
+        const benches = within(container, '[data-testid="availability-grid-benches"]');
+        expect(within(benches, '[data-slot="availability-grid-conflict"]').textContent).toBe(
+            'Overlaps Frame alignment #1041 (Bench 1) and more: 1',
+        );
+        expect(benches.querySelectorAll('[data-slot="availability-grid-closure"]')).toHaveLength(1);
+        const month = within(container, '[data-testid="availability-grid-month"]');
+        expect(within(month, '[data-slot="availability-grid-title"]').textContent).toBe(
+            'December 2026',
+        );
+        const days = [...month.querySelectorAll<HTMLElement>('[role="gridcell"]')];
+        expect(days).toHaveLength(62);
+        expect(days[23]!.dataset.state).toBe('closed');
+        expect(days[13]!.dataset.state).toBe('busy');
+        fireEvent.click(days[9]!);
+        expect(container.textContent).toContain('Created: bench-1 at 2026-12-10T08:00:00+01:00');
     });
 });

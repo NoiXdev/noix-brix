@@ -3,6 +3,10 @@ import {
     AVAILABILITY_GRID_LABELS,
     PRESENCE_WORD_KEYS,
     availabilityAxis,
+    availabilityCellMove,
+    availabilityConflicts,
+    availabilityDayColumns,
+    availabilityDays,
     availabilityDrag,
     availabilityHourMarks,
     availabilityInstant,
@@ -12,10 +16,12 @@ import {
     availabilityRange,
     availabilityRowEntries,
     availabilityShift,
+    availabilitySlot,
     availabilitySnap,
     availabilitySummary,
     availabilityZoneName,
     addDays,
+    addMonths,
     calendarDate,
     calendarLocale,
     calendarText,
@@ -25,7 +31,11 @@ import {
     normalizePresence,
     zonedDay,
     type AvailabilityAxisRange,
+    type AvailabilityCellKey,
+    type AvailabilityConflict,
+    type AvailabilityDayState,
     type AvailabilityKey,
+    type AvailabilitySlot,
     type BreakpointName,
     type DragState,
 } from '@noix-dev/brix-core';
@@ -66,13 +76,25 @@ import {
     AVAILABILITY_BLOCK_TITLE,
     AVAILABILITY_BOX,
     AVAILABILITY_CELL,
+    AVAILABILITY_CLOSURE,
     AVAILABILITY_COMPACT_NAME,
     AVAILABILITY_COMPACT_NAME_TEXT,
     AVAILABILITY_COMPACT_ROW,
     AVAILABILITY_COMPACT_SECONDARY,
     AVAILABILITY_CONTENT,
     AVAILABILITY_CONTROLS,
+    AVAILABILITY_CONFLICT,
     AVAILABILITY_CONTROLS_VALUE,
+    AVAILABILITY_DAY_CELL,
+    AVAILABILITY_DAY_CELL_HIDDEN,
+    AVAILABILITY_DAY_CELL_OFF,
+    AVAILABILITY_DAY_CELL_PRESSABLE,
+    AVAILABILITY_DAY_CLOSED,
+    AVAILABILITY_DAY_CLOSED_PART,
+    AVAILABILITY_DAY_FILL,
+    AVAILABILITY_DAY_HEAD,
+    AVAILABILITY_DAY_HEAD_NUMBER,
+    AVAILABILITY_DAY_HEAD_WEEKDAY,
     AVAILABILITY_DAY_LABEL,
     AVAILABILITY_DAY_RULE,
     AVAILABILITY_DRAFT,
@@ -113,6 +135,7 @@ import {
     AVAILABILITY_SUGGESTED_BAND,
     AVAILABILITY_SUGGESTION_LINE,
     AVAILABILITY_SUMMARY,
+    AVAILABILITY_SUMMARY_CONFLICT,
     AVAILABILITY_SUMMARY_RANGE,
     AVAILABILITY_TIMELINE,
     AVAILABILITY_TITLE,
@@ -160,6 +183,38 @@ declare const process: { env: { NODE_ENV?: string } };
  * is for the pointer. A polite line says the summary once the range rests for 500ms, and the day
  * when it changes. On a phone (`layout`, `compactBelow`), one bar per row fits `compactHours` of
  * `date` to the width, and Earlier, Later, Shorter and Longer move the range.
+ *
+ * CREATE ON A PRESS: given `onSlotPress` (written `@slot-press`), a press on a row's empty time (a
+ * click, not a drag) calls it with `{ rowId, start, day }`: the row, the instant on the `snap` grid
+ * at or before the press (never earlier than the end of a block just before it) and its day. It
+ * moves no range; the caller creates what it wants there. Without it a press places the range, as
+ * before. A press on a block (of any kind) or a closure, on a row that does not show its calendar,
+ * or on a disabled grid calls nothing. It is a function prop, as the board's `onMove` is, so the
+ * grid follows a listener that comes or goes; `@slot-press.once` is not read. The hours have no tab
+ * stop per slot, so a keyboard creates through the caller's own control (the day columns have one).
+ *
+ * CLOSURES (`row.closures`) are hatched bands under a row's blocks: a closed morning, a closed day.
+ * They carry no words; the label is in the band's tooltip and the row's cell. A press on a closure
+ * creates nothing.
+ *
+ * OVERLAPS: where the range overlaps a busy or out-of-office block, the block and the range's band
+ * in the head take a 2px `--destructive` ring outside a 1px card gap, and the summary and the
+ * polite line name the first ("Overlaps {title} ({name})", with how many more). A range over a
+ * closure is an overlap too and its row is not free: the band takes the ring, the closure does
+ * not, and the words name it ("Overlaps Closed: {label} ({name})"). A tentative block is no
+ * overlap: the summary counts it as tentative. The phone's bars draw no ring; the words do.
+ *
+ * THE DAY COLUMNS (`scale="days"`): one column per day, the month `date` falls in or `dayColumns`
+ * days from it, for each row, on the full layout (the phone keeps its hours). A day's cell shows
+ * its working window (`hours`, within the row's working hours): the share busy blocks take as a
+ * bar of the neutral fill, and the share closures take as the closure's hatch stacked on it; a day
+ * its closures cover is hatched whole, and a day with no working hours is drawn as time outside
+ * them, with its closures' hatch. The range, the suggestion and the summary are not drawn. The
+ * cells are one tab stop: the arrows move a day (in the reading direction) or a row, Home and End
+ * go to the row's first and last day, every key clamps at the edges, and Enter or Space (not held)
+ * or a press call `onSlotPress` with the day's first working instant no block or closure takes. A
+ * day with none is `aria-disabled` while something listens. Previous and Next move a month, or
+ * `dayColumns` days.
  */
 
 const props = withDefaults(
@@ -195,6 +250,16 @@ const props = withDefaults(
             locale?: string;
             /** The toolbar title's element. */
             titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+            /** `hours` draws the hours of `days` days; `days` one column per day (full layout only). */
+            scale?: 'hours' | 'days';
+            /** With `scale="days"`: the month `date` falls in, or this many days from `date` (1 to 62). */
+            dayColumns?: 'month' | number;
+            /**
+             * A press on a row's empty time, or on a day (written `@slot-press`): the row, the instant
+             * (on the snap grid, or the day's first free working instant) and its day. Giving it turns
+             * a press from placing the range into this.
+             */
+            onSlotPress?: (slot: AvailabilitySlot) => void;
         } & /* @vue-ignore */ ElementPassThrough
     >(),
     {
@@ -212,6 +277,8 @@ const props = withDefaults(
         compactBelow: 'sm',
         locale: undefined,
         titleAs: 'h2',
+        scale: 'hours',
+        dayColumns: 'month',
     },
 );
 
@@ -239,6 +306,8 @@ defineSlots<{
 const draft = defineModel<AvailabilityDraft | null>('draft', { default: null });
 
 const labels = useFamilyLabels(AVAILABILITY_GRID_LABELS);
+/** Whether the caller listens for a press: only then does a press create rather than place. */
+const listensForSlots = computed(() => props.onSlotPress !== undefined);
 const uid = useId();
 const captionId = `${uid}-caption`;
 
@@ -299,8 +368,14 @@ const box = (from: number, to: number) => ({
     width: percent(to - from),
 });
 
+/** The day columns: on the full layout only, where a phone keeps its hours. */
+const dayScale = computed(() => props.scale === 'days' && !compact.value);
+const columns = computed(() => availabilityDayColumns(date.value, props.dayColumns));
+const byMonth = computed(() => props.dayColumns === 'month' || !Number.isFinite(props.dayColumns));
+
 const title = computed(() => {
-    const shown = axis.value.days;
+    if (dayScale.value && byMonth.value) return text.value.title('month', date.value, 1);
+    const shown = dayScale.value ? columns.value : axis.value.days;
     return shown.length === 1
         ? text.value.fullDate(shown[0]!)
         : `${text.value.fullDate(shown[0]!)} – ${text.value.fullDate(shown.at(-1)!)}`;
@@ -404,6 +479,53 @@ const summary = computed(() =>
     availabilitySummary(props.rows, dragged.value ? instants(dragged.value) : draft.value),
 );
 const time = (instant: string | number) => text.value.time(instant);
+
+/** The busy blocks the range overlaps, as the range is drawn (during a drag too). */
+const conflicts = computed(() =>
+    dayScale.value
+        ? []
+        : availabilityConflicts(props.rows, dragged.value ? instants(dragged.value) : draft.value),
+);
+/** The blocks the range overlaps, which take the ring; a closure does not. */
+const conflicted = computed(
+    () =>
+        new Set(
+            conflicts.value
+                .filter((conflict) => conflict.of === 'block')
+                .map((conflict) => `${conflict.rowId}#${conflict.index}`),
+        ),
+);
+/** What the overlap words call a block or a closure: its title, busy time, or the closure. */
+function conflictTitle(row: AvailabilityRow, conflict: AvailabilityConflict): string | null {
+    if (conflict.of === 'closure') {
+        const closure = row.closures?.[conflict.index];
+        if (!closure) return null;
+        return closure.label?.trim()
+            ? formatLabel(labels.value.availabilityGridConflictClosed, { label: closure.label })
+            : labels.value.availabilityGridConflictClosure;
+    }
+    const block = row.blocks?.[conflict.index];
+    if (!block) return null;
+    if (block.title?.trim()) return block.title;
+    return block.kind === 'out-of-office'
+        ? labels.value.availabilityGridOutOfOffice
+        : labels.value.availabilityGridConflictBusy;
+}
+/** The summary's words for the overlaps: the first one, its row, and how many more. */
+const conflictWords = computed(() => {
+    const [first] = conflicts.value;
+    if (!first) return '';
+    const row = props.rows.find((each) => each.id === first.rowId);
+    const title = row ? conflictTitle(row, first) : null;
+    if (!row || title === null) return '';
+    const words = { title, name: row.name };
+    return conflicts.value.length === 1
+        ? formatLabel(labels.value.availabilityGridConflict, words)
+        : formatLabel(labels.value.availabilityGridConflictMore, {
+              ...words,
+              count: text.value.number(conflicts.value.length - 1),
+          });
+});
 const rangeText = computed(() => {
     const shown = range.value;
     if (shown) {
@@ -579,11 +701,33 @@ function press(event: PointerEvent, grip: Grip): void {
 
 const BLOCK_SLOT = '[data-slot="availability-grid-block"]';
 
+const CLOSURE_SLOT = '[data-slot="availability-grid-closure"]';
+
+/**
+ * A press on a row's free time: with a `slot-press` listener it says the slot pressed, else it
+ * places the range there, its length kept. A press on a block or a closure is neither.
+ */
+function pressRow(event: MouseEvent, row: AvailabilityRow): void {
+    if (event.button !== 0 || Date.now() - dropped < 300) return;
+    if (
+        event.target instanceof Element &&
+        (event.target.closest(BLOCK_SLOT) || event.target.closest(CLOSURE_SLOT))
+    ) {
+        return;
+    }
+    if (listensForSlots.value) {
+        if (props.disabled) return;
+        const at = minutesAt(event.currentTarget as Element, event.clientX);
+        const slot = at === null ? null : availabilitySlot(axis.value, row, at, snap.value);
+        if (slot) props.onSlotPress?.(slot);
+        return;
+    }
+    place(event);
+}
+
 /** A press on a row's free time places the range there, its length kept. */
 function place(event: MouseEvent): void {
-    if (!editable.value || event.button !== 0 || Date.now() - dropped < 300) return;
-    // A press on a block is not a press on free time.
-    if (event.target instanceof Element && event.target.closest(BLOCK_SLOT)) return;
+    if (!editable.value) return;
     const at = minutesAt(event.currentTarget as Element, event.clientX);
     const current = draft.value;
     if (at === null || !current) return;
@@ -603,10 +747,32 @@ function goTo(next: string): void {
     if (by === 0) return;
     ownDate.value = next;
     emit('update:date', next);
-    if (draft.value && given.value && !props.disabled) {
+    // The day columns draw no range, so moving them leaves it where it is.
+    if (draft.value && given.value && !props.disabled && !dayScale.value) {
         draft.value = availabilityShift(draft.value, by, zone.value) as AvailabilityDraft;
     }
 }
+
+/** Where Previous (`-1`) and Next (`1`) go: a day, a month in the day columns, or their count. */
+function stepped(by: -1 | 1): string {
+    if (!dayScale.value) return addDays(date.value, by);
+    if (byMonth.value) return `${addMonths(date.value.slice(0, 7), by)}-01`;
+    return addDays(date.value, by * columns.value.length);
+}
+const previousLabel = computed(() =>
+    !dayScale.value
+        ? labels.value.calendarViewPreviousDay
+        : byMonth.value
+          ? labels.value.calendarViewPreviousMonth
+          : labels.value.availabilityGridEarlierDays,
+);
+const nextLabel = computed(() =>
+    !dayScale.value
+        ? labels.value.calendarViewNextDay
+        : byMonth.value
+          ? labels.value.calendarViewNextMonth
+          : labels.value.availabilityGridLaterDays,
+);
 
 function useSuggestion(): void {
     const suggestion = props.suggestion;
@@ -663,6 +829,7 @@ function kindWord(kind: string | undefined): string {
     if (kind === 'tentative') return labels.value.availabilityGridTentative;
     if (kind === 'out-of-office') return labels.value.availabilityGridOutOfOffice;
     if (kind === 'working-hours') return labels.value.availabilityGridWorkingHours;
+    if (kind === 'closure') return labels.value.availabilityGridClosed;
     return labels.value.availabilityGridBusy;
 }
 
@@ -680,6 +847,7 @@ interface DrawnBlock {
     tip: string;
     look: string;
     style: Record<string, string>;
+    conflict: boolean;
 }
 
 function drawnBlocks(row: AvailabilityRow): DrawnBlock[] {
@@ -707,6 +875,27 @@ function drawnBlocks(row: AvailabilityRow): DrawnBlock[] {
             tip,
             look,
             style: tone.style,
+            conflict: conflicted.value.has(`${row.id}#${index}`),
+        }));
+    });
+}
+
+/** A row's closures as drawn: their pieces on the axis and their tooltip's words. */
+function drawnClosures(
+    row: AvailabilityRow,
+): { key: string; from: number; to: number; tip: string }[] {
+    return (row.closures ?? []).flatMap((closure, index) => {
+        const span = formatLabel(labels.value.availabilityGridSpan, {
+            what: labels.value.availabilityGridClosed,
+            start: time(closure.start),
+            end: time(closure.end),
+        });
+        const tip = closure.label?.trim() ? `${span}, ${closure.label}` : span;
+        return availabilityPieces(axis.value, closure.start, closure.end).map((piece, part) => ({
+            key: `closure-${index}-${part}`,
+            from: piece.from,
+            to: piece.to,
+            tip,
         }));
     });
 }
@@ -772,6 +961,145 @@ function facePresence(row: AvailabilityRow) {
     return (row.access ?? 'shown') === 'no-permission' ? undefined : row.presence;
 }
 
+// --- the day columns -------------------------------------------------------------------------------
+
+interface DayCell {
+    day: string;
+    state: AvailabilityDayState | 'hidden';
+    busyShare: number;
+    closedShare: number;
+    words: string;
+    /** The instant a press on the day creates at; `null` when there is none. */
+    start: string | null;
+}
+
+/** Hours for a day's words, spelled out for the ear: "1 hour", "12 hours", "1.5 hours". */
+const hoursText = computed(
+    () =>
+        new Intl.NumberFormat(locale.value, {
+            style: 'unit',
+            unit: 'hour',
+            unitDisplay: 'long',
+            maximumFractionDigits: 1,
+        }),
+);
+
+/** What a day says after its name: free, how much is taken, busy, closed or off. */
+function dayWords(state: AvailabilityDayState, taken: number, window: number, closures: string[]) {
+    const closed = closures.length
+        ? `${labels.value.availabilityGridClosed}, ${closures.join(', ')}`
+        : labels.value.availabilityGridClosed;
+    if (state === 'closed') return closed;
+    if (state === 'off') {
+        return closures.length
+            ? `${labels.value.availabilityGridDayOff}. ${closed}`
+            : labels.value.availabilityGridDayOff;
+    }
+    const words =
+        state === 'busy'
+            ? labels.value.availabilityGridDayBusy
+            : state === 'partial'
+              ? formatLabel(labels.value.availabilityGridDayPartial, {
+                    taken: hoursText.value.format(taken / 60),
+                    window: hoursText.value.format(window / 60),
+                })
+              : labels.value.availabilityGridDayFree;
+    return closures.length ? `${words}. ${closed}` : words;
+}
+
+/** A row's day cells: one per shown day, each with its state, its share and its words. */
+function dayCells(row: AvailabilityRow): DayCell[] {
+    const access = row.access ?? 'shown';
+    const days = availabilityDays(row, columns.value, props.hours, zone.value);
+    return columns.value.map((day, index) => {
+        const read = days[index];
+        const name = text.value.dayName(day);
+        if (access !== 'shown' || !read) {
+            return { day, state: 'hidden', busyShare: 0, closedShare: 0, words: name, start: null };
+        }
+        return {
+            day,
+            state: read.state,
+            busyShare: read.busyShare,
+            closedShare: read.closedShare,
+            words: formatLabel(labels.value.availabilityGridOnDay, {
+                day: name,
+                span: dayWords(read.state, read.taken, read.window, read.closures),
+            }),
+            start: read.firstFree,
+        };
+    });
+}
+
+/** The cell that holds the grid's one tab stop. */
+const cellFocus = ref({ row: 0, column: -1 });
+const focusColumn = computed(() => {
+    const count = columns.value.length;
+    if (cellFocus.value.column >= 0) return Math.min(count - 1, cellFocus.value.column);
+    const today = columns.value.indexOf(zonedDay(nowMs.value, zone.value));
+    return today >= 0 ? today : 0;
+});
+const focusRow = computed(() => Math.min(props.rows.length - 1, cellFocus.value.row));
+const dayGrid = useTemplateRef<HTMLElement>('dayGrid');
+
+/** A day's press: `onSlotPress` with the day's first free working instant, where given. */
+function pressDay(row: AvailabilityRow, cell: DayCell): void {
+    if (props.disabled || cell.start === null) return;
+    props.onSlotPress?.({ rowId: row.id, start: cell.start, day: cell.day });
+}
+
+function cellKeyOf(event: KeyboardEvent, rtl: boolean): AvailabilityCellKey | null {
+    switch (event.key) {
+        case 'ArrowLeft':
+            return rtl ? 'on' : 'back';
+        case 'ArrowRight':
+            return rtl ? 'back' : 'on';
+        case 'ArrowUp':
+            return 'up';
+        case 'ArrowDown':
+            return 'down';
+        case 'Home':
+            return 'first';
+        case 'End':
+            return 'last';
+        default:
+            return null;
+    }
+}
+
+function onDayKey(event: KeyboardEvent): void {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const cell = event.target instanceof HTMLElement ? event.target : null;
+    // A key on a control inside a cell (an error row's "Try again") is the control's.
+    if (!cell || cell.dataset.slot !== 'availability-grid-day') return;
+    const at = { row: Number(cell.dataset.row), column: Number(cell.dataset.column) };
+    if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        // A held key creates once.
+        if (event.repeat) return;
+        const row = props.rows[at.row];
+        if (row) pressDay(row, dayCells(row)[at.column]!);
+        return;
+    }
+    const key = cellKeyOf(event, getComputedStyle(cell).direction === 'rtl');
+    if (key === null) return;
+    event.preventDefault();
+    const next = availabilityCellMove(at, key, props.rows.length, columns.value.length);
+    cellFocus.value = next;
+    void nextTick(() =>
+        dayGrid.value
+            ?.querySelector<HTMLElement>(`[data-row="${next.row}"][data-column="${next.column}"]`)
+            ?.focus(),
+    );
+}
+
+/** A day focused by the pointer takes the tab stop with it. */
+function onDayFocus(row: number, column: number): void {
+    if (cellFocus.value.row !== row || cellFocus.value.column !== column) {
+        cellFocus.value = { row, column };
+    }
+}
+
 // --- the status line -----------------------------------------------------------------------------
 
 const status = ref('');
@@ -780,10 +1108,12 @@ function say(words: string): void {
 }
 let resting: ReturnType<typeof setTimeout> | undefined;
 const rested = computed(() =>
-    draft.value && rangeText.value && dragged.value === null
+    draft.value && rangeText.value && dragged.value === null && !dayScale.value
         ? formatLabel(labels.value.availabilityGridStatus, {
               ...rangeText.value,
-              summary: summaryWords.value,
+              summary: conflictWords.value
+                  ? `${summaryWords.value}. ${conflictWords.value}`
+                  : summaryWords.value,
           })
         : '',
 );
@@ -818,8 +1148,8 @@ const lengthText = computed(() =>
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                :aria-label="labels.calendarViewPreviousDay"
-                @click="goTo(addDays(date, -1))"
+                :aria-label="previousLabel"
+                @click="goTo(stepped(-1))"
             >
                 <ChevronLeftIcon class="rtl:-scale-x-100" />
             </Button>
@@ -827,8 +1157,8 @@ const lengthText = computed(() =>
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                :aria-label="labels.calendarViewNextDay"
-                @click="goTo(addDays(date, 1))"
+                :aria-label="nextLabel"
+                @click="goTo(stepped(1))"
             >
                 <ChevronRightIcon class="rtl:-scale-x-100" />
             </Button>
@@ -844,7 +1174,7 @@ const lengthText = computed(() =>
         </div>
 
         <div
-            v-if="(draft && rangeText) || suggestion"
+            v-if="!dayScale && ((draft && rangeText) || suggestion)"
             data-slot="availability-grid-summary"
             :class="AVAILABILITY_SUMMARY"
         >
@@ -852,7 +1182,15 @@ const lengthText = computed(() =>
                 ><span :class="AVAILABILITY_SUMMARY_RANGE"
                     >{{ rangeText.start }}–{{ rangeText.end }}</span
                 >
-                · {{ summaryWords }}</span
+                · {{ summaryWords
+                }}<template v-if="conflictWords">
+                    ·
+                    <span
+                        data-slot="availability-grid-conflict"
+                        :class="AVAILABILITY_SUMMARY_CONFLICT"
+                        >{{ conflictWords }}</span
+                    ></template
+                ></span
             >
             <template v-if="suggestion">
                 <span
@@ -946,7 +1284,7 @@ const lengthText = computed(() =>
                                     :class="AVAILABILITY_BAR"
                                     :style="{ '--brix-availability-hour': hourShare }"
                                     aria-hidden="true"
-                                    @click="place"
+                                    @click="pressRow($event, row)"
                                 >
                                     <span
                                         v-for="off in offHours(row)"
@@ -956,6 +1294,13 @@ const lengthText = computed(() =>
                                         :style="box(off.from, off.to)"
                                     />
                                     <template v-if="(row.access ?? 'shown') === 'shown'">
+                                        <span
+                                            v-for="closure in drawnClosures(row)"
+                                            :key="closure.key"
+                                            data-slot="availability-grid-closure"
+                                            :class="AVAILABILITY_CLOSURE"
+                                            :style="box(closure.from, closure.to)"
+                                        />
                                         <span
                                             v-for="block in drawnBlocks(row)"
                                             :key="block.key"
@@ -1030,16 +1375,39 @@ const lengthText = computed(() =>
             >
                 <div :class="AVAILABILITY_CONTENT">
                     <div
-                        role="table"
+                        ref="dayGrid"
+                        :role="dayScale ? 'grid' : 'table'"
                         :aria-labelledby="captionId"
                         data-slot="availability-grid-table"
+                        @keydown="dayScale ? onDayKey($event) : undefined"
                     >
                         <div role="rowgroup">
                             <div role="row" :class="AVAILABILITY_HEAD">
                                 <div role="columnheader" :class="AVAILABILITY_HEAD_NAME">
                                     {{ labels.availabilityGridPeople }}
                                 </div>
-                                <div role="columnheader" :class="AVAILABILITY_CELL">
+                                <template v-if="dayScale">
+                                    <div
+                                        v-for="day in columns"
+                                        :key="day"
+                                        role="columnheader"
+                                        data-slot="availability-grid-day-head"
+                                        :class="AVAILABILITY_DAY_HEAD"
+                                    >
+                                        <span
+                                            aria-hidden="true"
+                                            :class="AVAILABILITY_DAY_HEAD_WEEKDAY"
+                                            >{{ text.weekday(day) }}</span
+                                        >
+                                        <span
+                                            aria-hidden="true"
+                                            :class="AVAILABILITY_DAY_HEAD_NUMBER"
+                                            >{{ text.dayNumber(day) }}</span
+                                        >
+                                        <span class="sr-only">{{ text.dayName(day) }}</span>
+                                    </div>
+                                </template>
+                                <div v-else role="columnheader" :class="AVAILABILITY_CELL">
                                     <span class="sr-only">{{ labels.availabilityGridTimes }}</span>
                                     <div
                                         ref="headTimeline"
@@ -1077,10 +1445,12 @@ const lengthText = computed(() =>
                                         <span
                                             v-if="range"
                                             data-slot="availability-grid-band"
+                                            :data-conflict="conflicts.length > 0 ? '' : undefined"
                                             :class="
                                                 cn(
                                                     AVAILABILITY_BAND,
                                                     editable && AVAILABILITY_BAND_ACTIVE,
+                                                    conflicts.length > 0 && AVAILABILITY_CONFLICT,
                                                 )
                                             "
                                             :style="box(range.start, range.end)"
@@ -1095,7 +1465,7 @@ const lengthText = computed(() =>
                         </div>
                         <div role="rowgroup">
                             <div
-                                v-for="row in rows"
+                                v-for="(row, rowIndex) in rows"
                                 :key="row.id"
                                 role="row"
                                 data-slot="availability-grid-row"
@@ -1147,7 +1517,109 @@ const lengthText = computed(() =>
                                         >, {{ presenceWord(row) }}</span
                                     >
                                 </div>
-                                <div role="cell" :class="AVAILABILITY_CELL">
+                                <template v-if="dayScale">
+                                    <div
+                                        v-for="(cell, column) in dayCells(row)"
+                                        :key="cell.day"
+                                        role="gridcell"
+                                        data-slot="availability-grid-day"
+                                        :data-row="rowIndex"
+                                        :data-column="column"
+                                        :data-state="cell.state"
+                                        :aria-disabled="
+                                            listensForSlots && cell.start === null
+                                                ? 'true'
+                                                : undefined
+                                        "
+                                        :tabindex="
+                                            rowIndex === focusRow && column === focusColumn ? 0 : -1
+                                        "
+                                        :class="
+                                            cn(
+                                                AVAILABILITY_DAY_CELL,
+                                                cell.state === 'off' && AVAILABILITY_DAY_CELL_OFF,
+                                                cell.state === 'hidden' &&
+                                                    AVAILABILITY_DAY_CELL_HIDDEN,
+                                                cell.start !== null &&
+                                                    !disabled &&
+                                                    listensForSlots &&
+                                                    AVAILABILITY_DAY_CELL_PRESSABLE,
+                                            )
+                                        "
+                                        @click="pressDay(row, cell)"
+                                        @focus="onDayFocus(rowIndex, column)"
+                                    >
+                                        <span
+                                            v-if="cell.state === 'closed'"
+                                            aria-hidden="true"
+                                            :class="AVAILABILITY_DAY_CLOSED"
+                                        />
+                                        <template v-else>
+                                            <span
+                                                v-if="cell.busyShare > 0"
+                                                data-slot="availability-grid-day-fill"
+                                                aria-hidden="true"
+                                                :class="AVAILABILITY_DAY_FILL"
+                                                :style="{
+                                                    height: `calc((100% - 1rem) * ${cell.busyShare})`,
+                                                }"
+                                            />
+                                            <span
+                                                v-if="cell.closedShare > 0"
+                                                data-slot="availability-grid-day-closed"
+                                                aria-hidden="true"
+                                                :class="AVAILABILITY_DAY_CLOSED_PART"
+                                                :style="{
+                                                    bottom: `calc(0.5rem + (100% - 1rem) * ${cell.busyShare})`,
+                                                    height: `calc((100% - 1rem) * ${cell.closedShare})`,
+                                                }"
+                                            />
+                                        </template>
+                                        <template v-if="column === 0">
+                                            <span
+                                                v-if="row.access === 'no-permission'"
+                                                aria-hidden="true"
+                                                :class="AVAILABILITY_NO_PERMISSION"
+                                                :style="{ width: `${columns.length * 2.25}rem` }"
+                                                ><LockIcon :class="AVAILABILITY_LOCK" />{{
+                                                    labels.availabilityGridNoPermission
+                                                }}</span
+                                            >
+                                            <span
+                                                v-else-if="row.access === 'loading'"
+                                                aria-hidden="true"
+                                                :class="AVAILABILITY_LOADING"
+                                                :style="{ width: `${columns.length * 2.25}rem` }"
+                                            >
+                                                <Skeleton
+                                                    shape="block"
+                                                    class="h-3.5 w-1/4 rounded-[3px]"
+                                                />
+                                            </span>
+                                            <span
+                                                v-else-if="row.access === 'error'"
+                                                :class="cn(AVAILABILITY_ERROR, 'ps-2')"
+                                                :style="{ width: `${columns.length * 2.25}rem` }"
+                                                ><span aria-hidden="true">{{
+                                                    labels.availabilityGridError
+                                                }}</span>
+                                                <button
+                                                    type="button"
+                                                    :class="AVAILABILITY_RETRY"
+                                                    @click.stop="emit('retry', row.id)"
+                                                >
+                                                    {{ labels.availabilityGridRetry }}
+                                                </button></span
+                                            >
+                                        </template>
+                                        <span :class="AVAILABILITY_STATUS">{{
+                                            cell.state === 'hidden' && column === 0
+                                                ? `${cell.words}: ${cellWords(row)}`
+                                                : cell.words
+                                        }}</span>
+                                    </div>
+                                </template>
+                                <div v-else role="cell" :class="AVAILABILITY_CELL">
                                     <div
                                         data-slot="availability-grid-timeline"
                                         :class="AVAILABILITY_TIMELINE"
@@ -1155,7 +1627,7 @@ const lengthText = computed(() =>
                                             width: `${timelineWidth}px`,
                                             '--brix-availability-hour': hourShare,
                                         }"
-                                        @click="place"
+                                        @click="pressRow($event, row)"
                                     >
                                         <span
                                             v-for="off in offHours(row)"
@@ -1174,6 +1646,20 @@ const lengthText = computed(() =>
                                         />
                                         <template v-if="(row.access ?? 'shown') === 'shown'">
                                             <Tooltip
+                                                v-for="closure in drawnClosures(row)"
+                                                :key="closure.key"
+                                            >
+                                                <template #trigger>
+                                                    <span
+                                                        data-slot="availability-grid-closure"
+                                                        aria-hidden="true"
+                                                        :class="AVAILABILITY_CLOSURE"
+                                                        :style="box(closure.from, closure.to)"
+                                                    />
+                                                </template>
+                                                <template #content>{{ closure.tip }}</template>
+                                            </Tooltip>
+                                            <Tooltip
                                                 v-for="block in drawnBlocks(row)"
                                                 :key="block.key"
                                             >
@@ -1181,8 +1667,18 @@ const lengthText = computed(() =>
                                                     <span
                                                         data-slot="availability-grid-block"
                                                         :data-kind="block.kind"
+                                                        :data-conflict="
+                                                            block.conflict ? '' : undefined
+                                                        "
                                                         aria-hidden="true"
-                                                        :class="cn(AVAILABILITY_BLOCK, block.look)"
+                                                        :class="
+                                                            cn(
+                                                                AVAILABILITY_BLOCK,
+                                                                block.look,
+                                                                block.conflict &&
+                                                                    AVAILABILITY_CONFLICT,
+                                                            )
+                                                        "
                                                         :style="{
                                                             ...block.style,
                                                             ...box(block.from, block.to),
@@ -1251,7 +1747,7 @@ const lengthText = computed(() =>
                     </div>
 
                     <div
-                        v-if="rows.length > 0"
+                        v-if="rows.length > 0 && !dayScale"
                         aria-hidden="true"
                         :class="AVAILABILITY_LAYER"
                         :style="{ width: `${timelineWidth}px` }"
@@ -1297,7 +1793,7 @@ const lengthText = computed(() =>
                     </div>
 
                     <div
-                        v-if="range && rows.length > 0"
+                        v-if="range && rows.length > 0 && !dayScale"
                         role="group"
                         :aria-label="labels.availabilityGridDraft"
                         data-slot="availability-grid-draft"

@@ -4883,6 +4883,34 @@
             "description": "The axis of `days` days (1 to 7; anything else is read as the nearest) from `date`, each from `hours[0]` to `hours[1]` (whole hours, 07:00 to 19:00 when they cannot be drawn), in `timeZone` (the runtime's own when none is given). `date` is read as the calendar view reads it."
           },
           {
+            "name": "availabilityCellMove",
+            "kind": "function",
+            "signature": "(cell: { row: number; column: number; }, key: AvailabilityCellKey, rows: number, columns: number) => { row: number; column: number; }",
+            "value": null,
+            "description": "A cell after a key in a day-columns grid of `rows` by `columns`: `back` and `on` move a day (the caller maps ArrowLeft and ArrowRight in the reading direction), `up` and `down` a row, `first` and `last` to the row's first and last day. Every move clamps at the grid's edges: at an edge nothing moves."
+          },
+          {
+            "name": "availabilityConflicts",
+            "kind": "function",
+            "signature": "(rows: readonly AvailabilityRowLike[], draft: AvailabilitySpan | null | undefined) => AvailabilityConflict[]",
+            "value": null,
+            "description": "What `draft` overlaps that makes its row busy, in row order and within a row the blocks before the closures: a `busy` or `out-of-office` block (the grid rings it) and a closure (the grid rings only the range), as `availabilitySummary` counts them. A tentative block, time outside the working hours and a row that does not show its calendar are none, and a span that only touches the range does not overlap it."
+          },
+          {
+            "name": "availabilityDayColumns",
+            "kind": "function",
+            "signature": "(date: string, count: \"month\" | number) => string[]",
+            "value": null,
+            "description": "The days a day-columns grid shows: every day of the month `date` falls in for `'month'`, else `count` days from `date` (a whole number from 1 to 62; anything else is read as the nearest, and a value that is no number as the month)."
+          },
+          {
+            "name": "availabilityDays",
+            "kind": "function",
+            "signature": "(row: AvailabilityRowLike, days: readonly string[], hours: readonly [number, number] | undefined, timeZone?: string) => AvailabilityDay[]",
+            "value": null,
+            "description": "A row's days in a day-columns grid, one per `days` entry. A day's working window is the part of its shown `hours` (whole hours, 07:00 to 19:00 when they cannot be drawn) that the row's working hours cover, or all of it when the row gives none; its taken time is what its busy and out-of-office blocks and its closures cover of that window. A tentative block takes nothing. A row that does not show its calendar has no days."
+          },
+          {
             "name": "availabilityDrag",
             "kind": "function",
             "signature": "(axis: AvailabilityAxis, range: AvailabilityAxisRange, kind: \"move\" | \"start\" | \"end\", by: number, givenSnap: number) => AvailabilityAxisRange",
@@ -4936,7 +4964,7 @@
             "kind": "function",
             "signature": "(row: AvailabilityRowLike, axis?: AvailabilityAxis) => AvailabilityEntry[]",
             "value": null,
-            "description": "What a row's cell says, in time order: its blocks and its working hours, a block before the hours that start with it. Nothing for a row that does not show its calendar, or for a span that cannot be read. Given the `axis`, only what it draws, each with the shown day it is first drawn on (`day`)."
+            "description": "What a row's cell says, in time order: its blocks, its closures (a closure's `label` as its `title`) and its working hours, a block before a closure and a closure before the hours that start with it. Nothing for a row that does not show its calendar, or for a span that cannot be read. Given the `axis`, only what it draws, each with the shown day it is first drawn on (`day`)."
           },
           {
             "name": "availabilityShift",
@@ -4944,6 +4972,13 @@
             "signature": "<T extends AvailabilitySpan>(range: T, days: number, timeZone?: string) => T | { start: string; end: string; }",
             "value": null,
             "description": "A range moved by `days` whole days in `timeZone`, each end keeping its wall time (a day the clocks change on keeps 15:00 at 15:00): ISO strings with the zone's offset. A range that cannot be read is returned as it is."
+          },
+          {
+            "name": "availabilitySlot",
+            "kind": "function",
+            "signature": "(axis: AvailabilityAxis, row: AvailabilityRowLike, at: number, givenSnap: number) => AvailabilitySlot | null",
+            "value": null,
+            "description": "The slot a press at `at` (minutes on the axis) on `row` stands for: the `snap` grid point at or before it, as `availabilityPlace` starts a range there, written as the instant and the day it falls on, and never earlier than the end of a block or closure that grid point falls in (a press at 09:25 just after a block that ends at 09:20 is 09:20 on a 15-minute grid). `null` where nothing may be created: a row that does not show its calendar, and a press on an instant inside a block of any kind or a closure. Time outside the working hours is empty time."
           },
           {
             "name": "availabilitySnap",
@@ -4957,7 +4992,7 @@
             "kind": "function",
             "signature": "(rows: readonly AvailabilityRowLike[], draft: AvailabilitySpan | null | undefined) => AvailabilitySummary",
             "value": null,
-            "description": "Who is free over `draft`: a row that does not show its calendar (`access` other than `shown`) is not shown; a row with a busy or out-of-office block overlapping the range is busy; a row whose every overlapping block is tentative is tentative; every other row is free. Time outside a row's working hours does not make it busy. A block that only touches the range does not overlap it."
+            "description": "Who is free over `draft`: a row that does not show its calendar (`access` other than `shown`) is not shown; a row with a busy or out-of-office block or a closure overlapping the range is busy (a closed row is not free); a row whose every overlapping block is tentative is tentative; every other row is free. Time outside a row's working hours does not make it busy. A block that only touches the range does not overlap it."
           },
           {
             "name": "availabilityZoneName",
@@ -4973,11 +5008,17 @@
           "AvailabilityAxisRange",
           "AvailabilityBlockKind",
           "AvailabilityBlockLike",
+          "AvailabilityCellKey",
+          "AvailabilityClosure",
+          "AvailabilityConflict",
+          "AvailabilityDay",
+          "AvailabilityDayState",
           "AvailabilityEntry",
           "AvailabilityHourMark",
           "AvailabilityKey",
           "AvailabilityPiece",
           "AvailabilityRowLike",
+          "AvailabilitySlot",
           "AvailabilitySpan",
           "AvailabilityState",
           "AvailabilitySummary"

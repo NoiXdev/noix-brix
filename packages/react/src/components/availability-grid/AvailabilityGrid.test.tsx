@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import { AvailabilityGrid } from './AvailabilityGrid';
 import {
     AVAILABILITY_BLOCK_TENTATIVE,
+    AVAILABILITY_CLOSURE,
+    AVAILABILITY_CONFLICT,
+    AVAILABILITY_DAY_CELL_OFF,
     AVAILABILITY_HANDLE_INVALID,
     AVAILABILITY_OUT_OF_OFFICE,
 } from './availabilityGridClasses';
@@ -499,7 +502,9 @@ describe('AvailabilityGrid, the range', () => {
         act(() => {
             vi.advanceTimersByTime(1);
         });
-        expect(status.textContent).toBe('07:00 to 08:00: 3 free, 1 busy, 0 tentative, 1 not shown');
+        expect(status.textContent).toBe(
+            '07:00 to 08:00: 3 free, 1 busy, 0 tentative, 1 not shown. Overlaps Out of office (Ida Roth)',
+        );
     });
 });
 
@@ -790,5 +795,411 @@ describe('AvailabilityGrid, several days across a clock change', () => {
         expect(onDraftChange.mock.calls).toEqual([
             [{ start: '2026-03-29T23:15:00+02:00', end: '2026-03-30T00:15:00+02:00' }],
         ]);
+    });
+});
+
+/** Two benches as rows: one booked, one closed in the morning. */
+const benches: AvailabilityRow[] = [
+    {
+        id: 'bench-1',
+        name: 'Bench 1',
+        kind: 'resource',
+        blocks: [{ start: at('10:00'), end: at('11:00'), title: 'Wheel truing' }],
+    },
+    {
+        id: 'bench-2',
+        name: 'Bench 2',
+        kind: 'resource',
+        blocks: [{ start: at('14:00'), end: at('15:00'), kind: 'tentative' }],
+        closures: [{ start: at('07:00'), end: at('09:00'), label: 'Floor cleaning' }],
+    },
+];
+
+const click = (element: Element, clientX: number) =>
+    act(() => {
+        element.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX, button: 0 }));
+    });
+
+describe('AvailabilityGrid, create on a press', () => {
+    it('calls onSlotPress with the row and the snapped instant, and moves no range', () => {
+        const onSlotPress = vi.fn();
+        const view = draw({ rows: benches, onSlotPress });
+        const [, second] = $$('[data-slot="availability-grid-timeline"]');
+        // 238 + 150px is 2h40m into the day: 09:40, on the 15-minute grid 09:30.
+        click(second!, 238 + 150);
+        expect(onSlotPress).toHaveBeenCalledWith({
+            rowId: 'bench-2',
+            start: '2026-12-10T09:30:00+01:00',
+            day: '2026-12-10',
+        });
+        expect(view.onDraftChange).not.toHaveBeenCalled();
+    });
+
+    it('calls it with no draft at all, the grid read-only', () => {
+        const onSlotPress = vi.fn();
+        draw({ rows: benches, draft: undefined, onDraftChange: undefined, onSlotPress });
+        click($('[data-slot="availability-grid-timeline"]')!, 238 + 56 * 5);
+        expect(onSlotPress).toHaveBeenCalledWith(
+            expect.objectContaining({ rowId: 'bench-1', start: '2026-12-10T12:00:00+01:00' }),
+        );
+    });
+
+    it('calls nothing for a press on a block or a closure', () => {
+        const onSlotPress = vi.fn();
+        const view = draw({ rows: benches, onSlotPress });
+        click($('[data-slot="availability-grid-block"]')!, 238 + 56 * 3.5);
+        click($('[data-slot="availability-grid-closure"]')!, 238 + 30);
+        // The closure's time pressed through the timeline itself is no slot either.
+        click($$('[data-slot="availability-grid-timeline"]')[1]!, 238 + 30);
+        expect(onSlotPress).not.toHaveBeenCalled();
+        expect(view.onDraftChange).not.toHaveBeenCalled();
+    });
+
+    it('calls nothing on a disabled grid', () => {
+        const onSlotPress = vi.fn();
+        draw({ rows: benches, onSlotPress, disabled: true });
+        click($('[data-slot="availability-grid-timeline"]')!, 238 + 56 * 5);
+        expect(onSlotPress).not.toHaveBeenCalled();
+    });
+
+    it('calls it from a bar on a phone', () => {
+        const onSlotPress = vi.fn();
+        layout.mockImplementation(function (this: Element) {
+            return (this as HTMLElement).dataset?.slot === 'availability-grid-bar'
+                ? rect(0, 0, 500, 22)
+                : rect(0, 0, 0, 0);
+        });
+        draw({ rows: benches, onSlotPress, layout: 'compact' });
+        // 08:00 to 18:00 over 500px: 250px is 13:00.
+        click($('[data-slot="availability-grid-bar"]')!, 250);
+        expect(onSlotPress).toHaveBeenCalledWith(
+            expect.objectContaining({ rowId: 'bench-1', start: '2026-12-10T13:00:00+01:00' }),
+        );
+    });
+});
+
+describe('AvailabilityGrid, closures', () => {
+    it('draws a closure as a hatched band with no words, under the blocks, and says it', () => {
+        draw({ rows: benches });
+        const band = $('[data-slot="availability-grid-closure"]')!;
+        expect(has(band, AVAILABILITY_CLOSURE)).toBe(true);
+        expect(band.textContent).toBe('');
+        expect(band.style.insetInlineStart).toBe('0%');
+        const row = $$('[data-slot="availability-grid-row"]')[1]!;
+        expect(row.textContent).toContain('Closed 07:00 to 09:00, Floor cleaning.');
+        const parts = [...row.querySelectorAll('[data-slot]')].map((el) =>
+            el.getAttribute('data-slot'),
+        );
+        expect(parts.indexOf('availability-grid-closure')).toBeLessThan(
+            parts.indexOf('availability-grid-block'),
+        );
+    });
+
+    it('counts a row whose closure the range overlaps as busy, and rings the band only', () => {
+        draw({ rows: benches, draft: { start: at('07:30'), end: at('08:30') } });
+        expect($('[data-slot="availability-grid-summary"]')!.textContent).toContain(
+            '1 free, 1 busy',
+        );
+        expect($('[data-slot="availability-grid-conflict"]')!.textContent).toBe(
+            'Overlaps Closed: Floor cleaning (Bench 2)',
+        );
+        expect(has($('[data-slot="availability-grid-band"]')!, AVAILABILITY_CONFLICT)).toBe(true);
+        expect($('[data-slot="availability-grid-closure"]')!.hasAttribute('data-conflict')).toBe(
+            false,
+        );
+        expect($$('[data-slot="availability-grid-block"][data-conflict]')).toHaveLength(0);
+    });
+
+    it('names a closure with no label, and a block with no title, by what they are', () => {
+        const plain: AvailabilityRow[] = [
+            { id: 'b1', name: 'Bench 1', blocks: [{ start: at('10:00'), end: at('11:00') }] },
+            { id: 'b2', name: 'Bench 2', closures: [{ start: at('07:00'), end: at('09:00') }] },
+        ];
+        draw({ rows: plain, draft: { start: at('10:00'), end: at('10:30') } });
+        expect($('[data-slot="availability-grid-conflict"]')!.textContent).toBe(
+            'Overlaps busy time (Bench 1)',
+        );
+        cleanup();
+        draw({ rows: plain, draft: { start: at('08:00'), end: at('08:30') } });
+        expect($('[data-slot="availability-grid-conflict"]')!.textContent).toBe(
+            'Overlaps a closure (Bench 2)',
+        );
+    });
+});
+
+describe('AvailabilityGrid, overlaps', () => {
+    it('rings an overlapped block and the range, and names it in the summary', () => {
+        draw({ rows: benches, draft: { start: at('10:30'), end: at('11:30') } });
+        const [booked] = $$('[data-slot="availability-grid-block"]');
+        expect(booked!.hasAttribute('data-conflict')).toBe(true);
+        expect(has(booked!, AVAILABILITY_CONFLICT)).toBe(true);
+        expect(has($('[data-slot="availability-grid-band"]')!, AVAILABILITY_CONFLICT)).toBe(true);
+        expect($('[data-slot="availability-grid-conflict"]')!.textContent).toBe(
+            'Overlaps Wheel truing (Bench 1)',
+        );
+    });
+
+    it('marks no tentative block, and nothing without an overlap', () => {
+        draw({ rows: benches, draft: { start: at('14:00'), end: at('14:30') } });
+        expect($$('[data-conflict]')).toHaveLength(0);
+        expect($('[data-slot="availability-grid-conflict"]')).toBeNull();
+    });
+
+    it('counts the others when the range overlaps several', () => {
+        const more: AvailabilityRow[] = [
+            ...benches,
+            { id: 'bench-3', name: 'Bench 3', blocks: [{ start: at('10:00'), end: at('12:00') }] },
+        ];
+        draw({ rows: more, draft: { start: at('10:30'), end: at('11:30') } });
+        expect($('[data-slot="availability-grid-conflict"]')!.textContent).toBe(
+            'Overlaps Wheel truing (Bench 1) and more: 1',
+        );
+    });
+
+    it('says the overlap once the range rests', () => {
+        vi.useFakeTimers();
+        const view = draw({ rows: benches, draft: { start: at('10:30'), end: at('11:30') } });
+        view.rerender(
+            <StrictMode>
+                <AvailabilityGrid
+                    rows={benches}
+                    date="2026-12-10"
+                    timeZone={ZONE}
+                    locale="en-GB"
+                    now={at('10:40')}
+                    layout="full"
+                    draft={{ start: at('10:15'), end: at('11:15') }}
+                    onDraftChange={() => {}}
+                />
+            </StrictMode>,
+        );
+        act(() => {
+            vi.advanceTimersByTime(500);
+        });
+        expect($('[data-slot="availability-grid-status"]')!.textContent).toContain(
+            'Overlaps Wheel truing (Bench 1)',
+        );
+    });
+});
+
+describe('AvailabilityGrid, the day columns', () => {
+    const month = (props: Partial<Props> = {}) =>
+        draw({
+            rows: [
+                ...benches,
+                {
+                    id: 'bench-3',
+                    name: 'Bench 3',
+                    workingHours: [{ start: at('08:00'), end: at('18:00') }],
+                    blocks: [{ start: at('08:00', '2026-12-11'), end: at('20:00', '2026-12-11') }],
+                },
+                { id: 'bench-4', name: 'Bench 4', access: 'error' },
+            ],
+            scale: 'days',
+            date: '2026-12-10',
+            ...props,
+        });
+
+    it('draws a grid of one column per day of the month, named by the month', () => {
+        month();
+        expect($('[data-slot="availability-grid-table"]')!.getAttribute('role')).toBe('grid');
+        expect($$('[data-slot="availability-grid-day-head"]')).toHaveLength(31);
+        expect($('[data-slot="availability-grid-title"]')!.textContent).toBe('December 2026');
+        expect($('[data-slot="availability-grid-draft"]')).toBeNull();
+        expect($('[data-slot="availability-grid-summary"]')).toBeNull();
+        const row = $$('[data-slot="availability-grid-row"]')[0]!;
+        expect(row.querySelectorAll('[role="gridcell"]')).toHaveLength(31);
+    });
+
+    it('fills a day as far as it is taken, hatches a closed one and grounds an off one', () => {
+        month();
+        const drawn = $$('[data-slot="availability-grid-row"]');
+        const tenth = drawn[0]!.querySelectorAll<HTMLElement>('[role="gridcell"]')[9]!;
+        expect(tenth.dataset.state).toBe('partial');
+        expect(
+            tenth.querySelector<HTMLElement>('[data-slot="availability-grid-day-fill"]')!.style
+                .height,
+        ).toContain(String(1 / 12));
+        expect(tenth.textContent).toContain(
+            'Thursday 10 December: Partly busy, 1 hour of 12 hours',
+        );
+        const third = drawn[2]!.querySelectorAll<HTMLElement>('[role="gridcell"]');
+        expect(third[9]!.dataset.state).toBe('free');
+        expect(third[10]!.dataset.state).toBe('off');
+        expect(has(third[10]!, AVAILABILITY_DAY_CELL_OFF)).toBe(true);
+        const error = drawn[3]!.querySelectorAll<HTMLElement>('[role="gridcell"]')[0]!;
+        expect(error.dataset.state).toBe('hidden');
+        expect(error.textContent).toContain('This calendar could not be loaded.');
+    });
+
+    it('marks a closed day, and keeps its label in its words', () => {
+        month({
+            rows: [
+                {
+                    id: 'bench-1',
+                    name: 'Bench 1',
+                    closures: [
+                        {
+                            start: at('00:00', '2026-12-24'),
+                            end: at('00:00', '2026-12-25'),
+                            label: 'Holiday',
+                        },
+                    ],
+                },
+            ],
+        });
+        const day = $$('[role="gridcell"]')[23]!;
+        expect(day.dataset.state).toBe('closed');
+        expect(day.textContent).toContain('Closed, Holiday');
+    });
+
+    it('is one tab stop the arrows, Home and End move, clamped at the edges', () => {
+        month();
+        const stops = $$('[role="gridcell"]').filter((cell) => cell.tabIndex === 0);
+        expect(stops).toHaveLength(1);
+        expect(stops[0]!.dataset.column).toBe('9');
+        act(() => stops[0]!.focus());
+        const press = (name: string) => fireEvent.keyDown(document.activeElement!, { key: name });
+        press('ArrowRight');
+        press('ArrowDown');
+        expect((document.activeElement as HTMLElement).dataset).toMatchObject({
+            row: '1',
+            column: '10',
+        });
+        press('End');
+        expect((document.activeElement as HTMLElement).dataset.column).toBe('30');
+        press('ArrowRight');
+        expect((document.activeElement as HTMLElement).dataset.column).toBe('30');
+        press('Home');
+        press('ArrowUp');
+        press('ArrowUp');
+        expect((document.activeElement as HTMLElement).dataset).toMatchObject({
+            row: '0',
+            column: '0',
+        });
+        expect($$('[role="gridcell"]').filter((cell) => cell.tabIndex === 0)).toEqual([
+            document.activeElement,
+        ]);
+    });
+
+    it("calls onSlotPress with a day's first shown hour, never on a busy or closed day", () => {
+        const onSlotPress = vi.fn();
+        month({ onSlotPress });
+        const drawn = $$('[data-slot="availability-grid-row"]');
+        fireEvent.click(drawn[0]!.querySelectorAll<HTMLElement>('[role="gridcell"]')[9]!);
+        expect(onSlotPress).toHaveBeenLastCalledWith({
+            rowId: 'bench-1',
+            start: '2026-12-10T07:00:00+01:00',
+            day: '2026-12-10',
+        });
+        const cell = drawn[1]!.querySelectorAll<HTMLElement>('[role="gridcell"]')[3]!;
+        act(() => cell.focus());
+        fireEvent.keyDown(cell, { key: 'Enter' });
+        expect(onSlotPress).toHaveBeenLastCalledWith(
+            expect.objectContaining({ rowId: 'bench-2', day: '2026-12-04' }),
+        );
+        expect(onSlotPress).toHaveBeenCalledTimes(2);
+        fireEvent.click(drawn[3]!.querySelectorAll<HTMLElement>('[role="gridcell"]')[0]!);
+        expect(onSlotPress).toHaveBeenCalledTimes(2);
+    });
+
+    it('moves a month with Previous and Next, or the count of days', () => {
+        const view = month();
+        fireEvent.click($('[aria-label="Next month"]')!);
+        expect(view.onDateChange).toHaveBeenLastCalledWith('2027-01-01');
+        cleanup();
+        const days = month({ dayColumns: 7 });
+        expect($$('[data-slot="availability-grid-day-head"]')).toHaveLength(7);
+        expect($('[data-slot="availability-grid-title"]')!.textContent).toBe(
+            'Thursday, 10 December 2026 – Wednesday, 16 December 2026',
+        );
+        fireEvent.click($('[aria-label="Earlier days"]')!);
+        expect(days.onDateChange).toHaveBeenLastCalledWith('2026-12-03');
+    });
+
+    it('keeps the hours on a phone', () => {
+        month({ layout: 'compact' });
+        expect($('[role="grid"]')).toBeNull();
+        expect($('[data-slot="availability-grid-bar"]')).not.toBeNull();
+    });
+});
+
+describe('AvailabilityGrid, the day columns, closures and presses', () => {
+    const closedMorning: AvailabilityRow[] = [
+        {
+            id: 'bench-2',
+            name: 'Bench 2',
+            workingHours: [
+                { start: at('08:00'), end: at('18:00') },
+                { start: at('08:00', '2026-12-11'), end: at('18:00', '2026-12-11') },
+            ],
+            blocks: [
+                { start: at('11:00'), end: at('12:00') },
+                { start: at('08:00', '2026-12-11'), end: at('18:00', '2026-12-11') },
+            ],
+            closures: [
+                { start: at('08:00'), end: at('10:00'), label: 'Floor cleaning' },
+                {
+                    start: at('09:00', '2026-12-12'),
+                    end: at('12:00', '2026-12-12'),
+                    label: 'Inventory',
+                },
+            ],
+        },
+    ];
+    const month = (props: Partial<Props> = {}) =>
+        draw({ rows: closedMorning, scale: 'days', date: '2026-12-10', ...props });
+
+    it('stacks the closed share as the hatch on the busy share', () => {
+        month();
+        const day = $$('[role="gridcell"]')[9]!;
+        const fill = day.querySelector<HTMLElement>('[data-slot="availability-grid-day-fill"]')!;
+        const closed = day.querySelector<HTMLElement>(
+            '[data-slot="availability-grid-day-closed"]',
+        )!;
+        expect(fill.style.height).toContain(String(1 / 10));
+        expect(closed.style.height).toContain(String(2 / 10));
+        expect(closed.style.bottom).toContain(String(1 / 10));
+        expect(day.textContent).toContain(
+            'Partly busy, 3 hours of 10 hours. Closed, Floor cleaning',
+        );
+    });
+
+    it('keeps the hatch and the label of a closure on a day with no working hours', () => {
+        month();
+        const day = $$('[role="gridcell"]')[11]!;
+        expect(day.dataset.state).toBe('off');
+        expect(day.querySelector('[data-slot="availability-grid-day-closed"]')).not.toBeNull();
+        expect(day.textContent).toContain('No working hours. Closed, Inventory');
+    });
+
+    it("presses at the day's first free working instant, and marks a day with none", () => {
+        const onSlotPress = vi.fn();
+        month({ onSlotPress });
+        const days = $$('[role="gridcell"]');
+        fireEvent.click(days[9]!);
+        expect(onSlotPress).toHaveBeenLastCalledWith({
+            rowId: 'bench-2',
+            start: '2026-12-10T10:00:00+01:00',
+            day: '2026-12-10',
+        });
+        expect(days[10]!.getAttribute('aria-disabled')).toBe('true');
+        expect(days[11]!.getAttribute('aria-disabled')).toBe('true');
+        expect(days[9]!.hasAttribute('aria-disabled')).toBe(false);
+        act(() => days[10]!.focus());
+        fireEvent.keyDown(days[10]!, { key: 'Enter' });
+        expect(onSlotPress).toHaveBeenCalledTimes(1);
+    });
+
+    it('presses once for a held Enter or Space', () => {
+        const onSlotPress = vi.fn();
+        month({ onSlotPress });
+        const day = $$('[role="gridcell"]')[9]!;
+        act(() => day.focus());
+        for (const name of ['Enter', ' ']) {
+            fireEvent.keyDown(day, { key: name });
+            fireEvent.keyDown(day, { key: name, repeat: true });
+        }
+        expect(onSlotPress).toHaveBeenCalledTimes(2);
     });
 });

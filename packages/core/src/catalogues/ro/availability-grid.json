@@ -1,5 +1,7 @@
 {
   "calendarViewTodayLabel": "Astăzi",
+  "calendarViewPreviousMonth": "Luna anterioară",
+  "calendarViewNextMonth": "Luna următoare",
   "calendarViewPreviousDay": "Ziua anterioară",
   "calendarViewNextDay": "Ziua următoare",
   "presenceAvailable": "Disponibil",
@@ -41,5 +43,17 @@
   "availabilityGridTentativeInDraft": "Provizoriu în timpul ședinței propuse",
   "availabilityGridFreeInDraft": "Liber în timpul ședinței propuse",
   "availabilityGridEmptyTitle": "Încă nu a fost adăugat nimeni",
-  "availabilityGridEmptyText": "Adăugați persoane sau resurse pentru a vedea când sunt libere."
+  "availabilityGridEmptyText": "Adăugați persoane sau resurse pentru a vedea când sunt libere.",
+  "availabilityGridClosed": "Închis",
+  "availabilityGridConflict": "Se suprapune cu {title} ({name})",
+  "availabilityGridConflictMore": "Se suprapune cu {title} ({name}) și altele: {count}",
+  "availabilityGridConflictBusy": "timp ocupat",
+  "availabilityGridConflictClosed": "Închis: {label}",
+  "availabilityGridConflictClosure": "o închidere",
+  "availabilityGridDayFree": "Liber",
+  "availabilityGridDayPartial": "Parțial ocupat, {taken} din {window}",
+  "availabilityGridDayBusy": "Ocupat tot timpul",
+  "availabilityGridDayOff": "Fără program de lucru",
+  "availabilityGridEarlierDays": "Zilele anterioare",
+  "availabilityGridLaterDays": "Zilele următoare"
 }

@@ -1,11 +1,20 @@
 <script setup lang="ts">
-import { AvailabilityGrid, FormField, Input, type AvailabilityDraft } from '@noix-dev/brix-vue';
+import {
+    AvailabilityGrid,
+    FormField,
+    Input,
+    type AvailabilityDraft,
+    type AvailabilitySlot,
+} from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import {
+    availabilityBenchDraft,
+    availabilityBenchRows,
     availabilityDay,
     availabilityDraft,
+    availabilityMonthRows,
     availabilityNow,
     availabilityRows,
     availabilityStateRows,
@@ -23,6 +32,11 @@ const phoneDraft = ref<AvailabilityDraft | null>({ ...availabilityDraft });
 const retried = ref('none yet');
 const subject = ref('Frame respray, #1052');
 const formDraft = ref<AvailabilityDraft | null>({ ...availabilityDraft });
+const benchDraft = ref<AvailabilityDraft | null>({ ...availabilityBenchDraft });
+const created = ref('none yet');
+const monthDate = ref(availabilityDay);
+const monthCreated = ref('none yet');
+const said = (slot: AvailabilitySlot) => `${slot.rowId} at ${slot.start}`;
 </script>
 
 <template>
@@ -70,6 +84,48 @@ const formDraft = ref<AvailabilityDraft | null>({ ...availabilityDraft });
                     layout="full"
                     data-testid="availability-grid-days"
                 />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Benches, a closed morning and an overlap"
+                note="Bench 2 is closed until 11:00 for floor cleaning: a hatched band with no words,
+                      its reason in the tooltip. The booking, 10:30 to 11:30, overlaps bench 1's, so
+                      both take the danger ring and the summary names it. A press on empty time
+                      creates a booking there instead of moving the range."
+            >
+                <AvailabilityGrid
+                    v-model:draft="benchDraft"
+                    :date="availabilityDay"
+                    :rows="availabilityBenchRows"
+                    :now="availabilityNow"
+                    :time-zone="availabilityZone"
+                    locale="en-GB"
+                    layout="full"
+                    data-testid="availability-grid-benches"
+                    @slot-press="created = said($event)"
+                />
+                <p class="text-muted-foreground mt-2 text-sm">Created: {{ created }}</p>
+            </DemoBlock>
+
+            <DemoBlock
+                title="A month in day columns"
+                note="One column per day of December for each bench: a bar as tall as the share of
+                      the working day that is taken, the holidays hatched, the weekends as time
+                      outside working hours. The arrows move between days; Enter or a press creates."
+            >
+                <AvailabilityGrid
+                    v-model:date="monthDate"
+                    :rows="availabilityMonthRows"
+                    :now="availabilityNow"
+                    :time-zone="availabilityZone"
+                    :hours="[8, 18]"
+                    scale="days"
+                    locale="en-GB"
+                    layout="full"
+                    data-testid="availability-grid-month"
+                    @slot-press="monthCreated = said($event)"
+                />
+                <p class="text-muted-foreground mt-2 text-sm">Created: {{ monthCreated }}</p>
             </DemoBlock>
 
             <DemoBlock
@@ -196,8 +252,10 @@ const formDraft = ref<AvailabilityDraft | null>({ ...availabilityDraft });
 &lt;AvailabilityGrid v-model:date="date" v-model:draft="draft" :rows="rows"
     :suggestion="suggestion" time-zone="Europe/Berlin" @suggestion-use="book" /&gt;
 
-A row is `{ id, name, secondary?, kind?, presence?, access?, blocks?, workingHours? }`;
-a block is `{ start, end, kind?, title?, tone? }`. `draft` is two instants; the grid
+A row is `{ id, name, secondary?, kind?, presence?, access?, blocks?, workingHours?,
+closures? }`; a block is `{ start, end, kind?, title?, tone? }`, a closure `{ start, end,
+label? }`. `@slot-press` turns a press on empty time into `{ rowId, start, day }`, and
+`scale="days"` draws one column per day. `draft` is two instants; the grid
 emits a new one once per key, button or drag, and counts who is free in it.</code></pre>
             </DemoBlock>
         </template>

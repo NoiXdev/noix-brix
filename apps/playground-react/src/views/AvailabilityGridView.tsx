@@ -1,10 +1,19 @@
 import { useState } from 'react';
-import { AvailabilityGrid, FormField, Input, type AvailabilityDraft } from '@noix-dev/brix-react';
+import {
+    AvailabilityGrid,
+    FormField,
+    Input,
+    type AvailabilityDraft,
+    type AvailabilitySlot,
+} from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import {
+    availabilityBenchDraft,
+    availabilityBenchRows,
     availabilityDay,
     availabilityDraft,
+    availabilityMonthRows,
     availabilityNow,
     availabilityRows,
     availabilityStateRows,
@@ -20,6 +29,8 @@ const shared = {
     layout: 'full',
 } as const;
 
+const said = (slot: AvailabilitySlot) => `${slot.rowId} at ${slot.start}`;
+
 export function AvailabilityGridView() {
     const [date, setDate] = useState(availabilityDay);
     const [draft, setDraft] = useState<AvailabilityDraft | null>({ ...availabilityDraft });
@@ -32,6 +43,12 @@ export function AvailabilityGridView() {
     const [retried, setRetried] = useState('none yet');
     const [subject, setSubject] = useState('Frame respray, #1052');
     const [formDraft, setFormDraft] = useState<AvailabilityDraft | null>({ ...availabilityDraft });
+    const [benchDraft, setBenchDraft] = useState<AvailabilityDraft | null>({
+        ...availabilityBenchDraft,
+    });
+    const [created, setCreated] = useState('none yet');
+    const [monthDate, setMonthDate] = useState(availabilityDay);
+    const [monthCreated, setMonthCreated] = useState('none yet');
 
     return (
         <FamilyPage
@@ -77,6 +94,44 @@ export function AvailabilityGridView() {
                             days={3}
                             data-testid="availability-grid-days"
                         />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Benches, a closed morning and an overlap"
+                        note="Bench 2 is closed until 11:00 for floor cleaning: a hatched band with no words,
+                      its reason in the tooltip. The booking, 10:30 to 11:30, overlaps bench 1's, so
+                      both take the danger ring and the summary names it. A press on empty time
+                      creates a booking there instead of moving the range."
+                    >
+                        <AvailabilityGrid
+                            {...shared}
+                            date={availabilityDay}
+                            draft={benchDraft}
+                            onDraftChange={setBenchDraft}
+                            rows={availabilityBenchRows}
+                            data-testid="availability-grid-benches"
+                            onSlotPress={(slot) => setCreated(said(slot))}
+                        />
+                        <p className="text-muted-foreground mt-2 text-sm">Created: {created}</p>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A month in day columns"
+                        note="One column per day of December for each bench: a bar as tall as the share of
+                      the working day that is taken, the holidays hatched, the weekends as time
+                      outside working hours. The arrows move between days; Enter or a press creates."
+                    >
+                        <AvailabilityGrid
+                            {...shared}
+                            date={monthDate}
+                            onDateChange={setMonthDate}
+                            rows={availabilityMonthRows}
+                            hours={[8, 18]}
+                            scale="days"
+                            data-testid="availability-grid-month"
+                            onSlotPress={(slot) => setMonthCreated(said(slot))}
+                        />
+                        <p className="text-muted-foreground mt-2 text-sm">
+                            Created: {monthCreated}
+                        </p>
                     </DemoBlock>
                     <DemoBlock
                         title="On a phone"
@@ -189,8 +244,10 @@ export function AvailabilityGridView() {
 <AvailabilityGrid date={date} onDateChange={setDate} draft={draft} onDraftChange={setDraft}
     rows={rows} suggestion={suggestion} timeZone="Europe/Berlin" onSuggestionUse={book} />
 
-A row is \`{ id, name, secondary?, kind?, presence?, access?, blocks?, workingHours? }\`;
-a block is \`{ start, end, kind?, title?, tone? }\`. \`draft\` is two instants; the grid
+A row is \`{ id, name, secondary?, kind?, presence?, access?, blocks?, workingHours?,
+closures? }\`; a block is \`{ start, end, kind?, title?, tone? }\`, a closure \`{ start, end,
+label? }\`. \`onSlotPress\` turns a press on empty time into \`{ rowId, start, day }\`, and
+\`scale="days"\` draws one column per day. \`draft\` is two instants; the grid
 calls \`onDraftChange\` once per key, button or drag, and counts who is free in it.`}</code>
                     </pre>
                 </DemoBlock>

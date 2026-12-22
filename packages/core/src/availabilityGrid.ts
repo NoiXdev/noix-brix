@@ -20,6 +20,7 @@ import {
     zonedInstant,
     zonedMinutes,
 } from './calendarView';
+import { addMonths } from './monthGrid';
 import { instantToWall, isTimeZone } from './zonedTime';
 
 const MINUTE = 60_000;
@@ -42,12 +43,23 @@ export interface AvailabilityBlockLike extends AvailabilitySpan {
     title?: string;
 }
 
+/**
+ * A span a row is closed for: drawn as a band in the row's background, under its blocks. It is not
+ * a block: it does not make the row busy over a range and is never marked as a conflict. A press
+ * on it places nothing and creates nothing.
+ */
+export interface AvailabilityClosure extends AvailabilitySpan {
+    /** Read in the row's cell and the band's tooltip, never printed on the band. */
+    label?: string;
+}
+
 /** A row, as the summary and the cell's words read it. */
 export interface AvailabilityRowLike {
     id: string;
     access?: AvailabilityAccess;
     blocks?: readonly AvailabilityBlockLike[];
     workingHours?: readonly AvailabilitySpan[];
+    closures?: readonly AvailabilityClosure[];
 }
 
 /** The shown days and hours, laid end to end. */
@@ -549,7 +561,8 @@ function overlaps(span: AvailabilitySpan, from: number, to: number): boolean {
 
 /**
  * Who is free over `draft`: a row that does not show its calendar (`access` other than `shown`) is
- * not shown; a row with a busy or out-of-office block overlapping the range is busy; a row whose
+ * not shown; a row with a busy or out-of-office block or a closure overlapping the range is busy (a
+ * closed row is not free); a row whose
  * every overlapping block is tentative is tentative; every other row is free. Time outside a row's
  * working hours does not make it busy. A block that only touches the range does not overlap it.
  */
@@ -567,12 +580,14 @@ export function availabilitySummary(
         else if (!ranged) continue;
         else {
             const over = (row.blocks ?? []).filter((block) => overlaps(block, from, to));
-            state =
-                over.length === 0
-                    ? 'free'
-                    : over.every((block) => block.kind === 'tentative')
-                      ? 'tentative'
-                      : 'busy';
+            const closed = (row.closures ?? []).some((closure) => overlaps(closure, from, to));
+            state = closed
+                ? 'busy'
+                : over.length === 0
+                  ? 'free'
+                  : over.every((block) => block.kind === 'tentative')
+                    ? 'tentative'
+                    : 'busy';
         }
         summary.states[row.id] = state;
         summary[state] += 1;
@@ -580,9 +595,9 @@ export function availabilitySummary(
     return summary;
 }
 
-/** One line of a row's cell: a block, or a span of its working hours. */
+/** One line of a row's cell: a block, a closure, or a span of its working hours. */
 export interface AvailabilityEntry {
-    kind: AvailabilityBlockKind | 'working-hours';
+    kind: AvailabilityBlockKind | 'closure' | 'working-hours';
     start: string | number;
     end: string | number;
     title?: string;
@@ -594,12 +609,14 @@ const ENTRY_ORDER: Record<AvailabilityEntry['kind'], number> = {
     busy: 0,
     tentative: 0,
     'out-of-office': 0,
-    'working-hours': 1,
+    closure: 1,
+    'working-hours': 2,
 };
 
 /**
- * What a row's cell says, in time order: its blocks and its working hours, a block before the
- * hours that start with it. Nothing for a row that does not show its calendar, or for a span that
+ * What a row's cell says, in time order: its blocks, its closures (a closure's `label` as its
+ * `title`) and its working hours, a block before a closure and a closure before the hours that
+ * start with it. Nothing for a row that does not show its calendar, or for a span that
  * cannot be read. Given the `axis`, only what it draws, each with the shown day it is first drawn
  * on (`day`).
  */
@@ -616,6 +633,12 @@ export function availabilityRowEntries(
             start: block.start,
             end: block.end,
             ...(block.title ? { title: block.title } : {}),
+        })),
+        ...(row.closures ?? []).filter(readable).map((span) => ({
+            kind: 'closure' as const,
+            start: span.start,
+            end: span.end,
+            ...(span.label?.trim() ? { title: span.label } : {}),
         })),
         ...(row.workingHours ?? []).filter(readable).map((span) => ({
             kind: 'working-hours' as const,
@@ -677,5 +700,294 @@ export function availabilityZoneName(
         return part?.value ?? timeZone;
     } catch {
         return timeZone;
+    }
+}
+
+/** The kinds of block that make a row busy over a range, and so conflict with it. */
+const BUSY_KINDS: ReadonlySet<AvailabilityBlockKind> = new Set(['busy', 'out-of-office']);
+
+/** Whether an instant (epoch ms) falls inside a span: from its start, up to and not at its end. */
+function holds(span: AvailabilitySpan, ms: number): boolean {
+    const start = msOf(span.start);
+    const end = msOf(span.end);
+    return Number.isFinite(start) && Number.isFinite(end) && start <= ms && ms < end;
+}
+
+/** A press on a row's empty time, as the grid says it: the row, the snapped instant, its day. */
+export interface AvailabilitySlot {
+    /** The row pressed. */
+    rowId: string;
+    /** The instant pressed, on the snap grid at or before the press: an ISO string with the offset. */
+    start: string;
+    /** The shown day it falls on, 'YYYY-MM-DD'. */
+    day: string;
+}
+
+/**
+ * The slot a press at `at` (minutes on the axis) on `row` stands for: the `snap` grid point at or
+ * before it, as `availabilityPlace` starts a range there, written as the instant and the day it
+ * falls on, and never earlier than the end of a block or closure that grid point falls in (a press
+ * at 09:25 just after a block that ends at 09:20 is 09:20 on a 15-minute grid). `null` where nothing
+ * may be created: a row that does not show its calendar, and a press on an instant inside a block of
+ * any kind or a closure. Time outside the working hours is empty time.
+ */
+export function availabilitySlot(
+    axis: AvailabilityAxis,
+    row: AvailabilityRowLike,
+    at: number,
+    givenSnap: number,
+): AvailabilitySlot | null {
+    if ((row.access ?? 'shown') !== 'shown' || !Number.isFinite(at)) return null;
+    const snap = availabilitySnap(givenSnap);
+    const point = Math.min(axis.total - 1e-9, Math.max(0, at));
+    const index = Math.min(axis.days.length - 1, Math.floor(point / axis.span));
+    const low = index * axis.span;
+    const high = low + dayLength(axis, index);
+    if (point >= high) return null;
+    const spans = [...(row.blocks ?? []), ...(row.closures ?? [])];
+    const pressed = instantAt(axis, point, 'start');
+    if (spans.some((span) => holds(span, pressed))) return null;
+    const position = Math.min(high - 1e-9, Math.max(low, Math.floor(point / snap) * snap));
+    let ms = instantAt(axis, position, 'start');
+    // A grid point inside the span just before the press starts at that span's end instead.
+    for (const span of spans) {
+        const end = msOf(span.end);
+        if (holds(span, ms) && end <= pressed) ms = Math.max(ms, end);
+    }
+    return { rowId: row.id, start: isoAt(ms, axis.timeZone), day: axis.days[index]! };
+}
+
+/** What overlaps the range: its row, and its place in the row's `blocks` or `closures`. */
+export interface AvailabilityConflict {
+    rowId: string;
+    index: number;
+    /** `block` for an entry of `blocks`, `closure` for one of `closures`. */
+    of: 'block' | 'closure';
+}
+
+/**
+ * What `draft` overlaps that makes its row busy, in row order and within a row the blocks before
+ * the closures: a `busy` or `out-of-office` block (the grid rings it) and a closure (the grid rings
+ * only the range), as `availabilitySummary` counts them. A tentative block, time outside the
+ * working hours and a row that does not show its calendar are none, and a span that only touches
+ * the range does not overlap it.
+ */
+export function availabilityConflicts(
+    rows: readonly AvailabilityRowLike[],
+    draft: AvailabilitySpan | null | undefined,
+): AvailabilityConflict[] {
+    if (!draft) return [];
+    const from = msOf(draft.start);
+    const to = msOf(draft.end);
+    if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return [];
+    const conflicts: AvailabilityConflict[] = [];
+    for (const row of rows) {
+        if ((row.access ?? 'shown') !== 'shown') continue;
+        (row.blocks ?? []).forEach((block, index) => {
+            if (BUSY_KINDS.has(block.kind ?? 'busy') && overlaps(block, from, to)) {
+                conflicts.push({ rowId: row.id, index, of: 'block' });
+            }
+        });
+        (row.closures ?? []).forEach((closure, index) => {
+            if (overlaps(closure, from, to))
+                conflicts.push({ rowId: row.id, index, of: 'closure' });
+        });
+    }
+    return conflicts;
+}
+
+/**
+ * The days a day-columns grid shows: every day of the month `date` falls in for `'month'`, else
+ * `count` days from `date` (a whole number from 1 to 62; anything else is read as the nearest, and
+ * a value that is no number as the month).
+ */
+export function availabilityDayColumns(date: string, count: 'month' | number): string[] {
+    const day = calendarDate(date) ?? zonedDay(Date.now());
+    if (count === 'month' || !Number.isFinite(count)) {
+        const first = `${day.slice(0, 7)}-01`;
+        const next = `${addMonths(day.slice(0, 7), 1)}-01`;
+        const days: string[] = [];
+        for (let at = first; at < next; at = addDays(at, 1)) days.push(at);
+        return days;
+    }
+    const length = Math.min(62, Math.max(1, Math.round(count)));
+    return Array.from({ length }, (_, i) => addDays(day, i));
+}
+
+/**
+ * How a row stands on one day of a day-columns grid: `off` with no working time that day, `closed`
+ * when its closures cover all of it, `busy` when its busy blocks and closures do, `partial` when
+ * they take some of it, else `free`.
+ */
+export type AvailabilityDayState = 'free' | 'partial' | 'busy' | 'closed' | 'off';
+
+/** A row's day in a day-columns grid. */
+export interface AvailabilityDay {
+    /** 'YYYY-MM-DD'. */
+    day: string;
+    state: AvailabilityDayState;
+    /** The minutes of the day's working window: its working hours inside the shown hours. */
+    window: number;
+    /** The minutes of the window that busy blocks and closures take. */
+    taken: number;
+    /** `taken / window`, from 0 to 1; 0 for a day with no window. */
+    share: number;
+    /** The share of the window busy blocks take outside the closures, from 0 to 1. */
+    busyShare: number;
+    /**
+     * The share closures take, from 0 to 1: of the window, or of the shown hours on a day with no
+     * window, so a closure on such a day is still drawn.
+     */
+    closedShare: number;
+    /** The labels of the closures that reach the window (the shown hours on an `off` day), in time order. */
+    closures: string[];
+    /**
+     * The first instant of the window that no busy block or closure takes, an ISO string with the
+     * offset; `null` when there is none (a busy, closed or `off` day): the instant a press on the day
+     * creates at.
+     */
+    firstFree: string | null;
+}
+
+type Interval = [number, number];
+
+/** Intervals merged and sorted. */
+function merged(intervals: Interval[]): Interval[] {
+    const sorted = intervals.filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0]);
+    const out: Interval[] = [];
+    for (const [a, b] of sorted) {
+        const last = out.at(-1);
+        if (last && a <= last[1]) last[1] = Math.max(last[1], b);
+        else out.push([a, b]);
+    }
+    return out;
+}
+
+/** The part of `intervals` inside `within`, merged. */
+function within(intervals: Interval[], bounds: Interval[]): Interval[] {
+    const out: Interval[] = [];
+    for (const [a, b] of merged(intervals)) {
+        for (const [c, d] of bounds) {
+            const from = Math.max(a, c);
+            const to = Math.min(b, d);
+            if (to > from) out.push([from, to]);
+        }
+    }
+    return merged(out);
+}
+
+/** The milliseconds a list of merged intervals covers. */
+const covered = (intervals: Interval[]) => intervals.reduce((sum, [a, b]) => sum + (b - a), 0);
+
+/**
+ * A row's days in a day-columns grid, one per `days` entry. A day's working window is the part of
+ * its shown `hours` (whole hours, 07:00 to 19:00 when they cannot be drawn) that the row's
+ * working hours cover, or all of it when the row gives none; its taken time is what its busy and
+ * out-of-office blocks and its closures cover of that window. A tentative block takes nothing. A
+ * row that does not show its calendar has no days.
+ */
+export function availabilityDays(
+    row: AvailabilityRowLike,
+    days: readonly string[],
+    hours: readonly [number, number] | undefined,
+    timeZone?: string,
+): AvailabilityDay[] {
+    if ((row.access ?? 'shown') !== 'shown') return [];
+    const [first, last] = readHours(hours);
+    const span = (value: AvailabilitySpan): Interval => [msOf(value.start), msOf(value.end)];
+    const readable = ([a, b]: Interval) => Number.isFinite(a) && Number.isFinite(b);
+    const working = (row.workingHours ?? []).map(span).filter(readable);
+    const busy = (row.blocks ?? [])
+        .filter((block) => BUSY_KINDS.has(block.kind ?? 'busy'))
+        .map(span)
+        .filter(readable);
+    const closures = (row.closures ?? [])
+        .filter((closure) => readable(span(closure)))
+        .sort((a, b) => msOf(a.start) - msOf(b.start));
+    return days.map((day) => {
+        const shown: Interval = [
+            msOf(zonedInstant(day, first * 60, timeZone)),
+            msOf(zonedInstant(day, last * 60, timeZone)),
+        ];
+        const window = (row.workingHours ?? []).length > 0 ? within(working, [shown]) : [shown];
+        const windowMinutes = covered(window) / MINUTE;
+        // A day with no window still draws and names its closures over the shown hours.
+        const ground = windowMinutes > 0 ? window : [shown];
+        const closed = within(closures.map(span), ground);
+        const takenSpans = within([...busy, ...closures.map(span)], window);
+        const taken = covered(takenSpans) / MINUTE;
+        const reaching = closures
+            .filter((closure) => within([span(closure)], ground).length > 0)
+            .flatMap((closure) => (closure.label?.trim() ? [closure.label] : []));
+        const groundMinutes = covered(ground) / MINUTE;
+        const closedMinutes = covered(closed) / MINUTE;
+        let firstFree: number | null = null;
+        for (const [a, b] of window) {
+            let at = a;
+            for (const [c, d] of takenSpans) if (c <= at && d > at) at = d;
+            if (at < b) {
+                firstFree = at;
+                break;
+            }
+        }
+        const state: AvailabilityDayState =
+            windowMinutes === 0
+                ? 'off'
+                : closedMinutes >= windowMinutes
+                  ? 'closed'
+                  : taken >= windowMinutes
+                    ? 'busy'
+                    : taken > 0
+                      ? 'partial'
+                      : 'free';
+        return {
+            day,
+            state,
+            window: windowMinutes,
+            taken,
+            share: windowMinutes > 0 ? Math.min(1, taken / windowMinutes) : 0,
+            busyShare:
+                windowMinutes > 0
+                    ? Math.min(1, Math.max(0, (taken - closedMinutes) / windowMinutes))
+                    : 0,
+            closedShare: groundMinutes > 0 ? Math.min(1, closedMinutes / groundMinutes) : 0,
+            closures: reaching,
+            firstFree: firstFree === null ? null : isoAt(firstFree, timeZone),
+        };
+    });
+}
+
+/** A key a day-columns grid takes, as a move between its cells. */
+export type AvailabilityCellKey = 'back' | 'on' | 'up' | 'down' | 'first' | 'last';
+
+/**
+ * A cell after a key in a day-columns grid of `rows` by `columns`: `back` and `on` move a day (the
+ * caller maps ArrowLeft and ArrowRight in the reading direction), `up` and `down` a row, `first`
+ * and `last` to the row's first and last day. Every move clamps at the grid's edges: at an edge
+ * nothing moves.
+ */
+export function availabilityCellMove(
+    cell: { row: number; column: number },
+    key: AvailabilityCellKey,
+    rows: number,
+    columns: number,
+): { row: number; column: number } {
+    const clamp = (value: number, size: number) =>
+        Math.min(Math.max(0, size - 1), Math.max(0, value));
+    const row = clamp(cell.row, rows);
+    const column = clamp(cell.column, columns);
+    switch (key) {
+        case 'back':
+            return { row, column: clamp(column - 1, columns) };
+        case 'on':
+            return { row, column: clamp(column + 1, columns) };
+        case 'up':
+            return { row: clamp(row - 1, rows), column };
+        case 'down':
+            return { row: clamp(row + 1, rows), column };
+        case 'first':
+            return { row, column: 0 };
+        case 'last':
+            return { row, column: clamp(columns - 1, columns) };
     }
 }

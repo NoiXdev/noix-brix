@@ -115,9 +115,11 @@ export type { MessageAction, MessageAddress, MessageScheme } from './components/
 export { AvailabilityGrid } from './components/availability-grid';
 export type {
     AvailabilityBlock,
+    AvailabilityClosure,
     AvailabilityDraft,
     AvailabilityRow,
     AvailabilityRowScope,
+    AvailabilitySlot,
     AvailabilitySuggestion,
     AvailabilityTone,
 } from './components/availability-grid';

@@ -7738,6 +7738,40 @@ boxes.
   controlled React prop does (`defaultDraft` is React's way to let the grid hold it). It is a
   cross-package difference the docs page notes, beside the other `## Notes` of the family.
 
+- **Create on a press, closures, overlaps and the day columns (2026-12-22) are settled in jsdom
+  only.** Not seen in a browser: the hatch of a closure under a block and the range, whether the
+  overlap ring and its 1px card gap stand clear of a neighbouring block (two blocks a few minutes
+  apart put one ring over the other) or are cut by anything that clips, the day columns' 36px cells
+  and their scrolling under the sticky names, and the inset focus ring on a day.
+- **The hours have no keyboard way to create.** A press on empty time calls `onSlotPress`, but the
+  hours have no tab stop per slot, so a keyboard user creates through the caller's own control (a
+  "New booking" button beside the grid). The day columns have a tab stop per day and call it on
+  Enter. A slot grid inside the hours is the owner's to decide.
+- **A closure over time outside working hours** lays its translucent hatch over `--muted`, which
+  no entry measures; the recorded hatch entry reads it over the card only. No text is drawn there.
+- **A closure is carried by its words alone**: its band has no edge at full strength, unlike a
+  tentative block, so a reader who cannot see the hatch learns of it from the tooltip and the row's
+  cell.
+- **A phone's bars draw no overlap ring**, because the bar clips (`overflow-hidden`); the summary's
+  words and the polite line carry the overlap there.
+- **A day's working window is per day and per row**: a row with working hours on some days only
+  draws its other days as having none. A caller who gives no working hours at all gets the shown
+  hours on every day, weekends included.
+- **A neighbouring block can cover an overlap ring.** A block later in the row paints over the
+  outset ring of a conflicting block less than 3px before it, and blocks that overlap each other
+  are common. Lifting the ringed block needs a layer off ADR 0018's scale, a DOM reorder or
+  `isolation`; none was taken. The summary's words carry the overlap whatever is painted.
+- **Space on a day acts on keydown**, as Enter does, where a native button acts on Space's keyup. A
+  held key acts once (`event.repeat` is ignored), which is the case that would have hurt.
+- **`availabilityDayColumns` falls back to today in the runtime's zone** when its date does not
+  read, unlike `availabilityAxis`, which takes the grid's zone. The grid always passes a valid date,
+  so only a direct caller of the function meets it.
+- **A tentative block is no overlap**, by a decision in code: the summary counts it as tentative.
+  The owner's decision named "an item"; whether a tentative block should ring too is the owner's to
+  confirm.
+- **The four additions ship as one commit**, which the brief allowed; a split per addition was not
+  made.
+
 ## Tabs: where the active tab is placed, and where it is not
 
 The bar scrolls its active tab into view as it mounts, as it replaces the menu button, when the

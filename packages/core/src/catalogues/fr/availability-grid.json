@@ -1,5 +1,7 @@
 {
   "calendarViewTodayLabel": "Aujourd’hui",
+  "calendarViewPreviousMonth": "Mois précédent",
+  "calendarViewNextMonth": "Mois suivant",
   "calendarViewPreviousDay": "Jour précédent",
   "calendarViewNextDay": "Jour suivant",
   "presenceAvailable": "Disponible",
@@ -41,5 +43,17 @@
   "availabilityGridTentativeInDraft": "Provisoire pendant la réunion proposée",
   "availabilityGridFreeInDraft": "Disponible pendant la réunion proposée",
   "availabilityGridEmptyTitle": "Personne n’a encore été ajouté",
-  "availabilityGridEmptyText": "Ajoutez des personnes ou des ressources pour voir quand elles sont disponibles."
+  "availabilityGridEmptyText": "Ajoutez des personnes ou des ressources pour voir quand elles sont disponibles.",
+  "availabilityGridClosed": "Fermé",
+  "availabilityGridConflict": "Chevauche {title} ({name})",
+  "availabilityGridConflictMore": "Chevauche {title} ({name}) et d’autres : {count}",
+  "availabilityGridConflictBusy": "du temps occupé",
+  "availabilityGridConflictClosed": "Fermé : {label}",
+  "availabilityGridConflictClosure": "une fermeture",
+  "availabilityGridDayFree": "Disponible",
+  "availabilityGridDayPartial": "Partiellement occupé, {taken} sur {window}",
+  "availabilityGridDayBusy": "Occupé sans interruption",
+  "availabilityGridDayOff": "Pas d’heures de travail",
+  "availabilityGridEarlierDays": "Jours précédents",
+  "availabilityGridLaterDays": "Jours suivants"
 }

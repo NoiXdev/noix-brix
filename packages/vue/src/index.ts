@@ -292,9 +292,11 @@ export {
 export {
     AvailabilityGrid,
     type AvailabilityBlock,
+    type AvailabilityClosure,
     type AvailabilityDraft,
     type AvailabilityRow,
     type AvailabilityRowScope,
+    type AvailabilitySlot,
     type AvailabilitySuggestion,
     type AvailabilityTone,
 } from './components/availability-grid';

@@ -112,6 +112,26 @@ export const AVAILABILITY_BLOCK_GLYPH = 'size-3 shrink-0';
 export const AVAILABILITY_BLOCK_TENTATIVE =
     '[--brix-block-ink:var(--brix-block-role,var(--muted-foreground))] dark:[--brix-block-ink:var(--brix-block-role-dark,var(--brix-block-role,var(--muted-foreground)))] border-[1.5px] border-dashed border-(color:--brix-block-ink) bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--brix-block-ink,var(--muted-foreground))_35%,transparent)_0_3px,transparent_3px_7px)] text-foreground';
 
+/**
+ * A closure: a band in the row's background, under its blocks and the range, the row's full
+ * height, in the tentative block's hatch with no edge (35% `--muted-foreground` stripes over the
+ * card, the recorded hatch entry). It carries no words: its label is in its tooltip and the row's
+ * cell. It takes the pointer for its tooltip.
+ */
+export const AVAILABILITY_CLOSURE =
+    'absolute inset-y-0 bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_0_3px,transparent_3px_7px)]';
+
+/**
+ * A block or the range's band that overlaps the other: a 2px `--destructive` ring outside a 1px
+ * `--card` gap, the range's edges' shape, so the ring is read against the card (or `--muted`
+ * outside working hours) and never against the fill it rings, which in the danger tone is
+ * `--destructive` itself.
+ */
+export const AVAILABILITY_CONFLICT = 'shadow-[0_0_0_1px_var(--card),0_0_0_3px_var(--destructive)]';
+
+/** The summary's words that name an overlap, in the danger ink on the page. */
+export const AVAILABILITY_SUMMARY_CONFLICT = 'font-semibold text-destructive';
+
 /** A row that shows no blocks: the 40% `--muted` band with the lock and the words. */
 export const AVAILABILITY_NO_PERMISSION =
     'absolute inset-x-0 inset-y-[9px] flex items-center gap-1.5 rounded-[4px] bg-muted/40 px-2 text-[11.5px] text-muted-foreground';
@@ -204,6 +224,53 @@ export const AVAILABILITY_HANDLE_DISABLED = 'cursor-not-allowed';
 /** An invalid handle: the slider's invalid edge and halo, its focus ring restated deeper. */
 export const AVAILABILITY_HANDLE_INVALID =
     'aria-invalid:inset-ring-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:focus-visible:ring-2 aria-invalid:focus-visible:ring-ring aria-invalid:focus-visible:ring-offset-2 aria-invalid:focus-visible:ring-offset-background dark:aria-invalid:focus-visible:ring-ring aria-invalid:data-dragging:ring-destructive/20 dark:aria-invalid:data-dragging:ring-destructive/40';
+
+/** A day column's head in the day columns: the short weekday over the day's number. */
+export const AVAILABILITY_DAY_HEAD =
+    'flex w-9 shrink-0 flex-col items-center justify-end gap-0.5 border-e border-border pb-1.5 last:border-e-0';
+export const AVAILABILITY_DAY_HEAD_WEEKDAY = 'text-[10.5px] leading-3 text-muted-foreground';
+export const AVAILABILITY_DAY_HEAD_NUMBER =
+    'text-[11.5px] leading-[14px] font-bold text-foreground tabular-nums';
+
+/**
+ * A row's day in the day columns: a grid cell edge to edge with the next, so its focus ring is
+ * inset (an outset ring and its gap would land on the next day), and it lands on the card, because
+ * the fill and the hatch stand clear of the cell's edges.
+ */
+export const AVAILABILITY_DAY_CELL =
+    'relative h-full w-9 shrink-0 border-e border-border outline-none last:border-e-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+
+/** A day cell that takes a press: the caller listens for one. */
+export const AVAILABILITY_DAY_CELL_PRESSABLE = 'cursor-pointer';
+
+/** A day with no working hours: the off-hours ground. */
+export const AVAILABILITY_DAY_CELL_OFF = 'bg-muted';
+
+/**
+ * The part of a day its closures take, where they do not take all of it: the closure's hatch,
+ * stacked on the busy share's bar (its foot is the bar's top), so a closed morning reads as closed
+ * beside the busy time rather than as more of it. On a day with no working hours it stands on the
+ * cell's foot.
+ */
+export const AVAILABILITY_DAY_CLOSED_PART =
+    'pointer-events-none absolute inset-x-1.5 rounded-[3px] bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_0_3px,transparent_3px_7px)]';
+
+/**
+ * The days of a row that shows its calendar to no one: no edges between them, so the row's words,
+ * laid from its first day across all of them, read as they do over the hours.
+ */
+export const AVAILABILITY_DAY_CELL_HIDDEN = 'border-e-0';
+
+/**
+ * How much of a day is taken: a bar of the neutral fill at full strength, as tall as the share of
+ * the working window, standing on the cell's foot 8px in.
+ */
+export const AVAILABILITY_DAY_FILL =
+    'pointer-events-none absolute inset-x-1.5 bottom-2 rounded-[3px] bg-muted-foreground';
+
+/** A closed day: the closure's hatch, 4px in from the cell's edges. */
+export const AVAILABILITY_DAY_CLOSED =
+    'pointer-events-none absolute inset-1 rounded-[3px] bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_0_3px,transparent_3px_7px)]';
 
 /** The phone: a row is its name line over a bar. */
 export const AVAILABILITY_COMPACT_ROW =

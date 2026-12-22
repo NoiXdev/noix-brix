@@ -9212,6 +9212,114 @@ counts it), so the reader moves it back with the day buttons or "Use this time";
 `{ wash, ink }` or colour tone on a block is drawn and not measured. Both are in
 `docs/residuals.md`.
 
+## Availability grid: create on a press, closures, overlaps and day columns, as built (no page, 2026-12-22)
+
+**Status: approved by the owner on 2026-12-22 as four written decisions, with no mockup page, and
+built in both packages the same day.** Each addition draws only looks the grid already had (the
+tentative hatch, the neutral fill, the range's gap-and-edge shape, the danger ink), which is why no
+page was asked for; the decisions below are the record a reviewer checks the component against.
+
+**1. Create on a press.** With `onSlotPress` (a function prop in both packages, written
+`@slot-press` in Vue, as the board's `onMove` is, so the grid follows a listener that comes or goes;
+`.once` is not read), a press on a row's empty time, a click and not a drag, says
+`{ rowId, start, day }`: the row, the instant at or before the press on the `snap` grid, and its
+day. It moves no range, and it works on a read-only grid; without a listener a press places the
+range as before. Decided in code, as the brief asked:
+
+- **The press is hit-tested where it lands, and the snap never goes back into a block.** A press at
+  09:25 after a block that ends at 09:20 is empty time, and on a 15-minute grid its point, 09:15,
+  is inside the block, so it says 09:20, the block's end, rather than 09:15 (core's
+  `availabilitySlot`).
+
+- **A press on a block of any kind, or on a closure, says nothing**, and neither does a press on a
+  row that does not show its calendar or on a disabled grid. A press outside working hours does:
+  the time is empty, and the caller decides what may be booked there. Core's `availabilitySlot`
+  holds the rule, so the two packages cannot part on it.
+- **The phone's bars take the press too**, with the same payload.
+- **The hours have no tab stop per slot**, so there is no Enter on a slot there: a keyboard creates
+  through the caller's own control, which `docs/residuals.md` records. The day columns have one
+  (below).
+- **The listener is the grid's own, on internal elements** (the rows' timelines and bars), so no
+  consumer listener reaches it; `handlerOrder.test.ts` keeps the family in `NO_OWN_HANDLER` and its
+  reason now names the press and the day cells.
+
+**2. Closures** (`row.closures: { start, end, label? }[]`). A hatched band in the row's background,
+the row's full height, under the blocks and the range: the tentative block's hatch restated
+(`AVAILABILITY_CLOSURE`, 35% `--muted-foreground` stripes) with no edge. **It carries no words at
+any width**, so no text is drawn on it and no pair is asked: the label is in the band's tooltip and
+the row's cell ("Closed 07:00 to 11:00, Floor cleaning"). A press on it creates nothing, and a
+range over it is an overlap (below). Its stripes are the
+recorded hatch indicator (1.57-2.06 against the card), whose site now names the closure; unlike a
+tentative block, nothing at full strength edges the band, so it is carried by its words alone.
+
+**3. Overlaps.** Where the range overlaps a busy or out-of-office block, both the block and the
+range's band in the head take a 2px `--destructive` ring, and the summary and the polite line name
+the first: "Overlaps {title} ({name})", or "Overlaps {title} ({name}) and more: {count}". A
+tentative block is no overlap; the summary already counts it as tentative. **The ring is the gap
+form** (`AVAILABILITY_CONFLICT`: `0 0 0 1px var(--card), 0 0 0 3px var(--destructive)`), as the
+brief preferred wherever a plain ring fails, and a plain ring fails everywhere: against the fills it
+would ring, on the gate's indicator path in house order, it reads 1.04 1.11 1.17 1.23 1.03 1.11 on
+the neutral fill, 1.90 1.94 1.47 1.11 1.02 1.09 on the info fill (its primary, unbound), 1.12 1.49
+1.20 1.49 1.04 1.30 on success, 1.02 1.54 1.31 1.54 1.13 1.34 on warning and 1.00 on danger. Across
+its 1px gap it is read against the card, 4.90 6.24 6.57 5.83 5.69 6.86, and outside working hours
+against `--muted`, 4.50 5.26 6.02 5.04 5.22 5.91, the existing enforced entries whose sites now name
+it. The summary's words are `--destructive` on the page, also an entry. Labels: `availabilityGridConflict`
+and `availabilityGridConflictMore`, in the six catalogues.
+
+**A range over a closure is not free** (the fix wave's ruling). The row counts as busy in the
+summary, the words name the closure ("Overlaps Closed: Floor cleaning (Bench 2)", or "Overlaps a
+closure" with no label), and **the head's band takes the ring while the closure band takes none**:
+the closure has no edge to ring, the row's full height is the hatch, and a ring round it would be a
+second look the decision did not ask for. Core's `availabilityConflicts` gives each overlap `of:
+'block' | 'closure'`, and only a block takes the ring. A block with no title is named "busy time"
+(`availabilityGridConflictBusy`), an out-of-office block with none by its kind; the closure's words
+are `availabilityGridConflictClosed` and `availabilityGridConflictClosure`.
+
+**4. The day columns** (`scale="days"`, `dayColumns: 'month' | number`). One 36px column per day,
+the month `date` falls in or that many days from `date` (1 to 62), for each row, on the full
+layout; a phone keeps its hours. Decided in code:
+
+- **A day's window** is the shown `hours` within the row's working hours that day, or the shown
+  hours where the row gives none; **taken** is its busy and out-of-office blocks and its closures
+  within that window (core's `availabilityDays`). Its minutes are real ones, so a day the clocks
+  change on is 23 or 25 hours long.
+- **A partly busy day draws a bar of the neutral fill at full strength, as tall as the busy
+  share**, standing 8px off the cell's foot and 6px in from its sides (`AVAILABILITY_DAY_FILL`); a
+  wholly busy day is the full bar. A full-strength fill needs no new entry: it is the neutral fill
+  against the card (4.74 at worst, kingfisher light), whose site names it. A reduced-opacity fill
+  was not taken, because it would have needed a recorded indicator of its own.
+- **A partly closed day stacks its closed share on the bar, as the closure's hatch**
+  (`AVAILABILITY_DAY_CLOSED_PART`, the same 35% stripes, its foot at the bar's top), so a closed
+  morning reads as closed rather than as more busy time; busy time under a closure counts once, as
+  closed (`busyShare`, `closedShare`). Stacked rather than beside it, because a 24px bar has no
+  room for two columns that could still be told apart. **A day its closures cover** is hatched
+  whole, 4px in (`AVAILABILITY_DAY_CLOSED`); **a day with no working window** takes the off-hours
+  `--muted` ground and still draws its closures' hatch, measured against the shown hours, and says
+  their labels; a free day is the bare card.
+- **Each cell says its day and its state** to a screen reader ("Thursday 10 December: Partly busy,
+  1 hour of 10 hours"; Free, Busy throughout, Closed with its labels, No working hours, with a
+  closure's labels after it); the hours are `Intl.NumberFormat` hour units, long, at most one
+  decimal, in the grid's locale. The head prints the short weekday over the day's number.
+- **The cells are one tab stop** with a roving `tabindex` (today's cell, else the first): the
+  arrows move a day in the reading direction or a row, Home and End go to the row's first and last
+  day, every key clamps (core's `availabilityCellMove`), and an arrow with Alt, Ctrl or Meta is the
+  browser's. **Enter, Space or a press call the same `onSlotPress`**, with `start` the day's first
+  working instant that no block or closure takes (core's `firstFree`) and `day` the day. A day with
+  none (busy throughout, closed, or with no working hours) is not pressable: while something listens
+  it is `aria-disabled="true"` and Enter does nothing. A held Enter or Space acts once
+  (`event.repeat` is ignored). A row that does not show its calendar calls nothing. No separate
+  "open day" event was added.
+- **The focus ring is inset** (`ring-2 ring-inset ring-ring`), because the cells sit edge to edge
+  with a 1px rule; it is `--ring` against the card (3.28 at worst, noix light) and against `--muted`
+  on an off day (3.01, noix light), both entries.
+- **Previous and Next move a month** ("Previous month", "Next month", the calendar's words), or the
+  count of days ("Earlier days", "Later days"), and the title is the month's name or the first and
+  last day. The range, its handles, the suggestion and the summary are not drawn in the day
+  columns, and moving the dates there leaves the range where it is.
+
+**Not built**: an Enter on an hour slot; a ring on a phone's bar, which its `overflow-hidden` would
+clip (the words carry the overlap there). Both are in `docs/residuals.md`.
+
 ## Stage 13: chat, as built (`stage-13-chat.html`, 2026-12-19)
 
 **Status: the first slice built in both packages on 2026-12-19** (decision 9): a new family, `chat`,

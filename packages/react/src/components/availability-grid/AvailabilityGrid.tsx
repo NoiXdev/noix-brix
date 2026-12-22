@@ -2,7 +2,12 @@ import {
     AVAILABILITY_GRID_LABELS,
     PRESENCE_WORD_KEYS,
     addDays,
+    addMonths,
     availabilityAxis,
+    availabilityCellMove,
+    availabilityConflicts,
+    availabilityDayColumns,
+    availabilityDays,
     availabilityDrag,
     availabilityHourMarks,
     availabilityInstant,
@@ -12,6 +17,7 @@ import {
     availabilityRange,
     availabilityRowEntries,
     availabilityShift,
+    availabilitySlot,
     availabilitySnap,
     availabilitySummary,
     availabilityZoneName,
@@ -25,7 +31,11 @@ import {
     zonedDay,
     type AvailabilityAxis,
     type AvailabilityAxisRange,
+    type AvailabilityCellKey,
+    type AvailabilityConflict,
+    type AvailabilityDayState,
     type AvailabilityKey,
+    type AvailabilitySlot,
     type BreakpointName,
     type DragState,
 } from '@noix-dev/brix-core';
@@ -71,13 +81,25 @@ import {
     AVAILABILITY_BLOCK_TITLE,
     AVAILABILITY_BOX,
     AVAILABILITY_CELL,
+    AVAILABILITY_CLOSURE,
     AVAILABILITY_COMPACT_NAME,
     AVAILABILITY_COMPACT_NAME_TEXT,
     AVAILABILITY_COMPACT_ROW,
     AVAILABILITY_COMPACT_SECONDARY,
     AVAILABILITY_CONTENT,
     AVAILABILITY_CONTROLS,
+    AVAILABILITY_CONFLICT,
     AVAILABILITY_CONTROLS_VALUE,
+    AVAILABILITY_DAY_CELL,
+    AVAILABILITY_DAY_CELL_HIDDEN,
+    AVAILABILITY_DAY_CELL_OFF,
+    AVAILABILITY_DAY_CELL_PRESSABLE,
+    AVAILABILITY_DAY_CLOSED,
+    AVAILABILITY_DAY_CLOSED_PART,
+    AVAILABILITY_DAY_FILL,
+    AVAILABILITY_DAY_HEAD,
+    AVAILABILITY_DAY_HEAD_NUMBER,
+    AVAILABILITY_DAY_HEAD_WEEKDAY,
     AVAILABILITY_DAY_LABEL,
     AVAILABILITY_DAY_RULE,
     AVAILABILITY_DRAFT,
@@ -118,6 +140,7 @@ import {
     AVAILABILITY_SUGGESTED_BAND,
     AVAILABILITY_SUGGESTION_LINE,
     AVAILABILITY_SUMMARY,
+    AVAILABILITY_SUMMARY_CONFLICT,
     AVAILABILITY_SUMMARY_RANGE,
     AVAILABILITY_TIMELINE,
     AVAILABILITY_TITLE,
@@ -166,6 +189,11 @@ export interface AvailabilityGridProps extends Omit<
     onSuggestionUse?: (suggestion: AvailabilitySuggestion) => void;
     /** "Try again" on an error row; its id. */
     onRetry?: (id: string) => void;
+    /**
+     * A press on a row's empty time, or on a day: the row, the instant (on the snap grid, or the
+     * day's first free working instant) and its day. Giving it turns a press from placing the range into this.
+     */
+    onSlotPress?: (slot: AvailabilitySlot) => void;
     /** Where the now line is drawn, an instant; the clock when not given. */
     now?: string | number;
     /** The handles and buttons fade and take nothing. */
@@ -180,6 +208,10 @@ export interface AvailabilityGridProps extends Omit<
     locale?: string;
     /** The toolbar title's element. */
     titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+    /** `hours` draws the hours of `days` days; `days` one column per day (full layout only). */
+    scale?: 'hours' | 'days';
+    /** With `scale="days"`: the month `date` falls in, or this many days from `date` (1 to 62). */
+    dayColumns?: 'month' | number;
     /** Replaces the name cell's two lines (not the avatar, and not the row's name for a screen reader). */
     row?: ReactNode | ((scope: { row: AvailabilityRow }) => ReactNode);
     /** Replaces the empty state's title and text. */
@@ -193,6 +225,12 @@ type Grip = 'time' | 'length' | 'band' | 'start' | 'end';
 declare const process: { env: { NODE_ENV?: string } };
 
 const BLOCK_SLOT = '[data-slot="availability-grid-block"]';
+const CLOSURE_SLOT = '[data-slot="availability-grid-closure"]';
+
+/** Whether a drag ended under 300ms ago: the click that ends it is no press. */
+function justDropped(at: number): boolean {
+    return Date.now() - at < 300;
+}
 
 /** Two whole hours, the first before the second, from 0 to 24: what the grid can draw. */
 const readableHours = ([start, end]: readonly [number, number]): boolean =>
@@ -211,6 +249,35 @@ function runtimeZone(): string | undefined {
     } catch {
         return undefined;
     }
+}
+
+function cellKeyOf(event: ReactKeyboardEvent, rtl: boolean): AvailabilityCellKey | null {
+    switch (event.key) {
+        case 'ArrowLeft':
+            return rtl ? 'on' : 'back';
+        case 'ArrowRight':
+            return rtl ? 'back' : 'on';
+        case 'ArrowUp':
+            return 'up';
+        case 'ArrowDown':
+            return 'down';
+        case 'Home':
+            return 'first';
+        case 'End':
+            return 'last';
+        default:
+            return null;
+    }
+}
+
+interface DayCell {
+    day: string;
+    state: AvailabilityDayState | 'hidden';
+    busyShare: number;
+    closedShare: number;
+    words: string;
+    /** The instant a press on the day creates at; `null` when there is none. */
+    start: string | null;
 }
 
 function keyOf(event: ReactKeyboardEvent, rtl: boolean): AvailabilityKey | null {
@@ -276,6 +343,37 @@ function minutesAt(axis: AvailabilityAxis, element: Element | null, x: number): 
  * is for the pointer. A polite line says the summary once the range rests for 500ms, and the day
  * when it changes. On a phone (`layout`, `compactBelow`), one bar per row fits `compactHours` of
  * `date` to the width, and Earlier, Later, Shorter and Longer move the range.
+ *
+ * CREATE ON A PRESS: given `onSlotPress`, a press on a row's empty time (a click, not a drag) calls
+ * it with `{ rowId, start, day }`: the row, the instant on the `snap` grid at or before the press
+ * (never earlier than the end of a block just before it) and its day. It moves no range; the caller
+ * creates what it wants there. Without it a press places the range, as before. A press on a block
+ * (of any kind) or a closure, on a row that does not show its calendar, or on a disabled grid calls
+ * nothing. The hours have no tab stop per slot, so a keyboard creates through the caller's own
+ * control (the day columns have one).
+ *
+ * CLOSURES (`row.closures`) are hatched bands under a row's blocks: a closed morning, a closed day.
+ * They carry no words; the label is in the band's tooltip and the row's cell. A press on a closure
+ * creates nothing.
+ *
+ * OVERLAPS: where the range overlaps a busy or out-of-office block, the block and the range's band
+ * in the head take a 2px `--destructive` ring outside a 1px card gap, and the summary and the
+ * polite line name the first ("Overlaps {title} ({name})", with how many more). A range over a
+ * closure is an overlap too and its row is not free: the band takes the ring, the closure does
+ * not, and the words name it ("Overlaps Closed: {label} ({name})"). A tentative block is no
+ * overlap: the summary counts it as tentative. The phone's bars draw no ring; the words do.
+ *
+ * THE DAY COLUMNS (`scale="days"`): one column per day, the month `date` falls in or `dayColumns`
+ * days from it, for each row, on the full layout (the phone keeps its hours). A day's cell shows
+ * its working window (`hours`, within the row's working hours): the share busy blocks take as a
+ * bar of the neutral fill, and the share closures take as the closure's hatch stacked on it; a day
+ * its closures cover is hatched whole, and a day with no working hours is drawn as time outside
+ * them, with its closures' hatch. The range, the suggestion and the summary are not drawn. The
+ * cells are one tab stop: the arrows move a day (in the reading direction) or a row, Home and End
+ * go to the row's first and last day, every key clamps at the edges, and Enter or Space (not held)
+ * or a press call `onSlotPress` with the day's first working instant no block or closure takes. A
+ * day with none is `aria-disabled` while something listens. Previous and Next move a month, or
+ * `dayColumns` days.
  */
 export function AvailabilityGrid({
     rows,
@@ -293,6 +391,7 @@ export function AvailabilityGrid({
     suggestion = null,
     onSuggestionUse,
     onRetry,
+    onSlotPress,
     now,
     disabled = false,
     invalid = false,
@@ -300,6 +399,8 @@ export function AvailabilityGrid({
     compactBelow = 'sm',
     locale: localeProp,
     titleAs: TitleTag = 'h2',
+    scale = 'hours',
+    dayColumns = 'month',
     row: rowSlot,
     empty,
     className,
@@ -362,11 +463,17 @@ export function AvailabilityGrid({
         width: percent(to - from),
     });
 
-    const shownDays = axis.days;
+    /** The day columns: on the full layout only, where a phone keeps its hours. */
+    const dayScale = scale === 'days' && !compact;
+    const columns = useMemo(() => availabilityDayColumns(date, dayColumns), [date, dayColumns]);
+    const byMonth = dayColumns === 'month' || !Number.isFinite(dayColumns);
+    const shownDays = dayScale ? columns : axis.days;
     const title =
-        shownDays.length === 1
-            ? text.fullDate(shownDays[0]!)
-            : `${text.fullDate(shownDays[0]!)} – ${text.fullDate(shownDays.at(-1)!)}`;
+        dayScale && byMonth
+            ? text.title('month', date, 1)
+            : shownDays.length === 1
+              ? text.fullDate(shownDays[0]!)
+              : `${text.fullDate(shownDays[0]!)} – ${text.fullDate(shownDays.at(-1)!)}`;
     // The runtime's zone is the reader's, which a server cannot know: named only once mounted.
     const zoneName = availabilityZoneName(
         locale,
@@ -455,6 +562,26 @@ export function AvailabilityGrid({
         [rows, countedStart, countedEnd],
     );
     const time = (instant: string | number) => text.time(instant);
+
+    /** The busy blocks the range overlaps, as the range is drawn (during a drag too). */
+    const conflicts = useMemo(
+        () =>
+            dayScale
+                ? []
+                : availabilityConflicts(
+                      rows,
+                      countedStart !== undefined && countedEnd !== undefined
+                          ? { start: countedStart, end: countedEnd }
+                          : null,
+                  ),
+        [dayScale, rows, countedStart, countedEnd],
+    );
+    /** The blocks the range overlaps, which take the ring; a closure does not. */
+    const conflicted = new Set(
+        conflicts
+            .filter((conflict) => conflict.of === 'block')
+            .map((conflict) => `${conflict.rowId}#${conflict.index}`),
+    );
     const rangeText = range
         ? {
               start: time(availabilityInstant(axis, range.start, 'start')),
@@ -600,11 +727,31 @@ export function AvailabilityGrid({
         });
     };
 
+    /**
+     * A press on a row's free time: with `onSlotPress` it says the slot pressed, else it places the
+     * range there, its length kept. A press on a block or a closure is neither.
+     */
+    const pressRow = (event: ReactMouseEvent<HTMLElement>, row: AvailabilityRow) => {
+        if (event.button !== 0 || justDropped(dropped.current)) return;
+        if (
+            event.target instanceof Element &&
+            (event.target.closest(BLOCK_SLOT) || event.target.closest(CLOSURE_SLOT))
+        ) {
+            return;
+        }
+        if (onSlotPress !== undefined) {
+            if (disabled) return;
+            const at = minutesAt(axis, event.currentTarget, event.clientX);
+            const slot = at === null ? null : availabilitySlot(axis, row, at, snap);
+            if (slot) onSlotPress(slot);
+            return;
+        }
+        place(event);
+    };
+
     /** A press on a row's free time places the range there, its length kept. */
     const place = (event: ReactMouseEvent<HTMLElement>) => {
-        if (!editable || event.button !== 0 || Date.now() - dropped.current < 300) return;
-        // A press on a block is not a press on free time.
-        if (event.target instanceof Element && event.target.closest(BLOCK_SLOT)) return;
+        if (!editable) return;
         const at = minutesAt(axis, event.currentTarget, event.clientX);
         if (at === null || !draft) return;
         const length = range
@@ -621,10 +768,28 @@ export function AvailabilityGrid({
         );
         if (by === 0) return;
         setDate(next);
-        if (draft && draftRange && !disabled) {
+        // The day columns draw no range, so moving them leaves it where it is.
+        if (draft && draftRange && !disabled && !dayScale) {
             setDraft(availabilityShift(draft, by, zone) as AvailabilityDraft);
         }
     };
+
+    /** Where Previous (`-1`) and Next (`1`) go: a day, a month in the day columns, or their count. */
+    const stepped = (by: -1 | 1): string => {
+        if (!dayScale) return addDays(date, by);
+        if (byMonth) return `${addMonths(date.slice(0, 7), by)}-01`;
+        return addDays(date, by * columns.length);
+    };
+    const previousLabel = !dayScale
+        ? labels.calendarViewPreviousDay
+        : byMonth
+          ? labels.calendarViewPreviousMonth
+          : labels.availabilityGridEarlierDays;
+    const nextLabel = !dayScale
+        ? labels.calendarViewNextDay
+        : byMonth
+          ? labels.calendarViewNextMonth
+          : labels.availabilityGridLaterDays;
 
     const takeSuggestion = () => {
         if (!suggestion) return;
@@ -672,10 +837,47 @@ export function AvailabilityGrid({
         if (kind === 'tentative') return labels.availabilityGridTentative;
         if (kind === 'out-of-office') return labels.availabilityGridOutOfOffice;
         if (kind === 'working-hours') return labels.availabilityGridWorkingHours;
+        if (kind === 'closure') return labels.availabilityGridClosed;
         return labels.availabilityGridBusy;
     };
     const blockText = (block: AvailabilityBlock) =>
         block.title?.trim() ? block.title : kindWord(block.kind);
+
+    /** What the overlap words call a block or a closure: its title, busy time, or the closure. */
+    const conflictTitle = (row: AvailabilityRow, conflict: AvailabilityConflict): string | null => {
+        if (conflict.of === 'closure') {
+            const closure = row.closures?.[conflict.index];
+            if (!closure) return null;
+            return closure.label?.trim()
+                ? formatLabel(labels.availabilityGridConflictClosed, { label: closure.label })
+                : labels.availabilityGridConflictClosure;
+        }
+        const block = row.blocks?.[conflict.index];
+        if (!block) return null;
+        if (block.title?.trim()) return block.title;
+        return block.kind === 'out-of-office'
+            ? labels.availabilityGridOutOfOffice
+            : labels.availabilityGridConflictBusy;
+    };
+
+    /** The summary's words for the overlaps: the first one, its row, and how many more. */
+    let conflictWords = '';
+    const [firstConflict] = conflicts;
+    const conflictRow = firstConflict
+        ? rows.find((each) => each.id === firstConflict.rowId)
+        : undefined;
+    const conflictName =
+        firstConflict && conflictRow ? conflictTitle(conflictRow, firstConflict) : null;
+    if (conflictRow && conflictName !== null) {
+        const words = { title: conflictName, name: conflictRow.name };
+        conflictWords =
+            conflicts.length === 1
+                ? formatLabel(labels.availabilityGridConflict, words)
+                : formatLabel(labels.availabilityGridConflictMore, {
+                      ...words,
+                      count: text.number(conflicts.length - 1),
+                  });
+    }
 
     const drawnBlocks = (row: AvailabilityRow) =>
         (row.blocks ?? []).flatMap((block, index) => {
@@ -702,6 +904,24 @@ export function AvailabilityGrid({
                 tip,
                 look,
                 style: tone.style as CSSProperties,
+                conflict: conflicted.has(`${row.id}#${index}`),
+            }));
+        });
+
+    /** A row's closures as drawn: their pieces on the axis and their tooltip's words. */
+    const drawnClosures = (row: AvailabilityRow) =>
+        (row.closures ?? []).flatMap((closure, index) => {
+            const span = formatLabel(labels.availabilityGridSpan, {
+                what: labels.availabilityGridClosed,
+                start: time(closure.start),
+                end: time(closure.end),
+            });
+            const tip = closure.label?.trim() ? `${span}, ${closure.label}` : span;
+            return availabilityPieces(axis, closure.start, closure.end).map((piece, part) => ({
+                key: `closure-${index}-${part}`,
+                from: piece.from,
+                to: piece.to,
+                tip,
             }));
         });
 
@@ -768,12 +988,139 @@ export function AvailabilityGrid({
     const rowLines = (row: AvailabilityRow): ReactNode =>
         typeof rowSlot === 'function' ? rowSlot({ row }) : rowSlot;
 
+    // --- the day columns -------------------------------------------------------------------------------
+    /** Hours for a day's words, spelled out for the ear: "1 hour", "12 hours", "1.5 hours". */
+    const hoursText = new Intl.NumberFormat(locale, {
+        style: 'unit',
+        unit: 'hour',
+        unitDisplay: 'long',
+        maximumFractionDigits: 1,
+    });
+    /** What a day says after its name: free, how much is taken, busy, closed or off. */
+    const dayWords = (
+        state: AvailabilityDayState,
+        taken: number,
+        window: number,
+        closures: string[],
+    ) => {
+        const closed = closures.length
+            ? `${labels.availabilityGridClosed}, ${closures.join(', ')}`
+            : labels.availabilityGridClosed;
+        if (state === 'closed') return closed;
+        if (state === 'off') {
+            return closures.length
+                ? `${labels.availabilityGridDayOff}. ${closed}`
+                : labels.availabilityGridDayOff;
+        }
+        const words =
+            state === 'busy'
+                ? labels.availabilityGridDayBusy
+                : state === 'partial'
+                  ? formatLabel(labels.availabilityGridDayPartial, {
+                        taken: hoursText.format(taken / 60),
+                        window: hoursText.format(window / 60),
+                    })
+                  : labels.availabilityGridDayFree;
+        return closures.length ? `${words}. ${closed}` : words;
+    };
+
+    /** A row's day cells: one per shown day, each with its state, its share and its words. */
+    const dayCells = (row: AvailabilityRow): DayCell[] => {
+        const access = row.access ?? 'shown';
+        const read = availabilityDays(row, columns, [hourFrom, hourTo], zone);
+        return columns.map((day, index) => {
+            const one = read[index];
+            const name = text.dayName(day);
+            if (access !== 'shown' || !one) {
+                return {
+                    day,
+                    state: 'hidden',
+                    busyShare: 0,
+                    closedShare: 0,
+                    words: name,
+                    start: null,
+                };
+            }
+            return {
+                day,
+                state: one.state,
+                busyShare: one.busyShare,
+                closedShare: one.closedShare,
+                words: formatLabel(labels.availabilityGridOnDay, {
+                    day: name,
+                    span: dayWords(one.state, one.taken, one.window, one.closures),
+                }),
+                start: one.firstFree,
+            };
+        });
+    };
+
+    /** The cell that holds the grid's one tab stop. */
+    const [cellFocus, setCellFocus] = useState({ row: 0, column: -1 });
+    const todayColumn = columns.indexOf(today);
+    const focusColumn =
+        cellFocus.column >= 0
+            ? Math.min(columns.length - 1, cellFocus.column)
+            : todayColumn >= 0
+              ? todayColumn
+              : 0;
+    const focusRow = Math.min(rows.length - 1, cellFocus.row);
+    const dayGrid = useRef<HTMLDivElement>(null);
+    /** The cell a key moved the tab stop to, focused once it is drawn. */
+    const moved = useRef<{ row: number; column: number } | null>(null);
+    useEffect(() => {
+        const next = moved.current;
+        if (next === null) return;
+        moved.current = null;
+        dayGrid.current
+            ?.querySelector<HTMLElement>(`[data-row="${next.row}"][data-column="${next.column}"]`)
+            ?.focus();
+    }, [cellFocus]);
+
+    /** A day's press: `onSlotPress` with the day's first free working instant, where given. */
+    const pressDay = (row: AvailabilityRow, cell: DayCell) => {
+        if (disabled || cell.start === null) return;
+        onSlotPress?.({ rowId: row.id, start: cell.start, day: cell.day });
+    };
+
+    const onDayKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        const cell = event.target instanceof HTMLElement ? event.target : null;
+        // A key on a control inside a cell (an error row's "Try again") is the control's.
+        if (!cell || cell.dataset.slot !== 'availability-grid-day') return;
+        const at = { row: Number(cell.dataset.row), column: Number(cell.dataset.column) };
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            // A held key creates once.
+            if (event.repeat) return;
+            const row = rows[at.row];
+            if (row) pressDay(row, dayCells(row)[at.column]!);
+            return;
+        }
+        const key = cellKeyOf(event, getComputedStyle(cell).direction === 'rtl');
+        if (key === null) return;
+        event.preventDefault();
+        const next = availabilityCellMove(at, key, rows.length, columns.length);
+        moved.current = next;
+        setCellFocus(next);
+        // A move that keeps the cell (at an edge) renders nothing new: focus it here.
+        if (next.row === at.row && next.column === at.column) cell.focus();
+    };
+
+    /** A day focused by the pointer takes the tab stop with it. */
+    const onDayFocus = (row: number, column: number) => {
+        setCellFocus((was) => (was.row === row && was.column === column ? was : { row, column }));
+    };
+
     // --- the status line -----------------------------------------------------------------------------
     const [status, setStatus] = useState('');
     const say = (words: string) => setStatus((was) => (was === words ? `${words}\u200B` : words));
     const rested =
-        draft && rangeText && dragged === null
-            ? formatLabel(labels.availabilityGridStatus, { ...rangeText, summary: summaryWords })
+        draft && rangeText && dragged === null && !dayScale
+            ? formatLabel(labels.availabilityGridStatus, {
+                  ...rangeText,
+                  summary: conflictWords ? `${summaryWords}. ${conflictWords}` : summaryWords,
+              })
             : '';
     // Said once the range has rested, and only when it changed: not on mount, and not again when
     // StrictMode runs the effect twice.
@@ -819,8 +1166,8 @@ export function AvailabilityGrid({
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={labels.calendarViewPreviousDay}
-                    onClick={() => goTo(addDays(date, -1))}
+                    aria-label={previousLabel}
+                    onClick={() => goTo(stepped(-1))}
                 >
                     <ChevronLeftIcon className="rtl:-scale-x-100" />
                 </Button>
@@ -828,8 +1175,8 @@ export function AvailabilityGrid({
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={labels.calendarViewNextDay}
-                    onClick={() => goTo(addDays(date, 1))}
+                    aria-label={nextLabel}
+                    onClick={() => goTo(stepped(1))}
                 >
                     <ChevronRightIcon className="rtl:-scale-x-100" />
                 </Button>
@@ -843,7 +1190,7 @@ export function AvailabilityGrid({
                 ) : null}
             </div>
 
-            {(draft && rangeText) || suggestion ? (
+            {!dayScale && ((draft && rangeText) || suggestion) ? (
                 <div data-slot="availability-grid-summary" className={AVAILABILITY_SUMMARY}>
                     {draft && rangeText ? (
                         <span>
@@ -851,6 +1198,18 @@ export function AvailabilityGrid({
                                 {rangeText.start}–{rangeText.end}
                             </span>{' '}
                             · {summaryWords}
+                            {conflictWords ? (
+                                <>
+                                    {' '}
+                                    ·{' '}
+                                    <span
+                                        data-slot="availability-grid-conflict"
+                                        className={AVAILABILITY_SUMMARY_CONFLICT}
+                                    >
+                                        {conflictWords}
+                                    </span>
+                                </>
+                            ) : null}
                         </span>
                     ) : null}
                     {suggestion ? (
@@ -972,7 +1331,7 @@ export function AvailabilityGrid({
                                                     } as CSSProperties
                                                 }
                                                 aria-hidden="true"
-                                                onClick={place}
+                                                onClick={(event) => pressRow(event, row)}
                                             >
                                                 {offHours(row).map((off) => (
                                                     <span
@@ -982,6 +1341,16 @@ export function AvailabilityGrid({
                                                         style={box(off.from, off.to)}
                                                     />
                                                 ))}
+                                                {(row.access ?? 'shown') === 'shown'
+                                                    ? drawnClosures(row).map((closure) => (
+                                                          <span
+                                                              key={closure.key}
+                                                              data-slot="availability-grid-closure"
+                                                              className={AVAILABILITY_CLOSURE}
+                                                              style={box(closure.from, closure.to)}
+                                                          />
+                                                      ))
+                                                    : null}
                                                 {(row.access ?? 'shown') === 'shown' ? (
                                                     drawnBlocks(row).map((block) => (
                                                         <span
@@ -1081,87 +1450,126 @@ export function AvailabilityGrid({
                     >
                         <div className={AVAILABILITY_CONTENT}>
                             <div
-                                role="table"
+                                ref={dayGrid}
+                                role={dayScale ? 'grid' : 'table'}
                                 aria-labelledby={captionId}
                                 data-slot="availability-grid-table"
+                                onKeyDown={dayScale ? onDayKey : undefined}
                             >
                                 <div role="rowgroup">
                                     <div role="row" className={AVAILABILITY_HEAD}>
                                         <div role="columnheader" className={AVAILABILITY_HEAD_NAME}>
                                             {labels.availabilityGridPeople}
                                         </div>
-                                        <div role="columnheader" className={AVAILABILITY_CELL}>
-                                            <span className="sr-only">
-                                                {labels.availabilityGridTimes}
-                                            </span>
-                                            <div
-                                                ref={headTimeline}
-                                                data-slot="availability-grid-axis"
-                                                className={AVAILABILITY_HEAD_TIMELINE}
-                                                style={{ width: `${timelineWidth}px` }}
-                                                aria-hidden="true"
-                                            >
-                                                {dayMarks.map((mark) => (
+                                        {dayScale ? (
+                                            columns.map((day) => (
+                                                <div
+                                                    key={day}
+                                                    role="columnheader"
+                                                    data-slot="availability-grid-day-head"
+                                                    className={AVAILABILITY_DAY_HEAD}
+                                                >
                                                     <span
-                                                        key={mark.key}
-                                                        className={AVAILABILITY_DAY_LABEL}
-                                                        style={{
-                                                            insetInlineStart: percent(mark.at),
-                                                        }}
+                                                        aria-hidden="true"
+                                                        className={AVAILABILITY_DAY_HEAD_WEEKDAY}
                                                     >
-                                                        {mark.label}
+                                                        {text.weekday(day)}
                                                     </span>
-                                                ))}
-                                                {hourMarks.map((mark) => (
                                                     <span
-                                                        key={mark.key}
-                                                        className={cn(
-                                                            AVAILABILITY_HOUR_LABEL,
-                                                            several &&
-                                                                AVAILABILITY_HOUR_LABEL_UNDER_DAY,
-                                                        )}
-                                                        style={{
-                                                            insetInlineStart: percent(mark.at),
-                                                        }}
+                                                        aria-hidden="true"
+                                                        className={AVAILABILITY_DAY_HEAD_NUMBER}
                                                     >
-                                                        {mark.label}
+                                                        {text.dayNumber(day)}
                                                     </span>
-                                                ))}
-                                                {suggestionBox ? (
-                                                    <span
-                                                        data-slot="availability-grid-suggested"
-                                                        className={AVAILABILITY_SUGGESTED_BAND}
-                                                        style={box(
-                                                            suggestionBox.start,
-                                                            suggestionBox.end,
-                                                        )}
-                                                    >
-                                                        {labels.availabilityGridSuggested}
+                                                    <span className="sr-only">
+                                                        {text.dayName(day)}
                                                     </span>
-                                                ) : null}
-                                                {range ? (
-                                                    <span
-                                                        data-slot="availability-grid-band"
-                                                        className={cn(
-                                                            AVAILABILITY_BAND,
-                                                            editable && AVAILABILITY_BAND_ACTIVE,
-                                                        )}
-                                                        style={box(range.start, range.end)}
-                                                        onPointerDown={(event) =>
-                                                            press(event, 'band')
-                                                        }
-                                                    >
-                                                        <span className={AVAILABILITY_BAND_TEXT}>
-                                                            {rangeText?.start}–{rangeText?.end}
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div role="columnheader" className={AVAILABILITY_CELL}>
+                                                <span className="sr-only">
+                                                    {labels.availabilityGridTimes}
+                                                </span>
+                                                <div
+                                                    ref={headTimeline}
+                                                    data-slot="availability-grid-axis"
+                                                    className={AVAILABILITY_HEAD_TIMELINE}
+                                                    style={{ width: `${timelineWidth}px` }}
+                                                    aria-hidden="true"
+                                                >
+                                                    {dayMarks.map((mark) => (
+                                                        <span
+                                                            key={mark.key}
+                                                            className={AVAILABILITY_DAY_LABEL}
+                                                            style={{
+                                                                insetInlineStart: percent(mark.at),
+                                                            }}
+                                                        >
+                                                            {mark.label}
                                                         </span>
-                                                    </span>
-                                                ) : null}
+                                                    ))}
+                                                    {hourMarks.map((mark) => (
+                                                        <span
+                                                            key={mark.key}
+                                                            className={cn(
+                                                                AVAILABILITY_HOUR_LABEL,
+                                                                several &&
+                                                                    AVAILABILITY_HOUR_LABEL_UNDER_DAY,
+                                                            )}
+                                                            style={{
+                                                                insetInlineStart: percent(mark.at),
+                                                            }}
+                                                        >
+                                                            {mark.label}
+                                                        </span>
+                                                    ))}
+                                                    {suggestionBox ? (
+                                                        <span
+                                                            data-slot="availability-grid-suggested"
+                                                            className={AVAILABILITY_SUGGESTED_BAND}
+                                                            style={box(
+                                                                suggestionBox.start,
+                                                                suggestionBox.end,
+                                                            )}
+                                                        >
+                                                            {labels.availabilityGridSuggested}
+                                                        </span>
+                                                    ) : null}
+                                                    {range ? (
+                                                        <span
+                                                            data-slot="availability-grid-band"
+                                                            data-conflict={
+                                                                conflicts.length > 0
+                                                                    ? ''
+                                                                    : undefined
+                                                            }
+                                                            className={cn(
+                                                                AVAILABILITY_BAND,
+                                                                editable &&
+                                                                    AVAILABILITY_BAND_ACTIVE,
+                                                                conflicts.length > 0 &&
+                                                                    AVAILABILITY_CONFLICT,
+                                                            )}
+                                                            style={box(range.start, range.end)}
+                                                            onPointerDown={(event) =>
+                                                                press(event, 'band')
+                                                            }
+                                                        >
+                                                            <span
+                                                                className={AVAILABILITY_BAND_TEXT}
+                                                            >
+                                                                {rangeText?.start}–{rangeText?.end}
+                                                            </span>
+                                                        </span>
+                                                    ) : null}
+                                                </div>
                                             </div>
-                                        </div>
+                                        )}
                                     </div>
                                 </div>
                                 <div role="rowgroup">
-                                    {rows.map((row) => (
+                                    {rows.map((row, rowIndex) => (
                                         <div
                                             key={row.id}
                                             role="row"
@@ -1228,188 +1636,364 @@ export function AvailabilityGrid({
                                                     </span>
                                                 ) : null}
                                             </div>
-                                            <div role="cell" className={AVAILABILITY_CELL}>
-                                                <div
-                                                    data-slot="availability-grid-timeline"
-                                                    className={AVAILABILITY_TIMELINE}
-                                                    style={
-                                                        {
-                                                            width: `${timelineWidth}px`,
-                                                            '--brix-availability-hour': hourShare,
-                                                        } as CSSProperties
-                                                    }
-                                                    onClick={place}
-                                                >
-                                                    {offHours(row).map((off) => (
-                                                        <span
-                                                            key={`off-${off.from}`}
-                                                            data-slot="availability-grid-off-hours"
-                                                            aria-hidden="true"
-                                                            className={AVAILABILITY_OFF_HOURS}
-                                                            style={box(off.from, off.to)}
-                                                        />
-                                                    ))}
-                                                    {dayRules.map((at) => (
-                                                        <span
-                                                            key={`day-${at}`}
-                                                            aria-hidden="true"
-                                                            className={AVAILABILITY_DAY_RULE}
-                                                            style={{
-                                                                insetInlineStart: percent(at),
-                                                            }}
-                                                        />
-                                                    ))}
-                                                    {(row.access ?? 'shown') === 'shown' ? (
-                                                        drawnBlocks(row).map((block) => (
-                                                            <Tooltip
-                                                                key={block.key}
-                                                                content={block.tip}
-                                                                trigger={
+                                            {dayScale ? (
+                                                dayCells(row).map((cell, column) => (
+                                                    <div
+                                                        key={cell.day}
+                                                        role="gridcell"
+                                                        data-slot="availability-grid-day"
+                                                        data-row={rowIndex}
+                                                        data-column={column}
+                                                        data-state={cell.state}
+                                                        aria-disabled={
+                                                            onSlotPress !== undefined &&
+                                                            cell.start === null
+                                                                ? 'true'
+                                                                : undefined
+                                                        }
+                                                        tabIndex={
+                                                            rowIndex === focusRow &&
+                                                            column === focusColumn
+                                                                ? 0
+                                                                : -1
+                                                        }
+                                                        className={cn(
+                                                            AVAILABILITY_DAY_CELL,
+                                                            cell.state === 'off' &&
+                                                                AVAILABILITY_DAY_CELL_OFF,
+                                                            cell.state === 'hidden' &&
+                                                                AVAILABILITY_DAY_CELL_HIDDEN,
+                                                            cell.start !== null &&
+                                                                !disabled &&
+                                                                onSlotPress !== undefined &&
+                                                                AVAILABILITY_DAY_CELL_PRESSABLE,
+                                                        )}
+                                                        onClick={() => pressDay(row, cell)}
+                                                        onFocus={() => onDayFocus(rowIndex, column)}
+                                                    >
+                                                        {cell.state === 'closed' ? (
+                                                            <span
+                                                                aria-hidden="true"
+                                                                className={AVAILABILITY_DAY_CLOSED}
+                                                            />
+                                                        ) : (
+                                                            <>
+                                                                {cell.busyShare > 0 ? (
                                                                     <span
-                                                                        data-slot="availability-grid-block"
-                                                                        data-kind={block.kind}
+                                                                        data-slot="availability-grid-day-fill"
                                                                         aria-hidden="true"
-                                                                        className={cn(
-                                                                            AVAILABILITY_BLOCK,
-                                                                            block.look,
-                                                                        )}
+                                                                        className={
+                                                                            AVAILABILITY_DAY_FILL
+                                                                        }
                                                                         style={{
-                                                                            ...block.style,
-                                                                            ...box(
-                                                                                block.from,
-                                                                                block.to,
-                                                                            ),
+                                                                            height: `calc((100% - 1rem) * ${cell.busyShare})`,
                                                                         }}
-                                                                    >
-                                                                        {block.kind ===
-                                                                        'out-of-office' ? (
-                                                                            <ClockIcon
-                                                                                className={
-                                                                                    AVAILABILITY_BLOCK_GLYPH
-                                                                                }
-                                                                            />
-                                                                        ) : null}
-                                                                        {block.titled &&
-                                                                        (block.to - block.from) *
-                                                                            (timelineWidth /
-                                                                                axis.total) >=
-                                                                            64 ? (
-                                                                            <span
-                                                                                className={
-                                                                                    AVAILABILITY_BLOCK_TITLE
-                                                                                }
-                                                                            >
-                                                                                {block.title}
-                                                                            </span>
-                                                                        ) : null}
-                                                                    </span>
+                                                                    />
+                                                                ) : null}
+                                                                {cell.closedShare > 0 ? (
+                                                                    <span
+                                                                        data-slot="availability-grid-day-closed"
+                                                                        aria-hidden="true"
+                                                                        className={
+                                                                            AVAILABILITY_DAY_CLOSED_PART
+                                                                        }
+                                                                        style={{
+                                                                            bottom: `calc(0.5rem + (100% - 1rem) * ${cell.busyShare})`,
+                                                                            height: `calc((100% - 1rem) * ${cell.closedShare})`,
+                                                                        }}
+                                                                    />
+                                                                ) : null}
+                                                            </>
+                                                        )}
+                                                        {column === 0 &&
+                                                        row.access === 'no-permission' ? (
+                                                            <span
+                                                                aria-hidden="true"
+                                                                className={
+                                                                    AVAILABILITY_NO_PERMISSION
                                                                 }
-                                                            />
-                                                        ))
-                                                    ) : row.access === 'no-permission' ? (
-                                                        <span
-                                                            aria-hidden="true"
-                                                            className={AVAILABILITY_NO_PERMISSION}
-                                                        >
-                                                            <LockIcon
-                                                                className={AVAILABILITY_LOCK}
-                                                            />
-                                                            {labels.availabilityGridNoPermission}
-                                                        </span>
-                                                    ) : row.access === 'loading' ? (
-                                                        <span
-                                                            aria-hidden="true"
-                                                            className={AVAILABILITY_LOADING}
-                                                        >
-                                                            <Skeleton
-                                                                shape="block"
-                                                                className="h-3.5 w-1/4 rounded-[3px]"
-                                                            />
-                                                            <Skeleton
-                                                                shape="block"
-                                                                className="h-3.5 w-1/6 rounded-[3px]"
-                                                            />
-                                                        </span>
-                                                    ) : row.access === 'error' ? (
-                                                        <span className={AVAILABILITY_ERROR}>
-                                                            <span aria-hidden="true">
-                                                                {labels.availabilityGridError}
-                                                            </span>{' '}
-                                                            <button
-                                                                type="button"
-                                                                className={AVAILABILITY_RETRY}
-                                                                onClick={(event) => {
-                                                                    event.stopPropagation();
-                                                                    onRetry?.(row.id);
+                                                                style={{
+                                                                    width: `${columns.length * 2.25}rem`,
                                                                 }}
                                                             >
-                                                                {labels.availabilityGridRetry}
-                                                            </button>
+                                                                <LockIcon
+                                                                    className={AVAILABILITY_LOCK}
+                                                                />
+                                                                {
+                                                                    labels.availabilityGridNoPermission
+                                                                }
+                                                            </span>
+                                                        ) : column === 0 &&
+                                                          row.access === 'loading' ? (
+                                                            <span
+                                                                aria-hidden="true"
+                                                                className={AVAILABILITY_LOADING}
+                                                                style={{
+                                                                    width: `${columns.length * 2.25}rem`,
+                                                                }}
+                                                            >
+                                                                <Skeleton
+                                                                    shape="block"
+                                                                    className="h-3.5 w-1/4 rounded-[3px]"
+                                                                />
+                                                            </span>
+                                                        ) : column === 0 &&
+                                                          row.access === 'error' ? (
+                                                            <span
+                                                                className={cn(
+                                                                    AVAILABILITY_ERROR,
+                                                                    'ps-2',
+                                                                )}
+                                                                style={{
+                                                                    width: `${columns.length * 2.25}rem`,
+                                                                }}
+                                                            >
+                                                                <span aria-hidden="true">
+                                                                    {labels.availabilityGridError}
+                                                                </span>{' '}
+                                                                <button
+                                                                    type="button"
+                                                                    className={AVAILABILITY_RETRY}
+                                                                    onClick={(event) => {
+                                                                        event.stopPropagation();
+                                                                        onRetry?.(row.id);
+                                                                    }}
+                                                                >
+                                                                    {labels.availabilityGridRetry}
+                                                                </button>
+                                                            </span>
+                                                        ) : null}
+                                                        <span className={AVAILABILITY_STATUS}>
+                                                            {cell.state === 'hidden' && column === 0
+                                                                ? `${cell.words}: ${cellWords(row)}`
+                                                                : cell.words}
                                                         </span>
-                                                    ) : null}
-                                                    <span className={AVAILABILITY_STATUS}>
-                                                        {cellWords(row)}
-                                                    </span>
+                                                    </div>
+                                                ))
+                                            ) : (
+                                                <div role="cell" className={AVAILABILITY_CELL}>
+                                                    <div
+                                                        data-slot="availability-grid-timeline"
+                                                        className={AVAILABILITY_TIMELINE}
+                                                        style={
+                                                            {
+                                                                width: `${timelineWidth}px`,
+                                                                '--brix-availability-hour':
+                                                                    hourShare,
+                                                            } as CSSProperties
+                                                        }
+                                                        onClick={(event) => pressRow(event, row)}
+                                                    >
+                                                        {offHours(row).map((off) => (
+                                                            <span
+                                                                key={`off-${off.from}`}
+                                                                data-slot="availability-grid-off-hours"
+                                                                aria-hidden="true"
+                                                                className={AVAILABILITY_OFF_HOURS}
+                                                                style={box(off.from, off.to)}
+                                                            />
+                                                        ))}
+                                                        {dayRules.map((at) => (
+                                                            <span
+                                                                key={`day-${at}`}
+                                                                aria-hidden="true"
+                                                                className={AVAILABILITY_DAY_RULE}
+                                                                style={{
+                                                                    insetInlineStart: percent(at),
+                                                                }}
+                                                            />
+                                                        ))}
+                                                        {(row.access ?? 'shown') === 'shown'
+                                                            ? drawnClosures(row).map((closure) => (
+                                                                  <Tooltip
+                                                                      key={closure.key}
+                                                                      content={closure.tip}
+                                                                      trigger={
+                                                                          <span
+                                                                              data-slot="availability-grid-closure"
+                                                                              aria-hidden="true"
+                                                                              className={
+                                                                                  AVAILABILITY_CLOSURE
+                                                                              }
+                                                                              style={box(
+                                                                                  closure.from,
+                                                                                  closure.to,
+                                                                              )}
+                                                                          />
+                                                                      }
+                                                                  />
+                                                              ))
+                                                            : null}
+                                                        {(row.access ?? 'shown') === 'shown' ? (
+                                                            drawnBlocks(row).map((block) => (
+                                                                <Tooltip
+                                                                    key={block.key}
+                                                                    content={block.tip}
+                                                                    trigger={
+                                                                        <span
+                                                                            data-slot="availability-grid-block"
+                                                                            data-kind={block.kind}
+                                                                            data-conflict={
+                                                                                block.conflict
+                                                                                    ? ''
+                                                                                    : undefined
+                                                                            }
+                                                                            aria-hidden="true"
+                                                                            className={cn(
+                                                                                AVAILABILITY_BLOCK,
+                                                                                block.look,
+                                                                                block.conflict &&
+                                                                                    AVAILABILITY_CONFLICT,
+                                                                            )}
+                                                                            style={{
+                                                                                ...block.style,
+                                                                                ...box(
+                                                                                    block.from,
+                                                                                    block.to,
+                                                                                ),
+                                                                            }}
+                                                                        >
+                                                                            {block.kind ===
+                                                                            'out-of-office' ? (
+                                                                                <ClockIcon
+                                                                                    className={
+                                                                                        AVAILABILITY_BLOCK_GLYPH
+                                                                                    }
+                                                                                />
+                                                                            ) : null}
+                                                                            {block.titled &&
+                                                                            (block.to -
+                                                                                block.from) *
+                                                                                (timelineWidth /
+                                                                                    axis.total) >=
+                                                                                64 ? (
+                                                                                <span
+                                                                                    className={
+                                                                                        AVAILABILITY_BLOCK_TITLE
+                                                                                    }
+                                                                                >
+                                                                                    {block.title}
+                                                                                </span>
+                                                                            ) : null}
+                                                                        </span>
+                                                                    }
+                                                                />
+                                                            ))
+                                                        ) : row.access === 'no-permission' ? (
+                                                            <span
+                                                                aria-hidden="true"
+                                                                className={
+                                                                    AVAILABILITY_NO_PERMISSION
+                                                                }
+                                                            >
+                                                                <LockIcon
+                                                                    className={AVAILABILITY_LOCK}
+                                                                />
+                                                                {
+                                                                    labels.availabilityGridNoPermission
+                                                                }
+                                                            </span>
+                                                        ) : row.access === 'loading' ? (
+                                                            <span
+                                                                aria-hidden="true"
+                                                                className={AVAILABILITY_LOADING}
+                                                            >
+                                                                <Skeleton
+                                                                    shape="block"
+                                                                    className="h-3.5 w-1/4 rounded-[3px]"
+                                                                />
+                                                                <Skeleton
+                                                                    shape="block"
+                                                                    className="h-3.5 w-1/6 rounded-[3px]"
+                                                                />
+                                                            </span>
+                                                        ) : row.access === 'error' ? (
+                                                            <span className={AVAILABILITY_ERROR}>
+                                                                <span aria-hidden="true">
+                                                                    {labels.availabilityGridError}
+                                                                </span>{' '}
+                                                                <button
+                                                                    type="button"
+                                                                    className={AVAILABILITY_RETRY}
+                                                                    onClick={(event) => {
+                                                                        event.stopPropagation();
+                                                                        onRetry?.(row.id);
+                                                                    }}
+                                                                >
+                                                                    {labels.availabilityGridRetry}
+                                                                </button>
+                                                            </span>
+                                                        ) : null}
+                                                        <span className={AVAILABILITY_STATUS}>
+                                                            {cellWords(row)}
+                                                        </span>
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            )}
                                         </div>
                                     ))}
                                 </div>
                             </div>
 
-                            <div
-                                aria-hidden="true"
-                                className={AVAILABILITY_LAYER}
-                                style={{ width: `${timelineWidth}px` }}
-                            >
-                                {suggestionBox ? (
-                                    <span
-                                        className={AVAILABILITY_SUGGESTED}
-                                        style={box(suggestionBox.start, suggestionBox.end)}
-                                    />
-                                ) : null}
-                                {nowAt !== null ? (
-                                    <span
-                                        data-slot="availability-grid-now"
-                                        className={AVAILABILITY_NOW}
-                                        style={{ insetInlineStart: percent(nowAt) }}
-                                    >
-                                        <span className={AVAILABILITY_NOW_DOT} />
-                                    </span>
-                                ) : null}
-                                {range ? (
-                                    <>
+                            {dayScale ? null : (
+                                <div
+                                    aria-hidden="true"
+                                    className={AVAILABILITY_LAYER}
+                                    style={{ width: `${timelineWidth}px` }}
+                                >
+                                    {suggestionBox ? (
                                         <span
-                                            className={AVAILABILITY_EDGE_AT}
-                                            style={{ insetInlineStart: percent(range.start) }}
-                                        >
-                                            <span className={AVAILABILITY_EDGE} />
-                                            {editable ? (
-                                                <span
-                                                    data-slot="availability-grid-start-edge"
-                                                    className={AVAILABILITY_EDGE_GRIP}
-                                                    onPointerDown={(event) => press(event, 'start')}
-                                                />
-                                            ) : null}
-                                        </span>
+                                            className={AVAILABILITY_SUGGESTED}
+                                            style={box(suggestionBox.start, suggestionBox.end)}
+                                        />
+                                    ) : null}
+                                    {nowAt !== null ? (
                                         <span
-                                            className={AVAILABILITY_EDGE_AT}
-                                            style={{ insetInlineStart: percent(range.end) }}
+                                            data-slot="availability-grid-now"
+                                            className={AVAILABILITY_NOW}
+                                            style={{ insetInlineStart: percent(nowAt) }}
                                         >
-                                            <span className={AVAILABILITY_EDGE} />
-                                            {editable ? (
-                                                <span
-                                                    data-slot="availability-grid-end-edge"
-                                                    className={AVAILABILITY_EDGE_GRIP}
-                                                    onPointerDown={(event) => press(event, 'end')}
-                                                />
-                                            ) : null}
+                                            <span className={AVAILABILITY_NOW_DOT} />
                                         </span>
-                                    </>
-                                ) : null}
-                            </div>
+                                    ) : null}
+                                    {range ? (
+                                        <>
+                                            <span
+                                                className={AVAILABILITY_EDGE_AT}
+                                                style={{ insetInlineStart: percent(range.start) }}
+                                            >
+                                                <span className={AVAILABILITY_EDGE} />
+                                                {editable ? (
+                                                    <span
+                                                        data-slot="availability-grid-start-edge"
+                                                        className={AVAILABILITY_EDGE_GRIP}
+                                                        onPointerDown={(event) =>
+                                                            press(event, 'start')
+                                                        }
+                                                    />
+                                                ) : null}
+                                            </span>
+                                            <span
+                                                className={AVAILABILITY_EDGE_AT}
+                                                style={{ insetInlineStart: percent(range.end) }}
+                                            >
+                                                <span className={AVAILABILITY_EDGE} />
+                                                {editable ? (
+                                                    <span
+                                                        data-slot="availability-grid-end-edge"
+                                                        className={AVAILABILITY_EDGE_GRIP}
+                                                        onPointerDown={(event) =>
+                                                            press(event, 'end')
+                                                        }
+                                                    />
+                                                ) : null}
+                                            </span>
+                                        </>
+                                    ) : null}
+                                </div>
+                            )}
 
-                            {range ? (
+                            {range && !dayScale ? (
                                 <div
                                     role="group"
                                     aria-label={labels.availabilityGridDraft}

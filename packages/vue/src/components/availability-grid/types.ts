@@ -19,6 +19,20 @@ export interface AvailabilityBlock {
     tone?: AvailabilityTone;
 }
 
+/**
+ * A span a row is closed for, the caller's data: a hatched band in the row's background, under its
+ * blocks and the range. It is not a block: it does not make the row busy over a range, is never
+ * marked as an overlap, and a press on it creates nothing.
+ */
+export interface AvailabilityClosure {
+    /** An instant: an ISO string with an offset, or epoch ms. */
+    start: string | number;
+    /** An instant, exclusive. */
+    end: string | number;
+    /** Read in the band's tooltip and the row's cell; never printed on the band. Written as text. */
+    label?: string;
+}
+
 /** One person or resource the grid draws as a row; the caller's data, read and never changed. */
 export interface AvailabilityRow {
     id: string;
@@ -40,6 +54,8 @@ export interface AvailabilityRow {
     blocks?: readonly AvailabilityBlock[];
     /** The spans the row works; time outside them is drawn as `--muted`. None draws none. */
     workingHours?: readonly { start: string | number; end: string | number }[];
+    /** The spans the row is closed for, drawn as hatched bands under its blocks. */
+    closures?: readonly AvailabilityClosure[];
 }
 
 /** The proposed meeting: two instants, ISO strings with the zone's offset when the grid writes them. */

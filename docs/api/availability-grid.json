@@ -156,6 +156,33 @@
             "source": "brix"
           },
           {
+            "name": "scale",
+            "type": "'hours' | 'days'",
+            "required": false,
+            "default": "'hours'",
+            "description": "`hours` draws the hours of `days` days; `days` one column per day (full layout only).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dayColumns",
+            "type": "'month' | number",
+            "required": false,
+            "default": "'month'",
+            "description": "With `scale=\"days\"`: the month `date` falls in, or this many days from `date` (1 to 62).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSlotPress",
+            "type": "(slot: AvailabilitySlot) => void",
+            "required": false,
+            "default": null,
+            "description": "A press on a row's empty time, or on a day (written `@slot-press`): the row, the instant (on the snap grid, or the day's first free working instant) and its day. Giving it turns a press from placing the range into this.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "draft",
             "type": "AvailabilityDraft | null",
             "required": false,
@@ -209,9 +236,11 @@
     ],
     "types": [
       "AvailabilityBlock",
+      "AvailabilityClosure",
       "AvailabilityDraft",
       "AvailabilityRow",
       "AvailabilityRowScope",
+      "AvailabilitySlot",
       "AvailabilitySuggestion",
       "AvailabilityTone"
     ],
@@ -365,6 +394,15 @@
             "source": "brix"
           },
           {
+            "name": "onSlotPress",
+            "type": "(slot: AvailabilitySlot) => void",
+            "required": false,
+            "default": null,
+            "description": "A press on a row's empty time, or on a day: the row, the instant (on the snap grid, or the day's first free working instant) and its day. Giving it turns a press from placing the range into this.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
             "name": "now",
             "type": "string | number",
             "required": false,
@@ -428,6 +466,24 @@
             "source": "brix"
           },
           {
+            "name": "scale",
+            "type": "'hours' | 'days'",
+            "required": false,
+            "default": "'hours'",
+            "description": "`hours` draws the hours of `days` days; `days` one column per day (full layout only).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dayColumns",
+            "type": "'month' | number",
+            "required": false,
+            "default": "'month'",
+            "description": "With `scale=\"days\"`: the month `date` falls in, or this many days from `date` (1 to 62).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "row",
             "type": "ReactNode | ((scope: { row: AvailabilityRow }) => ReactNode)",
             "required": false,
@@ -454,9 +510,11 @@
     ],
     "types": [
       "AvailabilityBlock",
+      "AvailabilityClosure",
       "AvailabilityDraft",
       "AvailabilityRow",
       "AvailabilityRowScope",
+      "AvailabilitySlot",
       "AvailabilitySuggestion",
       "AvailabilityTone"
     ],

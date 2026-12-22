@@ -2,9 +2,11 @@
 export { AvailabilityGrid } from './AvailabilityGrid';
 export type {
     AvailabilityBlock,
+    AvailabilityClosure,
     AvailabilityDraft,
     AvailabilityRow,
     AvailabilityRowScope,
     AvailabilitySuggestion,
 } from './types';
 export type { AvailabilityTone } from './availabilityGridClasses';
+export type { AvailabilitySlot } from '@noix-dev/brix-core';

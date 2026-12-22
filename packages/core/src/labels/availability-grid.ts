@@ -3,7 +3,9 @@
 import type { UiLabels } from '../labels';
 import {
     calendarViewNextDay,
+    calendarViewNextMonth,
     calendarViewPreviousDay,
+    calendarViewPreviousMonth,
     calendarViewTodayLabel,
     presenceAvailable,
     presenceAway,
@@ -18,6 +20,8 @@ const availabilityGrid = {
     calendarViewTodayLabel,
     calendarViewPreviousDay,
     calendarViewNextDay,
+    calendarViewNextMonth,
+    calendarViewPreviousMonth,
     presenceAvailable,
     presenceBusy,
     presenceMeeting,
@@ -58,6 +62,18 @@ const availabilityGrid = {
     availabilityGridFreeInDraft: 'Free during the proposed meeting',
     availabilityGridEmptyTitle: 'No one added yet',
     availabilityGridEmptyText: 'Add people or resources to see when they are free.',
+    availabilityGridClosed: 'Closed',
+    availabilityGridConflict: 'Overlaps {title} ({name})',
+    availabilityGridConflictMore: 'Overlaps {title} ({name}) and more: {count}',
+    availabilityGridConflictBusy: 'busy time',
+    availabilityGridConflictClosed: 'Closed: {label}',
+    availabilityGridConflictClosure: 'a closure',
+    availabilityGridDayFree: 'Free',
+    availabilityGridDayPartial: 'Partly busy, {taken} of {window}',
+    availabilityGridDayBusy: 'Busy throughout',
+    availabilityGridDayOff: 'No working hours',
+    availabilityGridEarlierDays: 'Earlier days',
+    availabilityGridLaterDays: 'Later days',
 } satisfies Partial<UiLabels>;
 
 /** The labels the availability grid family reads, with their English defaults. */

@@ -1166,6 +1166,26 @@ and 4.74 at worst. The stripes are a gradient the gate cannot read, and are in `
 the enforced ring carries the part. Figures are the gate's own, in all three themes and both dark
 preludes.
 
+**No new entry arrived with the availability grid's closures, overlaps and day columns.** An
+overlapped busy or out-of-office block, and the range's band in the head (also when the range
+overlaps a closure, which takes no ring itself), take a 2px `--destructive` ring outside a 1px
+`--card` gap (`AVAILABILITY_CONFLICT`), the range's edges' shape, because a plain ring is read
+against the fill it rings and fails on every one: in house order 1.04 1.11 1.17 1.23 1.03 1.11 on
+the neutral fill, 1.90 1.94 1.47 1.11 1.02 1.09 on the info fill (its primary, unbound), 1.12 1.49
+1.20 1.49 1.04 1.30 on success, 1.02 1.54 1.31 1.54 1.13 1.34 on warning and 1.00 on danger. Across
+its gap the ring is `--destructive` against `--card` (4.90 6.24 6.57 5.83 5.69 6.86) and, outside
+working hours, against `--muted` (4.50 5.26 6.02 5.04 5.22 5.91, kingfisher light the thinnest), the
+sparkline's and the toast's enforced entries, whose sites name it. A closure is the tentative
+block's 35% `--muted-foreground` hatch with no edge and no words, and a closed day in the day
+columns the same hatch, as is a day's closed share stacked on its busy bar, so all three are sites
+of the recorded hatch entry (1.57-2.06); the hatch over off-hours `--muted` is measured by nothing
+(`docs/residuals.md`). A day's taken share is a bar of the neutral fill at full strength, the radio
+circle's `--muted-foreground` against `--card` entry (4.74 at worst, kingfisher light), whose site
+names it; a reduced-opacity share was not drawn, because it would have needed an entry of its own.
+The overlap's words are plain `--destructive` on the page, and a day cell's inset focus ring
+`--ring` against a card and against `--muted` (3.28 and 3.01 at worst, noix light), entries already.
+Figures are the gate's own, indicator path, in all three themes and both dark preludes.
+
 #### Six pairings this system draws that nothing measures
 
 The rung half of the rule is broken in exactly one place. Its **purpose** — never draw text
@@ -2136,9 +2156,9 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 `--background` and `--card` are the same colour in all three themes (1.00), and in dark they
 are **1.08–1.10** apart.
 
-**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Sixteen kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **fifty-eight declarations**, out of
-the **one hundred and thirty-three** lines that grep prints. Three more are declarations but not of a
+**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Seventeen kinds of
+site keep `ring-2 ring-inset`, with no offset and no gap — **fifty-nine declarations**, out of
+the **one hundred and thirty-four** lines that grep prints. Three more are declarations but not of a
 focus ring: the board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`,
 `BOARD_COLUMN_OVER`), an edge, the calendar view's tentative dot
 (`calendar-view/calendarClasses.ts`, `CALENDAR_DOT_TENTATIVE`), a 1.5px ring that draws the dot
@@ -2374,13 +2394,20 @@ wash), so the recipe's figures above are theirs (3.28 at worst, noix light); the
 `--ring` against its `--popover` ground, the same 3.28. The conversation list adds no declaration:
 its rows and its listbox draw the message list's strings, the fifteenth kind's.
 
+**The seventeenth kind is one declaration in one family**: the availability grid's day cell
+(`AVAILABILITY_DAY_CELL`, `availability-grid/availabilityGridClasses.ts`), with `scale="days"`.
+The cells sit edge to edge with a 1px rule between them, inside a scroller under the sticky name
+column, so an outset ring and its gap would land on the next day or clip at the scroller's edge.
+Its ink is `--ring` against the card (3.28 at worst, noix light) and, on a day with no working
+hours, against `--muted` (3.01 at worst, noix light), both entries already.
+
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and thirty-two** lines: **fifty-eight**
+`grep -rn ring-inset packages/react/src` prints **one hundred and thirty-three** lines: **fifty-nine**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's nineteen, one each of the fourth to the eighth, the ninth's
-two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two and the sixteenth's three), the board tray's over-limit edge, the calendar view's tentative dot and a muted conversation's outlined count, which are not focus rings, **three**
+two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two, the sixteenth's three and the seventeenth's one), the board tray's over-limit edge, the calendar view's tentative dot and a muted conversation's outlined count, which are not focus rings, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
 docblock in `AutoFillDialog.tsx`) and **sixty-eight** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in
@@ -2520,6 +2547,12 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   the caret while it is shut), in both packages. `MessageList` clamps as well, in both packages,
   with the same arrivals; PageUp and PageDown move by the rows that fit and clamp, and Shift with
   any of its keys checks the range from the anchor.
+  `AvailabilityGrid`'s day columns (`scale="days"`) clamp on both axes, in both packages: one tab
+  stop with a roving `tabindex`, whose ArrowLeft and ArrowRight move a day in the reading direction
+  and whose ArrowUp and ArrowDown move a row, whose Home and End go to the row's first and last
+  day, and which leaves an arrow, Home or End with Alt, Ctrl or Meta to the browser. Enter or Space
+  on a day calls `onSlotPress` once however long it is held (`event.repeat` is ignored), and a day
+  with no free working time is `aria-disabled` and takes neither.
   A windowed `DataTable`'s rows (`virtual`) clamp under `PageUp` and `PageDown` as under the
   arrows, moving by the rows that fit under the header, and every one of those keys reaches a row
   that is not drawn, which is scrolled into view, drawn and focused, in both packages. The page

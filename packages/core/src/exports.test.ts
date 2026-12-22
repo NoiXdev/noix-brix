@@ -450,10 +450,15 @@ describe('package exports', () => {
             'availabilitySnap',
             'availabilitySummary',
             'availabilityZoneName',
+            'availabilitySlot',
+            'availabilityConflicts',
+            'availabilityDayColumns',
+            'availabilityDays',
+            'availabilityCellMove',
         ]) {
             expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
         }
-        expect(Object.keys(barrel.AVAILABILITY_GRID_LABELS)).toHaveLength(43);
+        expect(Object.keys(barrel.AVAILABILITY_GRID_LABELS)).toHaveLength(57);
         expect(barrel.AVAILABILITY_GRID_LABELS.availabilityGridTime).toBe('Meeting time');
     });
 

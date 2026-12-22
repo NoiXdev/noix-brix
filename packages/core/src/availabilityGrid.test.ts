@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
     availabilityAxis,
+    availabilityCellMove,
+    availabilityConflicts,
+    availabilityDayColumns,
+    availabilityDays,
+    availabilitySlot,
     availabilityDrag,
     availabilityHourMarks,
     availabilityInstant,
@@ -312,6 +317,22 @@ describe('availabilitySummary', () => {
             hidden: 2,
             states: { d: 'hidden', g: 'hidden' },
         });
+    });
+});
+
+describe('availabilityRowEntries with closures', () => {
+    it('lists a closure with its label, after a block and before the hours that start with it', () => {
+        const entries = availabilityRowEntries({
+            id: 'a',
+            blocks: [{ start: at('09:00'), end: at('10:00') }],
+            closures: [{ start: at('09:00'), end: at('12:00'), label: 'Closed morning' }],
+            workingHours: [{ start: at('09:00'), end: at('17:00') }],
+        });
+        expect(entries.map((entry) => [entry.kind, entry.title])).toEqual([
+            ['busy', undefined],
+            ['closure', 'Closed morning'],
+            ['working-hours', undefined],
+        ]);
     });
 });
 
@@ -676,5 +697,257 @@ describe("the length handle at the long day's undrawn hour (Berlin, autumn)", ()
         expect(end(availabilityKeyMove(autumn, at0100, 'length', 'step-back', 15))).toBe(
             '2026-10-26T00:45:00+01:00',
         );
+    });
+});
+
+describe('availabilitySlot', () => {
+    const row: AvailabilityRowLike = {
+        id: 'bench-1',
+        blocks: [{ start: at('09:00'), end: at('10:00') }],
+        closures: [{ start: at('12:00'), end: at('13:00'), label: 'Floor cleaning' }],
+    };
+
+    it('says the row, the snapped instant and the day of a press on empty time', () => {
+        // 07:00 + 200 minutes is 10:20, on the 15-minute grid 10:15.
+        expect(availabilitySlot(axis, row, 200, 15)).toEqual({
+            rowId: 'bench-1',
+            start: at('10:15'),
+            day: DAY,
+        });
+        expect(availabilitySlot(axis, row, 0, 30)?.start).toBe(at('07:00'));
+    });
+
+    it('creates nothing in a block or a closure, nor on a row that does not show its calendar', () => {
+        expect(availabilitySlot(axis, row, 150, 15)).toBeNull();
+        expect(availabilitySlot(axis, row, 310, 15)).toBeNull();
+        expect(availabilitySlot(axis, { ...row, access: 'loading' }, 200, 15)).toBeNull();
+        expect(availabilitySlot(axis, row, Number.NaN, 15)).toBeNull();
+    });
+
+    it('starts a press just after a short block at its end, never inside it', () => {
+        const short: AvailabilityRowLike = {
+            id: 'bench-1',
+            blocks: [{ start: at('09:00'), end: at('09:20') }],
+        };
+        // 07:00 + 145 minutes is 09:25: the 15-minute point, 09:15, is inside the block.
+        expect(availabilitySlot(axis, short, 145, 15)?.start).toBe(at('09:20'));
+        expect(availabilitySlot(axis, short, 130, 15)).toBeNull();
+        expect(availabilitySlot(axis, short, 156, 15)?.start).toBe(at('09:30'));
+    });
+
+    it('takes the time outside working hours as empty time', () => {
+        const working = { ...row, workingHours: [{ start: at('09:00'), end: at('17:00') }] };
+        expect(availabilitySlot(axis, working, 30, 15)?.start).toBe(at('07:30'));
+    });
+
+    it('lands in the day pressed on an axis of several days', () => {
+        const two = availabilityAxis(DAY, 2, [7, 19], ZONE);
+        expect(availabilitySlot(two, { id: 'a' }, 720 + 61, 60)).toEqual({
+            rowId: 'a',
+            start: at('08:00', '2026-12-11'),
+            day: '2026-12-11',
+        });
+    });
+});
+
+describe('availabilityConflicts', () => {
+    const rows: AvailabilityRowLike[] = [
+        {
+            id: 'a',
+            blocks: [
+                { start: at('09:00'), end: at('10:00') },
+                { start: at('10:00'), end: at('11:00'), kind: 'tentative' },
+                { start: at('11:00'), end: at('12:00'), kind: 'out-of-office' },
+            ],
+            closures: [{ start: at('09:00'), end: at('12:00') }],
+        },
+        { id: 'b', blocks: [{ start: at('09:30'), end: at('10:30') }], access: 'no-permission' },
+        { id: 'c', blocks: [{ start: at('08:00'), end: at('09:00') }] },
+    ];
+
+    it('names the busy and out-of-office blocks and the closures the range overlaps', () => {
+        expect(availabilityConflicts(rows, { start: at('09:30'), end: at('11:30') })).toEqual([
+            { rowId: 'a', index: 0, of: 'block' },
+            { rowId: 'a', index: 2, of: 'block' },
+            { rowId: 'a', index: 0, of: 'closure' },
+        ]);
+    });
+
+    it('holds across midnight and across two days, in real instants', () => {
+        const night: AvailabilityRowLike[] = [
+            { id: 'n', blocks: [{ start: at('23:00'), end: at('01:00', '2026-12-11') }] },
+        ];
+        expect(
+            availabilityConflicts(night, {
+                start: at('00:30', '2026-12-11'),
+                end: at('02:00', '2026-12-11'),
+            }),
+        ).toEqual([{ rowId: 'n', index: 0, of: 'block' }]);
+        expect(
+            availabilityConflicts(night, {
+                start: at('01:00', '2026-12-11'),
+                end: at('02:00', '2026-12-11'),
+            }),
+        ).toEqual([]);
+        const days: AvailabilityRowLike[] = [
+            { id: 'd', blocks: [{ start: at('17:00'), end: at('18:00', '2026-12-11') }] },
+        ];
+        expect(
+            availabilityConflicts(days, {
+                start: at('09:00', '2026-12-11'),
+                end: at('10:00', '2026-12-11'),
+            }),
+        ).toHaveLength(1);
+    });
+
+    it('has none for a block that only touches the range, or without a range', () => {
+        expect(availabilityConflicts(rows, { start: at('12:00'), end: at('13:00') })).toEqual([]);
+        expect(availabilityConflicts(rows, null)).toEqual([]);
+        expect(availabilityConflicts(rows, { start: 'x', end: at('13:00') })).toEqual([]);
+    });
+});
+
+describe('availabilityDayColumns', () => {
+    it("lists every day of the date's month", () => {
+        const days = availabilityDayColumns('2026-02-14', 'month');
+        expect(days).toHaveLength(28);
+        expect(days[0]).toBe('2026-02-01');
+        expect(days.at(-1)).toBe('2026-02-28');
+    });
+
+    it('lists a count of days from the date, clamped from 1 to 62', () => {
+        expect(availabilityDayColumns(DAY, 3)).toEqual(['2026-12-10', '2026-12-11', '2026-12-12']);
+        expect(availabilityDayColumns(DAY, 0)).toEqual([DAY]);
+        expect(availabilityDayColumns(DAY, 100)).toHaveLength(62);
+    });
+});
+
+describe('availabilityDays', () => {
+    const next = '2026-12-11';
+    const later = '2026-12-12';
+    const off = '2026-12-13';
+
+    it('reads a day as free, partly or wholly busy, closed or off', () => {
+        const row: AvailabilityRowLike = {
+            id: 'bench-1',
+            workingHours: [DAY, next, later].map((day) => ({
+                start: at('08:00', day),
+                end: at('18:00', day),
+            })),
+            blocks: [
+                { start: at('08:00', next), end: at('10:30', next) },
+                { start: at('12:00', next), end: at('13:00', next), kind: 'tentative' },
+                { start: at('06:00', later), end: at('20:00', later) },
+            ],
+            closures: [{ start: at('00:00', DAY), end: at('23:59', DAY), label: 'Stocktaking' }],
+        };
+        const days = availabilityDays(row, [DAY, next, later, off], [7, 19], ZONE);
+        expect(days.map((day) => day.state)).toEqual(['closed', 'partial', 'busy', 'off']);
+        expect(days[0]).toMatchObject({ window: 600, taken: 600, share: 1 });
+        expect(days[0]!.closures).toEqual(['Stocktaking']);
+        expect(days[1]).toMatchObject({ window: 600, taken: 150, share: 0.25, closures: [] });
+        expect(days[3]).toMatchObject({ window: 0, taken: 0, share: 0 });
+    });
+
+    it('takes the shown hours as the window of a row with no working hours', () => {
+        const row: AvailabilityRowLike = {
+            id: 'a',
+            closures: [{ start: at('07:00'), end: at('10:00'), label: 'Closed morning' }],
+        };
+        const [day] = availabilityDays(row, [DAY], [7, 19], ZONE);
+        expect(day).toMatchObject({ state: 'partial', window: 720, taken: 180 });
+        expect(day!.closures).toEqual(['Closed morning']);
+        expect(availabilityDays({ id: 'b' }, [DAY], [7, 19], ZONE)[0]!.state).toBe('free');
+    });
+
+    it('parts the busy share from the closed share, and says the first free instant', () => {
+        const row: AvailabilityRowLike = {
+            id: 'a',
+            blocks: [
+                { start: at('09:00'), end: at('10:00') },
+                // Under the closure: counted once, as closed.
+                { start: at('07:30'), end: at('08:30') },
+            ],
+            closures: [{ start: at('07:00'), end: at('09:00'), label: 'Floor cleaning' }],
+        };
+        const [day] = availabilityDays(row, [DAY], [7, 19], ZONE);
+        expect(day).toMatchObject({ state: 'partial', window: 720, taken: 180 });
+        expect(day!.closedShare).toBeCloseTo(120 / 720);
+        expect(day!.busyShare).toBeCloseTo(60 / 720);
+        expect(day!.firstFree).toBe(at('10:00'));
+        const full = availabilityDays(
+            { id: 'b', blocks: [{ start: at('07:00'), end: at('19:00') }] },
+            [DAY],
+            [7, 19],
+            ZONE,
+        )[0]!;
+        expect(full).toMatchObject({
+            state: 'busy',
+            firstFree: null,
+            busyShare: 1,
+            closedShare: 0,
+        });
+    });
+
+    it('keeps a closure and its label on a day with no working hours', () => {
+        const row: AvailabilityRowLike = {
+            id: 'a',
+            workingHours: [{ start: at('08:00'), end: at('18:00') }],
+            closures: [{ start: at('09:00', off), end: at('13:00', off), label: 'Inventory' }],
+        };
+        const [, day] = availabilityDays(row, [DAY, off], [7, 19], ZONE);
+        expect(day).toMatchObject({ state: 'off', window: 0, firstFree: null });
+        expect(day!.closures).toEqual(['Inventory']);
+        expect(day!.closedShare).toBeCloseTo(240 / 720);
+    });
+
+    it('measures a day the clocks change on in real minutes', () => {
+        const autumn = availabilityDays({ id: 'a' }, ['2026-10-25'], [0, 24], ZONE)[0]!;
+        const spring = availabilityDays({ id: 'a' }, ['2026-03-29'], [0, 24], ZONE)[0]!;
+        expect(autumn.window).toBe(1500);
+        expect(spring.window).toBe(1380);
+        const busy = availabilityDays(
+            {
+                id: 'b',
+                blocks: [{ start: '2026-10-25T00:00:00+02:00', end: '2026-10-25T05:00:00+01:00' }],
+            },
+            ['2026-10-25'],
+            [0, 24],
+            ZONE,
+        )[0]!;
+        expect(busy.taken).toBe(360);
+        expect(busy.share).toBeCloseTo(360 / 1500);
+    });
+
+    it('has no days for a row that does not show its calendar', () => {
+        expect(availabilityDays({ id: 'a', access: 'error' }, [DAY], [7, 19], ZONE)).toEqual([]);
+    });
+});
+
+describe('availabilityCellMove', () => {
+    it('moves a day or a row and clamps at the edges', () => {
+        const at = { row: 1, column: 0 };
+        expect(availabilityCellMove(at, 'on', 3, 5)).toEqual({ row: 1, column: 1 });
+        expect(availabilityCellMove(at, 'back', 3, 5)).toEqual(at);
+        expect(availabilityCellMove(at, 'up', 3, 5)).toEqual({ row: 0, column: 0 });
+        expect(availabilityCellMove({ row: 2, column: 4 }, 'down', 3, 5)).toEqual({
+            row: 2,
+            column: 4,
+        });
+        expect(availabilityCellMove(at, 'last', 3, 5)).toEqual({ row: 1, column: 4 });
+        expect(availabilityCellMove({ row: 1, column: 3 }, 'first', 3, 5)).toEqual(at);
+    });
+});
+
+describe('availabilitySummary with closures', () => {
+    it('counts a row whose closure the range overlaps as busy, never free', () => {
+        const rows: AvailabilityRowLike[] = [
+            { id: 'a', closures: [{ start: at('07:00'), end: at('09:00') }] },
+            { id: 'b' },
+        ];
+        const summary = availabilitySummary(rows, { start: at('08:00'), end: at('09:30') });
+        expect(summary).toMatchObject({ free: 1, busy: 1 });
+        expect(summary.states.a).toBe('busy');
+        expect(availabilitySummary(rows, { start: at('09:00'), end: at('10:00') }).free).toBe(2);
     });
 });

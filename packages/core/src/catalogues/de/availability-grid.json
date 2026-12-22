@@ -1,5 +1,7 @@
 {
   "calendarViewTodayLabel": "Heute",
+  "calendarViewPreviousMonth": "Vorheriger Monat",
+  "calendarViewNextMonth": "Nächster Monat",
   "calendarViewPreviousDay": "Vorheriger Tag",
   "calendarViewNextDay": "Nächster Tag",
   "presenceAvailable": "Verfügbar",
@@ -41,5 +43,17 @@
   "availabilityGridTentativeInDraft": "Während des vorgeschlagenen Termins vorläufig belegt",
   "availabilityGridFreeInDraft": "Während des vorgeschlagenen Termins frei",
   "availabilityGridEmptyTitle": "Noch niemand hinzugefügt",
-  "availabilityGridEmptyText": "Füge Personen oder Ressourcen hinzu, um zu sehen, wann sie frei sind."
+  "availabilityGridEmptyText": "Füge Personen oder Ressourcen hinzu, um zu sehen, wann sie frei sind.",
+  "availabilityGridClosed": "Geschlossen",
+  "availabilityGridConflict": "Überschneidet sich mit {title} ({name})",
+  "availabilityGridConflictMore": "Überschneidet sich mit {title} ({name}) und weiteren: {count}",
+  "availabilityGridConflictBusy": "belegter Zeit",
+  "availabilityGridConflictClosed": "Geschlossen: {label}",
+  "availabilityGridConflictClosure": "einer Schließung",
+  "availabilityGridDayFree": "Frei",
+  "availabilityGridDayPartial": "Teilweise belegt, {taken} von {window}",
+  "availabilityGridDayBusy": "Durchgehend belegt",
+  "availabilityGridDayOff": "Keine Arbeitszeit",
+  "availabilityGridEarlierDays": "Frühere Tage",
+  "availabilityGridLaterDays": "Spätere Tage"
 }

@@ -1,5 +1,7 @@
 {
   "calendarViewTodayLabel": "Vandaag",
+  "calendarViewPreviousMonth": "Vorige maand",
+  "calendarViewNextMonth": "Volgende maand",
   "calendarViewPreviousDay": "Vorige dag",
   "calendarViewNextDay": "Volgende dag",
   "presenceAvailable": "Beschikbaar",
@@ -41,5 +43,17 @@
   "availabilityGridTentativeInDraft": "Voorlopig tijdens de voorgestelde vergadering",
   "availabilityGridFreeInDraft": "Vrij tijdens de voorgestelde vergadering",
   "availabilityGridEmptyTitle": "Nog niemand toegevoegd",
-  "availabilityGridEmptyText": "Voeg personen of middelen toe om te zien wanneer ze vrij zijn."
+  "availabilityGridEmptyText": "Voeg personen of middelen toe om te zien wanneer ze vrij zijn.",
+  "availabilityGridClosed": "Gesloten",
+  "availabilityGridConflict": "Overlapt met {title} ({name})",
+  "availabilityGridConflictMore": "Overlapt met {title} ({name}) en meer: {count}",
+  "availabilityGridConflictBusy": "bezette tijd",
+  "availabilityGridConflictClosed": "Gesloten: {label}",
+  "availabilityGridConflictClosure": "een sluiting",
+  "availabilityGridDayFree": "Vrij",
+  "availabilityGridDayPartial": "Deels bezet, {taken} van {window}",
+  "availabilityGridDayBusy": "De hele tijd bezet",
+  "availabilityGridDayOff": "Geen werktijden",
+  "availabilityGridEarlierDays": "Eerdere dagen",
+  "availabilityGridLaterDays": "Latere dagen"
 }
