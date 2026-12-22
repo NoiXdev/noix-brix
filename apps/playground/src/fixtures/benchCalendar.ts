@@ -121,6 +121,14 @@ export const benchCalendarDetails: (BenchEvent & { detail?: string })[] = benchC
     (booking) => (booking.bench === undefined ? booking : { ...booking, detail: booking.bench }),
 );
 
+/** The workshop's note on four bookings, which a three-line event draws under its time and bench. */
+export const benchNotes: Record<string, string> = {
+    'svc-jan': 'Customer waits in the shop',
+    wheel: 'Spokes arrive at 11:00',
+    fitting: 'Bring the old saddle',
+    brakes: 'Calipers on order',
+};
+
 /** What the workshop writes above two days: a closed bench and the day the parts come in. */
 export const benchDayHeaders: Record<string, string> = {
     '2026-12-12': 'Bench closed',

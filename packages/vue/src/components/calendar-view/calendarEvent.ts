@@ -98,6 +98,12 @@ export interface CalendarEventScope {
     /** The day the piece is drawn on ('YYYY-MM-DD'). */
     day: string;
     kind: CalendarEventKind;
+    /**
+     * `'note'` with `eventLines` 3 on a month row or a block, where the content fills the third
+     * line under the title and the time, which the component draws itself; absent elsewhere, where
+     * the content is drawn in place of the title.
+     */
+    area?: 'note';
 }
 
 /** Where a day header is drawn: beside a month cell's number, under a week column's weekday, or in a heading. */

@@ -9267,3 +9267,48 @@ whose sites now name the loading folders.
 - **Refocus on a failed row that leaves.** The page's rule, followed: a focused failed row that the
   caller clears hands the focus to its folder, by the shipped refocus rule's "else its parent" step,
   which core's `treeNavRefocus` now takes for a failed key.
+
+## Calendar view: three lines, a span of days, a month agenda and a day press, as built (no page, owner-approved 2026-12-22)
+
+**Status: built in both packages on 2026-12-22**, from issue 161 and the owner's rulings of the same
+day, with no page of its own: the look is the two-line row's and the hour block's, one line longer.
+`event-lines` (`eventLines`) takes 3, `agenda-range` (`agendaRange`) takes `'month'`, the view
+`'days'` takes `days`, and a press on a month cell's empty area calls `day-open` (`onDayOpen`). No
+contract entry is added: every ink is one an entry already holds.
+
+**Three lines** (both packages):
+
+- **A month row** spans three lanes (`CALENDAR_ROW_THREE` over `CALENDAR_ROW_TWO`, `data-lines`
+  `3`): the title in the row's `--foreground` at weight 500 (`CALENDAR_TITLE_MEDIUM`), "time ·
+  detail" and the third line in `CALENDAR_ROW_DETAIL`'s `--muted-foreground`, the two-line row's
+  inks on the card and on a hovered row's 50% wash over a card, which entries already hold. Each
+  line is cut with an ellipsis.
+- **A block** draws the title at weight 500 where one and two lines keep it bold, "time · detail" on
+  one line (`CALENDAR_BLOCK_TIME`), and the third line in `CALENDAR_BLOCK_NOTE`, all in the block's
+  tone ink on its 10% wash, the badge tones' entries. The third line never takes
+  `--muted-foreground`, which reads 3.97 to 4.34 on those washes (the stage 13 page's option 8C).
+  The lines are clipped at the block's height by `blockLines`: the title alone, then the second
+  line, then the third; there is no fourth, so `CALENDAR_BLOCK_DETAIL`'s clamp is not used.
+- **The slot fills the third line**, with `area: 'note'` added to its scope; on three lines the
+  title is the event's own and the slot is not asked for it. Elsewhere the scope carries no `area`
+  and the slot takes the title's place as before. With no slot (React: content that gives `null` or
+  `undefined`) a row still takes three lanes and draws two lines, so every row of a month is the
+  same height.
+- **The month cell grows**: `eventLines` 3 lays the month out with no limit, as `showAllEvents`
+  does, and draws `CALENDAR_DAY_ALL`, so no "+n more" is drawn and no panel opens.
+- **Left as on one line**: the agenda, the compact day list, the bars, the week's all-day row and
+  its run-on titles. The agenda already draws its detail under the title.
+- **Touch size**: a three-line row keeps no gap between its lines and draws its second and third at
+  13px; a block keeps its own type.
+
+**A span of days**: the view `'days'`, a view of its own rather than a count on the week, so the
+week keeps its start, its number and its words. It draws the hours grid with `days` columns (1 to
+14, 3 when not given) from `date`, and its switch word is "Days", its buttons "Previous days" and
+"Next days" (the day's words with one day). `from` and `to` are not built.
+
+**A month agenda**: `agendaRange: 'month'` lists the anchor's month day by day, leaves empty days
+out as the week's agenda does, titles it by its month, steps by a month, and draws no week number.
+
+**A day press**: a press on a month cell's ground, its number or its day header calls `day-open`,
+only when something listens (core's `calendarCellGround` decides); a press on an event or on "+n
+more" keeps its own action.

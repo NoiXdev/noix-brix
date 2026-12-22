@@ -587,6 +587,50 @@ describe('calendarMonth with two lines', () => {
     });
 });
 
+describe('calendarMonth with three lines', () => {
+    const at = (h: number) => `2026-12-09T${String(h).padStart(2, '0')}:00:00Z`;
+
+    it('places a timed row in three lanes, a bar in one, and leaves two free lanes empty', () => {
+        const week = calendarMonth(
+            '2026-12-09',
+            1,
+            [
+                ev('stand', '2026-12-07', '2026-12-08', true),
+                ev('truing', '2026-12-08', '2026-12-09', true),
+                ev('a', at(9)),
+                ev('b', at(10)),
+            ],
+            UTC,
+            Number.POSITIVE_INFINITY,
+            3,
+        )[1]!;
+        expect(week.days[2]!.rows.map((r) => [r.event.id, r.row, r.lanes])).toEqual([
+            ['truing', 1, 1],
+            ['a', 2, 3],
+            ['b', 5, 3],
+        ]);
+        expect(week.days[2]!.moreRow).toBeNull();
+        expect(week.days[2]!.hidden).toBe(0);
+    });
+
+    it('keeps "+n more" in the last lane under a limit', () => {
+        const wed = calendarMonth(
+            '2026-12-09',
+            1,
+            [ev('a', at(9)), ev('b', at(10)), ev('c', at(11))],
+            UTC,
+            7,
+            3,
+        )[1]!.days[2]!;
+        expect(wed.rows.map((r) => [r.event.id, r.row, r.lanes])).toEqual([
+            ['a', 0, 3],
+            ['b', 3, 3],
+        ]);
+        expect(wed.moreRow).toBe(6);
+        expect(wed.hidden).toBe(1);
+    });
+});
+
 describe('unreadable input', () => {
     afterEach(() => vi.restoreAllMocks());
 

@@ -16,6 +16,7 @@ import {
     CALENDAR_BLOCK_DETAIL,
     CALENDAR_BLOCK_EDITABLE,
     CALENDAR_BLOCK_GHOST,
+    CALENDAR_BLOCK_NOTE,
     CALENDAR_BLOCK_OPEN,
     CALENDAR_BLOCK_TIME,
     CALENDAR_BLOCK_TITLE,
@@ -29,10 +30,12 @@ import {
     CALENDAR_LIFTED,
     CALENDAR_ROW,
     CALENDAR_ROW_DETAIL,
+    CALENDAR_ROW_THREE,
     CALENDAR_ROW_TWO,
     CALENDAR_TENTATIVE,
     CALENDAR_TIME,
-    blockLines,
+    CALENDAR_TITLE_MEDIUM,
+    blockLines as linesOfBlock,
     leadWidth,
     ownsStyle,
     tentativeDotInk,
@@ -45,7 +48,9 @@ import {
  * later ones carry no text and keep their own name. Every prop is a plain value, the caller's own
  * event object or the calendar's stable `content` function, so a change to another event leaves
  * this one as it is and Vue does not draw it again. `content` draws in place of the title, inside
- * the title's own element. With `href` the event is a link through the application's link door
+ * the title's own element; on three lines (a row's `lanes` 3, a block's `blockLines` 3) the title
+ * and "time · detail" are the component's, and `content` fills the third line, with `area: 'note'`
+ * in its scope. With `href` the event is a link through the application's link door
  * (an in-app path), else a plain anchor, with the button's attributes and classes; it emits no
  * `open`, Enter follows it and Space does not.
  */
@@ -65,8 +70,10 @@ const props = withDefaults(
         name: string;
         /** The time printed in a row (the start, or start and end on two lines) or a block (start and end). */
         time?: string;
-        /** The lanes a month row takes: 2 draws the time range and the detail on a second line. */
-        lanes?: 1 | 2;
+        /** The lanes a month row takes: 2 draws the time range and the detail on a second line, 3 a third line `content` fills. */
+        lanes?: 1 | 2 | 3;
+        /** A block's lines: 3 draws the title at weight 500, "time · detail" and a third line `content` fills, as far as the block's height holds. */
+        blockLines?: 1 | 2 | 3;
         tabindex: number;
         /** The row of the day cell, 0 first. */
         row?: number;
@@ -105,6 +112,7 @@ const props = withDefaults(
         href: undefined,
         time: '',
         lanes: 1,
+        blockLines: 1,
         row: 0,
         rowBase: 2,
         starts: true,
@@ -162,6 +170,13 @@ const Content: FunctionalComponent<{
 }> = (given) => given.draw(given.scope);
 Content.props = ['draw', 'scope'];
 
+/** The content's scope on a third line: the note area, which the content fills under the title. */
+const noteScope = computed<CalendarEventScope>(() => ({ ...scope.value, area: 'note' }));
+/** A row or a block drawn on three lines. */
+const three = computed(() =>
+    props.kind === 'timed' ? props.lanes === 3 : props.kind === 'block' && props.blockLines === 3,
+);
+
 /** A two-line row's second line: the time range and the detail. */
 const secondLine = computed(() =>
     [props.time, props.event.detail]
@@ -170,14 +185,20 @@ const secondLine = computed(() =>
 );
 /** A block's whole lines, and whether it draws its time and its detail. */
 const hasDetail = computed(() => props.event.detail !== undefined && props.event.detail !== '');
-const lines = computed(() => blockLines(props.height));
+const lines = computed(() => linesOfBlock(props.height));
 const showTime = computed(() => !hasDetail.value || lines.value >= 2);
 const showDetail = computed(() => hasDetail.value && lines.value >= 3);
 
 const tentative = computed(() => props.event.state === 'tentative');
 const cancelled = computed(() => props.event.state === 'cancelled');
 const classes = computed(() => {
-    if (props.kind === 'timed') return cn(CALENDAR_ROW, props.lanes === 2 && CALENDAR_ROW_TWO);
+    if (props.kind === 'timed') {
+        return cn(
+            CALENDAR_ROW,
+            props.lanes !== 1 && CALENDAR_ROW_TWO,
+            props.lanes === 3 && CALENDAR_ROW_THREE,
+        );
+    }
     const base = props.kind === 'bar' ? CALENDAR_BAR : CALENDAR_BLOCK;
     // The order matters: the tentative look after the wash drops it, and the start edge after the
     // tentative look keeps its 3px width over the bare `border`.
@@ -225,7 +246,7 @@ const boxStyle = computed(() => {
         };
     }
     const row = props.row + props.rowBase;
-    return { ...own, gridRow: props.lanes === 2 ? `${row} / span 2` : String(row) };
+    return { ...own, gridRow: props.lanes === 1 ? String(row) : `${row} / span ${props.lanes}` };
 });
 
 function onKeydown(event: KeyboardEvent): void {
@@ -252,7 +273,7 @@ function onKeydown(event: KeyboardEvent): void {
         v-bind="own"
         data-slot="calendar-view-event"
         :data-kind="kind"
-        :data-lines="kind === 'timed' && lanes === 2 ? '2' : undefined"
+        :data-lines="three ? '3' : kind === 'timed' && lanes === 2 ? '2' : undefined"
         :data-tone="tone.name"
         :data-state="event.state"
         :data-editable="editable ? '' : undefined"
@@ -281,7 +302,19 @@ function onKeydown(event: KeyboardEvent): void {
                 "
                 :style="ownsStyle(tone.name) ? tone.style : undefined"
             />
-            <template v-if="lanes === 2">
+            <template v-if="lanes === 3">
+                <span
+                    :class="
+                        cn(CALENDAR_LABEL, CALENDAR_TITLE_MEDIUM, cancelled && CALENDAR_CANCELLED)
+                    "
+                    >{{ event.title }}</span
+                >
+                <span :class="CALENDAR_ROW_DETAIL">{{ secondLine }}</span>
+                <span v-if="content" :class="CALENDAR_ROW_DETAIL"
+                    ><Content :draw="content" :scope="noteScope"
+                /></span>
+            </template>
+            <template v-else-if="lanes === 2">
                 <span :class="cn(CALENDAR_LABEL, cancelled && CALENDAR_CANCELLED)"
                     ><Content v-if="content" :draw="content" :scope="scope" /><template v-else>{{
                         event.title
@@ -308,6 +341,29 @@ function onKeydown(event: KeyboardEvent): void {
                 }}</template></template
             ></span
         >
+        <template v-else-if="three">
+            <span
+                :class="
+                    cn(CALENDAR_BLOCK_TITLE, CALENDAR_TITLE_MEDIUM, cancelled && CALENDAR_CANCELLED)
+                "
+                >{{ event.title }}</span
+            >
+            <span
+                v-if="lines >= 2"
+                :class="cn(CALENDAR_BLOCK_TIME, cancelled && CALENDAR_CANCELLED)"
+                >{{ secondLine }}</span
+            >
+            <span v-if="content && lines >= 3" :class="CALENDAR_BLOCK_NOTE"
+                ><Content :draw="content" :scope="noteScope"
+            /></span>
+            <span
+                v-if="editable"
+                aria-hidden="true"
+                data-slot="calendar-view-grip"
+                :class="CALENDAR_GRIP"
+                ><span :class="CALENDAR_GRIP_BAR"
+            /></span>
+        </template>
         <template v-else>
             <span :class="cn(CALENDAR_BLOCK_TITLE, cancelled && CALENDAR_CANCELLED)"
                 ><Content v-if="content" :draw="content" :scope="scope" /><template v-else>{{

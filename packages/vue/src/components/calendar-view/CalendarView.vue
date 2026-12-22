@@ -260,6 +260,15 @@ declare const process: { env: { NODE_ENV?: string } };
  * again. A slot that renders nothing draws an empty title, not the event's title; the React
  * package's `eventContent` falls back to the title for `null` or `undefined`.
  *
+ * `eventLines` 3 draws a month's timed row and an hour block on three lines: the title at weight
+ * 500, "time · detail", and a third line that `event-content` fills (its scope then carries
+ * `area: 'note'`, and the title is the event's own), each cut with an ellipsis and none after the
+ * third. A row always takes three lanes, its third empty with no slot; the month's cells grow with
+ * their rows as with `showAllEvents`, so no "+n more" is drawn. A block shows the lines its height
+ * holds, the title first. The agenda, the compact day list, the bars and the week's all-day row are
+ * drawn as on one line, and there the slot still takes the title's place. The third line of a block
+ * keeps the block's tone ink.
+ *
  * `eventHref` makes an event a link: an in-app path (one leading `/`) goes to the application's
  * link door, else its `RouterLink`, anything else is a plain anchor. A linked event emits no
  * `event-open`; Enter follows it, Space does not, and a modified or middle press is the browser's.
@@ -311,7 +320,7 @@ declare const process: { env: { NODE_ENV?: string } };
  *
  * @slot day-header { day: string; view: CalendarViewName; kind: CalendarDayKind; today: boolean; outside: boolean } - Read-only content for a day: beside a month cell's number (`kind` `cell`), under a week column's weekday (`column`) and after the day's name in a heading (`heading`). The day is described by it once it has drawn something; nothing in it may take focus.
  * @slot event-status { event: CalendarEvent } - The end of an agenda row, inside its button: a status badge, say, read by its `status`.
- * @slot event-content { event: CalendarEvent; view: CalendarViewName; day: string; kind: CalendarEventKind } - In place of an event's title, in every view, in the compact day list (`kind` `day`) and in the "+n more" list, inside the title's box: one line, cut with an ellipsis. Not read: give `eventLabel` its words. Drawn again when its event, the reactive state it reads or the slot's function changes, not for a plain value changed in place. Rendering nothing draws an empty title.
+ * @slot event-content { event: CalendarEvent; view: CalendarViewName; day: string; kind: CalendarEventKind; area?: 'note' } - In place of an event's title, in every view, in the compact day list (`kind` `day`) and in the "+n more" list, inside the title's box: one line, cut with an ellipsis. With `eventLines` 3 a month row and a block draw their own title and ask it for the third line instead, with `area: 'note'`. Not read: give `eventLabel` its words. Drawn again when its event, the reactive state it reads or the slot's function changes, not for a plain value changed in place. Rendering nothing draws an empty title.
  */
 const props = withDefaults(
     defineProps<
@@ -346,8 +355,8 @@ const props = withDefaults(
             titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
             /** Lists every event of a month day in its cell, with no '+n more'; the week row grows to its fullest day. */
             showAllEvents?: boolean;
-            /** The lines of a month's timed row: `2` draws the time range and the `detail` under the title, in six lanes of a day (a bar and "+n more" take one). */
-            eventLines?: 1 | 2;
+            /** The lines of a month's timed row: `2` draws the time range and the `detail` under the title, in six lanes of a day (a bar and "+n more" take one); `3` adds a third line `event-content` fills, to rows and hour blocks, and the month's cells grow to every row. */
+            eventLines?: 1 | 2 | 3;
             /** The name of an event's button or link. `name` is the one the calendar builds (time, title, `status`, its days, 'continued' on a later piece); return it with the words `event-content` adds, so the name holds what is seen (WCAG 2.5.3). An empty or non-string result keeps the built name. */
             eventLabel?: (scope: { event: CalendarEvent; day: string; name: string }) => string;
             /** How the view is drawn: `auto` turns compact below `compactBelow` and is full above it, `full` is always the month, the week or the agenda, and `compact` is always the week strip over the chosen day's list. Under `auto` the server and the first client frame draw full, and the view turns compact on mount where the viewport asks. */
@@ -993,8 +1002,9 @@ const weekdays = computed(() =>
 // The events are read raw, so every view follows a new array and none follows one changed in
 // place: one rule for all three, and the React package's.
 const eventList = computed(() => toRaw(props.events));
-/** The month draws its timed rows on two lines. */
+/** The month draws its timed rows on two lines, or with blocks on three. */
 const twoLines = computed(() => props.eventLines === 2);
+const threeLines = computed(() => props.eventLines === 3);
 const month = computed(() =>
     view.value === 'month'
         ? calendarMonth(
@@ -1002,8 +1012,12 @@ const month = computed(() =>
               weekStartDay.value,
               eventList.value,
               zone.value,
-              props.showAllEvents ? Number.POSITIVE_INFINITY : twoLines.value ? 6 : 3,
-              twoLines.value ? 2 : 1,
+              props.showAllEvents || threeLines.value
+                  ? Number.POSITIVE_INFINITY
+                  : twoLines.value
+                    ? 6
+                    : 3,
+              threeLines.value ? 3 : twoLines.value ? 2 : 1,
           )
         : [],
 );
@@ -1931,7 +1945,7 @@ const emptyText = computed(() =>
         data-slot="calendar-view"
         :data-view="view"
         :data-layout="compact ? 'compact' : 'full'"
-        :data-lines="twoLines ? '2' : undefined"
+        :data-lines="threeLines ? '3' : twoLines ? '2' : undefined"
         :class="CALENDAR_ROOT"
         :style="$slots['day-header'] ? { '--brix-calendar-head': '52px' } : undefined"
     >
@@ -2065,7 +2079,7 @@ const emptyText = computed(() =>
                         cn(
                             CALENDAR_DAY,
                             twoLines && CALENDAR_DAY_SIX,
-                            showAllEvents && CALENDAR_DAY_ALL,
+                            (showAllEvents || threeLines) && CALENDAR_DAY_ALL,
                             col === 0 && !weekNumbers && CALENDAR_DAY_FIRST,
                         )
                     "
@@ -2108,7 +2122,7 @@ const emptyText = computed(() =>
                         :time="
                             item.kind !== 'timed'
                                 ? ''
-                                : item.lanes === 2
+                                : item.lanes !== 1
                                   ? calendarEventTime(item.event, text, labels.calendarViewAllDay)
                                   : rowTime(item.event)
                         "
@@ -2365,6 +2379,7 @@ const emptyText = computed(() =>
                                     :key="String(block.event.id)"
                                     kind="block"
                                     :event="block.event"
+                                    :block-lines="threeLines ? 3 : 1"
                                     :view="view"
                                     :day="day"
                                     :content="$slots['event-content'] ? drawContent : undefined"

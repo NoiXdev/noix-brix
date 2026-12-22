@@ -62,6 +62,7 @@ const WEEK = "[data-slot='calendar-view'][data-view='week']";
 const WORKWEEK = "[data-slot='calendar-view'][data-view='workweek']";
 const DAY_VIEW = "[data-slot='calendar-view'][data-view='day']";
 const DAYS_VIEW = "[data-slot='calendar-view'][data-view='days']";
+const THREE_ROW = "[data-slot='calendar-view-event'][data-kind='timed'][data-lines='3']";
 const BAR = "[data-slot='calendar-view-event'][data-kind='bar']";
 const NOTIFICATION_READ_ALL = "[data-slot='popover-panel'] [data-testid='notification-read-all']";
 const NOTIFICATION_HEAD =
@@ -515,6 +516,9 @@ const NOT_A_TARGET = new Set([
     `${MONTH}[data-lines='2'] [data-slot='calendar-view-day']`,
     "[data-slot='calendar-view-event'][data-lines='2']",
     "[data-slot='calendar-view-event'][data-lines='2'] > span:last-child",
+    // A three-line row's line spacing and its second and third lines, in the month's auto rows.
+    THREE_ROW,
+    `${THREE_ROW} > span:nth-child(n + 3)`,
     // The week's all-day lane, which the component's row, tracks, hour head and run-on titles read,
     // and a run-on title, which is read, not pressed (`pointer-events-none`). The work week, the
     // day and a span of days take the week's lane.
@@ -834,6 +838,9 @@ describe('touch hit targets', () => {
                     .get('font-size'),
             ),
         ).toBe(13);
+        // A row over three slots: no gap, and its second and third lines at 13px.
+        expect(declared.get(THREE_ROW)!.get('row-gap')).toBe('0');
+        expect(px(declared.get(`${THREE_ROW} > span:nth-child(n + 3)`)!.get('font-size'))).toBe(13);
     });
 
     it("puts the search select's clear button 48px wide between the value and the chevron", () => {

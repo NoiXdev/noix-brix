@@ -45,6 +45,7 @@ describe('the calendar view page', () => {
             'An agenda over a month',
             'A press on a day starts a job',
             'Three days of the bench',
+            'Three lines: the job, its time and bench, its note',
             'Usage',
         ]) {
             expect(text).toContain(title);
@@ -74,6 +75,7 @@ describe('the calendar view page', () => {
             'agenda',
             'month',
             'days',
+            'month',
         ]);
         expect(page.text()).toContain('On the bench');
         expect(page.text()).toContain('Nothing planned');
@@ -209,6 +211,21 @@ describe('the calendar view page', () => {
         await span.get('[aria-label="Next days"]').trigger('click');
         await flushPromises();
         expect(columns()).toEqual(['2026-12-12', '2026-12-13', '2026-12-14']);
+    });
+
+    it('draws a job on three lines: its title, its time and bench, its note', async () => {
+        const page = mount(CalendarViewView, { attachTo: document.body });
+        await flushPromises();
+        const wheel = page.get(
+            '[data-testid="calendar-notes"] [data-slot="calendar-view-event"][data-event="wheel"]',
+        );
+        expect(wheel.attributes('data-lines')).toBe('3');
+        expect(
+            wheel
+                .findAll('span')
+                .slice(1)
+                .map((line) => line.text()),
+        ).toEqual(['Wheel build #1042', '11:30–13:00 · Bench 2', 'Spokes arrive at 11:00']);
     });
 
     it('edits week 50 by keyboard, keeps the cancelled service still and logs the change', async () => {

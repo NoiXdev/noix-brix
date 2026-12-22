@@ -106,6 +106,7 @@ import {
     CALENDAR_BLOCK_DETAIL,
     CALENDAR_BLOCK_EDITABLE,
     CALENDAR_BLOCK_GHOST,
+    CALENDAR_BLOCK_NOTE,
     CALENDAR_BLOCK_OPEN,
     CALENDAR_BLOCK_TIME,
     CALENDAR_BLOCK_TITLE,
@@ -154,6 +155,7 @@ import {
     CALENDAR_ROOT,
     CALENDAR_ROW,
     CALENDAR_ROW_DETAIL,
+    CALENDAR_ROW_THREE,
     CALENDAR_ROW_TWO,
     CALENDAR_RUN_ON_LAYER,
     CALENDAR_RUN_ON_TITLE,
@@ -161,6 +163,7 @@ import {
     CALENDAR_SWITCH,
     CALENDAR_TENTATIVE,
     CALENDAR_TIME,
+    CALENDAR_TITLE_MEDIUM,
     CALENDAR_TITLE,
     CALENDAR_TITLE_WEEK,
     CALENDAR_TODAY_RING,
@@ -250,9 +253,10 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     showAllEvents?: boolean;
     /**
      * The lines of a month's timed row: `2` draws the time range and the `detail` under the title,
-     * in six lanes of a day (a bar and "+n more" take one).
+     * in six lanes of a day (a bar and "+n more" take one); `3` adds a third line `eventContent`
+     * fills, to rows and hour blocks, and the month's cells grow to every row.
      */
-    eventLines?: 1 | 2;
+    eventLines?: 1 | 2 | 3;
     /**
      * In place of an event's title wherever it is drawn, inside the title's own box: one line, cut
      * with an ellipsis. A node, or a function of the event, the view, the day and the kind. The
@@ -261,7 +265,9 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
      * event's button or link). An inline function or element is new on each render of the calendar
      * and draws every event again; `useCallback`, `useMemo` or a value outside the component keeps
      * them. A function that returns `null` or `undefined` draws the event's title; the Vue package's
-     * slot that renders nothing draws an empty title instead.
+     * slot that renders nothing draws an empty title instead. With `eventLines` 3 a month row and
+     * a block draw their own title and ask it for the third line instead, with `area: 'note'` in
+     * its scope; `null` or `undefined` there leaves the third line out.
      */
     eventContent?: ReactNode | ((scope: CalendarEventScope) => ReactNode);
     /**
@@ -330,8 +336,10 @@ type EventButtonProps = {
     onNavigate?: LinkNavigate;
     name: string;
     time?: string;
-    /** The lanes a month row takes: 2 draws the time range and the detail on a second line. */
-    lanes?: 1 | 2;
+    /** The lanes a month row takes: 2 draws the time range and the detail on a second line, 3 a third line `content` fills. */
+    lanes?: 1 | 2 | 3;
+    /** A block's lines: 3 draws the title at weight 500, "time · detail" and a third line `content` fills, as far as the block's height holds. */
+    blockLines?: 1 | 2 | 3;
     tabIndex: number;
     row?: number;
     rowBase?: number;
@@ -432,6 +440,7 @@ const EventButton = memo(function EventButton({
     name,
     time = '',
     lanes = 1,
+    blockLines: blockLineCount = 1,
     tabIndex,
     row = 0,
     rowBase = 2,
@@ -464,10 +473,17 @@ const EventButton = memo(function EventButton({
     );
     const Root = root.as;
     const tone = toneParts(event.tone);
+    /** A row or a block drawn on three lines, whose third line the content fills. */
+    const three = kind === 'timed' ? lanes === 3 : kind === 'block' && blockLineCount === 3;
+    // On three lines the title is the event's own, and the content is not asked for it.
     const title =
-        content === undefined
+        content === undefined || three
             ? event.title
             : (contentOf(content, { event, view, day, kind }) ?? event.title);
+    const note =
+        three && content !== undefined
+            ? (contentOf(content, { event, view, day, kind, area: 'note' }) ?? null)
+            : null;
     /** A two-line row's second line: the time range and the detail. */
     const secondLine = [time, event.detail]
         .filter((part) => part !== undefined && part !== '')
@@ -484,7 +500,7 @@ const EventButton = memo(function EventButton({
     // tentative look keeps its 3px width over the bare `border`.
     const classes =
         kind === 'timed'
-            ? cn(CALENDAR_ROW, lanes === 2 && CALENDAR_ROW_TWO)
+            ? cn(CALENDAR_ROW, lanes !== 1 && CALENDAR_ROW_TWO, lanes === 3 && CALENDAR_ROW_THREE)
             : cn(
                   kind === 'bar' ? CALENDAR_BAR : CALENDAR_BLOCK,
                   tone.wash,
@@ -524,14 +540,14 @@ const EventButton = memo(function EventButton({
               }
             : {
                   ...own,
-                  gridRow: lanes === 2 ? `${row + rowBase} / span 2` : String(row + rowBase),
+                  gridRow: lanes === 1 ? String(row + rowBase) : `${row + rowBase} / span ${lanes}`,
               };
     return (
         <Root
             {...root.props}
             data-slot="calendar-view-event"
             data-kind={kind}
-            data-lines={kind === 'timed' && lanes === 2 ? '2' : undefined}
+            data-lines={three ? '3' : kind === 'timed' && lanes === 2 ? '2' : undefined}
             data-tone={tone.name}
             data-state={event.state}
             data-editable={editable ? '' : undefined}
@@ -559,7 +575,23 @@ const EventButton = memo(function EventButton({
                         )}
                         style={ownsStyle(tone.name) ? (tone.style as CSSProperties) : undefined}
                     />
-                    {lanes === 2 ? (
+                    {lanes === 3 ? (
+                        <>
+                            <span
+                                className={cn(
+                                    CALENDAR_LABEL,
+                                    CALENDAR_TITLE_MEDIUM,
+                                    cancelled && CALENDAR_CANCELLED,
+                                )}
+                            >
+                                {event.title}
+                            </span>
+                            <span className={CALENDAR_ROW_DETAIL}>{secondLine}</span>
+                            {note === null ? null : (
+                                <span className={CALENDAR_ROW_DETAIL}>{note}</span>
+                            )}
+                        </>
+                    ) : lanes === 2 ? (
                         <>
                             <span className={cn(CALENDAR_LABEL, cancelled && CALENDAR_CANCELLED)}>
                                 {title}
@@ -586,6 +618,35 @@ const EventButton = memo(function EventButton({
                 >
                     {lead && titled ? title : ''}
                 </span>
+            ) : three ? (
+                <>
+                    <span
+                        className={cn(
+                            CALENDAR_BLOCK_TITLE,
+                            CALENDAR_TITLE_MEDIUM,
+                            cancelled && CALENDAR_CANCELLED,
+                        )}
+                    >
+                        {event.title}
+                    </span>
+                    {lines >= 2 ? (
+                        <span className={cn(CALENDAR_BLOCK_TIME, cancelled && CALENDAR_CANCELLED)}>
+                            {secondLine}
+                        </span>
+                    ) : null}
+                    {note !== null && lines >= 3 ? (
+                        <span className={CALENDAR_BLOCK_NOTE}>{note}</span>
+                    ) : null}
+                    {editable ? (
+                        <span
+                            aria-hidden="true"
+                            data-slot="calendar-view-grip"
+                            className={CALENDAR_GRIP}
+                        >
+                            <span className={CALENDAR_GRIP_BAR} />
+                        </span>
+                    ) : null}
+                </>
             ) : (
                 <>
                     <span className={cn(CALENDAR_BLOCK_TITLE, cancelled && CALENDAR_CANCELLED)}>
@@ -833,6 +894,15 @@ const DEFAULT_VIEWS: CalendarViewName[] = ['month', 'week', 'agenda'];
  * event over several days is placed among the day's timed rows by the minute its part starts
  * (00:00 on a later day), not first with the all-day events, where the week's all-day lane draws
  * it. A consumer's `ref` and props land on the root.
+ *
+ * `eventLines` 3 draws a month's timed row and an hour block on three lines: the title at weight
+ * 500, "time · detail", and a third line that `eventContent` fills (its scope then carries
+ * `area: 'note'`, and the title is the event's own), each cut with an ellipsis and none after the
+ * third. A row always takes three lanes, its third empty when the content gives nothing; the
+ * month's cells grow with their rows as with `showAllEvents`, so no "+n more" is drawn. A block
+ * shows the lines its height holds, the title first. The agenda, the compact day list, the bars
+ * and the week's all-day row are drawn as on one line, and there the content still takes the
+ * title's place. The third line of a block keeps the block's tone ink.
  *
  * `views` lists the views the switch offers, in the order Day, Days, Work week, Week, Month, Agenda
  * whatever order they are given in; one view hides the switch, and a `view` outside them is drawn
@@ -1413,6 +1483,7 @@ export function CalendarView({
     const monthKey = date.slice(0, 7);
     /** The month draws its timed rows on two lines. */
     const twoLines = eventLines === 2;
+    const threeLines = eventLines === 3;
     const weekKey = range.start;
     const month = useMemo(
         () =>
@@ -1422,11 +1493,11 @@ export function CalendarView({
                       weekStartDay,
                       events,
                       zone,
-                      showAllEvents ? Number.POSITIVE_INFINITY : twoLines ? 6 : 3,
-                      twoLines ? 2 : 1,
+                      showAllEvents || threeLines ? Number.POSITIVE_INFINITY : twoLines ? 6 : 3,
+                      threeLines ? 3 : twoLines ? 2 : 1,
                   )
                 : [],
-        [view, monthKey, weekStartDay, events, zone, showAllEvents, twoLines],
+        [view, monthKey, weekStartDay, events, zone, showAllEvents, twoLines, threeLines],
     );
     const week = useMemo(
         () =>
@@ -2255,7 +2326,7 @@ export function CalendarView({
             data-slot="calendar-view"
             data-view={view}
             data-layout={compact ? 'compact' : 'full'}
-            data-lines={twoLines ? '2' : undefined}
+            data-lines={threeLines ? '3' : twoLines ? '2' : undefined}
             className={cn(CALENDAR_ROOT, className)}
             style={
                 hasHeader ? ({ ...style, '--brix-calendar-head': '52px' } as CSSProperties) : style
@@ -2427,7 +2498,7 @@ export function CalendarView({
                                         className={cn(
                                             CALENDAR_DAY,
                                             twoLines && CALENDAR_DAY_SIX,
-                                            showAllEvents && CALENDAR_DAY_ALL,
+                                            (showAllEvents || threeLines) && CALENDAR_DAY_ALL,
                                             col === 0 && !weekNumbers && CALENDAR_DAY_FIRST,
                                         )}
                                         aria-describedby={describedBy(cell.day, 'cell')}
@@ -2477,7 +2548,7 @@ export function CalendarView({
                                                 time={
                                                     item.kind !== 'timed'
                                                         ? ''
-                                                        : item.lanes === 2
+                                                        : item.lanes !== 1
                                                           ? calendarEventTime(
                                                                 item.event,
                                                                 text,
@@ -2728,6 +2799,7 @@ export function CalendarView({
                                                             key={String(block.event.id)}
                                                             kind="block"
                                                             event={block.event}
+                                                            blockLines={threeLines ? 3 : 1}
                                                             view={view}
                                                             day={day}
                                                             content={eventContent}

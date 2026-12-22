@@ -43,6 +43,7 @@ describe('the calendar view page', () => {
             'An agenda over a month',
             'A press on a day starts a job',
             'Three days of the bench',
+            'Three lines: the job, its time and bench, its note',
             'Usage',
         ]) {
             expect(text).toContain(title);
@@ -68,6 +69,7 @@ describe('the calendar view page', () => {
             'agenda',
             'month',
             'days',
+            'month',
         ]);
         expect(container.textContent).toContain('On the bench');
         expect(container.textContent).toContain('Nothing planned');
@@ -201,6 +203,19 @@ describe('the calendar view page', () => {
         expect(columns()).toEqual(['2026-12-09', '2026-12-10', '2026-12-11']);
         fireEvent.click(span.querySelector('[aria-label="Next days"]')!);
         expect(columns()).toEqual(['2026-12-12', '2026-12-13', '2026-12-14']);
+    });
+
+    it('draws a job on three lines: its title, its time and bench, its note', () => {
+        const { container } = render(<CalendarViewView />);
+        const wheel = container.querySelector(
+            '[data-testid="calendar-notes"] [data-slot="calendar-view-event"][data-event="wheel"]',
+        )!;
+        expect(wheel.getAttribute('data-lines')).toBe('3');
+        expect([...wheel.children].slice(1).map((line) => line.textContent)).toEqual([
+            'Wheel build #1042',
+            '11:30–13:00 · Bench 2',
+            'Spokes arrive at 11:00',
+        ]);
     });
 
     it('edits week 50 by keyboard, keeps the cancelled service still and logs the change', () => {

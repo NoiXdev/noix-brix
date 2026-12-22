@@ -907,8 +907,10 @@
    phone sheet's days are); its number grows to 34px; a day row is a 48px target with 15px type.
    Stage 13: a month with `eventLines` 2 (`data-lines` on the root) grows its six lanes to the same
    2.125rem, and a two-line row (`data-lines` on the row, the "+n more" panel's included) keeps no
-   gap between its lines and draws the second at 13px. The work week, the day and a span of days
-   are the week's hours over fewer columns and take its lane. An editable block's resize grip is the class
+   gap between its lines and draws the second at 13px; a three-line row (`eventLines` 3) keeps no
+   gap either and draws its second and third at 13px in the month's 2.125rem auto rows, and a
+   three-line block keeps the block's own type. The work week, the day and a span of days are the
+   week's hours over fewer columns and take its lane. An editable block's resize grip is the class
    string's `pointer-coarse:` half restated for the touch size, which a fine pointer can be set to:
    an inactive block shows none, and the active block's grip is a 24px zone centred on its foot,
    reaching 12px below it, with a 20 x 4 bar. */
@@ -951,6 +953,15 @@
 [data-brix-control-size='touch']
     [data-slot='calendar-view-event'][data-lines='2']
     > span:last-child {
+    font-size: 0.8125rem;
+}
+[data-brix-control-size='touch']
+    [data-slot='calendar-view-event'][data-kind='timed'][data-lines='3'] {
+    row-gap: 0;
+}
+[data-brix-control-size='touch']
+    [data-slot='calendar-view-event'][data-kind='timed'][data-lines='3']
+    > span:nth-child(n + 3) {
     font-size: 0.8125rem;
 }
 [data-brix-control-size='touch'] [data-slot='calendar-view-more'] {

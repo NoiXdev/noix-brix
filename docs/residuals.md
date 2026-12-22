@@ -5576,8 +5576,8 @@ never read as saying anything about the scripts.
   `events` says it is until the caller's new array arrives, and a caller who refuses the change
   simply does not replace `events`. A slow caller shows the old place in between.
 - **Month and all-day dragging is not offered**, nor moving across ranges, crossing midnight,
-  events of 24 hours or more, or resizing the start; only a timed single-day block of the day, work
-  week and week views moves.
+  events of 24 hours or more, or resizing the start; only a timed single-day block of the day, days,
+  work week and week views moves.
 - **The lift ring is hidden under focus** (decision 20): one element shows one ring, so a block
   carried by keyboard shows its inset focus ring and keeps the lift's shadow; the `--primary` ring
   is drawn only while the block is lifted without focus (a pointer drag). The cascade suites pin it.
@@ -5594,6 +5594,9 @@ never read as saying anything about the scripts.
   with its own end is not built.
 - **The days view's week number is its first day's week**, so a span that crosses a Monday is
   named by the earlier week; the week's own number reads its middle day.
+- **Three lines are not seen in a browser**: a row's three lanes, a block's clipped lines and the
+  touch size's 13px lines are read from the class strings and the suites. A caller's third line that
+  draws something taller than a line is cut by the row's lanes and the block's height, not measured.
 - **A month cell's day press is not seen in a browser**: `calendarCellGround` decides from the press's
   target in jsdom, where a press on the cell's border, on the 1px rule between cells or on a
   touch's drag that ends elsewhere was not tried.

@@ -18,6 +18,7 @@ import {
     benchCalendarEditing,
     benchCalendarPhone,
     benchDayHeaders,
+    benchNotes,
     benchNow,
 } from '../../../playground/src/fixtures/benchCalendar';
 import { categoryCalendar } from '../../../playground/src/fixtures/jobCategories';
@@ -29,6 +30,10 @@ const EDIT_VIEWS: CalendarViewName[] = ['day', 'workweek', 'week'];
 const AGENDA_ONLY: CalendarViewName[] = ['agenda'];
 const MONTH_ONLY: CalendarViewName[] = ['month'];
 const SPAN_VIEWS: CalendarViewName[] = ['day', 'days', 'week'];
+const NOTES_VIEWS: CalendarViewName[] = ['week', 'month'];
+/** The job's title, and on the third line the workshop's note. */
+const noteContent = ({ event, area }: CalendarEventScope) =>
+    area === 'note' ? (benchNotes[String(event.id)] ?? '') : event.title;
 const EDIT_HOURS: [number, number] = [7, 19];
 const benches = new Map(benchCalendar.map((booking) => [booking.id, booking.bench]));
 const benchOf = (event: CalendarEvent) => benches.get(String(event.id));
@@ -77,6 +82,8 @@ export function CalendarViewView() {
     const [newJobDate, setNewJobDate] = useState('2026-12-09');
     const [spanDate, setSpanDate] = useState('2026-12-09');
     const [spanView, setSpanView] = useState<CalendarViewName>('days');
+    const [notesDate, setNotesDate] = useState('2026-12-09');
+    const [notesView, setNotesView] = useState<CalendarViewName>('month');
     const [newJob, setNewJob] = useState('none yet');
     const [editDate, setEditDate] = useState('2026-12-09');
     const [editView, setEditView] = useState<CalendarViewName>('workweek');
@@ -451,6 +458,30 @@ export function CalendarViewView() {
                             locale="en-GB"
                             hours={EDIT_HOURS}
                             data-testid="calendar-span"
+                        />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Three lines: the job, its time and bench, its note"
+                        note="With `eventLines` 3 a month row and a week block draw the title at
+                      weight 500, the time and the bench, and a third line `eventContent` fills where
+                      its scope says `area: 'note'`: here the workshop's note. Each line is cut with
+                      an ellipsis; the month's cells grow to every row, and a block shows the lines
+                      its height holds."
+                    >
+                        <CalendarView
+                            date={notesDate}
+                            onDateChange={setNotesDate}
+                            view={notesView}
+                            onViewChange={setNotesView}
+                            views={NOTES_VIEWS}
+                            events={benchCalendarDetails}
+                            now={benchNow}
+                            timeZone={zone}
+                            locale="en-GB"
+                            eventLines={3}
+                            hours={EDIT_HOURS}
+                            eventContent={noteContent}
+                            data-testid="calendar-notes"
                         />
                     </DemoBlock>
                     <DemoBlock title="Usage">

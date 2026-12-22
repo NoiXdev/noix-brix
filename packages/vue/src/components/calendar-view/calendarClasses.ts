@@ -109,6 +109,18 @@ export const CALENDAR_ROW_TWO =
 /** The second line of a two-line row: the time range and the detail, joined with " · ". */
 export const CALENDAR_ROW_DETAIL = 'col-start-2 truncate text-muted-foreground';
 
+/**
+ * A month row on three lines (`eventLines` 3), after CALENDAR_ROW_TWO: it spans three lanes, and
+ * its third line, which `event-content` fills, takes CALENDAR_ROW_DETAIL as the second does.
+ */
+export const CALENDAR_ROW_THREE = 'row-span-3';
+
+/**
+ * The title of a three-line row or block, after its title's own class: weight 500, where a block's
+ * title is bold on one or two lines.
+ */
+export const CALENDAR_TITLE_MEDIUM = 'font-medium';
+
 /** The 7px dot of a row; the tone's dot class follows it. */
 export const CALENDAR_DOT = 'size-[7px] shrink-0 rounded-full';
 
@@ -325,6 +337,11 @@ export const CALENDAR_BLOCK =
     'absolute grid content-start gap-px overflow-hidden rounded-[5px] px-1.5 py-[3px] text-start text-[11.5px] leading-[15px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 export const CALENDAR_BLOCK_TITLE = 'truncate font-bold';
 export const CALENDAR_BLOCK_TIME = 'truncate tabular-nums';
+/**
+ * The third line of a block with `eventLines` 3, which `event-content` fills: one line, cut with an
+ * ellipsis, in the tone's ink the block draws in, never the muted ink.
+ */
+export const CALENDAR_BLOCK_NOTE = 'truncate';
 
 /**
  * An editable block (`editable`): a grab cursor, no text selection and no touch callout, and the

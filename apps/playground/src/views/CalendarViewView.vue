@@ -17,6 +17,7 @@ import {
     benchCalendarEditing,
     benchCalendarPhone,
     benchDayHeaders,
+    benchNotes,
     benchNow,
 } from '../fixtures/benchCalendar';
 import { categoryCalendar } from '../fixtures/jobCategories';
@@ -41,6 +42,9 @@ const colourWeekView = ref<CalendarViewName>('week');
 const detailDate = ref('2026-12-09');
 const detailView = ref<CalendarViewName>('month');
 const detailLines = ref<'1' | '2'>('2');
+const notesDate = ref('2026-12-09');
+const notesView = ref<CalendarViewName>('month');
+const notesViews: CalendarViewName[] = ['week', 'month'];
 const monthAgendaDate = ref('2026-12-09');
 const newJobDate = ref('2026-12-09');
 const spanDate = ref('2026-12-09');
@@ -401,6 +405,32 @@ const linkedHref = (event: CalendarEvent) =>
                     :hours="[7, 19]"
                     data-testid="calendar-span"
                 />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Three lines: the job, its time and bench, its note"
+                note="With `event-lines` 3 a month row and a week block draw the title at weight
+                      500, the time and the bench, and a third line the `event-content` slot fills
+                      where its scope says `area: 'note'`: here the workshop's note. Each line is
+                      cut with an ellipsis; the month's cells grow to every row, and a block shows
+                      the lines its height holds."
+            >
+                <CalendarView
+                    v-model:date="notesDate"
+                    v-model:view="notesView"
+                    :views="notesViews"
+                    :events="benchCalendarDetails"
+                    :now="benchNow"
+                    :time-zone="zone"
+                    locale="en-GB"
+                    :event-lines="3"
+                    :hours="[7, 19]"
+                    data-testid="calendar-notes"
+                >
+                    <template #event-content="{ event, area }">{{
+                        area === 'note' ? (benchNotes[String(event.id)] ?? '') : event.title
+                    }}</template>
+                </CalendarView>
             </DemoBlock>
 
             <DemoBlock title="Usage">

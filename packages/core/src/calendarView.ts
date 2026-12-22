@@ -101,10 +101,10 @@ export interface CalendarDayRow<E> {
      */
     reach: number;
     /**
-     * How many lanes of the cell the row takes: 2 for a timed row of a month drawn on two lines
-     * (`calendarMonth`'s `lines`), else 1 (a bar, "+n more" and a one-line row).
+     * How many lanes of the cell the row takes: 2 or 3 for a timed row of a month drawn on two or
+     * three lines (`calendarMonth`'s `lines`), else 1 (a bar, "+n more" and a one-line row).
      */
-    lanes: 1 | 2;
+    lanes: 1 | 2 | 3;
 }
 
 /** One day of a week as the grid draws it. */
@@ -649,11 +649,11 @@ function barsOf<E>(spanning: Placed<E>[], weekStart: string): CalendarBar<E>[] {
 }
 
 /**
- * One day of a month drawn on two lines: `capacity` counts lanes, a bar keeps its week lane and a
- * timed row takes two free lanes in a row. When the day does not fit, the last lane is "+n more"
- * and the rows above it hold what fits, in the order the one-line layout takes.
+ * One day of a month drawn on two or three lines: `capacity` counts lanes, a bar keeps its week
+ * lane and a timed row takes `lines` free lanes in a row. When the day does not fit, the last lane
+ * is "+n more" and the rows above it hold what fits, in the order the one-line layout takes.
  */
-function twoLineDay<E>(
+function linedDay<E>(
     day: string,
     col: number,
     bars: CalendarBar<E>[],
@@ -661,6 +661,7 @@ function twoLineDay<E>(
     placedOf: Map<E, Placed<E>>,
     month: string | null,
     capacity: number,
+    lines: 2 | 3,
 ): CalendarDay<E> {
     const covering = bars
         .filter((b) => b.startCol <= col && col < b.startCol + b.span)
@@ -678,9 +679,12 @@ function twoLineDay<E>(
             joinsAfter: false,
             lead: true,
             reach: 1,
-            lanes: kind === 'timed' ? 2 : 1,
+            lanes: kind === 'timed' ? lines : 1,
         };
     };
+    /** Whether the `lines` lanes from `row` are all free. */
+    const free = (taken: Set<number>, row: number) =>
+        Array.from({ length: lines }, (_, i) => row + i).every((lane) => !taken.has(lane));
     /** Lays the day out in the lanes under `limit`; `all` says whether everything found a place. */
     const lay = (limit: number, moveBars: boolean): { rows: CalendarDayRow<E>[]; all: boolean } => {
         const taken = new Set<number>();
@@ -706,13 +710,12 @@ function twoLineDay<E>(
         }
         for (const event of timed) {
             let row = 0;
-            while (taken.has(row) || taken.has(row + 1)) row += 1;
-            if (row + 1 >= limit) {
+            while (!free(taken, row)) row += 1;
+            if (row + lines - 1 >= limit) {
                 all = false;
                 break;
             }
-            taken.add(row);
-            taken.add(row + 1);
+            for (let i = 0; i < lines; i += 1) taken.add(row + i);
             rows.push(piece(event, 'timed', row));
         }
         rows.sort((a, b) => a.row - b.row);
@@ -741,10 +744,12 @@ function daysOf<E>(
     placedOf: Map<E, Placed<E>>,
     month: string | null,
     capacity: number,
-    lines: 1 | 2 = 1,
+    lines: 1 | 2 | 3 = 1,
 ): CalendarDay<E>[] {
     const days = week.map((day, col): CalendarDay<E> => {
-        if (lines === 2) return twoLineDay(day, col, bars, timedByDay, placedOf, month, capacity);
+        if (lines !== 1) {
+            return linedDay(day, col, bars, timedByDay, placedOf, month, capacity, lines);
+        }
         const covering = bars
             .filter((b) => b.startCol <= col && col < b.startCol + b.span)
             .sort((a, b) => a.lane - b.lane);
@@ -893,9 +898,9 @@ function weekDays(start: string): string[] {
  * left for "+n more". A timed event of 24 hours or more across days is a bar; a shorter one that
  * crosses midnight is one item on its first day, or on the grid's first day when it began before.
  * `rows` is `Infinity` for no limit: every event of a day gets a row and no day keeps one for
- * '+n more'. With `lines` 2, `rows` counts lanes: a bar keeps its week's lane and a timed row takes
- * two free lanes in a row (`lanes: 2`), and "+n more" takes the last lane when the rest does not
- * fit; a single free lane between bars is left empty.
+ * '+n more'. With `lines` 2 or 3, `rows` counts lanes: a bar keeps its week's lane and a timed row
+ * takes that many free lanes in a row (`lanes`), and "+n more" takes the last lane when the rest
+ * does not fit; free lanes between bars too few for a row are left empty.
  */
 export function calendarMonth<E extends CalendarEventLike>(
     date: string,
@@ -903,7 +908,7 @@ export function calendarMonth<E extends CalendarEventLike>(
     events: readonly E[],
     timeZone?: string,
     rows = 3,
-    lines: 1 | 2 = 1,
+    lines: 1 | 2 | 3 = 1,
 ): MonthWeek<E>[] {
     const day = readDay(date);
     const zone = readZone(timeZone);
@@ -925,7 +930,7 @@ export function calendarMonth<E extends CalendarEventLike>(
                 placedOf,
                 month,
                 capacity,
-                lines === 2 ? 2 : 1,
+                lines === 2 || lines === 3 ? lines : 1,
             ),
             bars,
         });
