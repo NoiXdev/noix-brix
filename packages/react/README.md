@@ -646,6 +646,17 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `invalid` adjust it; below `compactBelow` (or with `layout="compact"`) one bar per row and four
   buttons stand in for the timeline. `row` and `empty` replace the name lines and the empty state.
   It imports no date library and is in the barrel.
+- `TimelineRows`, with the types `TimelineRow`, `TimelineBlock`, `TimelineRowsChange`,
+  `TimelineRowsAnswer`, `TimelineBlockScope` and `TimelineRowsTone`: rows of one day's time, each
+  open in a window of its own (`'HH:MM'`), with blocks to move and resize. Overlapping blocks stack
+  into lanes and the row grows. A pointer drags a block, or a selected block's edges, snapped to
+  `step` minutes and clamped to the row's window; the keyboard carries a block as the calendar
+  does (Space, the arrows, Shift with Left or Right for the end, Escape). Every drop that moves
+  calls `onChange`, whose answer keeps (`true` or nothing), puts back (`false`), refuses with a
+  reason (a string) or is waited for (a promise). `selected` follows the prop translation
+  (`onSelectedChange`, `defaultSelected`), `onOpen` reports Enter or a double click, `readonly`
+  and a block's `locked` hold it still, and `block` replaces a block's content. It is in the
+  barrel.
 - `MonthNavigator`, from `@noix-dev/brix-react/month-navigator` (see "Families behind their own
   path" above): a small month of six weeks that moves a larger view. `date` ('YYYY-MM-DD') and
   `month` ('YYYY-MM') follow the prop translation (`onDateChange`, `onMonthChange`, `defaultDate`,

@@ -9659,7 +9659,7 @@ ring).
 
 ## Timeline rows, as built (issue 164, no page, owner-approved 2026-12-22)
 
-**Status: built in the Vue package on 2026-12-22**, from issue 164 and the owner's sketch of the
+**Status: built in both packages on 2026-12-22**, from issue 164 and the owner's sketch of the
 same day, with no page of its own. The sketch, in words:
 
 - **One row per resource**, top to bottom, inside a card (`TIMELINE_ROWS_BOX`, the card's

@@ -6,7 +6,7 @@
   "summary": "Rows of one day's time, each open in a window of its own, with blocks to move and resize.",
   "playground": {
     "vue": "/timeline-rows",
-    "react": null
+    "react": "/timeline-rows"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -119,5 +119,132 @@
     ],
     "example": "<script setup lang=\"ts\">\nimport {\n    TimelineRows,\n    type TimelineBlock,\n    type TimelineRow,\n    type TimelineRowsChange,\n} from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst rows: TimelineRow[] = [\n    { id: 'bench-1', label: 'Bench 1', window: { start: '09:00', end: '15:00' } },\n    { id: 'bench-2', label: 'Bench 2', window: { start: '13:00', end: '17:00' } },\n];\nconst blocks = ref<TimelineBlock[]>([\n    { id: 'truing', rowId: 'bench-1', start: '09:00', end: '10:30', title: 'Wheel truing' },\n    { id: 'brakes', rowId: 'bench-1', start: '10:00', end: '11:00', title: 'Brake bleed' },\n    { id: 'fork', rowId: 'bench-2', start: '14:00', end: '15:30', title: 'Fork service' },\n]);\n\nfunction change(moved: TimelineRowsChange): void {\n    blocks.value = blocks.value.map((block) =>\n        block.id === moved.id\n            ? { ...block, rowId: moved.rowId, start: moved.start, end: moved.end }\n            : block,\n    );\n}\n</script>\n\n<template>\n    <TimelineRows :rows=\"rows\" :blocks=\"blocks\" @change=\"change\" />\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "TimelineRows",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "Rows of one day's time, each open in a window of its own, with blocks to move and resize. One row per resource: its label at the start (a name, and a second line that is its window unless the caller gives another), and a shared axis of hours above the rows. Outside a row's window the axis is the muted ground, with a 1px `--muted-foreground` edge at the window's bounds, and no block ever stands there. Times travel as the time picker's `'HH:MM'` on a 24-hour clock (`'24:00'` is the end of the day); the axis is the whole hours round every window unless `axis` is given. Blocks that overlap stack into lanes (core's `timelineLanes`), and the row grows.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "rows",
+            "type": "TimelineRow[]",
+            "required": true,
+            "default": null,
+            "description": "The rows, top to bottom.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "blocks",
+            "type": "TimelineBlock[]",
+            "required": true,
+            "default": null,
+            "description": "The blocks, each on a row by `rowId`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "step",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The minutes a move snaps to: a whole number from 1 to 1440.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "axis",
+            "type": "{ start: string; end: string }",
+            "required": false,
+            "default": null,
+            "description": "The shown time as `'HH:MM'`; unset, the whole hours round every row's window.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readonly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether nothing can be moved; a block still selects and opens.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onChange",
+            "type": "(change: TimelineRowsChange) => TimelineRowsAnswer",
+            "required": false,
+            "default": null,
+            "description": "A block was moved or resized: its id, its row, its new start and end, how, the block and where it was. `false` puts it back; a string puts it back and is said as the reason; a promise is waited for.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "selected",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "The selected block's id, which shows its edge handles (controlled).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultSelected",
+            "type": "string | null",
+            "required": false,
+            "default": "null",
+            "description": "The selected block's id to start with (uncontrolled).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSelectedChange",
+            "type": "(id: string | null) => void",
+            "required": false,
+            "default": null,
+            "description": "A press or the focus selected a block.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onOpen",
+            "type": "(block: TimelineBlock) => void",
+            "required": false,
+            "default": null,
+            "description": "A block was opened: Enter on it at rest, or a double click.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "block",
+            "type": "ReactNode | ((scope: TimelineBlockScope) => ReactNode)",
+            "required": false,
+            "default": null,
+            "description": "A block's content, in place of its title and its time: a node, or a function of the block, its row, its drawn start and end and whether it is carried. It is inside the block's button: it must hold nothing that can be pressed or focused.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [
+      "TimelineBlock",
+      "TimelineBlockScope",
+      "TimelineRow",
+      "TimelineRowsAnswer",
+      "TimelineRowsChange",
+      "TimelineRowsTone"
+    ],
+    "example": "import { TimelineRows } from '@noix-dev/brix-react';\nimport type { TimelineBlock, TimelineRow, TimelineRowsChange } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst rows: TimelineRow[] = [\n    { id: 'bench-1', label: 'Bench 1', window: { start: '09:00', end: '15:00' } },\n    { id: 'bench-2', label: 'Bench 2', window: { start: '13:00', end: '17:00' } },\n];\nconst jobs: TimelineBlock[] = [\n    { id: 'truing', rowId: 'bench-1', start: '09:00', end: '10:30', title: 'Wheel truing' },\n    { id: 'brakes', rowId: 'bench-1', start: '10:00', end: '11:00', title: 'Brake bleed' },\n    { id: 'fork', rowId: 'bench-2', start: '14:00', end: '15:30', title: 'Fork service' },\n];\n\nexport function Example() {\n    const [blocks, setBlocks] = useState(jobs);\n    function change(moved: TimelineRowsChange): void {\n        setBlocks((all) =>\n            all.map((block) =>\n                block.id === moved.id\n                    ? { ...block, rowId: moved.rowId, start: moved.start, end: moved.end }\n                    : block,\n            ),\n        );\n    }\n    return <TimelineRows rows={rows} blocks={blocks} onChange={change} />;\n}\n"
+  }
 }

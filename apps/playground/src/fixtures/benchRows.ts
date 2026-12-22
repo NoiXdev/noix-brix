@@ -1,4 +1,27 @@
-import type { TimelineBlock, TimelineRow, TimelineRowsChange } from '@noix-dev/brix-vue';
+/**
+ * The workshop's two benches today and the jobs on them. Shared by both playgrounds' timeline rows
+ * pages, so it names neither package: the shapes below are the families' own, written out.
+ */
+interface TimelineRow {
+    id: string;
+    label: string;
+    window: { start: string; end: string };
+}
+interface TimelineBlock {
+    id: string;
+    rowId: string;
+    start: string;
+    end: string;
+    title: string;
+    tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger' | { colour: string };
+    locked?: boolean;
+}
+interface TimelineRowsChange {
+    id: string;
+    rowId: string;
+    start: string;
+    end: string;
+}
 
 /** The workshop's two benches and the hours each is open today. */
 export const benchRows: TimelineRow[] = [
@@ -59,7 +82,10 @@ export function landsInShut(change: TimelineRowsChange): boolean {
 }
 
 /** A change written into the jobs. */
-export function applyChange(jobs: TimelineBlock[], change: TimelineRowsChange): TimelineBlock[] {
+export function applyChange<B extends TimelineRowsChange>(
+    jobs: B[],
+    change: TimelineRowsChange,
+): B[] {
     return jobs.map((job) =>
         job.id === change.id
             ? { ...job, rowId: change.rowId, start: change.start, end: change.end }

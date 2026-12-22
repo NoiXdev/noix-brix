@@ -3,6 +3,7 @@ import { AddressFieldView } from './views/AddressFieldView';
 import { AppearanceView } from './views/AppearanceView';
 import { AutofillView } from './views/AutofillView';
 import { AvailabilityGridView } from './views/AvailabilityGridView';
+import { TimelineRowsView } from './views/TimelineRowsView';
 import { BlockingScreenView } from './views/BlockingScreenView';
 import { BadgeView } from './views/BadgeView';
 import { BreadcrumbsView } from './views/BreadcrumbsView';
@@ -259,6 +260,7 @@ export const routes: FamilyRoute[] = [
     { path: '/select', family: 'select', view: SelectView },
     { path: '/session', family: 'session', view: SessionView },
     { path: '/timeline', family: 'timeline', view: TimelineView },
+    { path: '/timeline-rows', family: 'timeline-rows', view: TimelineRowsView },
     { path: '/timer-chip', family: 'timer-chip', view: TimerChipView },
     { path: '/split-button', family: 'split-button', view: SplitButtonView },
     { path: '/switch', family: 'switch', view: SwitchView },

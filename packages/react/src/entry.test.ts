@@ -215,6 +215,7 @@ describe('the root barrel', () => {
             'TimeZoneSelect',
             'Timeline',
             'TimelineEntry',
+            'TimelineRows',
             'TimerChip',
             'ToastHost',
             'Tooltip',

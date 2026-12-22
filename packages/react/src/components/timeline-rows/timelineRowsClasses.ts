@@ -1,0 +1,214 @@
+/**
+ * The timeline rows' class strings, as the owner's approved sketch draws them (2026-12-22,
+ * `docs/design/README.md`, "TimelineRows"). The React package restates every string unchanged.
+ * The block, its start edge, the lifted look, the copy and the hint bar are the calendar view's
+ * hours blocks, and the box, the label column and the hour labels the availability grid's,
+ * restated here because a family in the barrel takes nothing from a door's directory.
+ */
+import {
+    colourToneClasses,
+    customToneClasses,
+    stateToneClasses,
+    type ColourTone,
+    type CustomTone,
+    type StateTone,
+} from '../badge';
+import {
+    colourToneStyle,
+    isColourTone,
+    isDerivedTone,
+    isPairShaped,
+    resolveColourTone,
+    warnRejectedPair,
+    warnUnknownTone,
+} from '../../lib/toneColour';
+
+/** A lane's height in px: a 36px block and the 4px under it. */
+export const TIMELINE_ROWS_LANE = 40;
+
+/** The room above the first lane, in px. */
+export const TIMELINE_ROWS_PAD = 4;
+
+/** The root: the box, then the hint bar while a block is carried. */
+export const TIMELINE_ROWS_ROOT = 'flex flex-col';
+
+/** The availability grid's box: a card with the panel's hairline. */
+export const TIMELINE_ROWS_BOX =
+    'overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 text-xs';
+
+/** Sideways when the box is narrower than the axis needs; the blocks' rings are inset. */
+export const TIMELINE_ROWS_SCROLL = 'overflow-x-auto';
+
+/** What the scroller holds: the head and the rows, never narrower than 640px. */
+export const TIMELINE_ROWS_CONTENT = 'min-w-[640px]';
+
+/** The head row and a row. */
+export const TIMELINE_ROWS_HEAD = 'flex h-7 border-b border-border';
+export const TIMELINE_ROWS_ROW = 'flex border-b border-border last:border-b-0';
+
+/** The label column at the start: the head's empty corner and a row's label. */
+export const TIMELINE_ROWS_HEAD_LABEL = 'w-40 shrink-0 border-e border-border';
+export const TIMELINE_ROWS_LABEL =
+    'grid w-40 shrink-0 content-center border-e border-border px-3 py-2';
+export const TIMELINE_ROWS_LABEL_TEXT = 'truncate text-[13px] font-semibold text-foreground';
+export const TIMELINE_ROWS_LABEL_SECONDARY =
+    'truncate text-[11.5px] text-muted-foreground tabular-nums';
+
+/** The head's axis, which holds the hour labels, and a row's axis, which holds its blocks. */
+export const TIMELINE_ROWS_HEAD_AXIS = 'relative flex-1';
+export const TIMELINE_ROWS_AXIS = 'relative flex-1';
+
+/** An hour's label in the head, `aria-hidden`: the availability grid's. */
+export const TIMELINE_ROWS_HOUR_LABEL =
+    'pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums';
+
+/** An hour's line across a row. */
+export const TIMELINE_ROWS_HOUR_LINE = 'pointer-events-none absolute inset-y-0 w-px bg-border';
+
+/**
+ * Time outside a row's window: the muted ground, with a 1px `--muted-foreground` edge at the
+ * window's bound, on the side that meets the window. A block never stands on it.
+ */
+export const TIMELINE_ROWS_CLOSED = 'pointer-events-none absolute inset-y-0 bg-muted';
+export const TIMELINE_ROWS_CLOSED_BEFORE = 'border-e border-muted-foreground';
+export const TIMELINE_ROWS_CLOSED_AFTER = 'border-s border-muted-foreground';
+
+/**
+ * A block: the calendar's hours block, laid along the axis. The tone's wash and ink and the start
+ * edge follow it; the inset focus ring is its own, because the blocks sit edge to edge in lanes.
+ */
+export const TIMELINE_ROWS_BLOCK =
+    'absolute grid content-start gap-px overflow-hidden rounded-[5px] px-1.5 py-[3px] text-start text-[11.5px] leading-[15px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+export const TIMELINE_ROWS_BLOCK_TITLE = 'truncate font-bold';
+export const TIMELINE_ROWS_BLOCK_TIME = 'truncate tabular-nums';
+
+/**
+ * The calendar's 3px start edge in the tone's role, with a value of its own in dark; the padding
+ * gives the 3px back.
+ */
+export const TIMELINE_ROWS_EDGE =
+    'border-s-3 border-s-(color:--brix-tone-edge) dark:border-s-(color:--brix-tone-edge-dark) ps-[3px]';
+
+/**
+ * The selected movable block's overflow: open, so its edge handles, 24px under a coarse pointer and
+ * reaching 12px past the block, keep their pointer events, as the calendar's active block does
+ * (`CALENDAR_BLOCK_OPEN`). The title and the time truncate on their own.
+ */
+export const TIMELINE_ROWS_BLOCK_OPEN = 'overflow-visible';
+
+/** A block that moves: a grab cursor, no text selection and no touch callout. */
+export const TIMELINE_ROWS_BLOCK_MOVABLE =
+    'cursor-grab touch-manipulation select-none [-webkit-touch-callout:none]';
+
+/** The block a pointer drag left behind, while its copy shows where it would land. */
+export const TIMELINE_ROWS_BLOCK_GHOST = 'opacity-40';
+
+/** A carried block, the calendar's lifted look: above its neighbours, a primary ring, a shadow. */
+export const TIMELINE_ROWS_LIFTED =
+    'z-10 ring-2 ring-primary shadow-[0_8px_20px_color-mix(in_oklab,var(--foreground)_18%,transparent)]';
+
+/**
+ * The pointer drag's copy, snapped to the place it would land: the row's whole height less 4px on
+ * each side, over an opaque card so nothing it passes over shows through its wash. The block's
+ * picture is drawn inside it (`TIMELINE_ROWS_COPY_BLOCK`).
+ */
+export const TIMELINE_ROWS_COPY = 'pointer-events-none absolute inset-y-1 rounded-[5px] bg-card';
+
+/** The block inside the copy: the block's own look, filling the copy. */
+export const TIMELINE_ROWS_COPY_BLOCK = 'static size-full';
+
+/**
+ * A selected block's edge handle: an 8px zone at its start or its end holding a 3x16 bar in the
+ * block's ink, which a pointer drags to move that edge alone; 24px for a coarse pointer, reaching
+ * past the block.
+ */
+export const TIMELINE_ROWS_HANDLE =
+    'absolute inset-y-0 grid w-2 cursor-ew-resize touch-none place-items-center pointer-coarse:w-6';
+export const TIMELINE_ROWS_HANDLE_START = 'start-0 pointer-coarse:-start-3';
+export const TIMELINE_ROWS_HANDLE_END = 'end-0 pointer-coarse:-end-3';
+export const TIMELINE_ROWS_HANDLE_BAR = 'h-4 w-[3px] rounded-[2px] bg-current';
+
+/** The keys a keyboard carry takes, under the box while a block is carried: the calendar's. */
+export const TIMELINE_ROWS_HINT =
+    'mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12.5px] text-muted-foreground';
+export const TIMELINE_ROWS_HINT_GROUP = 'inline-flex items-center gap-1.5';
+
+/** The instructions, the polite line and the alert line. */
+export const TIMELINE_ROWS_STATUS = 'sr-only';
+
+/** The role a tone's start edge is drawn in. */
+const EDGE_ROLE: Record<StateTone, string> = {
+    neutral: 'var(--muted-foreground)',
+    info: 'var(--info, var(--primary))',
+    success: 'var(--success)',
+    warning: 'var(--warning)',
+    danger: 'var(--destructive)',
+};
+
+/** A caller's tone as a block takes it: a state tone, the badge's consumer pair or a colour. */
+export type TimelineRowsTone = StateTone | CustomTone | ColourTone;
+
+const ROLE = /^--[\w-]+$/;
+
+/**
+ * The wash and ink and the edge of a block's tone, as the calendar draws its blocks: `neutral` when
+ * none is usable. A derived tone (with `light` and `dark`) is read first, then a pair (with `ink`),
+ * then a colour (with `colour`); a tone that cannot be used is said once in development.
+ */
+export function blockTone(tone: TimelineRowsTone | null | undefined): {
+    wash: string;
+    style: Record<string, string>;
+} {
+    if (tone === undefined || tone === null) return stateTone('neutral');
+    if (typeof tone === 'string') {
+        if (Object.hasOwn(stateToneClasses, tone)) return stateTone(tone);
+        warnUnknownTone('TimelineRows', tone);
+        return stateTone('neutral');
+    }
+    if (typeof tone !== 'object') {
+        warnUnknownTone('TimelineRows', tone);
+        return stateTone('neutral');
+    }
+    if (isDerivedTone(tone) || (!isPairShaped(tone) && isColourTone(tone))) {
+        const derived = resolveColourTone(tone, 'TimelineRows');
+        if (derived === null) return stateTone('neutral');
+        return {
+            wash: colourToneClasses.tone,
+            style: {
+                ...colourToneStyle(derived),
+                '--brix-tone-edge': derived.light.mark,
+                '--brix-tone-edge-dark': derived.dark.mark,
+            },
+        };
+    }
+    if (!isPairShaped(tone)) {
+        warnUnknownTone('TimelineRows', tone);
+        return stateTone('neutral');
+    }
+    const { wash, ink } = tone as { wash?: unknown; ink?: unknown };
+    if (
+        typeof wash !== 'string' ||
+        typeof ink !== 'string' ||
+        !ROLE.test(wash) ||
+        !ROLE.test(ink)
+    ) {
+        warnRejectedPair('TimelineRows', tone);
+        return stateTone('neutral');
+    }
+    return {
+        wash: customToneClasses.tone,
+        style: {
+            '--brix-tone-wash': `var(${wash})`,
+            '--brix-tone-ink': `var(${ink})`,
+            '--brix-tone-edge': `var(${wash})`,
+            '--brix-tone-edge-dark': `var(${wash})`,
+        },
+    };
+}
+
+function stateTone(name: StateTone): { wash: string; style: Record<string, string> } {
+    return {
+        wash: stateToneClasses[name],
+        style: { '--brix-tone-edge': EDGE_ROLE[name], '--brix-tone-edge-dark': EDGE_ROLE[name] },
+    };
+}

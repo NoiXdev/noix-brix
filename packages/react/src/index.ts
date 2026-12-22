@@ -112,6 +112,15 @@ export type {
 } from './components/chat';
 export { MessageBody, MessageHeader } from './components/message-reader';
 export type { MessageAction, MessageAddress, MessageScheme } from './components/message-reader';
+export { TimelineRows } from './components/timeline-rows';
+export type {
+    TimelineBlock,
+    TimelineBlockScope,
+    TimelineRow,
+    TimelineRowsAnswer,
+    TimelineRowsChange,
+    TimelineRowsTone,
+} from './components/timeline-rows';
 export { AvailabilityGrid } from './components/availability-grid';
 export type {
     AvailabilityBlock,
