@@ -462,6 +462,36 @@ describe('package exports', () => {
         expect(barrel.AVAILABILITY_GRID_LABELS.availabilityGridTime).toBe('Meeting time');
     });
 
+    it("offers the timeline rows' times, lanes, moves and labels", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'timelineAxis',
+            'timelineCarryKey',
+            'timelineCarryStep',
+            'timelineClamp',
+            'timelineClock',
+            'timelineDrag',
+            'timelineFits',
+            'timelineFocusKey',
+            'timelineFocusMove',
+            'timelineFreeLane',
+            'timelineHourMarks',
+            'timelineLanes',
+            'timelineMinutes',
+            'timelineRowPlace',
+            'timelineShare',
+            'timelineSnap',
+            'timelineSpan',
+            'timelineStep',
+            'timelineWords',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(barrel.TIMELINE_ROWS_STEP).toBe(15);
+        expect(Object.keys(barrel.TIMELINE_ROWS_LABELS)).toHaveLength(15);
+        expect(barrel.TIMELINE_ROWS_LABELS.timelineRowsHintRow).toBe('row');
+    });
+
     it("offers the message reader's mail pass, frame document, folds and labels", async () => {
         const barrel = await import('./index');
         for (const name of [

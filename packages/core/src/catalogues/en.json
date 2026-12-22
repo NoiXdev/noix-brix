@@ -1100,5 +1100,16 @@
   "chatSave": "Save",
   "chatAttach": "Attach files",
   "chatMention": "Mention someone",
-  "chatRemoveAttachment": "Remove {name}"
+  "chatRemoveAttachment": "Remove {name}",
+  "timelineRowsBlock": "{title}, {row}, {start} to {end}",
+  "timelineRowsWindow": "{start}–{end}",
+  "timelineRowsInstructions": "Press Space to pick up. Left and Right move, Up and Down change the row, Shift with Left or Right changes the end. Space drops. Escape cancels. Enter opens.",
+  "timelineRowsPickedUp": "{title} picked up, {row}, {start} to {end}.",
+  "timelineRowsMoved": "{row}, {start} to {end}.",
+  "timelineRowsDropped": "{title} dropped in {row}, {start} to {end}.",
+  "timelineRowsCancelled": "Cancelled. {title} is back in {row}, {start} to {end}.",
+  "timelineRowsRemoved": "{title} was removed.",
+  "timelineRowsRefused": "{title} was not moved: {reason}",
+  "timelineRowsHintRow": "row",
+  "timelineRowsHintEnd": "end"
 }

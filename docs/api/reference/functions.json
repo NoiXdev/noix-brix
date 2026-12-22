@@ -3956,6 +3956,13 @@
             "description": "The labels the timeline family reads, with their English defaults."
           },
           {
+            "name": "TIMELINE_ROWS_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the timeline rows family reads, with their English defaults."
+          },
+          {
             "name": "TIMER_CHIP_LABELS",
             "kind": "constant",
             "signature": null,
@@ -4077,6 +4084,7 @@
           "TaskListLabels",
           "TextareaLabels",
           "TimelineLabels",
+          "TimelineRowsLabels",
           "TimePickerLabels",
           "TimerChipLabels",
           "TimeZoneSelectLabels",
@@ -6511,6 +6519,164 @@
           }
         ],
         "types": ["TimelineDay", "TimelineDayHeadingOptions"]
+      },
+      {
+        "id": "timeline-rows",
+        "title": "Timeline rows",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "TIMELINE_ROWS_STEP",
+            "kind": "constant",
+            "signature": "number",
+            "value": "15",
+            "description": "The step a move snaps to when none is given, or the given one cannot be used: 15 minutes."
+          },
+          {
+            "name": "timelineAxis",
+            "kind": "function",
+            "signature": "(rows: readonly TimelineRowWindow[], given?: TimelineSpan | null) => TimelineSpan",
+            "value": null,
+            "description": "The shown axis: `given` when it reads as a span, else the whole hours round every row's window (the earliest start rounded down, the latest end rounded up), else 08:00 to 18:00 when there is no row."
+          },
+          {
+            "name": "timelineCarryKey",
+            "kind": "function",
+            "signature": "(event: Pick<KeyboardEvent, \"key\" | \"shiftKey\" | \"altKey\" | \"ctrlKey\" | \"metaKey\">, rtl: boolean) => TimelineCarryKey | null",
+            "value": null,
+            "description": "The carry key a key press is, or `null`: ArrowLeft and ArrowRight move a step in the reading direction (`rtl` turns them), with Shift they move the end, and ArrowUp and ArrowDown change the row. An arrow with Alt, Ctrl or Meta, Shift with Up or Down, and every other key are `null`."
+          },
+          {
+            "name": "timelineCarryStep",
+            "kind": "function",
+            "signature": "(rows: readonly TimelineRowWindow[], place: TimelinePlace, key: TimelineCarryKey, step: number) => TimelinePlace",
+            "value": null,
+            "description": "The place a carry key moves a block to, clamped. A step moves the start to the next multiple of `step` either way (a block off the step snaps onto it first) and keeps the length, inside the row's window; an end step moves the end the same way, never closer than one step to the start (or the length the block has, when shorter) and never past the window. A row key goes to the nearest row that way whose window can hold the block's length, skipping rows that cannot, the span clamped into its window; with none that way the place is unchanged. The place is returned as it was when nothing moves."
+          },
+          {
+            "name": "timelineClamp",
+            "kind": "function",
+            "signature": "(span: TimelineSpan, window: TimelineSpan) => TimelineSpan",
+            "value": null,
+            "description": "A span moved into a window, its length kept: pushed in from whichever side it overhangs. A span longer than the window is cut to the window, which is the only change to a length it makes."
+          },
+          {
+            "name": "timelineClock",
+            "kind": "function",
+            "signature": "(minutes: number) => string",
+            "value": null,
+            "description": "Minutes from midnight as `'HH:MM'`; 1440 is `'24:00'`. Clamped to the day, rounded."
+          },
+          {
+            "name": "timelineDrag",
+            "kind": "function",
+            "signature": "(span: TimelineSpan, kind: TimelineDragKind, delta: number, window: TimelineSpan, step: number) => TimelineSpan",
+            "value": null,
+            "description": "A span after a pointer drag of `delta` minutes, snapped to `step` and clamped to `window`. A move keeps the length; an edge moves alone and never comes closer than one step to the other (or the span's own length, when that is shorter)."
+          },
+          {
+            "name": "timelineFits",
+            "kind": "function",
+            "signature": "(window: TimelineSpan, length: number) => boolean",
+            "value": null,
+            "description": "Whether a window can hold a span of `length` minutes."
+          },
+          {
+            "name": "timelineFocusKey",
+            "kind": "function",
+            "signature": "(event: Pick<KeyboardEvent, \"key\" | \"shiftKey\" | \"altKey\" | \"ctrlKey\" | \"metaKey\">, rtl: boolean) => TimelineFocusKey | null",
+            "value": null,
+            "description": "The focus key a key press is, or `null`: ArrowLeft and ArrowRight in the reading direction, ArrowUp and ArrowDown, Home and End; with Alt, Ctrl, Meta or Shift it is `null`."
+          },
+          {
+            "name": "timelineFocusMove",
+            "kind": "function",
+            "signature": "(rowIds: readonly string[], blocks: readonly TimelineFocusBlock[], id: string, key: TimelineFocusKey) => string | null",
+            "value": null,
+            "description": "The block the focus moves to from `id`, clamped: `previous` and `next` the block before or after it in its row (by start, then in the order given), `first` and `last` its row's first and last, and `up` and `down` the nearest row that way holding a block, at the block whose start is closest to this one's (the earlier on a tie). `id` itself at an end, and `null` when `id` is no block. `rowIds` is the rows' order."
+          },
+          {
+            "name": "timelineFreeLane",
+            "kind": "function",
+            "signature": "(placed: readonly { start: number; end: number; lane: number; }[], span: { start: number; end: number; }) => number",
+            "value": null,
+            "description": "The lane a moving span takes among spans that keep their lanes: the lowest lane in which it overlaps none of them (two spans that only touch do not overlap). A carried block takes it, so the blocks around it stay where they are at rest while it moves; the lanes are worked out anew with `timelineLanes` once the move is settled. A placed span that is not usable takes no room."
+          },
+          {
+            "name": "timelineHourMarks",
+            "kind": "function",
+            "signature": "(axis: TimelineSpan) => number[]",
+            "value": null,
+            "description": "Every whole hour on the axis, its ends included, in minutes."
+          },
+          {
+            "name": "timelineLanes",
+            "kind": "function",
+            "signature": "<T extends { start: number; end: number; }>(spans: readonly T[], key?: (span: T, index: number) => string) => { lanes: Map<string, number>; count: number; }",
+            "value": null,
+            "description": "Lanes for spans that overlap: each span's lane (0 first) and how many lanes there are. Spans are taken by start, a longer one first on a tie, then in the order given, and each goes into the first lane whose last span has ended by its start, so two spans that only touch share a lane. The result is the fewest lanes the spans need. `key` names a span in the result (its index by default); a span whose start or end is not a finite number, or whose end is not after its start, is given lane 0 and takes no room."
+          },
+          {
+            "name": "timelineMinutes",
+            "kind": "function",
+            "signature": "(time: unknown) => number | null",
+            "value": null,
+            "description": "Minutes from midnight of an `'HH:MM'` time, or `null` for anything else. `'24:00'` is read as 1440, the end of the day; any other hour past 23 and a minute past 59 are refused."
+          },
+          {
+            "name": "timelineRowPlace",
+            "kind": "function",
+            "signature": "(rows: readonly TimelineRowWindow[], place: TimelinePlace, targetRowId: string | null) => TimelinePlace",
+            "value": null,
+            "description": "Where a block lands when a pointer carries it over `targetRowId`: in that row when its window can hold the block's length, else in the row it is in now (`place.rowId`), clamped to that row's window either way. A row it does not know is no target."
+          },
+          {
+            "name": "timelineShare",
+            "kind": "function",
+            "signature": "(minutes: number, axis: TimelineSpan) => number",
+            "value": null,
+            "description": "Where a time stands on the axis, as a share from 0 to 1 of its length."
+          },
+          {
+            "name": "timelineSnap",
+            "kind": "function",
+            "signature": "(minutes: number, step: number) => number",
+            "value": null,
+            "description": "`minutes` snapped to the nearest multiple of `step`."
+          },
+          {
+            "name": "timelineSpan",
+            "kind": "function",
+            "signature": "(start: unknown, end: unknown) => TimelineSpan | null",
+            "value": null,
+            "description": "A span read from two `'HH:MM'` times, or `null` when either is unreadable or the end is not after the start."
+          },
+          {
+            "name": "timelineStep",
+            "kind": "function",
+            "signature": "(given?: number) => number",
+            "value": null,
+            "description": "The step to snap to: a whole number of minutes from 1 to 1440, else `TIMELINE_ROWS_STEP`."
+          },
+          {
+            "name": "timelineWords",
+            "kind": "function",
+            "signature": "(title: string, row: string, span: TimelineSpan) => TimelineWords",
+            "value": null,
+            "description": "The words of a block at a place, its times as `'HH:MM'`."
+          }
+        ],
+        "types": [
+          "TimelineCarryKey",
+          "TimelineDragKind",
+          "TimelineFocusBlock",
+          "TimelineFocusKey",
+          "TimelinePlace",
+          "TimelineRowWindow",
+          "TimelineSpan",
+          "TimelineWords"
+        ]
       },
       {
         "id": "time-of-day",

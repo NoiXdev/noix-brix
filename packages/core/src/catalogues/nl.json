@@ -1100,5 +1100,16 @@
   "chatSave": "Opslaan",
   "chatAttach": "Bestanden bijvoegen",
   "chatMention": "Iemand vermelden",
-  "chatRemoveAttachment": "{name} verwijderen"
+  "chatRemoveAttachment": "{name} verwijderen",
+  "timelineRowsBlock": "{title}, {row}, {start} tot {end}",
+  "timelineRowsWindow": "{start}–{end}",
+  "timelineRowsInstructions": "Druk op Spatie om op te pakken. Links en Rechts verplaatsen, Omhoog en Omlaag wisselen van rij, Shift met Links of Rechts wijzigt het einde. Spatie zet het neer. Escape annuleert. Enter opent.",
+  "timelineRowsPickedUp": "{title} opgepakt, {row}, {start} tot {end}.",
+  "timelineRowsMoved": "{row}, {start} tot {end}.",
+  "timelineRowsDropped": "{title} neergezet in {row}, {start} tot {end}.",
+  "timelineRowsCancelled": "Geannuleerd. {title} staat weer in {row}, {start} tot {end}.",
+  "timelineRowsRemoved": "{title} is verwijderd.",
+  "timelineRowsRefused": "{title} is niet verplaatst: {reason}",
+  "timelineRowsHintRow": "rij",
+  "timelineRowsHintEnd": "einde"
 }

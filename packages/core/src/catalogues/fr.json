@@ -1100,5 +1100,16 @@
   "chatSave": "Enregistrer",
   "chatAttach": "Joindre des fichiers",
   "chatMention": "Mentionner quelqu’un",
-  "chatRemoveAttachment": "Supprimer {name}"
+  "chatRemoveAttachment": "Supprimer {name}",
+  "timelineRowsBlock": "{title}, {row}, {start} – {end}",
+  "timelineRowsWindow": "{start}–{end}",
+  "timelineRowsInstructions": "Appuyez sur Espace pour soulever. Gauche et Droite déplacent, Haut et Bas changent de ligne, Maj avec Gauche ou Droite modifie la fin. Espace dépose. Échap annule. Entrée ouvre.",
+  "timelineRowsPickedUp": "Soulevé : {title}, {row}, {start} – {end}.",
+  "timelineRowsMoved": "{row}, {start} – {end}.",
+  "timelineRowsDropped": "Déposé : {title}, {row}, {start} – {end}.",
+  "timelineRowsCancelled": "Annulé. {title} revient : {row}, {start} – {end}.",
+  "timelineRowsRemoved": "Supprimé : {title}.",
+  "timelineRowsRefused": "Impossible de déplacer {title} : {reason}",
+  "timelineRowsHintRow": "ligne",
+  "timelineRowsHintEnd": "fin"
 }

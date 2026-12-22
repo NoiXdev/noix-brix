@@ -21,6 +21,7 @@ const romanian: Record<string, string> = ro;
  * explained.
  */
 const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
+    timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
     treeNavLoadFailedReason:
         "A failed tree folder said with the caller's words is the name, a colon and the words.",
     availabilityGridOnDay:
@@ -76,6 +77,7 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
  * above: a reason each, because this is where an untranslated key would hide.
  */
 const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
+    timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
     treeNavLoadFailedReason:
         "A failed tree folder said with the caller's words is the name, a colon and the words.",
     availabilityGridOnDay:
@@ -131,6 +133,7 @@ const SAME_IN_POLISH_AND_GERMAN: Record<string, string> = {
  * no-break space before a colon, so a template of placeholders round a colon is not on it.
  */
 const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
+    timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
     idleTimerMinutes: 'The unit abbreviation "min" is the same in French and English.',
     idleTimerSeconds: 'The unit symbol "s" is the same in French and English.',
     pagerPages: 'The navigation\'s name "Pages" is the same word in French and English.',
@@ -187,6 +190,7 @@ const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
  * above: a reason each, because this is where an untranslated key would hide.
  */
 const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
+    timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
     idleTimerMinutes: 'The unit abbreviation "min" is the same in Dutch and English.',
     idleTimerSeconds: 'The unit symbol "s" is the same in Dutch and English.',
     datePlaceholderDay: 'The day placeholder "DD" stands for "dag", the same letters in Dutch.',
@@ -246,6 +250,7 @@ const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
  * above: a reason each, because this is where an untranslated key would hide.
  */
 const SAME_IN_ROMANIAN_AND_ENGLISH: Record<string, string> = {
+    timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
     idleTimerMinutes: 'The unit abbreviation "min" is the same in Romanian and English.',
     idleTimerSeconds: 'The unit symbol "s" is the same in Romanian and English.',
     dateCalendar: 'The button\'s name "Calendar" is the same word in Romanian and English.',

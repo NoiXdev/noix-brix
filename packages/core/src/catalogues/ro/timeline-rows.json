@@ -1,0 +1,17 @@
+{
+  "sortableListHintMove": "mutare",
+  "sortableListHintDrop": "plasare",
+  "sortableListHintCancel": "anulare",
+  "sortableListKeySpace": "Spațiu",
+  "timelineRowsBlock": "{title}, {row}, {start} – {end}",
+  "timelineRowsWindow": "{start}–{end}",
+  "timelineRowsInstructions": "Apăsați Spațiu pentru a ridica. Stânga și Dreapta mută, Sus și Jos schimbă rândul, Shift cu Stânga sau Dreapta schimbă sfârșitul. Spațiu plasează. Escape anulează. Enter deschide.",
+  "timelineRowsPickedUp": "Ridicat: {title}, {row}, {start} – {end}.",
+  "timelineRowsMoved": "{row}, {start} – {end}.",
+  "timelineRowsDropped": "Plasat: {title}, {row}, {start} – {end}.",
+  "timelineRowsCancelled": "Anulat. {title} este din nou în {row}, {start} – {end}.",
+  "timelineRowsRemoved": "Eliminat: {title}.",
+  "timelineRowsRefused": "Nu s-a mutat {title}: {reason}",
+  "timelineRowsHintRow": "rând",
+  "timelineRowsHintEnd": "sfârșit"
+}

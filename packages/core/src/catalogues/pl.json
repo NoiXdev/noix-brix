@@ -1100,5 +1100,16 @@
   "chatSave": "Zapisz",
   "chatAttach": "Dołącz pliki",
   "chatMention": "Wspomnij kogoś",
-  "chatRemoveAttachment": "Usuń {name}"
+  "chatRemoveAttachment": "Usuń {name}",
+  "timelineRowsBlock": "{title}, {row}, od {start} do {end}",
+  "timelineRowsWindow": "{start}–{end}",
+  "timelineRowsInstructions": "Naciśnij Spację, aby podnieść. Strzałki w lewo i w prawo przesuwają, w górę i w dół zmieniają wiersz, Shift ze strzałką w lewo lub w prawo zmienia koniec. Spacja upuszcza. Escape anuluje. Enter otwiera.",
+  "timelineRowsPickedUp": "Podniesiono: {title}, {row}, od {start} do {end}.",
+  "timelineRowsMoved": "{row}, od {start} do {end}.",
+  "timelineRowsDropped": "Upuszczono: {title}, {row}, od {start} do {end}.",
+  "timelineRowsCancelled": "Anulowano. {title} – z powrotem: {row}, od {start} do {end}.",
+  "timelineRowsRemoved": "Usunięto: {title}.",
+  "timelineRowsRefused": "Nie przeniesiono: {title}. {reason}",
+  "timelineRowsHintRow": "wiersz",
+  "timelineRowsHintEnd": "koniec"
 }

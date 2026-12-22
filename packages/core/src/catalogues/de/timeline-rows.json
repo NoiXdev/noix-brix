@@ -1,0 +1,17 @@
+{
+  "sortableListHintMove": "verschieben",
+  "sortableListHintDrop": "ablegen",
+  "sortableListHintCancel": "abbrechen",
+  "sortableListKeySpace": "Leertaste",
+  "timelineRowsBlock": "{title}, {row}, {start} bis {end}",
+  "timelineRowsWindow": "{start}–{end}",
+  "timelineRowsInstructions": "Mit Leertaste aufnehmen. Links und Rechts verschieben, Auf und Ab wechseln die Zeile, Umschalt mit Links oder Rechts ändert das Ende. Leertaste legt ab. Escape bricht ab. Enter öffnet.",
+  "timelineRowsPickedUp": "{title} aufgenommen, {row}, {start} bis {end}.",
+  "timelineRowsMoved": "{row}, {start} bis {end}.",
+  "timelineRowsDropped": "{title} abgelegt in {row}, {start} bis {end}.",
+  "timelineRowsCancelled": "Abgebrochen. {title} ist zurück in {row}, {start} bis {end}.",
+  "timelineRowsRemoved": "{title} wurde entfernt.",
+  "timelineRowsRefused": "{title} wurde nicht verschoben: {reason}",
+  "timelineRowsHintRow": "Zeile",
+  "timelineRowsHintEnd": "Ende"
+}

@@ -88,6 +88,7 @@ import { TEXTAREA_LABELS } from './labels/textarea';
 import { TIME_PICKER_LABELS } from './labels/time-picker';
 import { TIME_ZONE_SELECT_LABELS } from './labels/time-zone-select';
 import { TIMELINE_LABELS } from './labels/timeline';
+import { TIMELINE_ROWS_LABELS } from './labels/timeline-rows';
 import { TIMER_CHIP_LABELS } from './labels/timer-chip';
 import { TOAST_LABELS } from './labels/toast';
 import { UPDATE_NOTICE_LABELS } from './labels/update-notice';
@@ -2282,6 +2283,28 @@ export interface UiLabels {
     chatMention: string;
     /** The name of a staged attachment's remove button; takes `{name}`. */
     chatRemoveAttachment: string;
+    /** The name of a timeline block; takes `{title}`, `{row}`, `{start}` and `{end}`. */
+    timelineRowsBlock: string;
+    /** A timeline row's window as its second line shows it; takes `{start}` and `{end}`. */
+    timelineRowsWindow: string;
+    /** Describes a movable timeline block: how the keyboard moves it, changes its row and its end. */
+    timelineRowsInstructions: string;
+    /** Said when the keyboard picks a timeline block up; takes `{title}`, `{row}`, `{start}` and `{end}`. */
+    timelineRowsPickedUp: string;
+    /** Said at each place a carried timeline block reaches; takes `{row}`, `{start}` and `{end}`. */
+    timelineRowsMoved: string;
+    /** Said when a carried timeline block is dropped; takes `{title}`, `{row}`, `{start}` and `{end}`. */
+    timelineRowsDropped: string;
+    /** Said when a carry is cancelled and the block is back; takes `{title}`, `{row}`, `{start}` and `{end}`. */
+    timelineRowsCancelled: string;
+    /** Said when the carried timeline block leaves the blocks; takes `{title}`. */
+    timelineRowsRemoved: string;
+    /** A timeline block the caller refused to move, said assertively; takes `{title}` and `{reason}`. */
+    timelineRowsRefused: string;
+    /** The carry hint's word for the up and down arrows: another row. */
+    timelineRowsHintRow: string;
+    /** The carry hint's word for Shift with the left and right arrows: the block's end. */
+    timelineRowsHintEnd: string;
 }
 
 /**
@@ -2382,6 +2405,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...MESSAGE_READER_LABELS,
     ...AVAILABILITY_GRID_LABELS,
     ...CHAT_LABELS,
+    ...TIMELINE_ROWS_LABELS,
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the
