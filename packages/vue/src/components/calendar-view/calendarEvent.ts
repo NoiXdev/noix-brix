@@ -62,8 +62,8 @@ export interface CalendarRangeSelect {
     by: 'drag' | 'click';
 }
 
-/** The views: a month, a week, its work days, one day, and the week's agenda. */
-export type CalendarViewName = 'month' | 'week' | 'workweek' | 'day' | 'agenda';
+/** The views: a month, a week, its work days, one day, a span of `days` days, and the agenda. */
+export type CalendarViewName = 'month' | 'week' | 'workweek' | 'day' | 'days' | 'agenda';
 
 /** How the view is drawn: by itself (`auto`), always as month, week or agenda, or always compact. */
 export type CalendarLayout = 'auto' | 'full' | 'compact';

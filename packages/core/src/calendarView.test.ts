@@ -16,6 +16,7 @@ import {
     calendarResized,
     calendarShownDays,
     calendarSnap,
+    calendarSpanDays,
     calendarStep,
     calendarWeek,
     isoWeek,
@@ -1248,5 +1249,67 @@ describe('calendarCellGround', () => {
         expect(calendarCellGround(cell, panel!.querySelector('span')!)).toBe(false);
         expect(calendarCellGround(cell, outside)).toBe(false);
         expect(calendarCellGround(cell, null)).toBe(false);
+    });
+});
+
+describe('the days view', () => {
+    it('shows N days from the date, whatever the week start, and steps by N', () => {
+        const three = { days: 3 };
+        expect(calendarRange('days', '2026-12-09', 1, undefined, three)).toEqual({
+            start: '2026-12-09',
+            end: '2026-12-11',
+        });
+        expect(calendarRange('days', '2026-12-09', 0, undefined, three)).toEqual({
+            start: '2026-12-09',
+            end: '2026-12-11',
+        });
+        expect(calendarShownDays('days', '2026-12-30', 1, undefined, three)).toEqual([
+            '2026-12-30',
+            '2026-12-31',
+            '2027-01-01',
+        ]);
+        expect(calendarStep('days', '2026-12-09', 1, undefined, 1, three)).toBe('2026-12-12');
+        expect(calendarStep('days', '2026-12-09', -2, undefined, 1, three)).toBe('2026-12-03');
+        expect(calendarRange('days', '2026-12-09', 1, undefined, { days: 1 })).toEqual({
+            start: '2026-12-09',
+            end: '2026-12-09',
+        });
+        expect(calendarShownDays('days', '2026-12-09', 1, undefined, { days: 14 })).toHaveLength(
+            14,
+        );
+    });
+
+    it('clamps the count to 1 to 14, and takes 3 for no count', () => {
+        expect(calendarSpanDays()).toBe(3);
+        expect(calendarSpanDays(Number.NaN)).toBe(3);
+        expect(calendarSpanDays(0)).toBe(1);
+        expect(calendarSpanDays(-4)).toBe(1);
+        expect(calendarSpanDays(2.9)).toBe(2);
+        expect(calendarSpanDays(30)).toBe(14);
+        expect(calendarRange('days', '2026-12-09', 1)).toEqual({
+            start: '2026-12-09',
+            end: '2026-12-11',
+        });
+    });
+
+    it('lays out N days of hours, bars cut at the span', () => {
+        const days = calendarShownDays('days', '2026-12-09', 1, undefined, { days: 2 });
+        const week = calendarWeek(
+            '2026-12-09',
+            1,
+            [ev('bench', '2026-12-08', '2026-12-12', true), ev('wheel', '2026-12-10T09:00:00Z')],
+            UTC,
+            days,
+        );
+        expect(week.days).toEqual(['2026-12-09', '2026-12-10']);
+        expect(week.allDay.map((bar) => [bar.startCol, bar.span])).toEqual([[0, 2]]);
+        expect(week.timed.map((block) => block.day)).toEqual([1]);
+    });
+
+    it('titles the span by its days', () => {
+        const text = calendarText('en-GB', UTC);
+        expect(text.title('days', '2026-12-09', 1, undefined, { days: 3 })).toMatch(
+            /^9\s*–\s*11 December 2026$/,
+        );
     });
 });

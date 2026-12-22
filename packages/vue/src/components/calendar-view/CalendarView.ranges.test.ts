@@ -159,3 +159,69 @@ describe('CalendarView, a press on a month day', () => {
         expect(w.emitted('day-open')).toBeUndefined();
     });
 });
+
+describe('CalendarView, a span of days', () => {
+    const columns = () =>
+        [...document.querySelectorAll<HTMLElement>('[data-slot="calendar-view-day"]')].map(
+            (column) => column.getAttribute('data-day'),
+        );
+    const press = async (w: VueWrapper, day: string, key: string, init: object = {}) => {
+        await w
+            .get(`[data-slot="calendar-view-day"][data-day="${day}"]`)
+            .trigger('keydown', { key, ...init });
+    };
+
+    it('draws N columns of hours from the date, whatever the week start', () => {
+        const w = draw({ view: 'days', days: 3, weekStart: 'sun' });
+        expect(columns()).toEqual(['2026-12-09', '2026-12-10', '2026-12-11']);
+        const grid = document.querySelector<HTMLElement>('[data-slot="calendar-view-grid"]')!;
+        expect(grid.style.getPropertyValue('--brix-calendar-days')).toBe('3');
+        expect(w.emitted('range-change')?.at(-1)).toEqual([
+            { view: 'days', start: '2026-12-09', end: '2026-12-11', layout: 'full' },
+        ]);
+        expect(w.get('[data-slot="calendar-view-title"]').text()).toMatch(
+            /^9\s*–\s*11 December 2026$/,
+        );
+    });
+
+    it('takes 3 days when none is given, and clamps the count to 1 to 14', async () => {
+        const w = draw({ view: 'days' });
+        expect(columns()).toHaveLength(3);
+        await w.setProps({ days: 30 });
+        expect(columns()).toHaveLength(14);
+        await w.setProps({ days: 0 });
+        expect(columns()).toEqual(['2026-12-09']);
+        expect(w.find('[aria-label="Next day"]').exists()).toBe(true);
+    });
+
+    it('moves by its count, with the days words', async () => {
+        const w = draw({ view: 'days', days: 3 });
+        await w.get('[aria-label="Next days"]').trigger('click');
+        expect(w.emitted('update:date')?.at(-1)).toEqual(['2026-12-12']);
+        await w.get('[aria-label="Previous days"]').trigger('click');
+        expect(w.emitted('update:date')?.at(-1)).toEqual(['2026-12-06']);
+    });
+
+    it('turns the span at its ends by its count, and keeps Home and End inside it', async () => {
+        const w = draw({ view: 'days', days: 3 });
+        await press(w, '2026-12-11', 'ArrowRight');
+        expect(w.emitted('update:date')?.at(-1)).toEqual(['2026-12-12']);
+        await press(w, '2026-12-09', 'ArrowLeft');
+        expect(w.emitted('update:date')?.at(-1)).toEqual(['2026-12-06']);
+        await press(w, '2026-12-10', 'PageDown');
+        expect(w.emitted('update:date')?.at(-1)).toEqual(['2026-12-12']);
+        const asked = w.emitted('update:date')!.length;
+        await press(w, '2026-12-10', 'End');
+        await press(w, '2026-12-10', 'Home');
+        expect(w.emitted('update:date')).toHaveLength(asked);
+    });
+
+    it('is offered by the switch after the day', () => {
+        draw({ view: 'days', views: ['week', 'days', 'day'] });
+        expect(
+            [...document.querySelectorAll('[data-testid^="calendar-view-switch-"]')].map((o) =>
+                o.textContent?.trim(),
+            ),
+        ).toEqual(['Day', 'Days', 'Week']);
+    });
+});

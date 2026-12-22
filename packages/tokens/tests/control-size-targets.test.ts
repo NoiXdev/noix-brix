@@ -61,6 +61,7 @@ const MONTH = "[data-slot='calendar-view'][data-view='month']";
 const WEEK = "[data-slot='calendar-view'][data-view='week']";
 const WORKWEEK = "[data-slot='calendar-view'][data-view='workweek']";
 const DAY_VIEW = "[data-slot='calendar-view'][data-view='day']";
+const DAYS_VIEW = "[data-slot='calendar-view'][data-view='days']";
 const BAR = "[data-slot='calendar-view-event'][data-kind='bar']";
 const NOTIFICATION_READ_ALL = "[data-slot='popover-panel'] [data-testid='notification-read-all']";
 const NOTIFICATION_HEAD =
@@ -515,11 +516,12 @@ const NOT_A_TARGET = new Set([
     "[data-slot='calendar-view-event'][data-lines='2']",
     "[data-slot='calendar-view-event'][data-lines='2'] > span:last-child",
     // The week's all-day lane, which the component's row, tracks, hour head and run-on titles read,
-    // and a run-on title, which is read, not pressed (`pointer-events-none`). The work week and
-    // the day take the week's lane.
+    // and a run-on title, which is read, not pressed (`pointer-events-none`). The work week, the
+    // day and a span of days take the week's lane.
     WEEK,
     WORKWEEK,
     DAY_VIEW,
+    DAYS_VIEW,
     "[data-slot='calendar-view-run-on']",
     "[data-slot='calendar-view-event'][data-kind='timed'] > span:first-child",
     // An inactive block's grip, which the touch size hides, and the active grip's bar, which is
@@ -875,8 +877,8 @@ describe('touch hit targets', () => {
         const bar = px(declared.get(BAR)!.get('min-height'));
         const lane = px(declared.get(WEEK)!.get('--brix-calendar-lane'));
         expect(lane).toBe(bar + 2);
-        // The work week and the day are the same hours and take the same lane.
-        for (const view of [WORKWEEK, DAY_VIEW])
+        // The work week, the day and a span of days are the same hours and take the same lane.
+        for (const view of [WORKWEEK, DAY_VIEW, DAYS_VIEW])
             expect(declared.get(view)!.get('--brix-calendar-lane')).toBe(
                 declared.get(WEEK)!.get('--brix-calendar-lane'),
             );

@@ -43,6 +43,9 @@ const detailView = ref<CalendarViewName>('month');
 const detailLines = ref<'1' | '2'>('2');
 const monthAgendaDate = ref('2026-12-09');
 const newJobDate = ref('2026-12-09');
+const spanDate = ref('2026-12-09');
+const spanView = ref<CalendarViewName>('days');
+const spanViews: CalendarViewName[] = ['day', 'days', 'week'];
 const newJob = ref('none yet');
 const editDate = ref('2026-12-09');
 const editView = ref<CalendarViewName>('workweek');
@@ -378,6 +381,26 @@ const linkedHref = (event: CalendarEvent) =>
                 <p class="text-muted-foreground mt-2 text-sm" data-testid="calendar-new-job-log">
                     New job on: {{ newJob }}
                 </p>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Three days of the bench"
+                note="The `days` view draws the hours of `days` days from the date, whatever the
+                      week start: here three, from Wednesday. Previous and Next move three days,
+                      and an arrow past either end turns the span by three."
+            >
+                <CalendarView
+                    v-model:date="spanDate"
+                    v-model:view="spanView"
+                    :views="spanViews"
+                    :days="3"
+                    :events="benchCalendar"
+                    :now="benchNow"
+                    :time-zone="zone"
+                    locale="en-GB"
+                    :hours="[7, 19]"
+                    data-testid="calendar-span"
+                />
             </DemoBlock>
 
             <DemoBlock title="Usage">

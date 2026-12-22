@@ -43,7 +43,7 @@
             "type": "CalendarViewName[]",
             "required": false,
             "default": "() => ['month', 'week', 'agenda']",
-            "description": "The views the switch offers, drawn in the order Day, Work week, Week, Month, Agenda; one view hides the switch.",
+            "description": "The views the switch offers, drawn in the order Day, Days, Work week, Week, Month, Agenda; one view hides the switch.",
             "kind": "prop",
             "source": "brix"
           },
@@ -53,6 +53,15 @@
             "required": false,
             "default": "'week'",
             "description": "How far the agenda reaches: the week of `date`, or with `'month'` its month, day by day, with Previous and Next a month back or on.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "days",
+            "type": "number",
+            "required": false,
+            "default": "3",
+            "description": "How many days the `days` view shows from `date`, whatever the week start: 1 to 14, a whole number; 3 when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -343,7 +352,7 @@
             "type": "CalendarViewName[]",
             "required": false,
             "default": "DEFAULT_VIEWS",
-            "description": "The views the switch offers, drawn in the order Day, Work week, Week, Month, Agenda; one view hides the switch.",
+            "description": "The views the switch offers, drawn in the order Day, Days, Work week, Week, Month, Agenda; one view hides the switch.",
             "kind": "prop",
             "source": "brix"
           },
@@ -353,6 +362,15 @@
             "required": false,
             "default": "'week'",
             "description": "How far the agenda reaches: the week of `date`, or with `'month'` its month, day by day, with Previous and Next a month back or on.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "days",
+            "type": "number",
+            "required": false,
+            "default": "3",
+            "description": "How many days the `days` view shows from `date`, whatever the week start: 1 to 14, a whole number; 3 when not given.",
             "kind": "prop",
             "source": "brix"
           },

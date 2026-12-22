@@ -1637,7 +1637,7 @@
             "kind": "function",
             "signature": "(view: CalendarViewKind, given: string, givenWeekStart: number, workDays?: readonly number[], options?: CalendarRangeOptions) => { start: string; end: string; }",
             "value": null,
-            "description": "The first and last day a view shows for `date`: the weeks that cover its month, its week from `weekStart` (0 is Sunday) for the week and the agenda, the first and the last of its week's `workDays` for the work week, and the day itself for the day view. With `agendaRange: 'month'` the agenda spans the month of `date`, its first day to its last."
+            "description": "The first and last day a view shows for `date`: the weeks that cover its month, its week from `weekStart` (0 is Sunday) for the week and the agenda, the first and the last of its week's `workDays` for the work week, the day itself for the day view, and `days` days from it for the `days` view, whatever the week start. With `agendaRange: 'month'` the agenda spans the month of `date`, its first day to its last."
           },
           {
             "name": "calendarResized",
@@ -1649,9 +1649,9 @@
           {
             "name": "calendarShownDays",
             "kind": "function",
-            "signature": "(view: CalendarViewKind, given: string, weekStart: number, workDays?: readonly number[]) => string[]",
+            "signature": "(view: CalendarViewKind, given: string, weekStart: number, workDays?: readonly number[], options?: CalendarRangeOptions) => string[]",
             "value": null,
-            "description": "The days a view shows for `date`, in order: the day itself for `day`, the work days of its week (from `weekStart`, 0 is Sunday) for `workweek`, the seven days of its week for `week` and `agenda`, and every day of the weeks that cover its month for `month`. `workDays` are ISO weekdays, 1 (Monday) to 7, Monday to Friday by default; invalid and repeated ones are dropped."
+            "description": "The days a view shows for `date`, in order: the day itself for `day`, `days` days from it for `days` (`calendarSpanDays`), the work days of its week (from `weekStart`, 0 is Sunday) for `workweek`, the seven days of its week for `week` and `agenda`, and every day of the weeks that cover its month for `month`. `workDays` are ISO weekdays, 1 (Monday) to 7, Monday to Friday by default; invalid and repeated ones are dropped."
           },
           {
             "name": "calendarSnap",
@@ -1661,11 +1661,18 @@
             "description": "`minutes` rounded to the nearest whole `step` (a step under 1 leaves them as they are)."
           },
           {
+            "name": "calendarSpanDays",
+            "kind": "function",
+            "signature": "(given?: number) => number",
+            "value": null,
+            "description": "How many days the `days` view shows for `given`: a whole number from 1 to 14, cut to a whole number and clamped into that range, and 3 when it is not a finite number."
+          },
+          {
             "name": "calendarStep",
             "kind": "function",
             "signature": "(view: CalendarViewKind, date: string, n: number, workDays?: readonly number[], weekStart?: number, options?: CalendarRangeOptions) => string",
             "value": null,
-            "description": "The `date` `n` ranges away: the same day `n` months on for the month view (the month's last day when it has fewer), `n` weeks on for the week and the agenda, `n` days on for the day view, and for the work week `n` weeks on and then the first work day of that week (from `weekStart`, 0 is Sunday, Monday when it is not given). An agenda over a month (`agendaRange: 'month'`) steps by months, as the month view does."
+            "description": "The `date` `n` ranges away: the same day `n` months on for the month view (the month's last day when it has fewer), `n` weeks on for the week and the agenda, `n` days on for the day view, and for the work week `n` weeks on and then the first work day of that week (from `weekStart`, 0 is Sunday, Monday when it is not given). An agenda over a month (`agendaRange: 'month'`) steps by months, as the month view does, and the `days` view by its count of days."
           },
           {
             "name": "calendarText",

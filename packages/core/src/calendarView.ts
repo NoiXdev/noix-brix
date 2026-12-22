@@ -23,16 +23,35 @@ export interface CalendarEventLike {
     allDay?: boolean;
 }
 
-/** The views of the calendar: a month, a week, its work days, one day, and the week's agenda. */
-export type CalendarViewKind = 'month' | 'week' | 'workweek' | 'day' | 'agenda';
+/**
+ * The views of the calendar: a month, a week, its work days, one day, a span of days from the date
+ * (`days` in the options), and the week's agenda.
+ */
+export type CalendarViewKind = 'month' | 'week' | 'workweek' | 'day' | 'days' | 'agenda';
 
 /** How far the agenda reaches: the week of its date (the default) or the month of its date. */
 export type CalendarAgendaRange = 'week' | 'month';
 
-/** What the range functions read beyond the view: how far the agenda reaches. */
+/** What the range functions read beyond the view: how far the agenda reaches, how many days. */
 export interface CalendarRangeOptions {
     /** The agenda's range: `'week'` (the default) or `'month'`, the month of the date. */
     agendaRange?: CalendarAgendaRange;
+    /** How many days the `days` view shows from its date: 1 to 14, read by `calendarSpanDays`. */
+    days?: number;
+}
+
+/** The fewest and the most days the `days` view shows, and how many when none is given. */
+const SPAN_MIN = 1;
+const SPAN_MAX = 14;
+const SPAN_DEFAULT = 3;
+
+/**
+ * How many days the `days` view shows for `given`: a whole number from 1 to 14, cut to a whole
+ * number and clamped into that range, and 3 when it is not a finite number.
+ */
+export function calendarSpanDays(given?: number): number {
+    if (typeof given !== 'number' || !Number.isFinite(given)) return SPAN_DEFAULT;
+    return Math.max(SPAN_MIN, Math.min(SPAN_MAX, Math.trunc(given)));
 }
 
 /** Whether the options ask for an agenda over a month. */
@@ -261,19 +280,24 @@ function isoWeekday(day: string): number {
 }
 
 /**
- * The days a view shows for `date`, in order: the day itself for `day`, the work days of its week
- * (from `weekStart`, 0 is Sunday) for `workweek`, the seven days of its week for `week` and
- * `agenda`, and every day of the weeks that cover its month for `month`. `workDays` are ISO
- * weekdays, 1 (Monday) to 7, Monday to Friday by default; invalid and repeated ones are dropped.
+ * The days a view shows for `date`, in order: the day itself for `day`, `days` days from it for
+ * `days` (`calendarSpanDays`), the work days of its week (from `weekStart`, 0 is Sunday) for
+ * `workweek`, the seven days of its week for `week` and `agenda`, and every day of the weeks that
+ * cover its month for `month`. `workDays` are ISO weekdays, 1 (Monday) to 7, Monday to Friday by
+ * default; invalid and repeated ones are dropped.
  */
 export function calendarShownDays(
     view: CalendarViewKind,
     given: string,
     weekStart: number,
     workDays?: readonly number[],
+    options?: CalendarRangeOptions,
 ): string[] {
     const date = readDay(given);
     if (view === 'day') return [date];
+    if (view === 'days') {
+        return Array.from({ length: calendarSpanDays(options?.days) }, (_, i) => addDays(date, i));
+    }
     if (view === 'month') {
         const { start, end } = calendarRange('month', date, weekStart);
         return Array.from({ length: daysBetween(start, end) + 1 }, (_, i) => addDays(start, i));
@@ -287,8 +311,9 @@ export function calendarShownDays(
 /**
  * The first and last day a view shows for `date`: the weeks that cover its month, its week from
  * `weekStart` (0 is Sunday) for the week and the agenda, the first and the last of its week's
- * `workDays` for the work week, and the day itself for the day view. With `agendaRange: 'month'`
- * the agenda spans the month of `date`, its first day to its last.
+ * `workDays` for the work week, the day itself for the day view, and `days` days from it for the
+ * `days` view, whatever the week start. With `agendaRange: 'month'` the agenda spans the month of
+ * `date`, its first day to its last.
  */
 export function calendarRange(
     view: CalendarViewKind,
@@ -300,6 +325,9 @@ export function calendarRange(
     const date = readDay(given);
     const weekStart = readWeekStart(givenWeekStart);
     if (view === 'day') return { start: date, end: date };
+    if (view === 'days') {
+        return { start: date, end: addDays(date, calendarSpanDays(options?.days) - 1) };
+    }
     if (monthAgenda(view, options)) {
         const first = `${date.slice(0, 7)}-01`;
         return { start: first, end: addDays(`${addMonth(first, 1).slice(0, 7)}-01`, -1) };
@@ -339,7 +367,7 @@ function isLeap(year: number): boolean {
  * when it has fewer), `n` weeks on for the week and the agenda, `n` days on for the day view, and
  * for the work week `n` weeks on and then the first work day of that week (from `weekStart`, 0 is
  * Sunday, Monday when it is not given). An agenda over a month (`agendaRange: 'month'`) steps by
- * months, as the month view does.
+ * months, as the month view does, and the `days` view by its count of days.
  */
 export function calendarStep(
     view: CalendarViewKind,
@@ -353,6 +381,7 @@ export function calendarStep(
     const by = Number.isFinite(n) ? Math.trunc(n) : 0;
     if (view === 'month' || monthAgenda(view, options)) return addMonth(day, by);
     if (view === 'day') return addDays(day, by);
+    if (view === 'days') return addDays(day, by * calendarSpanDays(options?.days));
     if (view === 'workweek') {
         return calendarShownDays('workweek', addDays(day, 7 * by), weekStart, workDays)[0]!;
     }

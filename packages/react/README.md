@@ -617,15 +617,17 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   the `ref` land on the input, `className` and `style` on the outer element.
 - `CalendarView`, from `@noix-dev/brix-react/calendar-view` (see "Families behind their own
   path" above), with the types `CalendarEvent`, `CalendarViewName` and `CalendarRange`: a
-  month grid, week, work week or day of hours, or agenda of the caller's `events` (`start`, `end`,
-  `title`, `allDay`, `tone`, `status`, `detail`, `state`); `views` picks the switch's options and
-  `workDays` the work week's days. `CalendarViewName` gained `'workweek'` and `'day'`, so a
-  caller's exhaustive `switch` over it sees two new members. With `editable` the reader moves a
+  month grid, week, work week, day or span of `days` days of hours, or agenda (a week, or a month
+  with `agendaRange="month"`) of the caller's `events` (`start`, `end`, `title`, `allDay`, `tone`,
+  `status`, `detail`, `state`); `views` picks the switch's options and `workDays` the work week's
+  days. `CalendarViewName` gained `'workweek'` and `'day'`, and later `'days'`, so a caller's
+  exhaustive `switch` over it sees new members. With `editable` the reader moves a
   timed block of the hours views and changes its end, by pointer and by keyboard, snapped to
   `step`, and `onEventChange` says where; with `selectable` a drag or a press on empty time marks a
   range for `onRangeSelect`. The caller accepts either by replacing `events`. `view` and `date` follow the prop translation (`onViewChange`,
   `onDateChange`, `defaultView`, `defaultDate`), `onRangeChange` gets the first and last day on
-  mount and on every change, and `onEventOpen` and `onDayOpen` (Enter on a day, only when given)
+  mount and on every change, and `onEventOpen` and `onDayOpen` (Enter on a day, or a press on a month cell's empty area, only
+  when given)
   report the reader's choice; `eventStatus` fills the end of an agenda row. Days are decided in
   `timeZone`, words follow `locale` (else the document's `lang`) and the week starts where that
   language starts it unless `weekStart` says otherwise; `weekNumbers`, `hours` and `now` adjust

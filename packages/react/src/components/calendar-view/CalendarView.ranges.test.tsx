@@ -150,3 +150,79 @@ describe('CalendarView, a press on a month day', () => {
         expect(() => press(cell('2026-12-14'))).not.toThrow();
     });
 });
+
+describe('CalendarView, a span of days', () => {
+    const columns = () =>
+        [...document.querySelectorAll<HTMLElement>('[data-slot="calendar-view-day"]')].map(
+            (column) => column.getAttribute('data-day'),
+        );
+    const press = (day: string, key: string) =>
+        act(() => {
+            fireEvent.keyDown(
+                document.querySelector(`[data-slot="calendar-view-day"][data-day="${day}"]`)!,
+                { key },
+            );
+        });
+
+    it('draws N columns of hours from the date, whatever the week start', () => {
+        const onRangeChange = vi.fn();
+        draw({ view: 'days', days: 3, weekStart: 'sun', onRangeChange });
+        expect(columns()).toEqual(['2026-12-09', '2026-12-10', '2026-12-11']);
+        const grid = document.querySelector<HTMLElement>('[data-slot="calendar-view-grid"]')!;
+        expect(grid.style.getPropertyValue('--brix-calendar-days')).toBe('3');
+        expect(onRangeChange).toHaveBeenLastCalledWith({
+            view: 'days',
+            start: '2026-12-09',
+            end: '2026-12-11',
+            layout: 'full',
+        });
+        expect(title()).toMatch(/^9\s*–\s*11 December 2026$/);
+    });
+
+    it('takes 3 days when none is given, and clamps the count to 1 to 14', () => {
+        const { rerender } = draw({ view: 'days' });
+        expect(columns()).toHaveLength(3);
+        rerender(<CalendarView {...base} view="days" days={30} />);
+        expect(columns()).toHaveLength(14);
+        rerender(<CalendarView {...base} view="days" days={0} />);
+        expect(columns()).toEqual(['2026-12-09']);
+        expect(document.querySelector('[aria-label="Next day"]')).not.toBeNull();
+    });
+
+    it('moves by its count, with the days words', () => {
+        const onDateChange = vi.fn();
+        draw({ view: 'days', days: 3, onDateChange });
+        act(() => {
+            fireEvent.click(document.querySelector('[aria-label="Next days"]')!);
+        });
+        expect(onDateChange).toHaveBeenLastCalledWith('2026-12-12');
+        act(() => {
+            fireEvent.click(document.querySelector('[aria-label="Previous days"]')!);
+        });
+        expect(onDateChange).toHaveBeenLastCalledWith('2026-12-06');
+    });
+
+    it('turns the span at its ends by its count, and keeps Home and End inside it', () => {
+        const onDateChange = vi.fn();
+        draw({ view: 'days', days: 3, onDateChange });
+        press('2026-12-11', 'ArrowRight');
+        expect(onDateChange).toHaveBeenLastCalledWith('2026-12-12');
+        press('2026-12-09', 'ArrowLeft');
+        expect(onDateChange).toHaveBeenLastCalledWith('2026-12-06');
+        press('2026-12-10', 'PageDown');
+        expect(onDateChange).toHaveBeenLastCalledWith('2026-12-12');
+        const asked = onDateChange.mock.calls.length;
+        press('2026-12-10', 'End');
+        press('2026-12-10', 'Home');
+        expect(onDateChange).toHaveBeenCalledTimes(asked);
+    });
+
+    it('is offered by the switch after the day', () => {
+        draw({ view: 'days', views: ['week', 'days', 'day'] });
+        expect(
+            [...document.querySelectorAll('[data-testid^="calendar-view-switch-"]')].map((o) =>
+                o.textContent?.trim(),
+            ),
+        ).toEqual(['Day', 'Days', 'Week']);
+    });
+});

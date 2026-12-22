@@ -5589,6 +5589,14 @@ never read as saying anything about the scripts.
 - **The keyboard carry may lose the focus on a Tab drop across days**: the drop replaces the block's
   node when its day changes, and the browser moves the focus from the node it left, which the suites
   cannot reproduce in jsdom.
+- **A span of days reads no `from` and `to`** (issue 161, the owner's ruling of 2026-12-22): the
+  `days` view shows 1 to 14 days from `date`, which covers both cases the issue named. A range
+  with its own end is not built.
+- **The days view's week number is its first day's week**, so a span that crosses a Monday is
+  named by the earlier week; the week's own number reads its middle day.
+- **A month cell's day press is not seen in a browser**: `calendarCellGround` decides from the press's
+  target in jsdom, where a press on the cell's border, on the 1px rule between cells or on a
+  touch's drag that ends elsewhere was not tried.
 
 ## Dialog on phones: what the work did not see
 

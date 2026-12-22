@@ -425,6 +425,12 @@ export interface UiLabels {
     calendarViewDay: string;
     /** The view switch's option for the week's work days. */
     calendarViewWorkWeek: string;
+    /** The view switch's option for a span of days from the chosen day (`days`). */
+    calendarViewDays: string;
+    /** The name of the button that shows the span of days before, in the days view. */
+    calendarViewPreviousDays: string;
+    /** The name of the button that shows the span of days after, in the days view. */
+    calendarViewNextDays: string;
     /** The name of the button that shows the day before, in the day view. */
     calendarViewPreviousDay: string;
     /** The name of the button that shows the day after, in the day view. */

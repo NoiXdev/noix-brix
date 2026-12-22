@@ -13,6 +13,7 @@ import {
     calendarMoved,
     calendarResized,
     calendarSnap,
+    calendarSpanDays,
     calendarPieceTime,
     calendarRange,
     calendarShownDays,
@@ -264,14 +265,22 @@ declare const process: { env: { NODE_ENV?: string } };
  * `event-open`; Enter follows it, Space does not, and a modified or middle press is the browser's.
  * Its look, its place in the Tab order and Escape are the button's.
  *
- * `views` lists the views the switch offers, in the order Day, Work week, Week, Month, Agenda
+ * `views` lists the views the switch offers, in the order Day, Days, Work week, Week, Month, Agenda
  * whatever order they are given in; one view hides the switch, and a `view` outside them is drawn
  * with no option chosen. The day and the work week draw the week's hours over one column and over
  * `workDays` (ISO weekdays, 1 Monday to 7 Sunday; Monday to Friday by default, invalid and repeated
  * ones dropped) in the week's order. In the day view the arrows and PageUp and PageDown move a day;
  * in the work week the arrows cross into the next or the previous range at its ends.
  *
- * `editable` lets the reader move a timed block of the day, work-week and week views, one that lies
+ * The `days` view draws the hours of `days` days (1 to 14, a whole number; 3 when not given) from
+ * `date` itself, whatever the week start: it is the week's grid with that many columns. Previous,
+ * Next, PageUp and PageDown move it by its count; an arrow past either end moves it by its count
+ * too, onto the day it points at, and Home and End go to its first and last day. A view of its own
+ * rather than a count on the week, so that the week stays a week (its start, its number, its
+ * words) and the switch can offer both. It reads no `from` and `to`: a span that starts on its
+ * date covers a range of one to fourteen days, which is what a range would ask for.
+ *
+ * `editable` lets the reader move a timed block of the day, days, work-week and week views, one that lies
  * whole on its day and is neither cancelled nor `editable: false`. A pointer drags the block to
  * another time or day, and its end by the grip at its foot (a mouse or a pen after 4px, a finger
  * after a 250 ms press held still); the block left behind fades and a copy shows the proposed
@@ -311,10 +320,12 @@ const props = withDefaults(
             events: CalendarEvent[];
             /** The view, as `v-model:view`; the month when not given. */
             view?: CalendarViewName;
-            /** The views the switch offers, drawn in the order Day, Work week, Week, Month, Agenda; one view hides the switch. */
+            /** The views the switch offers, drawn in the order Day, Days, Work week, Week, Month, Agenda; one view hides the switch. */
             views?: CalendarViewName[];
             /** How far the agenda reaches: the week of `date`, or with `'month'` its month, day by day, with Previous and Next a month back or on. */
             agendaRange?: 'week' | 'month';
+            /** How many days the `days` view shows from `date`, whatever the week start: 1 to 14, a whole number; 3 when not given. */
+            days?: number;
             /** The work week's days, ISO weekdays from 1 (Monday) to 7 (Sunday), in the week's order; Monday to Friday when not given or when none is valid. */
             workDays?: number[];
             /** Any day of the range ('YYYY-MM-DD'), as `v-model:date`; today when not given. */
@@ -357,6 +368,7 @@ const props = withDefaults(
         view: undefined,
         views: () => ['month', 'week', 'agenda'],
         agendaRange: 'week',
+        days: 3,
         workDays: undefined,
         date: undefined,
         timeZone: undefined,
@@ -481,9 +493,16 @@ const DayHead: FunctionalComponent<{ on: boolean }> = (given, { slots: own }) =>
 DayHead.props = ['on'];
 
 /** The views drawn as hour columns. */
-const HOURS_VIEWS: ReadonlySet<CalendarViewName> = new Set(['week', 'workweek', 'day']);
+const HOURS_VIEWS: ReadonlySet<CalendarViewName> = new Set(['week', 'workweek', 'day', 'days']);
 /** The order the view switch draws its options in, whatever order `views` gives them. */
-const VIEW_ORDER: readonly CalendarViewName[] = ['day', 'workweek', 'week', 'month', 'agenda'];
+const VIEW_ORDER: readonly CalendarViewName[] = [
+    'day',
+    'days',
+    'workweek',
+    'week',
+    'month',
+    'agenda',
+];
 
 const instance = getCurrentInstance();
 const labels = useFamilyLabels(CALENDAR_VIEW_LABELS);
@@ -584,8 +603,9 @@ function chooseDay(next: string): void {
     emit('update:date', next);
 }
 
-/** What the range functions read beyond the view: how far the agenda reaches. */
-const rangeOptions = computed(() => ({ agendaRange: props.agendaRange }));
+/** What the range functions read beyond the view: how far the agenda reaches, how many days. */
+const spanDays = computed(() => calendarSpanDays(props.days));
+const rangeOptions = computed(() => ({ agendaRange: props.agendaRange, days: spanDays.value }));
 const range = computed(() =>
     calendarRange(view.value, date.value, weekStartDay.value, props.workDays, rangeOptions.value),
 );
@@ -596,7 +616,13 @@ const hoursView = computed(() => HOURS_VIEWS.has(view.value));
 /** The days an hours view shows, in order. */
 const shownDays = computed(() =>
     hoursView.value
-        ? calendarShownDays(view.value, date.value, weekStartDay.value, props.workDays)
+        ? calendarShownDays(
+              view.value,
+              date.value,
+              weekStartDay.value,
+              props.workDays,
+              rangeOptions.value,
+          )
         : [],
 );
 /** `calendarStep` for this calendar: the work week's days and the week start ride along. */
@@ -715,10 +741,20 @@ function focusWantedDay(): void {
 }
 onUpdated(focusWantedDay);
 
+/**
+ * The date that shows `day` in the `days` view: the span's start moved by whole spans, so that an
+ * arrow or a page key past an end turns the span rather than sliding it a day.
+ */
+function spanAnchor(day: string): string {
+    const start = range.value.start;
+    const apart = Math.round((Date.parse(day) - Date.parse(start)) / 86_400_000);
+    return addDays(start, Math.floor(apart / spanDays.value) * spanDays.value);
+}
+
 function moveTo(day: string): void {
     ownActive.value = day;
     focusWanted = day;
-    if (!inRange(day)) askDate(day);
+    if (!inRange(day)) askDate(view.value === 'days' ? spanAnchor(day) : day);
     void nextTick(focusWantedDay);
 }
 
@@ -747,10 +783,14 @@ function onGridKeydown(event: KeyboardEvent): void {
         case 'Home':
         case 'End':
             // The day view shows one day, so Home and End are the browser's.
-            if (view.value === 'day') return;
+            if (view.value === 'day' || (view.value === 'days' && spanDays.value === 1)) return;
             if (event.ctrlKey && !event.altKey && !event.metaKey) {
                 next = event.key === 'Home' ? range.value.start : range.value.end;
-            } else if (view.value === 'workweek' && !event.altKey && !event.metaKey) {
+            } else if (
+                (view.value === 'workweek' || view.value === 'days') &&
+                !event.altKey &&
+                !event.metaKey
+            ) {
                 // The work week's ends are its first and last shown day, never another range's.
                 const days = shownDays.value;
                 next = event.key === 'Home' ? days[0]! : days[days.length - 1]!;
@@ -858,23 +898,28 @@ const previousLabel = computed(() =>
         ? labels.value.calendarViewPreviousWeek
         : view.value === 'month' || monthAgenda.value
           ? labels.value.calendarViewPreviousMonth
-          : view.value === 'day'
+          : view.value === 'day' || (view.value === 'days' && spanDays.value === 1)
             ? labels.value.calendarViewPreviousDay
-            : labels.value.calendarViewPreviousWeek,
+            : view.value === 'days'
+              ? labels.value.calendarViewPreviousDays
+              : labels.value.calendarViewPreviousWeek,
 );
 const nextLabel = computed(() =>
     compact.value
         ? labels.value.calendarViewNextWeek
         : view.value === 'month' || monthAgenda.value
           ? labels.value.calendarViewNextMonth
-          : view.value === 'day'
+          : view.value === 'day' || (view.value === 'days' && spanDays.value === 1)
             ? labels.value.calendarViewNextDay
-            : labels.value.calendarViewNextWeek,
+            : view.value === 'days'
+              ? labels.value.calendarViewNextDays
+              : labels.value.calendarViewNextWeek,
 );
 /** The switch's options: the given views, in the fixed order Day, Work week, Week, Month, Agenda. */
 const viewOptions = computed(() => {
     const words: Record<CalendarViewName, string> = {
         day: labels.value.calendarViewDay,
+        days: labels.value.calendarViewDays,
         workweek: labels.value.calendarViewWorkWeek,
         week: labels.value.calendarViewWeek,
         month: labels.value.calendarViewMonth,
@@ -888,7 +933,12 @@ const viewOptions = computed(() => {
 });
 const weekNumberLabel = computed(() =>
     formatLabel(labels.value.calendarViewWeekNumber, {
-        n: text.value.number(isoWeek(addDays(shownRange.value.start, 3))),
+        // A span of days is numbered by its first day's week; a week by its middle day's.
+        n: text.value.number(
+            isoWeek(
+                addDays(shownRange.value.start, view.value === 'days' && !compact.value ? 0 : 3),
+            ),
+        ),
     }),
 );
 const weekNumberOf = (day: string) => text.value.number(isoWeek(addDays(day, 3)));

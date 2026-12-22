@@ -28,6 +28,7 @@ const zone = 'Europe/Berlin';
 const EDIT_VIEWS: CalendarViewName[] = ['day', 'workweek', 'week'];
 const AGENDA_ONLY: CalendarViewName[] = ['agenda'];
 const MONTH_ONLY: CalendarViewName[] = ['month'];
+const SPAN_VIEWS: CalendarViewName[] = ['day', 'days', 'week'];
 const EDIT_HOURS: [number, number] = [7, 19];
 const benches = new Map(benchCalendar.map((booking) => [booking.id, booking.bench]));
 const benchOf = (event: CalendarEvent) => benches.get(String(event.id));
@@ -74,6 +75,8 @@ export function CalendarViewView() {
     const [detailLines, setDetailLines] = useState<'1' | '2'>('2');
     const [monthAgendaDate, setMonthAgendaDate] = useState('2026-12-09');
     const [newJobDate, setNewJobDate] = useState('2026-12-09');
+    const [spanDate, setSpanDate] = useState('2026-12-09');
+    const [spanView, setSpanView] = useState<CalendarViewName>('days');
     const [newJob, setNewJob] = useState('none yet');
     const [editDate, setEditDate] = useState('2026-12-09');
     const [editView, setEditView] = useState<CalendarViewName>('workweek');
@@ -428,6 +431,27 @@ export function CalendarViewView() {
                         >
                             New job on: {newJob}
                         </p>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Three days of the bench"
+                        note="The `days` view draws the hours of `days` days from the date, whatever
+                      the week start: here three, from Wednesday. Previous and Next move three days,
+                      and an arrow past either end turns the span by three."
+                    >
+                        <CalendarView
+                            date={spanDate}
+                            onDateChange={setSpanDate}
+                            view={spanView}
+                            onViewChange={setSpanView}
+                            views={SPAN_VIEWS}
+                            days={3}
+                            events={benchCalendar}
+                            now={benchNow}
+                            timeZone={zone}
+                            locale="en-GB"
+                            hours={EDIT_HOURS}
+                            data-testid="calendar-span"
+                        />
                     </DemoBlock>
                     <DemoBlock title="Usage">
                         <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
