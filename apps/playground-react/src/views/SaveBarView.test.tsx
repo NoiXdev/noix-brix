@@ -28,4 +28,21 @@ describe('the save bar page', () => {
         fireEvent.click(clean);
         expect(first().hasAttribute('role')).toBe(false);
     });
+
+    it("draws the stage 16 record's always-visible bars", () => {
+        const { container } = render(<SaveBarView />);
+
+        const secondary = [...container.querySelectorAll('[data-slot="save-bar-secondary"]')];
+        expect(secondary.map((slot) => slot.textContent)).toEqual(['Delete customer', 'Cancel']);
+        const dialog = container.querySelector('form[aria-label="New part"]')!;
+        const submits = [...dialog.querySelectorAll<HTMLButtonElement>('[type="submit"]')];
+        expect(submits.map((submit) => submit.value)).toEqual(['save-close']);
+        const create = container.querySelectorAll('[data-slot="save-bar"]')[1]!;
+        expect(create.hasAttribute('role')).toBe(false);
+        expect(
+            [...create.querySelectorAll('button')]
+                .filter((b) => !b.hidden)
+                .map((b) => b.textContent),
+        ).toEqual(['Save and close', 'Save']);
+    });
 });

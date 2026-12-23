@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { Button, Input, SaveBar, SettingsCard, SettingsRow, Switch } from '@noix-dev/brix-vue';
+import {
+    Button,
+    FormField,
+    Input,
+    SaveBar,
+    SettingsCard,
+    SettingsRow,
+    Switch,
+} from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -79,6 +87,90 @@ function submit(event: SubmitEvent): void {
                 <p class="text-muted-foreground mt-2 text-xs">
                     Last submit: {{ pressed || 'none yet' }}
                 </p>
+            </DemoBlock>
+            <DemoBlock
+                title="A create form, clean"
+                note="`persistent`: the bar is drawn while clean and says nothing; Save is enabled,
+                      and the form's own validation answers an empty submit. No Discard."
+            >
+                <form class="max-w-3xl" @submit.prevent>
+                    <SettingsCard title="New customer" description="Who brings the bike in.">
+                        <SettingsRow v-slot="{ attrs }" label="Name">
+                            <Input v-bind="attrs" placeholder="Full name" />
+                        </SettingsRow>
+                        <template #footer>
+                            <SaveBar state="clean" persistent save-and-close />
+                        </template>
+                    </SettingsCard>
+                </form>
+            </DemoBlock>
+            <DemoBlock
+                title="An edit form, dirty, with Discard"
+                note="`persistent discardable`: Discard is drawn while dirty, saving or failed."
+            >
+                <form class="max-w-3xl" @submit.prevent>
+                    <SettingsCard title="Mara Linden" description="Customer since 2019.">
+                        <SettingsRow v-slot="{ attrs }" label="Phone">
+                            <Input v-bind="attrs" model-value="+44 20 7946 0132" />
+                        </SettingsRow>
+                        <template #footer>
+                            <SaveBar state="dirty" persistent discardable save-and-close />
+                        </template>
+                    </SettingsCard>
+                </form>
+            </DemoBlock>
+            <DemoBlock
+                title="A Delete in secondary"
+                note='The `secondary` slot is drawn first in the row. It holds `type="button"`
+                      controls only: a submit there would be the form&apos;s default button.'
+            >
+                <form class="max-w-3xl" @submit.prevent>
+                    <SettingsCard title="Mara Linden" description="Customer since 2019.">
+                        <SettingsRow v-slot="{ attrs }" label="Phone">
+                            <Input v-bind="attrs" model-value="+44 20 7946 0132" />
+                        </SettingsRow>
+                        <template #footer>
+                            <SaveBar state="clean" persistent discardable save-and-close>
+                                <template #secondary>
+                                    <Button type="button" variant="destructive" size="sm"
+                                        >Delete customer</Button
+                                    >
+                                </template>
+                            </SaveBar>
+                        </template>
+                    </SettingsCard>
+                </form>
+            </DemoBlock>
+            <DemoBlock
+                title="A dialog's footer"
+                note="`persistent single`: one submit of the value `save-close`, so Enter in a field
+                      saves and closes. Cancel sits in `secondary`; the bar drops its top shadow."
+            >
+                <form
+                    class="bg-popover text-popover-foreground max-w-[460px] rounded-2xl shadow-lg ring-1 ring-foreground/10"
+                    aria-label="New part"
+                    @submit.prevent
+                >
+                    <div class="px-5 pt-5">
+                        <h3 class="text-lg font-semibold">New part</h3>
+                        <p class="text-muted-foreground mt-1 text-[13.5px]">
+                            It goes on the shelf list at once.
+                        </p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 px-5 pt-3.5 pb-[18px]">
+                        <FormField v-slot="{ id }" label="Part">
+                            <Input :id="id" model-value="Rim strip, 29 inch" />
+                        </FormField>
+                        <FormField v-slot="{ id }" label="On the shelf">
+                            <Input :id="id" model-value="12" />
+                        </FormField>
+                    </div>
+                    <SaveBar state="dirty" persistent single class="rounded-b-2xl">
+                        <template #secondary>
+                            <Button type="button" variant="outline" size="sm">Cancel</Button>
+                        </template>
+                    </SaveBar>
+                </form>
             </DemoBlock>
         </template>
 

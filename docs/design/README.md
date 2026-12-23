@@ -4720,6 +4720,38 @@ close (outline), Save (solid), all `sm`. Every ink and mark is an entry already 
 - **The buttons wrap and end-align** (`flex-wrap justify-end`), so the German labels fit at 375px,
   and the bar pads its foot by `env(safe-area-inset-bottom)`.
 
+## Save bar, always visible (`stage-16-compact-picker-menu-slots-save-bar.html`, S3)
+
+Shipped as the record draws S3 in both packages, with the three recommended choices: `persistent`
+draws the bar in every state and, while clean or once "Saved" has cleared, takes no role and no
+name and leaves its status line empty; `discardable` (default `!persistent`) draws Discard while
+dirty, saving or failed; `secondary` (Vue `#secondary`, React `secondary`) is drawn first in the
+row as `data-slot="save-bar-secondary"` (`flex gap-2`), documented as holding `type="button"`
+controls only, with a development warning, once per bar, when it holds a submit (S3-1, a native
+button with no `type` included); `single` draws one submit, `name="intent" value="save-close"`, so
+Enter in a field saves and closes (S3-2), and drops the top shadow (`shadow-none`), the only class
+change; Save stays enabled while clean (S3-3). The intent contract is unchanged and documented as
+what a form reads (`event.submitter.value`). No new label and no new pairing. Without the new props
+both suites pin the markup verbatim, as taken from the component before the change, over eight
+cases (the Vue pin with its `<!--v-if-->` placeholders taken out). An `aria-label` you pass names
+the root only while it is a region, in both packages (Vue declares it as a prop for that).
+
+**Where it departs from the record.**
+
+- **`single` with `saveAndClose` warns once in development**, as the record's API comment says, and
+  draws the one submit.
+- **The focus rule for a persistent bar**: when the focused button leaves (Discard, after a save or
+  a discard), the focus goes to the first submit still drawn, Save (or `single`'s one submit), with
+  the box check and `focus-lost` as before. A bar that is not persistent keeps today's rule (Try
+  again after a failure, otherwise the root).
+- **`secondary` is drawn only while the bar is drawn**: always with `persistent`, and without it
+  only while the bar shows (so beside "Saved" too, which draws no buttons). The record draws the
+  slot in persistent samples only.
+- **In the dialog sample the record draws the bar at 12px 20px with a 16px lower radius**; the
+  shipped `single` keeps the bar's own `px-[18px] pt-2.5` and `rounded-b-xl`, because the record
+  names the shadow as the only class change. A dialog passes its own radius (`rounded-b-2xl`), as
+  the playground does.
+
 ## StatTile toned value (`stage-3d-additions.html`, "StatTile", variant A)
 
 `valueTone` (default `false`) inks the 28px value in the state's tone, drawn plain on the card:

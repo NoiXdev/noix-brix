@@ -6,14 +6,20 @@ import {
     useState,
     type ComponentProps,
     type FocusEvent,
+    type ReactNode,
     type Ref,
 } from 'react';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useComposedRef } from '../../lib/Slot';
+import { hasContent } from '../../lib/slotContent';
 import { Button } from '../button';
 import { CheckIcon, CircleAlertIcon } from '../icon';
 import { Spinner } from '../spinner';
+
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
 
 export type SaveBarState = 'clean' | 'dirty' | 'saving' | 'saved' | 'error';
 
@@ -22,10 +28,18 @@ export type SaveBarProps = Omit<ComponentProps<'div'>, 'children'> & {
     state: SaveBarState;
     /** Why saving failed, read after "Could not save:". */
     error?: string;
-    /** Draws "Save and close" beside Save. */
+    /** Draws "Save and close" beside Save. Ignored with `single`. */
     saveAndClose?: boolean;
-    /** How long, in ms, the bar says "Saved" before it leaves. */
+    /** How long, in ms, the bar says "Saved" before it leaves (or, persistent, falls silent). */
     savedFor?: number;
+    /** Draws the bar in every state; while clean it says nothing and shows its submits. */
+    persistent?: boolean;
+    /** Draws Discard while dirty, saving or failed. Defaults to the opposite of `persistent`. */
+    discardable?: boolean;
+    /** Draws one submit of the value `save-close`, so Enter in a field saves and closes. */
+    single?: boolean;
+    /** Controls drawn first in the row, such as Cancel or Delete: `type="button"` only. */
+    secondary?: ReactNode;
     /** Discard was pressed. */
     onDiscard?: () => void;
     /**
@@ -42,7 +56,14 @@ const STATUS_ERROR = 'text-destructive';
 const DOT = 'bg-warning size-[7px] shrink-0 rounded-full';
 const TICK = 'text-success size-3.5';
 const ALERT = 'size-3.5 shrink-0';
+const SECONDARY = 'flex gap-2';
 const BUTTONS = 'ms-auto flex flex-wrap justify-end gap-2';
+/** `single` is a dialog's footer, which is not sticky over a body that scrolls: no top shadow. */
+const BAR_FLAT = 'shadow-none';
+
+/** A control that submits its form: a native button whose type is not `button` or `reset`. */
+const SUBMITS =
+    'button:not([type="button"]):not([type="reset"]), input[type="submit"], input[type="image"]';
 
 /** Whether `element` draws a box: a client rect and a height above zero. */
 function drawsBox(element: HTMLElement): boolean {
@@ -56,45 +77,65 @@ function drawsBox(element: HTMLElement): boolean {
  *
  * **`state`** says what the form is doing, and the application owns it:
  *
- * - `clean` draws nothing.
+ * - `clean` draws nothing, or with `persistent` the bar and its submits, saying nothing.
  * - `dirty` draws "Unsaved changes", Discard and Save (and "Save and close" with `saveAndClose`).
  * - `saving` draws a spinner and "Saving…"; Discard is disabled and the submits are busy
  *   (`Button`'s `loading`: full strength, `aria-busy`, presses ignored), so the one pressed keeps
  *   the focus.
  * - `saved` draws "Saved" for `savedFor` ms (2000), then the bar leaves until the state changes
- *   again; any change of state clears that timer.
+ *   again (with `persistent` the line clears and the bar stays, as while clean); any change of
+ *   state clears that timer. Without `persistent`, Saved draws no button.
  * - `error` keeps the changes and says "Could not save: {error}", with Discard and Try again.
  *
- * **The buttons.** Discard is `type="button"` and calls `onDiscard`. Save and Try again are
- * `type="submit"` with `name="intent"` and the value `save`, and Save is the form's first submit
- * button, so **Enter in a field presses Save**, never "Save and close". "Save and close" is drawn
- * between them as `type="button"` and asks the form to submit (`requestSubmit`) with a hidden
- * submit button of the value `save-close` as the submitter, so the form's submit event says which
- * was pressed (`event.submitter.value`) and the tab order is the drawn order. Outside a `<form>`
- * the submits do nothing. Ctrl/Cmd+S is not bound, and leaving the page with unsaved changes is
- * the application's guard.
+ * **`persistent`** draws the bar in every state, for a form that is created rather than edited
+ * or that wants its buttons in one place. Save stays enabled while clean: a create form's empty
+ * submit is answered by the form's own validation. **`discardable`** draws Discard (while dirty,
+ * saving or failed); it defaults to the opposite of `persistent`, so a bar that is not persistent
+ * keeps it. **`secondary`** is drawn first in the row (`data-slot="save-bar-secondary"`),
+ * whenever the bar is drawn and it holds content (an empty array or `''` draws no span), for
+ * Cancel or Delete. **It holds `type="button"` controls only**:
+ * being first in the DOM, a submit there (a native `<button>` with no `type` is one) would become
+ * the form's default button and Enter in a field would press it; the bar warns once in development
+ * when it finds one. A `Button` with no `type` is `type="button"` already. The warning sees what
+ * `secondary` renders when the bar renders: a submit a child component draws later, on its own
+ * state, is not seen, and a `<button form="other">` counts as a submit.
+ *
+ * **The intent contract.** Every submit carries `name="intent"`, and the form reads which was
+ * pressed from its submit event (`event.submitter.value`): `save` to save and stay, `save-close`
+ * to save and close. Discard is `type="button"` and calls `onDiscard`. Save and Try again are
+ * `type="submit"` with the value `save`, and Save is the form's first submit button, so **Enter in
+ * a field presses Save**, never "Save and close". "Save and close" is drawn between them as
+ * `type="button"` and asks the form to submit (`requestSubmit`) with a hidden submit button of the
+ * value `save-close` as the submitter, so the tab order is the drawn order: `secondary`, Discard,
+ * "Save and close", Save. **`single`** draws one submit, Save (Try again after a failure), of the
+ * value `save-close`, for a dialog's footer: it is the form's first submit, so **Enter in a field
+ * saves and closes**. `single` ignores `saveAndClose` (a development warning) and drops the bar's
+ * top shadow. Outside a `<form>` the submits do nothing. Ctrl/Cmd+S is not bound, and leaving the
+ * page with unsaved changes is the application's guard.
  *
  * **Focus.** Nothing is focused when the bar appears. When the button that holds the focus leaves,
  * the bar keeps the focus where it can: after a failed save on Try again ("Save and close" is not
- * drawn on error), and otherwise (Saved draws no button) on the bar's root (`tabindex="-1"`). **It
- * never moves the focus onto an element that draws no box**: before it focuses, the root and the
- * element it picks must each have a client rect and a height above zero. While the bar draws
- * nothing its root still holds the empty status line, which keeps about one line of height, so it
- * is focused as before. A root you collapse while clean (no height and `overflow-hidden`, so the
- * status line is there before it speaks) is not focused, and nor is anything inside it. When the
- * bar cannot keep the focus it calls `onFocusLost`, once and with no argument. It looks only when
- * it renders: when the leaving button leaves the focus nowhere a box can show, and when the root
- * holds the focus and has lost its box by the time the bar next renders; then the focus stays on
- * the root. The bar moves the focus nowhere else itself, so put it where your page wants it. While
- * the root draws a box the focus behaves as above and nothing is called.
+ * drawn on error), in a persistent bar on its first submit (Save, when Discard leaves after a save
+ * or a discard), and otherwise (Saved draws no button) on the bar's root (`tabindex="-1"`). **It never moves the
+ * focus onto an element that draws no box**: before it focuses, the root and the element it picks
+ * must each have a client rect and a height above zero. While the bar draws nothing its root
+ * still holds the empty status line, which keeps about one line of height, so it is focused as
+ * before. A root you collapse while clean (no height and `overflow-hidden`, so the status line is
+ * there before it speaks) is not focused, and nor is anything inside it. When the bar cannot keep
+ * the focus it calls `onFocusLost`, once and with no argument. It looks only when it renders: when
+ * the leaving button leaves the focus nowhere a box can show, and when the root holds the focus
+ * and has lost its box by the time the bar next renders; then the focus stays on the root. The bar
+ * moves the focus nowhere else itself, so put it where your page wants it. While the root draws a
+ * box the focus behaves as above and nothing is called.
  *
  * **What is announced.** The root (`data-slot="save-bar"`) is always rendered, and so is the
  * polite status line (`role="status"`) inside it, empty while there is nothing to say: a live
- * region announces reliably only a change inside a region that was already there. While the bar is
- * drawn the root is a `region` named "Unsaved changes" (`saveBarLabel`), and "Saved"
- * (`saveBarSaved`) while it says so, so a focus left on the root hears the state it is in; an
- * `aria-label` you pass replaces that name in every state, which a page with several cards wants.
- * All the words come from the label contract.
+ * region announces reliably only a change inside a region that was already there. While the bar
+ * has something to say the root is a `region` named "Unsaved changes" (`saveBarLabel`), and
+ * "Saved" (`saveBarSaved`) while it says so, so a focus left on the root hears the state it is
+ * in; while it says nothing it has no role and no name, also when persistent. An `aria-label` you
+ * pass replaces that name while the bar is a region, which a page with several cards wants, and
+ * is not drawn while the bar says nothing. All the words come from the label contract.
  *
  * **Docking.** The bar is `sticky` at the bottom, so it can cover a field the keyboard moves to at
  * the fold: give the scroll container a `scroll-padding-bottom` of the bar's height (about 56px)
@@ -108,6 +149,10 @@ export function SaveBar({
     error,
     saveAndClose = false,
     savedFor = 2000,
+    persistent = false,
+    discardable,
+    single = false,
+    secondary,
     onDiscard,
     onFocusLost,
     className,
@@ -121,6 +166,8 @@ export function SaveBar({
     const root = useRef<HTMLDivElement | null>(null);
     const rootRef = useComposedRef(root, ref as Ref<HTMLElement> | undefined);
     const closeSubmitter = useRef<HTMLButtonElement | null>(null);
+    const secondaryEl = useRef<HTMLSpanElement | null>(null);
+    const buttonsEl = useRef<HTMLSpanElement | null>(null);
     // Whether the focus is inside the bar. A focused button that leaves the document takes no
     // blur with it in every engine, so a blur only counts while its target is still there.
     const focusInside = useRef(false);
@@ -144,9 +191,32 @@ export function SaveBar({
     // Whether `onFocusLost` was called for the focus the bar holds now, so it is called once.
     const reported = useRef(false);
 
-    // When the focused button leaves, the focus stays in the bar: on Try again after a failure
-    // ("Save and close" is not drawn then), otherwise on the bar's root (Saved draws no button). It
-    // never goes onto an element that draws no box; the bar calls `onFocusLost` instead, once.
+    // Said once per instance, after a render and so never on a server.
+    const warnedSubmit = useRef(false);
+    const warnedSingle = useRef(false);
+    useEffect(() => {
+        if (process.env.NODE_ENV === 'production') return;
+        if (!warnedSingle.current && single && saveAndClose) {
+            warnedSingle.current = true;
+            console.warn(
+                '[brix] SaveBar: `single` draws one submit that saves and closes, so ' +
+                    '`saveAndClose` is ignored. Drop one of the two.',
+            );
+        }
+        if (!warnedSubmit.current && secondaryEl.current?.querySelector(SUBMITS)) {
+            warnedSubmit.current = true;
+            console.warn(
+                '[brix] SaveBar: `secondary` holds a submit. Drawn first in the row, it becomes ' +
+                    "the form's default button, so Enter in a field presses it. Give the controls " +
+                    'there `type="button"`.',
+            );
+        }
+    });
+
+    // When the focused button leaves, the focus stays in the bar: on the first submit it still
+    // draws after a failure, or in a persistent bar (Save when its Discard leaves), otherwise on the
+    // bar's root (Saved draws no button). It never goes onto an element that draws no box; the bar
+    // calls `onFocusLost` instead, once.
     useLayoutEffect(() => {
         const element = root.current;
         if (!focusInside.current || !element) {
@@ -154,7 +224,10 @@ export function SaveBar({
             return;
         }
         const active = document.activeElement;
-        if (active !== element && element.contains(active)) {
+        // A persistent bar also moves the focus off a control that was disabled under it
+        // (Discard while saving), which a keyboard can no longer press.
+        const stranded = persistent && active instanceof HTMLElement && active.matches(':disabled');
+        if (active !== element && element.contains(active) && !stranded) {
             reported.current = false;
             return;
         }
@@ -167,11 +240,14 @@ export function SaveBar({
             }
             return;
         }
-        const retry =
-            state === 'error'
-                ? element.querySelector<HTMLButtonElement>('button[type="submit"][value="save"]')
+        // A bar that is not persistent keeps today's rule: only a failure hands the focus on.
+        const submit =
+            persistent || state === 'error'
+                ? buttonsEl.current?.querySelector<HTMLButtonElement>(
+                      'button[type="submit"]:not([hidden])',
+                  )
                 : null;
-        const target = retry ?? element;
+        const target = submit ?? element;
         // The root is checked as well as the target: a root with no height clips what is inside.
         if (drawsBox(element) && drawsBox(target)) {
             reported.current = false;
@@ -183,9 +259,15 @@ export function SaveBar({
         reported.current = false;
         onFocusLost?.();
     });
+    // `shown`: the bar has something to say. `drawn`: its look, and its buttons where it has any.
     const shown = state !== 'clean' && !expired;
+    const drawn = persistent || shown;
     const busy = state === 'saving';
     const failed = state === 'error';
+    const discard = (discardable ?? !persistent) && (state === 'dirty' || busy || failed);
+    const buttons = persistent ? true : shown && state !== 'saved';
+    const closeToo = saveAndClose && !single && !failed;
+    const hasSecondary = drawn && hasContent(secondary);
 
     let status = '';
     if (shown) {
@@ -209,7 +291,7 @@ export function SaveBar({
                     ? (ariaLabel ?? (state === 'saved' ? labels.saveBarSaved : labels.saveBarLabel))
                     : undefined
             }
-            className={cn(shown && BAR, className) || undefined}
+            className={cn(drawn && BAR, drawn && single && BAR_FLAT, className) || undefined}
             onFocus={(event: FocusEvent<HTMLDivElement>) => {
                 onFocus?.(event);
                 focusInside.current = true;
@@ -222,6 +304,11 @@ export function SaveBar({
                 focusInside.current = false;
             }}
         >
+            {hasSecondary ? (
+                <span ref={secondaryEl} data-slot="save-bar-secondary" className={SECONDARY}>
+                    {secondary}
+                </span>
+            ) : null}
             <span
                 data-slot="save-bar-status"
                 role="status"
@@ -239,18 +326,20 @@ export function SaveBar({
                     ))}
                 {status}
             </span>
-            {shown && state !== 'saved' ? (
-                <span className={BUTTONS}>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => onDiscard?.()}
-                    >
-                        {labels.saveBarDiscard}
-                    </Button>
-                    {saveAndClose && !failed ? (
+            {buttons ? (
+                <span ref={buttonsEl} className={BUTTONS}>
+                    {discard ? (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => onDiscard?.()}
+                        >
+                            {labels.saveBarDiscard}
+                        </Button>
+                    ) : null}
+                    {closeToo ? (
                         <Button
                             type="button"
                             variant="outline"
@@ -264,10 +353,16 @@ export function SaveBar({
                             {labels.saveBarSaveClose}
                         </Button>
                     ) : null}
-                    <Button type="submit" name="intent" value="save" size="sm" loading={busy}>
+                    <Button
+                        type="submit"
+                        name="intent"
+                        value={single ? 'save-close' : 'save'}
+                        size="sm"
+                        loading={busy}
+                    >
                         {failed ? labels.saveBarRetry : labels.saveBarSave}
                     </Button>
-                    {saveAndClose && !failed ? (
+                    {closeToo ? (
                         <button
                             ref={closeSubmitter}
                             type="submit"

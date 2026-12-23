@@ -25,4 +25,23 @@ describe('the save bar page', () => {
         await clean.trigger('click');
         expect(page.get('[data-slot="save-bar"]').attributes('role')).toBeUndefined();
     });
+
+    it("draws the stage 16 record's always-visible bars", async () => {
+        const page = mount(SaveBarView, { attachTo: document.body });
+        await flushPromises();
+
+        const secondary = page.findAll('[data-slot="save-bar-secondary"]');
+        expect(secondary.map((slot) => slot.text())).toEqual(['Delete customer', 'Cancel']);
+        const dialog = page.get('form[aria-label="New part"]');
+        const submits = dialog.findAll('[type="submit"]');
+        expect(submits.map((submit) => submit.attributes('value'))).toEqual(['save-close']);
+        const create = page.findAll('[data-slot="save-bar"]')[1]!;
+        expect(create.attributes('role')).toBeUndefined();
+        expect(
+            create
+                .findAll('button')
+                .filter((b) => !b.element.hidden)
+                .map((b) => b.text()),
+        ).toEqual(['Save and close', 'Save']);
+    });
 });
