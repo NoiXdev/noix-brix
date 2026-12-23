@@ -55,7 +55,14 @@ import type { SearchSelectAction, SearchSelectOption } from './types';
  * highlighted entry, Escape closes (from anywhere in the field, the trigger and the clear button
  * too), and Tab closes and carries on from the trigger. Whatever
  * closes it from the keyboard or from a click inside it puts focus back on the trigger, so the
- * keyboard is never left on a field that has just been removed.
+ * keyboard is never left on a field that has just been removed. Put back by a pointer press, the
+ * focus asks for no focus ring.
+ *
+ * **Focus stays in the control while the list is open.** A press anywhere on the panel but the
+ * search field keeps the focus where it is, so the next Escape still closes the list alone. Focus
+ * that leaves the trigger, the clear button and the panel by any other means (a script, a focus
+ * trap, another field) closes the list and leaves the focus where it went; focus a script moves to
+ * the trigger keeps the list open, because the trigger is part of the control.
  *
  * **A migrating test types, presses ArrowDown, then Enter.** Enter chooses the highlighted row
  * and nothing else, so a list narrowed to one entry by typing still needs one ArrowDown before
@@ -740,8 +747,18 @@ function openMenu(): void {
     });
 }
 
-/** Closes the list. `restoreFocus` is for closes the keyboard or a click inside the list made. */
-function closeMenu(restoreFocus = false): void {
+/**
+ * Focus a pointer press puts back, asking for no focus ring. `focusVisible` is newer than the DOM
+ * types the repository builds against, so the option is typed here.
+ */
+const NO_RING: FocusOptions & { focusVisible?: boolean } = { focusVisible: false };
+
+/**
+ * Closes the list. `restoreFocus` is for closes the keyboard or a click inside the list made;
+ * `byPointer` says a pointer press made it, and the focus it puts back on the trigger then asks
+ * for no focus ring (a browser that ignores `focusVisible` draws what it drew before).
+ */
+function closeMenu(restoreFocus = false, byPointer = false): void {
     // A search still waiting is for a term that is gone: sent after a quick reopen it would
     // overtake `searchOnOpen`'s `''` and fill the list with the old term's answer.
     emitSearch.cancel();
@@ -752,15 +769,20 @@ function closeMenu(restoreFocus = false): void {
     parked = NOTHING_PARKED;
     untrack();
     if (restoreFocus) {
-        triggerEl.value?.focus();
+        triggerEl.value?.focus(byPointer ? NO_RING : undefined);
     }
 }
 
 onBeforeUnmount(untrack);
 
-function toggle(): void {
+/** A click a pointer made: a keyboard's, or a script's, has no press count. */
+function pointed(event?: MouseEvent): boolean {
+    return (event?.detail ?? 0) > 0;
+}
+
+function toggle(event?: MouseEvent): void {
     if (open.value) {
-        closeMenu(true);
+        closeMenu(true, pointed(event));
     } else {
         openMenu();
     }
@@ -775,22 +797,22 @@ function onInput(event: Event): void {
     }
 }
 
-function pick(option: SearchSelectOption): void {
+function pick(option: SearchSelectOption, event?: MouseEvent): void {
     if (option.disabled) {
         return;
     }
     emit('update:modelValue', option.value);
-    closeMenu(true);
+    closeMenu(true, pointed(event));
 }
 
-function create(): void {
+function create(event?: MouseEvent): void {
     emit('create', term.value.trim());
-    closeMenu(true);
+    closeMenu(true, pointed(event));
 }
 
 /** An action closes the list first, so its `onSelect` may open a dialog over a settled page. */
-function act(action: SearchSelectAction): void {
-    closeMenu(true);
+function act(action: SearchSelectAction, event?: MouseEvent): void {
+    closeMenu(true, pointed(event));
     action.onSelect();
 }
 
@@ -829,7 +851,7 @@ const ActionRows: FunctionalComponent = () => {
                     role: 'option',
                     'aria-selected': 'false',
                     class: cn(OPTION_ACTION, index === activeIndex.value && OPTION_ROW_ACTIVE),
-                    onClick: () => act(action),
+                    onClick: (event: MouseEvent) => act(action, event),
                     onMousemove: () => {
                         activeIndex.value = index;
                     },
@@ -1069,6 +1091,38 @@ watch(
 );
 
 onClickOutside(root, () => closeMenu());
+
+/**
+ * While the list is open a press in the control never moves the focus, except into the search
+ * field, where it places the caret. Left alone, a press on the panel's chrome (the search row
+ * around the field, the edge) sends the focus to the nearest focusable ancestor, a dialog say, and
+ * the next Escape closes it; and where a pressed button takes no focus (Safari, Firefox on macOS)
+ * a press on the trigger would close the list on the focus-out and its click open it again.
+ */
+function onRootMousedown(event: MouseEvent): void {
+    if (open.value && event.target !== searchEl.value) event.preventDefault();
+}
+
+/**
+ * Focus that leaves the root closes the list, and stays where it went. With no next target (a
+ * script's `blur()`, the window losing focus) the focus is read once the move has settled: the
+ * window's own blur leaves it on the search field, and the list stays open for its return.
+ */
+function onRootFocusout(event: FocusEvent): void {
+    if (!open.value) return;
+    const box = root.value;
+    if (box === null) return;
+    const next = event.relatedTarget;
+    if (next instanceof Node) {
+        if (!box.contains(next)) closeMenu();
+        return;
+    }
+    queueMicrotask(() => {
+        if (!open.value) return;
+        const active = (box.getRootNode() as Document | ShadowRoot).activeElement;
+        if (active === null || !box.contains(active)) closeMenu();
+    });
+}
 </script>
 
 <template>
@@ -1077,6 +1131,8 @@ onClickOutside(root, () => closeMenu());
         data-slot="search-select"
         :class="cn('relative w-full', props.class)"
         @keydown="onRootKeydown"
+        @focusout="onRootFocusout"
+        @mousedown="onRootMousedown"
     >
         <!-- The trigger is a DIRECT child of the slot element, and has to stay one: the
              compact and dense height rules in `packages/tokens/src/density.css` select
@@ -1166,9 +1222,9 @@ onClickOutside(root, () => closeMenu());
                     @keydown="onSearchKeydown"
                 />
             </div>
-            <!-- The list never takes focus: mousedown is held so a click cannot move it, and
-                 tabindex -1 keeps a scrolling list from being a tab stop in Chrome. -->
-            <ul :id="listId" role="listbox" tabindex="-1" :class="OPTION_LIST" @mousedown.prevent>
+            <!-- The list never takes focus: the root holds mousedown so a click cannot move it,
+                 and tabindex -1 keeps a scrolling list from being a tab stop in Chrome. -->
+            <ul :id="listId" role="listbox" tabindex="-1" :class="OPTION_LIST">
                 <li v-if="props.loading" :class="OPTION_LOADING">
                     {{ labels.loadingResults }}
                 </li>
@@ -1200,7 +1256,7 @@ onClickOutside(root, () => closeMenu());
                                     index === activeIndex && OPTION_ROW_ACTIVE,
                                 )
                             "
-                            @click="pick(option)"
+                            @click="pick(option, $event)"
                             @mousemove="!option.disabled && (activeIndex = index)"
                         >
                             <RowBody :option="option" :index="index" :mark="mark" />
@@ -1257,7 +1313,7 @@ onClickOutside(root, () => closeMenu());
                                 createIndex === activeIndex && OPTION_CREATE_ACTIVE,
                             )
                         "
-                        @click="create"
+                        @click="create($event)"
                         @mousemove="activeIndex = createIndex"
                     >
                         <!-- Text, not an icon, so it has no slot; hidden so it is not read as part of the name. -->
