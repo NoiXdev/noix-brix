@@ -1301,7 +1301,10 @@ independently from the WCAG 2.1 definition. Re-derive them before trusting them.
    tag, at 10px, where the playground's walk found it again at the same 4.34. Two sites is
    not a new decision, but it is more weight on the parked one. The line chart's legend gave it
    a third: a hidden series' button under hover (`LEGEND_BUTTON`, `chart/LineChart.vue`), the same
-   4.34 at 12.5px.
+   4.34 at 12.5px. Stage 16's compact appearance segment gave it a fourth: an option at rest in
+   `AppearancePicker`'s `layout="segment"` (`appearance-picker/AppearanceSegment.vue`), the same
+   4.34 at 12px. The pairing is the shipped segment's in every layout, but the segment layout is
+   the only one drawn in a menu or a column.
 
    **Same pairing and same figure is not the same exposure, and the tag is the worse of the
    two sites.** Both sit well under WCAG's large-text threshold, so both are held to 4.5 and
@@ -1623,7 +1626,8 @@ kingfisher's dark `--border` and `--input` are translucent white (`oklch(1 0 0 /
 composited by hand over the ground named — the same refusal `--accent-tint` gets above.
 
 **`--foreground/10` is the edge of every panel and card in the catalogue, and twenty-two declarations
-in nineteen files draw it** (re-derived on 2026-12-22, from the grep below, which prints 53 lines,
+in nineteen files draw it** (re-derived on 2026-12-23, from the grep below, which prints 54 lines,
+after the user menu's slot suite pinned the panel's hairline in a snapshot; on 2026-12-22 53 lines,
 after the timeline rows' box took the card's hairline; on 2026-12-19 twenty-one in eighteen files,
 after the chat family's message toolbar took the panel's hairline; earlier that day twenty in
 seventeen files, after the availability grid's box took the card's hairline, and nineteen in
@@ -1659,14 +1663,15 @@ box, which is a card's edge, `timeline-rows/timelineRowsClasses.ts`, the rows' b
 panel's look on `--popover` too, and `qr-code/qrClasses.ts`, the QR code's plate, whose ground
 is the fixed white of ADR 0036 rather than a role, so of the block's two rows only the one against
 the page reads it. `grep -rn 'ring-foreground/10' packages/vue/src`
-is the whole list; it prints thirty-one more lines, a comment in `menuClasses.ts` and one in
-`data-table/cardClasses.ts`, and twenty-nine in the suites: eleven snapshot lines in
+is the whole list; it prints thirty-two more lines, a comment in `menuClasses.ts` and one in
+`data-table/cardClasses.ts`, and thirty in the suites: eleven snapshot lines in
 `stat-tile/StatTile.test.ts`, four in
 `dialog/DialogBaseRender.test.ts`, two in `session/SessionDialogs.again.test.ts` and in
 `lib/linkDoor.pin.test.ts`, and one each in `card/Card.test.ts`,
 `dialog/Dialog.test.ts`, `dialog/DialogPhone.test.ts`, `blocking-screen/BlockingScreen.test.ts`,
 `board/Board.pointer.test.ts`, `nav/NavSidebar.counts.test.ts`, `file-upload/FileUpload.test.ts`,
-`row-actions/RowActions.test.ts`, `settings/Settings.test.ts` and `qr-code/QrCode.test.ts`. It
+`row-actions/RowActions.test.ts`, `settings/Settings.test.ts`, `qr-code/QrCode.test.ts` and
+`user-menu/UserMenu.slots.test.ts`. It
 has **two** rows because it is a `ring-1`, which Tailwind paints as a box-shadow _outside_ the
 border box: the translucent ink therefore composites over whatever is behind the panel rather
 than over the panel, and is then read on both of its sides. In light mode `--background`,
@@ -1676,9 +1681,9 @@ dark the panel is lighter than the page and the edge reads **lower** against the
 ring would measure, which is not what any of the twenty-two declarations draws.
 
 **The appearance swatch's ring is the same shape, and the edit that added the row above got it
-wrong first.** `appearance-picker/AppearanceSegment.vue:145` is `ring-foreground/25 … ring-1` on
+wrong first.** `appearance-picker/AppearanceSegment.vue:181` is `ring-foreground/25 … ring-1` on
 a `size-3.5` circle filled `bg-[var(--primary)]`, inside a `ghost` `Button` — which has no
-resting background — inside the group's `bg-muted` container (`:119`). So the outset ink
+resting background — inside the group's `bg-muted` container (`:150`). So the outset ink
 composites over `--muted`, not over the fill it circles, and the row above reads that side:
 **1.78 2.23 1.71 2.11 1.70 2.10**, under 3:1 in all six. Against the `--primary` fill it rings
 it is **4.81 4.59 5.18 2.65 3.13 3.08**, which clears in five pairs of six and is in the closing
@@ -2190,14 +2195,14 @@ are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Eighteen kinds of
 site keep `ring-2 ring-inset`, with no offset and no gap — **sixty declarations**, out of
-the **one hundred and thirty-five** lines that grep prints. Three more are declarations but not of a
+the **one hundred and thirty-seven** lines that grep prints. Three more are declarations but not of a
 focus ring: the board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`,
 `BOARD_COLUMN_OVER`), an edge, the calendar view's tentative dot
 (`calendar-view/calendarClasses.ts`, `CALENDAR_DOT_TENTATIVE`), a 1.5px ring that draws the dot
 hollow, and a muted conversation's outlined count (`chat/chatClasses.ts`,
 `CONVERSATION_LIST_COUNT_MUTED`), the message list's thread count's 1px `--border` ring; none of
-them is this exception. The other seventy-two are not declarations:
-seventy assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+them is this exception. The other seventy-four are not declarations:
+seventy-two assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, `Combobox`, the inline snapshot that pins its markup without `creatable`, `DiffView` and `ResultWindow`, three in `JsonViewer`'s, the third the inline snapshot that pins its markup with the toolbar off, two in `TimePicker`'s, an assertion and
 an inline snapshot, three in its field suite's, `TimePicker.field.test.ts`, inline snapshot lines of
@@ -2213,8 +2218,9 @@ suites' pinned markup, three each in `ColourPicker.base.test.ts` and `SearchSele
 and five in `DateTimePicker.base.test.ts`, two snapshot lines in the link door's pin suite,
 `lib/linkDoor.pin.test.ts`, one assertion on a highlighted action row's ring in
 `SearchSelect.actions.test.ts`, one on a flush card's inset ring in `DataTable.cards.test.ts`,
-one on the collapsible tree heading's ring in `TreeNavSection.test.ts`, and two in
-`messageListCascade.test.ts`, on the message list's active row ring and on its listbox's own)
+one on the collapsible tree heading's ring in `TreeNavSection.test.ts`, two in
+`messageListCascade.test.ts`, on the message list's active row ring and on its listbox's own, and
+one inline snapshot each in `SelectField.test.ts` and `UserMenu.slots.test.ts`, the pinned panels)
 and two comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
 is why this sentence's own figures were wrong once already**: writing a comment that names the
@@ -2444,18 +2450,18 @@ bundle), or the neutral block's opaque `--muted` (3.01 at worst, noix light, enf
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and thirty-four** lines: **sixty**
+`grep -rn ring-inset packages/react/src` prints **one hundred and thirty-six** lines: **sixty**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's nineteen, one each of the fourth to the eighth, the ninth's
 two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two, the sixteenth's three, the seventeenth's one and the eighteenth's one), the board tray's over-limit edge, the calendar view's tentative dot and a muted conversation's outlined count, which are not focus rings, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **sixty-eight** lines in the suites, four of them in
+docblock in `AutoFillDialog.tsx`) and **seventy** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in
 `DataTable.test.tsx`, four in `DataTable.tree.test.tsx`, one each in `DataTable.menu.test.tsx` and `RowActions.test.tsx`, two
 in `ColumnMenuOrder.test.tsx`, two in `CalendarView.test.tsx`, one in `ResultWindow.test.tsx`, three in
 `TimePicker.field.test.tsx`, three in `JsonViewer.test.tsx` (the third the inline snapshot of its markup
 with the toolbar off), one in `NotificationList.panel.test.tsx` and eleven in
-the base suites of the colour picker, the search select and the date-time picker (three, three and five), one in `lib/linkDoor.pin.test.tsx`, one in `SearchSelect.actions.test.tsx`, one in `DataTable.cards.test.tsx`, one in `TreeNavSection.test.tsx` and two in `messageListCascade.test.tsx`. The counts above are the
+the base suites of the colour picker, the search select and the date-time picker (three, three and five), one in `lib/linkDoor.pin.test.tsx`, one in `SearchSelect.actions.test.tsx`, one in `DataTable.cards.test.tsx`, one in `TreeNavSection.test.tsx`, two in `messageListCascade.test.tsx` and one inline snapshot each in `SelectField.test.tsx` and `UserMenu.slots.test.tsx`. The counts above are the
 Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot
@@ -3076,7 +3082,9 @@ code:
   cancelled, on its one stop (with `footer` its stops are the column's one, Clear and Done, and
   the loop takes Tab on Done and Shift+Tab on the column), `TaskTray` moves focus through its
   panel's controls with ArrowDown and ArrowUp, wrapping, and leaves Tab to the shell's loop, and
-  the other popover families loop focus inside the panel, each as its Vue twin does. The toast's clock is the same kind of helper: `toastClockLength` and `startToastClock`
+  the other popover families loop focus inside the panel, each as its Vue twin does. `panelTabTarget` and `tabStops` (`packages/core/src/panelTabLoop.ts`)
+  are the Tab loop a panel with a region of controls beside its rows draws (`UserMenu` with
+  `content`), because neither menu engine gives one. The toast's clock is the same kind of helper: `toastClockLength` and `startToastClock`
   are in `packages/core/src/toastClock.ts`, and both `ToastHost`s draw their countdown from it.
   The copy field's copy by hand is one too: `selectsWholeText` (`packages/core/src/copySelection.ts`)
   says whether a selection takes the whole shown value, and both `CopyField`s ask it.
