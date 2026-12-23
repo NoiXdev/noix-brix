@@ -76,6 +76,7 @@ export function IconPickerView() {
 
     const [ride, setRide] = useState('🚴');
     const [jobSign, setJobSign] = useState('🔧');
+    const [ownSign, setOwnSign] = useState('');
     const [badge, setBadge] = useState('🎉');
     const [sign, setSign] = useState('');
     const [saved, setSaved] = useState('none yet');
@@ -147,6 +148,20 @@ export function IconPickerView() {
                             label="Job sign"
                             icons={jobSigns}
                             groupNames={{ bench: 'Bench' }}
+                            className="w-64"
+                        />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A symbol of your own"
+                        note="With allowCustom, a search that is one emoji offers it as a symbol of
+                      its own: type 🦄 and press Enter. An emoji the catalogue holds is shown once,
+                      in its group."
+                    >
+                        <IconPicker
+                            value={ownSign}
+                            onValueChange={setOwnSign}
+                            label="Bench sign"
+                            allowCustom
                             className="w-64"
                         />
                     </DemoBlock>

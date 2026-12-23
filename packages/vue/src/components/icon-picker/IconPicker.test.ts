@@ -919,3 +919,157 @@ describe('IconPicker over a container that closes on a document Escape', () => {
         expect(document.activeElement).toBe(trigger());
     });
 });
+
+describe('IconPicker with allowCustom', () => {
+    const useOption = () => options().find((o) => o.getAttribute('aria-label')?.startsWith('Use '));
+
+    it('offers a typed emoji the set does not hold, first, and picks it on Enter', async () => {
+        const wrapper = mountPicker({ allowCustom: true });
+        await open();
+        await type('🦄');
+        expect(symbols()).toEqual(['🦄']);
+        expect(option('🦄').getAttribute('aria-label')).toBe('Use 🦄');
+        expect(groups()[0]!.querySelector('p')?.textContent?.trim()).toBe('Use 🦄');
+        expect(activeOption()).toBe(option('🦄'));
+        expect(panel()?.textContent).not.toContain('No matches');
+        await key(search(), 'Enter');
+        expect(wrapper.emittedValues).toEqual(['🦄']);
+        expect(panel()).toBeNull();
+    });
+
+    it('picks it on a click, and the trigger then shows it as its text', async () => {
+        const wrapper = mountPicker({ allowCustom: true });
+        await open();
+        await type(' 🧑‍🔧 ');
+        option('🧑‍🔧').click();
+        await flushPromises();
+        expect(wrapper.emittedValues).toEqual(['🧑‍🔧']);
+        const value = document.getElementById(
+            trigger().getAttribute('aria-describedby')!.split(' ')[0]!,
+        )!;
+        expect(value.textContent?.trim()).toBe('🧑‍🔧');
+        expect(value.querySelector('.sr-only')).toBeNull();
+        await open();
+        expect(headingOf(groups()[0]!)).toBe('Currently chosen');
+        expect(symbols()[0]).toBe('🧑‍🔧');
+    });
+
+    it.each([
+        ['a flag', '🇳🇱'],
+        ['a keycap', '1️⃣'],
+        ['a skin tone', '👍🏽'],
+    ])('offers %s', async (_, symbol) => {
+        mountPicker({ allowCustom: true });
+        await open();
+        await type(symbol);
+        expect(symbols()).toEqual([symbol]);
+    });
+
+    it.each([
+        ['a letter', 'q'],
+        ['a digit', '7'],
+        ['two emoji', '🦄🦄'],
+    ])('offers nothing for %s', async (_, text) => {
+        mountPicker({ allowCustom: true });
+        await open();
+        await type(text);
+        expect(useOption()).toBeUndefined();
+    });
+
+    it('offers nothing without allowCustom', async () => {
+        const wrapper = mountPicker();
+        await open();
+        await type('🦄');
+        expect(options()).toHaveLength(0);
+        expect(panel()?.textContent).toContain('No matches');
+        await key(search(), 'Enter');
+        expect(wrapper.emittedValues).toEqual([]);
+    });
+
+    it('shows an emoji the catalogue holds once, in its group, in its spelling', async () => {
+        const wrapper = mountPicker({ allowCustom: true });
+        await open();
+        // Typed without the variation selector the catalogue spells it with.
+        await type('🏋');
+        expect(symbols()).toEqual(['🏋️']);
+        expect(useOption()).toBeUndefined();
+        expect(headingOf(groups()[0]!)).toBe('Sport');
+        await key(search(), 'Enter');
+        expect(wrapper.emittedValues).toEqual(['🏋️']);
+    });
+
+    it('takes its wording from the labels', async () => {
+        mountPicker({ allowCustom: true, labels: { iconPickerUse: '{symbol} verwenden' } });
+        await open();
+        await type('🦄');
+        expect(option('🦄').getAttribute('aria-label')).toBe('🦄 verwenden');
+    });
+
+    it('names the offered group by nothing, so its words are said once', async () => {
+        mountPicker({ allowCustom: true });
+        await open();
+        await type('🦄');
+        const group = groups()[0]!;
+        expect(group.hasAttribute('aria-labelledby')).toBe(false);
+        expect(group.textContent).toContain('Use 🦄');
+        expect(option('🦄').getAttribute('aria-label')).toBe('Use 🦄');
+    });
+
+    it('offers nothing where the runtime has no Intl.Segmenter', async () => {
+        const held = Intl.Segmenter;
+        (Intl as { Segmenter?: unknown }).Segmenter = undefined;
+        try {
+            mountPicker({ allowCustom: true });
+            await open();
+            await type('🦄');
+            expect(options()).toHaveLength(0);
+            expect(groups()).toHaveLength(0);
+        } finally {
+            (Intl as { Segmenter?: unknown }).Segmenter = held;
+        }
+    });
+
+    it('chooses a symbol of its own, shows it on reopening, and No symbol clears it', async () => {
+        const wrapper = mountPicker({ allowCustom: true });
+        await open();
+        await type('🦄');
+        await key(search(), 'Enter');
+        await open();
+        expect(headingOf(groups()[0]!)).toBe('Currently chosen');
+        expect(option('🦄').getAttribute('aria-selected')).toBe('true');
+        noneButton().click();
+        await flushPromises();
+        expect(wrapper.emittedValues).toEqual(['🦄', '']);
+    });
+
+    it('marks the stored symbol chosen when it is typed, and Enter emits nothing', async () => {
+        const wrapper = mountPicker({ allowCustom: true, modelValue: '🦄' });
+        await open();
+        await type('🦄');
+        expect(option('🦄').getAttribute('aria-selected')).toBe('true');
+        await key(search(), 'Enter');
+        expect(wrapper.emittedValues).toEqual([]);
+    });
+
+    it('marks a stored text form chosen under its emoji form', async () => {
+        mountPicker({ allowCustom: true, modelValue: '\u2764', icons: [] });
+        await open();
+        await type('\u2764');
+        expect(symbols()).toEqual(['\u2764\uFE0F']);
+        expect(option('\u2764\uFE0F').getAttribute('aria-selected')).toBe('true');
+    });
+
+    it("shows a consumer set's own cell for an emoji it holds", async () => {
+        const wrapper = mountPicker({
+            allowCustom: true,
+            icons: [{ symbol: '🚲', group: 'bench', keys: ['cycle'] }],
+            groupNames: { bench: 'Bench' },
+        });
+        await open();
+        await type('🚲');
+        expect(symbols()).toEqual(['🚲']);
+        expect(headingOf(groups()[0]!)).toBe('Bench');
+        await key(search(), 'Enter');
+        expect(wrapper.emittedValues).toEqual(['🚲']);
+    });
+});

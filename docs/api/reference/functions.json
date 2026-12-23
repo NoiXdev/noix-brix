@@ -2958,6 +2958,29 @@
         "types": []
       },
       {
+        "id": "custom-icon",
+        "title": "Custom icon",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "customIconSymbol",
+            "kind": "function",
+            "signature": "(query: string, icons?: readonly IconEntry[]) => CustomIconSymbol | null",
+            "value": null,
+            "description": "The symbol a search text names, for a picker that lets its user choose a symbol outside the set: `null` unless the text is one emoji (`isSingleEmoji`). A lone symbol with a text default (`❤`, `©`) comes back with U+FE0F after it, so it is stored as the emoji and `❤` and `❤️` store the same value. Where the set (`icons`, the built-in catalogue by default) already holds it, compared with the emoji variation selectors (U+FE0E, U+FE0F) removed on both sides, the set's entry comes back with its own spelling, so the picker shows that entry rather than offering the symbol a second time and stores the spelling its entry's name is found by."
+          },
+          {
+            "name": "isSingleEmoji",
+            "kind": "function",
+            "signature": "(text: string) => boolean",
+            "value": null,
+            "description": "Whether `text`, trimmed, is exactly one emoji: one grapheme cluster (by `Intl.Segmenter`) whose FIRST code point is pictographic or drawn as an emoji by default, a flag (two regional indicators) or a keycap (`1️⃣`, `#️⃣`). Skin tones, ZWJ sequences and tag flags are one grapheme and count. A letter, a digit or a punctuation mark counts not even with a skin tone or an emoji after it in the same cluster (`a🏽`), and neither does a lone regional indicator, a lone skin tone, two emoji or the empty string. A cluster that asks for text presentation (U+FE0E, `©︎`) does not count. A symbol with an emoji form and a text default (`©`, `™`, `❤`) counts, because it is pictographic; `customIconSymbol` stores it in its emoji form. Where the runtime has no `Intl.Segmenter` nothing counts."
+          }
+        ],
+        "types": ["CustomIconSymbol"]
+      },
+      {
         "id": "icon-catalogue",
         "title": "Icon catalogue",
         "family": null,

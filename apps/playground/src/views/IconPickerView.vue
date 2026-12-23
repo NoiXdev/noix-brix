@@ -27,6 +27,7 @@ const jobSigns = [
     { symbol: '🚲', group: 'bench', keys: ['cycle'] },
 ];
 const jobSign = ref('🔧');
+const ownSign = ref('');
 
 const badge = ref('🎉');
 const sign = ref('');
@@ -133,6 +134,14 @@ const openStates: OpenState[] = [
                     :group-names="{ bench: 'Bench' }"
                     class="w-64"
                 />
+            </DemoBlock>
+            <DemoBlock
+                title="A symbol of your own"
+                note="With allow-custom, a search that is one emoji offers it as a symbol of its
+                      own: type 🦄 and press Enter. An emoji the catalogue holds is shown once, in
+                      its group."
+            >
+                <IconPicker v-model="ownSign" label="Bench sign" allow-custom class="w-64" />
             </DemoBlock>
         </template>
 

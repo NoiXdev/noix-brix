@@ -21,6 +21,7 @@ export * from './focusReturn';
 export * from './frameInspector';
 export * from './frameListDetail';
 export * from './groupText';
+export * from './customIcon';
 export * from './iconCatalogue';
 export * from './keypadKeys';
 export * from './coordinates';

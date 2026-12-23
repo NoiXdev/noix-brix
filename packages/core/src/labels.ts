@@ -1032,6 +1032,8 @@ export interface UiLabels {
     iconPickerCurrent: string;
     /** The icon picker's entry for no symbol at all, which is a value and not an absence, and what the field shows when it is empty. */
     iconPickerNone: string;
+    /** The heading and the option name of the symbol an icon picker with `allowCustom` offers when its search text is one emoji the set does not hold; `{symbol}` is that emoji. */
+    iconPickerUse: string;
     /** The headings of the icon picker's ten groups, one key each, in the order the groups appear. */
     iconPickerGroupSport: string;
     iconPickerGroupEvents: string;

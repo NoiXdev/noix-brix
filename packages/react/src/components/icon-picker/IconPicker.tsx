@@ -1,4 +1,11 @@
-import { ICON_PICKER_LABELS, ICONS, resolveGroupOrder, searchIcons } from '@noix-dev/brix-core';
+import {
+    formatLabel,
+    ICON_PICKER_LABELS,
+    ICONS,
+    resolveGroupOrder,
+    searchIcons,
+    customIconSymbol,
+} from '@noix-dev/brix-core';
 import type { IconEntry, IconGroup, IconPickerLabels } from '@noix-dev/brix-core';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, CSSProperties, KeyboardEvent, ReactNode } from 'react';
@@ -18,6 +25,9 @@ import { PopoverPanel } from '../popover-panel';
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
 declare const process: { env: { NODE_ENV?: string } };
+
+/** A symbol without the emoji variation selectors, so `❤` and `❤️` compare equal. */
+const bareSymbol = (symbol: string) => symbol.replace(/[\uFE0E\uFE0F]/g, '');
 
 /** The contract key that names each group. */
 const GROUP_LABEL = {
@@ -90,6 +100,12 @@ export type IconPickerProps = Omit<
      * `baeume` finds `bäume` and the other way round. It only adds matches. `false` by default.
      */
     foldDigraphs?: boolean;
+    /**
+     * Offers a search text that is one emoji as a symbol of its own ("Use 🦄"), so the user can
+     * choose a symbol the set does not hold. An emoji the set holds is shown as its own cell
+     * rather than offered again. `false` by default.
+     */
+    allowCustom?: boolean;
     /** Lands on the outer element. */
     className?: string;
     /** Lands on the outer element. */
@@ -188,11 +204,11 @@ const FIELD_FOCUS_OVER_HALO =
  * a value reports nothing, and picking it again reports nothing either.
  *
  * WORDING comes from the labels contract (`iconPickerChoose`, `iconPickerSearch`,
- * `iconPickerCurrent`, `iconPickerNone`, and one `iconPickerGroup<Name>` per group, plus
- * `noMatches`); `labels` overrides member by member and the rest keep the contract's. Search
- * matches the catalogue's keys, an entry's `name` and the group names in use. An entry's optional
- * `name` replaces its symbol in the trigger's description (the symbol is `aria-hidden`, the name
- * `sr-only`), is its option's `aria-label`, and is searched too.
+ * `iconPickerCurrent`, `iconPickerNone`, `iconPickerUse`, and one `iconPickerGroup<Name>` per
+ * group, plus `noMatches`); `labels` overrides member by member and the rest keep the contract's.
+ * Search matches the catalogue's keys, an entry's `name` and the group names in use. An entry's
+ * optional `name` replaces its symbol in the trigger's description (the symbol is `aria-hidden`,
+ * the name `sr-only`), is its option's `aria-label`, and is searched too.
  *
  * SEARCH IN ANOTHER LANGUAGE is the `searchNames` prop (a symbol mapped to more search terms), not
  * contract keys: 190 symbols times every language is a translation file wearing a
@@ -218,6 +234,18 @@ const FIELD_FOCUS_OVER_HALO =
  * THE LAYOUT, MEASURED on the running page rather than argued from its classes: eleven groups
  * (ten and the synthetic one), 12px between one group and the next, cells 44 by 44, and six to a
  * row (the first row's left edges are 46px apart, then the seventh wraps back to the first).
+ *
+ * A SYMBOL OF THE USER'S OWN. With `allowCustom`, a search text that is one emoji (core's
+ * `isSingleEmoji`: one grapheme, so a skin tone, a ZWJ sequence, a flag or a keycap counts, and a
+ * letter or a digit does not) is offered as a symbol of its own: a group at the top headed
+ * "Use 🦄" (`iconPickerUse`) holding the one cell, named the same way, which Enter and a press pick
+ * as any other. That group alone is not named by its heading, so the words are said once. A lone
+ * symbol with a text default (`❤`) is stored in its emoji form (core's `customIconSymbol`), and
+ * the cell is marked chosen when it is the stored symbol, variation selectors aside. Where the set
+ * already holds the emoji (compared without the variation selectors) it is not offered twice: its
+ * own cell is shown in its own group, and picking it stores the set's spelling. A symbol chosen so
+ * is outside the set, so the trigger shows it as it is and its spoken name is the symbol, and the
+ * panel shows it under "Currently chosen" when it opens again.
  *
  * YOUR OWN SYMBOLS. `icons` replaces the built-in catalogue and `groupOrder` orders its groups
  * (see the props). Both default to what ships, so a form that sets neither is unchanged. A
@@ -305,6 +333,7 @@ export function IconPicker(props: IconPickerProps) {
         groupOrder,
         groupNames,
         foldDigraphs = FOLD_DIGRAPHS_BY_DEFAULT,
+        allowCustom = false,
         className,
         style,
         chevronIcon,
@@ -392,11 +421,16 @@ export function IconPicker(props: IconPickerProps) {
         return Object.hasOwn(GROUP_LABEL, group) ? text[GROUP_LABEL[group as IconGroup]] : group;
     }
     const headings = Object.fromEntries(order.map((group) => [group, headingFor(group)]));
-    const matches = searchIcons(query, headings, searchNames, {
+    /** The one emoji the search text names, with `allowCustom`; `null` otherwise. */
+    const typed = allowCustom ? customIconSymbol(query, icons ?? ICONS) : null;
+    const found = searchIcons(query, headings, searchNames, {
         icons,
         groupOrder,
         digraphs: foldDigraphs,
     });
+    // A typed emoji the set holds is shown as its own cell: the search does not match a symbol.
+    const known = typed?.entry;
+    const matches = known && !found.includes(known) ? [...found, known] : found;
 
     /** Rendered groups: the held symbol first while no query is typed, then each group with matches. */
     const sections: Section[] = (() => {
@@ -409,6 +443,16 @@ export function IconPicker(props: IconPickerProps) {
                   })
                 : null;
         const out: { key: string; heading: string; entries: IconEntry[] }[] = [];
+        // A typed emoji the set does not hold, offered first, so Enter right after typing picks it.
+        const custom = typed && !typed.entry ? typed.symbol : null;
+        if (custom) {
+            const use = formatLabel(text.iconPickerUse, { symbol: custom });
+            out.push({
+                key: 'custom',
+                heading: use,
+                entries: [{ symbol: custom, group: 'custom', keys: [], name: use }],
+            });
+        }
         if (held) {
             out.push({ key: 'held', heading: text.iconPickerCurrent, entries: [held] });
         }
@@ -435,6 +479,12 @@ export function IconPicker(props: IconPickerProps) {
     // By the section's place, not its group's name: a group identifier may hold a space, which
     // an `aria-labelledby` would read as two ids.
     const headingId = (place: number) => `${listId}-group-${place}`;
+    /**
+     * Whether a cell is the stored symbol. The offered cell compares without the variation
+     * selectors, because it holds the emoji form of what may be stored in its text form.
+     */
+    const isChosen = (section: Section, symbol: string): boolean =>
+        section.key === 'custom' ? bareSymbol(symbol) === bareSymbol(stored) : symbol === stored;
 
     // The active symbol is scrolled into view after an arrow press, clamped at an end or not,
     // and not on opening or typing, as the Vue family's `move` does. Keyed on the press count,
@@ -637,7 +687,11 @@ export function IconPicker(props: IconPickerProps) {
                                             key={section.key}
                                             role="group"
                                             className="mt-3 first:mt-0"
-                                            aria-labelledby={headingId(place)}
+                                            aria-labelledby={
+                                                section.key === 'custom'
+                                                    ? undefined
+                                                    : headingId(place)
+                                            }
                                         >
                                             <p
                                                 id={headingId(place)}
@@ -656,7 +710,10 @@ export function IconPicker(props: IconPickerProps) {
                                                         key={`i:${cell.index}`}
                                                         role="option"
                                                         aria-label={cell.entry.name || undefined}
-                                                        aria-selected={cell.entry.symbol === stored}
+                                                        aria-selected={isChosen(
+                                                            section,
+                                                            cell.entry.symbol,
+                                                        )}
                                                         data-active={
                                                             cell.index === active
                                                                 ? 'true'

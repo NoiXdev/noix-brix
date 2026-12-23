@@ -127,6 +127,15 @@
             "description": "Also matches a term and a key with `ä`, `ö` and `ü` written `ae`, `oe` and `ue`, so `baeume` finds `bäume` and the other way round. It only adds matches. `false` by default.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "allowCustom",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Offers a search text that is one emoji as a symbol of its own (\"Use 🦄\"), so the user can choose a symbol the set does not hold. An emoji the set holds is shown as its own cell rather than offered again. `false` by default.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
@@ -296,6 +305,15 @@
             "required": false,
             "default": "FOLD_DIGRAPHS_BY_DEFAULT",
             "description": "Also matches a term and a key with `ä`, `ö` and `ü` written `ae`, `oe` and `ue`, so `baeume` finds `bäume` and the other way round. It only adds matches. `false` by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "allowCustom",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Offers a search text that is one emoji as a symbol of its own (\"Use 🦄\"), so the user can choose a symbol the set does not hold. An emoji the set holds is shown as its own cell rather than offered again. `false` by default.",
             "kind": "prop",
             "source": "brix"
           },
