@@ -712,8 +712,8 @@ describe('PinField, autocomplete and the single input', () => {
         });
         const inputs = wrapper.findAll('input');
         expect(inputs).toHaveLength(1);
+        expect(inputs[0]!.attributes('maxlength')).toBeUndefined();
         expect(inputs[0]!.attributes()).toMatchObject({
-            maxlength: '4',
             inputmode: 'numeric',
             autocomplete: 'current-password',
             type: 'password',
@@ -729,6 +729,20 @@ describe('PinField, autocomplete and the single input', () => {
         const row = inputs[0]!.element.parentElement!;
         expect(row.firstElementChild).toBe(inputs[0]!.element);
         expect(wrapper.find('[role="group"]').exists()).toBe(false);
+    });
+
+    it('takes a whole code that arrives as input in single mode, and keeps maxlength with autocomplete off', async () => {
+        const { wrapper } = await mountPin({
+            variant: 'single',
+            length: 6,
+            autocomplete: 'one-time-code',
+        });
+        const input = wrapper.get<HTMLInputElement>('input');
+        expect(input.attributes('maxlength')).toBeUndefined();
+        await input.setValue('123 456');
+        expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual(['123456']);
+        const off = await mountPin({ variant: 'single', length: 6 });
+        expect(off.wrapper.get('input').attributes('maxlength')).toBe('6');
     });
 
     it('names the single input by its label', async () => {

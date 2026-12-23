@@ -829,6 +829,19 @@ describe('PinField, autocomplete and the single input', () => {
         expect(heard.completes).toEqual(['482193']);
     });
 
+    it('takes a whole code that arrives as input in single mode, and keeps maxlength with autocomplete off', () => {
+        const { root, heard } = mountPin({
+            variant: 'single',
+            length: 6,
+            autoComplete: 'one-time-code',
+        });
+        expect(boxes(root)[0]!.hasAttribute('maxlength')).toBe(false);
+        type(root, 0, '123 456');
+        expect(heard.updates.at(-1)).toBe('123456');
+        const off = mountPin({ variant: 'single', length: 6 });
+        expect(boxes(off.root)[0]!.getAttribute('maxlength')).toBe('6');
+    });
+
     it('draws one input under the boxes in single mode', () => {
         const { root } = mountPin({
             variant: 'single',
@@ -838,7 +851,7 @@ describe('PinField, autocomplete and the single input', () => {
         const inputs = boxes(root);
         expect(inputs).toHaveLength(1);
         const input = inputs[0]!;
-        expect(input.getAttribute('maxlength')).toBe('4');
+        expect(input.hasAttribute('maxlength')).toBe(false);
         expect(input.getAttribute('inputmode')).toBe('numeric');
         expect(input.getAttribute('autocomplete')).toBe('current-password');
         expect(input.getAttribute('type')).toBe('password');

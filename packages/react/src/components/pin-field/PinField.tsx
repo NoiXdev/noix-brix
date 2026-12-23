@@ -225,7 +225,8 @@ export type PinFieldProps = Omit<
  * password manager or the platform fills arrives in it and spreads through the paste path.
  *
  * ONE INPUT INSTEAD OF BOXES. `variant="single"` (interactive only) draws one real `<input>`
- * (`maxlength` the length, `inputmode="numeric"`, a password input when masked) lying over the
+ * (`maxlength` the length (dropped when `autocomplete` is not `'off'`; the filter then cuts a whole
+ * code that arrives as input to the length), `inputmode="numeric"`, a password input when masked) lying over the
  * row, transparent, before the boxes, which are then `aria-hidden` spans drawn from the value in
  * the interactive box look. To assistive technology and to a password manager it is one field:
  * named by `label` through `<label htmlFor>`, or by `pinFieldGroup` when nothing else names it,
@@ -300,7 +301,7 @@ export type PinFieldProps = Omit<
  * box fails the form's own check) and takes a one-character `pattern` (`\d` for digits,
  * `[A-Za-z0-9]` for letters and digits, `[A-Z0-9]` with `uppercase`); with `variant="single"` the
  * one input is `required`, with a `pattern` of `length` such characters (`\d{6}` for six digits)
- * and `minlength` equal to `length` beside its `maxlength`. A consumer's `pattern` stands in for
+ * and `minlength` equal to `length` beside its `maxlength` (absent when `autocomplete` is not `'off'`). A consumer's `pattern` stands in for
  * the built one on the one input; boxes keep theirs. The pattern and the lengths come ONLY with
  * `required`, so a field without it draws exactly what it drew. The pattern names the characters
  * `charset` takes and nothing else. The group's `aria-required` is what it was (a `FormField`'s,
@@ -1026,7 +1027,7 @@ export function PinField(props: PinFieldProps) {
                             name={name}
                             type={masked ? 'password' : 'text'}
                             inputMode={inputMode}
-                            maxLength={length}
+                            maxLength={autoComplete !== 'off' ? undefined : length}
                             autoComplete={autoComplete}
                             spellCheck={false}
                             value={drawn('single', digits)}
