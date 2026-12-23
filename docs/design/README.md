@@ -9705,3 +9705,36 @@ keep their pointer events past its edges.
 `DerivedTone` the sketch named. Like every consumer pair it is the caller's to measure. No contract
 entry is added; every pairing is an entry's, and invariant 3's paragraph on the family gives the
 figures.
+
+## Stage 16: the compact appearance segment, as built (`stage-16-compact-picker-menu-slots-save-bar.html`, S1, 2026-12-23)
+
+**Status: built in both packages on 2026-12-23**, issue 169, with the owner's approved choices
+S1-1 to S1-3: `layout="segment"` on `AppearancePicker`, one group drawn alone at its container's
+full width. The root is `@container/appearance w-full` (`data-layout="segment"`) and holds, in
+order, the heading (only with `heading`, the panel's caps heading string), the reason's note
+(`NOTE` and `NOTE_PANEL` with `mb-2`, no `tabindex`) and the shipped `AppearanceSegment`, whose
+options take `min-w-0 flex-1 px-1 text-xs` at `size="sm"` and draw no check. The mode glyph takes
+`@max-[14.25rem]/appearance:hidden`; the theme group's track takes
+`@max-[17.5rem]/appearance:flex-col` and its options `@max-[17.5rem]/appearance:flex-none
+@max-[17.5rem]/appearance:justify-start @max-[17.5rem]/appearance:px-2`, swatches kept. Without
+`heading` the group is named by `aria-label`, with it by `aria-labelledby` on the heading. More
+than one group in `groups` (the default names four) draws the first in the picker's own order and
+warns once in development. Storage, the models, `persist` and its rollback are the other layouts'.
+Both suites compile the two thresholds with the workspace's Tailwind and assert the container
+queries they produce.
+
+**The contract.** No new pairing, as the page says: the resting option is the inherited
+`--muted-foreground` on `--muted`, 4.34 in kingfisher light, and the note is the shipped note's.
+
+**Deviations from the page.** None in a pixel or a string the page draws. Three things the page
+does not show:
+
+- The heading carries `data-slot="appearance-heading"`, which the page's sketch has no slot for.
+- The track keeps the shipped `flex-wrap`, which the page's `.seg2` does not write. It changes
+  nothing drawn: the options are `flex-1` with a basis of 0 and `min-w-0`, so they never wrap,
+  and a stacked column has no height to wrap in.
+- The page draws the mode and the theme group only. The two density groups can be drawn too, with
+  the same option strings and the same glyph threshold; the table density's four options are
+  narrow in a 228px box ("Comfortable" truncates), and no threshold of the page answers that.
+  A segment whose one group has nothing to offer (`groups: ['theme']` with no themes) draws its
+  root and nothing in it, as the other layouts drop an empty group.

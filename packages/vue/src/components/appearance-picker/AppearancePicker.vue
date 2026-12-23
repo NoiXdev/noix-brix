@@ -115,6 +115,16 @@ defineOptions({ inheritAttrs: false });
  *     which teleports it to the body and positions it beside the trigger, with this
  *     picker's own panel look. Escape, a press outside and the focus return are the
  *     shell's, and the panel is named by its trigger rather than by the panel title.
+ *
+ * `layout="segment"` draws ONE group and nothing around it, for a menu or a navigation column:
+ * the segment at the container's full width, no card, no padding, no description. It draws the
+ * first group of `groups` in the picker's own order, and warns once in development when `groups`
+ * names more than one (the default names four). The group's title is the radiogroup's
+ * `aria-label`; with `heading` it is drawn above the segment instead, as the panel draws its
+ * headings, and names the group by `aria-labelledby`. A reason is the note above the segment,
+ * which the group's `aria-describedby` names and which takes no focus. The root is the
+ * `appearance` container, so the segment reads the picker's own width: the mode glyphs give way
+ * below 14.25rem, and the theme group stacks its options as full-width rows below 17.5rem.
  */
 const props = withDefaults(
     defineProps<
@@ -132,9 +142,14 @@ const props = withDefaults(
             storagePrefix: string;
             /**
              * `rows` draws every group in place; `popover` puts them in a panel behind one trigger
-             * button.
+             * button; `segment` draws the first group alone at its container's full width.
              */
             layout?: AppearanceLayout;
+            /**
+             * Draws the group's title as a heading above the `segment` layout, which then names
+             * the group. Ignored by the other layouts.
+             */
+            heading?: boolean;
             /**
              * Which edge of the trigger the `popover` panel lines up with. `end` is what a
              * trigger at the right-hand end of a header wants; the default keeps every
@@ -167,6 +182,7 @@ const props = withDefaults(
     >(),
     {
         layout: 'rows',
+        heading: false,
         align: 'start',
         theme: undefined,
         mode: undefined,
@@ -422,6 +438,16 @@ onMounted(() => {
     );
 });
 
+onMounted(() => {
+    if (process.env.NODE_ENV === 'production') return;
+    if (props.layout !== 'segment' || props.groups.length <= 1) return;
+    console.warn(
+        'Warning: `AppearancePicker` with `layout="segment"` draws one group, and `groups` ' +
+            `names ${props.groups.length}.\n\n` +
+            'It draws the first of them in its own order; name only the group it should draw.',
+    );
+});
+
 const themeGroup = computed<AppearanceGroup>(() => ({
     name: 'theme',
     title: labels.value.appearanceTheme,
@@ -519,6 +545,13 @@ const GROUP_OF: Record<string, AppearanceGroupName> = {
 /** The rows layout: one row per group, in this order. */
 const rowGroups = computed(() =>
     offeredGroups(themeGroup.value, modeGroup.value, densityGroup.value, pageDensityGroup.value),
+);
+
+/** The segment layout: the first group the rows layout would draw, alone. */
+const segmentGroup = computed(() => rowGroups.value[0]);
+/** The id of the segment's heading, while it is drawn. */
+const headingId = computed(() =>
+    props.heading && segmentGroup.value ? `${reasonBase}-heading` : undefined,
 );
 
 /** The popover layout: theme and mode stand alone, the two density axes share a heading. */
@@ -689,6 +722,43 @@ onUnmounted(() => {
             </div>
             <AppearanceSegment :group="group" />
         </div>
+    </div>
+
+    <div
+        v-else-if="layout === 'segment'"
+        data-slot="appearance-picker"
+        data-layout="segment"
+        :class="cn('@container/appearance w-full', props.class)"
+        v-bind="attrs"
+    >
+        <!-- One group and nothing around it, for a menu or a column: the heading only with
+             `heading`, the reason's note above the segment and never focused (nothing opens). -->
+        <div
+            v-if="headingId"
+            :id="headingId"
+            data-slot="appearance-heading"
+            class="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase"
+        >
+            {{ segmentGroup?.title }}
+        </div>
+        <div
+            v-if="reasonId"
+            data-slot="appearance-disabled-note"
+            :class="cn(NOTE, NOTE_PANEL, 'mb-2')"
+        >
+            <LockIcon :class="NOTE_ICON" /><span
+                :id="reasonId"
+                data-slot="appearance-disabled-reason"
+                >{{ disabledReason }}</span
+            >
+        </div>
+        <AppearanceSegment
+            v-if="segmentGroup"
+            :group="segmentGroup"
+            segment
+            :checks="false"
+            :labelled-by="headingId"
+        />
     </div>
 
     <div

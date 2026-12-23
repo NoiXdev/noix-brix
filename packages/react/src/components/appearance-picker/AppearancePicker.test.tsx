@@ -9,6 +9,7 @@ import {
     initAppearance,
     setAppearanceStorage,
 } from '@noix-dev/brix-core';
+import { compile } from 'tailwindcss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { AppearancePicker } from './AppearancePicker';
@@ -797,10 +798,11 @@ describe('AppearancePicker', () => {
         });
 
         // The two layouts are the only roots on purpose, and both take what a consumer passes.
-        it('has one root element in either layout, which takes what a consumer passes', () => {
-            for (const layout of ['rows', 'popover'] as const) {
+        it('has one root element in every layout, which takes what a consumer passes', () => {
+            for (const layout of ['rows', 'popover', 'segment'] as const) {
                 const { container, unmount } = mountPicker({
                     layout,
+                    groups: ['mode'],
                     id: 'look',
                     className: 'mt-4',
                 });
@@ -886,9 +888,10 @@ describe('AppearancePicker', () => {
         });
 
         it('lands a data attribute on the root, and does not let a consumer overwrite data-slot or data-layout', () => {
-            for (const layout of ['rows', 'popover'] as const) {
+            for (const layout of ['rows', 'popover', 'segment'] as const) {
                 const { container, unmount } = mountPicker({
                     layout,
+                    groups: ['mode'],
                     ...({
                         'data-x': 'y',
                         'data-slot': 'mine',
@@ -1964,5 +1967,239 @@ describe('themeLabels', () => {
             'Kingfisher',
         );
         expect(byId(picker.container, 'appearance-theme-ghost')).toBeNull();
+    });
+});
+
+describe('the segment layout', () => {
+    const REASON = 'Your workshop sets the mode for every account.';
+    const segment = (props: Props = {}) =>
+        mountPicker({ layout: 'segment', groups: ['mode'], ...props });
+    // A spy that is already in place is handed back with its calls, so it is cleared here.
+    const quiet = () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        warn.mockClear();
+        return warn;
+    };
+    const classes = (el: Element) => [...el.classList];
+    afterEach(() => vi.restoreAllMocks());
+
+    // Fails if: the segment draws a card, a description or more than the one group.
+    it('draws one group alone, in a container at its full width', () => {
+        const warn = quiet();
+        const { container } = segment();
+        const picker = container.firstElementChild!;
+        expect(picker.getAttribute('data-slot')).toBe('appearance-picker');
+        expect(picker.getAttribute('data-layout')).toBe('segment');
+        expect(classes(picker)).toEqual(['@container/appearance', 'w-full']);
+        expect(picker.querySelectorAll('[role="radiogroup"]')).toHaveLength(1);
+        expect(byId(picker, 'appearance-mode')).not.toBeNull();
+        expect(picker.querySelector('p')).toBeNull();
+        expect(byId(picker, 'appearance-trigger')).toBeNull();
+        expect(picker.querySelector('[data-slot="appearance-heading"]')).toBeNull();
+        expect(classes(picker.querySelector('[role="radiogroup"]')!)).not.toContain('w-fit');
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    // Fails if: more than one group is drawn, the wrong one is, or the warning is missing or
+    // repeated (StrictMode runs the mount effect twice).
+    it('draws the first group in its own order and warns once', () => {
+        const warn = quiet();
+        const { container, unmount } = render(
+            <StrictMode>
+                <AppearancePicker
+                    themes={THEMES}
+                    storagePrefix="k"
+                    layout="segment"
+                    groups={['pageDensity', 'mode']}
+                />
+            </StrictMode>,
+        );
+        expect(
+            [...container.querySelectorAll('[role="radiogroup"]')].map((group) =>
+                group.getAttribute('data-testid'),
+            ),
+        ).toEqual(['appearance-mode']);
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]![0])).toContain('`layout="segment"` draws one group');
+        unmount();
+
+        warn.mockClear();
+        const all = mountPicker({ layout: 'segment' });
+        expect(
+            [...all.container.querySelectorAll('[role="radiogroup"]')].map((group) =>
+                group.getAttribute('data-testid'),
+            ),
+        ).toEqual(['appearance-theme']);
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]![0])).toContain('names 4');
+    });
+
+    // Fails if: the group loses its name, or is named twice with the heading drawn.
+    it('names the group by its title, or by the heading it draws', () => {
+        const bare = segment().container.querySelector('[role="radiogroup"]')!;
+        expect(bare.getAttribute('aria-label')).toBe('Mode');
+        expect(bare.getAttribute('aria-labelledby')).toBeNull();
+        cleanup();
+
+        const { container } = segment({ heading: true });
+        const picker = container.firstElementChild!;
+        const heading = picker.querySelector('[data-slot="appearance-heading"]')!;
+        const group = picker.querySelector('[role="radiogroup"]')!;
+        expect(heading.textContent).toBe('Mode');
+        expect(classes(heading)).toEqual(
+            expect.arrayContaining(['uppercase', 'text-xs', 'font-semibold', 'mb-2']),
+        );
+        expect(group.getAttribute('aria-label')).toBeNull();
+        expect(document.getElementById(group.getAttribute('aria-labelledby')!)).toBe(heading);
+        expect(picker.firstElementChild).toBe(heading);
+    });
+
+    // Fails if: `heading` reaches another layout.
+    it('ignores heading in the other layouts', () => {
+        const { container } = mountPicker({ heading: true, groups: ['mode'] });
+        expect(container.querySelector('[data-slot="appearance-heading"]')).toBeNull();
+        expect(container.querySelector('[role="radiogroup"]')!.getAttribute('aria-label')).toBe(
+            'Mode',
+        );
+    });
+
+    // Fails if: the reason is not above the segment, is focusable, or is not what names it.
+    it('draws the reason above the segment, never focused, and describes the group', () => {
+        const { container } = segment({ disabled: true, disabledReason: REASON, heading: true });
+        const note = container.querySelector('[data-slot="appearance-disabled-note"]')!;
+        const group = container.querySelector('[role="radiogroup"]')!;
+        expect(note.textContent).toBe(REASON);
+        expect(note.getAttribute('tabindex')).toBeNull();
+        expect(classes(note)).toEqual(
+            expect.arrayContaining(['bg-muted', 'text-foreground', 'rounded-lg', 'mb-2']),
+        );
+        expect(document.activeElement).not.toBe(note);
+        expect(note.nextElementSibling).toBe(group);
+        expect(document.getElementById(group.getAttribute('aria-describedby')!)?.textContent).toBe(
+            REASON,
+        );
+        for (const option of group.querySelectorAll('[role="radio"]')) {
+            expect(option.hasAttribute('disabled')).toBe(true);
+        }
+        click(group, 'appearance-mode-dark');
+        expect(localStorage.length).toBe(0);
+    });
+
+    // Fails if: the options lose the record's strings, or the glyph's threshold.
+    it('shares the width at px-1 and drops the mode glyphs below 14.25rem', () => {
+        const { container } = segment();
+        for (const option of container.querySelectorAll('[role="radio"]')) {
+            expect(classes(option)).toEqual(
+                expect.arrayContaining(['min-w-0', 'flex-1', 'px-1', 'text-xs', 'h-7']),
+            );
+            expect(classes(option)).not.toContain('px-2');
+            expect(classes(option.querySelector('svg')!)).toEqual([
+                '@max-[14.25rem]/appearance:hidden',
+            ]);
+            expect(classes(option).some((name) => name.includes('17.5rem'))).toBe(false);
+        }
+        expect(classes(container.querySelector('[role="radiogroup"]')!)).not.toContain(
+            '@max-[17.5rem]/appearance:flex-col',
+        );
+    });
+
+    // Fails if: the theme group does not stack below 17.5rem, or loses its swatches.
+    it('stacks the theme group below 17.5rem and keeps the swatches', () => {
+        const { container } = segment({ groups: ['theme'] });
+        const group = container.querySelector('[role="radiogroup"]')!;
+        expect(classes(group)).toContain('@max-[17.5rem]/appearance:flex-col');
+        for (const option of group.querySelectorAll('[role="radio"]')) {
+            expect(classes(option)).toEqual(
+                expect.arrayContaining([
+                    'min-w-0',
+                    'flex-1',
+                    'px-1',
+                    '@max-[17.5rem]/appearance:flex-none',
+                    '@max-[17.5rem]/appearance:justify-start',
+                    '@max-[17.5rem]/appearance:px-2',
+                ]),
+            );
+            expect(option.querySelector('[data-brix-theme]')).not.toBeNull();
+        }
+        // No check beside the selected name: the room goes to the name.
+        expect(group.querySelectorAll('svg')).toHaveLength(0);
+    });
+
+    // Fails if: a threshold is written in a form Tailwind compiles to nothing.
+    it('compiles both thresholds to container queries on the picker', async () => {
+        const compiler = await compile('@theme { --spacing: 0.25rem; } @tailwind utilities;', {
+            base: '/',
+        });
+        const css = compiler.build([
+            '@container/appearance',
+            '@max-[14.25rem]/appearance:hidden',
+            '@max-[17.5rem]/appearance:flex-col',
+            '@max-[17.5rem]/appearance:flex-none',
+            '@max-[17.5rem]/appearance:justify-start',
+            '@max-[17.5rem]/appearance:px-2',
+        ]);
+        expect(css).toContain('container-name: appearance');
+        expect(css).toMatch(/@container appearance \(width < 14\.25rem\) \{[^}]*display: none/);
+        const stack = css.slice(css.indexOf('@container appearance (width < 17.5rem)'));
+        expect(stack).toContain('flex-direction: column');
+        expect(stack).toContain('flex: none');
+        expect(stack).toContain('justify-content: flex-start');
+        expect(stack).toContain('padding-inline');
+    });
+
+    // Fails if: the segment's keys differ from the other layouts' segment.
+    it('moves the selection with the arrow keys, wrapping, and jumps with Home and End', () => {
+        applyThemeName('graphite', 'k.theme');
+        const { container } = segment({ groups: ['theme'] });
+        const group = container.querySelector('[role="radiogroup"]')!;
+
+        fireEvent.keyDown(group, { key: 'ArrowDown' });
+        expect(root().dataset.brixTheme).toBe('kingfisher');
+        expect(document.activeElement).toBe(byId(container, 'appearance-theme-kingfisher'));
+        fireEvent.keyDown(group, { key: 'ArrowDown' });
+        expect(root().dataset.brixTheme).toBe('graphite');
+        fireEvent.keyDown(group, { key: 'End' });
+        expect(root().dataset.brixTheme).toBe('kingfisher');
+        fireEvent.keyDown(group, { key: 'Home' });
+        expect(root().dataset.brixTheme).toBe('graphite');
+        expect(localStorage.getItem('k.theme')).toBe('graphite');
+    });
+
+    // Fails if: the segment stores, reports or rolls back differently from the other layouts.
+    it('applies, stores, reports and rolls back as the other layouts do', async () => {
+        const failed = new Error('offline');
+        const saved: string[] = [];
+        const onModeChange = vi.fn();
+        const onPersistError = vi.fn();
+        const { container } = segment({
+            onModeChange,
+            onPersistError,
+            persist: (change) => {
+                saved.push(`${change.value}:${localStorage.getItem('k.mode')}`);
+                return Promise.reject(failed);
+            },
+        });
+        await act(async () => {
+            click(container, 'appearance-mode-dark');
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(saved).toEqual(['dark:dark']);
+        expect(onModeChange.mock.calls).toEqual([['dark']]);
+        expect(localStorage.getItem('k.mode')).toBe('light');
+        expect(onPersistError.mock.calls[0]?.[0]).toBe(failed);
+        cleanup();
+
+        const owned = vi.fn();
+        const { container: ownedBox } = segment({ mode: 'light', onModeChange: owned });
+        click(ownedBox, 'appearance-mode-system');
+        expect(owned.mock.calls).toEqual([['system']]);
+        expect(localStorage.getItem('k.mode')).toBe('light');
+    });
+
+    // Fails if: a segment with nothing to offer draws an empty radiogroup.
+    it('draws no group when there is none to offer', () => {
+        const { container } = segment({ themes: [], groups: ['theme'], heading: true });
+        expect(container.querySelector('[role="radiogroup"]')).toBeNull();
+        expect(container.querySelector('[data-slot="appearance-heading"]')).toBeNull();
     });
 });

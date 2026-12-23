@@ -49,9 +49,25 @@ const props = withDefaults(
          * order, wrapping, and ArrowDown from the first is the second, beside it.
          */
         columns?: 2;
+        /**
+         * The `segment` layout's look: the group alone at its container's full width, its
+         * options sharing it at `px-1`. The picker's root is the `appearance` container, so the
+         * two thresholds read the picker's own width: a glyph gives way below 14.25rem, and the
+         * theme group stacks its options as full-width rows below 17.5rem, swatch and whole name
+         * kept. Stacked, it is still one radiogroup with the same keys.
+         */
+        segment?: boolean;
+        /** The id of a drawn heading that names the group, in place of its `aria-label`. */
+        labelledBy?: string;
     }>(),
-    { full: false, glyphs: true, checks: true },
+    { full: false, glyphs: true, checks: true, segment: false, labelledBy: undefined },
 );
+
+// The segment's glyph is a branch of its own in the template rather than a bound class: a bound
+// class that is not given still writes an empty `class` attribute on an `svg`.
+
+/** Whether the options stack below 17.5rem: the theme group of the `segment` layout only. */
+const stacks = computed(() => props.segment && props.group.name === 'theme');
 
 /** The `d` of the check that marks the selected theme, as in the approved design. */
 const CHECK = 'm5 12 5 5 9-10';
@@ -109,6 +125,9 @@ function optionClass(option: AppearanceOption): string {
         // A full-width group shares the row evenly and takes the smaller type, which is
         // what lets three options fit the popover's panel.
         props.full && 'min-w-0 flex-1 px-2 text-xs',
+        props.segment && 'min-w-0 flex-1 px-1 text-xs',
+        stacks.value &&
+            '@max-[17.5rem]/appearance:flex-none @max-[17.5rem]/appearance:justify-start @max-[17.5rem]/appearance:px-2',
     );
 }
 </script>
@@ -116,7 +135,8 @@ function optionClass(option: AppearanceOption): string {
 <template>
     <div
         role="radiogroup"
-        :aria-label="group.title"
+        :aria-label="labelledBy ? undefined : group.title"
+        :aria-labelledby="labelledBy"
         :aria-describedby="group.describedBy"
         :data-testid="`appearance-${group.name}`"
         :class="
@@ -128,10 +148,11 @@ function optionClass(option: AppearanceOption): string {
                 // horizontal scrollbar. Wrapping is the honest answer there — the labels
                 // stay whole.
                 'border-border bg-muted flex flex-wrap gap-0.5 rounded-lg border p-0.5',
-                !full && 'w-fit',
+                !full && !segment && 'w-fit',
                 // Wins over `flex` in `cn` (one display group); `gap-0.5` spaces both axes,
                 // and an option's `flex-1` is inert in the grid's equal tracks.
                 columns === 2 && 'grid grid-cols-2',
+                stacks && '@max-[17.5rem]/appearance:flex-col',
             )
         "
         @keydown="move"
@@ -145,7 +166,7 @@ function optionClass(option: AppearanceOption): string {
             :tabindex="index === tabStop ? 0 : -1"
             :disabled="group.disabled"
             :variant="option.value === group.selected ? 'default' : 'ghost'"
-            :size="full ? 'sm' : 'default'"
+            :size="full || segment ? 'sm' : 'default'"
             :class="optionClass(option)"
             :data-testid="`appearance-${group.name}-${option.value}`"
             @click="group.choose(option.value)"
@@ -159,6 +180,19 @@ function optionClass(option: AppearanceOption): string {
                 aria-hidden="true"
                 class="ring-foreground/25 group-aria-checked/button:ring-primary-foreground size-3.5 shrink-0 rounded-full bg-[var(--primary)] ring-1 group-aria-checked/button:ring-2"
             />
+            <svg
+                v-else-if="option.glyph && glyphs && segment"
+                class="@max-[14.25rem]/appearance:hidden"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+            >
+                <path v-for="d in option.glyph" :key="d" :d="d" />
+            </svg>
             <svg
                 v-else-if="option.glyph && glyphs"
                 viewBox="0 0 24 24"

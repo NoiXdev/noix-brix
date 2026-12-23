@@ -53,9 +53,15 @@ type AppearancePickerProps = Omit<ComponentProps<'div'>, 'children'> & {
     /** Prefix of the four storage keys, as handed to `initAppearance`. */
     storagePrefix: string;
     /**
-     * `rows` draws every group in place; `popover` puts them in a panel behind one trigger button.
+     * `rows` draws every group in place; `popover` puts them in a panel behind one trigger button;
+     * `segment` draws the first group alone at its container's full width.
      */
     layout?: AppearanceLayout;
+    /**
+     * Draws the group's title as a heading above the `segment` layout, which then names the
+     * group. Ignored by the other layouts.
+     */
+    heading?: boolean;
     /**
      * Which edge of the trigger the `popover` panel lines up with. `end` is what a
      * trigger at the right-hand end of a header wants; the default keeps every
@@ -332,6 +338,16 @@ function usePickCounter() {
  *     own panel look. Escape, a press outside and the focus return are the shell's, and the
  *     panel is named by its trigger rather than by the panel title.
  *
+ * `layout="segment"` draws ONE group and nothing around it, for a menu or a navigation column:
+ * the segment at the container's full width, no card, no padding, no description. It draws the
+ * first group of `groups` in the picker's own order, and warns once in development when `groups`
+ * names more than one (the default names four). The group's title is the radiogroup's
+ * `aria-label`; with `heading` it is drawn above the segment instead, as the panel draws its
+ * headings, and names the group by `aria-labelledby`. A reason is the note above the segment,
+ * which the group's `aria-describedby` names and which takes no focus. The root is the
+ * `appearance` container, so the segment reads the picker's own width: the mode glyphs give way
+ * below 14.25rem, and the theme group stacks its options as full-width rows below 17.5rem.
+ *
  * The consumer's spread sits before the component's own attributes, so a consumer cannot
  * overwrite `data-slot` or `data-layout`; a consumer's `onKeyDown` on the popover layout runs
  * first and the component's own Escape handling always after it.
@@ -341,6 +357,7 @@ export function AppearancePicker({
     themeLabels,
     storagePrefix,
     layout = 'rows',
+    heading = false,
     align = 'start',
     theme: themeValue,
     onThemeChange,
@@ -483,11 +500,19 @@ export function AppearancePicker({
     useEffect(() => {
         if (process.env.NODE_ENV === 'production' || warned.current) return;
         warned.current = true;
-        if (!disabled || disabledReason) return;
-        console.warn(
-            'Warning: `AppearancePicker` is `disabled` without a `disabledReason`.\n\n' +
-                'Give the reason, which the picker shows and announces, so the reader knows why.',
-        );
+        if (disabled && !disabledReason) {
+            console.warn(
+                'Warning: `AppearancePicker` is `disabled` without a `disabledReason`.\n\n' +
+                    'Give the reason, which the picker shows and announces, so the reader knows why.',
+            );
+        }
+        if (layout === 'segment' && drawn.length > 1) {
+            console.warn(
+                'Warning: `AppearancePicker` with `layout="segment"` draws one group, and `groups` ' +
+                    `names ${drawn.length}.\n\n` +
+                    'It draws the first of them in its own order; name only the group it should draw.',
+            );
+        }
         // Once per mount, as the Vue family's `onMounted`.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -570,6 +595,11 @@ export function AppearancePicker({
 
     /** The rows layout: one row per group, in this order. */
     const groups = offeredGroups(drawn, themeGroup, modeGroup, densityGroup, pageDensityGroup);
+
+    /** The segment layout: the first group the rows layout would draw, alone. */
+    const segmentGroup = groups[0];
+    /** The id of the segment's heading, while it is drawn. */
+    const headingId = heading && segmentGroup ? `${reasonBase}-heading` : undefined;
 
     /** The popover layout: theme and mode stand alone, the two density axes share a heading. */
     const singleGroups = offeredGroups(drawn, themeGroup, modeGroup);
@@ -715,6 +745,51 @@ export function AppearancePicker({
                         <AppearanceSegment group={group} />
                     </div>
                 ))}
+            </div>
+        );
+    }
+
+    if (layout === 'segment') {
+        return (
+            <div
+                {...rest}
+                ref={ref}
+                onKeyDown={onKeyDown}
+                data-slot="appearance-picker"
+                data-layout="segment"
+                className={cn('@container/appearance w-full', className)}
+            >
+                {/* One group and nothing around it, for a menu or a column: the heading only with
+                    `heading`, the reason's note above the segment and never focused (nothing
+                    opens). */}
+                {headingId ? (
+                    <div
+                        id={headingId}
+                        data-slot="appearance-heading"
+                        className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase"
+                    >
+                        {segmentGroup?.title}
+                    </div>
+                ) : null}
+                {reasonId ? (
+                    <div
+                        data-slot="appearance-disabled-note"
+                        className={cn(NOTE, NOTE_PANEL, 'mb-2')}
+                    >
+                        <LockIcon className={NOTE_ICON} />
+                        <span id={reasonId} data-slot="appearance-disabled-reason">
+                            {disabledReason}
+                        </span>
+                    </div>
+                ) : null}
+                {segmentGroup ? (
+                    <AppearanceSegment
+                        group={segmentGroup}
+                        segment
+                        checks={false}
+                        labelledBy={headingId}
+                    />
+                ) : null}
             </div>
         );
     }
