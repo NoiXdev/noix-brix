@@ -2501,6 +2501,16 @@ button as `opacity-50`, because element opacity fades the ring the button draws,
 is not an indicator (above). The split button's arrow while loading has the same shape and still
 fades the button whole; it is left for the owner (`docs/residuals.md`).
 
+A disabled `Tabs` item, with or without `disabledReason` (which wins over `disabled` beside it),
+is the same rule on every tab. It is `aria-disabled`, stays focusable and in the arrow sequence,
+and refuses its selection in the family's own change path rather than through the engine's
+`disabled`, which would take it out of both. It fades its children
+(`aria-disabled:*:not-data-[slot=tabs-reason]:opacity-50`) and its own edge and fill at `/50`,
+never the tab, so its ring stays whole. A reason is described and shown in a tooltip as
+`Button`'s is, from a `tabs-reason` box (`contents`, `aria-hidden`) that the fade leaves out, so a
+tooltip drawn in place is neither faded nor part of the tab's name; in the overflow menu the reason
+is the disabled row's second line.
+
 `Button` with `disabledReason` (which wins over `disabled` and over `loading` beside it) is the same
 rule on every variant. It is `aria-disabled` and `data-disabled-reason`, stays a tab stop, refuses
 its presses with the guard `loading` uses (`button/busy.ts`), and is described by the reason,
@@ -2623,7 +2633,7 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
 - **A radio-group-shaped control wraps**, which is what the ARIA radio group pattern asks
   for. `SegmentedChoice`, `RadioGroup` and `ChoiceCards` wrap, in both packages. The two radio
   families leave an arrow pressed with Alt, Ctrl or Meta to the browser; `SegmentedChoice` still
-  takes it.
+  takes it. `Tabs` wraps too, and its arrows land on a disabled tab without selecting it.
 - **A navigation tree's chain nests: its own axis neither wraps nor clamps.** `ArrowRight` on a
   row that has children opens its panel and enters it; `ArrowLeft` closes one link and returns
   to the trigger that opened it; `Escape` closes every link at once, never one of them, and
