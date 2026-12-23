@@ -828,3 +828,47 @@ describe('IconPicker link keys', () => {
         expect(written).toHaveLength(2);
     });
 });
+
+describe('IconPicker spoken names', () => {
+    const mine = [
+        { symbol: '🔧', group: 'bench', keys: ['spanner'], name: 'Wheel truing' },
+        { symbol: '🚲', group: 'bench', keys: ['cycle'] },
+    ];
+
+    it('names a named option by its name and keeps the symbol as its text', async () => {
+        mountPicker({ icons: mine });
+        await open();
+        const named = option('🔧');
+        expect(named.getAttribute('aria-label')).toBe('Wheel truing');
+        expect(named.textContent?.trim()).toBe('🔧');
+    });
+
+    it('leaves an unnamed option named by its text', async () => {
+        mountPicker({ icons: mine });
+        await open();
+        expect(option('🚲').hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('names the chosen symbol on the trigger with its name, the symbol hidden', () => {
+        mountPicker({ icons: mine, modelValue: '🔧' });
+        const ids = trigger().getAttribute('aria-describedby')!.split(' ');
+        const value = document.getElementById(ids[0]!)!;
+        expect(value.querySelector('[aria-hidden="true"]')?.textContent).toBe('🔧');
+        expect(value.querySelector('.sr-only')?.textContent).toBe('Wheel truing');
+    });
+
+    it('shows an unnamed chosen symbol as before', () => {
+        mountPicker({ icons: mine, modelValue: '🚲' });
+        const ids = trigger().getAttribute('aria-describedby')!.split(' ');
+        const value = document.getElementById(ids[0]!)!;
+        expect(value.textContent?.trim()).toBe('🚲');
+        expect(value.querySelector('.sr-only')).toBeNull();
+    });
+
+    it('finds a symbol by its name', async () => {
+        mountPicker({ icons: mine });
+        await open();
+        await type('truing');
+        expect(symbols()).toEqual(['🔧']);
+    });
+});

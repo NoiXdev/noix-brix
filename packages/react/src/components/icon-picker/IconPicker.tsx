@@ -1,4 +1,4 @@
-import { ICON_PICKER_LABELS, resolveGroupOrder, searchIcons } from '@noix-dev/brix-core';
+import { ICON_PICKER_LABELS, ICONS, resolveGroupOrder, searchIcons } from '@noix-dev/brix-core';
 import type { IconEntry, IconGroup, IconPickerLabels } from '@noix-dev/brix-core';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, CSSProperties, KeyboardEvent, ReactNode } from 'react';
@@ -68,7 +68,9 @@ export type IconPickerProps = Omit<
      * The symbols on offer, in place of the built-in catalogue. Each carries its own group
      * identifier and search keys. A group whose identifier is one of the built-in ones takes
      * its heading from the labels contract; any other group is headed by its identifier, so
-     * name the group as it should read.
+     * name the group as it should read. An entry's optional `name` is its option's accessible name
+     * (the symbol stays its text) and names the chosen symbol on the trigger; a search matches it
+     * like a key.
      */
     icons?: readonly IconEntry[];
     /**
@@ -188,7 +190,9 @@ const FIELD_FOCUS_OVER_HALO =
  * WORDING comes from the labels contract (`iconPickerChoose`, `iconPickerSearch`,
  * `iconPickerCurrent`, `iconPickerNone`, and one `iconPickerGroup<Name>` per group, plus
  * `noMatches`); `labels` overrides member by member and the rest keep the contract's. Search
- * matches the catalogue's keys and the group names in use.
+ * matches the catalogue's keys, an entry's `name` and the group names in use. An entry's optional
+ * `name` replaces its symbol in the trigger's description (the symbol is `aria-hidden`, the name
+ * `sr-only`), is its option's `aria-label`, and is searched too.
  *
  * SEARCH IN ANOTHER LANGUAGE is the `searchNames` prop (a symbol mapped to more search terms), not
  * contract keys: 190 symbols times every language is a translation file wearing a
@@ -360,6 +364,10 @@ export function IconPicker(props: IconPickerProps) {
     /** What is stored, as it is. An empty or blank value is no symbol. */
     const stored = model ?? '';
     const isEmpty = stored.trim() === '';
+    // The spoken name of the chosen symbol, where its catalogue entry has one.
+    const storedName = isEmpty
+        ? undefined
+        : (icons ?? ICONS).find((entry) => entry.symbol === stored)?.name || undefined;
 
     // --- The panel. ---
 
@@ -553,7 +561,16 @@ export function IconPicker(props: IconPickerProps) {
                                         isEmpty ? 'text-muted-foreground' : 'text-lg leading-none',
                                     )}
                                 >
-                                    {isEmpty ? text.iconPickerNone : stored}
+                                    {storedName ? (
+                                        <>
+                                            <span aria-hidden="true">{stored}</span>
+                                            <span className="sr-only">{storedName}</span>
+                                        </>
+                                    ) : isEmpty ? (
+                                        text.iconPickerNone
+                                    ) : (
+                                        stored
+                                    )}
                                 </span>
                                 {nodeOr(
                                     chevronIcon,
@@ -638,6 +655,7 @@ export function IconPicker(props: IconPickerProps) {
                                                         id={optionId(cell.index)}
                                                         key={`i:${cell.index}`}
                                                         role="option"
+                                                        aria-label={cell.entry.name || undefined}
                                                         aria-selected={cell.entry.symbol === stored}
                                                         data-active={
                                                             cell.index === active
