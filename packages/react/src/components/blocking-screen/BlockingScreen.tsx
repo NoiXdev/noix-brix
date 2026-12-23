@@ -47,6 +47,11 @@ export type BlockingScreenProps = Omit<ComponentProps<'div'>, 'title' | 'childre
     action?: ReactNode;
     /** A logo drawn in the tile's place, above the title. */
     logo?: ReactNode;
+    /**
+     * An operator's note under the message, such as "Bookings made before 9:00 are safe" and a link
+     * to a status page. In the overlay form it describes the panel after the message.
+     */
+    notice?: ReactNode;
 };
 
 const ROOT_PAGE = 'bg-background grid min-h-svh place-items-center content-center p-6 text-center';
@@ -70,6 +75,16 @@ const TITLE_PAGE = 'text-foreground text-[22px] font-bold';
 const TITLE_OVERLAY = 'text-[17px] font-bold';
 const MESSAGE_PAGE = 'text-muted-foreground mt-1.5 max-w-[44ch] text-sm';
 const MESSAGE_OVERLAY = 'text-muted-foreground max-w-[36ch] text-[13.5px]';
+/**
+ * The notice: the reason note's look, `--foreground` on `--muted`, start-aligned, with the
+ * caller's paragraphs spaced and its links styled here, each with the recipe's ring.
+ */
+const NOTICE =
+    'bg-muted text-foreground w-full rounded-lg px-3 py-2.5 text-start text-[13px] leading-[1.45] [&_p+p]:mt-1.5 [&_a]:text-primary-on-wash [&_a]:underline [&_a]:underline-offset-2 [&_a]:rounded-xs [&_a]:outline-none [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-ring [&_a:focus-visible]:ring-offset-2 [&_a:focus-visible]:ring-offset-background';
+/** The message's measure in the page form. */
+const NOTICE_PAGE = 'mt-3.5 max-w-[44ch]';
+/** The panel's `gap-2` is the rest; `w-full` is the panel's inner width. */
+const NOTICE_OVERLAY = 'mt-1';
 const STATUS_PAGE = 'text-muted-foreground mt-3.5 text-[12.5px] tabular-nums';
 const STATUS_OVERLAY = 'text-muted-foreground text-[12.5px] tabular-nums';
 const STATUS_SPINNING = 'inline-flex items-center gap-2';
@@ -100,27 +115,33 @@ const REANNOUNCE_MS = 100;
  * (ADR 0018, the rung for a screen that blocks the whole application), over a 55% black scrim
  * blurred 3px, darker than a dialog's 40% so it reads as a different thing over an open dialog.
  * Its panel is the dialog's panel look on `--popover`, an `alertdialog` named by the title and
- * described by the message, `aria-modal`, with an `h2`.
+ * described by the message and then the `notice` (each while it is drawn), `aria-modal`, with an
+ * `h2`. The page form describes nothing.
  *
  * **The overlay takes everything** (`blockDocument` in core): the rest of the page is `inert`,
- * whatever arrives later with it; Escape is taken before a dialog or a menu under it can close;
- * Tab wraps inside the panel; there is no close button. It lifts only when the caller lifts it
- * (`open` false, or unmounting it). Focus moves to the first control of `action`, or to the panel
- * when there is none, once, when the overlay is put up, and on lifting returns to the element that
- * had it. Nothing the caller changes while it is up moves the focus (a probe that starts and fails
- * every few seconds would otherwise have the alertdialog read again each time); only a focus that
- * has left the panel altogether is brought back. The layer takes the pointer back
- * (`pointer-events-auto`) from a modal dialog, menu or select under it, whose engine sets
- * `pointer-events: none` on the body. The container is the portal's own, not the body, because the hold stops the
- * events inside the panel at the body's child that holds it, and React listens on the portal's
- * container: inside it, a handler given to the action still runs.
+ * whatever arrives later with it; Escape is taken before a dialog or a menu under it can close; Tab
+ * wraps inside the panel; there is no close button. It lifts only when the caller lifts it (`open`
+ * false, or unmounting it). Focus moves to the first control of `action`, or to the panel when
+ * there is none, once, when the overlay is put up, so a link in the `notice` never takes it, and on
+ * lifting returns to the element that had it. Nothing the caller changes while it is up moves the
+ * focus (a probe that starts and fails every few seconds would otherwise have the alertdialog read
+ * again each time); only a focus that has left the panel altogether is brought back. The layer
+ * takes the pointer back (`pointer-events-auto`) from a modal dialog, menu or select under it,
+ * whose engine sets `pointer-events: none` on the body. The container is the portal's own, not the
+ * body, because the hold stops the events inside the panel at the body's child that holds it, and
+ * React listens on the portal's container: inside it, a handler given to the action still runs.
  *
  * **The parts.** A 44px tile in `tone` (`info` by default, `warning` for a lost connection,
  * `neutral` while reconnecting, its glyph in `--muted-foreground`), with its glyph standing still;
  * `logo` drawn in the tile's place, above the title (an image in it is capped at 40px high); the
  * title; `message`; `status`, a line such as "Expected back at 14:00" or "Trying again in 12 s"
  * that is not live unless `statusLive` is given, with the 14px spinner before it under
- * `statusSpinner`; and `action`.
+ * `statusSpinner`; and `action`. Between the message and the status, `notice` holds an operator's
+ * note (paragraphs, a link to a status page) in the reason note's look, `--foreground` on
+ * `--muted`, start-aligned, at the message's 44ch in the page form and the panel's inner width in
+ * the overlay; its links are styled by the part, and it is not live. A `notice` of `null`,
+ * `undefined`, `false`, or an empty or whitespace-only string draws no notice.
+ *
  * **`busy` keeps the action mounted**: a check is running, so give the action's `Button`
  * `loading` (it stays focusable and refuses the press, which is what "cannot be pressed twice"
  * needs). Without an action, `busy` draws the 28px spinner in its place, in `--primary`.
@@ -145,7 +166,7 @@ const REANNOUNCE_MS = 100;
  * because the hold makes everything outside the panel inert and a region that first appeared
  * after it was taken (an `announce` given later) would never be heard. A listener hears the
  * visible line whenever its text changes and `announce` as described above. The overlay's
- * `aria-describedby` still names the message alone.
+ * `aria-describedby` still names the message and the `notice`, never the status line.
  *
  * Every other prop and `className` land on the root: the `main` in the page form, the layer in
  * the overlay form. Nothing is drawn on the server in the overlay form.
@@ -165,15 +186,18 @@ export function BlockingScreen({
     open = true,
     action,
     logo,
+    notice,
     className,
     ...rest
 }: BlockingScreenProps) {
     const overlay = mode === 'overlay';
     const titleId = useId();
     const messageId = useId();
+    const noticeId = useId();
     const panel = useRef<HTMLDivElement | null>(null);
     const hold = useRef<BlockedDocument | null>(null);
     const liveRegion = useRef<HTMLSpanElement | null>(null);
+    const actionBox = useRef<HTMLDivElement | null>(null);
     // Where the overlay goes: the body, the application's portal target, or in place.
     const place = usePortalPlace();
     const inPlace = place.kind === 'in-place';
@@ -202,7 +226,8 @@ export function BlockingScreen({
                   ? panel.current.closest<HTMLElement>('[data-slot="blocking-screen"]')
                   : host;
         const keep = inPlace && liveRegion.current ? [liveRegion.current] : [];
-        const blocked = blockDocument(panel.current, keep, at ?? undefined);
+        // The opening focus is the action's first control, or the panel: never a notice link.
+        const blocked = blockDocument(panel.current, keep, at ?? undefined, actionBox.current);
         hold.current = blocked;
         return () => {
             blocked.release();
@@ -248,6 +273,11 @@ export function BlockingScreen({
     const Root = overlay ? 'div' : as;
     const Title = titleAs ?? (overlay ? 'h2' : 'h1');
     const Glyph = GLYPH[tone];
+    const hasNotice = hasContent(notice);
+    // The overlay is described by the message and then the notice, each while it is drawn.
+    const describedBy = overlay
+        ? [message && messageId, hasNotice && noticeId].filter(Boolean).join(' ') || undefined
+        : undefined;
     const live =
         !overlay && statusLive && !announce ? null : (
             <span
@@ -278,7 +308,7 @@ export function BlockingScreen({
                 role={overlay ? 'alertdialog' : undefined}
                 aria-modal={overlay ? 'true' : undefined}
                 aria-labelledby={overlay ? titleId : undefined}
-                aria-describedby={overlay && message ? messageId : undefined}
+                aria-describedby={describedBy}
                 tabIndex={overlay ? -1 : undefined}
                 className={overlay ? CONTENT_OVERLAY : CONTENT_PAGE}
             >
@@ -313,6 +343,15 @@ export function BlockingScreen({
                         {message}
                     </p>
                 ) : null}
+                {hasNotice ? (
+                    <div
+                        id={noticeId}
+                        data-slot="blocking-screen-notice"
+                        className={cn(NOTICE, overlay ? NOTICE_OVERLAY : NOTICE_PAGE)}
+                    >
+                        {notice}
+                    </div>
+                ) : null}
                 {status ? (
                     <p
                         data-slot="blocking-screen-status"
@@ -329,6 +368,7 @@ export function BlockingScreen({
                 ) : null}
                 {busy || hasContent(action) ? (
                     <div
+                        ref={actionBox}
                         data-slot="blocking-screen-action"
                         className={overlay ? ACTION_OVERLAY : ACTION_PAGE}
                     >

@@ -9854,3 +9854,48 @@ not show, or leaves open:
   and beside it a row trigger with no `secondary` and an away chip until 14:30 set by hand, so the
   row shows the name alone and its head the name and the status. The page draws the two states in
   separate scenes.
+
+## Stage 17: the blocking screen's notice, as built (`stage-17-blocking-notice-user-menu-status.html`, S1, 2026-12-23)
+
+**Status: built in both packages on 2026-12-23**, issue 180, with the owner's approved choices
+S1-1 to S1-4. `notice` (a Vue slot, a React node prop) is drawn after `message` and before
+`status`, in both forms, in a `div` with `data-slot="blocking-screen-notice"`, the record's
+`NOTICE` string and `NOTICE_PAGE` (`mt-3.5 max-w-[44ch]`) or `NOTICE_OVERLAY` (`mt-1`), all three
+verbatim. In the overlay form the alertdialog's `aria-describedby` names the message and then the
+notice, each only while it is drawn (the notice alone when there is no message); the page form
+describes nothing. The notice is not live. A Vue slot that renders nothing (comments or
+whitespace only), or a React prop of `null`, `undefined`, `false`, or an empty or whitespace-only
+string, draws no notice and describes nothing; without it the panel's parts and its description
+are the shipped ones, which both suites pin. React's `notice` is owned by no HTML attribute, so it
+needs no omission from the root's pass-through type; a suite asserts the root carries no `notice`
+attribute.
+
+**The opening focus.** As the record proposes, core's `blockDocument` takes a fourth argument,
+`opening`: the opening focus goes to its first control (or to it, when it is one), and to the panel
+when it holds none, is `null`, or is not inside the panel; left out, the opening focus is the
+panel's first control, as before. It is read once: `focusInside`, which brings back a focus that
+left the panel, keeps taking the panel's first control, which may be a notice link (the record's
+third keyboard point). The family passes the action's box, or `null` when none is drawn, so the
+opening focus is "Try now", or the panel without an action, and with `busy` and no action (the
+28px spinner) the panel as well: a notice link never takes it. Without a notice nothing moves,
+because the action was already the panel's only place for a control; a link in the `logo` slot,
+which today's rule would have focused first, now also leaves the opening focus to the action, as
+the docblock always said.
+
+**The contract.** No new pairing, as the page says. The notice names `blocking-screen/` as a site
+on the neutral tone's `--foreground` on an opaque `--muted`, the search select action row's
+`--primary-on-wash` on an opaque `--muted` (its link), and `--ring` against `--muted` and against
+`--background` (the link's outset ring beyond and inside its gap).
+
+**Deviations from the page.** None in a pixel or a class string the page draws. What the page does
+not show, or leaves open:
+
+- The approved look is the reason note's colours, type and panel shape, not its string: the
+  appearance picker's note (`NOTE` with `NOTE_PANEL`) is a flex row for its glyph, where the notice
+  is a block that holds the caller's paragraphs, start-aligned (`w-full text-start`), with the
+  paragraph spacing and the link rules the record adds.
+- The usage examples are unchanged: `notice` is optional, and the house rule keeps an optional slot
+  out of an example the family is meaningful without.
+- The playground's scene is the record's page form ("Back shortly", the booking calendar's move,
+  two paragraphs and a status-page link, "Try now"), drawn in a block at 420px rather than the
+  viewport's height; its link points at an example address.

@@ -141,6 +141,11 @@
             "name": "logo",
             "props": "",
             "description": "A logo drawn in the tile's place, above the title."
+          },
+          {
+            "name": "notice",
+            "props": "",
+            "description": "An operator's note under the message, such as \"Bookings made before 9:00 are safe\" and a link to a status page. In the overlay form it describes the panel after the message."
           }
         ],
         "exposed": []
@@ -284,6 +289,15 @@
             "required": false,
             "default": null,
             "description": "A logo drawn in the tile's place, above the title.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "notice",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "An operator's note under the message, such as \"Bookings made before 9:00 are safe\" and a link to a status page. In the overlay form it describes the panel after the message.",
             "kind": "render",
             "source": "brix"
           }

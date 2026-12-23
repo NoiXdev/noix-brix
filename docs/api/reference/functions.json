@@ -1496,9 +1496,9 @@
           {
             "name": "blockDocument",
             "kind": "function",
-            "signature": "(panel: HTMLElement, keep?: readonly Element[], layer?: HTMLElement) => BlockedDocument",
+            "signature": "(panel: HTMLElement, keep?: readonly Element[], layer?: HTMLElement, opening?: HTMLElement | null) => BlockedDocument",
             "value": null,
-            "description": "Hold the document under `panel`, which must already be in it. `layer` is the element the panel's overlay is drawn in (its scrim and the panel), an ancestor of `panel` or `panel` itself; left out, it is the direct child of `body` that holds the panel (a portal's container or the layer itself), which is all it ever was while overlays went to `body`. `keep` names further elements beside the layer, or beside one of its ancestors, that stay reachable, such as a live region that has to outlive the panel. The panel should carry `tabindex=\"-1\"`, so it can take the focus when it holds no control."
+            "description": "Hold the document under `panel`, which must already be in it. `layer` is the element the panel's overlay is drawn in (its scrim and the panel), an ancestor of `panel` or `panel` itself; left out, it is the direct child of `body` that holds the panel (a portal's container or the layer itself), which is all it ever was while overlays went to `body`. `keep` names further elements beside the layer, or beside one of its ancestors, that stay reachable, such as a live region that has to outlive the panel. The panel should carry `tabindex=\"-1\"`, so it can take the focus when it holds no control. The opening focus goes to the panel's first control, or, given `opening`, to that element's first control, else to the panel."
           }
         ],
         "types": ["BlockedDocument"]

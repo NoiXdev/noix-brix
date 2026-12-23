@@ -12,6 +12,9 @@ const button = (container: HTMLElement, label: string) =>
     Array.from(container.querySelectorAll('button')).find(
         (element) => element.textContent?.trim() === label,
     )!;
+/** A button of the store's scene, which the notice's scene above it repeats a Try now of. */
+const storeButton = (container: HTMLElement, label: string) =>
+    button(container.querySelector('[data-testid="store-status"]')!.closest('section')!, label);
 
 describe('the blocking screen page', () => {
     it('renders its sections and the family it takes its facts from', () => {
@@ -23,13 +26,26 @@ describe('the blocking screen page', () => {
         expect(text).toContain('Over a form with unsaved input');
     });
 
+    it('draws a notice between the message and the status', () => {
+        render(<BlockingScreenView />);
+        const notice = document.querySelector<HTMLElement>('[data-slot="blocking-screen-notice"]')!;
+        expect(notice.textContent).toContain('Bookings made before 9:00 are safe.');
+        expect(notice.querySelector('a')!.textContent?.trim()).toBe(
+            "See the workshop's status page",
+        );
+        expect(notice.previousElementSibling!.getAttribute('data-slot')).toBe(
+            'blocking-screen-message',
+        );
+        expect(notice.nextElementSibling!.getAttribute('data-slot')).toBe('blocking-screen-status');
+    });
+
     it('keeps Try now, busy, while a probe runs', async () => {
         vi.useFakeTimers();
         const { container } = render(<BlockingScreenView />);
         act(() => fireEvent.click(button(container, 'Lose the connection')));
-        const tryNow = button(container, 'Try now');
+        const tryNow = storeButton(container, 'Try now');
         await act(() => vi.advanceTimersByTimeAsync(3000));
-        expect(button(container, 'Try now')).toBe(tryNow);
+        expect(storeButton(container, 'Try now')).toBe(tryNow);
         expect(tryNow.getAttribute('aria-busy')).toBe('true');
     });
 
@@ -46,7 +62,7 @@ describe('the blocking screen page', () => {
 
         await act(() => vi.advanceTimersByTimeAsync(3000 + 800));
         expect(container.textContent).toContain('Trying again in 6 s');
-        act(() => fireEvent.click(button(container, 'Try now')));
+        act(() => fireEvent.click(storeButton(container, 'Try now')));
         await act(() => vi.advanceTimersByTimeAsync(800));
         await act(() => vi.advanceTimersByTimeAsync(12_000 + 800));
         expect(container.querySelector('[data-testid="store-status"]')!.textContent).toBe(
