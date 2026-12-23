@@ -63,7 +63,7 @@ describe('the PIN field page', () => {
         const repeat = second!.querySelector('input')!;
         await paste(repeat, '1111');
         expect(page.text()).toContain('Codes that did not match: 1.');
-        expect(field.textContent).toContain('The PINs do not match. Enter it again.');
+        expect(field.textContent).toContain('The PINs do not match. Enter the PIN again.');
         await paste(repeat, '4821');
         expect(page.text()).toContain('Locker PIN: set.');
         expect(field.textContent).toContain('The PINs match');

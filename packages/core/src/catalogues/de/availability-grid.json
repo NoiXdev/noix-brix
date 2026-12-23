@@ -43,7 +43,7 @@
   "availabilityGridTentativeInDraft": "Während des vorgeschlagenen Termins vorläufig belegt",
   "availabilityGridFreeInDraft": "Während des vorgeschlagenen Termins frei",
   "availabilityGridEmptyTitle": "Noch niemand hinzugefügt",
-  "availabilityGridEmptyText": "Füge Personen oder Ressourcen hinzu, um zu sehen, wann sie frei sind.",
+  "availabilityGridEmptyText": "Personen oder Ressourcen hinzufügen, um zu sehen, wann sie frei sind.",
   "availabilityGridClosed": "Geschlossen",
   "availabilityGridConflict": "Überschneidet sich mit {title} ({name})",
   "availabilityGridConflictMore": "Überschneidet sich mit {title} ({name}) und weiteren: {count}",

@@ -68,7 +68,7 @@ describe('the PIN field page', () => {
         const repeat = second!.querySelector('input')!;
         fireEvent.paste(repeat, { clipboardData: { getData: () => '1111' } });
         expect(container.textContent).toContain('Codes that did not match: 1.');
-        expect(field.textContent).toContain('The PINs do not match. Enter it again.');
+        expect(field.textContent).toContain('The PINs do not match. Enter the PIN again.');
         fireEvent.paste(repeat, { clipboardData: { getData: () => '4821' } });
         expect(container.textContent).toContain('Locker PIN: set.');
         expect(field.textContent).toContain('The PINs match');

@@ -392,6 +392,28 @@ describe('label catalogues', () => {
         }
     });
 
+    it('addresses the German reader impersonally, never with an informal "du"', () => {
+        // Pronouns match in any case; imperatives only as written, so "Schließen" (an
+        // infinitive label) and "Suche" (a noun) are not caught.
+        const pronouns = /(?<![\p{L}])(du|dich|dir|dein\w*|euch|euer\w*)(?![\p{L}])/iu;
+        const imperatives =
+            /(?<![\p{L}])(Gib|Drücke|Füge|Zeige|Schließe|Versuche|Wähle|Klicke|Tippe|Öffne|Entferne|Bearbeite|Lösche|Verwende|Prüfe)(?![\p{L}])/u;
+        const informal = Object.entries(german)
+            .filter(([, text]) => pronouns.test(text) || imperatives.test(text))
+            .map(([key]) => key);
+        expect(informal).toEqual([]);
+    });
+
+    it('words the German chat labels without naming the reader', () => {
+        expect(german.chatListYou).toBe('Ich: ');
+        expect(german.chatReaction).toBe('{emoji}, {count}. Eigene Reaktion hinzufügen');
+        expect(german.chatOwnFailed).toBe('Die eigene Nachricht wurde nicht gesendet.');
+    });
+
+    it('asks for the PIN again in the singular, as every language does', () => {
+        expect(english.pinFieldMismatch).toBe('The PINs do not match. Enter the PIN again.');
+    });
+
     it("lists every translation's keys in the English catalogue's order", () => {
         for (const catalogue of [german, french, dutch, polish, romanian]) {
             expect(Object.keys(catalogue)).toEqual(Object.keys(english));

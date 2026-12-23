@@ -4,7 +4,7 @@
   "pinFieldFilled": "Cifre introduse: {filled} din {total}",
   "pinFieldRepeat": "Repetați codul PIN",
   "pinFieldMatch": "Codurile PIN coincid",
-  "pinFieldMismatch": "Codurile PIN nu coincid. Introduceți-l din nou.",
+  "pinFieldMismatch": "Codurile PIN nu coincid. Introduceți din nou codul PIN.",
   "pinFieldCharacter": "Caracterul {position} din {total}",
   "pinFieldCharactersFilled": "Caractere introduse: {filled} din {total}"
 }

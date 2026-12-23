@@ -9,7 +9,7 @@ const pinField = {
     pinFieldFilled: 'Digits entered: {filled} of {total}',
     pinFieldRepeat: 'Repeat the PIN',
     pinFieldMatch: 'The PINs match',
-    pinFieldMismatch: 'The PINs do not match. Enter it again.',
+    pinFieldMismatch: 'The PINs do not match. Enter the PIN again.',
     pinFieldCharacter: 'Character {position} of {total}',
     pinFieldCharactersFilled: 'Characters entered: {filled} of {total}',
 } satisfies Partial<UiLabels>;
