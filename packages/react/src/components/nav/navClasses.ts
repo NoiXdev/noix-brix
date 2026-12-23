@@ -180,8 +180,12 @@ export const navSidebarClass =
     'flex w-54 shrink-0 flex-col gap-px overflow-y-auto border-e border-sidebar-border bg-sidebar px-2 pt-2 pb-3';
 export const navSidebarRailClass =
     'w-14 items-center px-1.5 [&>[data-slot=nav-section]:not([data-slot=nav-section]~[data-slot=nav-section])>[data-slot=nav-section-rail-sep]]:hidden';
-/** In a drawer the column fills the panel, which is already the menu's own width. */
-export const navSidebarDrawerClass = 'min-h-full max-w-full';
+/**
+ * In a drawer the column fills the panel, whatever its width: the menu's own `w-54`, or the
+ * wider panel of a branded drawer (`navDrawerBrandPanelClass`). `w-full` is merged after
+ * `w-54`, so tailwind-merge drops the fixed width.
+ */
+export const navSidebarDrawerClass = 'min-h-full w-full max-w-full';
 /**
  * A COLUMN WITH A FOOTER (or a complete drawer's header). The column is a wrapper around the
  * `<nav>` and stops scrolling (`overflow-hidden`, read after `navSidebarClass`, so `twMerge` drops

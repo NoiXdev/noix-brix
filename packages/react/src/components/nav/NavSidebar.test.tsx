@@ -320,6 +320,24 @@ describe('NavSidebar', () => {
         expect(root.className).toMatch(/(^|\s)min-h-full(\s|$)/);
     });
 
+    // Fails if: the drawer column keeps `w-54` inside a wider (branded) panel, which leaves a strip.
+    it('fills the panel in a drawer, branded or not, and keeps w-54 outside one', () => {
+        const plain = render(<NavSidebar aria-label="Main" />);
+        const column = get(document, COLUMN);
+        expect(column.className).toMatch(/(^|\s)w-54(\s|$)/);
+        expect(column.className).not.toMatch(/(^|\s)w-full(\s|$)/);
+        plain.unmount();
+        for (const branded of [false, true]) {
+            const view = render(
+                <NavSidebar drawer open aria-label="Main" brand={branded ? 'Brand' : undefined} />,
+            );
+            const root = get(document, branded ? FRAME : COLUMN);
+            expect(root.className).toMatch(/(^|\s)w-full(\s|$)/);
+            expect(root.className).not.toMatch(/(^|\s)w-54(\s|$)/);
+            view.unmount();
+        }
+    });
+
     // Fails if: the children lose their state. The three components read the rail through a
     // context the barrel does not export, so a consumer's own row had no other way to learn
     // that the column had narrowed. In a drawer it is false: a drawer is the expanded column.
@@ -508,7 +526,8 @@ describe('NavSidebar', () => {
             />,
         );
         const nav = get(document, COLUMN);
-        expect(nav.className).toContain('w-54');
+        expect(nav.className).toContain('w-full');
+        expect(nav.className).not.toContain('w-54');
         expect(nav.className).not.toContain('w-14');
         expect(nav.textContent).toContain('Customers');
     });
