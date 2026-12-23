@@ -1084,3 +1084,42 @@ describe('AddressField, an extra line and a default country', () => {
         expect(heard).toEqual([]);
     });
 });
+
+/**
+ * Issue 188: the field's dialog over a container of the application's own that closes on a
+ * `document` keydown and skips a cancelled key. The first Escape closes the dialog alone.
+ */
+describe('AddressField over a container that closes on a document Escape', () => {
+    let containerClosed = 0;
+    const container = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) containerClosed += 1;
+    };
+    afterEach(() => {
+        document.removeEventListener('keydown', container);
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+    });
+
+    it('closes only its dialog, and puts the focus back on the edit button', async () => {
+        containerClosed = 0;
+        document.addEventListener('keydown', container);
+        const { heard } = await mountField();
+        act(() => editButton().focus());
+        await open();
+        const focused = document.activeElement as HTMLElement;
+        expect(dialog()?.contains(focused)).toBe(true);
+
+        const event = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+        });
+        act(() => void focused.dispatchEvent(event));
+        await settle();
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(containerClosed).toBe(0);
+        expect(dialog()).toBeNull();
+        expect(document.activeElement).toBe(editButton());
+        expect(heard).toEqual([]);
+    });
+});

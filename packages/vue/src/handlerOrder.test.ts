@@ -901,6 +901,8 @@ const DIALOG_CONTENTS: Row[] = (
     applied: () => scopeTook,
     veto: 'none',
 }));
+// Escape on the content is claimed by the surface's own keydown, bound after the consumer's
+// (`consumerFirst`), which stands down on a cancelled key as the engine's window listener does.
 DIALOG_CONTENTS.push({
     family: 'dialog',
     part: 'the content on Escape',

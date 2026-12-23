@@ -9,6 +9,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
 import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
 import { useControllableState } from '../../lib/useControllableState';
+import { holdEscape } from '../../lib/useEscapeGuard';
 import {
     DIALOG_EDGE_TRANSITION,
     DIALOG_EDGES,
@@ -157,6 +158,14 @@ function geometry(
  * outside press reach the innermost only — `Dialog.test.tsx` drives both rather than assuming
  * them.
  *
+ * ESCAPE. An Escape pressed inside the open surface is claimed (the engine cancels it from the
+ * document's capture phase, ahead of any listener on the document) and closes the surface alone:
+ * a container of the application's own that closes on a `document` keydown and skips a cancelled
+ * key stays open. A consumer's `onEscapeKeyDown` still hears it first and can keep the surface
+ * open with `preventDefault()`, which leaves the key cancelled, as `persistent` does. A layer
+ * above the surface (a dialog opened from inside it, a tooltip) takes its own Escape first. A held
+ * Escape closes the surface and nothing round it: its repeats are swallowed until the key is up.
+ *
  * FOCUS goes back to whatever held it when the surface opened. The engine hands it back to its
  * own trigger part and to nothing else, and this surface has no trigger, so the surface records
  * the focused element as it opens and restores it as it closes. A caller's `onCloseAutoFocus`
@@ -299,6 +308,10 @@ export function DialogSurface({
         if (persistent) {
             event.preventDefault();
         }
+        // The engine closes the surface on a key nobody cancelled. A held Escape closes one
+        // layer: its repeats go to whatever has the focus then and are swallowed until the key is
+        // up (`holdEscape`), so a container round the surface does not close on them.
+        if (!event.defaultPrevented) holdEscape();
     }
 
     // The caller's listener runs first; one that prevents the default has placed the focus itself.

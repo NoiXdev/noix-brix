@@ -6,7 +6,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 1563,
+    "lines": 1602,
     "roles": 5,
     "source": "brix",
     "tests": 1
@@ -230,7 +230,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 2268,
+    "lines": 2307,
     "roles": 42,
     "source": "brix",
     "tests": 3
@@ -350,7 +350,7 @@
     ],
     "files": 15,
     "fixed": 0,
-    "lines": 5404,
+    "lines": 5403,
     "roles": 58,
     "source": "brix",
     "tests": 6
@@ -400,12 +400,12 @@
       "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2554, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "radix-ui"],
-    "files": 12,
+    "files": 13,
     "fixed": 1,
-    "lines": 4609,
+    "lines": 4794,
     "roles": 7,
     "source": "brix",
-    "tests": 5
+    "tests": 6
   },
   "diff-view": {
     "composes": {},
@@ -548,7 +548,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
     "fixed": 0,
-    "lines": 2339,
+    "lines": 2386,
     "roles": 35,
     "source": "brix",
     "tests": 2
@@ -560,7 +560,7 @@
     "deps": ["@noix-dev/brix-core", "cropperjs"],
     "files": 7,
     "fixed": 4,
-    "lines": 5895,
+    "lines": 5958,
     "roles": 32,
     "source": "brix",
     "tests": 3

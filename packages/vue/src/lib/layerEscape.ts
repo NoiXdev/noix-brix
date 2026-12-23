@@ -57,3 +57,13 @@ export function isLayerEscape(event: KeyboardEvent): boolean {
         isTopLayer(layer)
     );
 }
+
+/**
+ * Runs a listener value as Vue holds it in a component's attributes: a function, or an array of
+ * them, in order. A layer that claims an Escape itself calls the engine's `escape-key-down`
+ * listeners with it this way, because the engine then emits nothing it could act on.
+ */
+export function runListeners(value: unknown, ...args: unknown[]): void {
+    if (Array.isArray(value)) for (const item of value) runListeners(item, ...args);
+    else if (typeof value === 'function') (value as (...rest: unknown[]) => void)(...args);
+}

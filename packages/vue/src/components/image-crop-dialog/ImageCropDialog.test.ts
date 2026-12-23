@@ -2577,3 +2577,70 @@ describe('ImageCropDialog', () => {
         });
     });
 });
+
+/**
+ * Issue 188: the crop dialog opened from a button inside a container of the application's own
+ * that closes on a `document` keydown and skips a cancelled key. The first Escape says `cancel`
+ * and closes the crop dialog alone; the focus goes back to the button that opened it.
+ */
+describe('ImageCropDialog over a container that closes on a document Escape', () => {
+    let containerClosed = 0;
+    const container = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) containerClosed += 1;
+    };
+    afterEach(() => {
+        document.removeEventListener('keydown', container);
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        document.body.innerHTML = '';
+    });
+
+    it('cancels and closes only the crop dialog, with the focus back on its opener', async () => {
+        containerClosed = 0;
+        document.addEventListener('keydown', container);
+        const cancels: unknown[] = [];
+        const host = defineComponent({
+            data: () => ({ open: false }),
+            render() {
+                return [
+                    h('button', {
+                        type: 'button',
+                        id: 'crop-opener',
+                        onClick: () => (this.open = true),
+                    }),
+                    h(ImageCropDialog, {
+                        open: this.open,
+                        src: 'blob:fake-image',
+                        onCancel: () => {
+                            cancels.push(true);
+                            this.open = false;
+                        },
+                    }),
+                ];
+            },
+        });
+        mounted.push(mount(host, { attachTo: document.body }));
+        const opener = document.getElementById('crop-opener') as HTMLButtonElement;
+        opener.focus();
+        opener.click();
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        const focused = document.activeElement as HTMLElement;
+        expect(document.querySelector('[role="dialog"]')?.contains(focused)).toBe(true);
+
+        const event = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+        });
+        focused.dispatchEvent(event);
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(containerClosed).toBe(0);
+        expect(cancels).toHaveLength(1);
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+        expect(document.activeElement).toBe(opener);
+    });
+});

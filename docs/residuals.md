@@ -901,18 +901,21 @@ browser pane, which is Chromium, in three themes and both modes (`docs/design/RE
 6"). They were not looked at in Safari or Firefox, and the data table's declared open states were
 not driven. **Repair:** the same walk in the other two engines.
 
-### A picker's claimed Escape still reaches the layer round it, cancelled (Vue)
+### A layer's claimed Escape still reaches the layer round it, cancelled (Vue)
 
 Since issue 178, the Vue `PopoverPanel` and `DateField` claim an Escape pressed inside their open
 layer (`preventDefault()` on the layer's own element) and close the layer themselves, so a
-container that closes on a `document` keydown and skips a cancelled key stays open. The key is not
+container that closes on a `document` keydown and skips a cancelled key stays open. Since issue
+188 `DialogSurface` does the same, and with it `Dialog` and every family drawn on it. The key is not
 stopped. The engine's own listener is on the `window`, after the document, and by the time it runs
 in a browser the closed layer has left the engine's stack, so an outer layer of the engine's (a
-`Dialog` round the picker) is the topmost one and emits its `escape-key-down` with a key that is
-already cancelled. The dialog does not close, because the engine dismisses only a key nobody
-cancelled; but a consumer whose `escape-key-down` does something of its own (asks whether to
-discard changes) does it when someone only closed a picker in the dialog. The DateField input's
-Escape did the same before. jsdom runs no microtasks between the listeners and does not show it.
+`Dialog` round the picker, or round a dialog opened from inside it) is the topmost one and emits its
+`escape-key-down` with a key that is already cancelled. The dialog does not close, because the
+engine dismisses only a key nobody cancelled; but a consumer whose `escape-key-down` does something
+of its own (asks whether to discard changes) does it when someone only closed a picker or an inner
+dialog in the dialog. `Dialog`'s own `confirmDiscard` asks on the close the surface reports, not on
+the key, and is not affected. The DateField input's Escape did the same before. jsdom runs no
+microtasks between the listeners and does not show it.
 **Not taken:** stopping the key at the layer as well (`stopPropagation()`, as `AppearancePicker` and
 `takeListEscape` do), which no listener above it would then hear at all; the React shell, whose
 engine cancels the key from the document's capture phase, stops nothing, and a document listener
@@ -924,11 +927,15 @@ not export (`lib/layerEscape.ts`): the claim is made only while the layer is the
 `[data-dismissable-layer]` in document order. Since Vue 3.5 a `Teleport` inserts its anchors when
 it mounts, so a teleported layer's place follows mount order, not open order, and the two orders
 agree only for the layers drawn from inside the panel (a tooltip on a control in it, a layer drawn
-in place). Elsewhere the rule falls back to the behaviour from before issue 178: a later-placed
-layer that is lower in the stack, or one that carries the attribute without being in the engine's
-stack (the rich editor's mention list, a consumer's own `data-dismissable-layer`, an `Editable`
-root), makes the panel stand down, and the engine closes it with the key unclaimed. **Repair:** the
-engine's own stack, if it ever exports one.
+in place, a dialog opened from a control in a dialog, the discard question). Elsewhere the rule
+falls back to the behaviour from before issue 178: a later-placed layer that is lower in the stack,
+or one that carries the attribute without being in the engine's stack (the rich editor's mention
+list, a consumer's own `data-dismissable-layer`, an `Editable` root), makes the layer stand down,
+and the engine closes it with the key unclaimed. That case is likelier with dialogs than with
+panels: two sibling dialogs opened against the order they are declared in (a session dialog
+mounted beside the application's own, opened first) leave the Escape in the one on top unclaimed,
+so a container under both closes with it (`Dialog.escape.test.ts` holds the fallback). **Repair:**
+the engine's own stack, if it ever exports one.
 
 ### A key pressed in the user menu's slot reaches no document listener (Vue)
 

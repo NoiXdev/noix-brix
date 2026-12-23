@@ -17,7 +17,7 @@ import { cn } from '../../lib/cn';
 import EngineChild, { splitForContent } from '../../lib/EngineChild.vue';
 import { consumerFirst } from '../../lib/consumerFirst';
 import { holdEscape } from '../../lib/escapeHold';
-import { isLayerEscape } from '../../lib/layerEscape';
+import { isLayerEscape, runListeners as run } from '../../lib/layerEscape';
 import { usePortalBinding } from '../../lib/portalTarget';
 import type { PopoverContentPassThrough } from '../../lib/passThrough';
 
@@ -191,12 +191,6 @@ onBeforeUpdate(() => (split.value = splitForContent(PopoverContent, attrs)));
 const content = () => split.value;
 
 const portal = usePortalBinding(() => props.portalTarget);
-
-/** Runs a listener value as Vue holds it: a function, or an array of them, in order. */
-function run(value: unknown, ...args: unknown[]): void {
-    if (Array.isArray(value)) for (const item of value) run(item, ...args);
-    else if (typeof value === 'function') (value as (...rest: unknown[]) => void)(...args);
-}
 
 /** The Escapes the panel claimed on its own element, whose consumer listener has run already. */
 const claimed = new WeakSet<Event>();

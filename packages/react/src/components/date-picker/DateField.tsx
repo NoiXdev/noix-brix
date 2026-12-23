@@ -284,11 +284,11 @@ export function DateField({
     const describedBy =
         [rest['aria-describedby'], error ? errorId : null].filter(Boolean).join(' ') || undefined;
 
-    // The engine closes either layer on every Escape that reaches it uncancelled while it is the
-    // topmost one, from the document's capture phase (so also one pressed in the input). A held
+    // The engine closes the popover on every Escape that reaches it uncancelled while it is the
+    // topmost layer, from the document's capture phase (so also one pressed in the input). A held
     // key's repeats then go to the input and are swallowed until it is up (`holdEscape`), so they
     // do not close a container round the field. A key already cancelled closes nothing, and holds
-    // nothing either.
+    // nothing either. The phone sheet is a `DialogSurface`, which arms the same hold itself.
     function holdUnlessCancelled(event: globalThis.KeyboardEvent): void {
         if (!event.defaultPrevented) holdEscape();
     }
@@ -382,7 +382,6 @@ export function DateField({
                 className="overflow-y-auto px-4 pb-4"
                 onOpenAutoFocus={onOpenAutoFocus}
                 onCloseAutoFocus={onCloseAutoFocus}
-                onEscapeKeyDown={holdUnlessCancelled}
             >
                 {children}
             </DialogSurface>

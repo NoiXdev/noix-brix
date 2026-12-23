@@ -821,3 +821,43 @@ describe('ColourPicker link keys', () => {
         expect(written).toHaveLength(2);
     });
 });
+
+/**
+ * Issue 187: the picker inside a container of the application's own that closes on a `document`
+ * keydown and skips a cancelled key. Opening moves the focus into the panel, and the first Escape
+ * there closes the panel alone (`PopoverPanel`'s claim, issue 178).
+ */
+describe('ColourPicker over a container that closes on a document Escape', () => {
+    let containerClosed = 0;
+    const container = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) containerClosed += 1;
+    };
+    afterEach(() => {
+        document.removeEventListener('keydown', container);
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+    });
+
+    it('closes only the panel, with the focus back on the trigger', async () => {
+        containerClosed = 0;
+        document.addEventListener('keydown', container);
+        mountPicker();
+        await open();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        const focused = document.activeElement as HTMLElement;
+        expect(panel()?.contains(focused)).toBe(true);
+
+        const event = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+        });
+        focused.dispatchEvent(event);
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(containerClosed).toBe(0);
+        expect(panel()).toBeNull();
+        expect(document.activeElement).toBe(trigger());
+    });
+});

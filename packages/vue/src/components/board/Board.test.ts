@@ -745,7 +745,8 @@ describe('Board', () => {
         expect(live()).toBe('Cancelled. #1046 is back in Waiting.');
         expect(open.value).toBe(true);
         const next = await press(inner, 'Escape');
-        expect(next.defaultPrevented).toBe(false);
+        // Not swallowed: the dialog claims the key itself (issue 188) and closes on it.
+        expect(next.defaultPrevented).toBe(true);
         expect(open.value).toBe(false);
     });
 
@@ -808,7 +809,8 @@ describe('Board', () => {
         document.activeElement!.dispatchEvent(fresh);
         await flushPromises();
         await wait();
-        expect(fresh.defaultPrevented).toBe(false);
+        // Not swallowed: the dialog claims the key itself (issue 188) and closes on it.
+        expect(fresh.defaultPrevented).toBe(true);
         expect(open.value).toBe(false);
     });
 

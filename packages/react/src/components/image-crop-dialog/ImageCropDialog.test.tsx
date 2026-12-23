@@ -11,7 +11,7 @@ import {
     type CropVariant,
     type Quarter,
 } from '@noix-dev/brix-core';
-import { StrictMode, type ReactNode } from 'react';
+import { StrictMode, useState, type ReactNode } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { installDomShims } from '../../test/dom';
@@ -2837,5 +2837,68 @@ describe('ImageCropDialog', () => {
             const button = footerButtons().find((b) => b.textContent?.trim() === 'Keep it')!;
             expect(describedText(button)).toBe('The whole photo.');
         });
+    });
+});
+
+/**
+ * Issue 188: the crop dialog opened from a button inside a container of the application's own
+ * that closes on a `document` keydown and skips a cancelled key. The first Escape reports cancel
+ * and closes the crop dialog alone; the focus goes back to the button that opened it.
+ */
+describe('ImageCropDialog over a container that closes on a document Escape', () => {
+    let containerClosed = 0;
+    const container = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) containerClosed += 1;
+    };
+    afterEach(() => {
+        document.removeEventListener('keydown', container);
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+        cleanup();
+        document.body.innerHTML = '';
+    });
+
+    it('cancels and closes only the crop dialog, with the focus back on its opener', async () => {
+        containerClosed = 0;
+        document.addEventListener('keydown', container);
+        const onCancel = vi.fn();
+        function Host() {
+            const [open, setOpen] = useState(false);
+            return (
+                <>
+                    <button type="button" id="crop-opener" onClick={() => setOpen(true)} />
+                    <ImageCropDialog
+                        open={open}
+                        src="blob:fake-image"
+                        onApply={() => {}}
+                        onCancel={() => {
+                            onCancel();
+                            setOpen(false);
+                        }}
+                    />
+                </>
+            );
+        }
+        render(<Host />);
+        const opener = document.getElementById('crop-opener') as HTMLButtonElement;
+        act(() => opener.focus());
+        act(() => opener.click());
+        await flush();
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+        const focused = document.activeElement as HTMLElement;
+        expect(document.querySelector('[role="dialog"]')?.contains(focused)).toBe(true);
+
+        const event = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+        });
+        act(() => void focused.dispatchEvent(event));
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(containerClosed).toBe(0);
+        expect(onCancel).toHaveBeenCalledTimes(1);
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+        expect(document.activeElement).toBe(opener);
     });
 });

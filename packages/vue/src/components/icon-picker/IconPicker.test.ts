@@ -872,3 +872,50 @@ describe('IconPicker spoken names', () => {
         expect(symbols()).toEqual(['🔧']);
     });
 });
+
+/**
+ * Issue 187: the picker inside a container of the application's own that closes on a `document`
+ * keydown and skips a cancelled key. Opening moves the focus into the search field, and the first
+ * Escape there closes the panel alone, typed text or none (`PopoverPanel`'s claim, issue 178).
+ */
+describe('IconPicker over a container that closes on a document Escape', () => {
+    let containerClosed = 0;
+    const container = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) containerClosed += 1;
+    };
+    afterEach(() => {
+        document.removeEventListener('keydown', container);
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+    });
+
+    it.each([
+        ['an empty search', ''],
+        ['a typed search', 'bike'],
+    ])('closes only the panel from %s, with the focus back on the trigger', async (_, text) => {
+        containerClosed = 0;
+        document.addEventListener('keydown', container);
+        mountPicker();
+        await open();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(document.activeElement).toBe(search());
+        if (text) {
+            search().value = text;
+            search().dispatchEvent(new Event('input', { bubbles: true }));
+            await flushPromises();
+        }
+
+        const event = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+        });
+        search().dispatchEvent(event);
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(containerClosed).toBe(0);
+        expect(panel()).toBeNull();
+        expect(document.activeElement).toBe(trigger());
+    });
+});
