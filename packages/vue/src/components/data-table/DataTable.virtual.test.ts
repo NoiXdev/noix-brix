@@ -397,6 +397,25 @@ describe('DataTable with virtual', () => {
             return event;
         }
 
+        // Fails if: a windowed row with no row menu says nothing to the caller.
+        it('hands a right-click and the ContextMenu key on a row to rowContextmenu', async () => {
+            const heard: { id: string; type: string; focused: Element | null }[] = [];
+            const wrapper = mountWindowed({
+                rowActivatable: true,
+                onRowContextmenu: (row: Part, event: Event) =>
+                    heard.push({ id: row.id, type: event.type, focused: document.activeElement }),
+            });
+            await settle();
+            const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+            rowEl(wrapper, 2)!.querySelector('td')!.dispatchEvent(menu);
+            expect(menu.defaultPrevented).toBe(false);
+            expect(heard).toEqual([
+                { id: 'part-00002', type: 'contextmenu', focused: rowEl(wrapper, 2) },
+            ]);
+            key(rowEl(wrapper, 2)!, 'ContextMenu');
+            expect(heard.map((each) => each.type)).toEqual(['contextmenu', 'keydown']);
+        });
+
         it('End on the first row focuses the last row, drawing it', async () => {
             const wrapper = mountWindowed({ rowActivatable: true });
             await settle();

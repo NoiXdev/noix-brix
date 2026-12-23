@@ -8,6 +8,7 @@ import {
     registerMenuTarget,
     rowMenuOpenElsewhere,
     scrollClosesRowMenu,
+    watchMenuPresses,
 } from './rowMenu';
 
 const releases: (() => void)[] = [];
@@ -209,6 +210,50 @@ describe('keepsBrowserMenu', () => {
         const remove = vi.spyOn(document, 'removeEventListener');
         release();
         expect(remove.mock.calls.filter((call) => call[0] === 'pointerdown')).toHaveLength(1);
+    });
+
+    // Fails if: an element that hands its right-click on (no target registered) loses the
+    // selection half of the rule, so "Copy" on selected text goes to the caller's menu.
+    it('reads the press for a watch that registers no target', () => {
+        const target = row('<span>Front wheel</span>');
+        const release = watchMenuPresses(document);
+        selectContents(target);
+        press(target.firstChild!, { button: 2 });
+        const event = new MouseEvent('contextmenu');
+        Object.defineProperty(event, 'target', { value: target.firstChild });
+        expect(keepsBrowserMenu(event, target)).toBe(true);
+        release();
+        release();
+        selectContents(target);
+        press(target.firstChild!, { button: 2 });
+        expect(keepsBrowserMenu(event, target)).toBe(false);
+    });
+
+    it('keeps watching while a target outlives the watch, and stops with the last', () => {
+        const target = row('<span>Front wheel</span>');
+        const watch = watchMenuPresses(document);
+        const release = registerMenuTarget(target, () => undefined);
+        const remove = vi.spyOn(document, 'removeEventListener');
+        watch();
+        expect(remove.mock.calls.filter((call) => call[0] === 'pointerdown')).toHaveLength(0);
+        release();
+        expect(remove.mock.calls.filter((call) => call[0] === 'pointerdown')).toHaveLength(1);
+    });
+
+    // Fails if: the last watch on one document ending forgets the press another document holds.
+    it("keeps one document's press when another document's last watch ends", () => {
+        const target = row('<span>Front wheel</span>');
+        const other = document.implementation.createHTMLDocument('other');
+        const watch = watchMenuPresses(document);
+        const otherWatch = watchMenuPresses(other);
+        selectContents(target);
+        press(target.firstChild!, { button: 2 });
+        otherWatch();
+        const event = new MouseEvent('contextmenu');
+        Object.defineProperty(event, 'target', { value: target.firstChild });
+        expect(keepsBrowserMenu(event, target)).toBe(true);
+        watch();
+        expect(keepsBrowserMenu(event, target)).toBe(false);
     });
 });
 

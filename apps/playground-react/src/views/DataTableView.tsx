@@ -9,6 +9,11 @@ import {
     EmptyState,
     ExpandCaret,
     FilterCheckMenu,
+    MenuContent,
+    MenuItem,
+    MenuLabel,
+    MenuRoot,
+    MenuTrigger,
     Pagination,
     PINNED_CELL,
     PINNED_CELL_HOVER_WASH,
@@ -128,6 +133,7 @@ const MAIN = 'datatable-main';
 // the fixtures give. Rows only report what was activated; the text beneath says so.
 const KEYS = 'datatable-keys';
 const ROW_MENU = 'datatable-row-menu';
+const OWN_MENU = 'datatable-own-menu';
 const keyColumns: DataTableColumn[] = [
     { key: 'id', label: 'Tag', alwaysVisible: true },
     { key: 'customer', label: 'Customer' },
@@ -684,6 +690,27 @@ export function DataTableView() {
     const [smallPage, setSmallPage] = useState(1);
     const [menuDone, setMenuDone] = useState('nothing yet');
     const [cancelling, setCancelling] = useState<RepairJob | null>(null);
+    // "Your own row menu": the table opens no menu of its own and hands the right-click, or the
+    // menu key on a focused row, to the page, which draws a menu from the menu family's parts
+    // there. The row holds focus by then, and the menu gives it back to the row when it closes.
+    const [ownMenuOpen, setOwnMenuOpen] = useState(false);
+    const [ownMenuJob, setOwnMenuJob] = useState<RepairJob | null>(null);
+    const [ownMenuAt, setOwnMenuAt] = useState({ x: 0, y: 0 });
+    const [ownMenuDone, setOwnMenuDone] = useState('nothing yet');
+    const ownMenuRow = useRef<HTMLElement | null>(null);
+    const openOwnMenu = (job: RepairJob, event: globalThis.MouseEvent | KeyboardEvent): void => {
+        event.preventDefault();
+        const row = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        ownMenuRow.current = row;
+        const box = row?.getBoundingClientRect();
+        setOwnMenuAt(
+            event instanceof globalThis.MouseEvent
+                ? { x: event.clientX, y: event.clientY }
+                : { x: box?.left ?? 0, y: box?.bottom ?? 0 },
+        );
+        setOwnMenuJob(job);
+        setOwnMenuOpen(true);
+    };
     const jobMenu = (job: RepairJob): RowMenuAction[] => [
         { label: 'Open', href: jobHref(job), icon: OpenGlyph },
         { label: 'Edit', hint: 'E', icon: EditGlyph, handler: () => setMenuDone(`edit ${job.id}`) },
@@ -1124,6 +1151,60 @@ export function DataTableView() {
                                     setCancelling(null);
                                 }}
                             />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Your own row menu"
+                        note="No row menu of the table's own: a right-click on a row, or the menu key or Shift+F10 on a focused one, goes to the page, which draws its own menu from the menu parts at the pointer. The row takes focus first, and the menu gives it back to the row when it closes."
+                    >
+                        <div data-testid={OWN_MENU} className="max-w-xl">
+                            <Card className="gap-0 py-3">
+                                <DataTable<RepairJob>
+                                    sort={noSort}
+                                    columnMenu={false}
+                                    rowActivatable
+                                    columns={linkColumns}
+                                    rows={linkRows}
+                                    rowKey={(job) => job.id}
+                                    rowLabel={(job) => job.id}
+                                    onRowActivate={(job) => setOwnMenuDone(`opened ${job.id}`)}
+                                    onRowContextmenu={openOwnMenu}
+                                    cells={linkCells}
+                                />
+                            </Card>
+                            <p className="text-muted-foreground mt-2 text-sm">
+                                Done: <b className="text-foreground">{ownMenuDone}</b>
+                            </p>
+                            <MenuRoot open={ownMenuOpen} onOpenChange={setOwnMenuOpen}>
+                                <MenuTrigger asChild>
+                                    <span
+                                        className="fixed size-0"
+                                        style={{ left: ownMenuAt.x, top: ownMenuAt.y }}
+                                    />
+                                </MenuTrigger>
+                                <MenuContent
+                                    align="start"
+                                    className="min-w-36"
+                                    onCloseAutoFocus={(event) => {
+                                        event.preventDefault();
+                                        ownMenuRow.current?.focus();
+                                    }}
+                                >
+                                    <MenuLabel>{ownMenuJob?.id}</MenuLabel>
+                                    <MenuItem
+                                        onSelect={() => setOwnMenuDone(`opened ${ownMenuJob?.id}`)}
+                                    >
+                                        Open
+                                    </MenuItem>
+                                    <MenuItem
+                                        onSelect={() =>
+                                            setOwnMenuDone(`marked ${ownMenuJob?.id} ready`)
+                                        }
+                                    >
+                                        Mark as ready
+                                    </MenuItem>
+                                </MenuContent>
+                            </MenuRoot>
                         </div>
                     </DemoBlock>
                     <DemoBlock

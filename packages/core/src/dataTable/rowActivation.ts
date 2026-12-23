@@ -91,10 +91,12 @@ function selectionReaches(target: Element, scope: Node): boolean {
  * for a `contextmenu` raised from the keyboard. False for an event whose target is not an
  * element. `row` is the row element, which a React caller passes for the reason
  * `isRowActivationTarget` gives. The rule is `keepsBrowserMenu`'s, which watches the press while
- * a menu target is registered (`registerMenuTarget`): register the rows whose menu this opens.
+ * a menu target is registered (`registerMenuTarget`): register the rows whose menu this opens,
+ * and watch the press (`watchMenuPresses`) for rows that hand their right-click on instead.
  *
- * Called from the row's own `contextmenu` handler, before it prevents the browser's menu; a row
- * with nothing in its menu should not call it at all, and opens nothing.
+ * Called from the row's own `contextmenu` handler, before it prevents the browser's menu or hands
+ * the right-click to the caller; a row with nothing in its menu and no one to hand it to should
+ * not call it at all, and opens nothing.
  */
 export function opensRowMenu(event: Event, row: Node): boolean {
     if (!(event.target instanceof Element) || !(row instanceof Element)) {

@@ -2545,7 +2545,7 @@ const ANCESTOR: Record<string, string> = {
     copy: "The field's reveal toggle and the snippet's copy button act; a consumer listener lands on the field or the snippet around them.",
     comments: "The composer's send button acts; a consumer listener lands on the composer's root.",
     'data-table':
-        "A row click and a row key (own listeners on private rows) act on the row; a consumer listener lands on the table's root.",
+        "A row click and a row key (own listeners on private rows) act on the row; a right-click and the menu key on a row with no menu of the table's own go to `rowContextmenu`, preventing nothing; a consumer listener lands on the table's root.",
     'image-upload':
         'The dropzone inside acts; a consumer listener lands on the root around the dropzone.',
     nav: 'Each row acts; a consumer listener lands on the column around the rows.',
@@ -2614,11 +2614,11 @@ const GUARD_FIRST: Record<string, string> = {
  */
 const DOCUMENT_LEVEL: Record<string, string> = {
     'row-actions':
-        "While a row menu is open, a capture-phase contextmenu listener finds the target under the press (the modal menu made the page inert, so the press reaches the root element) and switches or moves the menu; it prevents the browser's menu before a consumer's listener on the target runs. While any target is registered, capture-phase pointerdown and keydown listeners note a secondary press and the selection at that moment, and forget it on any other press or key; they prevent nothing.",
+        "While a row menu is open, a capture-phase contextmenu listener finds the target under the press (the modal menu made the page inert, so the press reaches the root element) and switches or moves the menu; it prevents the browser's menu before a consumer's listener on the target runs. While any target is registered or a watch is held, capture-phase pointerdown and keydown listeners note a secondary press and the selection at that moment, and forget it on any other press or key; they prevent nothing.",
     'context-menu':
         "The same two as row-actions: a target is registered with core's registry, and the open menu is the row actions' menu.",
     'data-table':
-        "The same two as row-actions: each body row with actions is registered with core's registry, and the open menu is the row actions' menu. A drag of rows adds capture-phase dragend and drop listeners that let the faded rows go, and a drop mark a capture-phase dragend listener that lets the mark go; they prevent nothing.",
+        "The same two as row-actions: each body row with actions is registered with core's registry, and the open menu is the row actions' menu. A drag of rows adds capture-phase dragend and drop listeners that let the faded rows go, and a drop mark a capture-phase dragend listener that lets the mark go; they prevent nothing. While the table is mounted it also holds a press watch (`watchMenuPresses`), so the capture-phase pointerdown and keydown listeners stay on the document with no row menu; they prevent nothing.",
     'tree-nav':
         "The same two as row-actions: each row is registered with core's registry while the tree has actions, and the open menu is the row actions' menu. A drag adds a document dragend listener, which prevents nothing.",
 };
