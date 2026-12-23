@@ -21,6 +21,7 @@ import {
     Textarea,
     type SegmentedOption,
 } from '../src/index';
+import { RichEditor, type RichEditorJson } from '../src/components/rich-editor/index';
 
 const workshop = ref('Spoke & Chain');
 const spokes = ref(32);
@@ -54,6 +55,10 @@ type TextareaProps = InstanceType<typeof Textarea>['$props'];
 const readNote: TextareaProps['modelValue'] = 'Rear hub runs rough';
 void [readText, readNumber, readNote];
 
+/** A rich editor's model: HTML by default, the library's JSON (or `null`) with `format="json"`. */
+const jobNotes = ref('<p>Rear wheel truing</p>');
+const jobDocument = ref<RichEditorJson | null>(null);
+
 /** A select's model: a plain `string`, and a nullable one with the empty entry. */
 const category = ref('tyres');
 const anyCategory = ref<string | null>(null);
@@ -76,6 +81,16 @@ function refused(): void {
     });
     // @ts-expect-error — a nullable model without `emptyLabel` is never emitted, and is refused
     SelectField({ options: categories, modelValue: null });
+    // @ts-expect-error — without `format="json"` the editor binds HTML, never a document
+    RichEditor({ modelValue: { type: 'doc' } });
+    // @ts-expect-error — with `format="json"` the editor binds a document, never HTML
+    RichEditor({ format: 'json', modelValue: '<p>Spoke</p>' });
+    RichEditor({
+        format: 'json',
+        modelValue: null,
+        // @ts-expect-error — with `format="json"` the editor emits a document, never HTML
+        'onUpdate:modelValue': (value: string) => value,
+    });
 }
 void refused;
 
@@ -127,4 +142,7 @@ function seen(value: string): void {
     />
     <SelectField :options="categories" aria-label="Unbound" />
     <SelectField :options="categories" empty-label="All" aria-label="Unbound, all" />
+
+    <RichEditor v-model="jobNotes" />
+    <RichEditor v-model="jobDocument" format="json" />
 </template>

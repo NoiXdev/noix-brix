@@ -71,10 +71,10 @@ const editorOf = (wrapper: VueWrapper): Editor =>
     (wrapper.vm as unknown as { editor: Editor }).editor;
 
 async function mountFields(
-    props: Partial<InstanceType<typeof RichEditor>['$props']> = {},
+    props: Partial<Parameters<typeof RichEditor<'html'>>[0]> = {},
     mergeFields: RichEditorMergeFields = { fields: FIELDS, trigger: false },
 ) {
-    const wrapper = mount(RichEditor, {
+    const wrapper = mount(RichEditor<'html'>, {
         props: { modelValue: NOTICE, mergeFields, ...props },
         attachTo: document.body,
     });

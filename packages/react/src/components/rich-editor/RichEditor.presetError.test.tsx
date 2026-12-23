@@ -160,6 +160,52 @@ describe('RichEditor with a preset that cannot be loaded', () => {
         expect(onValueChange).toHaveBeenCalledTimes(1);
     });
 
+    it('holds a JSON value read-only when it holds a preset node, and offers a plain one', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const mountJson = async (value: object) => {
+            const onPresetError = vi.fn();
+            const onValueChange = vi.fn();
+            const handle: { current: { editor: Editor | null } | null } = { current: null };
+            render(
+                <RichEditor
+                    ref={handle as never}
+                    format="json"
+                    value={value}
+                    tables
+                    onPresetError={onPresetError}
+                    onValueChange={onValueChange}
+                />,
+            );
+            for (let tries = 0; tries < LOAD_TRIES && handle.current?.editor == null; tries += 1) {
+                await settle();
+            }
+            await settle();
+            return { editor: handle.current!.editor!, onPresetError, onValueChange };
+        };
+        const cell = { type: 'tableCell', content: [{ type: 'paragraph' }] };
+        const held = await mountJson({
+            type: 'doc',
+            content: [{ type: 'table', content: [{ type: 'tableRow', content: [cell] }] }],
+        });
+        expect(held.onPresetError).toHaveBeenCalledTimes(1);
+        expect(held.editor.isEditable).toBe(false);
+        act(() => {
+            held.editor.commands.insertContent('x');
+        });
+        expect(held.onValueChange).not.toHaveBeenCalled();
+
+        const plain = await mountJson({
+            type: 'doc',
+            content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Bench 3' }] }],
+        });
+        expect(plain.editor.isEditable).toBe(true);
+        act(() => {
+            plain.editor.commands.insertContent('x');
+        });
+        expect(typeof plain.onValueChange.mock.calls[0]?.[0]).toBe('object');
+    });
+
     describe('the merge fields, whose typed trigger cannot be loaded', () => {
         const FIELDS = [{ token: 'total', label: 'Total', group: 'Job' }];
 

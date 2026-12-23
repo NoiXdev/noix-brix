@@ -91,10 +91,10 @@ const aFrame = () => new Promise((resolve) => requestAnimationFrame(() => setTim
 
 /** The editor is built in `onMounted` and its content element is moved in on the next tick. */
 async function mountEditor(
-    props: InstanceType<typeof RichEditor>['$props'] = { modelValue: '<p>Rear wheel truing</p>' },
+    props: Parameters<typeof RichEditor<'html'>>[0] = { modelValue: '<p>Rear wheel truing</p>' },
     slots?: Record<string, () => unknown>,
 ): Promise<VueWrapper> {
-    const wrapper = mount(RichEditor, { props, slots, attachTo: document.body });
+    const wrapper = mount(RichEditor<'html'>, { props, slots, attachTo: document.body });
     mounted.push(wrapper);
     await flushPromises();
     await settle();
@@ -1345,8 +1345,8 @@ describe('RichEditor', () => {
         beforeEach(shimRangeRects);
 
         /** The presets' editor is built once their libraries arrive, a little after the mount. */
-        async function mountWithPresets(props: InstanceType<typeof RichEditor>['$props']) {
-            const wrapper = mount(RichEditor, { props, attachTo: document.body });
+        async function mountWithPresets(props: Parameters<typeof RichEditor<'html'>>[0]) {
+            const wrapper = mount(RichEditor<'html'>, { props, attachTo: document.body });
             mounted.push(wrapper);
             for (let tries = 0; tries < 40 && editorOf(wrapper) === undefined; tries += 1) {
                 await settle();

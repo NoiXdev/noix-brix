@@ -3,7 +3,7 @@
   "family": "rich-editor",
   "title": "Rich editor",
   "group": "Editors",
-  "summary": "A rich text editor: six actions on a toolbar over an editable area, two-way bound to `modelValue` as HTML.",
+  "summary": "A rich text editor: six actions on a toolbar over an editable area, two-way bound to `modelValue` as HTML, or with `format=\"json\"` as the editor library's JSON document.",
   "playground": {
     "vue": "/rich-editor",
     "react": "/rich-editor"
@@ -35,15 +35,24 @@
           "@tiptap/suggestion",
           "@tiptap/vue-3"
         ],
-        "description": "A rich text editor: six actions on a toolbar over an editable area, two-way bound to `modelValue` as HTML.",
+        "description": "A rich text editor: six actions on a toolbar over an editable area, two-way bound to `modelValue` as HTML, or with `format=\"json\"` as the editor library's JSON document.",
         "domTarget": null,
         "props": [
           {
             "name": "modelValue",
-            "type": "string",
+            "type": "RichEditorValue<F>",
             "required": true,
             "default": null,
-            "description": "The document as HTML.",
+            "description": "The document: HTML, or with `format=\"json\"` the library's JSON (`null` for the empty document).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "'html' | 'json'",
+            "required": false,
+            "default": "'html'",
+            "description": "The form `modelValue` is bound in: `html` (the default) or `json`, the library's own document, which keeps every attribute of every node. Read once, when the component is created; remount with a `key` to bind the other.",
             "kind": "prop",
             "source": "brix"
           },
@@ -169,14 +178,8 @@
         "events": [
           {
             "name": "update:modelValue",
-            "payload": "html: string",
-            "description": "Called with the document as HTML after every edit.",
-            "source": "brix"
-          },
-          {
-            "name": "submit",
-            "payload": "event: KeyboardEvent",
-            "description": "Ctrl+Enter or Cmd+Enter (without Alt or Shift) in the editable area, and with `submitKey` `enter` a plain Enter too, except in a code block or a list, where it stays a new line or a new item: the key is cancelled and nothing is inserted. Otherwise a plain Enter is unchanged. Not during a composition, not while the mention list is open (its Enter inserts the active option), and not while `readonly`.",
+            "payload": "value: RichEditorEmitted<F>",
+            "description": "Called with the document after every edit: HTML, or with `format=\"json\"` its JSON.",
             "source": "brix"
           },
           {
@@ -189,6 +192,12 @@
             "name": "escape",
             "payload": "event: KeyboardEvent",
             "description": "Escape in the editable area, while neither the mention list nor the link dialog is open (each takes its own Escape), and only for a key nobody has cancelled. The editor does not cancel it itself, so whatever surrounds it hears it as well. **Order against a surrounding `Dialog`: the editor first.** The dialog answers Escape from a listener on the document, which the key reaches after the editable area, so this is emitted and then the dialog closes; call `preventDefault()` on the event here and the dialog stays open, because it closes only on a key nobody cancelled (both measured in `RichEditor.states.test.ts`). The React family's dialog hears the key first and cancels it, so there the editor reports nothing inside a dialog (`docs/residuals.md`). Not during a composition, and not while `readonly`.",
+            "source": "brix"
+          },
+          {
+            "name": "submit",
+            "payload": "event: KeyboardEvent",
+            "description": "Ctrl+Enter or Cmd+Enter (without Alt or Shift) in the editable area, and with `submitKey` `enter` a plain Enter too, except in a code block or a list, where it stays a new line or a new item: the key is cancelled and nothing is inserted. Otherwise a plain Enter is unchanged. Not during a composition, not while the mention list is open (its Enter inserts the active option), and not while `readonly`.",
             "source": "brix"
           }
         ],
@@ -249,13 +258,18 @@
       }
     ],
     "types": [
+      "RichEditorExposed",
       "RichEditorAction",
       "RichEditorMenuAction",
       "RichEditorMenuItem",
       "RichEditorMentionItem",
       "RichEditorMentions",
       "RichEditorMergeFields",
-      "RichEditorUpload"
+      "RichEditorUpload",
+      "RichEditorEmitted",
+      "RichEditorFormat",
+      "RichEditorJson",
+      "RichEditorValue"
     ],
     "example": "<script setup lang=\"ts\">\nimport { RichEditor } from '@noix-dev/brix-vue/rich-editor';\nimport { ref } from 'vue';\n\nconst note = ref('<p>New rear tyre, 28 inch.</p>');\n</script>\n\n<template>\n    <RichEditor v-model=\"note\" :content-attributes=\"{ 'aria-label': 'Job notes' }\" />\n</template>\n"
   },
@@ -286,33 +300,42 @@
           "@tiptap/starter-kit",
           "@tiptap/suggestion"
         ],
-        "description": "A rich text editor: six actions on a toolbar over an editable area, two-way bound to `value` as HTML.",
+        "description": "A rich text editor: six actions on a toolbar over an editable area, two-way bound to `value` as HTML, or with `format=\"json\"` as the editor library's JSON document.",
         "domTarget": null,
         "props": [
           {
             "name": "value",
-            "type": "string",
+            "type": "RichEditorValue<F>",
             "required": false,
             "default": null,
-            "description": "The document as HTML. Give it and the caller owns it; leave it out and the editor keeps its own. A parent that stops giving it leaves the document as it is.",
+            "description": "The document: HTML, or with `format=\"json\"` the library's JSON (`null` for the empty document). Give it and the caller owns it; leave it out and the editor keeps its own. A parent that stops giving it leaves the document as it is.",
             "kind": "prop",
             "source": "brix"
           },
           {
             "name": "onValueChange",
-            "type": "(html: string) => void",
+            "type": "(value: RichEditorEmitted<F>) => void",
             "required": false,
             "default": null,
-            "description": "Called with the document as HTML after every edit. The editor's own edits only: a `value` that arrives from outside re-seeds the document without being reported back.",
+            "description": "Called with the document after every edit: HTML, or with `format=\"json\"` its JSON. The editor's own edits only: a `value` that arrives from outside re-seeds the document without being reported back.",
             "kind": "callback",
             "source": "brix"
           },
           {
             "name": "defaultValue",
-            "type": "string",
+            "type": "RichEditorValue<F>",
             "required": false,
             "default": null,
             "description": "The starting document while the editor keeps its own. Read once, when it is built.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "'html' | 'json'",
+            "required": false,
+            "default": "'html'",
+            "description": "The form `value` is bound in: `html` (the default) or `json`, the library's own document, which keeps every attribute of every node. Read once, at the first render; remount with a `key` to bind the other.",
             "kind": "prop",
             "source": "brix"
           },
@@ -516,7 +539,7 @@
           },
           {
             "name": "ref",
-            "type": "Ref<RichEditorHandle>",
+            "type": "Ref<RichEditorExposed>",
             "required": false,
             "default": null,
             "description": "Reaches the running `editor`, `insertText`, `insertFiles` and `insertMergeField`.",
@@ -552,13 +575,18 @@
       }
     ],
     "types": [
+      "RichEditorExposed",
       "RichEditorAction",
       "RichEditorMenuAction",
       "RichEditorMenuItem",
       "RichEditorMentionItem",
       "RichEditorMentions",
       "RichEditorMergeFields",
-      "RichEditorUpload"
+      "RichEditorUpload",
+      "RichEditorEmitted",
+      "RichEditorFormat",
+      "RichEditorJson",
+      "RichEditorValue"
     ],
     "example": "import { RichEditor } from '@noix-dev/brix-react/rich-editor';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [note, setNote] = useState('<p>New rear tyre, 28 inch.</p>');\n    return (\n        <RichEditor\n            value={note}\n            onValueChange={setNote}\n            contentAttributes={{ 'aria-label': 'Job notes' }}\n        />\n    );\n}\n"
   }

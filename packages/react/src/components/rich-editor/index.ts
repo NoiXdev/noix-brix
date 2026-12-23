@@ -13,6 +13,7 @@
 
 /** A rich text editor, behind its own door with the editor library. */
 export { RichEditor } from './RichEditor';
+export type { RichEditorExposed } from './RichEditor';
 export type { RichEditorAction, RichEditorMenuAction, RichEditorMenuItem } from './action';
 export type {
     RichEditorMentionItem,
@@ -20,4 +21,5 @@ export type {
     RichEditorMergeFields,
     RichEditorUpload,
 } from './presets';
+export type { RichEditorEmitted, RichEditorFormat, RichEditorJson, RichEditorValue } from './value';
 export type { MergeField, RichEditorFeature } from '@noix-dev/brix-core';

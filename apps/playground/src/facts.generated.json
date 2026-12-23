@@ -964,12 +964,12 @@
       "@tiptap/suggestion",
       "@tiptap/vue-3"
     ],
-    "files": 28,
+    "files": 31,
     "fixed": 0,
-    "lines": 9643,
+    "lines": 10235,
     "roles": 48,
     "source": "brix",
-    "tests": 12
+    "tests": 13
   },
   "row-actions": {
     "composes": {},

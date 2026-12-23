@@ -19,6 +19,7 @@ import {
 import {
     type ComponentProps,
     Fragment,
+    type JSX,
     type ReactNode,
     type Ref,
     useCallback,
@@ -51,6 +52,7 @@ import {
 import type { UploadController } from './richEditorUpload';
 import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
 import { useEditorInstance, type KeyView } from './useEditorInstance';
+import type { RichEditorEmitted, RichEditorFormat, RichEditorJson, RichEditorValue } from './value';
 
 /**
  * Whether a plain Enter belongs to the block the caret is in: a code block takes it as a new
@@ -83,12 +85,12 @@ declare const process: { env: { NODE_ENV?: string } };
 type PresetRuntime = typeof import('./presetRuntime');
 
 /**
- * What the caller reaches through `ref`: the Vue family's `defineExpose({ editor })`. Not
- * exported, as the Vue family exports no name for it; a caller types its ref with
- * `ComponentProps<typeof RichEditor>['ref']`, and `Editor` is `@tiptap/core`'s, a peer the
- * caller has installed.
+ * What the caller reaches through `ref`: the Vue family's `defineExpose`, under the name the Vue
+ * family exports for it. A caller types its ref as `Ref<RichEditorExposed>` (or with
+ * `ComponentProps<typeof RichEditor>['ref']`), and `Editor` is `@tiptap/core`'s, a peer the caller
+ * has installed.
  */
-interface RichEditorHandle {
+export interface RichEditorExposed {
     /**
      * The running editor, for a command this toolbar does not carry: `getHTML()`, `isEmpty`,
      * `commands.clearContent()`, `commands.focus()`. Read at call time: `null` until the editor
@@ -126,22 +128,34 @@ interface RichEditorHandle {
 const MERGE_FIELD_SELECTED_CLASS =
     '[&_[data-type=merge-field].ProseMirror-selectednode]:ring-2 [&_[data-type=merge-field].ProseMirror-selectednode]:ring-primary';
 
-type RichEditorProps = Omit<
+/**
+ * The editor's props in one format. Exported from this module for the family's own suites; the
+ * door exports the component, whose two signatures pick the form by `format`.
+ */
+export type RichEditorProps<F extends RichEditorFormat = 'html'> = Omit<
     ComponentProps<'div'>,
     'children' | 'defaultValue' | 'ref' | 'onSubmit'
 > & {
     /**
-     * The document as HTML. Give it and the caller owns it; leave it out and the editor keeps its
-     * own. A parent that stops giving it leaves the document as it is.
+     * The document: HTML, or with `format="json"` the library's JSON (`null` for the empty
+     * document). Give it and the caller owns it; leave it out and the editor keeps its own. A
+     * parent that stops giving it leaves the document as it is.
      */
-    value?: string;
+    value?: RichEditorValue<F>;
     /**
-     * Called with the document as HTML after every edit. The editor's own edits only: a `value`
-     * that arrives from outside re-seeds the document without being reported back.
+     * Called with the document after every edit: HTML, or with `format="json"` its JSON. The
+     * editor's own edits only: a `value` that arrives from outside re-seeds the document without
+     * being reported back.
      */
-    onValueChange?: (html: string) => void;
+    onValueChange?: (value: RichEditorEmitted<F>) => void;
     /** The starting document while the editor keeps its own. Read once, when it is built. */
-    defaultValue?: string;
+    defaultValue?: RichEditorValue<F>;
+    /**
+     * The form `value` is bound in: `html` (the default) or `json`, the library's own document,
+     * which keeps every attribute of every node. Read once, at the first render; remount with a
+     * `key` to bind the other.
+     */
+    format?: F;
     /**
      * Attributes for the editable area itself — the element the library creates, which no markup
      * here can reach. It is how a field names the control: `id`, `aria-label`,
@@ -277,7 +291,7 @@ type RichEditorProps = Omit<
     /** The link button's glyph. */
     linkIcon?: ReactNode;
     /** Reaches the running `editor`, `insertText`, `insertFiles` and `insertMergeField`. */
-    ref?: Ref<RichEditorHandle>;
+    ref?: Ref<RichEditorExposed>;
 };
 
 /**
@@ -400,7 +414,7 @@ function selectionInCode(editor: Editor): boolean {
 
 /**
  * A rich text editor: six actions on a toolbar over an editable area, two-way bound to `value`
- * as HTML.
+ * as HTML, or with `format="json"` as the editor library's JSON document.
  *
  * **THE DOOR.** This family carries the editor library as optional peer dependencies, so it is
  * not on the root barrel (ADR 0014): import it from `@noix-dev/brix-react/rich-editor`, and
@@ -475,6 +489,26 @@ function selectionInCode(editor: Editor): boolean {
  * `onEscape` and `onSubmit` report Escape and Ctrl+Enter or Cmd+Enter (with `submitKey` `enter`,
  * a plain Enter too) in the editable area.
  *
+ * **`format="json"` BINDS THE LIBRARY'S OWN DOCUMENT**, `RichEditorJson` (its `JSONContent`):
+ * the value seeds the editor as JSON and every edit reports `getJSON()`, so a node keeps every
+ * attribute its schema holds, which HTML may not carry. A value from outside is compared with the
+ * document as a structure, read through the schema, never as text: a new object equal to the
+ * document (keys in another order, a default attribute left out) changes nothing and leaves the
+ * caret where it is. `null` is the empty document. The presets write `mention` (`attrs.id`,
+ * `attrs.label`), `image` (`attrs.src`, `attrs.alt`), `table`, `tableRow`, `tableHeader` and
+ * `tableCell` (`attrs.colspan`, `attrs.rowspan`) and `mergeField` (`attrs.token`: in JSON a node,
+ * never `{{token}}` text, and text that spells one stays text); an upload's block is drawn over
+ * the text and never written. A link's `href` and a picture's `src` are drawn only where the
+ * schemes above allow them, as for HTML, though the JSON keeps what it was given. The value is
+ * read, not validated: an attribute the schema does not define is dropped, and whether a node may
+ * stand where it does is not checked. A JSON value the schema cannot read (a node or mark of a
+ * preset not given, or one `features` leaves out) is never flattened and never handed to the
+ * library: the empty document is drawn in its place, held read-only, the console says so and
+ * nothing is reported, until a value the schema reads arrives. `format` is read once, as the
+ * schema is. No signature takes the union of the two forms, so a wrapper that forwards a format
+ * it does not know draws them in two branches:
+ * `format === 'json' ? <RichEditor format="json" …/> : <RichEditor …/>`.
+ *
  * **`onValueChange` is the editor's own edits only.** A value arriving from outside re-seeds the
  * document without being reported, so a parent that resets the field is not told what it just
  * wrote; a value equal to the document changes nothing and leaves the caret where it is. A parent
@@ -486,10 +520,15 @@ function selectionInCode(editor: Editor): boolean {
  *
  * Attributes and `className` land on the box.
  */
+export function RichEditor(props: RichEditorProps<'json'> & { format: 'json' }): JSX.Element;
+export function RichEditor(props: RichEditorProps<'html'> & { format?: 'html' }): JSX.Element;
+// Two signatures rather than a type parameter, so that `ComponentProps<typeof RichEditor>` is the
+// HTML form's props, as it was before `format`: TypeScript reads the last signature there.
 export function RichEditor({
     value,
     onValueChange,
     defaultValue,
+    format,
     contentAttributes,
     features: featuresProp,
     extensions,
@@ -515,7 +554,7 @@ export function RichEditor({
     ref,
     className,
     ...rest
-}: RichEditorProps) {
+}: RichEditorProps<'html'> | RichEditorProps<'json'>): JSX.Element {
     const labels = useFamilyLabels(RICH_EDITOR_LABELS);
     const [linkOpen, setLinkOpen] = useState(false);
 
@@ -595,12 +634,19 @@ export function RichEditor({
     const [failed, setFailed] = useState(false);
     // Set when they failed over a value the plain schema would flatten: nothing edits it.
     const [locked, setLocked] = useState(false);
+    // Set while a JSON value the schema cannot read is held: the empty document is drawn in its
+    // place and nothing edits it, until a value the schema reads arrives. A ref as well as the
+    // state, because the effect below runs in the commit that set it, before it renders; the ref
+    // also outlives StrictMode's second build, so the console names it once.
+    const [unreadable, setUnreadable] = useState(false);
+    const unreadableRef = useRef(false);
     const tablesOn = tables && runtime !== undefined;
     // The toolbar's "Field" menu, once the run time has arrived.
     const fieldsMenuOn =
         mergeFields !== undefined && mergeFields.menu !== false && runtime !== undefined;
-    // Nothing edits the text: the presets' failure locked it, or the caller made it read-only.
-    const held = locked || readonly;
+    // Nothing edits the text: the presets' failure locked it, its JSON value could not be read,
+    // or the caller made it read-only.
+    const held = locked || unreadable || readonly;
     // The placeholder, or nothing for none and for an empty string.
     const placeholder =
         placeholderProp === undefined || placeholderProp === '' ? undefined : placeholderProp;
@@ -718,6 +764,18 @@ export function RichEditor({
     const { hostRef, editorRef, editor, transactions } = useEditorInstance({
         value,
         defaultValue,
+        json: format === 'json',
+        onUnreadable: (bad) => {
+            if (bad === unreadableRef.current) return;
+            unreadableRef.current = bad;
+            setUnreadable(bad);
+            if (!bad) return;
+            console.error(
+                '`RichEditor` could not read its JSON value: it holds a node or a mark this ' +
+                    'editor does not (a preset not given, or one `features` leaves out). It is ' +
+                    'drawn read-only and reports nothing until a value it reads is given.',
+            );
+        },
         attributes: editableAttributes(contentAttributes, invalid, presetClass, placeholder),
         markEmpty: placeholder !== undefined,
         readonly,
@@ -770,7 +828,9 @@ export function RichEditor({
             }
             return false;
         },
-        onUpdate: (html) => onValueChange?.(html),
+        // The signature the caller used ties the callback to the format the value is written in.
+        onUpdate: (next) =>
+            (onValueChange as ((value: string | RichEditorJson) => void) | undefined)?.(next),
         kitOptions,
         restricted: features !== undefined,
         extensions: extensions ?? [],
@@ -868,12 +928,20 @@ export function RichEditor({
         refresh.get()?.();
     }, [fieldsKey, refresh, runtime]);
     // `readonly`, live both ways, without an update: the parent is told nothing it did not do. A
-    // locked editor stays locked.
+    // locked editor stays locked, and an unreadable value stays held until a readable one arrives,
+    // whose release this effect also applies.
     useEffect(() => {
         const current = running(editorRef.current);
-        if (current === null || locked || current.isEditable !== readonly) return;
+        if (
+            current === null ||
+            locked ||
+            unreadableRef.current ||
+            current.isEditable !== readonly
+        ) {
+            return;
+        }
         current.setEditable(!readonly, false);
-    }, [readonly, locked, editor, editorRef]);
+    }, [readonly, locked, unreadable, editor, editorRef]);
     // One Escape in an open list closes the list, and not a dialog around the editor as well.
     // The dialog answers Escape from a capture-phase listener on the document, which runs before
     // the editor hears the key; one on `window` runs before it. It cancels the key, so the dialog

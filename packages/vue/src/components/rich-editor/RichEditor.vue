@@ -1,4 +1,10 @@
-<script setup lang="ts">
+<script lang="ts">
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+</script>
+
+<script setup lang="ts" generic="F extends RichEditorFormat = 'html'">
 import {
     formatLabel,
     isMergeFieldToken,
@@ -14,6 +20,7 @@ import {
     Editor,
     EditorContent,
     Extension,
+    getSchema,
     InputRule,
     Node as EditorNode,
     PasteRule,
@@ -40,17 +47,22 @@ import {
 } from './presets';
 import type { UploadController } from './richEditorUpload';
 import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
-
-// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
-// types reads this file.
-declare const process: { env: { NODE_ENV?: string } };
+import {
+    type RichEditorEmitted,
+    type RichEditorFormat,
+    type JsonEditor,
+    type RichEditorJson,
+    type RichEditorValue,
+    readsJson,
+    sameJson,
+} from './value';
 
 /** What the presets' run time module holds; reached by `import()` only. */
 type PresetRuntime = typeof import('./presetRuntime');
 
 /**
  * A rich text editor: six actions on a toolbar over an editable area, two-way bound to
- * `modelValue` as HTML.
+ * `modelValue` as HTML, or with `format="json"` as the editor library's JSON document.
  *
  * **THE DOOR.** This family carries the editor library as optional peer dependencies, so it is
  * not on the root barrel (ADR 0014): import it from `@noix-dev/brix-vue/rich-editor`, and install
@@ -129,6 +141,24 @@ type PresetRuntime = typeof import('./presetRuntime');
  * `escape` and `submit` report Escape and Ctrl+Enter or Cmd+Enter (with `submitKey` `enter`, a
  * plain Enter too) in the editable area.
  *
+ * **`format="json"` BINDS THE LIBRARY'S OWN DOCUMENT**, `RichEditorJson` (its `JSONContent`):
+ * the value seeds the editor as JSON and every edit emits `getJSON()`, so a node keeps every
+ * attribute its schema holds, which HTML may not carry. A value from outside is compared with the
+ * document as a structure, read through the schema, never as text: a new object equal to the
+ * document (keys in another order, a default attribute left out) changes nothing and leaves the
+ * caret where it is. `null` is the empty document. The presets write `mention` (`attrs.id`,
+ * `attrs.label`), `image` (`attrs.src`, `attrs.alt`), `table`, `tableRow`, `tableHeader` and
+ * `tableCell` (`attrs.colspan`, `attrs.rowspan`) and `mergeField` (`attrs.token`: in JSON a node,
+ * never `{{token}}` text, and text that spells one stays text); an upload's block is drawn over
+ * the text and never written. A link's `href` and a picture's `src` are drawn only where the
+ * schemes above allow them, as for HTML, though the JSON keeps what it was given. The value is
+ * read, not validated: an attribute the schema does not define is dropped, and whether a node may
+ * stand where it does is not checked. A JSON value the schema cannot read (a node or mark of a
+ * preset not given, or one `features` leaves out) is never flattened and never handed to the
+ * library: the empty document is drawn in its place, held read-only, the console says so and
+ * nothing is emitted, until a value the schema reads arrives. `format` is read once, as the
+ * schema is.
+ *
  * **`update:modelValue` is the editor's own edits only.** A value arriving from outside re-seeds
  * the document with `emitUpdate: false`, so a parent that resets the field is not told what it
  * just wrote. `editor` is exposed for a consumer that needs a command this toolbar does not
@@ -144,8 +174,17 @@ type PresetRuntime = typeof import('./presetRuntime');
 
 const props = defineProps<
     {
-        /** The document as HTML. */
-        modelValue: string;
+        /**
+         * The document: HTML, or with `format="json"` the library's JSON (`null` for the empty
+         * document).
+         */
+        modelValue: RichEditorValue<F>;
+        /**
+         * The form `modelValue` is bound in: `html` (the default) or `json`, the library's own
+         * document, which keeps every attribute of every node. Read once, when the component is
+         * created; remount with a `key` to bind the other.
+         */
+        format?: F;
         /**
          * Attributes for the editable area itself — the element the library creates, which no
          * template here can reach. It is how a field names the control: `id`, `aria-label`,
@@ -249,8 +288,8 @@ const props = defineProps<
 >();
 
 const emit = defineEmits<{
-    /** Called with the document as HTML after every edit. */
-    (e: 'update:modelValue', html: string): void;
+    /** Called with the document after every edit: HTML, or with `format="json"` its JSON. */
+    (e: 'update:modelValue', value: RichEditorEmitted<F>): void;
     /**
      * A preset's library could not be loaded: the editor is drawn without the presets. Emitted
      * once, with the reason. The editor is then editable only when the value loses nothing
@@ -348,8 +387,15 @@ const linkOpen = ref(false);
 // Set when the presets failed over a value the plain schema would flatten: nothing edits it.
 const locked = ref(false);
 
-/** Nothing edits the text: the presets' failure locked it, or the caller made it read-only. */
-const held = computed(() => locked.value || props.readonly === true);
+// Set while a JSON value holds a node or a mark the schema does not: nothing edits the empty
+// document drawn in its place. Cleared by the next value the schema reads.
+const unreadable = ref(false);
+
+/**
+ * Nothing edits the text: the presets' failure locked it, its JSON value could not be read, or the
+ * caller made it read-only.
+ */
+const held = computed(() => locked.value || unreadable.value || props.readonly === true);
 
 /**
  * What the editable area carries: the family's content styles, and whatever the consumer needs
@@ -513,6 +559,53 @@ if (
 }
 const kitOptions = richEditorKitOptions(features);
 
+// Read once, as the schema is: a running editor bound in one form is not handed the other.
+const json = props.format === 'json';
+
+/** The document as the bound form writes it. */
+function written(current: JsonEditor): RichEditorEmitted<F> {
+    return (json ? current.getJSON() : current.getHTML()) as RichEditorEmitted<F>;
+}
+
+/**
+ * The value as the editor is seeded with it: HTML through the merge fields, JSON as it is, and
+ * the empty document in place of a JSON value the schema does not read, which never reaches the
+ * library.
+ */
+function seed(value: RichEditorValue<F>, readable: boolean): string | RichEditorJson | null {
+    if (!json) return prepare(value as string);
+    return readable ? (value as RichEditorJson | null) : null;
+}
+
+/** Whether a value is the document already: the same HTML, or the same JSON structure. */
+function holds(value: RichEditorValue<F>, current: JsonEditor): boolean {
+    return json ? sameJson(value as RichEditorJson | null, current) : value === current.getHTML();
+}
+
+/**
+ * Holds the editor read-only while its JSON value could not be read, and says so once each time
+ * it starts, so that the empty document drawn in its place is never emitted over it. A value read
+ * cleanly lets it go: the editor is editable again unless the presets' failure or `readonly`
+ * holds it.
+ */
+function holdUnread(current: Editor, bad: boolean): void {
+    if (!json) return;
+    if (bad) {
+        current.setEditable(false, false);
+        if (unreadable.value) return;
+        unreadable.value = true;
+        console.error(
+            '`RichEditor` could not read its JSON value: it holds a node or a mark this editor ' +
+                'does not (a preset not given, or one `features` leaves out). It is drawn ' +
+                'read-only and emits nothing until a value it reads is given.',
+        );
+        return;
+    }
+    if (!unreadable.value) return;
+    unreadable.value = false;
+    if (!locked.value && props.readonly !== true) current.setEditable(true, false);
+}
+
 // The four presets, read once as `features` is.
 const mentions = props.mentions;
 const tables = props.tables === true;
@@ -658,34 +751,42 @@ const wraps = computed(() => features !== undefined || actions.value.length > 0)
 
 let unmounted = false;
 
-/** Builds the editor from the kit, the presets' extensions and the consumer's own. */
-function build(added: readonly AnyExtension[], editable = true): void {
+/**
+ * Builds the editor from the kit, the presets' extensions and the consumer's own, and says
+ * whether its schema read the value (always, for HTML).
+ */
+function build(added: readonly AnyExtension[], editable = true): boolean {
+    const extensions = [
+        ...editorKit(kitOptions, features !== undefined),
+        ...added,
+        // Read once, as the schema is.
+        ...(props.extensions ?? []),
+    ];
+    // Read here rather than at setup, so a value that arrived in between is the one seeded.
+    const value = props.modelValue;
+    const readable = !json || readsJson(value as RichEditorJson | null, getSchema(extensions));
     editor.value = new Editor({
-        // Read here rather than at setup, so a value that arrived in between is the one seeded.
-        content: prepare(props.modelValue),
-        extensions: [
-            ...editorKit(kitOptions, features !== undefined),
-            ...added,
-            // Read once, as the schema is.
-            ...(props.extensions ?? []),
-        ],
+        content: seed(value, readable),
+        extensions,
         editable: editable && props.readonly !== true,
         editorProps: editorProps(),
         // An editor held read-only is never reported, whatever ran a command on it.
         onUpdate: ({ editor: changed }) => {
-            if (changed.isEditable) emit('update:modelValue', changed.getHTML());
+            if (changed.isEditable) emit('update:modelValue', written(changed));
         },
         onTransaction: () => {
             transactions.value += 1;
         },
     });
+    return readable;
 }
 
 onMounted(() => {
     // No preset: today's editor, built at once. A preset: built once its libraries arrive, and
     // not at all if the component is gone by then.
     if (!presets) {
-        build([]);
+        const readable = build([]);
+        if (editor.value !== undefined) holdUnread(editor.value, !readable);
         return;
     }
     void loadRuntime();
@@ -761,7 +862,11 @@ async function loadRuntime(): Promise<void> {
         presetClass = '';
         build([], false);
         const plain = editor.value;
-        const editable = plain !== undefined && roundTrips(props.modelValue, plain);
+        const editable =
+            plain !== undefined &&
+            (json
+                ? sameJson(props.modelValue as RichEditorJson | null, plain)
+                : roundTrips(props.modelValue as string, plain));
         if (editable && props.readonly !== true) plain.setEditable(true, false);
         locked.value = !editable;
         console.error(
@@ -781,7 +886,8 @@ async function loadRuntime(): Promise<void> {
         return;
     }
     runtime.value = loaded;
-    build(added);
+    const readable = build(added);
+    if (editor.value !== undefined) holdUnread(editor.value, !readable);
 }
 
 // Whether the selection sits in code, where no chip goes: the Field menu is disabled there.
@@ -865,10 +971,16 @@ watch(
     () => props.modelValue,
     (value) => {
         const current = editor.value;
-        if (!current || value === current.getHTML()) {
+        if (!current) return;
+        if (holds(value, current)) {
+            // The document already (an unreadable value's empty stand-in, given `null`): nothing
+            // to seed, but a hold ends all the same.
+            holdUnread(current, false);
             return;
         }
-        current.commands.setContent(prepare(value), { emitUpdate: false });
+        const readable = !json || readsJson(value as RichEditorJson | null, current.schema);
+        current.commands.setContent(seed(value, readable), { emitUpdate: false });
+        holdUnread(current, !readable);
     },
 );
 
@@ -898,12 +1010,14 @@ watch(
 );
 
 // Live, both ways, without an update: the parent is told nothing it did not do. A locked editor
-// stays locked.
+// stays locked, and an unreadable value stays held until a readable one arrives.
 watch(
     () => props.readonly === true,
     (readonly) => {
         const current = running();
-        if (current !== undefined && !locked.value) current.setEditable(!readonly, false);
+        if (current !== undefined && !locked.value && !unreadable.value) {
+            current.setEditable(!readonly, false);
+        }
     },
 );
 

@@ -318,6 +318,39 @@ describe('componentApi, over the fixture tree', () => {
         assert.deepEqual(api['part-list'].vue.components[0].exposed, []);
     });
 
+    it('reads a prop typed by a choice of words as the words, with the default', () => {
+        const cap = api['tyre-gauge'].vue.components.find((c) => c.name === 'TyreCap');
+        assert.equal(prop(cap, 'unit').type, "'bar' | 'psi'");
+        assert.equal(prop(cap, 'unit').default, "'bar'");
+        const tally = api['part-list'].react.components.find((c) => c.name === 'PartTally');
+        assert.equal(prop(tally, 'unit').type, "'pieces' | 'boxes'");
+        assert.equal(prop(tally, 'unit').default, "'pieces'");
+    });
+
+    it('documents overloads from the last signature, the defaults from the implementation', () => {
+        const tally = api['part-list'].react.components.find((c) => c.name === 'PartTally');
+        assert.equal(tally.description, 'Counts the parts of one kind on the shelf.');
+        assert.equal(prop(tally, 'unit').required, false);
+        assert.equal(prop(tally, 'count').type, "U extends 'boxes' ? string : number");
+        assert.equal(prop(tally, 'size').default, '1');
+    });
+
+    it("reads a generic Vue component's defineExpose from its script, which the checker drops", () => {
+        const cap = api['tyre-gauge'].vue.components.find((c) => c.name === 'TyreCap');
+        assert.deepEqual(cap.exposed, [
+            {
+                name: 'reading',
+                type: 'number | undefined',
+                description: "The cap's last reading, in its unit.",
+            },
+            {
+                name: 'close',
+                type: '(force: number) => boolean',
+                description: 'Screws the cap back on.',
+            },
+        ]);
+    });
+
     it('reads @slot tags: a computed slot name added, a declared slot given its description', () => {
         assert.deepEqual(api['part-list'].vue.components[0].slots, [
             { name: 'default', props: '', description: 'The rows a caller draws itself.' },
