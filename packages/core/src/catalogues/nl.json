@@ -158,6 +158,7 @@
   "loadingResults": "Laden…",
   "noMatches": "Geen overeenkomsten",
   "createOption": "“{term}” aanmaken",
+  "createOptionEmpty": "Nieuw aanmaken",
   "entryLabel": "Item",
   "entryPlaceholder": "Zoek een item…",
   "typePlaceholder": "Kies een type…",

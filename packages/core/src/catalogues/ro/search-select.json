@@ -4,6 +4,7 @@
   "loadingResults": "Se încarcă…",
   "noMatches": "Nicio potrivire",
   "createOption": "Creați „{term}”",
+  "createOptionEmpty": "Creați",
   "selectPlaceholder": "Selectați…",
   "selectUnavailable": "Indisponibil",
   "selectNone": "Nicio selecție"

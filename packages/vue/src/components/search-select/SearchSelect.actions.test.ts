@@ -54,6 +54,7 @@ const press = (w: Wrapper, key: string) => search(w).trigger('keydown', { key })
 function shape(w: Wrapper): string[] {
     return Array.from(list(w).element.children).map((li) => {
         const el = li as HTMLElement;
+        if (el.dataset.slot === 'search-select-none') return 'none';
         if (el.dataset.slot === 'search-select-action') return `action:${el.dataset.actionId}`;
         if (el.dataset.slot === 'search-select-action-rule') return 'rule';
         if (el.dataset.testid === 'search-select-create') return 'create';
@@ -151,6 +152,99 @@ describe('SearchSelect actions', () => {
         expect(wrapper.find('[data-testid="search-select-panel"]').exists()).toBe(false);
         expect(wrapper.emitted('update:modelValue')).toBeUndefined();
         expect(wrapper.emitted('create')).toBeUndefined();
+    });
+
+    it('hands onSelect the term typed, trimmed, and an empty one when nothing was', async () => {
+        const list = actions();
+        const wrapper = mountInDocument({ actions: list });
+        await trigger(wrapper).trigger('click');
+        await search(wrapper).setValue('  Sam Brooks ');
+        await actionRows(wrapper)[0]!.trigger('click');
+        expect(list[0]!.onSelect).toHaveBeenCalledWith('Sam Brooks');
+
+        await trigger(wrapper).trigger('click');
+        await press(wrapper, 'End');
+        await press(wrapper, 'Enter');
+        expect(list[1]!.onSelect).toHaveBeenCalledWith('');
+    });
+
+    it('draws the empty create row before the actions, and runs an action while loading', async () => {
+        const list = actions();
+        const wrapper = mountInDocument({ actions: list, creatable: true, createOnEmpty: true });
+        await trigger(wrapper).trigger('click');
+        expect(shape(wrapper)).toEqual([
+            'option',
+            'option',
+            'option',
+            'create',
+            'rule',
+            'action:new',
+            'action:import',
+        ]);
+
+        await wrapper.setProps({ loading: true });
+        expect(shape(wrapper)).toEqual(['line:Loading…', 'rule', 'action:new', 'action:import']);
+        await press(wrapper, 'ArrowDown');
+        await press(wrapper, 'Enter');
+        expect(list[0]!.onSelect).toHaveBeenCalledTimes(1);
+        expect(wrapper.emitted('create')).toBeUndefined();
+    });
+
+    it('orders the none row, the options, the empty create row and the actions, and clamps', async () => {
+        const list = actions();
+        const wrapper = mountInDocument({
+            actions: list,
+            creatable: true,
+            createOnEmpty: true,
+            noneOption: true,
+        });
+        await trigger(wrapper).trigger('click');
+        expect(shape(wrapper)).toEqual([
+            'none',
+            'option',
+            'option',
+            'option',
+            'create',
+            'rule',
+            'action:new',
+            'action:import',
+        ]);
+        const ids = Array.from(
+            wrapper.get('[role="listbox"]').element.querySelectorAll('[role="option"]'),
+        ).map((el) => el.id);
+        expect(ids).toHaveLength(7);
+        await press(wrapper, 'Home');
+        expect(activeId(wrapper)).toBe(ids[0]);
+        for (const id of ids.slice(1)) {
+            await press(wrapper, 'ArrowDown');
+            expect(activeId(wrapper)).toBe(id);
+        }
+        await press(wrapper, 'ArrowDown');
+        expect(activeId(wrapper)).toBe(ids[6]);
+        await press(wrapper, 'ArrowUp');
+        await press(wrapper, 'ArrowUp');
+        expect(activeId(wrapper)).toBe(
+            wrapper.get('[data-testid="search-select-create"]').attributes('id'),
+        );
+        await press(wrapper, 'Enter');
+        expect(wrapper.emitted('create')).toEqual([['']]);
+        expect(list[0]!.onSelect).not.toHaveBeenCalled();
+
+        await trigger(wrapper).trigger('click');
+        await press(wrapper, 'End');
+        await press(wrapper, 'Enter');
+        expect(list[1]!.onSelect).toHaveBeenCalledWith('');
+    });
+
+    it('enters at the last action on ArrowUp from no highlight with createOnEmpty', async () => {
+        const wrapper = mountInDocument({
+            actions: actions(),
+            creatable: true,
+            createOnEmpty: true,
+        });
+        await trigger(wrapper).trigger('click');
+        await press(wrapper, 'ArrowUp');
+        expect(activeId(wrapper)).toBe(actionRows(wrapper)[1]!.attributes('id'));
     });
 
     it('calls onSelect on Enter on the highlighted action and leaves the value', async () => {

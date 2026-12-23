@@ -158,6 +158,7 @@
   "loadingResults": "Chargement…",
   "noMatches": "Aucune correspondance",
   "createOption": "Créer « {term} »",
+  "createOptionEmpty": "Créer",
   "entryLabel": "Entrée",
   "entryPlaceholder": "Rechercher une entrée…",
   "typePlaceholder": "Choisir un type…",

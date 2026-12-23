@@ -71,7 +71,10 @@ export type SearchSelectProps = Omit<
     defaultValue?: string | number | null;
     /** The chosen option's value, or `null` when the select is cleared. */
     onValueChange?: (value: string | number | null) => void;
-    /** The term typed in the quick-create row's offer, trimmed, when that row is chosen. */
+    /**
+     * The term typed, trimmed, when the quick-create row is chosen: `''` for the row
+     * `createOnEmpty` draws while nothing is typed.
+     */
     onCreate?: (term: string) => void;
     /**
      * The text typed, debounced by a quarter of a second. Only reported when `serverFilter` is set;
@@ -133,8 +136,29 @@ export type SearchSelectProps = Omit<
     noneOption?: boolean | string;
     /** Shows a loading line in place of the list while the caller fetches options. */
     loading?: boolean;
-    /** Offers a quick-create row for a typed term that matches no option exactly. */
+    /**
+     * Offers a quick-create row at the end of the options for a typed term, unless
+     * `hideCreateOnExactMatch` hides it for an exact match. Choosing it calls `onCreate` with the
+     * trimmed term.
+     */
     creatable?: boolean;
+    /**
+     * With `creatable`, also offers the quick-create row while nothing is typed ("Create new");
+     * choosing it calls `onCreate` with `''`. Off by default.
+     */
+    createOnEmpty?: boolean;
+    /**
+     * With `creatable`, hides the quick-create row while the term equals an option's label
+     * (trimmed, case folded); on by default. Off, the row stays, for a list where two entries may
+     * share a name.
+     */
+    hideCreateOnExactMatch?: boolean;
+    /**
+     * With `creatable`, the quick-create row's words for the trimmed term, `''` for the row
+     * `createOnEmpty` draws while nothing is typed. The label contract's `createOption` and
+     * `createOptionEmpty` when not given.
+     */
+    createLabel?: (term: string) => string;
     /**
      * Rows at the end of the list that do something rather than choose a value, each an `id`, a
      * `label`, an optional `icon` and an `onSelect`. Drawn after the options and the quick-create
@@ -298,7 +322,8 @@ interface Placed {
  * **Actions at the end of the list.** `actions` draws one row per action after the options and
  * the quick-create row, below a rule: never filtered by the term, never a value, and reached by
  * the arrow keys as the last rows (ArrowUp from no highlight lands on the last action). Choosing
- * one closes the list with the focus on the trigger, then calls its `onSelect`. With no option
+ * one closes the list with the focus on the trigger, then calls its `onSelect` with the term typed,
+ * trimmed, so a caller's own create action can start from it. With no option
  * listed and no term typed the actions stand alone, with no rule and no "No matches" line; while
  * `loading` they follow the loading line and can still be reached.
  *
@@ -338,6 +363,9 @@ export function SearchSelect({
     noneOption = false,
     loading = false,
     creatable = false,
+    createOnEmpty = false,
+    hideCreateOnExactMatch = true,
+    createLabel,
     actions,
     serverFilter = false,
     className,
@@ -381,7 +409,6 @@ export function SearchSelect({
      */
     const searchText = searchPlaceholder ?? labels.search;
     const emptyMessage = emptyText ?? labels.noMatches;
-    const createText = formatLabel(labels.createOption, { term: term.trim() });
 
     // What the trigger shows: the chosen option's label, else `selectedLabel` for a value no
     // option holds, else nothing (and the placeholder is drawn).
@@ -471,12 +498,28 @@ export function SearchSelect({
 
     const showCreate = (() => {
         const typed = term.trim();
-        if (!creatable || typed === '') {
+        if (!creatable) {
             return false;
+        }
+        if (typed === '') {
+            return createOnEmpty;
+        }
+        if (!hideCreateOnExactMatch) {
+            return true;
         }
         const needle = typed.toLowerCase();
         return !options.some((o) => o.label.toLowerCase() === needle);
     })();
+    // Worded only while the row is drawn, so a caller's `createLabel` is not called on every
+    // render of a list that offers no row.
+    const typedTerm = term.trim();
+    const createText = !showCreate
+        ? ''
+        : createLabel
+          ? createLabel(typedTerm)
+          : typedTerm === ''
+            ? labels.createOptionEmpty
+            : formatLabel(labels.createOption, { term: typedTerm });
 
     // The action rows, or none.
     const actionList: readonly SearchSelectAction[] = actions ?? NO_ACTIONS;
@@ -794,9 +837,11 @@ export function SearchSelect({
     }
 
     // An action closes the list first, so its `onSelect` may open a dialog over a settled page.
+    // It is given the term typed, trimmed, read before closing the list empties it.
     function act(action: SearchSelectAction, event?: MouseEvent): void {
+        const typed = term.trim();
         closeMenu(true, pointed(event));
-        action.onSelect();
+        action.onSelect(typed);
     }
 
     function clear(): void {

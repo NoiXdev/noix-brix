@@ -17,6 +17,7 @@ const searchSelect = {
     loadingResults,
     noMatches,
     createOption,
+    createOptionEmpty: 'Create new',
     selectPlaceholder,
     selectUnavailable: 'Unavailable',
     selectNone: 'None',

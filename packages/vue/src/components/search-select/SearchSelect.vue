@@ -103,7 +103,8 @@ import type { SearchSelectAction, SearchSelectOption } from './types';
  * **Actions at the end of the list.** `actions` draws one row per action after the options and
  * the quick-create row, below a rule: never filtered by the term, never a value, and reached by
  * the arrow keys as the last rows (ArrowUp from no highlight lands on the last action). Choosing
- * one closes the list with the focus on the trigger, then calls its `onSelect`. With no option
+ * one closes the list with the focus on the trigger, then calls its `onSelect` with the term typed,
+ * trimmed, so a caller's own create action can start from it. With no option
  * listed and no term typed the actions stand alone, with no rule and no "No matches" line; while
  * `loading` they follow the loading line and can still be reached.
  *
@@ -168,8 +169,29 @@ const props = withDefaults(
             noneOption?: boolean | string;
             /** Shows a loading line in place of the list while the caller fetches options. */
             loading?: boolean;
-            /** Offers a quick-create row for a typed term that matches no option exactly. */
+            /**
+             * Offers a quick-create row at the end of the options for a typed term, unless
+             * `hideCreateOnExactMatch` hides it for an exact match. Choosing it emits `create`
+             * with the trimmed term.
+             */
             creatable?: boolean;
+            /**
+             * With `creatable`, also offers the quick-create row while nothing is typed ("Create
+             * new"); choosing it emits `create` with `''`. Off by default.
+             */
+            createOnEmpty?: boolean;
+            /**
+             * With `creatable`, hides the quick-create row while the term equals an option's label
+             * (trimmed, case folded); on by default. Off, the row stays, for a list where two
+             * entries may share a name.
+             */
+            hideCreateOnExactMatch?: boolean;
+            /**
+             * With `creatable`, the quick-create row's words for the trimmed term, `''` for the
+             * row `createOnEmpty` draws while nothing is typed. The label contract's
+             * `createOption` and `createOptionEmpty` when not given.
+             */
+            createLabel?: (term: string) => string;
             /**
              * Rows at the end of the list that do something rather than choose a value, each an `id`,
              * a `label`, an optional `icon` and an `onSelect`. Drawn after the options and the
@@ -197,6 +219,9 @@ const props = withDefaults(
         noneOption: false,
         loading: false,
         creatable: false,
+        createOnEmpty: false,
+        hideCreateOnExactMatch: true,
+        createLabel: undefined,
         actions: undefined,
         serverFilter: false,
     },
@@ -205,7 +230,10 @@ const props = withDefaults(
 const emit = defineEmits<{
     /** The chosen option's value, or `null` when the select is cleared. */
     (e: 'update:modelValue', value: string | number | null): void;
-    /** The term typed in the quick-create row's offer, trimmed, when that row is chosen. */
+    /**
+     * The term typed, trimmed, when the quick-create row is chosen: `''` for the row
+     * `createOnEmpty` draws while nothing is typed.
+     */
     (e: 'create', term: string): void;
     /**
      * The text typed, debounced by a quarter of a second. Only emitted when `serverFilter` is set;
@@ -272,9 +300,13 @@ let parked: SearchSelectOption['value'] | typeof NOTHING_PARKED = NOTHING_PARKED
 const searchText = computed(() => props.searchPlaceholder ?? labels.value.search);
 const placeholderText = computed(() => props.placeholder ?? labels.value.selectPlaceholder);
 const emptyMessage = computed(() => props.emptyText ?? labels.value.noMatches);
-const createText = computed(() =>
-    formatLabel(labels.value.createOption, { term: term.value.trim() }),
-);
+const createText = computed(() => {
+    const typed = term.value.trim();
+    if (props.createLabel) return props.createLabel(typed);
+    return typed === ''
+        ? labels.value.createOptionEmpty
+        : formatLabel(labels.value.createOption, { term: typed });
+});
 
 /**
  * What the trigger shows: the chosen option's label, else `selectedLabel` for a value no option
@@ -635,8 +667,14 @@ const TriggerTrail: FunctionalComponent = () => {
 
 const showCreate = computed(() => {
     const value = term.value.trim();
-    if (!props.creatable || value === '') {
+    if (!props.creatable) {
         return false;
+    }
+    if (value === '') {
+        return props.createOnEmpty;
+    }
+    if (!props.hideCreateOnExactMatch) {
+        return true;
     }
     const needle = value.toLowerCase();
     return !props.options.some((o) => o.label.toLowerCase() === needle);
@@ -890,10 +928,14 @@ function create(event?: MouseEvent): void {
     closeMenu(true, pointed(event));
 }
 
-/** An action closes the list first, so its `onSelect` may open a dialog over a settled page. */
+/**
+ * An action closes the list first, so its `onSelect` may open a dialog over a settled page. It
+ * is given the term typed, trimmed, read before closing the list empties it.
+ */
 function act(action: SearchSelectAction, event?: MouseEvent): void {
+    const typed = term.value.trim();
     closeMenu(true, pointed(event));
-    action.onSelect();
+    action.onSelect(typed);
 }
 
 /**

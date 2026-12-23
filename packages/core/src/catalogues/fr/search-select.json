@@ -4,6 +4,7 @@
   "loadingResults": "Chargement…",
   "noMatches": "Aucune correspondance",
   "createOption": "Créer « {term} »",
+  "createOptionEmpty": "Créer",
   "selectPlaceholder": "Sélectionner…",
   "selectUnavailable": "Indisponible",
   "selectNone": "Aucune sélection"

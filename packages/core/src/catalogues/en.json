@@ -158,6 +158,7 @@
   "loadingResults": "Loading…",
   "noMatches": "No matches",
   "createOption": "Create “{term}”",
+  "createOptionEmpty": "Create new",
   "entryLabel": "Entry",
   "entryPlaceholder": "Find an entry…",
   "typePlaceholder": "Choose a type…",

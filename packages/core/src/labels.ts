@@ -959,6 +959,8 @@ export interface UiLabels {
     noMatches: string;
     /** The quick-create row of a searching control; `{term}` is what the user typed. */
     createOption: string;
+    /** A search select's quick-create row while nothing is typed. */
+    createOptionEmpty: string;
     /** Accessible name of the entry field of a morph select, which a form label cannot also name. */
     entryLabel: string;
     entryPlaceholder: string;

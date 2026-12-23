@@ -245,6 +245,99 @@ describe('SearchSelect', () => {
         expect(wrapper.find('[data-testid="search-select-create"]').exists()).toBe(false);
     });
 
+    describe('the quick-create row', () => {
+        it("is offered while nothing is typed with createOnEmpty, and creates from ''", async () => {
+            const wrapper = mountInDocument({ creatable: true, createOnEmpty: true });
+            await openMenu(wrapper);
+            const create = wrapper.get('[data-testid="search-select-create"]');
+            expect(create.text()).toContain('Create new');
+            const field = search(wrapper);
+            for (let step = 0; step < 4; step += 1) {
+                await field.trigger('keydown', { key: 'ArrowDown' });
+            }
+            expect(field.attributes('aria-activedescendant')).toBe(create.attributes('id'));
+            await field.trigger('keydown', { key: 'Enter' });
+            expect(wrapper.emitted('create')).toEqual([['']]);
+        });
+
+        it('enters at the empty create row on ArrowUp from no highlight', async () => {
+            const wrapper = mountInDocument({ creatable: true, createOnEmpty: true });
+            await openMenu(wrapper);
+            const field = search(wrapper);
+            await field.trigger('keydown', { key: 'ArrowUp' });
+            expect(field.attributes('aria-activedescendant')).toBe(
+                wrapper.get('[data-testid="search-select-create"]').attributes('id'),
+            );
+        });
+
+        it('takes its empty wording from the label contract', async () => {
+            const Host = defineComponent({
+                setup() {
+                    provideUiLabels({ createOptionEmpty: 'Add a customer' });
+                    return () =>
+                        h(SearchSelect, {
+                            modelValue: null,
+                            options,
+                            creatable: true,
+                            createOnEmpty: true,
+                        });
+                },
+            });
+            const wrapper = mount(Host, { attachTo: document.body });
+            mounted.push(wrapper);
+            await openMenu(wrapper);
+            expect(wrapper.get('[data-testid="search-select-create"]').text()).toContain(
+                'Add a customer',
+            );
+        });
+
+        it('stays on an exact match with hideCreateOnExactMatch off', async () => {
+            const wrapper = mountInDocument({ creatable: true, hideCreateOnExactMatch: false });
+            await openMenu(wrapper);
+            await search(wrapper).setValue(' ines kowalski ');
+            const create = wrapper.get('[data-testid="search-select-create"]');
+            expect(create.text()).toContain('Create “ines kowalski”');
+            await create.trigger('click');
+            expect(wrapper.emitted('create')).toEqual([['ines kowalski']]);
+        });
+
+        it('says what createLabel gives it, for a typed term and for none', async () => {
+            const createLabel = vi.fn((term: string) =>
+                term === '' ? 'New customer' : `New customer “${term}”`,
+            );
+            const wrapper = mountInDocument({ creatable: true, createOnEmpty: true, createLabel });
+            await openMenu(wrapper);
+            expect(wrapper.get('[data-testid="search-select-create"]').text()).toContain(
+                'New customer',
+            );
+            await search(wrapper).setValue('  Sam Brooks ');
+            expect(wrapper.get('[data-testid="search-select-create"]').text()).toContain(
+                'New customer “Sam Brooks”',
+            );
+            expect(createLabel).toHaveBeenLastCalledWith('Sam Brooks');
+        });
+
+        it('is not offered while nothing is typed without createOnEmpty', async () => {
+            const wrapper = mountInDocument({ creatable: true });
+            await openMenu(wrapper);
+            expect(wrapper.find('[data-testid="search-select-create"]').exists()).toBe(false);
+            // ArrowUp from no highlight enters at the last row, which is the last option.
+            const field = search(wrapper);
+            await field.trigger('keydown', { key: 'ArrowUp' });
+            expect(field.attributes('aria-activedescendant')).toBe(
+                wrapper.get('[data-testid="search-select-option-3"]').attributes('id'),
+            );
+            await search(wrapper).setValue('Sam Brooks');
+            expect(wrapper.find('[data-testid="search-select-create"]').exists()).toBe(true);
+        });
+
+        it('is not offered while nothing is typed with createOnEmpty but not creatable', async () => {
+            const wrapper = mountInDocument({ createOnEmpty: true });
+            await openMenu(wrapper);
+            expect(wrapper.find('[data-testid="search-select-create"]').exists()).toBe(false);
+        });
+    });
+
     it('does not filter internally but emits a debounced search when server-filtered', async () => {
         vi.useFakeTimers();
         const wrapper = mount(SearchSelect, {

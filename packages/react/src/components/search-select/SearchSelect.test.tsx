@@ -315,6 +315,74 @@ describe('SearchSelect', () => {
         expect(screen.queryByTestId('search-select-create')).toBeNull();
     });
 
+    describe('the quick-create row', () => {
+        it("is offered while nothing is typed with createOnEmpty, and creates from ''", () => {
+            const { onCreate } = setup({ creatable: true, createOnEmpty: true });
+            open();
+            expect(create().textContent).toContain('Create new');
+            for (let step = 0; step < 4; step += 1) key('ArrowDown');
+            expect(search().getAttribute('aria-activedescendant')).toBe(create().id);
+            key('Enter');
+            expect(onCreate).toHaveBeenCalledTimes(1);
+            expect(onCreate).toHaveBeenCalledWith('');
+        });
+
+        it('enters at the empty create row on ArrowUp from no highlight', () => {
+            setup({ creatable: true, createOnEmpty: true });
+            open();
+            key('ArrowUp');
+            expect(search().getAttribute('aria-activedescendant')).toBe(create().id);
+        });
+
+        it('takes its empty wording from the label contract', () => {
+            render(
+                <UiLabelsProvider labels={{ createOptionEmpty: 'Add a customer' }}>
+                    <SearchSelect value={null} options={options} creatable createOnEmpty />
+                </UiLabelsProvider>,
+            );
+            open();
+            expect(create().textContent).toContain('Add a customer');
+        });
+
+        it('stays on an exact match with hideCreateOnExactMatch off', () => {
+            const { onCreate } = setup({ creatable: true, hideCreateOnExactMatch: false });
+            open();
+            type(' ines kowalski ');
+            expect(create().textContent).toContain('Create “ines kowalski”');
+            fireEvent.click(create());
+            expect(onCreate).toHaveBeenCalledWith('ines kowalski');
+        });
+
+        it('says what createLabel gives it, for a typed term and for none', () => {
+            const createLabel = vi.fn((term: string) =>
+                term === '' ? 'New customer' : `New customer “${term}”`,
+            );
+            setup({ creatable: true, createOnEmpty: true, createLabel });
+            open();
+            expect(create().textContent).toContain('New customer');
+            type('  Sam Brooks ');
+            expect(create().textContent).toContain('New customer “Sam Brooks”');
+            expect(createLabel).toHaveBeenLastCalledWith('Sam Brooks');
+        });
+
+        it('is not offered while nothing is typed without createOnEmpty', () => {
+            setup({ creatable: true });
+            open();
+            expect(screen.queryByTestId('search-select-create')).toBeNull();
+            // ArrowUp from no highlight enters at the last row, which is the last option.
+            key('ArrowUp');
+            expect(search().getAttribute('aria-activedescendant')).toBe(option(3).id);
+            type('Sam Brooks');
+            expect(create()).not.toBeNull();
+        });
+
+        it('is not offered while nothing is typed with createOnEmpty but not creatable', () => {
+            setup({ createOnEmpty: true });
+            open();
+            expect(screen.queryByTestId('search-select-create')).toBeNull();
+        });
+    });
+
     it('does not filter internally but reports a debounced search when server-filtered', () => {
         vi.useFakeTimers();
         const { onSearch } = setup({ serverFilter: true });

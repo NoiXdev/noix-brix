@@ -158,6 +158,7 @@
   "loadingResults": "Se încarcă…",
   "noMatches": "Nicio potrivire",
   "createOption": "Creați „{term}”",
+  "createOptionEmpty": "Creați",
   "entryLabel": "Înregistrare",
   "entryPlaceholder": "Găsiți o înregistrare…",
   "typePlaceholder": "Alegeți un tip…",

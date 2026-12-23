@@ -158,6 +158,7 @@
   "loadingResults": "Wczytywanie…",
   "noMatches": "Brak dopasowań",
   "createOption": "Utwórz „{term}”",
+  "createOptionEmpty": "Utwórz",
   "entryLabel": "Wpis",
   "entryPlaceholder": "Znajdź wpis…",
   "typePlaceholder": "Wybierz typ…",

@@ -158,6 +158,7 @@
   "loadingResults": "Lädt…",
   "noMatches": "Keine Treffer",
   "createOption": "„{term}“ anlegen",
+  "createOptionEmpty": "Neu anlegen",
   "entryLabel": "Eintrag",
   "entryPlaceholder": "Eintrag suchen…",
   "typePlaceholder": "Typ wählen…",
