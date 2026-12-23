@@ -47,7 +47,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-16-compact-picker-menu-slots-save-bar.html`                   | a one-group appearance segment, user menu slots, an always-visible save bar: approved 2026-12-23 | —    |
 | `stage-17-blocking-notice-user-menu-status.html`                     | a notice on the blocking screen, a status line in the user menu's head: approved 2026-12-23      | —    |
 | `stage-18-compact-fields-flush-card-solid-destructive-link-bar.html` | compact fields, a flush card, a solid destructive button, horizontal links: approved 2026-12-23  | —    |
-| `stage-19-note-tab-bar-range-band-map.html`                          | a dialog's note, a phone tab bar, a chart's range band, many map points: proposed                | —    |
+| `stage-19-note-tab-bar-range-band-map.html`                          | a dialog's note, a phone tab bar, a chart's range band, many map points: approved 2026-12-23     | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                         | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                        | —    |
 
@@ -9934,10 +9934,11 @@ tone="danger"` draws the solid variant.
   prefix match. Two alternative top-bar looks are drawn and not chosen; the pill one keeps the
   outset ring because an inset one reads 2.85 in noix light. No new pairing for the approved look.
 
-## Stage 19 — proposed (`stage-19-note-tab-bar-range-band-map.html`, 2026-12-23)
+## Stage 19: a dialog's note, a phone tab bar, a range band, a map of many points (`stage-19-note-tab-bar-range-band-map.html`, 2026-12-23)
 
-**Status: PROPOSED, awaiting the owner's approval. Nothing on the page is built.** Four pieces of
-work, each with its open choices numbered on the page and the recommendation first in each.
+**Status: approved by the owner on 2026-12-23, with every recommendation the page prints. Nothing
+on the page is built yet.** Four pieces of work, each with its choices numbered on the page and the
+approved one first in each.
 
 - **T1, a note on the confirm dialog** (issue 203). `note: string | readonly string[]` on
   `ConfirmDialog`, one paragraph per string in `data-slot="confirm-dialog-note"`, drawn after the
@@ -9979,6 +9980,6 @@ work, each with its open choices numbered on the page and the recommendation fir
   draw and on `fit()` or the plate's "Show all", never by itself. No clustering in this stage: the
   library does it only through a second optional peer.
 
-The open choices, numbered on the page: T1-1 to T1-4, T2-1 to T2-6, T3-1 to T3-4 and T4-1 to T4-6.
-No contract entry, label, class string or component exists yet for any of them; the entries,
-labels and residuals named above are what the build would add once the choices are approved.
+The approved choices, numbered on the page: T1-1 to T1-4, T2-1 to T2-6, T3-1 to T3-4 and T4-1 to
+T4-6. No contract entry, label, class string or component exists yet for any of them; the entries,
+labels and residuals named above are what the build adds.
