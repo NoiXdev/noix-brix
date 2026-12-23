@@ -120,6 +120,15 @@
             "source": "brix"
           },
           {
+            "name": "size",
+            "type": "'sm' | 'default'",
+            "required": false,
+            "default": "'default'",
+            "description": "`sm` draws the trigger 28px tall, the height of `Button size=\"sm\"`, for a filter bar of fields, pickers and buttons in one row: the corner capped at 10px, the glyphs 14px and the clear button moved in with them. The text, the edge, the focus ring, the invalid edge and the fade are the default's, and the open list is the same list. A size other than `default` is drawn as `data-size` on the trigger.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "disabled",
             "type": "boolean",
             "required": false,
@@ -382,6 +391,15 @@
             "required": false,
             "default": "false",
             "description": "Draws the chosen option's hint after its label in the closed trigger.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'sm' | 'default'",
+            "required": false,
+            "default": "'default'",
+            "description": "`sm` draws the trigger 28px tall, the height of `Button size=\"sm\"`, for a filter bar of fields, pickers and buttons in one row: the corner capped at 10px, the glyphs 14px and the clear button moved in with them. The text, the edge, the focus ring, the invalid edge and the fade are the default's, and the open list is the same list. A size other than `default` is drawn as `data-size` on the trigger.",
             "kind": "prop",
             "source": "brix"
           },

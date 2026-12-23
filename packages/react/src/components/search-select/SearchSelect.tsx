@@ -113,6 +113,14 @@ export type SearchSelectProps = Omit<
     /** Draws the chosen option's hint after its label in the closed trigger. */
     hintInTrigger?: boolean;
     /**
+     * `sm` draws the trigger 28px tall, the height of `Button size="sm"`, for a filter bar of
+     * fields, pickers and buttons in one row: the corner capped at 10px, the glyphs 14px and the
+     * clear button moved in with them. The text, the edge, the focus ring, the invalid edge and
+     * the fade are the default's, and the open list is the same list. A size other than
+     * `default` is drawn as `data-size` on the trigger.
+     */
+    size?: 'sm' | 'default';
+    /**
      * A glyph before an option's label, in its row (`place` `'row'`) and in the closed trigger
      * (`'trigger'`), 16px, inked by the row's state. It wins over the option's `colour`; drawing
      * nothing for an option (`null`, `false`) falls back to its colour dot, or to no mark.
@@ -354,6 +362,7 @@ export function SearchSelect({
     selectedUnavailable = false,
     unavailableLabel,
     hintInTrigger = false,
+    size = 'default',
     renderMark,
     searchOnOpen = false,
     searchPlaceholder,
@@ -434,6 +443,8 @@ export function SearchSelect({
     // Whether the clear button sits over the trigger, and so what is drawn last before the
     // chevron keeps its width free: the label, or the hint or the tag after it.
     const clearRoom = clearable && model !== null;
+    // The compact trigger, whose clear room shrinks with its 14px glyphs.
+    const compact = size === 'sm';
     const trailing = unavailable || triggerHint !== undefined;
 
     // The mark an option draws in `place`, as a node: the render prop's, else its colour dot, else
@@ -1160,7 +1171,15 @@ export function SearchSelect({
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 aria-controls={open ? listId : undefined}
-                className="flex h-8 w-full items-center gap-1.5 rounded-lg border border-muted-foreground bg-transparent px-2.5 py-1 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:focus-visible:ring-2 aria-invalid:focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:aria-invalid:focus-visible:ring-ring"
+                data-size={compact ? 'sm' : undefined}
+                className={cn(
+                    'flex h-8 w-full items-center gap-1.5 rounded-lg border border-muted-foreground bg-transparent px-2.5 py-1 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:focus-visible:ring-2 aria-invalid:focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:aria-invalid:focus-visible:ring-ring',
+                    // `SelectTrigger`'s `sm`: 28px and the 10px corner cap; a caller's glyph
+                    // with no size of its own drops to 14px, as `Button`'s `sm` draws it, and so
+                    // does a mark's glyph, a package icon's `size-4` included.
+                    compact &&
+                        'h-7 gap-1 rounded-[min(var(--radius-md),10px)] px-2 py-0.5 [&_svg:not([class*=size-])]:size-3.5 [&_[data-slot=search-select-mark]_svg]:size-3.5',
+                )}
                 onClick={onTriggerClick}
                 onKeyDown={onTriggerKeyDown}
             >
@@ -1171,7 +1190,7 @@ export function SearchSelect({
                         'min-w-0 flex-1 truncate text-left',
                         !shownLabel && 'text-muted-foreground',
                         unavailable && 'italic',
-                        clearRoom && !trailing && 'pr-6',
+                        clearRoom && !trailing && (compact ? 'pr-5' : 'pr-6'),
                     )}
                 >
                     {shownLabel || (placeholder ?? labels.selectPlaceholder)}
@@ -1181,7 +1200,7 @@ export function SearchSelect({
                         data-slot="search-select-trigger-hint"
                         className={cn(
                             'shrink-0 text-[11px] text-muted-foreground tabular-nums',
-                            clearRoom && 'me-6',
+                            clearRoom && (compact ? 'me-5' : 'me-6'),
                         )}
                     >
                         {triggerHint}
@@ -1195,14 +1214,17 @@ export function SearchSelect({
                             BADGE_SHAPE,
                             stateToneClasses.neutral,
                             'shrink-0 font-semibold',
-                            clearRoom && 'me-6',
+                            clearRoom && (compact ? 'me-5' : 'me-6'),
                         )}
                     >
                         {unavailableLabel ?? labels.selectUnavailable}
                     </span>
                 ) : null}
                 <span className="shrink-0 text-muted-foreground">
-                    {nodeOr(chevronIcon, <ChevronDownIcon />)}
+                    {nodeOr(
+                        chevronIcon,
+                        <ChevronDownIcon className={compact ? 'size-3.5' : undefined} />,
+                    )}
                 </span>
             </button>
             {clearable && model !== null && !disabled ? (
@@ -1210,10 +1232,14 @@ export function SearchSelect({
                     type="button"
                     data-slot="search-select-clear"
                     aria-label={labels.clearSelection}
-                    className="absolute top-1/2 right-8 -translate-y-1/2 rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    className={cn(
+                        'absolute top-1/2 right-8 -translate-y-1/2 rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                        // The 14px chevron plus the 8px padding: the button stays over the end.
+                        compact && 'right-[26px] [&_svg:not([class*=size-])]:size-3.5',
+                    )}
                     onClick={clear}
                 >
-                    {nodeOr(clearIcon, <XIcon />)}
+                    {nodeOr(clearIcon, <XIcon className={compact ? 'size-3.5' : undefined} />)}
                 </button>
             ) : null}
 

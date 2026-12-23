@@ -23,7 +23,24 @@ describe('the search select page', () => {
         expect(text).toContain('An unavailable value');
         expect(text).toContain('A kept value');
         expect(text).toContain('Search from open');
-        expect(container.querySelectorAll('[role="combobox"]').length).toBe(19);
+        expect(text).toContain('The compact size, for a filter bar');
+        expect(container.querySelectorAll('[role="combobox"]').length).toBe(26);
+    });
+
+    it('draws the compact filter bar and the trigger states at sm', () => {
+        const { container } = render(<SearchSelectView />);
+        const bar = container.querySelector('[data-testid="compact-filter-bar"]')!;
+        expect(bar.querySelector('input[data-slot="input"][data-size="sm"].h-7')).not.toBeNull();
+        expect(bar.querySelectorAll('[role="combobox"][data-size="sm"].h-7').length).toBe(3);
+        expect(bar.querySelectorAll('[data-slot="button"][data-size="sm"]').length).toBe(2);
+        const states = container.querySelector('[data-testid="compact-trigger-states"]')!;
+        const triggers = [...states.querySelectorAll('[role="combobox"]')];
+        expect(triggers.map((t) => t.getAttribute('data-size'))).toEqual(['sm', 'sm', 'sm', 'sm']);
+        expect(triggers[2]!.getAttribute('aria-invalid')).toBe('true');
+        expect((triggers[3] as HTMLButtonElement).disabled).toBe(true);
+        expect(
+            states.querySelector('[data-slot="search-select-clear"].right-\\[26px\\]'),
+        ).not.toBeNull();
     });
 
     it('puts the ids the measured states look for on one trigger each', () => {

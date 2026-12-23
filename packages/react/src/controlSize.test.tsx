@@ -1013,6 +1013,33 @@ describe('the touch size reaches', () => {
         expect(declared(row)).toEqual(new Set(['min-height', 'font-size', 'padding-block']));
     });
 
+    it("a search select's sm trigger takes the touch size and its clear button's place", () => {
+        const host = touch(
+            <SearchSelect
+                value="chain"
+                onValueChange={noop}
+                clearable
+                size="sm"
+                options={[
+                    { value: 'chain', label: 'Chain' },
+                    { value: 'tube', label: 'Inner tube' },
+                ]}
+            />,
+        );
+        const trigger = one(host, '[role="combobox"]');
+        // The 28px string is a utility; the touch rules are unlayered, so they lift it to 48px.
+        expect(trigger.getAttribute('data-size')).toBe('sm');
+        expect(trigger.classList).toContain('h-7');
+        expect(declared(trigger)).toEqual(
+            new Set(['min-height', 'font-size', 'padding-inline', 'border-radius']),
+        );
+        // The clear button's touch place (42px in from the end) replaces `right-[26px]`, and the
+        // chevron takes its 20px, so the button sits clear of the 16px padding and the glyph.
+        const clear = one(host, '[data-slot="search-select"] > button[aria-label]');
+        expect(clear.classList).toContain('right-[26px]');
+        expectSearchClear(clear, trigger, false);
+    });
+
     it("a date picker's box, its input and its two buttons", () => {
         const host = touch(
             <DatePicker value="2026-12-10" onValueChange={noop} aria-label="Drop-off" />,

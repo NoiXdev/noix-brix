@@ -9934,6 +9934,44 @@ tone="danger"` draws the solid variant.
   prefix match. Two alternative top-bar looks are drawn and not chosen; the pill one keeps the
   outset ring because an inset one reads 2.85 in noix light. No new pairing for the approved look.
 
+### F1, the compact size, as built (issues 194 and 199, 2026-12-23)
+
+**Status: built in both packages on 2026-12-23**, with the owner's approved choices F1-1 to F1-5.
+`Input` takes `size?: 'sm' | 'default' | 'lg'` and `SearchSelect` `size?: 'sm' | 'default'`. At
+`sm` the field adds the page's `h-7 rounded-[min(var(--radius-md),10px)] py-0.5` over its default
+string (`px-2.5` and `text-base md:text-sm` kept), and the trigger adds `h-7 gap-1
+rounded-[min(var(--radius-md),10px)] px-2 py-0.5 [&_svg:not([class*=size-])]:size-3.5`, its clear
+button `right-[26px] [&_svg:not([class*=size-])]:size-3.5` and its label's clear room `pr-5`. Every
+colour, the ring, the invalid edge and halo and the fade are the default's. The siblings (F1-5),
+`TimeZoneSelect` among them, keep their one size: the React `TimeZoneSelectProps` leaves `size`
+out of its type, as the Vue field's props do not declare it. In Vue a `size` attribute still falls through to
+`SearchSelect` and draws the compact trigger, untyped; the field's docblock says so.
+
+**The contract.** No new pairing, as the page says.
+
+**Deviations from the page.** None in a pixel. What the page does not show, or leaves open:
+
+- `data-size` is drawn for a size other than `default` only, on the input and on the trigger, so a
+  field or a select given no size (or `default`) draws the markup it drew before; the page's API
+  note says `data-size` without saying when. `Input size="lg"` now writes `data-size="lg"` too.
+- The family's own glyphs carry `size-4`, which the page's `[&_svg:not([class*=size-])]` does not
+  reach, so at `sm` the default chevron and clear glyph are given `size-3.5` themselves; the page's
+  rule is kept for a caller's glyph in the `chevron-icon` or `clear-icon` slot (React:
+  `chevronIcon`, `clearIcon`) that names no size. A mark's glyph (`option-mark`, React `renderMark`) drops to 14px
+  at `sm` too, a package icon's `size-4` included, by `[&_[data-slot=search-select-mark]_svg]:size-3.5`
+  on the trigger.
+- A trailing hint (`hintInTrigger`) or the unavailable tag keeps the clear room after itself at
+  `me-5` in place of `me-6`, the label's `pr-5` beside it; the page names only the label.
+- Under `data-brix-control-size="touch"` the touch rules raise an `sm` field and trigger as they
+  raise the default ones (height, type, padding, corner); they restate no `gap`, so an `sm`
+  trigger keeps its 4px gap there, and its clear button still sits clear of the chevron.
+- The contract takes no new entry: the sites of the field-ground, resting-edge, invalid-edge and
+  focus-ring entries now name `input/Input.vue` and `search-select/SearchSelect.vue`, `sm` included.
+- The playgrounds draw the filter bar, the trigger's states at `sm` and the field's states at `sm`
+  on the search select's page, and the field's states and a filter bar in a card's header on the
+  input's page. The phone and the scrolling bar (F1-3) and the chip look (F1-4 B) are not drawn:
+  the bar is the caller's, and the chip was not chosen.
+
 ### Stage 18, F2: the flush card, as built (issue 197, 2026-12-23)
 
 **Status: built in both packages**, with the owner's approved choices F2-1 to F2-3. `Card` takes

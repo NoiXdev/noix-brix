@@ -7,6 +7,7 @@ import {
     CardTitle,
     FormField,
     Input,
+    SearchSelect,
 } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
@@ -18,6 +19,13 @@ const tag = ref('');
 const hours = ref(2.5);
 const email = ref('not-an-address');
 const search = ref('');
+const part = ref('Chain');
+const partQuery = ref('');
+const supplier = ref<string | number | null>(null);
+const suppliers = [
+    { value: 'north', label: 'North Cycle Supply' },
+    { value: 'harbour', label: 'Harbour Parts' },
+];
 </script>
 
 <template>
@@ -25,17 +33,18 @@ const search = ref('');
         family="input"
         crumb="Controls · Input"
         title="Input"
-        lead="One field in two geometries: the compact `default` for dense screens, and `lg` for a
-              full-width entry surface. Focus, invalid and disabled are the same tokens in both, so
-              a form keeps its behaviour when it changes shape."
+        lead="One field in three geometries: the compact `default` for dense screens, `sm` for a
+              filter bar beside a small `Button`, and `lg` for a full-width entry
+              surface. Focus, invalid and disabled are the same tokens in all three, so a form keeps
+              its behaviour when it changes shape."
     >
         <template #variants>
             <DemoBlock
-                title="Both sizes, every state"
+                title="Every size, every state"
                 note="Click into each one: the focus ring is the theme's `--ring`, and the invalid ring
                       is `--destructive` at a lower alpha. Disabled fields also tint their fill."
             >
-                <div class="grid gap-6 lg:grid-cols-2">
+                <div class="grid gap-6 lg:grid-cols-3">
                     <div class="grid gap-3">
                         <span class="text-muted-foreground text-xs font-semibold">
                             size="default" — 32px high
@@ -70,6 +79,26 @@ const search = ref('');
                         <!-- No `type="file"` here on purpose: the component binds `v-model`
                              internally, and a file input is the one kind that cannot be driven
                              that way — its `file:*` classes are therefore not shown. -->
+                    </div>
+                    <div data-testid="input-sm-states" class="grid content-start gap-3">
+                        <span class="text-muted-foreground text-xs font-semibold">
+                            size="sm" — 28px high, for a filter bar
+                        </span>
+                        <Input v-model="part" size="sm" aria-label="Part, small" />
+                        <Input size="sm" placeholder="Search parts" aria-label="Empty, small" />
+                        <Input
+                            v-model="email"
+                            size="sm"
+                            aria-invalid="true"
+                            aria-label="Invalid, small"
+                            type="email"
+                        />
+                        <Input
+                            model-value="Archived"
+                            size="sm"
+                            disabled
+                            aria-label="Disabled, small"
+                        />
                     </div>
                     <div class="grid gap-3">
                         <span class="text-muted-foreground text-xs font-semibold">
@@ -185,6 +214,39 @@ const search = ref('');
                         <Input v-model="search" placeholder="Tag number, customer or bike" />
                         <Button>Search</Button>
                     </CardContent>
+                </Card>
+            </DemoBlock>
+
+            <DemoBlock
+                title="A filter bar in a card"
+                note='`size="sm"` beside a `SearchSelect size="sm"`: one 28px row in the header of a
+                      card. The text stays 16px below `md`, so a phone does not zoom on focus.'
+            >
+                <Card class="max-w-xl">
+                    <CardHeader>
+                        <div
+                            data-testid="input-filter-bar"
+                            class="flex flex-wrap items-center gap-2"
+                        >
+                            <CardTitle class="me-auto">Parts on order</CardTitle>
+                            <Input
+                                v-model="partQuery"
+                                size="sm"
+                                type="search"
+                                placeholder="Search parts"
+                                aria-label="Search parts"
+                                class="w-[150px]"
+                            />
+                            <SearchSelect
+                                v-model="supplier"
+                                size="sm"
+                                :options="suppliers"
+                                placeholder="Any supplier"
+                                aria-label="Supplier"
+                                class="w-[160px]"
+                            />
+                        </div>
+                    </CardHeader>
                 </Card>
             </DemoBlock>
 

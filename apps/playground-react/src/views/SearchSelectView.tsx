@@ -21,6 +21,13 @@ const customers: SearchSelectOption[] = [
 
 const NONE: SearchSelectOption[] = [];
 
+// The compact size's filter bar: the mechanics on the bench.
+const benchMechanics: SearchSelectOption[] = [
+    { value: 'jonas', label: 'Jonas Weber' },
+    { value: 'marta', label: 'Marta Okafor' },
+    { value: 'dev', label: 'Dev Patel' },
+];
+
 // Parts on the shelf: a sentence under the label, a part number at the row's end, a group.
 const shelf: SearchSelectOption[] = [
     {
@@ -307,6 +314,20 @@ export function SearchSelectView() {
         }, 400);
     }
 
+    // The compact size: a filter bar above the jobs list, and the trigger's states at `sm`.
+    const [filterQuery, setFilterQuery] = useState('');
+    const [filterStatus, setFilterStatus] = useState<string | number | null>('bench');
+    const [filterMechanic, setFilterMechanic] = useState<string | number | null>(null);
+    const [filterCustomer, setFilterCustomer] = useState<string | number | null>(null);
+    function resetFilters(): void {
+        setFilterQuery('');
+        setFilterStatus(null);
+        setFilterMechanic(null);
+        setFilterCustomer(null);
+    }
+    const [compactChosen, setCompactChosen] = useState<string | number | null>('jonas');
+    const [compactEmpty, setCompactEmpty] = useState<string | number | null>(null);
+
     const [customer, setCustomer] = useState<string | number | null>(null);
     const [bike, setBike] = useState('');
     const [submitted, setSubmitted] = useState(false);
@@ -504,6 +525,96 @@ export function SearchSelectView() {
                                 searchOnOpen
                                 placeholder="Open to load the customer book"
                                 onSearch={onOpenedSearch}
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="The compact size, for a filter bar"
+                        note='`size="sm"` draws the trigger 28px tall, the height of `Button size="sm"`, with
+                      14px glyphs and the clear button moved in with them. The text, the edge, the
+                      ring, the invalid edge and the fade are those of the default size, and the
+                      list it opens is the same list. The bar is drawn by the page, `flex flex-wrap
+                      gap-2`: 8px is the room of two rings, and on a phone it wraps.'
+                    >
+                        <div
+                            data-testid="compact-filter-bar"
+                            className="flex flex-wrap items-center gap-2"
+                        >
+                            <Input
+                                value={filterQuery}
+                                onValueChange={setFilterQuery}
+                                size="sm"
+                                type="search"
+                                placeholder="Search jobs"
+                                aria-label="Search jobs"
+                                className="w-[200px]"
+                            />
+                            <SearchSelect
+                                value={filterStatus}
+                                onValueChange={setFilterStatus}
+                                size="sm"
+                                options={statuses}
+                                placeholder="Any status"
+                                aria-label="Status"
+                                className="w-[150px]"
+                            />
+                            <SearchSelect
+                                value={filterMechanic}
+                                onValueChange={setFilterMechanic}
+                                size="sm"
+                                options={benchMechanics}
+                                placeholder="Any mechanic"
+                                aria-label="Mechanic"
+                                className="w-[150px]"
+                            />
+                            <SearchSelect
+                                value={filterCustomer}
+                                onValueChange={setFilterCustomer}
+                                size="sm"
+                                options={customers}
+                                placeholder="Any customer"
+                                aria-label="Customer"
+                                className="w-[150px]"
+                            />
+                            <Button size="sm" variant="outline" onClick={resetFilters}>
+                                Reset
+                            </Button>
+                            <Button size="sm">Save view</Button>
+                        </div>
+                        <div
+                            data-testid="compact-trigger-states"
+                            className="mt-4 grid max-w-[180px] gap-3"
+                        >
+                            <SearchSelect
+                                value={compactChosen}
+                                onValueChange={setCompactChosen}
+                                size="sm"
+                                options={benchMechanics}
+                                aria-label="Mechanic, chosen"
+                            />
+                            <SearchSelect
+                                value={compactEmpty}
+                                onValueChange={setCompactEmpty}
+                                size="sm"
+                                options={benchMechanics}
+                                placeholder="Any mechanic"
+                                aria-label="Mechanic, empty"
+                            />
+                            <SearchSelect
+                                value={compactEmpty}
+                                onValueChange={setCompactEmpty}
+                                size="sm"
+                                options={benchMechanics}
+                                placeholder="Pick a mechanic"
+                                aria-invalid="true"
+                                aria-label="Mechanic, invalid"
+                            />
+                            <SearchSelect
+                                value="jonas"
+                                size="sm"
+                                options={benchMechanics}
+                                disabled
+                                aria-label="Mechanic, disabled"
                             />
                         </div>
                     </DemoBlock>

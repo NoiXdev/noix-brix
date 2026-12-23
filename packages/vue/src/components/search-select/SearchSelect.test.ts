@@ -2,6 +2,7 @@ import { provideUiLabels } from '../../labels';
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
+import { ChevronDownIcon } from '../icon';
 import SearchSelect from './SearchSelect.vue';
 
 const options = [
@@ -1670,5 +1671,113 @@ describe('SearchSelect link keys', () => {
             { target: '_blank' },
         ];
         expect(written).toHaveLength(2);
+    });
+});
+
+describe('SearchSelect size', () => {
+    const geometry = (props: Record<string, unknown>) => {
+        const wrapper = mount(SearchSelect, {
+            props: { modelValue: 1, options, clearable: true, ...props },
+        });
+        mounted.push(wrapper);
+        const clear = wrapper.get('[data-slot="search-select-clear"]');
+        return {
+            trigger: trigger(wrapper),
+            label: trigger(wrapper).get('span'),
+            chevron: trigger(wrapper).get('span:last-child > svg'),
+            clear,
+            clearGlyph: clear.get('svg'),
+        };
+    };
+
+    it('keeps the default trigger and writes no data-size when no size is given', () => {
+        const parts = geometry({});
+        expect(parts.trigger.attributes('data-size')).toBeUndefined();
+        expect(parts.trigger.classes()).toEqual(
+            expect.arrayContaining(['h-8', 'gap-1.5', 'rounded-lg', 'px-2.5', 'py-1']),
+        );
+        expect(parts.label.classes()).toContain('pr-6');
+        expect(parts.chevron.classes()).toContain('size-4');
+        expect(parts.clear.classes()).toContain('right-8');
+        expect(parts.clearGlyph.classes()).toContain('size-4');
+    });
+
+    it('draws the same markup for size="default" as for no size', () => {
+        const plain = mount(SearchSelect, { props: { modelValue: 1, options, clearable: true } });
+        const given = mount(SearchSelect, {
+            props: { modelValue: 1, options, clearable: true, size: 'default' },
+        });
+        mounted.push(plain, given);
+        expect(given.html()).toBe(plain.html());
+    });
+
+    it('draws the compact trigger for size="sm": 28px, the sm corner, 14px glyphs', () => {
+        const parts = geometry({ size: 'sm' });
+        expect(parts.trigger.attributes('data-size')).toBe('sm');
+        const classes = parts.trigger.classes();
+        expect(classes).toEqual(
+            expect.arrayContaining([
+                'h-7',
+                'gap-1',
+                'rounded-[min(var(--radius-md),10px)]',
+                'px-2',
+                'py-0.5',
+                '[&_svg:not([class*=size-])]:size-3.5',
+                'text-sm',
+                'border-muted-foreground',
+                'focus-visible:ring-2',
+                'focus-visible:ring-offset-2',
+                'aria-invalid:border-destructive',
+                'disabled:opacity-50',
+            ]),
+        );
+        for (const replaced of ['h-8', 'gap-1.5', 'rounded-lg', 'px-2.5', 'py-1']) {
+            expect(classes).not.toContain(replaced);
+        }
+        expect(parts.label.classes()).toContain('pr-5');
+        expect(parts.label.classes()).not.toContain('pr-6');
+        expect(parts.chevron.classes()).toContain('size-3.5');
+        expect(parts.chevron.classes()).not.toContain('size-4');
+        expect(parts.clear.classes()).toContain('right-[26px]');
+        expect(parts.clear.classes()).not.toContain('right-8');
+        expect(parts.clearGlyph.classes()).toContain('size-3.5');
+        expect(parts.clearGlyph.classes()).not.toContain('size-4');
+    });
+
+    it("shrinks a mark's package icon to 14px at sm, its size-4 included", () => {
+        const wrapper = mount(SearchSelect, {
+            props: { modelValue: 1, options, size: 'sm' },
+            slots: { 'option-mark': () => h(ChevronDownIcon) },
+        });
+        mounted.push(wrapper);
+        const button = trigger(wrapper);
+        // An arbitrary variant with a descendant step outranks the icon's own `size-4` class.
+        expect(button.classes()).toContain('[&_[data-slot=search-select-mark]_svg]:size-3.5');
+        const glyph = button.get('[data-slot="search-select-mark"] > svg');
+        expect(glyph.classes()).toContain('size-4');
+        const plain = mount(SearchSelect, {
+            props: { modelValue: 1, options },
+            slots: { 'option-mark': () => h(ChevronDownIcon) },
+        });
+        mounted.push(plain);
+        expect(trigger(plain).classes()).not.toContain(
+            '[&_[data-slot=search-select-mark]_svg]:size-3.5',
+        );
+    });
+
+    it('keeps the clear room after a trailing hint at the sm size', () => {
+        const wrapper = mount(SearchSelect, {
+            props: {
+                modelValue: 1,
+                options: [{ value: 1, label: 'Ines Kowalski', hint: '12' }],
+                clearable: true,
+                hintInTrigger: true,
+                size: 'sm',
+            },
+        });
+        mounted.push(wrapper);
+        const hint = wrapper.get('[data-slot="search-select-trigger-hint"]');
+        expect(hint.classes()).toContain('me-5');
+        expect(hint.classes()).not.toContain('me-6');
     });
 });

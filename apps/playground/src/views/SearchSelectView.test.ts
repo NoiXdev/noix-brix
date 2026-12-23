@@ -31,9 +31,30 @@ describe('the search select page', () => {
             'An unavailable value',
             'A kept value',
             'Search from open',
+            'The compact size, for a filter bar',
         ]) {
             expect(text).toContain(title);
         }
+    });
+
+    it('draws the compact filter bar and the trigger states at sm', async () => {
+        const page = await mounted();
+        const bar = page.get('[data-testid="compact-filter-bar"]');
+        expect(bar.find('input[data-slot="input"][data-size="sm"].h-7').exists()).toBe(true);
+        expect(bar.findAll('[role="combobox"][data-size="sm"].h-7')).toHaveLength(3);
+        expect(bar.findAll('[data-slot="button"][data-size="sm"]')).toHaveLength(2);
+        const triggers = page
+            .get('[data-testid="compact-trigger-states"]')
+            .findAll('[role="combobox"]');
+        expect(triggers.map((t) => t.attributes('data-size'))).toEqual(['sm', 'sm', 'sm', 'sm']);
+        expect(triggers[2]!.attributes('aria-invalid')).toBe('true');
+        expect(triggers[3]!.attributes('disabled')).toBeDefined();
+        expect(
+            page
+                .get('[data-testid="compact-trigger-states"]')
+                .find('[data-slot="search-select-clear"]')
+                .classes(),
+        ).toContain('right-[26px]');
     });
 
     it('draws the grouped shelf under its three headings', async () => {

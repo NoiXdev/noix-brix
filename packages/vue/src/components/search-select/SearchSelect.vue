@@ -158,6 +158,14 @@ const props = withDefaults(
             unavailableLabel?: string;
             /** Draws the chosen option's hint after its label in the closed trigger. */
             hintInTrigger?: boolean;
+            /**
+             * `sm` draws the trigger 28px tall, the height of `Button size="sm"`, for a filter bar of
+             * fields, pickers and buttons in one row: the corner capped at 10px, the glyphs 14px and
+             * the clear button moved in with them. The text, the edge, the focus ring, the invalid
+             * edge and the fade are the default's, and the open list is the same list. A size other
+             * than `default` is drawn as `data-size` on the trigger.
+             */
+            size?: 'sm' | 'default';
             /** Greys the trigger out; the list does not open. */
             disabled?: boolean;
             /** Draws a clear button beside the trigger while a value is chosen; on by default. */
@@ -211,6 +219,7 @@ const props = withDefaults(
         selectedUnavailable: false,
         unavailableLabel: undefined,
         hintInTrigger: false,
+        size: 'default',
         searchOnOpen: false,
         searchPlaceholder: undefined,
         emptyText: undefined,
@@ -339,6 +348,8 @@ const triggerHint = computed(() =>
  * keeps its width free: the label, or the hint or the tag after it.
  */
 const clearRoom = computed(() => props.clearable && props.modelValue !== null);
+// The compact trigger, whose clear room shrinks with its 14px glyphs.
+const compact = computed(() => props.size === 'sm');
 const trailing = computed(() => unavailable.value || triggerHint.value !== undefined);
 
 /** An option's mark: the slot's glyph with what it drew, its colour dot, or none. */
@@ -638,7 +649,7 @@ const TriggerTrail: FunctionalComponent = () => {
                     'data-slot': 'search-select-trigger-hint',
                     class: cn(
                         'shrink-0 text-[11px] text-muted-foreground tabular-nums',
-                        clearRoom.value && 'me-6',
+                        clearRoom.value && (compact.value ? 'me-5' : 'me-6'),
                     ),
                 },
                 triggerHint.value,
@@ -655,7 +666,7 @@ const TriggerTrail: FunctionalComponent = () => {
                         BADGE_SHAPE,
                         stateToneClasses.neutral,
                         'shrink-0 font-semibold',
-                        clearRoom.value && 'me-6',
+                        clearRoom.value && (compact.value ? 'me-5' : 'me-6'),
                     ),
                 },
                 props.unavailableLabel ?? labels.value.selectUnavailable,
@@ -1293,8 +1304,18 @@ function onRootFocusout(event: FocusEvent): void {
             :aria-expanded="open"
             :aria-controls="open ? listId : undefined"
             :disabled="props.disabled"
+            :data-size="compact ? 'sm' : undefined"
             v-bind="triggerAttrs()"
-            class="flex h-8 w-full items-center gap-1.5 rounded-lg border border-muted-foreground bg-transparent px-2.5 py-1 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:focus-visible:ring-2 aria-invalid:focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:aria-invalid:focus-visible:ring-ring"
+            :class="
+                cn(
+                    'flex h-8 w-full items-center gap-1.5 rounded-lg border border-muted-foreground bg-transparent px-2.5 py-1 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:focus-visible:ring-2 aria-invalid:focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:aria-invalid:focus-visible:ring-ring',
+                    // `SelectTrigger`'s `sm`: 28px and the 10px corner cap; a caller's glyph
+                    // with no size of its own drops to 14px, as `Button`'s `sm` draws it, and so
+                    // does a mark's glyph, a package icon's `size-4` included.
+                    compact &&
+                        'h-7 gap-1 rounded-[min(var(--radius-md),10px)] px-2 py-0.5 [&_svg:not([class*=size-])]:size-3.5 [&_[data-slot=search-select-mark]_svg]:size-3.5',
+                )
+            "
             @click="toggle"
             @keydown="onTriggerKeydown"
         >
@@ -1305,7 +1326,7 @@ function onRootFocusout(event: FocusEvent): void {
                         'min-w-0 flex-1 truncate text-left',
                         !shownLabel && 'text-muted-foreground',
                         unavailable && 'italic',
-                        clearRoom && !trailing && 'pr-6',
+                        clearRoom && !trailing && (compact ? 'pr-5' : 'pr-6'),
                     )
                 "
             >
@@ -1314,7 +1335,7 @@ function onRootFocusout(event: FocusEvent): void {
             <TriggerTrail />
             <span class="shrink-0 text-muted-foreground">
                 <slot name="chevron-icon">
-                    <ChevronDownIcon />
+                    <ChevronDownIcon :class="compact ? 'size-3.5' : undefined" />
                 </slot>
             </span>
         </button>
@@ -1323,11 +1344,17 @@ function onRootFocusout(event: FocusEvent): void {
             type="button"
             data-slot="search-select-clear"
             :aria-label="labels.clearSelection"
-            class="absolute top-1/2 right-8 -translate-y-1/2 rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            :class="
+                cn(
+                    'absolute top-1/2 right-8 -translate-y-1/2 rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                    // The 14px chevron plus the 8px padding: the button stays over the end.
+                    compact && 'right-[26px] [&_svg:not([class*=size-])]:size-3.5',
+                )
+            "
             @click="clear"
         >
             <slot name="clear-icon">
-                <XIcon />
+                <XIcon :class="compact ? 'size-3.5' : undefined" />
             </slot>
         </button>
 

@@ -29,6 +29,8 @@ export type TimeZoneSelectProps = Omit<
     | 'selectedUnavailable'
     | 'unavailableLabel'
     | 'hintInTrigger'
+    // The compact size is the search select's alone for now, as the Vue field draws it.
+    | 'size'
     | 'renderMark'
     | 'searchOnOpen'
     | 'searchPlaceholder'

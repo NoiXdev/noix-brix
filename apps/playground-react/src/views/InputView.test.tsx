@@ -9,7 +9,8 @@ describe('the input page', () => {
         const { container } = render(<InputView />);
 
         const text = container.textContent ?? '';
-        expect(text).toContain('Both sizes, every state');
+        expect(text).toContain('Every size, every state');
+        expect(text).toContain('A filter bar in a card');
         expect(text).toContain('With a label, as a form field');
         expect(text).toContain('In a card, beside a button');
         expect(text).toContain('The entry surface');
@@ -28,5 +29,18 @@ describe('the input page', () => {
         )!;
         fireEvent.change(bike, { target: { value: 'Tandem' } });
         expect(bike.value).toBe('Tandem');
+    });
+
+    it('draws the sm states and the filter bar at 28px', () => {
+        const { container } = render(<InputView />);
+        const states = container.querySelectorAll('[data-testid="input-sm-states"] input');
+        expect(states).toHaveLength(4);
+        for (const field of states) {
+            expect(field.getAttribute('data-size')).toBe('sm');
+            expect(field.classList).toContain('h-7');
+        }
+        const bar = container.querySelector('[data-testid="input-filter-bar"]')!;
+        expect(bar.querySelector('input[data-size="sm"]')).not.toBeNull();
+        expect(bar.querySelector('[role="combobox"][data-size="sm"]')).not.toBeNull();
     });
 });

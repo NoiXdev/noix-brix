@@ -136,6 +136,48 @@ describe('Input', () => {
             expect(classes).toContain('text-center');
         });
 
+        it('draws the compact sm geometry, the select trigger sm string', () => {
+            const input = mount(Input, { props: { size: 'sm' } }).get('input');
+            const classes = input.classes();
+            expect(classes).toEqual(
+                expect.arrayContaining([
+                    'h-7',
+                    'rounded-[min(var(--radius-md),10px)]',
+                    'py-0.5',
+                    'px-2.5',
+                ]),
+            );
+            expect(classes).not.toContain('h-8');
+            expect(classes).not.toContain('rounded-lg');
+            expect(classes).not.toContain('py-1');
+            expect(input.attributes('data-size')).toBe('sm');
+        });
+
+        it('keeps the 16px phone text and every state at size="sm"', () => {
+            const classes = mount(Input, { props: { size: 'sm' } })
+                .get('input')
+                .classes();
+            expect(classes).toEqual(
+                expect.arrayContaining([
+                    'text-base',
+                    'md:text-sm',
+                    'border-muted-foreground',
+                    'focus-visible:ring-2',
+                    'focus-visible:ring-offset-2',
+                    'focus-visible:ring-offset-background',
+                    'aria-invalid:border-destructive',
+                    'aria-invalid:ring-3',
+                    'disabled:opacity-50',
+                ]),
+            );
+        });
+
+        it('writes data-size only for a size other than the default', () => {
+            expect(mount(Input).get('input').attributes('data-size')).toBeUndefined();
+            const lg = mount(Input, { props: { size: 'lg' } }).get('input');
+            expect(lg.attributes('data-size')).toBe('lg');
+        });
+
         it('consumes size instead of handing it to the native <input size> attribute', () => {
             // Left as a fallthrough attr, Vue tries `input.size = 'lg'` and warns that it is invalid.
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

@@ -7,9 +7,15 @@ import {
     CardTitle,
     FormField,
     Input,
+    SearchSelect,
 } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
+
+const suppliers = [
+    { value: 'north', label: 'North Cycle Supply' },
+    { value: 'harbour', label: 'Harbour Parts' },
+];
 
 export function InputView() {
     const [bike, setBike] = useState('Gravel 700c, frame 54');
@@ -18,22 +24,26 @@ export function InputView() {
     const [hours, setHours] = useState('2.5');
     const [email, setEmail] = useState('not-an-address');
     const [search, setSearch] = useState('');
+    const [part, setPart] = useState('Chain');
+    const [partQuery, setPartQuery] = useState('');
+    const [supplier, setSupplier] = useState<string | number | null>(null);
 
     return (
         <FamilyPage
             family="input"
             crumb="Controls · Input"
             title="Input"
-            lead="One field in two geometries: the compact `default` for dense screens, and `lg` for a
-              full-width entry surface. Focus, invalid and disabled are the same tokens in both, so
-              a form keeps its behaviour when it changes shape."
+            lead="One field in three geometries: the compact `default` for dense screens, `sm` for a
+              filter bar beside a small `Button`, and `lg` for a full-width entry
+              surface. Focus, invalid and disabled are the same tokens in all three, so a form keeps
+              its behaviour when it changes shape."
             variants={
                 <DemoBlock
-                    title="Both sizes, every state"
+                    title="Every size, every state"
                     note="Click into each one: the focus ring is the theme's `--ring`, and the invalid ring
                       is `--destructive` at a lower alpha. Disabled fields also tint their fill."
                 >
-                    <div className="grid gap-6 lg:grid-cols-2">
+                    <div className="grid gap-6 lg:grid-cols-3">
                         <div className="grid gap-3">
                             <span className="text-muted-foreground text-xs font-semibold">
                                 {'size="default"'} — 32px high
@@ -70,6 +80,32 @@ export function InputView() {
                             {/* No `type="file"` here on purpose: the component binds its value
                                 internally, and a file input is the one kind that cannot be driven
                                 that way — its `file:*` classes are therefore not shown. */}
+                        </div>
+                        <div data-testid="input-sm-states" className="grid content-start gap-3">
+                            <span className="text-muted-foreground text-xs font-semibold">
+                                {'size="sm"'} — 28px high, for a filter bar
+                            </span>
+                            <Input
+                                value={part}
+                                onValueChange={setPart}
+                                size="sm"
+                                aria-label="Part, small"
+                            />
+                            <Input size="sm" placeholder="Search parts" aria-label="Empty, small" />
+                            <Input
+                                value={email}
+                                onValueChange={setEmail}
+                                size="sm"
+                                aria-invalid="true"
+                                aria-label="Invalid, small"
+                                type="email"
+                            />
+                            <Input
+                                value="Archived"
+                                size="sm"
+                                disabled
+                                aria-label="Disabled, small"
+                            />
                         </div>
                         <div className="grid gap-3">
                             <span className="text-muted-foreground text-xs font-semibold">
@@ -199,6 +235,41 @@ export function InputView() {
                                 />
                                 <Button>Search</Button>
                             </CardContent>
+                        </Card>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="A filter bar in a card"
+                        note='`size="sm"` beside a `SearchSelect size="sm"`: one 28px row in the header of a
+                      card. The text stays 16px below `md`, so a phone does not zoom on focus.'
+                    >
+                        <Card className="max-w-xl">
+                            <CardHeader>
+                                <div
+                                    data-testid="input-filter-bar"
+                                    className="flex flex-wrap items-center gap-2"
+                                >
+                                    <CardTitle className="me-auto">Parts on order</CardTitle>
+                                    <Input
+                                        value={partQuery}
+                                        onValueChange={setPartQuery}
+                                        size="sm"
+                                        type="search"
+                                        placeholder="Search parts"
+                                        aria-label="Search parts"
+                                        className="w-[150px]"
+                                    />
+                                    <SearchSelect
+                                        value={supplier}
+                                        onValueChange={setSupplier}
+                                        size="sm"
+                                        options={suppliers}
+                                        placeholder="Any supplier"
+                                        aria-label="Supplier"
+                                        className="w-[160px]"
+                                    />
+                                </div>
+                            </CardHeader>
                         </Card>
                     </DemoBlock>
 
