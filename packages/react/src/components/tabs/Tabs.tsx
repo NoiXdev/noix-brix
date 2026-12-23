@@ -317,6 +317,10 @@ const TRIGGER_WIDTH = {
  * No tab roles and no panels are drawn, the arrow keys do nothing (each link is an ordinary tab
  * stop), and `onValueChange` is not called: the page below is the router's. An item without `to`
  * is drawn as plain text in the resting look, with a development warning.
+ * The page finds the current item from the route: `currentLinkItem(items, path)` from
+ * `@noix-dev/brix-core` gives the value of the item whose `to` names the path or a place above it,
+ * by whole segments, for `value`. A disabled item is not skipped there: leave it out of `items` to
+ * skip it.
  *
  * A count with `countLabel`, or one above `countCap`, keeps its number visible and hidden from
  * assistive technology, and an `sr-only` span holds what is read: `countLabel`, else the full

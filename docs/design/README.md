@@ -9972,6 +9972,19 @@ out of its type, as the Vue field's props do not declare it. In Vue a `size` att
   input's page. The phone and the scrolling bar (F1-3) and the chip look (F1-4 B) are not drawn:
   the bar is the caller's, and the chip was not chosen.
 
+**F4 as built (2026-12-23).** Built as approved (F4-1 A, F4-2 A, F4-3 A, F4-4 none), with one
+change of name. The segment-aware match is core's `currentLink(targets, current, match)`, which the
+link door's current marking (issue 202) added first: `match` is `'exact'` by default, the root and
+a route object match exactly only, a fragment and a trailing slash are ignored, the longest destination
+wins, and of two equal ones the earlier one whose query the path holds, else the earlier. The page's `currentLink(items, path, { match })`
+is therefore the thin adapter `currentLinkItem(items, path, { match })` in core's `linkBar.ts`: it
+reads the items' `to`, hands them to `currentLink`, defaults `match` to `'prefix'` (a bar marks the
+section a page is in) and gives back the item's `value` for `modelValue` (`value` in React). No
+class string and no pairing changed. Both playgrounds draw the record page and the top bar on the
+Tabs page over paths that exist nowhere (a stand-in door whose `navigate` writes the path,
+`onNavigate` in React). The usage example of Tabs is unchanged: a family has one, and the helper's
+entry is in the functions reference.
+
 ### Stage 18, F2: the flush card, as built (issue 197, 2026-12-23)
 
 **Status: built in both packages**, with the owner's approved choices F2-1 to F2-3. `Card` takes

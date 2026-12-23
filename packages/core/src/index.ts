@@ -125,6 +125,7 @@ export * from './labels/tree-nav';
 export * from './labels/update-notice';
 export * from './labels/user-menu';
 export * from './lineDiff';
+export * from './linkBar';
 export * from './linkDoor';
 export * from './logView';
 export * from './monthGrid';

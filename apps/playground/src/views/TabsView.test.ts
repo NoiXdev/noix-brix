@@ -26,6 +26,8 @@ describe('the tabs page', () => {
             'Underline bar, with counts and a tag',
             'Manual activation',
             'Links',
+            'Horizontal navigation: a record page',
+            'Horizontal navigation: a top bar',
             'Count label and cap',
         ])
             expect(page.text()).toContain(title);
@@ -54,6 +56,20 @@ describe('the tabs page', () => {
         await flushPromises();
         expect(nav.findAll('a')[2]!.attributes('aria-current')).toBe('page');
         expect(nav.findAll('a')[2]!.attributes('href')).toBe('/tabs?job=history');
+
+        // Fails if: the bars stop reading the path, or a child page stops marking its section.
+        const record = page.get('[data-testid="tabs-record"] nav');
+        const current = (nav: typeof record) =>
+            nav
+                .findAll('a')
+                .filter((a) => a.attributes('aria-current') === 'page')
+                .map((a) => a.text());
+        expect(current(record)).toEqual(['Jobs']);
+        await record.findAll('a')[2]!.trigger('click');
+        expect(current(record)).toEqual(['Invoices']);
+        const top = page.get('[data-testid="tabs-topbar"] nav');
+        expect(current(top)).toEqual(['My bikes']);
+        expect(top.element.parentElement!.className).toContain('border-b-0');
 
         const waiting = page.get('[data-testid="tab-count-waiting"]');
         expect(waiting.text()).toBe('99+');

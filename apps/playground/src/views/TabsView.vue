@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { currentLinkItem } from '@noix-dev/brix-core';
 import { Button, FormField, Input, Tabs, type TabItem, type TabsChange } from '@noix-dev/brix-vue';
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
+import PathLinkDoor from '../components/PathLinkDoor.vue';
 import { repairJobs } from '../fixtures/workshop';
 
 const headline = repairJobs[0];
@@ -64,6 +66,27 @@ const jobSection = computed(() => {
         ? job
         : 'overview';
 });
+
+/** A customer's sections and the main sections of a customer-facing site, as paths. */
+const customerLinks: TabItem[] = [
+    { value: 'overview', label: 'Overview', to: '/customers/12' },
+    { value: 'jobs', label: 'Jobs', to: '/customers/12/jobs' },
+    { value: 'invoices', label: 'Invoices', to: '/customers/12/invoices' },
+    { value: 'bikes', label: 'Bikes', to: '/customers/12/bikes' },
+    { value: 'notes', label: 'Notes', to: '/customers/12/notes' },
+    { value: 'documents', label: 'Documents', to: '/customers/12/documents' },
+];
+const mainLinks: TabItem[] = [
+    { value: 'home', label: 'Home', to: '/' },
+    { value: 'bikes', label: 'My bikes', to: '/bikes' },
+    { value: 'bookings', label: 'Bookings', to: '/bookings' },
+    { value: 'invoices', label: 'Invoices', to: '/invoices' },
+];
+// A child page of Jobs: the bar marks the section it is in.
+const recordPath = ref('/customers/12/jobs/1042');
+const sitePath = ref('/bikes/7');
+const recordCurrent = computed(() => currentLinkItem(customerLinks, recordPath.value) ?? '');
+const siteCurrent = computed(() => currentLinkItem(mainLinks, sitePath.value) ?? '');
 
 const counted: TabItem[] = [
     { value: 'open', label: 'Open jobs', count: 3, countLabel: '3 waiting on the bench' },
@@ -286,6 +309,53 @@ const phone = ref('alerts');
                 <p class="text-muted-foreground p-3 text-sm">
                     Showing the {{ jobSection }} section.
                 </p>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Horizontal navigation: a record page"
+                note="`currentLinkItem(items, path)` finds the current link from the path: the longest
+                      address that is a segment prefix of it, so the child page `/customers/12/jobs/1042`
+                      marks Jobs, and `/customers/120` would mark nothing. The bar stays blind to the
+                      route; the page passes the result as `modelValue`. A press is handed to the
+                      link door's `navigate`, which here only writes the path."
+            >
+                <div data-testid="tabs-record">
+                    <PathLinkDoor v-model="recordPath">
+                        <Tabs
+                            :model-value="recordCurrent"
+                            :items="customerLinks"
+                            list-label="Customer sections"
+                            kind="links"
+                            overflow="scroll"
+                        />
+                    </PathLinkDoor>
+                    <p class="text-muted-foreground p-3 text-sm" data-testid="tabs-record-path">
+                        {{ recordPath }}
+                    </p>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Horizontal navigation: a top bar"
+                note="The same bar in a top bar with `bar-class=&quot;border-b-0&quot;`, the bar's own
+                      rule dropped for the top bar's. The root link names only `/`, so Home
+                      does not mark every page."
+            >
+                <div
+                    class="border-border flex h-[52px] items-center gap-4 rounded-lg border px-4"
+                    data-testid="tabs-topbar"
+                >
+                    <span class="text-sm font-extrabold whitespace-nowrap">Spoke &amp; Chain</span>
+                    <PathLinkDoor v-model="sitePath">
+                        <Tabs
+                            :model-value="siteCurrent"
+                            :items="mainLinks"
+                            list-label="Main"
+                            kind="links"
+                            bar-class="border-b-0"
+                        />
+                    </PathLinkDoor>
+                </div>
             </DemoBlock>
 
             <DemoBlock

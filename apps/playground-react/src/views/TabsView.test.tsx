@@ -44,7 +44,13 @@ describe('the tabs page', () => {
     it('logs the source of each change, follows a link bar and caps a count', async () => {
         const { container } = render(<TabsView />);
         const text = container.textContent ?? '';
-        for (const title of ['Manual activation', 'Links', 'Count label and cap'])
+        for (const title of [
+            'Manual activation',
+            'Links',
+            'Horizontal navigation: a record page',
+            'Horizontal navigation: a top bar',
+            'Count label and cap',
+        ])
             expect(text).toContain(title);
 
         const manual = Array.from(container.querySelectorAll('[role="tablist"]')).find(
@@ -70,6 +76,19 @@ describe('the tabs page', () => {
         expect(links[2]!.getAttribute('aria-current')).toBe('page');
         expect(window.location.search).toBe('?job=history');
         window.history.replaceState({}, '', '/');
+
+        // Fails if: the bars stop reading the path, or a child page stops marking its section.
+        const record = container.querySelector('[data-testid="tabs-record"] nav')!;
+        const current = (nav: Element) =>
+            [...nav.querySelectorAll('a')]
+                .filter((a) => a.getAttribute('aria-current') === 'page')
+                .map((a) => a.textContent);
+        expect(current(record)).toEqual(['Jobs']);
+        fireEvent.click(record.querySelectorAll('a')[2]!);
+        expect(current(record)).toEqual(['Invoices']);
+        const top = container.querySelector('[data-testid="tabs-topbar"] nav')!;
+        expect(current(top)).toEqual(['My bikes']);
+        expect(top.parentElement!.className).toContain('border-b-0');
 
         const waiting = container.querySelector('[data-testid="tab-count-waiting"]')!;
         expect(waiting.textContent).toBe('99+');
