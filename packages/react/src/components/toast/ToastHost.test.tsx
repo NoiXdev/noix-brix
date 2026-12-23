@@ -281,6 +281,32 @@ describe('ToastHost', () => {
         expect(at('toast-error')).toBeNull();
     });
 
+    it('draws an error given an empty message as an alert with its title alone', () => {
+        render(<ToastHost />);
+        raise(() => {
+            toast.error('Session expired', '');
+            toast.task('Working').error('Task failed', '   ');
+        });
+
+        const errors = Array.from(
+            document.querySelectorAll<HTMLElement>('[data-testid="toast-error"]'),
+        );
+        expect(errors).toHaveLength(2);
+        for (const item of errors) {
+            expect(item.getAttribute('role')).toBe('alert');
+            expect(item.querySelector('[data-testid="toast-title"]')).not.toBeNull();
+            expect(item.querySelector('[data-testid="toast-message"]')).toBeNull();
+        }
+    });
+
+    it('draws a warning given an empty message with its title alone', () => {
+        render(<ToastHost />);
+        raise(() => toast.warning('Careful', ''));
+
+        expect(at('toast-warning')).not.toBeNull();
+        expect(at('toast-message')).toBeNull();
+    });
+
     it('words an error that has no message from the label contract', () => {
         render(<ToastHost />);
         raise(() => toast.error('Saving failed'));

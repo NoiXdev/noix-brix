@@ -23,6 +23,10 @@ export interface ToastItem {
      * an error that was given no words of its own. The host words the error's fallback from the
      * label contract (`writeError`), so it follows the application's language and this module
      * stays free of copy; the other kinds have no fallback and show their title alone.
+     *
+     * `''` is a second line asked to be absent: an empty or whitespace-only message is stored as
+     * `''` for every kind, and no host draws a span for it. An error given `''` keeps its
+     * assertive `alert` role and shows its title alone, with no fallback.
      */
     message: string | null;
     link: ToastLink | null;
@@ -48,6 +52,7 @@ export interface ToastTask {
     /** `message` omitted keeps the current one; `null` clears it. */
     progress(fraction: number | null, message?: string | null): void;
     success(title: string, link?: ToastLink | null, options?: ToastTaskSuccessOptions): void;
+    /** `message` of `''` (or only whitespace) draws the title alone; `null` or omitted: the host's fallback. */
     error(title: string, message?: string | null, options?: ToastOptions): void;
     /**
      * Settles the task as a warning: it ended, but with something the person should know. The
@@ -102,9 +107,14 @@ function publish(next: readonly ToastItem[]): void {
 // twice would let a timer armed for one entry dismiss another.
 let nextId = 1;
 
+/** An empty or whitespace-only message is `''`, the explicit "no second line"; `null` stays `null`. */
+function normalizeMessage(message: string | null): string | null {
+    return message !== null && message.trim() === '' ? '' : message;
+}
+
 function push(item: Omit<ToastItem, 'id'>): number {
     const id = nextId++;
-    const next = [{ id, ...item }, ...items];
+    const next = [{ id, ...item, message: normalizeMessage(item.message) }, ...items];
     // Newest first, so the oldest is last. A task is never dropped and neither is the entry just
     // pushed; with nothing else to drop the queue is allowed to exceed the limit.
     while (next.length > TOAST_MAX) {
@@ -132,7 +142,11 @@ function update(id: number, change: Partial<Omit<ToastItem, 'id'>>): boolean {
         return false;
     }
     const next = [...items];
-    next[index] = { ...items[index]!, ...change };
+    const merged = { ...items[index]!, ...change };
+    if (change.message !== undefined) {
+        merged.message = normalizeMessage(change.message);
+    }
+    next[index] = merged;
     publish(next);
 
     return true;
@@ -281,6 +295,11 @@ export const toast = {
             duration: options?.duration,
         });
     },
+    /**
+     * A failure, an assertive `alert`. Its second line is `message`; `null` or omitted draws the
+     * host's fallback (`writeError`), and `''` (or only whitespace) draws the title alone, still an
+     * `alert`, for an error a retry will not fix.
+     */
     error(title: string, message: string | null = null, options?: ToastOptions): void {
         if (onServer()) {
             return;

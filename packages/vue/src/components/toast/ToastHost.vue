@@ -537,7 +537,7 @@ function countdownStyle(id: number): Record<string, string> {
                     >
                     <span
                         v-if="
-                            item.kind === 'error' ||
+                            (item.kind === 'error' && item.message !== '') ||
                             item.message ||
                             (percent(item) !== null && progress !== 'inline')
                         "
