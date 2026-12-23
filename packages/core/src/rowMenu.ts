@@ -514,3 +514,41 @@ export function focusBeforeRowMenu(doc: Document): HTMLElement | null {
     // already while it still holds the slot.
     return active?.returnTo?.() ?? null;
 }
+
+/**
+ * Whether a scroll closes an open row menu, whose panel is fixed to the window and would not
+ * follow its row. `target` is the scroll event's target and `anchor` the element the menu belongs
+ * to: its target or row, else its kebab. A scroll of the window or the document, or of an element
+ * that holds the anchor (a scroll container round the row, also across the shadow root the anchor
+ * sits in), moves the anchor and closes the menu. A scroll of anything else cannot move it and
+ * leaves the menu open: the panel's own, the anchor's own or a box inside it, and a box beside
+ * the target, such as a focused field that resets its own scroll as a right-click takes the focus
+ * from it. With no anchor in the document every scroll outside the panel closes it.
+ *
+ * The rule reads the tree, not the layout, and misses two cases. A scroll beside the anchor that
+ * reflows the page and moves it (content that grows as it scrolls) leaves the menu open. A sticky
+ * or fixed anchor, which a page scroll does not move, still closes the menu on one.
+ */
+export function scrollClosesRowMenu(target: EventTarget | null, anchor: Element | null): boolean {
+    if (target instanceof Element && target.closest(MENU_PANEL_SELECTOR) !== null) {
+        return false;
+    }
+    if (anchor === null || !anchor.isConnected || !(target instanceof Node)) {
+        return true;
+    }
+    if (target.nodeType === Node.DOCUMENT_NODE) {
+        return true;
+    }
+    // Up from the anchor, from a shadow root to its host, because `contains` stops at the root.
+    // The anchor's own scroll moves what is inside it, not the anchor.
+    for (
+        let node: Node | null = anchor;
+        node !== null;
+        node = node.parentNode ?? (node instanceof ShadowRoot ? node.host : null)
+    ) {
+        if (node === target) {
+            return target !== anchor;
+        }
+    }
+    return false;
+}

@@ -901,3 +901,55 @@ describe('TreeNav', () => {
         expect(canDrop).toHaveBeenCalledTimes(1);
     });
 });
+
+// A row's menu is fixed to the window: a scroll that moves the row closes it, and any other
+// scroll leaves it open (#191).
+describe('TreeNav row menu on a scroll', () => {
+    const actions = (each: TreeNavRow): RowMenuAction[] => [
+        { label: `Rename ${each.label}`, handler: () => undefined },
+    ];
+    const scrollOn = (target: EventTarget) =>
+        act(() => {
+            target.dispatchEvent(new Event('scroll'));
+        });
+
+    async function openOnInbox(): Promise<HTMLInputElement> {
+        const field = document.createElement('input');
+        field.value = 'a search far wider than the field it is typed into';
+        document.body.appendChild(field);
+        draw({ props: { actions } });
+        await settle();
+        act(() => field.focus());
+        act(() => {
+            row('Inbox').dispatchEvent(
+                new MouseEvent('contextmenu', {
+                    bubbles: true,
+                    cancelable: true,
+                    button: 2,
+                    clientX: 20,
+                    clientY: 20,
+                }),
+            );
+        });
+        await settle();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        return field;
+    }
+
+    // Fails if: a field beside the tree that resets its own scroll closes the menu.
+    it('stays open when a field beside the tree scrolls', async () => {
+        const field = await openOnInbox();
+        scrollOn(field);
+        await settle();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+    });
+
+    // Fails if: the tree's column, or a box round it, stops closing the menu as it scrolls.
+    it.each(['tree', 'box'] as const)('closes when the %s scrolls', async (which) => {
+        await openOnInbox();
+        const tree = document.querySelector('[data-slot="tree-nav"]')!;
+        scrollOn(which === 'tree' ? tree : tree.parentElement!);
+        await settle();
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(0);
+    });
+});

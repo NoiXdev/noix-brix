@@ -6028,6 +6028,13 @@
             "signature": "(close: () => void) => boolean",
             "value": null,
             "description": "Whether a row menu other than the one `close` belongs to holds the open slot: true while a menu closes because another took its place (a switch), when focus belongs to the new menu and the closing one must not take it back."
+          },
+          {
+            "name": "scrollClosesRowMenu",
+            "kind": "function",
+            "signature": "(target: EventTarget | null, anchor: Element | null) => boolean",
+            "value": null,
+            "description": "Whether a scroll closes an open row menu, whose panel is fixed to the window and would not follow its row. `target` is the scroll event's target and `anchor` the element the menu belongs to: its target or row, else its kebab. A scroll of the window or the document, or of an element that holds the anchor (a scroll container round the row, also across the shadow root the anchor sits in), moves the anchor and closes the menu. A scroll of anything else cannot move it and leaves the menu open: the panel's own, the anchor's own or a box inside it, and a box beside the target, such as a focused field that resets its own scroll as a right-click takes the focus from it. With no anchor in the document every scroll outside the panel closes it."
           }
         ],
         "types": ["MenuTargetOptions", "MenuTargetPoint"]

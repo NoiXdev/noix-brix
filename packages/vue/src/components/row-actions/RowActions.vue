@@ -64,9 +64,11 @@ defineOptions({ inheritAttrs: false });
  * touch screen is the browser's `contextmenu` where the platform raises one, so it opens the same
  * menu; where it raises none (iOS Safari), the kebab is the way in.
  *
- * Opening one row's menu closes any other row's. Scrolling closes it: the panel is fixed to
- * the window and would stay where it opened while its row moved away under it. The one
- * exception is the panel's own scroll, which is how a capped long menu is read at all.
+ * Opening one row's menu closes any other row's. A scroll that moves the row closes it, the
+ * page's or a box that holds the row: the panel is fixed to the window and would stay where it
+ * opened while its row moved away under it. Any other scroll leaves it open: the panel's own,
+ * which is how a capped long menu is read at all, and a box beside the row, such as a focused
+ * field that resets its own scroll as the right-click takes its focus (`scrollClosesRowMenu`).
  *
  * COLOUR. The panel is `--popover`, the same as the other menus. `danger` is the destructive
  * ink (`menu/menuClasses.ts` holds the rest), where the source named a fixed red. A highlighted
@@ -129,6 +131,10 @@ function openAt(at: { x: number; y: number }): void {
 
 const attrs = useAttrs();
 const rowEl = ref<HTMLElement | null>(null);
+/** The row, whose scroll containers close its menu (a scroll inside or beside it does not). */
+function scrollAnchor(): HTMLElement | null {
+    return rowEl.value;
+}
 
 // Keeping the browser's own menu away is this part's, not a veto: a consumer's prevented
 // default does not stop it. Where the browser's menu belongs, the row opens nothing.
@@ -166,6 +172,7 @@ onBeforeUnmount(() => unregister?.());
             :kebab-testid="props.kebabTestid"
             :menu-label="props.menuLabel"
             :kebab-tooltip="props.kebabTooltip"
+            :scroll-anchor="scrollAnchor"
         >
             <template v-if="$slots['kebab-icon']" #kebab-icon><slot name="kebab-icon" /></template>
         </RowActionsMenu>

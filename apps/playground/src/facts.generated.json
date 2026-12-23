@@ -284,7 +284,7 @@
     "deps": ["@noix-dev/brix-core", "reka-ui"],
     "files": 3,
     "fixed": 0,
-    "lines": 871,
+    "lines": 931,
     "roles": 0,
     "source": "brix",
     "tests": 1
@@ -332,7 +332,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 30,
     "fixed": 0,
-    "lines": 17005,
+    "lines": 17061,
     "roles": 119,
     "source": "brix",
     "tests": 17
@@ -976,7 +976,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 2393,
+    "lines": 2432,
     "roles": 7,
     "source": "brix",
     "tests": 2
@@ -1320,7 +1320,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 11,
     "fixed": 0,
-    "lines": 4659,
+    "lines": 4705,
     "roles": 19,
     "source": "brix",
     "tests": 5

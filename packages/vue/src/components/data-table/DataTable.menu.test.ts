@@ -974,3 +974,59 @@ describe('DataTable when a row loses its menu button', () => {
         expect(document.activeElement).toBe(rowOf(3));
     });
 });
+
+// The row menu is fixed to the window: a scroll that moves its row closes it, and any other
+// scroll leaves it open (#191: a search field above the table resets its own scroll as the
+// right-click takes its focus).
+describe("DataTable's row menu on a scroll", () => {
+    const settle = async (): Promise<void> => {
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        await flushPromises();
+    };
+    const panels = (): NodeListOf<HTMLElement> => document.querySelectorAll('[role="menu"]');
+    const rowActions = () => [{ label: 'Open', handler: () => undefined }];
+
+    async function openOnRow(props: Record<string, unknown> = {}): Promise<HTMLInputElement> {
+        const field = document.createElement('input');
+        field.value = 'a search far wider than the field it is typed into';
+        document.body.appendChild(field);
+        mountJobs({ rowActions, ...props });
+        await settle();
+        field.focus();
+        document.querySelector('tbody tr[data-row-key="3"] td')!.dispatchEvent(
+            new MouseEvent('contextmenu', {
+                bubbles: true,
+                cancelable: true,
+                clientX: 0,
+                clientY: 0,
+            }),
+        );
+        await settle();
+        expect(panels()).toHaveLength(1);
+        return field;
+    }
+
+    for (const [mode, props] of [
+        ['flat', {}],
+        ['activatable', { rowActivatable: true }],
+    ] as const) {
+        // Fails if: a scroll of a field outside the table closes the menu that just opened.
+        it(`stays open when a field outside the table scrolls (${mode})`, async () => {
+            const field = await openOnRow(props);
+            field.dispatchEvent(new Event('scroll'));
+            await settle();
+            expect(panels()).toHaveLength(1);
+        });
+
+        // Fails if: the table's own scroll box, which moves the row, stops closing the menu.
+        it(`closes when the table's scroll box scrolls (${mode})`, async () => {
+            await openOnRow(props);
+            document
+                .querySelector('[data-slot="table-container"]')!
+                .dispatchEvent(new Event('scroll'));
+            await settle();
+            expect(panels()).toHaveLength(0);
+        });
+    }
+});

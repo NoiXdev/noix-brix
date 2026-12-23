@@ -61,8 +61,9 @@ function startOf(el: HTMLElement): RowMenuPoint {
  * own and changes nothing on the target but `data-menu-open`. Its one child is the target, cloned with the part's handlers and state (`lib/Slot.tsx`):
  * the child's own handlers run first, its `ref` is kept (an object, a function, or one that
  * returns a cleanup), and its `className` and `style` stay. A right-click on the target opens the
- * row actions' menu at the pointer, with that family's panel, rows, flip and shift, close on
- * scroll and one menu at a time; there is no kebab. It imports no `radix-ui` of its own.
+ * row actions' menu at the pointer, with that family's panel, rows, flip and shift, close on a
+ * scroll that moves the target (the page's, or a box that holds it; a scroll beside it leaves the
+ * menu open) and one menu at a time; there is no kebab. It imports no `radix-ui` of its own.
  *
  * THE TARGET MUST BE REACHABLE. A right-click is a pointer's way in. A keyboard reaches the menu
  * only through a target that takes focus (a `tabIndex` of 0, a button, a link), with the
@@ -204,6 +205,9 @@ export function ContextMenu({
         return el !== null && el.isConnected && el.tabIndex >= 0 ? el : null;
     }, []);
 
+    /** The target, whose scroll containers close the menu (a scroll beside it leaves it open). */
+    const scrollAnchor = useCallback((): HTMLElement | null => target.current, []);
+
     /** The actions, each command reporting its choice after its own handler. */
     const menuActions = useMemo(
         () =>
@@ -252,6 +256,7 @@ export function ContextMenu({
                 point={menu.point}
                 onPointChange={setPoint}
                 returnFocus={returnFocus}
+                scrollAnchor={scrollAnchor}
                 onNavigate={onNavigate}
             />
         </>

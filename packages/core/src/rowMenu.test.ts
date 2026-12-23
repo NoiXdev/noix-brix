@@ -7,6 +7,7 @@ import {
     pressSwitchesMenu,
     registerMenuTarget,
     rowMenuOpenElsewhere,
+    scrollClosesRowMenu,
 } from './rowMenu';
 
 const releases: (() => void)[] = [];
@@ -635,5 +636,72 @@ describe('the one open menu', () => {
         // Released already, while its panel still holds the focus: the menu that claimed last.
         document.querySelector<HTMLElement>('[role="menuitem"]')!.focus();
         expect(focusBeforeRowMenu(document)).toBe(before);
+    });
+});
+
+describe('scrollClosesRowMenu', () => {
+    function page(): {
+        wrap: HTMLElement;
+        row: HTMLElement;
+        field: HTMLInputElement;
+        panel: HTMLElement;
+    } {
+        const wrap = document.createElement('div');
+        const row = document.createElement('div');
+        const cell = document.createElement('span');
+        row.appendChild(cell);
+        wrap.appendChild(row);
+        const field = document.createElement('input');
+        const panel = document.createElement('div');
+        panel.setAttribute('data-slot', 'menu-content');
+        panel.appendChild(document.createElement('div'));
+        document.body.append(field, wrap, panel);
+        return { wrap, row, field, panel };
+    }
+
+    // Fails if: a page scroll or a scroll container round the row stops closing the menu.
+    it('closes for the window, the document and a box that holds the anchor', () => {
+        const { wrap, row } = page();
+        expect(scrollClosesRowMenu(window, row)).toBe(true);
+        expect(scrollClosesRowMenu(document, row)).toBe(true);
+        expect(scrollClosesRowMenu(document.body, row)).toBe(true);
+        expect(scrollClosesRowMenu(wrap, row)).toBe(true);
+    });
+
+    // Fails if: a box beside the anchor (a field resetting its scroll) closes the menu (#191).
+    it('stays open for a box beside the anchor, the anchor, a box inside it, and the panel', () => {
+        const { row, field, panel } = page();
+        expect(scrollClosesRowMenu(field, row)).toBe(false);
+        expect(scrollClosesRowMenu(row, row)).toBe(false);
+        expect(scrollClosesRowMenu(row.firstElementChild, row)).toBe(false);
+        expect(scrollClosesRowMenu(panel, row)).toBe(false);
+        expect(scrollClosesRowMenu(panel.firstElementChild, null)).toBe(false);
+    });
+
+    // Fails if: a menu with no anchor in the document stops closing on a scroll outside its panel.
+    it('closes for any scroll outside the panel without an anchor in the document', () => {
+        const { field } = page();
+        expect(scrollClosesRowMenu(field, null)).toBe(true);
+        expect(scrollClosesRowMenu(field, document.createElement('div'))).toBe(true);
+        expect(scrollClosesRowMenu(null, document.createElement('div'))).toBe(true);
+    });
+
+    // Fails if: an anchor in a shadow root stops closing on a page scroll, because `contains`
+    // does not cross the root.
+    it('closes for a scroll round the host of an anchor in an open shadow root', () => {
+        const wrap = document.createElement('div');
+        const host = document.createElement('div');
+        const field = document.createElement('input');
+        wrap.appendChild(host);
+        document.body.append(field, wrap);
+        const root = host.attachShadow({ mode: 'open' });
+        const row = document.createElement('div');
+        root.appendChild(row);
+        expect(scrollClosesRowMenu(document, row)).toBe(true);
+        expect(scrollClosesRowMenu(document.body, row)).toBe(true);
+        expect(scrollClosesRowMenu(wrap, row)).toBe(true);
+        expect(scrollClosesRowMenu(host, row)).toBe(true);
+        expect(scrollClosesRowMenu(field, row)).toBe(false);
+        expect(scrollClosesRowMenu(row, row)).toBe(false);
     });
 });

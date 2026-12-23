@@ -7,6 +7,7 @@ import {
     menuHref,
     pressSwitchesMenu,
     rowMenuOpenElsewhere,
+    scrollClosesRowMenu,
 } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, h, onBeforeUnmount, ref, useId, watch, type FunctionalComponent } from 'vue';
@@ -23,11 +24,12 @@ defineOptions({ inheritAttrs: false });
  * `RowActions` composes it inside its own list row, and `DataTable` composes it in a table row's
  * trailing cell, which is why it draws no wrapper element: the element around it is the caller's.
  *
- * It carries everything the menu of `RowActions` does (see that component's docblock): the panel
- * is the `menu/` family's, anchored to the kebab while `point` is `null` and to a zero-size
- * rectangle at `point` otherwise; one menu at a time across every instance (`claimRowMenu`); a
- * scroll anywhere but in the panel closes it; focus goes to the first enabled action as it opens;
- * a hint is drawn on the row and referenced by `aria-describedby`; `danger` is the destructive ink.
+ * It carries everything the menu of `RowActions` does (see that component's docblock): the panel is
+ * the `menu/` family's, anchored to the kebab while `point` is `null` and to a zero-size rectangle
+ * at `point` otherwise; one menu at a time across every instance (`claimRowMenu`); a scroll that
+ * moves its anchor closes it (`scrollClosesRowMenu`); focus goes to the first enabled action as it
+ * opens; a hint is drawn on the row and referenced by `aria-describedby`; `danger` is the
+ * destructive ink.
  *
  * `open` and `point` are models. A press on the kebab opens the menu with `point` written back to
  * `null`, because the kebab's menu has no cursor; a right-click is the owner's to turn into a point.
@@ -71,6 +73,11 @@ const props = withDefaults(
         /** Where focus goes when the menu closes, in place of the kebab; see FOCUS BACK. */
         returnFocus?: () => HTMLElement | null;
         /**
+         * The element the menu belongs to, whose scroll containers close it: `ContextMenu`'s
+         * target, which may take no focus. Defaults to `returnFocus`'s element, else the kebab.
+         */
+        scrollAnchor?: () => Element | null;
+        /**
          * Whether the kebab is drawn. Without it the menu opens only at a `point` and is named by
          * `menuLabel` itself; `ContextMenu` composes it so, with `returnFocus` always given.
          */
@@ -85,6 +92,7 @@ const props = withDefaults(
         kebabTestid: 'kebab',
         menuLabel: undefined,
         returnFocus: undefined,
+        scrollAnchor: undefined,
         kebab: true,
         kebabTooltip: false,
     },
@@ -217,21 +225,32 @@ function closeMenu(): void {
 }
 
 /**
- * A scroll anywhere but inside the panel closes the menu, because the panel is fixed to the
- * window and its row would move away under it. The panel's **own** scroll is the exception and
+ * The element the menu belongs to: `scrollAnchor`, else `returnFocus`'s, else the kebab.
+ */
+function anchorElement(): Element | null {
+    const given = props.scrollAnchor?.() ?? (props.returnFocus ?? openedReturn)?.() ?? null;
+    if (given?.isConnected) return given;
+    const kebab = kebabEl.value;
+    return kebab?.isConnected ? kebab : null;
+}
+
+/**
+ * A scroll that moves the menu's anchor closes it, because the panel is fixed to the window and
+ * its row would move away under it: the page's, or a box that holds the anchor (a table's own).
+ * Any other scroll leaves it open (`scrollClosesRowMenu`). The panel's **own** scroll is one, and
  * not a nicety: a menu longer than the window caps its height and scrolls inside that cap
  * (`menu/menuClasses.ts`), and the capture listener below sees that scroll like any other — so
- * without this guard the first ArrowDown past the cap closes the menu, and the rows the cap
- * exists to reach are unreachable again by a second route. Measured in a browser: a 24-action
- * menu in a 520px window scrolls 842px of rows inside a 245px panel, and every scroll of it
- * dismissed the menu until this check was added.
+ * without that rule the first ArrowDown past the cap closes the menu, and the rows the cap exists
+ * to reach are unreachable again by a second route. Measured in a browser: a 24-action menu in a
+ * 520px window scrolls 842px of rows inside a 245px panel, and every scroll of it dismissed the
+ * menu until the panel was left out. A box beside the anchor is another: a focused field whose
+ * text is wider than it resets its scroll a frame after the right-click that took its focus, and
+ * closed the menu that click had just opened.
  */
 function onScrollAnywhere(event: Event): void {
-    const target = event.target;
-    if (target instanceof Element && target.closest('[data-slot="menu-content"]') !== null) {
-        return;
+    if (scrollClosesRowMenu(event.target, anchorElement())) {
+        closeMenu();
     }
-    closeMenu();
 }
 
 let release: (() => void) | undefined;

@@ -569,8 +569,9 @@ describe('RowActions', () => {
         // The listener above is in the capture phase, so it sees a scroll on any element — the
         // panel included. Since the panel caps its height and scrolls inside that cap, closing on
         // its own scroll puts the capped rows back out of reach: measured in a browser, the first
-        // ArrowDown past the cap dismissed the menu. A scroll on anything else still closes it.
-        it('stays open when the panel itself scrolls, and closes for a scroll outside it', async () => {
+        // ArrowDown past the cap dismissed the menu. A box beside the row cannot move it either
+        // (#191); a box that holds the row still closes it.
+        it('stays open for the panel, the row and a box beside it, closes round it', async () => {
             const wrapper = mountRow();
             await rightClick(wrapper);
             const panel = menuOf();
@@ -585,13 +586,25 @@ describe('RowActions', () => {
             await flushPromises();
             expect(menuOf()).not.toBeNull();
 
+            // The row's own scroll, and a box inside it, move what is in the row, not the row.
+            wrapper.element.dispatchEvent(new Event('scroll', { bubbles: false }));
+            wrapper
+                .get('[data-testid="row-content"]')
+                .element.dispatchEvent(new Event('scroll', { bubbles: false }));
+            await flushPromises();
+            expect(menuOf()).not.toBeNull();
+
             const elsewhere = document.createElement('div');
             document.body.appendChild(elsewhere);
             elsewhere.dispatchEvent(new Event('scroll', { bubbles: false }));
             await flushPromises();
+            expect(menuOf()).not.toBeNull();
+            elsewhere.remove();
+
+            wrapper.element.parentElement!.dispatchEvent(new Event('scroll', { bubbles: false }));
+            await flushPromises();
             await afterFocusReturn();
             expect(menuOf()).toBeNull();
-            elsewhere.remove();
         });
 
         it('anchors the kebab path to the kebab and the right-click path to the cursor', async () => {

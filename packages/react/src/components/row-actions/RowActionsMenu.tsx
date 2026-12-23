@@ -18,6 +18,7 @@ import {
     menuHref,
     pressSwitchesMenu,
     rowMenuOpenElsewhere,
+    scrollClosesRowMenu,
     turnedClientPoint,
 } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -52,6 +53,11 @@ export type RowActionsMenuProps = {
     onPointChange: (point: RowMenuPoint | null) => void;
     /** Where focus goes when the menu closes, in place of the kebab; see FOCUS BACK. */
     returnFocus?: () => HTMLElement | null;
+    /**
+     * The element the menu belongs to, whose scroll containers close it: `ContextMenu`'s target,
+     * which may take no focus. Defaults to `returnFocus`'s element, else the kebab.
+     */
+    scrollAnchor?: () => Element | null;
     /** Called with the destination of a plain press on an in-app link row, which it cancels. */
     onNavigate?: LinkNavigate;
     /** The character on the kebab. Defaults to `⋮`; an empty node falls back to it. */
@@ -122,9 +128,9 @@ function focusPlacedElsewhere(): boolean {
  * It carries everything the menu of `RowActions` does (see that component's docblock): two menu
  * roots that share one open state, the kebab's and, while `point` is set, a cursor root with a
  * zero-size anchor at the point; one menu at a time across every instance (`claimRowMenu`); a
- * scroll anywhere but in the panel closes it; focus goes to the first enabled action as it opens;
- * the kebab speaks for both paths (`aria-expanded`, `aria-controls`); a hint is drawn on the row
- * and referenced by `aria-describedby`; `danger` is the destructive ink.
+ * scroll that moves its anchor closes it (`scrollClosesRowMenu`); focus goes to the first enabled
+ * action as it opens; the kebab speaks for both paths (`aria-expanded`, `aria-controls`); a hint is
+ * drawn on the row and referenced by `aria-describedby`; `danger` is the destructive ink.
  *
  * `open` and `point` are the owner's. A press on the kebab asks for `point` `null` and `open`
  * `true`; a menu opened at a point asks for `point` `null` once it has finished closing.
@@ -166,6 +172,7 @@ export function RowActionsMenu({
     point,
     onPointChange,
     returnFocus,
+    scrollAnchor,
     onNavigate,
     kebabIcon,
     kebab = true,
@@ -200,6 +207,7 @@ export function RowActionsMenu({
     /** What held focus as the menu opened, for when neither `returnFocus` nor the kebab can take it. */
     const before = useRef<HTMLElement | null>(null);
     const returnFocusNow = useRef(returnFocus);
+    const scrollAnchorNow = useRef(scrollAnchor);
     /**
      * `returnFocus` as the menu opened. A caller may stop giving one once its state has moved on
      * to another menu (the data table holds one open row menu, and a switch moves it), while this
@@ -215,6 +223,7 @@ export function RowActionsMenu({
         }
         openNow.current = open;
         returnFocusNow.current = returnFocus;
+        scrollAnchorNow.current = scrollAnchor;
     });
 
     /** Where focus goes when the menu closes (FOCUS BACK). */
@@ -225,6 +234,19 @@ export function RowActionsMenu({
         if (kebab?.isConnected) return kebab;
         const held = before.current;
         return held?.isConnected ? held : null;
+    }, []);
+
+    /**
+     * The element the menu belongs to: `scrollAnchor`, else `returnFocus`'s, else the kebab.
+     */
+    const anchorElement = useCallback((): Element | null => {
+        const given =
+            scrollAnchorNow.current?.() ??
+            (returnFocusNow.current ?? openedReturn.current)?.() ??
+            null;
+        if (given?.isConnected) return given;
+        const kebab = kebabRef.current;
+        return kebab?.isConnected ? kebab : null;
     }, []);
 
     const label = menuLabel ?? labels.moreActions;
@@ -320,22 +342,21 @@ export function RowActionsMenu({
         }
         const release = claimRowMenu(closeMenu, returnTarget);
         /**
-         * A scroll anywhere but inside the panel closes the menu, because the panel is fixed to
-         * the window and its row would move away under it. The panel's **own** scroll is the
-         * exception and not a nicety: a menu longer than the window caps its height and scrolls
-         * inside that cap (`menu/menuClasses.ts`), and the capture listener below sees that
-         * scroll like any other, so without this guard the first ArrowDown past the cap closes
-         * the menu and the rows the cap exists to reach are unreachable again by a second route.
+         * A scroll that moves the menu's anchor closes it, because the panel is fixed to the
+         * window and its row would move away under it: the page's, or a box that holds the anchor
+         * (a table's own). Any other scroll leaves it open (`scrollClosesRowMenu`). The panel's
+         * **own** scroll is one, and not a nicety: a menu longer than the window caps its height
+         * and scrolls inside that cap (`menu/menuClasses.ts`), and the capture listener below sees
+         * that scroll like any other, so without that rule the first ArrowDown past the cap closes
+         * the menu and the rows the cap exists to reach are unreachable again by a second route. A
+         * box beside the anchor is another: a focused field whose text is wider than it resets its
+         * scroll a frame after the right-click that took its focus, and closed the menu that click
+         * had just opened.
          */
         const onScrollAnywhere = (event: Event): void => {
-            const target = event.target;
-            if (
-                target instanceof Element &&
-                target.closest('[data-slot="menu-content"]') !== null
-            ) {
-                return;
+            if (scrollClosesRowMenu(event.target, anchorElement())) {
+                closeMenu();
             }
-            closeMenu();
         };
         // Capture: a scroll inside any box (a table's own) does not bubble.
         window.addEventListener('scroll', onScrollAnywhere, true);
@@ -343,7 +364,7 @@ export function RowActionsMenu({
             release();
             window.removeEventListener('scroll', onScrollAnywhere, true);
         };
-    }, [open, closeMenu, returnTarget]);
+    }, [open, closeMenu, returnTarget, anchorElement]);
 
     function itemClass(action: RowMenuAction): string | undefined {
         if (action.disabled === true) {

@@ -41,8 +41,9 @@ defineOptions({ inheritAttrs: false });
  * ContextMenu key or Shift+F10, and iOS raises no `contextmenu` for a long press at all. So a
  * target is focusable, or its actions are reachable elsewhere too (a button, the record's page);
  * say so with `actionsElsewhere`. Without either, development warns once. A right-click on the target opens the row actions'
- * menu at the pointer, with that family's panel, rows, flip and shift, close on scroll and one
- * menu at a time; there is no kebab.
+ * menu at the pointer, with that family's panel, rows, flip and shift, close on a scroll that
+ * moves the target (the page's, or a box that holds it; a scroll beside it leaves the menu open)
+ * and one menu at a time; there is no kebab.
  *
  * OPENING. A right-click on the target opens the menu at the pointer, except on a link, an image,
  * a field or a selection inside it, where the browser's own menu stays and nothing is prevented
@@ -175,6 +176,11 @@ function returnFocus(): HTMLElement | null {
     return el !== null && el.isConnected && el.tabIndex >= 0 ? el : null;
 }
 
+/** The target, whose scroll containers close the menu (a scroll beside it leaves it open). */
+function scrollAnchor(): HTMLElement | null {
+    return target.value;
+}
+
 let warnedFocus = false;
 /** Development only: a target nothing can focus, with no word that its actions are elsewhere. */
 function warnUnreachable(el: HTMLElement): void {
@@ -238,5 +244,6 @@ function warnUnlessOne(): boolean {
         :actions="menuActions"
         :menu-label="props.label ?? labels.tableActions"
         :return-focus="returnFocus"
+        :scroll-anchor="scrollAnchor"
     />
 </template>

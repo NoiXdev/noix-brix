@@ -1,5 +1,6 @@
 import {
     useCallback,
+    useRef,
     useState,
     type Ref,
     type ComponentPropsWithRef,
@@ -132,9 +133,12 @@ export type RowActionsProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
  * touch screen is the browser's `contextmenu` where the platform raises one, so it opens the same
  * menu; where it raises none (iOS Safari), the kebab is the way in.
  *
- * Opening one row's menu closes any other row's (`claimRowMenu`). Scrolling closes it: the panel
- * is fixed to the window and would stay where it opened while its row moved away under it. The
- * one exception is the panel's own scroll, which is how a capped long menu is read at all.
+ * Opening one row's menu closes any other row's (`claimRowMenu`). A scroll that moves the row
+ * closes it, the page's or a box that holds the row: the panel is fixed to the window and would
+ * stay where it opened while its row moved away under it. Any other scroll leaves it open: the
+ * panel's own, which is how a capped long menu is read at all, and a box beside the row, such as a
+ * focused field that resets its own scroll as the right-click takes its focus
+ * (`scrollClosesRowMenu`).
  *
  * COLOUR. The panel is `--popover`, the same as the other menus. `danger` is the destructive
  * ink (`menu/menuClasses.ts` holds the rest). A highlighted danger row takes the ordinary
@@ -202,10 +206,14 @@ export function RowActions({
 
     // The row is a target of the second right-click (THE SECOND RIGHT-CLICK), for as long as it
     // is in the document.
+    const rowNode = useRef<HTMLElement | null>(null);
     const register = useCallback((node: HTMLElement | null) => {
+        rowNode.current = node;
         if (node === null) return;
         return registerMenuTarget(node, (point) => setMenu({ open: true, point }));
     }, []);
+    /** The row, whose scroll containers close its menu (a scroll inside or beside it does not). */
+    const scrollAnchor = useCallback((): HTMLElement | null => rowNode.current, []);
     const rowRef = useComposedRef(ref as Ref<HTMLElement> | undefined, register);
 
     const setOpen = useCallback(
@@ -238,6 +246,7 @@ export function RowActions({
                 onOpenChange={setOpen}
                 point={menu.point}
                 onPointChange={setPoint}
+                scrollAnchor={scrollAnchor}
                 onNavigate={onNavigate}
                 kebabIcon={kebabIcon}
             />

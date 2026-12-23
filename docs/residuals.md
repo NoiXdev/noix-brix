@@ -949,6 +949,20 @@ slot. The React family ends only React's dispatch there and the native key goes 
 packages differ. **Repair:** an engine option to leave the keys of a region inside its panel
 alone, if the engine ever offers one.
 
+### A row menu reads its anchor's scroll from the tree, not the layout
+
+A row menu (`ContextMenu`, `RowActions`, a data table's row menu, the tree navigation's) closes
+on a scroll of the window, the document or an element that holds its anchor, and on no other
+(core's `scrollClosesRowMenu`, #191). It listens on the window in the capture phase. Three
+cases fall outside that. A scroll **inside** a shadow root never reaches the window listener,
+because `scroll` is not composed, so a scroll container inside a widget's root (ADR 0044)
+leaves the menu open as its row moves; this was so before the rule as well. A scroll beside
+the anchor that reflows the page and moves it (content that grows as it scrolls) leaves the
+menu open. And a sticky or fixed anchor, which a page scroll does not move, still closes the
+menu on one. **Repair:** for the first, a listener on each shadow root between the anchor and
+the document; for the other two, compare the anchor's box at the open with its box at the
+scroll, in a browser test, since jsdom lays nothing out.
+
 ### Label wording the catalogues leave open
 
 The label catalogues (`packages/core/src/catalogues/`, ADR 0035 and its amendments of 2026-12-17,
