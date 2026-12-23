@@ -1,0 +1,1120 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 19, a dialog's note, a phone tab bar, a range band, a map of many points</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 19 mockups, drawn for the owner's approval before any code is written:
+   T1 (#203) a neutral `note` on `ConfirmDialog`; T2 (#204) a tab bar for phones
+   that reads the navigation's nodes; T3 (#205) a range band between a low and a
+   high series on `LineChart`; T4 (#206) a map of many points behind its own
+   door. Nothing here is built.
+
+   Every colour is a role. The shipped parts are restated from their class
+   strings: confirm-dialog/ConfirmDialog.vue (the body `flex flex-col gap-2.5`,
+   the description `text-muted-foreground text-sm`, the subject `border-border
+   bg-muted/30 rounded-[10px] border px-2.5 py-2 text-sm font-semibold`, the
+   warning `border-destructive bg-destructive/10 text-destructive-on-wash
+   rounded-[10px] border px-2.5 py-1.5 text-xs`, the error `text-destructive
+   text-xs`), dialog/Dialog.vue (the panel `grid gap-4 p-6`, the title
+   `text-primary text-lg font-bold tracking-tight`, the footer `border-border
+   flex flex-wrap items-center justify-end gap-2 border-t pt-4`),
+   dialog/DialogSurface.vue and dialog/dialogEdges.ts (the panel `bg-popover
+   text-popover-foreground ring-foreground/10 rounded-2xl shadow-xl ring-1`,
+   DIALOG_SHEET, DIALOG_HANDLE_ROW, DIALOG_HANDLE, DIALOG_SAFE_AREA_FOOTER),
+   nav/navClasses.ts (navRowClass, navRowCurrentClass, navIconRestClass,
+   navCountClass and navCountToneClass, navRailDotClass, navSectionHeadClass,
+   navSectionTitleClass), chart/LineChart.vue and chart/chartClasses.ts (PLOT,
+   READOUT, READOUT_HEADING, READOUT_ROW, READOUT_VALUE, LEGEND_BUTTON, the
+   10% area wash, the casing of a series line in `ground`, the 8% threshold
+   band and its label plate), location-map/locationMapClasses.ts (LOCATION_MAP,
+   LOCATION_MAP_PIN_HAIRLINE `stroke-foreground stroke-6`, LOCATION_MAP_PIN_BODY
+   `fill-primary stroke-background stroke-4`, LOCATION_MAP_PIN_DOT,
+   LOCATION_MAP_ZOOM_PLATE, LOCATION_MAP_ZOOM, LOCATION_MAP_ATTRIBUTION,
+   LOCATION_MAP_STATUS) and badge/index.ts (`stateToneDotClasses`).
+
+   The shipped themes bind no info role, so `--info` is read through the
+   wiring's fallback, `var(--info, var(--primary))`, as the application does.
+   The maps are a static stand-in drawn from roles, as on the stage 13 location
+   page: the page makes no request of any kind.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.ns code,table.ch code,.lede code,.st code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.under{color:var(--destructive);font-weight:700}
+.under::after{content:" \25BC";font-size:.8em}
+.soft{color:var(--warning-on-wash);font-weight:700}
+.soft::after{content:" \25B3";font-size:.8em}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;max-width:100%}
+.api{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:0 24px}
+.api>div>p{margin-top:var(--s4);font-size:12px;font-weight:700}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:24px 28px;align-items:start}
+.cols.wide{grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr))}
+.vr{display:grid;gap:8px;align-content:start;justify-items:start;min-width:0}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground)}
+
+/* ======================= BUTTON (shipped) ==================================== */
+.b{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border:1px solid transparent;background:transparent;background-clip:padding-box;border-radius:calc(var(--radius) - 2px);font-size:.875rem;font-weight:500;line-height:1;white-space:nowrap;cursor:pointer;outline:none;color:var(--foreground)}
+.b:focus-visible,.b.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.b.def{background:var(--primary);color:var(--primary-foreground)}
+.b.out{border-color:var(--border);background:var(--background)}
+.dark .b.out{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.b.des{background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.b.ghost{padding:0;width:28px;height:28px;color:var(--muted-foreground)}
+
+/* ======================= T1: THE CONFIRM DIALOG (shipped) =================== */
+.cd-stage{position:relative;width:100%;padding:28px 14px;border-radius:12px;background:rgb(0 0 0 / .4);display:grid;place-items:center}
+.cd{display:grid;gap:16px;width:min(100%,448px);padding:24px;border-radius:16px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 20px 25px -5px rgb(0 0 0 / .1)}
+.cd h3{font-size:18px;font-weight:700;letter-spacing:-.01em;color:var(--primary)}
+.cd .body{display:flex;flex-direction:column;gap:10px}
+.cd .desc{font-size:14px;color:var(--muted-foreground)}
+.cd .subj{padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:color-mix(in oklab,var(--muted) 30%,transparent);font-size:14px;font-weight:600}
+.cd .warn{padding:6px 10px;border:1px solid var(--destructive);border-radius:10px;background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash);font-size:12px}
+.cd .err{font-size:12px;color:var(--destructive)}
+.cd .foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding-top:16px;border-top:1px solid var(--border)}
+/* NEW: the note, `data-slot="confirm-dialog-note"`. Three looks (choice T1-3). */
+.nt{display:grid;gap:4px;font-size:12px;line-height:1.45}
+.nt.plain{color:var(--muted-foreground)}
+.nt.glyph{grid-template-columns:14px minmax(0,1fr);column-gap:8px;color:var(--muted-foreground)}
+.nt.glyph>svg{grid-row:1 / span 9;margin-top:2px;width:14px;height:14px}
+.nt.glyph>p{grid-column:2}
+.nt.box{padding:8px 10px;border-radius:10px;background:var(--muted);color:var(--foreground)}
+.nt a{color:var(--primary-on-wash);text-decoration:underline;text-underline-offset:2px;border-radius:2px;outline:none}
+.nt a.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ======================= T2: THE TAB BAR (new) ============================== */
+.phone{position:relative;display:flex;flex-direction:column;width:min(100%,360px);height:640px;border-radius:28px;overflow:hidden;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px var(--border),0 0 0 8px color-mix(in oklab,var(--foreground) 8%,transparent)}
+.phone.short{height:520px}
+.ph-top{display:flex;align-items:center;gap:10px;height:52px;flex:none;padding:0 14px;border-bottom:1px solid var(--border);font-weight:800;font-size:14px}
+.ph-top .sp{flex:1}
+.ph-body{flex:1;min-height:0;overflow:hidden;padding:14px 16px;font-size:13px;color:var(--muted-foreground)}
+.ph-body h3{font-size:16px;color:var(--foreground);margin-bottom:8px}
+.ph-body .job{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.ph-body .job p{margin-top:2px;color:var(--muted-foreground);font-size:12px}
+/* the bar: NAV_TAB_BAR */
+.tb{position:relative;flex:none;display:flex;height:calc(56px + var(--safe,0px));padding-bottom:var(--safe,0px);border-top:1px solid var(--sidebar-border);background:var(--sidebar);color:var(--sidebar-foreground)}
+.tb.safe{--safe:20px}
+.tb.touch{height:calc(64px + var(--safe,0px))}
+.tb.onpage{background:var(--background);border-top-color:var(--border);color:var(--foreground)}
+/* NAV_TAB */
+.te{position:relative;display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 4px;border:0;background:none;color:inherit;font-size:11px;font-weight:500;line-height:14px;text-decoration:none;cursor:pointer;outline:none;user-select:none}
+.te.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+.te .pl2{position:relative;display:grid;place-items:center;width:56px;height:28px;border-radius:999px}
+.te .pl2>svg{width:20px;height:20px;opacity:.72}
+.te .lb{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tb.touch .te{font-size:12px;line-height:16px}
+.tb.touch .te .pl2{width:64px;height:32px}
+.tb.touch .te .pl2>svg{width:24px;height:24px}
+/* NAV_TAB_CURRENT: the ink, the weight, the pill and the bar */
+.te[aria-current=page]{color:var(--primary-on-wash);font-weight:650}
+.te[aria-current=page] .pl2>svg{opacity:1}
+.te[aria-current=page] .pl2{background:var(--sidebar-accent)}
+.te[aria-current=page]::before{content:"";position:absolute;top:0;inset-inline:0;margin-inline:auto;width:24px;height:3px;border-radius:0 0 3px 3px;background:var(--accent-base)}
+.tb.nobar .te[aria-current=page]::before{content:none}
+.tb.nopill .te[aria-current=page] .pl2{background:transparent}
+.tb.onpage .te[aria-current=page] .pl2{background:color-mix(in oklab,var(--primary) 10%,transparent)}
+/* NAV_TAB_COUNT: navCountClass at the pill's top end, on a 2px ring of the bar */
+.tc{position:absolute;top:-3px;inset-inline-start:calc(50% + 4px);min-width:18px;padding:0 5px;border-radius:999px;text-align:center;font-size:10.5px;line-height:16px;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--sidebar)}
+.tc.neutral{background:var(--muted);color:var(--foreground)}
+.tc.danger{background:var(--destructive);color:var(--background)}
+.td{position:absolute;top:1px;inset-inline-start:calc(50% + 6px);width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px var(--sidebar)}
+.td.neutral{background:var(--muted-foreground)}
+.td.danger{background:var(--destructive)}
+.tb.onpage .tc,.tb.onpage .td{box-shadow:0 0 0 2px var(--background)}
+/* the more sheet: DIALOG_SHEET, on --sidebar */
+.ph-scrim{position:absolute;inset:0;background:rgb(0 0 0 / .4)}
+.sheet{position:absolute;inset-inline:0;bottom:0;display:flex;flex-direction:column;max-height:85%;border-radius:18px 18px 0 0;background:var(--sidebar);color:var(--sidebar-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 -8px 24px rgb(0 0 0 / .12)}
+.sheet.pop{background:var(--popover);color:var(--popover-foreground)}
+.sh-h{display:grid;place-items:center;padding:10px 0 4px}
+.sh-h span{width:40px;height:4px;border-radius:99px;background:var(--border)}
+.sh-rows{display:grid;gap:1px;padding:4px 8px 8px;overflow:hidden}
+.sh-sec{display:flex;align-items:center;gap:6px;padding:11px 8px 4px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-foreground)}
+.sh-sec i{width:7px;height:7px;border-radius:2px;background:var(--accent-base)}
+.nr{position:relative;display:flex;align-items:center;gap:9px;min-height:44px;padding:0 8px;border-radius:6px;font-size:14px;font-weight:500;color:var(--sidebar-foreground)}
+.nr>svg{width:18px;height:18px;opacity:.72}
+.nr .ct{margin-inline-start:auto;min-width:18px;padding:0 5px;border-radius:999px;text-align:center;font-size:10.5px;line-height:16px;font-weight:700}
+.nr .ct.neutral{background:var(--muted);color:var(--foreground)}
+.nr .ct.danger{background:var(--destructive);color:var(--background)}
+.nr[aria-current=page]{background:var(--sidebar-accent);color:var(--primary-on-wash);font-weight:650}
+.nr[aria-current=page]::before{content:"";position:absolute;inset-block:6px;inset-inline-start:-8px;width:3px;border-radius:0 3px 3px 0;background:var(--accent-base)}
+.sh-foot{display:flex;align-items:center;gap:10px;padding:10px 16px calc(12px + 20px);border-top:1px solid var(--sidebar-border);font-size:13px}
+.sh-foot .av{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);font-size:12px;font-weight:700}
+.sh-foot small{display:block;font-size:11px;color:var(--muted-foreground)}
+/* md and up, the frame: a schematic */
+.wide-frame{display:flex;width:100%;height:300px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--border)}
+.wf-col{width:200px;flex:none;padding:8px;background:var(--sidebar);border-inline-end:1px solid var(--sidebar-border)}
+.wf-col .nr{min-height:31px;font-size:13px}
+.wf-main{flex:1;padding:16px;font-size:13px;color:var(--muted-foreground)}
+
+/* ======================= T3: THE LINE CHART (shipped + band) ================ */
+.ch-card{width:100%;padding:14px 16px 12px;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.ch-card h4{font-size:13px;font-weight:700}
+.ch-plot{position:relative;margin-top:8px;border-radius:6px}
+.ch-plot svg{display:block;width:100%;height:auto;overflow:visible}
+.ch-plot .grid{stroke:var(--border);stroke-width:1}
+.ch-plot .tick{fill:var(--muted-foreground);font-size:10.5px;font-family:var(--font-sans)}
+.ch-plot .cross{stroke:var(--muted-foreground);stroke-width:1}
+.ch-plot .case{fill:none;stroke:var(--card);stroke-width:5;stroke-linejoin:round;stroke-linecap:round}
+.ch-plot .ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ch-plot .thr{stroke-width:1.5;stroke-dasharray:6 4}
+.ch-plot .thr-case{stroke:var(--card);stroke-width:4.5}
+.ch-plot .tlab{font-size:10.5px;font-weight:700;font-family:var(--font-sans)}
+.ch-plot.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* READOUT */
+.ro{position:absolute;z-index:10;display:grid;gap:4px;min-width:170px;padding:8px 10px;border-radius:8px;background:var(--popover);color:var(--popover-foreground);font-size:12px;line-height:1.35;box-shadow:0 4px 12px color-mix(in oklab,var(--foreground) 14%,transparent),0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.ro b{margin-bottom:2px}
+.ro .r{display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;gap:8px}
+.ro .r .v{font-weight:600;font-variant-numeric:tabular-nums}
+.ro .r .rg{grid-column:2 / span 2;margin-top:-3px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.ro .r .rg.inl{grid-column:auto;margin:0}
+.ro.inline .r{grid-template-columns:14px minmax(0,1fr) auto auto}
+.ro svg{display:block;width:14px;height:10px}
+/* LEGEND_BUTTON */
+.lg{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:10px}
+.lg button{display:inline-flex;align-items:center;gap:7px;padding:3px 8px;border:0;border-radius:6px;background:none;font-size:12.5px;color:var(--foreground);cursor:pointer}
+.lg button[aria-pressed=false]{color:var(--muted-foreground)}
+.lg svg{display:block;width:14px;height:10px}
+.swatches{display:grid;grid-template-columns:auto repeat(4,1fr);gap:6px 10px;align-items:center;width:100%;font-size:11px}
+.swatches .sb{height:28px;border-radius:6px;position:relative;overflow:hidden}
+.swatches .sb::after{content:"";position:absolute;inset-inline:6px;top:50%;height:2px;border-radius:2px;background:var(--c);transform:translateY(-50%);box-shadow:0 0 0 1.5px var(--card)}
+
+/* ======================= T4: THE MAP OF MANY POINTS ========================= */
+.map{position:relative;isolation:isolate;overflow:hidden;width:100%;height:300px;border:1px solid var(--border);border-radius:var(--radius);background:var(--muted)}
+.map.short{height:240px}
+.map>svg.tiles{position:absolute;inset:0;width:100%;height:100%;display:block}
+.map.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.m-land{fill:color-mix(in oklab,var(--muted) 70%,var(--background))}
+.m-park{fill:color-mix(in oklab,var(--success) 20%,var(--background))}
+.m-water{fill:none;stroke:color-mix(in oklab,var(--info,var(--primary)) 28%,var(--background));stroke-width:26;stroke-linecap:round}
+.m-blk{fill:var(--muted)}
+.m-case{fill:none;stroke:var(--border);stroke-linecap:round}
+.m-road{fill:none;stroke:var(--background);stroke-linecap:round}
+.m-stamp{position:absolute;top:8px;inset-inline-start:8px;z-index:1;padding:2px 7px;border-radius:6px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 14%,var(--background));color:var(--warning-on-wash)}
+/* the marker: the location map's pin, its body in the point's tone, a glyph in --background */
+.mk{position:absolute;z-index:2;width:30px;height:40px;padding:0;border:0;background:none;transform:translate(-50%,-100%);cursor:pointer;outline:none}
+.mk svg{display:block;width:100%;height:100%;overflow:visible}
+:is(.mk,.lp) .o{fill:none;stroke:var(--foreground);stroke-width:6}
+:is(.mk,.lp) .h{stroke:var(--background);stroke-width:4;fill:var(--c,var(--primary))}
+:is(.mk,.lp) .g{fill:none;stroke:var(--background);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+:is(.mk,.lp) .gd{fill:var(--background)}
+.mk.open{z-index:3}
+.mk.open svg{transform:scale(1.15);transform-origin:50% 100%}
+/* the focus ring: the recipe's 2px --ring outside a 2px --background gap, round the pin's head */
+.mk.foc::after{content:"";position:absolute;left:-1px;top:-1px;width:32px;height:32px;border-radius:50%;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.mk.colour{--c:var(--cm)}
+/* the popup: the panel look on --popover */
+.pp{position:absolute;z-index:4;display:grid;gap:6px;width:220px;padding:10px 12px 12px;border-radius:10px;background:var(--popover);color:var(--popover-foreground);font-size:12.5px;line-height:1.4;transform:translate(-50%,calc(-100% - 50px));box-shadow:0 4px 12px color-mix(in oklab,var(--foreground) 14%,transparent),0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.pp .hd{display:flex;align-items:flex-start;gap:6px}
+.pp .hd b{flex:1;font-size:13px;font-weight:600}
+.pp .x{display:grid;place-items:center;width:24px;height:24px;margin:-4px -6px 0 0;border:0;border-radius:6px;background:none;color:var(--muted-foreground)}
+.pp .x svg{width:14px;height:14px}
+.pp .sl{display:flex;align-items:center;gap:6px;color:var(--muted-foreground)}
+.pp .sl i{width:7px;height:7px;border-radius:50%}
+.pp a{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:2px;border-radius:2px;outline:none}
+.pp a.foc{box-shadow:0 0 0 2px var(--popover),0 0 0 4px var(--ring)}
+.zm{position:absolute;z-index:3;top:8px;inset-inline-end:8px;display:grid;border:1px solid var(--border);border-radius:8px;background:var(--background)}
+.zm button{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;background:transparent;color:var(--foreground)}
+.zm button+button{border-top:1px solid var(--border)}
+.zm button.fit{border-top:1px solid var(--border)}
+.attr{position:absolute;z-index:3;inset-inline-end:0;bottom:0;max-width:85%;padding:4px 7px;border-start-start-radius:6px;background:color-mix(in oklab,var(--background) 85%,transparent);font-size:11px;line-height:16px;color:var(--foreground)}
+.attr a{color:var(--foreground);text-decoration:underline;text-underline-offset:2px}
+.m-empty{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:6px;max-width:80%;padding:10px 14px;border-radius:10px;background:var(--background);color:var(--foreground);text-align:center;font-size:13px;box-shadow:0 0 0 1px var(--border)}
+.m-empty svg{width:18px;height:18px;color:var(--muted-foreground)}
+.m-empty small{font-size:12px;color:var(--muted-foreground)}
+.cl{position:absolute;z-index:2;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;transform:translate(-50%,-50%);background:var(--foreground);color:var(--background);font-size:12px;font-weight:800;box-shadow:0 0 0 2px var(--background),0 0 0 3px var(--foreground)}
+.legend-row{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted-foreground)}
+.legend-row span{display:inline-flex;align-items:center;gap:6px}
+.legend-row svg{width:18px;height:24px;overflow:visible}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.8-.7-.7-2.8z"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 19 — a dialog's note, a phone tab bar, a range band, a map of many points</h1>
+<p class="lede"><b>PROPOSED, awaiting approval.</b> Four pieces of work. <b>T1</b> (#203) gives <code>ConfirmDialog</code> a neutral <code>note</code>: advice or a hint that is neither the one-line description nor the destructive warning. <b>T2</b> (#204) is a new part, a tab bar for phones that puts three to five top destinations at the bottom of the screen and opens the rest in a sheet, reading the navigation's own nodes. <b>T3</b> (#205) gives a <code>LineChart</code> series a shaded band between a low and a high value per timestamp. <b>T4</b> (#206) is a new family behind its own door, a map of many points, each marker in a state tone or a colour tone with a popup of its own.</p>
+<p class="lede">The examples come from the bicycle workshop: the front desk tablet, the bench, the parts shelf, the two bays' temperatures, and the repair vans out on jobs. Every figure was measured with <code>packages/tokens/src/contrast.ts</code> over the roles read with <code>css.ts</code>, in house order, under the light selector and both dark preludes (which agree for every reading here), pair path for inks and indicator path for edges, marks and fills. Readings under their floor are marked <span class="under">like this</span>, and an indicator under 4.5 that clears its 3:1 <span class="soft">like this</span>. The maps are a static stand-in drawn from roles, stamped "Stand-in", and the page makes no request.</p>
+<p class="toc"><a class="lk" href="#t1">T1 A note on the confirm dialog</a><a class="lk" href="#t2">T2 A tab bar for phones</a><a class="lk" href="#t3">T3 A range band on the line chart</a><a class="lk" href="#t4">T4 A map of many points</a><a class="lk" href="#decisions">Open choices</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= T1 ======================= -->
+<section class="sec" id="t1">
+  <header>
+    <p class="n">Stage 19 · ConfirmDialog · T1 (#203)</p>
+    <h2>T1 — a neutral <code>note</code> beside the destructive <code>warning</code></h2>
+    <p><b>The problem.</b> The dialog draws a title, a one-line <code>description</code>, a <code>subject</code>, a <code>warning</code> band in <code>--destructive</code> and an <code>error</code>. Advice that is not a consequence of confirming ("if you do not recognise this device, change your password") has nowhere to go but the warning band, which paints a neutral fact in the destructive role, and a confirmation that needs three neutral sentences gets one.</p>
+    <p><b>The proposal.</b> A <code>note</code> prop, one string or a list of strings, each drawn as its own paragraph in <code>data-slot="confirm-dialog-note"</code>. As recommended it sits <b>after the warning and before the error</b> (the order reads: what happens, to what, what it costs, what to know, what went wrong), in the description's <code>--muted-foreground</code> at the warning's 12px, behind a small info glyph in the same ink so that it reads as an aside and not as a second description. It takes no tone: a note is neutral in every <code>tone</code>. The dialog's accessible description grows to name it (choice T1-4).</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr">
+        <p class="st">Ending a session, recommended (T1-2 after the warning, T1-3 B): a subject and one note, no warning</p>
+        <div class="cd-stage" data-cd="session"></div>
+      </div>
+      <div class="vr">
+        <p class="st">Turning on a setting that signs the reader out: a description and a note of two lines</p>
+        <div class="cd-stage" data-cd="factor"></div>
+      </div>
+      <div class="vr">
+        <p class="st">Everything at once, <code>tone="danger"</code>: description, subject, warning, note, error, with a link in the note focused (only with the slot of T1-1 B)</p>
+        <div class="cd-stage" data-cd="all"></div>
+      </div>
+    </div>
+    <p class="st" style="margin-top:20px">Where the note sits (choice T1-2), in the danger dialog without its error</p>
+    <div class="cols" style="margin-top:8px">
+      <div class="vr"><p class="st">P1 — after the description, before the subject</p><div class="cd-stage" data-cd="p1"></div></div>
+      <div class="vr"><p class="st">P2 — after the subject, before the warning</p><div class="cd-stage" data-cd="p2"></div></div>
+      <div class="vr"><p class="st">P3 — after the warning, before the error <span class="prop rec">recommended</span></p><div class="cd-stage" data-cd="p3"></div></div>
+    </div>
+    <p class="st" style="margin-top:20px">The look (choice T1-3), in the session dialog</p>
+    <div class="cols" style="margin-top:8px">
+      <div class="vr"><p class="st">A — plain: <code>--muted-foreground</code> at 12px</p><div class="cd-stage" data-cd="look-plain"></div></div>
+      <div class="vr"><p class="st">B — the same with a 14px info glyph in its ink <span class="prop rec">recommended</span></p><div class="cd-stage" data-cd="look-glyph"></div></div>
+      <div class="vr"><p class="st">C — the reason note: <code>--foreground</code> on <code>--muted</code></p><div class="cd-stage" data-cd="look-box"></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The proposed API</h3>
+  <div class="api">
+    <div><p>Vue</p><pre class="code">&lt;ConfirmDialog
+  v-model:open="ending"
+  title="End this session?"
+  subject="Front desk tablet · Workshop"
+  description="The tablet is signed out right away and has to sign in again."
+  note="If you do not recognise this device, end the session and change your password."
+  confirm-label="End session"
+  @confirm="endSession"
+/&gt;</pre></div>
+    <div><p>React</p><pre class="code">&lt;ConfirmDialog
+  open={ending}
+  onOpenChange={setEnding}
+  title="Require a second factor?"
+  description="You are signed out now and sign in again with your password and a code."
+  note={[
+    'The setting itself is saved.',
+    'If you have no second factor yet, set one up before you sign out.',
+  ]}
+  confirmLabel="Turn on"
+  onConfirm={turnOn}
+/&gt;</pre></div>
+  </div>
+  <pre class="code">// note?: string | readonly string[]   (T1-1 A; an empty string or an empty list draws nothing)
+// NOTE        'text-muted-foreground grid grid-cols-[14px_minmax(0,1fr)] gap-x-2 gap-y-1 text-xs leading-[1.45]'
+// NOTE_GLYPH  'row-span-full mt-0.5 size-3.5'             (lucide Info, aria-hidden)
+// NOTE_LINE   'col-start-2'                               (one &lt;p&gt; per string)
+// Order in the body: description · subject · warning · note · error · progress (T1-2 P3).
+// The Dialog's sr-only description: [description, warning, ...note].join(' '), else the title (T1-4 D2).</pre>
+
+  <h3 class="dh">Accessibility</h3>
+  <ul class="kb">
+    <li><b>The focus still goes to Cancel</b>, so the dialog is heard as its title and its description, and nothing in the body is read unless the reader moves through it. That is why T1-4 recommends the note join the description: advice such as "change your password" is the thing a screen reader user would otherwise miss. The warning has the same gap today; D2 closes both, in the order they are drawn.</li>
+    <li><b>Paragraphs, not a list.</b> Each string is a <code>&lt;p&gt;</code>; a note of three lines is three sentences, not a set of items, and a list would be announced with a count.</li>
+    <li><b>The glyph is decoration</b> (<code>aria-hidden</code>): the words carry the note, and the glyph says only "an aside" to a sighted reader.</li>
+    <li><b>Never live.</b> A note is not a status: changing it while the dialog is open is read by nobody until they reach it, as with the description.</li>
+  </ul>
+  <div data-figs='["cd note muted","cd note glyph","cd note box ink","cd note link","cd note ring","cd description","cd subject","cd warning","cd error"]'></div>
+  <p class="ns"><b>No new pairing.</b> The recommended note is the description's own <code>--muted-foreground</code> on <code>--popover</code>, the forty-third entry (4.73 at worst, kingfisher light), and its glyph that ink against <code>--popover</code>, the dialog's field-edge indicator (4.74). Look C is the neutral tone's <code>--foreground</code> on an opaque <code>--muted</code> (12.18 at worst, graphite dark). A link in the slot of T1-1 B is <code>--primary-on-wash</code> plain on <code>--popover</code> (5.79 at worst, noix light), and its outset ring <code>--ring</code> against <code>--popover</code> (<span class="soft">3.28</span>, noix light). The other rows are the shipped body, unchanged, for comparison.</p>
+</section>
+
+<!-- ======================= T2 ======================= -->
+<section class="sec" id="t2">
+  <header>
+    <p class="n">Stage 19 · nav · T2 (#204)</p>
+    <h2>T2 — a tab bar for phones, beside the navigation column</h2>
+    <p><b>The problem.</b> Below <code>md</code> the navigation column lives in a drawer, so the three or four destinations used all day are one press further away than they should be. The application draws its own bar and loses the navigation's counts, its current mark and the link door.</p>
+    <p><b>The proposal.</b> A part of the navigation family, <code>NavTabBar</code> (choice T2-1), drawn below <code>md</code> by default. It takes <code>items</code>, three to five <code>NavNode</code> rows (the same type <code>NavSidebar</code>'s object door reads: <code>label</code>, <code>to</code>, <code>icon</code>, <code>count</code>, <code>countTone</code>, <code>countLabel</code>), and <code>more</code>, the rest of the navigation as <code>NavNode[]</code>, sections included, which a last "More" entry opens in a bottom sheet drawn by a <code>NavSidebar</code> column. The current entry is the one whose <code>to</code> matches <code>current</code>, as in the column, and carries <code>aria-current="page"</code>. As recommended, the bar is the navigation column's ground, <code>--sidebar</code>, so every pairing it draws is one the column already holds: the resting ink, the current ink on its <code>--sidebar-accent</code> pill, the <code>--accent-base</code> bar, the counts and the inset focus ring.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr">
+        <p class="st">Recommended (T2-3 B, T2-4 A): Bench current with 12 waiting, three urgent bookings, More holding a count</p>
+        <div class="phone" data-phone="rest"></div>
+      </div>
+      <div class="vr">
+        <p class="st">More pressed: the sheet on <code>--sidebar</code> (T2-6 A), the rest of the nodes, an account section and the footer slot</p>
+        <div class="phone" data-phone="sheet"></div>
+      </div>
+      <div class="vr">
+        <p class="st">At the touch size (64px bar, 24px icons, 12px labels), Parts focused by keyboard, a long label cut</p>
+        <div class="phone" data-phone="touch"></div>
+      </div>
+    </div>
+    <p class="st" style="margin-top:20px">The current mark (choice T2-3)</p>
+    <div class="cols" style="margin-top:8px">
+      <div class="vr"><p class="st">A — the pill alone (the fill reads 1.04 against the bar)</p><div class="phone short" data-phone="mark-pill"></div></div>
+      <div class="vr"><p class="st">B — the pill and the column's bar, turned on its side <span class="prop rec">recommended</span></p><div class="phone short" data-phone="mark-both"></div></div>
+      <div class="vr"><p class="st">The ground (choice T2-2), the page's <code>--background</code> with a 10% <code>--primary</code> pill</p><div class="phone short" data-phone="onpage"></div></div>
+    </div>
+    <p class="st" style="margin-top:20px">From <code>md</code> up (choice T2-5): the bar is not drawn and the column is, in <code>FrameSidebar</code></p>
+    <div class="wide-frame" style="margin-top:8px" data-wide></div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The proposed API</h3>
+  <div class="api">
+    <div><p>Vue</p><pre class="code">&lt;FrameSidebar&gt;
+  &lt;template #nav&gt;&lt;NavSidebar :items="all" :current="route.path" /&gt;&lt;/template&gt;
+  &lt;RouterView /&gt;
+  &lt;template #tab-bar&gt;
+    &lt;NavTabBar
+      label="Workshop"
+      :items="[
+        { label: 'Bench', to: '/bench', icon: WrenchIcon, count: 12 },
+        { label: 'Parts', to: '/parts', icon: BoxIcon },
+        { label: 'Bookings', to: '/bookings', icon: CalendarIcon, count: 3, countTone: 'danger' },
+        { label: 'Customers', to: '/customers', icon: UserIcon },
+      ]"
+      :more="rest"
+      :current="route.path"
+    &gt;
+      &lt;template #sheet-footer&gt;&lt;UserMenu name="Mara Linden" trigger="row" … /&gt;&lt;/template&gt;
+    &lt;/NavTabBar&gt;
+  &lt;/template&gt;
+&lt;/FrameSidebar&gt;</pre></div>
+    <div><p>React</p><pre class="code">&lt;FrameSidebar
+  nav={&lt;NavSidebar items={all} current={path} /&gt;}
+  tabBar={
+    &lt;NavTabBar
+      label="Workshop"
+      items={bar}
+      more={rest}
+      current={path}
+      sheetFooter={&lt;UserMenu name="Mara Linden" trigger="row" … /&gt;}
+    /&gt;
+  }
+&gt;
+  &lt;Outlet /&gt;
+&lt;/FrameSidebar&gt;
+
+// A row with no `to` is a button: Vue @select(node), React onSelect(node).
+// The bar is a &lt;nav aria-label="Workshop"&gt; holding a list of links.</pre></div>
+  </div>
+  <pre class="code">// NAV_TAB_BAR          'flex shrink-0 h-[calc(var(--brix-nav-tab-bar-height)+env(safe-area-inset-bottom))]
+//                       border-t border-sidebar-border bg-sidebar pb-[env(safe-area-inset-bottom)] md:hidden'
+//   outside a frame:   + 'fixed inset-x-0 bottom-0 z-30'                     (ADR 0018: application chrome)
+//   hideFrom: 'md' (default) | 'lg' | null; null writes no hidden class at all.
+// NAV_TAB              'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px]
+//                       leading-[14px] font-medium text-sidebar-foreground no-underline outline-none select-none
+//                       focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+// NAV_TAB_CURRENT      'text-primary-on-wash font-[650] before:absolute before:inset-x-0 before:top-0 before:mx-auto
+//                       before:h-[3px] before:w-6 before:rounded-b-[3px] before:bg-accent-base before:content-[""]'
+// NAV_TAB_PILL         'relative grid h-7 w-14 place-items-center rounded-full [&amp;&gt;svg]:size-5'   (+ navIconRestClass at rest)
+// NAV_TAB_PILL_CURRENT 'bg-sidebar-accent'
+// NAV_TAB_LABEL        'max-w-full truncate'
+// NAV_TAB_COUNT        navCountClass + navCountToneClass[tone] + 'absolute -top-[3px] start-[calc(50%+4px)] ring-2 ring-sidebar'
+// NAV_TAB_MORE_DOT     'absolute top-px start-[calc(50%+6px)] size-2 rounded-full ring-2 ring-sidebar' + the rail's dot tones
+// The sheet            Dialog sheet, class 'bg-sidebar text-sidebar-foreground', holding NavSidebar :items="more"
+//                       with rows at min-h-11 (44px), and the #sheet-footer slot over DIALOG_SAFE_AREA_FOOTER.
+// Height               --brix-nav-tab-bar-height: 3.5rem (4rem at [data-brix-control-size='touch']), declared
+//                       on :root by the tokens entry and by control-size.css (T2-5).</pre>
+
+  <h3 class="dh">Keyboard and accessibility</h3>
+  <ul class="kb">
+    <li><b>Links in a landmark, not tabs.</b> The bar is a <code>&lt;nav&gt;</code> named by <code>label</code>, holding a list of links (and buttons for rows with no <code>to</code>). It takes no <code>role="tablist"</code>: its entries go to pages, they do not switch panels, so each is a tab stop and the browser's Tab moves through them. No arrow keys.</li>
+    <li><b>The current entry</b> carries <code>aria-current="page"</code>. A count is <code>aria-hidden</code> and the entry's name takes it through a visually hidden span, worded by <code>countLabel</code> or the number, as <code>NavItem</code> does.</li>
+    <li><b>More</b> is a button with <code>aria-haspopup="dialog"</code> and <code>aria-expanded</code>, named "More" (<code>navTabBarMore</code>) and described by "{count} waiting" (<code>navMenuWaiting</code>, already the menu button's) while the sheet's nodes hold a count. The sheet is the dialog family's sheet, named "More" too: Escape and a press on the scrim close it, a followed link closes it (<code>closeOnNavigate</code>), the focus returns to More, and a current row inside the sheet marks More as current as well.</li>
+    <li><b>Focus</b> is the navigation row's inset ring, on the entry's cell rather than on the pill, so it is read against the bar's own <code>--sidebar</code> (3.12 at worst, noix light) and never against the pill (the recorded 2.90).</li>
+    <li><b>Size.</b> An entry is the whole cell: at least 64px wide on a 320px phone with five entries, 56px high, and 64px at the touch size, over the 44px the request asks for and the 48px the touch scale uses. The bottom safe area is padding under the cells, never part of a target.</li>
+  </ul>
+  <div data-figs='["bb rest sidebar","bb active pill","bb bar sidebar","bb pill vs sidebar","bb ring sidebar","bb ring pill","bb count neutral","bb count danger","bb count fill sidebar","bb count danger fill sidebar","bb dot neutral sidebar","bb edge page","bb sheet handle sidebar","bb rest muted sidebar","bb rest page","bb active wash page","bb pill wash page","bb bar page","bb ring page"]'></div>
+  <p class="ns"><b>On <code>--sidebar</code>, no new pairing.</b> The resting entry is <code>--sidebar-foreground</code> on the column (the sixteenth of <code>pairs</code>, 14.11 at worst), the current one <code>--primary-on-wash</code> on <code>--sidebar-accent</code> (the tenth, 5.11, noix light), the bar <code>--accent-base</code> against the column (enforced, <span class="soft">3.12</span>, noix light), the counts the column's own entries and the inset ring the navigation row's. Two readings are new sites of recorded entries: the pill against the bar (1.04-1.18), which is why the bar of T2-3 B is recommended to carry the mark, and the top edge against the page (<code>--sidebar-border</code>, 1.26-1.57). <b>One reading is new and recorded</b>, the sheet's handle on <code>--sidebar</code> (1.20-1.43): the handle is decoration, as on the dialog's own sheet, and the sheet's title and its rows carry it. <b>The accent sets are not measured</b>, as for the column: <code>[data-brix-accent='amber']</code> in kingfisher light binds an <code>--accent-base</code> that reads <span class="under">2.91</span> against the column (invariant 3), which this bar would inherit with the column. The last five rows are the page ground of T2-2 B, for comparison: there the bar needs entries the contract does not hold (<code>--accent-base</code> against <code>--background</code>) and the pill reads 1.15.</p>
+</section>
+
+<!-- ======================= T3 ======================= -->
+<section class="sec" id="t3">
+  <header>
+    <p class="n">Stage 19 · LineChart · T3 (#205)</p>
+    <h2>T3 — a range band between a low and a high series</h2>
+    <p><b>The problem.</b> A series stored in buckets has an average, a low and a high per bucket, and the usual picture is the average as the line and the spread as a shaded band behind it. <code>LineChart</code> draws a band above or below a fixed threshold, and no band between two series.</p>
+    <p><b>The proposal.</b> A series takes <code>range: { low, high }</code>, two arrays beside <code>values</code> with the same padding and <code>null</code> for a gap. The band is drawn between them in the series' role at <b>14% in both modes</b> (choice T3-1), first, under the grid, as the area is; its line runs in the casing of <code>ground</code> the area already brings, so the line keeps the ground the <code>series</code> entry measures. A gap in either array ends the band there. Hiding the series in the legend hides its band; the legend's swatch shows the band behind the line. The readout gives the line's value and, under it, the low and the high; the summary says which series show a range. A series with both <code>range</code> and <code>area</code> draws the range only (choice T3-3).</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr">
+        <p class="st">One series with a range, recommended: the readout at 14:00, the plot focused</p>
+        <div class="ch-card" data-chart="one"></div>
+      </div>
+      <div class="vr">
+        <p class="st">Two series, both with a range, overlapping, and a warning threshold with its band above 26 °C</p>
+        <div class="ch-card" data-chart="two"></div>
+      </div>
+      <div class="vr">
+        <p class="st">The back bay hidden in the legend: its line and its band go together</p>
+        <div class="ch-card" data-chart="hidden"></div>
+      </div>
+      <div class="vr">
+        <p class="st">The readout's two wordings (choice T3-4): A the range under the value <span class="prop rec">recommended</span>, B on the value's line</p>
+        <div class="ch-card" data-chart="readouts"></div>
+      </div>
+    </div>
+    <p class="st" style="margin-top:20px">The share (choice T3-1): each series role on <code>--card</code> at 10% (the area's), 14%, 18% and 22%, the line in its casing</p>
+    <div class="swatches" style="margin-top:8px" data-swatches></div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The proposed API</h3>
+  <div class="api">
+    <div><p>Vue</p><pre class="code">&lt;LineChart
+  label="Bay temperature"
+  :timestamps="hours"
+  y-unit="°C"
+  :series="[
+    {
+      id: 'front',
+      label: 'Front bay',
+      values: frontAverage,
+      range: { low: frontLow, high: frontHigh },
+    },
+  ]"
+  :thresholds="[{ value: 26, label: 'Too warm for glue', tone: 'warning', band: 'above' }]"
+/&gt;</pre></div>
+    <div><p>React</p><pre class="code">&lt;LineChart
+  label="Bay temperature"
+  timestamps={hours}
+  yUnit="°C"
+  series={[
+    {
+      id: 'front',
+      label: 'Front bay',
+      values: frontAverage,
+      range: { low: frontLow, high: frontHigh },
+    },
+  ]}
+/&gt;</pre></div>
+  </div>
+  <pre class="code">// LineSeries.range?: { low: (number | null)[]; high: (number | null)[] }   (padded with gaps like `values`)
+// The band: the series role at 14% (`washOf(role, 0.14)`), drawn before the grid, in both modes (T3-1 A).
+// A band shown turns the casing on, as an area does: series 5px under 2px, thresholds 4.5px, crosshair 4px,
+// and every threshold label on its plate. A low above its high at a timestamp is drawn between them all the same.
+// The value axis includes every shown low and high. From the sixth series on a range is drawn only with its own `role`.
+// READOUT_RANGE  'text-muted-foreground col-start-2 col-span-2 -mt-[3px] tabular-nums'   (T3-4 A)
+// Labels (new, core's chart slice):
+//   lineChartRange         '{low} to {high}'                       the readout's second line, and the status line
+//   lineChartReadoutRange  '{label} {value}, {range}'              a row of the polite status line with a range
+//   lineChartSummaryRange  '{summary}; a range is shown for {series}'   the description, when a shown series has one
+// The legend's swatch: a 14 x 10 rectangle of the band behind the 2.5px line.</pre>
+
+  <h3 class="dh">Reading the band</h3>
+  <ul class="kb">
+    <li><b>The status line says the range</b>, because the band is not otherwise heard: with the keys on 14:00 it reads "14:00: Front bay 22.4 °C, 19.8 to 24.9 °C", where today it would read the value alone. A pointer still says nothing.</li>
+    <li><b>The summary</b> grows one clause while a shown series has a range: "06:00 to 22:00, 2 series; a range is shown for Front bay and Back bay". The series names are joined with the language's list format (<code>Intl.ListFormat</code>, the locale the chart is given).</li>
+    <li><b>A gap</b> in the low or the high ends the band there and starts it again at the next timestamp that has both, as a gap ends the line. A value without a range, or a range without a value, is drawn: the line has a gap where the value is <code>null</code> and the band goes on.</li>
+  </ul>
+  <div data-figs='["band s1 0.14","band s2 0.14","band s3 0.14","band s4 0.14","band s5 0.14","line s1 card","line s5 card","line s1 vs band 0.14","line s5 vs band 0.14","band s1 0.1","band s5 0.22","danger label on band+danger","readout ink","readout range"]'></div>
+  <p class="ns"><b>Five new recorded indicators</b>, the same shape as the area's: each series role's 14% wash over <code>--card</code>, read against the card, recorded at 1.14-1.48 and not enforced. A band is a faint tint of its ground by design, and the entries are there to catch a theme that moves the card until a band vanishes. <b>The line keeps the card.</b> Without its casing a series line would be read against its own band, and the band lowers it: <code>--series-5</code> reads 3.02 on the card and <span class="under">2.64</span> on its band in every light mode, <code>--series-1</code> <span class="under">2.95</span> on its band in graphite dark. With the casing, which the area already draws, the line is read on the card, and the <code>series</code> entry holds it as it does today. <b>The threshold label keeps its plate</b> for the same reason: on a danger band under a range band it would read <span class="under">3.57</span> in kingfisher light; on its plate it is the fifty-fourth entry (4.80 at worst). <b>Not measured</b>: two bands that overlap, and a band over a threshold's band, which are washes over washes and have no spelling (to <code>docs/residuals.md</code>). A 14% band over an 8% warning band reads by hand 1.27-1.75 against the card, a little above the band alone, so neither hides the other; two bands overlapping are drawn and not measured. The readout's range is <code>--muted-foreground</code> on <code>--popover</code>, the forty-third (4.73 at worst).</p>
+</section>
+
+<!-- ======================= T4 ======================= -->
+<section class="sec" id="t4">
+  <header>
+    <p class="n">Stage 19 · a new family behind its own door · T4 (#206)</p>
+    <h2>T4 — a map of many points</h2>
+    <p><b>The problem.</b> <code>LocationMap</code> is a field for one point. A page that shows many things with a place (the vans out on jobs, the pick-up points) drops to the map library directly and loses the theme, the dark tiles, the marker that reads on any tile and the label contract.</p>
+    <p><b>The proposal.</b> A new family, <code>PointMap</code> (choice T4-1), behind its own door, <code>@noix-dev/brix-vue/point-map</code> and <code>@noix-dev/brix-react/point-map</code>, with <code>leaflet</code> as the optional peer and the same private loader shape as <code>location-map</code>. It takes the location map's <code>tileUrl</code>, <code>tileUrlDark</code>, <code>attribution</code>, <code>minZoom</code> and <code>maxZoom</code>, and <code>points</code>: <code>{ id, lat, lng, label, tone?, status? }</code>, where <code>tone</code> is a semantic tone (as <code>StatusDot</code>'s) or a colour tone. Each point is the location map's pin, its body in the tone's dot fill and a glyph per state tone in <code>--background</code>. A press on a marker, or Enter on it, opens its popup on <code>--popover</code> and reports the id; the popup holds the label, the status and the caller's slot. The view fits the points on first draw and on a caller's <code>fit()</code>.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr">
+        <p class="st">Five vans and a pick-up point, the third van's popup open (a press, or Enter on its marker)</p>
+        <div class="map" data-map="many"></div>
+      </div>
+      <div class="vr">
+        <p class="st">Keyboard: the markers are one tab stop, Van 2 focused (the recipe's ring round the pin's head)</p>
+        <div class="map" data-map="focus"></div>
+      </div>
+      <div class="vr">
+        <p class="st">One point: zoom 15, as the location map opens on a point</p>
+        <div class="map short" data-map="one"></div>
+      </div>
+      <div class="vr">
+        <p class="st">No points: the view at <code>center</code> and zoom 3, a line on an opaque plate</p>
+        <div class="map short" data-map="empty"></div>
+      </div>
+    </div>
+    <p class="st" style="margin-top:20px">The markers (choice T4-2): each state tone with its glyph, a colour tone with a plain dot, and a point with no tone</p>
+    <div class="legend-row" style="margin-top:8px" data-pins></div>
+    <p class="st" style="margin-top:20px">Clustering (choice T4-6), the one not recommended: brix's own grouping of close markers into a counted disc</p>
+    <div class="cols wide" style="margin-top:8px">
+      <div class="vr"><div class="map short" data-map="cluster"></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The proposed API</h3>
+  <div class="api">
+    <div><p>Vue</p><pre class="code">&lt;PointMap
+  ref="map"
+  label="Vans on the road"
+  tile-url="https://tiles.example/{z}/{x}/{y}.png"
+  attribution="Tiles © Example Maps contributors"
+  :points="vans"
+  @select="(id) =&gt; (open = id)"
+&gt;
+  &lt;template #popup="{ point }"&gt;
+    &lt;RouterLink :to="`/vans/${point.id}`"&gt;Open the van's jobs&lt;/RouterLink&gt;
+  &lt;/template&gt;
+&lt;/PointMap&gt;
+&lt;!-- map.value.fit() when the caller wants the points in view again --&gt;</pre></div>
+    <div><p>React</p><pre class="code">&lt;PointMap
+  ref={map}
+  label="Vans on the road"
+  tileUrl="https://tiles.example/{z}/{x}/{y}.png"
+  attribution="Tiles © Example Maps contributors"
+  points={vans}
+  onSelect={setOpen}
+  popup={(point) =&gt; &lt;Link to={`/vans/${point.id}`}&gt;Open the van's jobs&lt;/Link&gt;}
+/&gt;
+// map.current?.fit()</pre></div>
+  </div>
+  <pre class="code">// points: { id: string; lat: number; lng: number; label: string;
+//           tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger' | ColourTone; status?: string }[]
+// POINT_MAP_MARKER       LOCATION_MAP_MARKER + 'cursor-pointer outline-none'   (a &lt;button&gt;, 30 x 40)
+// POINT_MAP_PIN_BODY     'stroke-background stroke-4' + the tone's fill: fill-success, fill-warning, fill-destructive,
+//                        fill-info, fill-muted-foreground; fill-primary with no tone; the colour tone's mark inline
+// POINT_MAP_PIN_GLYPH    'fill-none stroke-background stroke-[2.2]'   (check, bang, cross, i, a ring for neutral)
+// POINT_MAP_MARKER_FOCUS 'focus-visible:after:…ring-2 ring-ring ring-offset-2 ring-offset-background' round the head
+// POINT_MAP_MARKER_OPEN  'z-[1] [&amp;_svg]:scale-115 [&amp;_svg]:origin-bottom'
+// POINT_MAP_POPUP        READOUT's panel look, not pointer-transparent: 'grid w-56 gap-1.5 rounded-lg bg-popover
+//                        px-3 pt-2.5 pb-3 text-[12.5px] text-popover-foreground shadow-… ring-1 ring-foreground/10'
+// POINT_MAP_EMPTY        'bg-background text-foreground rounded-lg px-3.5 py-2.5 text-[13px] ring-1 ring-border'
+// The zoom plate, the attribution, the loading and the failed box: the location map's strings as they ship,
+// with a third button on the plate, "Show all" (fit), under the two zoom buttons (T4-5).
+// Labels (new, core's point-map slice): pointMapMarker '{label}, {status}', pointMapEmpty 'No places to show.',
+//   pointMapFit 'Show all', pointMapClose 'Close', pointMapFailed 'The map could not be loaded.',
+//   pointMapHint 'Arrow keys move between the markers, Enter opens one.'
+//   and the location map's locationMapZoomIn, locationMapZoomOut and locationMapLoading, named by the slice.</pre>
+
+  <h3 class="dh">Keyboard and focus</h3>
+  <ul class="kb">
+    <li><b>Two tab stops.</b> The map box is the first, as on the location map: the arrows pan, plus and minus zoom, and the library's own keyboard is off. The markers are the second, one stop with a roving <code>tabindex</code>, entered on the last marker focused, else the first.</li>
+    <li><b>The order is the caller's <code>points</code> order</b> (choice T4-3), so it matches the list a page usually draws beside the map and does not change when the map pans. ArrowDown and ArrowRight go to the next marker and ArrowUp and ArrowLeft to the one before, clamping at the ends by the listbox rule; Home and End go to the first and the last. A marker outside the view is panned into it as it takes the focus. An arrow with Alt, Ctrl or Meta is the browser's.</li>
+    <li><b>Enter or Space</b> opens the marker's popup and reports <code>select</code>; a held key opens once. The popup is not modal: Tab from the marker goes into the popup's controls, then on out of the map. Escape in the popup, or on its marker, closes it and leaves the focus on the marker. One popup at a time: opening another closes the first. A press on the map outside closes it.</li>
+    <li><b>Names.</b> The map box is a group with <code>aria-roledescription="map"</code>, named by <code>label</code> and described by the hint. Each marker is a button named "{label}, {status}" (<code>pointMapMarker</code>; the label alone without a status), with <code>aria-haspopup="dialog"</code> and <code>aria-expanded</code>; the popup is a non-modal <code>role="dialog"</code> named by the point's label. The tone is never the only cue: the glyph is the second, the status the third.</li>
+  </ul>
+  <div data-figs='["pin edge bound","body success","body warning","body danger","body info","body neutral","pin ring gap","popup title","popup muted","popup link","popup ring","popup dot success","empty plate"]'></div>
+  <p class="ns"><b>No pairing the gate could hold, and none it needs.</b> The ground is imagery, so the marker is drawn, as the location map's is, for a bound that holds over any tile: its two-tone edge, a <code>--foreground</code> hairline outside a <code>--background</code> edge, stands off any tile by at least <b>3.91</b> (graphite dark), the square root of <code>--foreground</code> on <code>--background</code>. What is new is the body's colour, and it is always read against that <code>--background</code> edge, which is a role: so each state tone's body is the status dot's entry against the page (4.74 at worst, the neutral body in kingfisher light), and the glyph, drawn in <code>--background</code> on the body, is the same reading the other way round. A colour tone's body is its derived mark, which core measures against the page at run time; its plain dot is that same reading. The focus ring is the recipe's, read against its own <code>--background</code> gap (<span class="soft">3.28</span>, noix light). The popup is the panel's look on <code>--popover</code>: its title, its status words, a link and its ring, and the status dot, all entries already. The empty plate is opaque <code>--background</code> under <code>--foreground</code> (15.29 at worst). The attribution and the zoom plate are the location map's, unchanged.</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 19 · Open choices</p>
+    <h2>What the owner decides</h2>
+    <p>Each with the recommendation first.</p>
+  </header>
+  <p class="dh">T1 — the confirm dialog's note</p>
+  <ol class="dec">
+    <li><b>T1-1, the shape.</b> <span class="prop rec">recommended</span> A, a prop <code>note: string | readonly string[]</code>, one paragraph per string: it is what the family's other parts are (plain strings), it renders on a server with nothing to decide, and the request's three neutral lines are a list of three. The other way is B, a slot (Vue <code>#note</code>, React <code>note: ReactNode</code>), which allows a link ("change your password") at the cost of a family that so far takes no markup; the slot's links are drawn on the page for it.</li>
+    <li><b>T1-2, where it sits.</b> <span class="prop rec">recommended</span> P3, after the warning and before the error: the body reads what happens, to what, what it costs, what to know, and the error stays beside the buttons because it is the answer to pressing one. The other ways are P1, after the description (the neutral prose together, the subject pushed down from the sentence that names it), and P2, between the subject and the warning (the advice read before the cost of confirming).</li>
+    <li><b>T1-3, the look.</b> <span class="prop rec">recommended</span> B, the description's <code>--muted-foreground</code> at the warning's 12px with a 14px info glyph in the same ink: quiet, plainly not a second description, and every reading an entry (4.73). The other ways are A, the same without the glyph, which runs into the description when there is no subject between them, and C, the reason note's <code>--foreground</code> on <code>--muted</code> box, which reads best (12.18) but gives the dialog a third box beside the subject's and the warning's, and so a third weight.</li>
+    <li><b>T1-4, the description.</b> <span class="prop rec">recommended</span> D2, the dialog's sr-only description becomes the description, the warning and the note, in the order drawn, so a reader whose focus lands on Cancel hears the advice. This also changes the warning, which is described by nothing today, and that is part of what is approved. The other way is D1, the description alone as today, the note (and the warning) read only by moving through the body.</li>
+  </ol>
+  <p class="dh">T2 — the tab bar</p>
+  <ol class="dec">
+    <li><b>T2-1, the name and the home.</b> <span class="prop rec">recommended</span> <code>NavTabBar</code>, a part of the <code>nav</code> family: it reads <code>NavNode</code>, the counts' classes and tones, the link door and the family's labels, and its sheet is a <code>NavSidebar</code>. The other ways are a family of its own (<code>BottomNav</code>, <code>bottom-nav/</code>), which would import half of <code>nav</code>, and <code>NavBottomBar</code>, the same part by its place rather than its look. "Tab" here is the phone convention's word; the part takes no ARIA tab role.</li>
+    <li><b>T2-2, the ground.</b> <span class="prop rec">recommended</span> A, <code>--sidebar</code>, the column's own ground: the bar is the same navigation in another place, and on it every pairing is an entry already. The other way is B, the page's <code>--background</code> with a 10% <code>--primary</code> pill, which needs new entries (the bar against the page) and reads the same in the shipped themes only because they bind the two grounds close.</li>
+    <li><b>T2-3, the current mark.</b> <span class="prop rec">recommended</span> B, the <code>--sidebar-accent</code> pill behind the icon and the column's 3px <code>--accent-base</code> bar at the cell's top edge, with the ink and the weight: the pill reads 1.04-1.18 and carries nothing alone, and the bar is the enforced cue the column already relies on (3.12). The other way is A, the pill alone with the ink and the weight, the common phone look, whose only measured cue is the ink.</li>
+    <li><b>T2-4, the counts.</b> <span class="prop rec">recommended</span> A, the column's count pill at the icon's top end, both tones as a number, capped by <code>countCap</code> as in the column (<code>99+</code>), on a 2px ring of the bar; More draws the rail's 8px dot, danger when any count in the sheet is, while its sheet holds a count. The other way is B, the rail's rule on every entry (a danger count up to 9 as a number, anything else a dot), which loses the neutral number the request asks for.</li>
+    <li><b>T2-5, the frame and the height.</b> <span class="prop rec">recommended</span> A, a <code>tab-bar</code> slot on <code>FrameSidebar</code> (a <code>tabBar</code> prop in React), drawn in the frame's flow below the body and so never over the content region, and hidden from <code>md</code> by <code>hideFrom</code>; and <code>--brix-nav-tab-bar-height</code> on <code>:root</code> (3.5rem, 4rem at the touch size) for a caller who places the bar outside a frame, where it is <code>fixed</code> at layer 30 and the content leaves <code>calc(var(--brix-nav-tab-bar-height) + env(safe-area-inset-bottom))</code>. The other way is B, no frame slot and a bar that is always <code>fixed</code>, the frame measuring it as it measures its top bar (<code>--brix-frame-bar-height</code>); simpler for the bar, and a second observer in the frame.</li>
+    <li><b>T2-6, the sheet.</b> <span class="prop rec">recommended</span> A, the dialog's sheet in the column's <code>--sidebar</code>, its rows 44px high (48 at the touch size) whatever the control size, because the sheet only exists below <code>md</code>; the handle on <code>--sidebar</code> is one new recorded indicator. The other way is B, the sheet in its shipped <code>--popover</code>, under navigation rows whose entries are all on <code>--sidebar</code>, which would need a new set of them.</li>
+  </ol>
+  <p class="dh">T3 — the range band</p>
+  <ol class="dec">
+    <li><b>T3-1, the share.</b> <span class="prop rec">recommended</span> A, 14% in both modes for every role: it sits clearly above the area's 10%, so a band is never taken for an area, and reads 1.14-1.48 against the card. The other ways are B, a share per mode (14% light, 18% dark), which lifts <code>--series-1</code> in dark (1.14 to 1.19) and makes <code>--series-5</code> the loudest band in dark (1.67), and C, the area's 10%, under which the two cannot be told apart.</li>
+    <li><b>T3-2, the band's edges.</b> <span class="prop rec">recommended</span> none: the band is a fill only, and the line carries the series. The other way is a 1px edge in the role at 40% on the low and the high, which gives a reader the exact bounds and draws three lines per series where the legend shows one.</li>
+    <li><b>T3-3, a range and an area together.</b> <span class="prop rec">recommended</span> the range wins and the area is ignored, said in the docblock, as the sixth series' area is. A band down to zero under a band between two values is noise. The other way is both, the band over the area, which reads 1.25-1.96 against the card by hand and has no entry.</li>
+    <li><b>T3-4, the readout and the words.</b> <span class="prop rec">recommended</span> A, the range on a second line under the value in <code>--muted-foreground</code>, "19.8 to 24.9 °C" (<code>lineChartRange</code>), with the unit once at the end; and the summary's clause "; a range is shown for {series}" (<code>lineChartSummaryRange</code>). The other way is B, the range on the value's line after it ("22.4 °C 19.8–24.9"), shorter and harder to read at a glance, and wider than the readout's 170px with a long label.</li>
+  </ol>
+  <p class="dh">T4 — the map of many points</p>
+  <ol class="dec">
+    <li><b>T4-1, the name.</b> <span class="prop rec">recommended</span> <code>PointMap</code>, door <code>point-map</code>: what it shows is points, and it reads beside <code>LocationMap</code>. The other ways are <code>MarkerMap</code> (what it draws rather than what it shows) and <code>PlacesMap</code>.</li>
+    <li><b>T4-2, the marker per tone.</b> <span class="prop rec">recommended</span> one pin shape for every tone, the body in the tone's dot fill (<code>stateToneDotClasses</code>) inside the location map's two-tone edge, and a glyph in <code>--background</code> per state tone (success a check, warning a bang, danger a cross, info an i, neutral a ring); a colour tone a plain dot; no tone the location map's primary pin. The edge makes the body readable on any tile, and the glyph makes the tone readable without its colour. The other way is a shape per tone (a square for warning, a diamond for danger), which is harder to tell apart at 30px and loses the pin's point.</li>
+    <li><b>T4-3, the keyboard order.</b> <span class="prop rec">recommended</span> the caller's <code>points</code> order, which matches the list beside the map and holds still while the map pans. The other way is the order on screen (top to bottom, then start to end), which follows the eye and changes with every pan and zoom.</li>
+    <li><b>T4-4, the popup.</b> <span class="prop rec">recommended</span> the family's own panel on <code>--popover</code> (the readout's look, with a close button), drawn above the marker and kept inside the box, with the label, the status line (the status dot and its word) and the caller's slot; never the library's own popup, whose look and focus are its own. The other way is no popup at all, only <code>select</code>, the caller drawing the detail beside the map: simpler, and the request asks for one.</li>
+    <li><b>T4-5, fitting.</b> <span class="prop rec">recommended</span> fit to the points' bounds on first draw, with room for a pin's 40px above and 24px at the sides, and again only on the exposed <code>fit()</code> and on the plate's third button, "Show all"; never by itself when <code>points</code> changes, because a live list that updates would pull the view from under the reader. One point opens at zoom 15 and none at <code>center</code> and zoom 3, both the location map's. The other way is to fit on every change of the set of ids, which suits a list filtered beside the map and fights a reader who has zoomed in.</li>
+    <li><b>T4-6, clustering.</b> <span class="prop rec">recommended</span> not in this stage. The library groups markers only through a plugin, which would be a second optional peer behind the door, and brix's own grouping (drawn below the markers on this page, a counted <code>--foreground</code> disc that opens on a press) is a second piece of work with its own keyboard and its own entry. A map of a few hundred points draws them all. The other way is brix's own grouping now, which keeps one peer and adds that work to this stage.</li>
+  </ol>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function ic(n){return '<svg class="i" aria-hidden="true"><use href="#i-'+n+'"/></svg>'}
+  var n=0;function uid(){n+=1;return 'x-'+n}
+
+  // Measured with packages/tokens/src/contrast.ts over the roles read with css.ts, under the
+  // light selector and both dark preludes (which agree for every reading here), in house order
+  // (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark),
+  // rounded to two places; pair path for inks, indicator path for edges, marks and fills.
+  var F={
+    "cd note muted":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "cd note glyph":[4.74,6.93,5.60,7.20,5.54,7.61],
+    "cd note box ink":[18.16,14.49,16.31,12.18,15.96,12.58],
+    "cd note link":[9.34,12.12,9.65,6.46,5.79,7.51],
+    "cd note ring":[9.34,12.11,9.65,6.46,3.28,7.51],
+    "cd description":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "cd subject":[19.29,16.32,17.35,13.50,16.93,13.99],
+    "cd warning":[4.63,5.49,5.58,5.09,4.87,5.88],
+    "cd error":[4.90,6.24,6.57,5.83,5.69,6.86],
+    "bb rest sidebar":[18.96,17.17,16.74,14.11,16.55,14.59],
+    "bb rest muted sidebar":[4.53,6.91,5.26,7.20,5.28,7.61],
+    "bb active pill":[8.57,10.23,8.29,5.58,5.11,6.47],
+    "bb pill vs sidebar":[1.04,1.18,1.09,1.16,1.08,1.16],
+    "bb bar sidebar":[8.95,12.11,9.07,6.46,3.12,7.51],
+    "bb ring sidebar":[8.95,12.11,9.07,6.46,3.12,7.51],
+    "bb ring pill":[8.56,10.22,8.29,5.58,2.90,6.47],
+    "bb edge page":[1.26,1.26,1.28,1.44,1.26,1.57],
+    "bb rest page":[19.79,18.96,17.80,15.29,17.39,15.95],
+    "bb active wash page":[7.89,11.35,8.21,6.04,5.03,7.08],
+    "bb pill wash page":[1.18,1.18,1.18,1.16,1.15,1.16],
+    "bb bar page":[9.34,13.38,9.65,7.00,3.28,8.21],
+    "bb ring page":[9.34,13.38,9.65,7.00,3.28,8.21],
+    "bb count neutral":[18.16,14.49,16.31,12.18,15.96,12.58],
+    "bb count danger":[4.90,6.89,6.57,6.32,5.69,7.50],
+    "bb count fill sidebar":[1.04,1.18,1.03,1.16,1.04,1.16],
+    "bb count danger fill sidebar":[4.70,6.24,6.18,5.83,5.42,6.86],
+    "bb dot neutral sidebar":[4.54,6.93,5.26,7.20,5.28,7.61],
+    "bb sheet handle sidebar":[1.21,1.32,1.20,1.33,1.20,1.43],
+    "band s1 0.14":[1.35,1.14,1.35,1.15,1.35,1.14],
+    "band s2 0.14":[1.28,1.21,1.28,1.22,1.28,1.22],
+    "band s3 0.14":[1.24,1.29,1.24,1.30,1.24,1.30],
+    "band s4 0.14":[1.19,1.36,1.19,1.39,1.19,1.37],
+    "band s5 0.14":[1.15,1.46,1.15,1.48,1.15,1.47],
+    "band s1 0.1":[1.24,1.10,1.23,1.10,1.23,1.09],
+    "band s5 0.22":[1.24,1.91,1.24,1.92,1.24,1.90],
+    "line s1 card":[16.55,3.61,16.55,3.38,16.55,3.46],
+    "line s5 card":[3.02,15.30,3.02,14.30,3.02,14.66],
+    "line s1 vs band 0.14":[12.23,3.17,12.23,2.95,12.23,3.04],
+    "line s5 vs band 0.14":[2.64,10.51,2.64,9.64,2.64,9.99],
+    "danger label on band+danger":[3.57,4.93,4.29,4.56,3.75,5.35],
+    "readout ink":[19.79,17.17,17.80,14.11,17.39,14.59],
+    "readout range":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "pin edge bound":[4.45,4.35,4.22,3.91,4.17,3.99],
+    "body success":[5.48,10.30,5.48,9.44,5.48,9.76],
+    "body warning":[5.02,10.62,5.02,9.73,5.02,10.07],
+    "body danger":[4.90,6.89,6.57,6.32,5.69,7.50],
+    "body info":[9.34,13.38,9.65,7.00,5.79,8.21],
+    "body neutral":[4.74,7.66,5.60,7.80,5.54,8.32],
+    "pin ring gap":[9.34,13.38,9.65,7.00,3.28,8.21],
+    "popup title":[19.79,17.17,17.80,14.11,17.39,14.59],
+    "popup muted":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "popup link":[9.34,12.12,9.65,6.46,5.79,7.51],
+    "popup ring":[9.34,12.11,9.65,6.46,3.28,7.51],
+    "popup dot success":[5.48,9.32,5.48,8.71,5.48,8.93],
+    "empty plate":[19.79,18.96,17.80,15.29,17.39,15.95]
+  };
+  var LABEL={
+    "cd note muted":"T1 A and B, the note · --muted-foreground on --popover (the forty-third of pairs)",
+    "cd note glyph":"T1 B, the info glyph · --muted-foreground against --popover (the forty-sixth of indicators, 3:1)",
+    "cd note box ink":"T1 C, the note in a box · --foreground on an opaque --muted (the neutral tone's entry)",
+    "cd note link":"T1-1 B, a link in the note · --primary-on-wash plain on --popover (the fifty-first of pairs)",
+    "cd note ring":"T1-1 B, the link's ring · --ring against --popover (an entry, 3:1)",
+    "cd description":"shipped, the description · --muted-foreground on --popover",
+    "cd subject":"shipped, the subject · --foreground on a 30% --muted over --popover (not an entry; by hand)",
+    "cd warning":"shipped, the warning · --destructive-on-wash on a 10% --destructive over --popover",
+    "cd error":"shipped, the error · --destructive plain on --popover",
+    "bb rest sidebar":"T2, a resting entry · --sidebar-foreground on --sidebar (the sixteenth of pairs)",
+    "bb rest muted sidebar":"T2, a resting entry in the secondary ink, not proposed · --muted-foreground on --sidebar",
+    "bb active pill":"T2, the current entry · --primary-on-wash on --sidebar-accent (the tenth of pairs)",
+    "bb pill vs sidebar":"T2, the pill · --sidebar-accent against --sidebar (recorded, 3:1; decoration)",
+    "bb bar sidebar":"T2-3 B, the bar · --accent-base against --sidebar (enforced, 3:1)",
+    "bb ring sidebar":"T2, an entry's inset ring · --ring against --sidebar (enforced, 3:1)",
+    "bb ring pill":"T2, the ring if it were on the pill, avoided · --ring against --sidebar-accent (recorded)",
+    "bb count neutral":"T2, a neutral count · --foreground on --muted (an entry)",
+    "bb count danger":"T2, an urgent count · --background on a solid --destructive (an entry)",
+    "bb count fill sidebar":"T2, the neutral count's fill · --muted against --sidebar (recorded, 3:1; the number carries it)",
+    "bb count danger fill sidebar":"T2, the urgent count's fill · --destructive against --sidebar (enforced, 3:1)",
+    "bb dot neutral sidebar":"T2-4, More's neutral dot · --muted-foreground against --sidebar (enforced, 3:1)",
+    "bb edge page":"T2, the bar's top edge · --sidebar-border against --background (recorded, 3:1)",
+    "bb sheet handle sidebar":"T2-6 A, the sheet's handle · --border against --sidebar (NEW, recorded, 3:1)",
+    "bb rest page":"T2-2 B, a resting entry on the page · --foreground on --background",
+    "bb active wash page":"T2-2 B, the current entry · --primary-on-wash on a 10% --primary over --background",
+    "bb pill wash page":"T2-2 B, the pill · a 10% --primary against --background (no entry)",
+    "bb bar page":"T2-2 B, the bar · --accent-base against --background (no entry)",
+    "bb ring page":"T2-2 B, the ring · --ring against --background (an entry, 3:1)",
+    "band s1 0.14":"T3, the band at 14% · --series-1 over --card, against --card (NEW, recorded, 3:1)",
+    "band s2 0.14":"T3, the band at 14% · --series-2 (NEW, recorded)",
+    "band s3 0.14":"T3, the band at 14% · --series-3 (NEW, recorded)",
+    "band s4 0.14":"T3, the band at 14% · --series-4 (NEW, recorded)",
+    "band s5 0.14":"T3, the band at 14% · --series-5 (NEW, recorded)",
+    "band s1 0.1":"T3-1 C, --series-1 at the area's 10%, for comparison",
+    "band s5 0.22":"T3-1, --series-5 at 22%, for comparison",
+    "line s1 card":"the series line on the card, as the casing keeps it · --series-1 against --card",
+    "line s5 card":"the series line on the card · --series-5 against --card",
+    "line s1 vs band 0.14":"without the casing, avoided · --series-1 against its own 14% band",
+    "line s5 vs band 0.14":"without the casing, avoided · --series-5 against its own 14% band",
+    "danger label on band+danger":"without its plate, avoided · --destructive-on-wash on a 14% band over an 8% danger band",
+    "readout ink":"T3, the readout's value · --popover-foreground on --popover (an entry)",
+    "readout range":"T3-4 A, the readout's range · --muted-foreground on --popover (an entry)",
+    "pin edge bound":"T4, the pin's two-tone edge against any tile · the square root of --foreground on --background (a bound)",
+    "body success":"T4, a success body · --success against its --background edge (the status dot's page entry)",
+    "body warning":"T4, a warning body · --warning against --background (an entry)",
+    "body danger":"T4, a danger body · --destructive against --background (an entry)",
+    "body info":"T4, an info body · --info (unbound: its primary) against --background (an entry)",
+    "body neutral":"T4, a neutral body · --muted-foreground against --background (an entry)",
+    "pin ring gap":"T4, a focused marker's ring · --ring against its --background gap (an entry, 3:1)",
+    "popup title":"T4, the popup's label · --popover-foreground on --popover (an entry)",
+    "popup muted":"T4, the popup's status words · --muted-foreground on --popover (an entry)",
+    "popup link":"T4, a link in the popup · --primary-on-wash plain on --popover (an entry)",
+    "popup ring":"T4, the link's ring · --ring against --popover (an entry, 3:1)",
+    "popup dot success":"T4, the status dot in the popup · --success against --popover (an entry, 3:1)",
+    "empty plate":"T4, the empty line · --foreground on an opaque --background plate (an entry)"
+  };
+  var FLOOR={"cd note glyph":3,"cd note ring":3,"bb pill vs sidebar":3,"bb bar sidebar":3,"bb ring sidebar":3,"bb ring pill":3,"bb count fill sidebar":3,"bb count danger fill sidebar":3,"bb dot neutral sidebar":3,"bb edge page":3,"bb sheet handle sidebar":3,"bb pill wash page":3,"bb bar page":3,"bb ring page":3,"band s1 0.14":3,"band s2 0.14":3,"band s3 0.14":3,"band s4 0.14":3,"band s5 0.14":3,"band s1 0.1":3,"band s5 0.22":3,"line s1 card":3,"line s5 card":3,"line s1 vs band 0.14":3,"line s5 vs band 0.14":3,"pin edge bound":3,"body success":3,"body warning":3,"body danger":3,"body info":3,"body neutral":3,"pin ring gap":3,"popup ring":3,"popup dot success":3};
+  var HEAD=['kingfisher light','kingfisher dark','graphite light','graphite dark','noix light','noix dark'];
+  function cell(v,floor){return v<floor?'<span class="under">'+v.toFixed(2)+'</span>':(v<4.5?'<span class="soft" title="under 4.5, clears its 3:1 floor">'+v.toFixed(2)+'</span>':v.toFixed(2))}
+  document.querySelectorAll('[data-figs]').forEach(function(el){
+    var keys=JSON.parse(el.getAttribute('data-figs'));
+    var h='<table class="ch"><thead><tr><th>Pairing</th>'+HEAD.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>';
+    keys.forEach(function(k){var fl=FLOOR[k]||4.5;h+='<tr><td>'+esc(LABEL[k])+'</td>'+F[k].map(function(v){return '<td class="fig">'+cell(v,fl)+'</td>'}).join('')+'</tr>'});
+    el.outerHTML=h+'</tbody></table>';
+  });
+
+  // ---- T1: the confirm dialog ------------------------------------------------------------------
+  var CD={
+    session:{title:'End this session?',desc:'The tablet is signed out right away and has to sign in again.',subject:'Front desk tablet · Workshop',note:['If you do not recognise this device, end the session and change your password.'],confirm:'End session',tone:'default'},
+    factor:{title:'Require a second factor?',desc:'You are signed out now and sign in again with your password and a code.',note:['The setting itself is saved.','If you have no second factor yet, set one up before you sign out.'],confirm:'Turn on',tone:'default'},
+    all:{title:'Scrap job 1042?',desc:'The job and its notes are removed from the bench.',subject:'Job 1042 · Mara Linden’s touring bike',warning:'The parts on order are cancelled with it.',noteHtml:'<p>The customer is not told. <a href="#t1" class="foc">Send the message from the job</a> first.</p>',error:'The supplier refused the cancellation. Try again in a minute.',confirm:'Scrap job',tone:'danger'}
+  };
+  var DANGER={title:'Scrap job 1042?',desc:'The job and its notes are removed from the bench.',subject:'Job 1042 · Mara Linden’s touring bike',warning:'The parts on order are cancelled with it.',note:['The customer is not told: send the message from the job first.'],confirm:'Scrap job',tone:'danger'};
+  function noteHtml(o,look){
+    var inner=o.noteHtml||o.note.map(function(s){return '<p>'+esc(s)+'</p>'}).join('');
+    return '<div class="nt '+look+'" data-slot="confirm-dialog-note" data-new>'+(look==='glyph'?ic('info'):'')+inner+'</div>';
+  }
+  function dialog(o,opt){
+    opt=opt||{};var look=opt.look||'glyph',place=opt.place||'p3';
+    var t=uid(),d=uid();
+    var parts={desc:o.desc?'<p class="desc">'+esc(o.desc)+'</p>':'',subj:o.subject?'<p class="subj">'+esc(o.subject)+'</p>':'',warn:o.warning?'<p class="warn">'+esc(o.warning)+'</p>':'',note:noteHtml(o,look),err:o.error&&!opt.noerr?'<p class="err" role="alert">'+esc(o.error)+'</p>':''};
+    var order={p1:['desc','note','subj','warn','err'],p2:['desc','subj','note','warn','err'],p3:['desc','subj','warn','note','err']}[place];
+    return '<div class="cd" role="'+(o.tone==='danger'?'alertdialog':'dialog')+'" aria-labelledby="'+t+'" aria-describedby="'+d+'">'
+      +'<h3 id="'+t+'">'+esc(o.title)+'</h3>'
+      +'<p id="'+d+'" hidden>'+esc([o.desc,o.warning].concat(o.note||[]).filter(Boolean).join(' '))+'</p>'
+      +'<div class="body">'+order.map(function(k){return parts[k]}).join('')+'</div>'
+      +'<div class="foot"><button type="button" class="b out">Cancel</button><button type="button" class="b '+(o.tone==='danger'?'des':'def')+'">'+esc(o.confirm)+'</button></div>'
+      +'</div>';
+  }
+  var CDS={
+    session:function(){return dialog(CD.session)},
+    factor:function(){return dialog(CD.factor)},
+    all:function(){return dialog(CD.all)},
+    p1:function(){return dialog(DANGER,{place:'p1'})},
+    p2:function(){return dialog(DANGER,{place:'p2'})},
+    p3:function(){return dialog(DANGER,{place:'p3'})},
+    'look-plain':function(){return dialog(CD.session,{look:'plain'})},
+    'look-glyph':function(){return dialog(CD.session,{look:'glyph'})},
+    'look-box':function(){return dialog(CD.session,{look:'box'})}
+  };
+  document.querySelectorAll('[data-cd]').forEach(function(el){el.innerHTML=CDS[el.getAttribute('data-cd')]()});
+
+  // ---- T2: the tab bar -------------------------------------------------------------------------
+  var ENTRIES=[
+    {label:'Bench',icon:'wrench',count:12,tone:'neutral'},
+    {label:'Parts',icon:'box'},
+    {label:'Bookings',icon:'cal',count:3,tone:'danger'},
+    {label:'Customers',icon:'user'}
+  ];
+  function entry(e,o){
+    var cur=o.current===e.label,foc=o.focus===e.label;
+    var cnt=e.count?'<span class="tc '+e.tone+'" aria-hidden="true" data-new>'+e.count+'</span>':'';
+    var hidden=e.count?'<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">, '+e.count+(e.tone==='danger'?' urgent':' waiting')+'</span>':'';
+    return '<li style="display:flex;flex:1;min-width:0"><a href="#t2" class="te'+(foc?' foc':'')+'"'+(cur?' aria-current="page"':'')+' data-slot="nav-tab"><span class="pl2">'+ic(e.icon)+cnt+'</span><span class="lb">'+esc(e.label)+'</span>'+hidden+'</a></li>';
+  }
+  function bar(o){
+    o=o||{};
+    var cls='tb safe'+(o.touch?' touch':'')+(o.mark==='pill'?' nobar':'')+(o.onpage?' onpage':'');
+    var list=(o.entries||ENTRIES).map(function(e){return entry(e,o)}).join('');
+    var more='<li style="display:flex;flex:1;min-width:0"><button type="button" class="te" aria-haspopup="dialog" aria-expanded="'+(o.open?'true':'false')+'" data-slot="nav-tab-more"><span class="pl2">'+ic('more')+'<span class="td danger" aria-hidden="true" data-new></span></span><span class="lb">More</span></button></li>';
+    return '<nav class="'+cls+'" aria-label="Workshop" data-slot="nav-tab-bar" data-new><ul style="display:flex;flex:1;min-width:0;margin:0;padding:0;list-style:none">'+list+more+'</ul></nav>';
+  }
+  function body(title){
+    return '<div class="ph-body"><h3>'+esc(title||'Bench')+'</h3>Twelve jobs waiting, three of them for parts.'
+      +'<div class="job"><b>Job 1042 · Touring bike</b><p>New chain, rear brake pads, true the back wheel.</p></div>'
+      +'<div class="job"><b>Job 1043 · Cargo bike</b><p>Hub gears slipping in third.</p></div>'
+      +'<div class="job"><b>Job 1044 · Road bike</b><p>Bar tape, cables, a full service.</p></div></div>';
+  }
+  var MORE=[
+    {section:'Workshop',rows:[['truck','Vans'],['file','Invoices',5,'neutral'],['chart','Reports']]},
+    {section:'Account',rows:[['user','Profile'],['gear','Settings'],['out','Sign out']]}
+  ];
+  function sheet(){
+    var s='<div class="sheet" role="dialog" aria-modal="true" aria-label="More" data-new><div class="sh-h" aria-hidden="true"><span></span></div><div class="sh-rows">';
+    MORE.forEach(function(sec){
+      s+='<div class="sh-sec"><i aria-hidden="true"></i>'+esc(sec.section)+'</div>';
+      sec.rows.forEach(function(r){s+='<a href="#t2" class="nr"'+(r[1]==='Vans'?' aria-current="page"':'')+'>'+ic(r[0])+'<span>'+esc(r[1])+'</span>'+(r[2]?'<span class="ct '+r[3]+'" aria-hidden="true">'+r[2]+'</span>':'')+'</a>'});
+    });
+    s+='</div><div class="sh-foot" data-slot="nav-tab-sheet-footer"><span class="av">ML</span><span><b>Mara Linden</b><small>Front desk</small></span></div></div>';
+    return s;
+  }
+  var PH={
+    rest:function(){return '<div class="ph-top">Spoke &amp; Chain<span class="sp"></span></div>'+body()+bar({current:'Bench'})},
+    sheet:function(){return '<div class="ph-top">Spoke &amp; Chain<span class="sp"></span></div>'+body()+bar({current:'Bench',open:true})+'<div class="ph-scrim" aria-hidden="true"></div>'+sheet()},
+    touch:function(){
+      var es=ENTRIES.slice();es[3]={label:'Customers and suppliers',icon:'user'};
+      return '<div class="ph-top">Spoke &amp; Chain<span class="sp"></span></div>'+body()+bar({current:'Bench',focus:'Parts',touch:true,entries:es});
+    },
+    'mark-pill':function(){return body('Parts')+bar({current:'Parts',mark:'pill'})},
+    'mark-both':function(){return body('Parts')+bar({current:'Parts'})},
+    onpage:function(){return body('Parts')+bar({current:'Parts',onpage:true})}
+  };
+  document.querySelectorAll('[data-phone]').forEach(function(el){el.innerHTML=PH[el.getAttribute('data-phone')]()});
+  document.querySelectorAll('[data-wide]').forEach(function(el){
+    el.innerHTML='<div class="wf-col">'+[['wrench','Bench',12],['box','Parts'],['cal','Bookings',3],['user','Customers'],['truck','Vans'],['file','Invoices']].map(function(r,i){
+      return '<a href="#t2" class="nr"'+(i===0?' aria-current="page"':'')+'>'+ic(r[0])+'<span>'+r[1]+'</span>'+(r[2]?'<span class="ct '+(i===2?'danger':'neutral')+'">'+r[2]+'</span>':'')+'</a>';
+    }).join('')+'</div><div class="wf-main"><b style="color:var(--foreground)">Bench</b><br>From 768px wide the column is drawn and the tab bar is not (<code>hideFrom="md"</code>). The same nodes feed both.</div>';
+  });
+
+  // ---- T3: the line chart ----------------------------------------------------------------------
+  var HOURS=['06','08','10','12','14','16','18','20','22'];
+  var FRONT={v:[17.2,18.6,20.4,21.9,22.4,22.0,20.8,19.1,18.0],lo:[15.8,16.9,18.2,19.6,19.8,19.9,18.7,17.4,16.6],hi:[18.4,20.1,22.6,24.3,24.9,24.6,23.1,20.9,19.3]};
+  var BACK={v:[16.0,17.0,18.8,20.6,22.8,24.1,23.6,21.2,19.0],lo:[14.9,15.8,17.0,18.9,20.7,21.9,21.6,19.3,17.6],hi:[17.0,18.4,20.9,23.0,25.6,27.2,26.4,23.6,20.4],gap:5};
+  var W=600,H=210,PL=34,PR=8,PT=8,PB=22,YMIN=14,YMAX=30;
+  function X(i){return PL+i*(W-PL-PR)/(HOURS.length-1)}
+  function Y(v){return PT+(YMAX-v)*(H-PT-PB)/(YMAX-YMIN)}
+  function path(arr,skip){var d='',pen=false;arr.forEach(function(v,i){if(v==null||i===skip){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);pen=true});return d}
+  function band(lo,hi,skip){
+    var runs=[],cur=[];lo.forEach(function(l,i){if(l==null||hi[i]==null||i===skip){if(cur.length)runs.push(cur);cur=[];return}cur.push(i)});if(cur.length)runs.push(cur);
+    return runs.map(function(r){if(r.length<2)return '';var d='M'+r.map(function(i){return X(i).toFixed(1)+' '+Y(hi[i]).toFixed(1)}).join('L');d+='L'+r.slice().reverse().map(function(i){return X(i).toFixed(1)+' '+Y(lo[i]).toFixed(1)}).join('L')+'Z';return d}).join('');
+  }
+  function swatchSvg(role,shown){
+    if(!shown)return '<svg viewBox="0 0 14 10" aria-hidden="true"><circle cx="7" cy="5" r="3.5" fill="none" stroke-width="1.5" style="stroke:var(--muted-foreground)"/></svg>';
+    return '<svg viewBox="0 0 14 10" aria-hidden="true"><rect x="0" y="1" width="14" height="8" rx="2" style="fill:color-mix(in srgb,var('+role+') 14%,transparent)" data-new/><line x1="1" x2="13" y1="5" y2="5" stroke-width="2.5" stroke-linecap="round" style="stroke:var('+role+')"/></svg>';
+  }
+  function chart(o){
+    var s='<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">';
+    var ser=o.series;
+    ser.forEach(function(sr){if(sr.shown)s+='<path d="'+band(sr.d.lo,sr.d.hi,sr.d.gap)+'" style="fill:color-mix(in srgb,var('+sr.role+') 14%,transparent)" data-new/>'});
+    if(o.thr){var ty=Y(26);s+='<rect x="'+PL+'" y="'+PT+'" width="'+(W-PL-PR)+'" height="'+(ty-PT)+'" style="fill:color-mix(in srgb,var(--warning) 8%,transparent)"/>'}
+    [14,18,22,26,30].forEach(function(v){s+='<line class="grid" x1="'+PL+'" x2="'+(W-PR)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text class="tick" x="'+(PL-6)+'" y="'+(Y(v)+3.5)+'" text-anchor="end">'+v+'</text>'});
+    HOURS.forEach(function(h,i){s+='<text class="tick" x="'+X(i)+'" y="'+(H-6)+'" text-anchor="middle">'+h+':00</text>'});
+    if(o.thr){var y=Y(26);s+='<line class="thr thr-case" x1="'+PL+'" x2="'+(W-PR)+'" y1="'+y+'" y2="'+y+'"/><line class="thr" x1="'+PL+'" x2="'+(W-PR)+'" y1="'+y+'" y2="'+y+'" style="stroke:var(--warning)"/>'
+      +'<rect x="'+(W-PR-118)+'" y="'+(y-17)+'" width="116" height="15" rx="3" style="fill:var(--card)"/><rect x="'+(W-PR-118)+'" y="'+(y-17)+'" width="116" height="15" rx="3" style="fill:color-mix(in srgb,var(--warning) 8%,transparent)"/>'
+      +'<text class="tlab" x="'+(W-PR-6)+'" y="'+(y-6)+'" text-anchor="end" style="fill:var(--warning-on-wash)">Too warm for glue</text>'}
+    if(o.cross!=null)s+='<line class="cross" x1="'+X(o.cross)+'" x2="'+X(o.cross)+'" y1="'+PT+'" y2="'+(H-PB)+'"/>';
+    ser.forEach(function(sr){if(!sr.shown)return;var d=path(sr.d.v);s+='<path class="case" d="'+d+'"/><path class="ln" d="'+d+'" style="stroke:var('+sr.role+')"/>';if(o.cross!=null)s+='<circle cx="'+X(o.cross)+'" cy="'+Y(sr.d.v[o.cross])+'" r="3.5" style="fill:var('+sr.role+');stroke:var(--card);stroke-width:2"/>'});
+    s+='</svg>';
+    var ro='';
+    if(o.readout){
+      var inl=o.readout==='inline';
+      ro='<div class="ro'+(inl?' inline':'')+'" style="left:'+(X(o.cross)/W*100+3)+'%;top:14px" aria-hidden="true"><b>'+HOURS[o.cross]+':00</b>';
+      ser.forEach(function(sr){if(!sr.shown)return;var i=o.cross;
+        var rg=sr.d.lo[i].toFixed(1)+' to '+sr.d.hi[i].toFixed(1)+' °C';
+        ro+='<span class="r"><svg viewBox="0 0 14 10"><line x1="1" x2="13" y1="5" y2="5" stroke-width="2.5" stroke-linecap="round" style="stroke:var('+sr.role+')"/></svg><span>'+sr.label+'</span><span class="v">'+sr.d.v[i].toFixed(1)+' °C</span>'
+          +(inl?'<span class="rg inl" data-new>'+sr.d.lo[i].toFixed(1)+'–'+sr.d.hi[i].toFixed(1)+'</span>':'<span class="rg" data-new>'+rg+'</span>')+'</span>';
+      });
+      ro+='</div>';
+    }
+    var lg='<div class="lg" role="group" aria-label="Series">'+ser.map(function(sr){return '<button type="button" aria-pressed="'+sr.shown+'">'+swatchSvg(sr.role,sr.shown)+sr.label+'</button>'}).join('')+'</div>';
+    return '<h4>'+esc(o.title)+'</h4><div class="ch-plot'+(o.focus?' foc':'')+'" role="img" tabindex="0" aria-label="'+esc(o.title)+'">'+s+ro+'</div>'+lg;
+  }
+  var CH={
+    one:function(){return chart({title:'Front bay temperature',series:[{label:'Front bay',role:'--series-1',d:FRONT,shown:true}],cross:4,readout:'below',focus:true})},
+    two:function(){return chart({title:'Bay temperature',series:[{label:'Front bay',role:'--series-1',d:FRONT,shown:true},{label:'Back bay',role:'--series-2',d:BACK,shown:true}],thr:true})},
+    hidden:function(){return chart({title:'Bay temperature',series:[{label:'Front bay',role:'--series-1',d:FRONT,shown:true},{label:'Back bay',role:'--series-2',d:BACK,shown:false}],thr:true})},
+    readouts:function(){return chart({title:'Bay temperature',series:[{label:'Front bay',role:'--series-1',d:FRONT,shown:true},{label:'Back bay',role:'--series-2',d:BACK,shown:true}],cross:3,readout:'below'})+'<div style="height:10px"></div>'+chart({title:'B — on the value’s line',series:[{label:'Front bay',role:'--series-1',d:FRONT,shown:true},{label:'Back bay',role:'--series-2',d:BACK,shown:true}],cross:3,readout:'inline'})}
+  };
+  document.querySelectorAll('[data-chart]').forEach(function(el){el.innerHTML=CH[el.getAttribute('data-chart')]()});
+  document.querySelectorAll('[data-swatches]').forEach(function(el){
+    var h='<span></span>'+['10% (the area)','14% (proposed)','18%','22%'].map(function(x){return '<span class="st">'+x+'</span>'}).join('');
+    [1,2,3,4,5].forEach(function(i){
+      h+='<span class="st">--series-'+i+'</span>';
+      [10,14,18,22].forEach(function(p){h+='<span class="sb" style="--c:var(--series-'+i+');background:linear-gradient(color-mix(in srgb,var(--series-'+i+') '+p+'%,transparent),color-mix(in srgb,var(--series-'+i+') '+p+'%,transparent)),var(--card);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)"></span>'});
+    });
+    el.innerHTML=h;
+  });
+
+  // ---- T4: the map of many points --------------------------------------------------------------
+  function tiles(){
+    return '<svg class="tiles" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
+      +'<rect class="m-land" width="600" height="300"/>'
+      +'<path class="m-park" d="M20 20h150v95H20z"/>'
+      +'<path class="m-water" d="M-20 270C110 230 190 250 300 215S470 150 640 175"/>'
+      +'<g class="m-blk"><rect x="200" y="22" width="110" height="80" rx="4"/><rect x="340" y="22" width="95" height="80" rx="4"/><rect x="465" y="22" width="120" height="80" rx="4"/>'
+      +'<rect x="20" y="140" width="150" height="45" rx="4"/><rect x="200" y="132" width="110" height="52" rx="4"/><rect x="340" y="132" width="95" height="30" rx="4"/><rect x="465" y="122" width="120" height="25" rx="4"/></g>'
+      +'<g class="m-case" stroke-width="15"><path d="M-10 120H610"/><path d="M185 -10V310"/></g>'
+      +'<g class="m-case" stroke-width="9"><path d="M325 -10V200"/><path d="M450 -10V160"/><path d="M-10 195H330"/></g>'
+      +'<g class="m-road" stroke-width="12"><path d="M-10 120H610"/><path d="M185 -10V310"/></g>'
+      +'<g class="m-road" stroke-width="6"><path d="M325 -10V200"/><path d="M450 -10V160"/><path d="M-10 195H330"/></g>'
+      +'</svg>';
+  }
+  var TONE={success:'var(--success)',warning:'var(--warning)',danger:'var(--destructive)',info:'var(--info,var(--primary))',neutral:'var(--muted-foreground)'};
+  var GLYPH={
+    success:'<path class="g" d="M10.5 15.2l3 3 6-6.4"/>',
+    warning:'<path class="g" d="M15 9.8v5.6"/><circle class="gd" cx="15" cy="19.2" r="1.4"/>',
+    danger:'<path class="g" d="M11.4 11.4l7.2 7.2M18.6 11.4l-7.2 7.2"/>',
+    info:'<circle class="gd" cx="15" cy="10.8" r="1.4"/><path class="g" d="M15 14.2v5.4"/>',
+    neutral:'<circle class="g" cx="15" cy="15" r="3.6"/>',
+    colour:'<circle class="gd" cx="15" cy="15" r="4.5"/>',
+    none:'<circle cx="15" cy="15" r="4.5" style="fill:var(--primary-foreground)"/>'
+  };
+  function pinSvg(tone){
+    var fill=tone==='colour'?'var(--cm)':(tone==='none'?'var(--primary)':TONE[tone]);
+    return '<svg viewBox="0 0 30 40" aria-hidden="true"><path class="o" d="M15 38C15 38 3 24 3 15a12 12 0 0 1 24 0c0 9-12 23-12 23z"/><path class="h" style="fill:'+fill+'" d="M15 38C15 38 3 24 3 15a12 12 0 0 1 24 0c0 9-12 23-12 23z"/>'+GLYPH[tone]+'</svg>';
+  }
+  var VANS=[
+    {id:'v1',label:'Van 1',status:'On a job',tone:'success',x:22,y:46},
+    {id:'v2',label:'Van 2',status:'Flat tyre',tone:'danger',x:44,y:72},
+    {id:'v3',label:'Van 3',status:'On the way',tone:'info',x:62,y:86},
+    {id:'p1',label:'Riverside pick-up point',status:'Full until 16:00',tone:'warning',x:80,y:63},
+    {id:'d1',label:'Depot',status:'Closed',tone:'neutral',x:34,y:30},
+    {id:'s1',label:'Frame supplier',tone:'colour',x:88,y:28}
+  ];
+  function marker(p,o){
+    var name=p.label+(p.status?', '+p.status:'');
+    var open=o.open===p.id,foc=o.focus===p.id;
+    var tab=o.focus?(foc?'0':'-1'):(p===VANS[0]?'0':'-1');
+    return '<button type="button" class="mk'+(p.tone==='colour'?' colour':'')+(open?' open':'')+(foc?' foc':'')+'" data-slot="point-map-marker" style="left:'+p.x+'%;top:'+p.y+'%" aria-label="'+esc(name)+'" aria-haspopup="dialog" aria-expanded="'+open+'" tabindex="'+tab+'" data-new>'+pinSvg(p.tone)+'</button>';
+  }
+  function popup(p){
+    var t=uid();
+    return '<div class="pp" role="dialog" aria-labelledby="'+t+'" style="left:'+p.x+'%;top:'+p.y+'%" data-slot="point-map-popup" data-new>'
+      +'<div class="hd"><b id="'+t+'">'+esc(p.label)+'</b><button type="button" class="x" aria-label="Close">'+ic('x')+'</button></div>'
+      +'<span class="sl"><i style="background:'+TONE[p.tone]+'" aria-hidden="true"></i>'+esc(p.status)+'</span>'
+      +'<span>Job 1047 · cargo bike, at the customer’s door</span>'
+      +'<a href="#t4">Open the van’s jobs</a></div>';
+  }
+  function plate(fit){
+    return '<div class="zm" data-slot="point-map-zoom"><button type="button" aria-label="Zoom in">'+ic('plus')+'</button><button type="button" aria-label="Zoom out">'+ic('minus')+'</button>'+(fit?'<button type="button" class="fit" aria-label="Show all" data-new>'+ic('fit')+'</button>':'')+'</div>'
+      +'<div class="attr">Tiles © <a href="#t4">Example Maps</a> contributors</div>';
+  }
+  function map(o){
+    var h=tiles()+'<span class="m-stamp">Stand-in</span>';
+    var pts=o.points||VANS;
+    h+='<div role="group" aria-label="Markers">'+pts.map(function(p){return marker(p,o)}).join('')+'</div>';
+    if(o.open){pts.forEach(function(p){if(p.id===o.open)h+=popup(p)})}
+    if(o.empty)h+='<div class="m-empty" data-slot="point-map-empty" data-new>'+ic('pin')+'<span>No places to show.</span></div>';
+    if(o.cluster)h+=o.cluster;
+    h+=plate(true);
+    return h;
+  }
+  var MP={
+    many:function(){return map({open:'v3'})},
+    focus:function(){return map({focus:'v2'})},
+    one:function(){return map({points:[{id:'v1',label:'Van 1',status:'On a job',tone:'success',x:50,y:62}]})},
+    empty:function(){return map({points:[],empty:true})},
+    cluster:function(){return map({points:[VANS[2],VANS[3]],cluster:'<span class="cl" style="left:28%;top:48%" role="button" tabindex="-1" aria-label="4 places, zoom in" data-new>4</span>'})}
+  };
+  document.querySelectorAll('[data-map]').forEach(function(el){
+    var k=el.getAttribute('data-map');
+    el.setAttribute('role','group');el.setAttribute('aria-roledescription','map');el.setAttribute('aria-label','Vans on the road');el.setAttribute('tabindex','0');
+    el.innerHTML=MP[k]();
+  });
+  document.querySelectorAll('[data-pins]').forEach(function(el){
+    el.innerHTML=[['success','Success'],['warning','Warning'],['danger','Danger'],['info','Info'],['neutral','Neutral'],['colour','A colour tone (#7c3aed)'],['none','No tone']].map(function(t){
+      return '<span class="lp"'+(t[0]==='colour'?' style="--cm:#7c3aed"':'')+'>'+pinSvg(t[0]).replace('<svg ','<svg style="width:24px;height:32px" ')+t[1]+'</span>';
+    }).join('');
+  });
+  // The colour tone's mark: fixed for the review, where core would derive it per mode.
+  document.querySelectorAll('.mk.colour').forEach(function(m){m.style.setProperty('--cm','#7c3aed')});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML.replace(/(id|aria-labelledby)="x-/g,'$1="dx-').replace(/aria-describedby="([^"]*)"/g,function(_m,v){return 'aria-describedby="'+v.replace(/x-/g,'dx-')+'"'});
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+  // In dark the colour tone's derived mark is lighter, as core derives it.
+  document.querySelectorAll('[data-pane=dark] .mk.colour').forEach(function(m){m.style.setProperty('--cm','#a78bfa')});
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String((x.dataset.mark==='on')===on))});
+      return;
+    }
+    if(e.target.closest('main a[href^="#t"]:not(.lk)')){e.preventDefault();return}
+    var v=e.target.closest('[data-bar-v]');if(!v)return;
+    state.theme=v.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(state.theme===x.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

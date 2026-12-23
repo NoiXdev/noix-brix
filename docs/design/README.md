@@ -47,6 +47,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-16-compact-picker-menu-slots-save-bar.html`                   | a one-group appearance segment, user menu slots, an always-visible save bar: approved 2026-12-23 | —    |
 | `stage-17-blocking-notice-user-menu-status.html`                     | a notice on the blocking screen, a status line in the user menu's head: approved 2026-12-23      | —    |
 | `stage-18-compact-fields-flush-card-solid-destructive-link-bar.html` | compact fields, a flush card, a solid destructive button, horizontal links: approved 2026-12-23  | —    |
+| `stage-19-note-tab-bar-range-band-map.html`                          | a dialog's note, a phone tab bar, a chart's range band, many map points: proposed                | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                         | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                        | —    |
 
@@ -9932,3 +9933,52 @@ tone="danger"` draws the solid variant.
   375px, and adds a core helper, `currentLink(items, path, { match })`, for a segment-aware
   prefix match. Two alternative top-bar looks are drawn and not chosen; the pill one keeps the
   outset ring because an inset one reads 2.85 in noix light. No new pairing for the approved look.
+
+## Stage 19 — proposed (`stage-19-note-tab-bar-range-band-map.html`, 2026-12-23)
+
+**Status: PROPOSED, awaiting the owner's approval. Nothing on the page is built.** Four pieces of
+work, each with its open choices numbered on the page and the recommendation first in each.
+
+- **T1, a note on the confirm dialog** (issue 203). `note: string | readonly string[]` on
+  `ConfirmDialog`, one paragraph per string in `data-slot="confirm-dialog-note"`, drawn after the
+  warning and before the error, in the description's `--muted-foreground` at 12px behind a 14px
+  info glyph in the same ink. It takes no tone. The dialog's sr-only description becomes the
+  description, the warning and the note, in the order drawn (T1-4 D2), which also describes the
+  warning for the first time. No new pairing: the forty-third of `pairs` and the forty-sixth of
+  `indicators`, 4.73 and 4.74 at worst (kingfisher light).
+- **T2, a tab bar for phones** (issue 204). `NavTabBar`, a part of the `nav` family: `items`, three
+  to five `NavNode` rows, and `more`, the rest of the nodes, sections included, which a last "More"
+  entry opens in the dialog family's sheet drawn by a `NavSidebar` column. The current entry
+  matches `current` and carries `aria-current="page"`; a count is the column's count pill at the
+  icon's top end. The bar is the column's `--sidebar` ground, so every pairing it draws is an entry
+  already (the current ink on its `--sidebar-accent` pill 5.11, the `--accent-base` bar 3.12 and
+  the inset ring 3.12, all noix light at worst); one new recorded indicator, the sheet's handle,
+  `--border` against `--sidebar` at 1.20-1.43. A `tab-bar` slot on `FrameSidebar` draws it in the
+  frame's flow below `md` (`hideFrom`), and `--brix-nav-tab-bar-height` (3.5rem, 4rem at the
+  touch size) serves a bar placed `fixed` at layer 30 outside a frame. Entries are 56px high, 64px
+  at the touch size; the bottom safe area is padding under the cells. The accent sets are not
+  measured against the bar, as they are not against the column (kingfisher's amber `--accent-base`
+  reads 2.91 there, invariant 3).
+- **T3, a range band on the line chart** (issue 205). `range: { low, high }` on a `LineSeries`,
+  drawn as a 14% wash of the series' role in both modes, under the grid, with the line in the
+  casing the area already brings, so the line keeps the card the `series` entry measures (without
+  it `--series-5` would read 2.64 on its band in every light mode). Five new recorded indicators,
+  one per series role, the band against `--card`, 1.14-1.48. A range beside `area` wins and the
+  area is ignored. The readout puts the low and the high under the value in `--muted-foreground`;
+  three new label keys (`lineChartRange`, `lineChartReadoutRange`, `lineChartSummaryRange`) word the
+  readout, the status line and the summary. A band over a threshold band, and two bands
+  overlapping, are washes over washes and would go to `docs/residuals.md`.
+- **T4, a map of many points** (issue 206). `PointMap`, a new family behind its own door
+  (`point-map`) with `leaflet` as the optional peer, as `location-map`. `points` carry a state tone
+  or a colour tone and an optional `status`. Each marker is the location map's pin with its body in
+  the tone's dot fill and a glyph per state tone in `--background`, so the tone never rests on
+  colour alone; its two-tone edge holds at least 3.91 over any tile, and the body is always read
+  against its `--background` edge, the status dot's page entries (4.74 at worst). The markers are
+  one tab stop beside the map's own, roving in the caller's `points` order and clamping; Enter
+  opens a non-modal popup on `--popover` and reports `select`. The view fits the points on first
+  draw and on `fit()` or the plate's "Show all", never by itself. No clustering in this stage: the
+  library does it only through a second optional peer.
+
+The open choices, numbered on the page: T1-1 to T1-4, T2-1 to T2-6, T3-1 to T3-4 and T4-1 to T4-6.
+No contract entry, label, class string or component exists yet for any of them; the entries,
+labels and residuals named above are what the build would add once the choices are approved.
