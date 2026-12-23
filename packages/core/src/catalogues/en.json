@@ -163,6 +163,7 @@
   "typePlaceholder": "Choose a type…",
   "selectPlaceholder": "Select…",
   "selectUnavailable": "Unavailable",
+  "selectNone": "None",
   "timePickerHour": "Hour",
   "timePickerMinute": "Minute",
   "timePickerChoose": "Choose a time",

@@ -25,6 +25,7 @@ describe('the search select page', () => {
         for (const title of [
             'Descriptions and hints',
             'Groups',
+            'A none row',
             'A tree of places',
             'A mark before the label',
             'An unavailable value',
@@ -42,6 +43,24 @@ describe('the search select page', () => {
             .findAll('[data-slot="search-select-group-heading"]')
             .map((h) => h.text());
         expect(headings).toEqual(['Brakes', 'Drivetrain', 'Wheels']);
+    });
+
+    it('chooses a mechanic and then no mechanic from the none row', async () => {
+        const page = await mounted();
+        const trigger = page.get('#search-select-none-row');
+        expect(trigger.text()).toContain('Assign a mechanic');
+        await trigger.trigger('click');
+        expect(page.get('[data-slot="search-select-none"]').attributes('aria-selected')).toBe(
+            'true',
+        );
+        await page.get('[data-testid="search-select-option-3"]').trigger('click');
+        expect(trigger.text()).toContain('Priya Nair');
+
+        await trigger.trigger('click');
+        const none = page.get('[data-slot="search-select-none"]');
+        expect(none.text()).toBe('No mechanic yet');
+        await none.trigger('click');
+        expect(trigger.text()).toContain('Assign a mechanic');
     });
 
     it('shows the kept customer with the caller text', async () => {

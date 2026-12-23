@@ -138,6 +138,15 @@
             "source": "brix"
           },
           {
+            "name": "noneOption",
+            "type": "boolean | string",
+            "required": false,
+            "default": "false",
+            "description": "Draws a first row that chooses `null`: its words, or with `true` the label contract's `selectNone`. Not drawn while a term is typed. Without it the list is drawn as before.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "loading",
             "type": "boolean",
             "required": false,
@@ -391,6 +400,15 @@
             "required": false,
             "default": "true",
             "description": "Draws a clear button beside the trigger while a value is chosen; on by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "noneOption",
+            "type": "boolean | string",
+            "required": false,
+            "default": "false",
+            "description": "Draws a first row that chooses `null`: its words, or with `true` the label contract's `selectNone`. Not drawn while a term is typed. Without it the list is drawn as before.",
             "kind": "prop",
             "source": "brix"
           },

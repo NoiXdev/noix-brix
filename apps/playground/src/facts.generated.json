@@ -1010,12 +1010,12 @@
       "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2747, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "@vueuse/core"],
-    "files": 9,
+    "files": 10,
     "fixed": 0,
-    "lines": 4054,
+    "lines": 4438,
     "roles": 56,
     "source": "brix",
-    "tests": 5
+    "tests": 6
   },
   "section-nav": {
     "composes": {

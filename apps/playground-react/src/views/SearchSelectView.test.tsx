@@ -17,12 +17,13 @@ describe('the search select page', () => {
         expect(text).toContain('Among its neighbours, with an error');
         expect(text).toContain('Descriptions and hints');
         expect(text).toContain('Groups');
+        expect(text).toContain('A none row');
         expect(text).toContain('A tree of places');
         expect(text).toContain('A mark before the label');
         expect(text).toContain('An unavailable value');
         expect(text).toContain('A kept value');
         expect(text).toContain('Search from open');
-        expect(container.querySelectorAll('[role="combobox"]').length).toBe(18);
+        expect(container.querySelectorAll('[role="combobox"]').length).toBe(19);
     });
 
     it('puts the ids the measured states look for on one trigger each', () => {
@@ -30,6 +31,22 @@ describe('the search select page', () => {
         expect(container.querySelector('#search-select-with-a-value')).not.toBeNull();
         expect(container.querySelector('#search-select-creatable')).not.toBeNull();
         expect(container.querySelector('#search-select-shelf')).not.toBeNull();
+    });
+
+    it('chooses a mechanic and then no mechanic from the none row', () => {
+        const { container } = render(<SearchSelectView />);
+        const trigger = container.querySelector<HTMLElement>('#search-select-none-row')!;
+        expect(trigger.textContent).toContain('Assign a mechanic');
+        fireEvent.click(trigger);
+        const row = () => container.querySelector<HTMLElement>('[data-slot="search-select-none"]')!;
+        expect(row().getAttribute('aria-selected')).toBe('true');
+        fireEvent.click(container.querySelector('[data-testid="search-select-option-3"]')!);
+        expect(trigger.textContent).toContain('Priya Nair');
+
+        fireEvent.click(trigger);
+        expect(row().textContent).toBe('No mechanic yet');
+        fireEvent.click(row());
+        expect(trigger.textContent).toContain('Assign a mechanic');
     });
 
     it('draws the grouped shelf under its three headings', () => {

@@ -968,6 +968,8 @@ export interface UiLabels {
     selectPlaceholder: string;
     /** The tag beside a kept value no option of a search select holds any longer. */
     selectUnavailable: string;
+    /** A search select's first row, which chooses no value, when the caller gives no words. */
+    selectNone: string;
     /** The time picker's hour column heading, which is also the column's accessible name. */
     timePickerHour: string;
     /** The time picker's minute column heading, which is also the column's accessible name. */

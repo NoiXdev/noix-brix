@@ -283,6 +283,8 @@ export function SearchSelectView() {
 
     const [part, setPart] = useState<string | number | null>(null);
     const [groupedPart, setGroupedPart] = useState<string | number | null>('ch-110');
+    // A job's mechanic is optional: the list offers no mechanic as its first row.
+    const [mechanicOrNone, setMechanicOrNone] = useState<string | number | null>(null);
     const [place, setPlace] = useState<string | number | null>('drawer-a');
     const [status, setStatus] = useState<string | number | null>('parts');
     const [speciality, setSpeciality] = useState<string | number | null>('wheels');
@@ -401,6 +403,23 @@ export function SearchSelectView() {
                                 onValueChange={setGroupedPart}
                                 options={shelf}
                                 placeholder="Pick a part"
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A none row"
+                        note="A first row that chooses no value, shown with or without a choice and marked chosen
+                      while nothing is chosen. The keyboard reaches it like any row; it is not drawn
+                      while a term is typed, so the first row after typing is the first match."
+                    >
+                        <div className="grid max-w-md gap-3">
+                            <SearchSelect
+                                id="search-select-none-row"
+                                value={mechanicOrNone}
+                                onValueChange={setMechanicOrNone}
+                                options={customers}
+                                noneOption="No mechanic yet"
+                                placeholder="Assign a mechanic"
                             />
                         </div>
                     </DemoBlock>

@@ -79,6 +79,8 @@ const shelf: SearchSelectOption[] = [
 const ungroupedShelf = shelf.map((item) => ({ ...item, group: undefined }));
 const part = ref<number | string | null>(null);
 const groupedPart = ref<number | string | null>('ch-110');
+// A job's mechanic is optional: the list offers no mechanic as its first row.
+const mechanicOrNone = ref<number | string | null>(null);
 
 // A tree of places, drawn flat in its own order: the depth indents, the path names.
 const places: SearchSelectOption[] = [
@@ -367,6 +369,22 @@ const openStates: OpenState[] = [
                         v-model="groupedPart"
                         :options="shelf"
                         placeholder="Pick a part"
+                    />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A none row"
+                note="A first row that chooses no value, shown with or without a choice and marked chosen
+                      while nothing is chosen. The keyboard reaches it like any row; it is not drawn
+                      while a term is typed, so the first row after typing is the first match."
+            >
+                <div class="grid max-w-md gap-3">
+                    <SearchSelect
+                        id="search-select-none-row"
+                        v-model="mechanicOrNone"
+                        :options="customers"
+                        none-option="No mechanic yet"
+                        placeholder="Assign a mechanic"
                     />
                 </div>
             </DemoBlock>

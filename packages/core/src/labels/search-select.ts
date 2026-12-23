@@ -19,6 +19,7 @@ const searchSelect = {
     createOption,
     selectPlaceholder,
     selectUnavailable: 'Unavailable',
+    selectNone: 'None',
 } satisfies Partial<UiLabels>;
 
 /** The labels the search select family reads, with their English defaults. */

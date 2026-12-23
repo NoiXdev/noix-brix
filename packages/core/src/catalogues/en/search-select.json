@@ -5,5 +5,6 @@
   "noMatches": "No matches",
   "createOption": "Create “{term}”",
   "selectPlaceholder": "Select…",
-  "selectUnavailable": "Unavailable"
+  "selectUnavailable": "Unavailable",
+  "selectNone": "None"
 }

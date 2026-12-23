@@ -126,6 +126,11 @@ export type SearchSelectProps = Omit<
     emptyText?: string;
     /** Draws a clear button beside the trigger while a value is chosen; on by default. */
     clearable?: boolean;
+    /**
+     * Draws a first row that chooses `null`: its words, or with `true` the label contract's
+     * `selectNone`. Not drawn while a term is typed. Without it the list is drawn as before.
+     */
+    noneOption?: boolean | string;
     /** Shows a loading line in place of the list while the caller fetches options. */
     loading?: boolean;
     /** Offers a quick-create row for a typed term that matches no option exactly. */
@@ -297,6 +302,14 @@ interface Placed {
  * listed and no term typed the actions stand alone, with no rule and no "No matches" line; while
  * `loading` they follow the loading line and can still be reached.
  *
+ * **A row for no value.** `noneOption` draws a first row that chooses `null`, its words given or,
+ * with `true`, the contract's `selectNone`. It is drawn whether or not a value is chosen, is marked
+ * chosen while the value is `null`, and is reached by the arrow keys like any row. An open over
+ * `null` starts on it, so Enter at once chooses `null` again and reports it, as Enter on a chosen
+ * option reports its value again. It is part of the list rather than a match, so it is not drawn
+ * while a term is typed: the first row after typing is then still the first match. The clear
+ * button is unchanged, and the trigger still reads the placeholder while the value is `null`.
+ *
  * `className` lands on the outer box, which is what the panel is measured against. Every other
  * DOM prop lands on the trigger, and a handler a consumer passes (`onClick`, `onKeyDown`) runs
  * beside this component's own. The trigger's own `type`, `role`, `aria-haspopup`,
@@ -322,6 +335,7 @@ export function SearchSelect({
     emptyText,
     disabled = false,
     clearable = true,
+    noneOption = false,
     loading = false,
     creatable = false,
     actions,
@@ -377,6 +391,14 @@ export function SearchSelect({
 
     // A non-empty trimmed term: matches are shown flat, by their path.
     const searching = term.trim() !== '';
+
+    // Whether the caller asked for the row that chooses no value, and its words: the caller's,
+    // else the contract's `selectNone`.
+    const noneWanted = noneOption !== false && noneOption !== undefined;
+    const noneText =
+        typeof noneOption === 'string' && noneOption !== '' ? noneOption : labels.selectNone;
+    // The rows before the options: the none row while it is drawn, else none.
+    const lead = noneWanted && !searching ? 1 : 0;
 
     // A kept value no option holds, drawn as unavailable.
     const unavailable = selectedUnavailable && model !== null && chosen === undefined;
@@ -459,28 +481,32 @@ export function SearchSelect({
     // The action rows, or none.
     const actionList: readonly SearchSelectAction[] = actions ?? NO_ACTIONS;
 
-    // The index of the first action row: past the options and the quick-create row, and while
-    // loading, when no option row is rendered at all, the first row.
-    const actionStart = loading ? 0 : drawn.length + (showCreate ? 1 : 0);
+    // The index of the first action row: past the none row, the options and the quick-create
+    // row, and while loading, when no option row is rendered at all, past the none row alone.
+    const actionStart = lead + (loading ? 0 : drawn.length + (showCreate ? 1 : 0));
 
     // Row count spans the options, the optional quick-create row and the action rows, so keyboard
     // navigation can land on any of them.
     // While loading, no option row is rendered at all, so none can be counted or pointed at.
     const rowCount = actionStart + actionList.length;
-    const createIndex = showCreate ? drawn.length : -1;
+    const createIndex = showCreate ? lead + drawn.length : -1;
 
-    // The "No matches" line: not drawn above the actions when nothing is listed and nothing typed.
+    // The "No matches" line: not drawn under the none row or above the actions when nothing is
+    // listed and nothing typed.
     const showEmpty =
-        filtered.length === 0 && !showCreate && !(actionList.length > 0 && term.trim() === '');
+        filtered.length === 0 &&
+        !showCreate &&
+        !((actionList.length > 0 || lead > 0) && term.trim() === '');
 
     // The rule above the actions, drawn only when something stands above it.
     const showActionRule =
-        actionList.length > 0 && (loading || drawn.length > 0 || showCreate || showEmpty);
+        actionList.length > 0 &&
+        (loading || lead > 0 || drawn.length > 0 || showCreate || showEmpty);
 
     const rowId = (index: number): string => `${listId}-row-${index}`;
 
     // The drawn rows cut into their groups; each row keeps its drawn index.
-    let rowIndex = 0;
+    let rowIndex = lead;
     let groups = 0;
     const sections: Section[] = optionSections(drawn).map((section) => ({
         key: section.key,
@@ -525,13 +551,24 @@ export function SearchSelect({
         drawn: readonly SearchSelectOption[];
         start: number;
         actions: number;
+        lead: number;
         parked: Parked;
-    }>({ drawn, start: actionStart, actions: actionList.length, parked: NOTHING_PARKED });
-    if (seen.drawn !== drawn || seen.start !== actionStart || seen.actions !== actionList.length) {
+    }>({ drawn, start: actionStart, actions: actionList.length, lead, parked: NOTHING_PARKED });
+    if (
+        seen.drawn !== drawn ||
+        seen.start !== actionStart ||
+        seen.actions !== actionList.length ||
+        seen.lead !== lead
+    ) {
         const seenFiltered = seen.drawn;
         let parked = seen.parked;
         let next = activeIndex;
-        if (seen.actions > 0 && activeIndex >= seen.start) {
+        if (activeIndex >= 0 && activeIndex < seen.lead) {
+            // The none row sits before everything else, so a highlight on it stays while it is
+            // drawn. A highlight the user put there wins over one loading parked, which is dropped.
+            if (lead === 0) next = -1;
+            parked = NOTHING_PARKED;
+        } else if (seen.actions > 0 && activeIndex >= seen.start) {
             // An action row sits past everything else, so its index moves with the list and with
             // the loading line: it keeps its place among the actions. Actions that shrank under
             // it leave it on the last row that is still there.
@@ -545,30 +582,39 @@ export function SearchSelect({
                 // that index — under `serverFilter` with `creatable`, a late result list could
                 // leave the keyboard on a real option the user never highlighted, and Enter would
                 // choose it instead of creating.
-                if (activeIndex === seenFiltered.length) {
-                    next = showCreate ? drawn.length : -1;
-                } else if (activeIndex >= 0 && activeIndex < seenFiltered.length) {
-                    const kept = seenFiltered[activeIndex]?.value;
-                    next = drawn.findIndex((o) => o.value === kept);
+                const was = activeIndex - seen.lead;
+                if (activeIndex >= 0 && was === seenFiltered.length) {
+                    next = showCreate ? lead + drawn.length : -1;
+                } else if (activeIndex >= 0 && was < seenFiltered.length) {
+                    const kept = seenFiltered[was]?.value;
+                    const found = drawn.findIndex((o) => o.value === kept);
+                    next = found < 0 ? -1 : found + lead;
                 }
                 // While loading an option's highlight would name an action: it is dropped.
                 if (actionList.length > 0 && next >= actionStart) next = -1;
-            } else if (actionList.length > 0 && activeIndex >= actionStart) {
-                // Only the actions moved (the loading line came): an option's highlight is
-                // dropped and its value kept.
-                const option = seenFiltered[activeIndex];
-                if (option) parked = option.value;
-                next = -1;
+            } else {
+                // An option's highlight keeps its option when the none row came or went before it.
+                if (next >= 0) next += lead - seen.lead;
+                if (actionList.length > 0 && next >= actionStart) {
+                    // Only the actions moved (the loading line came): an option's highlight is
+                    // dropped and its value kept.
+                    const option = seenFiltered[next - lead];
+                    if (option) parked = option.value;
+                    next = -1;
+                }
             }
             // Once loading ends, a parked highlight goes back on its option, if nothing took
             // its place.
             if (!loading && parked !== NOTHING_PARKED) {
                 const value = parked;
-                if (next < 0) next = drawn.findIndex((o) => o.value === value);
+                if (next < 0) {
+                    const found = drawn.findIndex((o) => o.value === value);
+                    next = found < 0 ? -1 : found + lead;
+                }
                 parked = NOTHING_PARKED;
             }
         }
-        setSeen({ drawn, start: actionStart, actions: actionList.length, parked });
+        setSeen({ drawn, start: actionStart, actions: actionList.length, lead, parked });
         if (next !== activeIndex) setActiveIndex(next);
     }
 
@@ -678,8 +724,15 @@ export function SearchSelect({
         }
         setTerm('');
         // Open over a value and the highlight starts on it, so the keyboard and the screen reader
-        // begin where the choice is. A kept value no option holds highlights nothing.
-        setActiveIndex(drawOrder(options).findIndex((o) => o.value === model));
+        // begin where the choice is: on its option, or on the none row for `null`. A kept value
+        // no option holds highlights nothing. The term is emptied here, so the none row is drawn.
+        const at = drawOrder(options).findIndex((o) => o.value === model);
+        const openLead = noneWanted ? 1 : 0;
+        if (at >= 0) {
+            setActiveIndex(at + openLead);
+        } else {
+            setActiveIndex(model === null && openLead > 0 ? 0 : -1);
+        }
         unpark();
         scrollToActive.current = true;
         position();
@@ -729,6 +782,12 @@ export function SearchSelect({
         closeMenu(true, pointed(event));
     }
 
+    // The none row chooses `null`, as an option chooses its value.
+    function pickNone(event?: MouseEvent): void {
+        setModel(null);
+        closeMenu(true, pointed(event));
+    }
+
     function createFromTerm(event?: MouseEvent): void {
         onCreate?.(term.trim());
         closeMenu(true, pointed(event));
@@ -747,10 +806,10 @@ export function SearchSelect({
     }
 
     function isSkipped(index: number): boolean {
-        if (index >= actionStart) {
+        if (index >= actionStart || index < lead) {
             return false;
         }
-        return index !== createIndex && drawn[index]?.disabled === true;
+        return index !== createIndex && drawn[index - lead]?.disabled === true;
     }
 
     /**
@@ -815,7 +874,11 @@ export function SearchSelect({
             createFromTerm();
             return;
         }
-        const option = drawn[activeIndex];
+        if (activeIndex < lead) {
+            pickNone();
+            return;
+        }
+        const option = drawn[activeIndex - lead];
         if (option) {
             pick(option);
         }
@@ -1147,6 +1210,26 @@ export function SearchSelect({
                     {/* The list never takes focus: the root holds mousedown so a click cannot move
                         it, and tabindex -1 keeps a scrolling list from being a tab stop in Chrome. */}
                     <ul id={listId} role="listbox" tabIndex={-1} className={OPTION_LIST}>
+                        {/* The none row takes the option row's own strings and inks. */}
+                        {lead > 0 ? (
+                            <li
+                                id={rowId(0)}
+                                data-slot="search-select-none"
+                                data-testid="search-select-none"
+                                data-active={activeIndex === 0 ? '' : undefined}
+                                role="option"
+                                aria-selected={model === null}
+                                className={cn(
+                                    OPTION_ROW,
+                                    model === null && OPTION_ROW_CHOSEN,
+                                    activeIndex === 0 && OPTION_ROW_ACTIVE,
+                                )}
+                                onClick={(event) => pickNone(event)}
+                                onMouseMove={() => setActiveIndex(0)}
+                            >
+                                {noneText}
+                            </li>
+                        ) : null}
                         {loading ? (
                             <li className={OPTION_LOADING}>{labels.loadingResults}</li>
                         ) : (
