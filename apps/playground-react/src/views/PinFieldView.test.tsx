@@ -30,11 +30,13 @@ describe('the PIN field page', () => {
         const lock = container.querySelector<HTMLInputElement>(
             'input[autocomplete="current-password"]',
         )!;
-        expect(lock.getAttribute('maxlength')).toBe('4');
+        // With autocomplete on the input carries no maxlength; the field's filter cuts the code.
+        expect(lock.hasAttribute('maxlength')).toBe(false);
         expect(container.querySelector(`label[for="${lock.id}"]`)?.textContent).toBe(
             'Bench lock PIN',
         );
-        fireEvent.input(lock, { target: { value: '4821' } });
+        fireEvent.input(lock, { target: { value: '48217' } });
+        expect(lock.value).toBe('4821');
         expect(container.textContent).toContain('Lock PIN entered: ••••');
         const first = container.querySelector<HTMLInputElement>(
             'input[autocomplete="one-time-code"]',

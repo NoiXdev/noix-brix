@@ -51,7 +51,12 @@ describe('the session page', () => {
         expect(document.body.textContent).not.toContain('Signing in…');
         await vi.advanceTimersByTimeAsync(800);
         await flushPromises();
-        expect(document.body.textContent).toContain('You are signed in again');
+        // The success state is worded by the page, not by the catalogue.
+        expect(document.body.textContent).toContain('Back at the bench');
+        expect(document.body.textContent).toContain(
+            'Your bench notes are kept. If a save failed, save again.',
+        );
+        expect(document.body.textContent).not.toContain('You are signed in again');
         vi.useRealTimers();
     });
 });
