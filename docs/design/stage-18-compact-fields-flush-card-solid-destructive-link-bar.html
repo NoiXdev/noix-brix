@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 18, compact fields, a flush card, a solid destructive button, a link bar</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 18 mockups, drawn for the owner's approval before any code is written:
+   F1 (#194, #199) one compact size, `sm`, on `Input` and on `SearchSelect`'s
+   trigger, matching `SelectTrigger`'s shipped `sm` (h-7) and `Button`'s `sm`
+   height, for a filter bar; F2 (#197) `flush` on `Card`; F3 (#198) a solid
+   destructive variant on `Button`, and the parked hover of the wash variant
+   (CLAUDE.md invariant 3, item 3); F4 (#201) horizontal links, drawn with the
+   link bar `Tabs kind="links"` already ships. Nothing here is built.
+
+   Every colour is a role. The shipped parts are restated from their class
+   strings: input/Input.vue (`h-8 rounded-lg border border-muted-foreground
+   bg-transparent px-2.5 py-1 text-base md:text-sm dark:bg-input/30` and the
+   recipe's focus and invalid classes), search-select/SearchSelect.vue (the
+   trigger `flex h-8 w-full items-center gap-1.5 rounded-lg border
+   border-muted-foreground bg-transparent px-2.5 py-1 text-sm`, the clear button
+   `absolute top-1/2 right-8 -translate-y-1/2`), select/SelectTrigger.vue
+   (`data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)]`),
+   button/index.ts (`buttonVariants`: base, `default`, `outline`, `destructive`,
+   `warning`, sizes `default` and `sm`), card/Card.vue (`gap-4 overflow-hidden
+   rounded-xl py-4 text-sm ring-1 ring-foreground/10 bg-card`), CardHeader
+   (`gap-1 px-4`), CardContent (`px-4`), CardFooter (`bg-muted/50 rounded-b-xl
+   border-t p-4`), data-table/DataTable.vue `flush` (first and last cell 16px,
+   a `border-t` above the rows), confirm-dialog/ConfirmDialog.vue, and
+   tabs/Tabs.vue (the underline trigger `text-muted-foreground
+   hover:text-foreground data-[state=active]:text-primary-on-wash
+   data-[state=active]:border-b-primary border-b-2 border-transparent px-2.5
+   py-2 text-[12.5px] font-semibold data-[state=active]:font-bold`, the
+   scrolling list `-my-1 overflow-x-auto px-2.5 py-1`, the bar's `border-b
+   border-border`, the menu form below `md`).
+
+   `--radius-md` is `calc(var(--radius) - 2px)`: 8px kingfisher, 6px graphite,
+   10px noix, so `min(var(--radius-md),10px)` and `min(var(--radius-md),12px)`
+   draw the same corner in every shipped theme.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.lab code,.ns code,table.ch code,.lede code,.st code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.under{color:var(--destructive);font-weight:700}
+.under::after{content:" \25BC";font-size:.8em}
+.soft{color:var(--warning-on-wash);font-weight:700}
+.soft::after{content:" \25B3";font-size:.8em}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;max-width:100%}
+.api{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:0 24px}
+.api>div>p{margin-top:var(--s4);font-size:12px;font-weight:700}
+
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:24px 28px;align-items:start}
+.cols.wide{grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr))}
+.vr{display:grid;gap:8px;align-content:start;justify-items:start;min-width:0}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground)}
+.phone{width:375px;max-width:100%;border-radius:18px;padding:14px 12px;background:var(--background);box-shadow:0 0 0 1px var(--border)}
+.surf{padding:14px;border-radius:12px;background:var(--card);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+
+/* ======================= BUTTON (shipped; F3 adds one variant) =============== */
+.b{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:1px solid transparent;background:transparent;background-clip:padding-box;border-radius:var(--radius);font-size:.875rem;font-weight:500;line-height:1;white-space:nowrap;cursor:pointer;outline:none;color:var(--foreground)}
+.b.sm{height:28px;gap:4px;padding:0 10px;border-radius:min(calc(var(--radius) - 2px),12px);font-size:.8rem}
+.b svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.b.sm svg{width:14px;height:14px}
+.b:focus-visible,.b.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.b.def{background:var(--primary);color:var(--primary-foreground)}
+.b.out{border-color:var(--border);background:var(--background)}
+.b.out:hover,.b.out.hov{background:var(--muted)}
+.dark .b.out{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.dark .b.out:hover,.dark .b.out.hov{background:color-mix(in oklab,var(--input) 50%,transparent)}
+.b.dis{opacity:.5;cursor:not-allowed}
+/* the wash variant, today: bg-destructive/10 hover:bg-destructive/20 dark:hover:bg-destructive/30 text-destructive-on-wash */
+.b.dw{background:color-mix(in srgb,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.b.dw.hov{background:color-mix(in srgb,var(--destructive) 20%,transparent)}
+.dark .b.dw.hov{background:color-mix(in srgb,var(--destructive) 30%,transparent)}
+/* NEW F3: the solid variant, bg-destructive text-background, hover 10% --foreground mixed in sRGB */
+.b.ds{background:var(--destructive);color:var(--background)}
+.b.ds:hover,.b.ds.hov{background:color-mix(in srgb,var(--foreground) 10%,var(--destructive))}
+.b.ds.h90{background:color-mix(in srgb,var(--destructive) 90%,var(--background))}
+/* the wash variant's hover, options A and B */
+.b.dw.ha{background:var(--destructive);color:var(--background)}
+.b.dw.hb{border-color:var(--destructive)}
+.b.ww{background:color-mix(in srgb,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+.b.ww.ha{background:var(--warning);color:var(--warning-foreground)}
+.b.ww.hb{border-color:var(--warning)}
+.b.ww.hov{background:color-mix(in srgb,var(--warning) 20%,transparent)}
+.dark .b.ww.hov{background:color-mix(in srgb,var(--warning) 30%,transparent)}
+
+/* ======================= F1: COMPACT FIELDS =================================== */
+.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%}
+.fbar.scroll{flex-wrap:nowrap;overflow-x:auto;padding:4px;margin:-4px;scrollbar-width:none}
+.fbar.scroll>*{flex:none}
+/* Input, today (default) and NEW sm */
+.in{display:block;height:32px;width:100%;min-width:0;padding:4px 10px;border:1px solid var(--muted-foreground);border-radius:var(--radius);background:transparent;font-size:14px;color:var(--foreground);outline:none}
+.dark .in{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.in::placeholder{color:var(--muted-foreground)}
+.in.sm{height:28px;padding:2px 10px;border-radius:min(calc(var(--radius) - 2px),10px)}
+.in.w{width:200px}
+.in:focus-visible,.in.foc{border-color:var(--ring);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.in.inv{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dark .in.inv{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+.in.dis{opacity:.5;cursor:not-allowed;background:color-mix(in oklab,var(--input) 50%,transparent)}
+/* the search input's glyph, a caller's adornment */
+.ss{position:relative;display:inline-block}
+.ss>svg{position:absolute;left:8px;top:50%;width:14px;height:14px;transform:translateY(-50%);fill:none;stroke:var(--muted-foreground);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.ss>.in{padding-left:28px}
+/* SearchSelect trigger, today (default) and NEW sm */
+.sst{position:relative;display:inline-block;width:180px}
+.sst.w{width:150px}
+.tr{display:flex;align-items:center;gap:6px;width:100%;height:32px;padding:4px 10px;border:1px solid var(--muted-foreground);border-radius:var(--radius);background:transparent;font-size:14px;color:var(--foreground);text-align:left;cursor:pointer;outline:none}
+.dark .tr{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.tr .lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr .lb.ph{color:var(--muted-foreground)}
+.tr .lb.cl{padding-right:24px}
+.tr svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--muted-foreground);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tr.sm{height:28px;gap:4px;padding:2px 8px;border-radius:min(calc(var(--radius) - 2px),10px)}
+.tr.sm svg{width:14px;height:14px}
+.tr.sm .lb.cl{padding-right:20px}
+.tr:focus-visible,.tr.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.tr.inv{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dark .tr.inv{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+.tr.dis{opacity:.5;cursor:not-allowed}
+.clr{position:absolute;top:50%;right:32px;display:grid;place-items:center;transform:translateY(-50%);padding:0;border:0;background:none;color:var(--muted-foreground);border-radius:4px;cursor:pointer;outline:none}
+.clr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.sst.sm .clr{right:26px}
+.sst.sm .clr svg{width:14px;height:14px}
+/* option B, a chip: the same edge and ink, a pill shape and a 40% --muted fill */
+.tr.chip,.in.chip{border-radius:999px;background:color-mix(in srgb,var(--muted) 40%,transparent)}
+.lbl2{font-size:12px;font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+/* a measuring rule for the ring room */
+.room{position:relative}
+.room::after{content:"";position:absolute;inset:-4px;border:1px dashed color-mix(in oklab,var(--warning) 70%,transparent);border-radius:12px;pointer-events:none}
+
+/* ======================= F2: CARD ============================================= */
+.cd{display:flex;flex-direction:column;gap:16px;width:100%;overflow:hidden;padding:16px 0;border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.cd.has-foot{padding-bottom:0}
+/* NEW: data-flush, py-0 gap-0 */
+.cd.fl{padding:0;gap:0}
+.cd .hd{display:grid;gap:4px;padding:0 16px}
+.cd.fl .hd{padding:16px}
+.cd .hd h3{font-size:16px;font-weight:600;letter-spacing:0}
+.cd .hd p{font-size:13px;color:var(--muted-foreground)}
+.cd .ct{padding:0 16px}
+.cd.fl .ct{padding:0 16px 16px}
+.cd .ft{display:flex;align-items:center;justify-content:space-between;padding:16px;border-top:1px solid var(--border);background:color-mix(in srgb,var(--muted) 50%,transparent);font-size:13px}
+.cd .ft .m{color:var(--muted-foreground)}
+/* a flush data table: border-t, first and last cell 16px */
+.tb{width:100%;border-collapse:collapse;font-size:13px}
+.tb.fl{border-top:1px solid var(--border)}
+.tb th{height:36px;padding:0 8px;text-align:left;font-weight:500;color:var(--muted-foreground);border-bottom:1px solid var(--border);white-space:nowrap}
+.tb.fl th{background:color-mix(in srgb,var(--muted) 50%,transparent)}
+.tb td{padding:8px;border-bottom:1px solid var(--border);white-space:nowrap}
+.tb tr:last-child td{border-bottom:0}
+.tb.fl :is(th,td):first-child{padding-left:16px}
+.tb.fl :is(th,td):last-child{padding-right:16px}
+.tb .num{text-align:right;font-variant-numeric:tabular-nums}
+.tb .mu{color:var(--muted-foreground)}
+.badge{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:6px;font-size:10.5px;font-weight:700}
+.badge.success{background:color-mix(in srgb,var(--success) 10%,transparent);color:var(--success-on-wash)}
+.badge.warning{background:color-mix(in srgb,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+.badge.neutral{background:var(--muted);color:var(--foreground)}
+.cd .lst{list-style:none;margin:0;padding:0;border-top:1px solid var(--border)}
+.cd .lst li{display:flex;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--border);font-size:13px}
+.cd .lst li:last-child{border-bottom:0}
+.cd .lst li span:last-child{color:var(--muted-foreground)}
+
+/* ======================= F3: DIALOG (the confirm dialog, restated) ============ */
+.scrim{position:relative;display:grid;place-items:center;min-height:300px;padding:20px;border-radius:12px;background:rgb(0 0 0 / .5);overflow:hidden}
+.dlg{display:grid;gap:10px;width:380px;max-width:100%;padding:20px;border-radius:16px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 20px 25px -5px rgb(0 0 0 / .1)}
+.dlg h3{font-size:16px;font-weight:700;letter-spacing:0}
+.dlg p{font-size:13px;color:var(--muted-foreground)}
+.dlg .band{padding:6px 10px;border:1px solid var(--destructive);border-radius:10px;background:color-mix(in srgb,var(--destructive) 10%,transparent);color:var(--destructive-on-wash);font-size:12px}
+.dlg .ac{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+
+/* ======================= F4: THE LINK BAR (Tabs kind="links", shipped) ======== */
+.tbar{position:relative;display:flex;align-items:center;gap:14px;height:52px;padding:0 14px;border-bottom:1px solid var(--border);background:var(--background)}
+.tbar .brand{font-weight:800;font-size:13.5px;letter-spacing:-.01em;white-space:nowrap}
+.tbar .sp{flex:1}
+.scene{position:relative;width:100%;border-radius:12px;overflow:hidden;background:var(--background);box-shadow:0 0 0 1px var(--border)}
+.scene .body{padding:16px 18px;font-size:13px;color:var(--muted-foreground)}
+.scene .body h3{font-size:18px;color:var(--foreground);margin-bottom:4px}
+.lbar{border-bottom:1px solid var(--border)}
+.lbar.top{border-bottom:0;min-width:0}
+.ll{display:flex;gap:2px;margin:-4px 0;padding:4px 10px;overflow-x:auto;scrollbar-width:none}
+.tbar .ll{padding:4px 0}
+.ln{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:2px solid transparent;color:var(--muted-foreground);font-size:12.5px;font-weight:600;white-space:nowrap;text-decoration:none;outline:none}
+.ln:hover,.ln.hov{color:var(--foreground)}
+.ln[aria-current]{color:var(--primary-on-wash);border-bottom-color:var(--primary);font-weight:700}
+.ln:focus-visible,.ln.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* option N3-B: the bar's height, the underline at its foot */
+.tbar.tall{align-items:stretch}
+.tbar.tall .brand{align-self:center}
+.tbar.tall .ll{margin:0;padding:0 0 0 0;align-items:stretch}
+.tbar.tall .ln{padding:0 10px;margin-bottom:-1px}
+.tbar.tall .ln:focus-visible,.tbar.tall .ln.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+/* option N3-C: a pill current */
+.ln.pill{border-bottom:0;padding:6px 10px;border-radius:999px}
+.ln.pill[aria-current]{background:color-mix(in srgb,var(--primary) 10%,transparent);color:var(--primary-on-wash)}
+.ln.pill.hov{background:var(--muted)}
+/* the menu form below md: a full-width menu button and link rows */
+.mbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:32px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--background);color:var(--foreground);font-size:13px;font-weight:600;cursor:pointer;outline:none}
+.dark .mbtn{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.mbtn svg,.mi svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mbtn.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.mp{margin-top:6px;padding:4px;border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 4px 6px -1px rgb(0 0 0 / .1)}
+.mi{position:relative;display:flex;align-items:center;gap:8px;padding:8px 32px 8px 10px;border-radius:calc(var(--radius) - 2px);font-size:12.5px;white-space:nowrap}
+.mi .ck{position:absolute;right:8px;display:grid;place-items:center}
+.mi.hl{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+.mi .h{margin-left:auto;font-size:11px;color:var(--muted-foreground)}
+.mi.hl .h{color:var(--accent-foreground)}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 18 — compact fields, a flush card, a solid destructive button, a link bar</h1>
+<p class="lede"><b>PROPOSED, awaiting approval.</b> Four requests on families that are built in both packages. <b>F1</b> (#194, #199) gives <code>Input</code> and <code>SearchSelect</code>'s trigger one compact size, <code>sm</code>, at <code>Button</code>'s <code>sm</code> height, so a filter bar of search, pickers and buttons is one row. <b>F2</b> (#197) gives <code>Card</code> a <code>flush</code> mode for a table or a list that runs to its edges. <b>F3</b> (#198) adds a solid destructive <code>Button</code> variant and brings the parked hover of the wash variant to a decision. <b>F4</b> (#201) answers horizontal links with the link bar <code>Tabs</code> already ships, and names the two gaps it has.</p>
+<p class="lede">The examples come from the bicycle workshop: the repair jobs on the bench filtered by status, mechanic and customer, the parts on order in a card, deleting a job, and a customer's record page. <b>One pairing on this page is new</b> (F3's hover); every other reading is an entry already, and the table under each section says which. Readings under their floor are marked <span class="under">like this</span>, and an indicator under 4.5 that clears its 3:1 <span class="soft">like this</span>. Figures are in house order and were taken with <code>packages/tokens/src/contrast.ts</code> over the roles read with <code>css.ts</code>, under the light selector and both dark preludes (which agree for every reading here), pair path for inks and indicator path for edges, fills and rings.</p>
+<p class="toc"><a class="lk" href="#f1">F1 Compact fields</a><a class="lk" href="#f2">F2 A flush card</a><a class="lk" href="#f3">F3 A solid destructive button</a><a class="lk" href="#f4">F4 Horizontal links</a><a class="lk" href="#decisions">Open choices</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= F1 ======================= -->
+<section class="sec" id="f1">
+  <header>
+    <p class="n">Stage 18 · Input, SearchSelect · F1 (#194, #199)</p>
+    <h2>F1 — one compact size, <code>sm</code>, for a filter bar</h2>
+    <p><b>The problem.</b> <code>Input</code> has <code>default</code> (32px) and <code>lg</code> (48px); <code>SearchSelect</code>'s trigger is a fixed <code>h-8</code> string, and its <code>class</code> reaches only the outer box. A filter bar above a list puts a search field, three or four pickers and a Reset button in one row, and <code>Button size="sm"</code> and <code>SelectTrigger size="sm"</code> are already 28px. Today the field and the picker can only get there by overriding descendants.</p>
+    <p><b>The proposal.</b> <code>size="sm"</code> on both, the string <code>SelectTrigger</code> ships for its <code>sm</code>: 28px tall, the corner capped at <code>min(var(--radius-md),10px)</code>, the text, the edge, the focus ring, the invalid edge and the disabled fade unchanged. <code>Input</code>'s text stays <code>text-base</code> below <code>md</code> (16px, so a phone does not zoom the page on focus) and <code>md:text-sm</code> above it, as today. The trigger's glyphs drop to 14px, as <code>Button</code>'s <code>sm</code> does, and its clear button moves in with them. The open list is not resized: its rows are the panel's, and a compact trigger opens the same list.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr" style="grid-column:1/-1">
+        <p class="st">The filter bar above the jobs list, recommended: a search <code>Input size="sm"</code>, three <code>SearchSelect size="sm"</code>, <code>Button size="sm"</code>; <code>gap-2</code>, wrapping</p>
+        <div class="fbar">
+          <span class="ss"><svg aria-hidden="true"><use href="#i-search"/></svg><input class="in sm w" data-new type="search" placeholder="Search jobs" aria-label="Search jobs"></span>
+          <span class="sst sm w"><button type="button" class="tr sm" data-new role="combobox" aria-expanded="false" aria-label="Status"><span class="lb cl">On the bench</span><svg aria-hidden="true"><use href="#i-down"/></svg></button><button type="button" class="clr" aria-label="Clear selection"><svg aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="sst sm w"><button type="button" class="tr sm" data-new role="combobox" aria-expanded="false" aria-label="Mechanic"><span class="lb ph">Any mechanic</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></span>
+          <span class="sst sm w"><button type="button" class="tr sm" data-new role="combobox" aria-expanded="false" aria-label="Customer"><span class="lb ph">Any customer</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></span>
+          <button type="button" class="b sm out">Reset</button>
+          <button type="button" class="b sm def">Save view</button>
+        </div>
+      </div>
+      <div class="vr" style="grid-column:1/-1">
+        <p class="st">Today, for comparison: the default field and trigger (32px) beside <code>Button size="sm"</code> (28px)</p>
+        <div class="fbar">
+          <span class="ss"><svg aria-hidden="true"><use href="#i-search"/></svg><input class="in w" type="search" placeholder="Search jobs" aria-label="Search jobs"></span>
+          <span class="sst w"><button type="button" class="tr" role="combobox" aria-expanded="false" aria-label="Status"><span class="lb cl">On the bench</span><svg aria-hidden="true"><use href="#i-down"/></svg></button><button type="button" class="clr" aria-label="Clear selection"><svg aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <button type="button" class="b sm out">Reset</button>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">The states, <code>sm</code>: rest, placeholder, focus (the recipe's ring, 4px of room), invalid, disabled</p>
+        <div class="fbar" style="flex-direction:column;align-items:start">
+          <input class="in sm w" data-new value="Touring bike" aria-label="Search">
+          <input class="in sm w" data-new placeholder="Search parts" aria-label="Search parts">
+          <span class="room"><input class="in sm w foc" data-new value="Chain" aria-label="Search"></span>
+          <input class="in sm w inv" data-new value="12//03" aria-invalid="true" aria-label="Date">
+          <input class="in sm w dis" data-new value="Archived" disabled aria-label="Search">
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">The trigger's states, <code>sm</code></p>
+        <div class="fbar" style="flex-direction:column;align-items:start">
+          <span class="sst sm"><button type="button" class="tr sm" data-new role="combobox" aria-expanded="false" aria-label="Mechanic"><span class="lb cl">Jonas Weber</span><svg aria-hidden="true"><use href="#i-down"/></svg></button><button type="button" class="clr" aria-label="Clear selection"><svg aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="sst sm"><button type="button" class="tr sm" data-new role="combobox" aria-expanded="false" aria-label="Mechanic"><span class="lb ph">Any mechanic</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></span>
+          <span class="sst sm room"><button type="button" class="tr sm foc" data-new role="combobox" aria-expanded="false" aria-label="Mechanic"><span class="lb ph">Any mechanic</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></span>
+          <span class="sst sm"><button type="button" class="tr sm inv" data-new role="combobox" aria-invalid="true" aria-expanded="false" aria-label="Mechanic"><span class="lb ph">Pick a mechanic</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></span>
+          <span class="sst sm"><button type="button" class="tr sm dis" data-new role="combobox" disabled aria-expanded="false" aria-label="Mechanic"><span class="lb">Jonas Weber</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></span>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">Option F1-4 B, a chip: the same edge and ink, a pill and a 40% <code>--muted</code> fill</p>
+        <div class="fbar">
+          <span class="sst sm w"><button type="button" class="tr sm chip" data-new role="combobox" aria-expanded="false" aria-label="Status"><span class="lb">On the bench</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></span>
+          <span class="sst sm w"><button type="button" class="tr sm chip" data-new role="combobox" aria-expanded="false" aria-label="Mechanic"><span class="lb ph">Any mechanic</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></span>
+          <input class="in sm chip" data-new placeholder="Search" aria-label="Search" style="width:140px">
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">A phone, 375px, the bar wrapping (F1-3 A, recommended)</p>
+        <div class="phone">
+          <div class="fbar">
+            <span class="ss" style="flex:1 1 100%"><svg aria-hidden="true"><use href="#i-search"/></svg><input class="in sm" data-new type="search" placeholder="Search jobs" aria-label="Search jobs"></span>
+            <span class="sst sm w"><button type="button" class="tr sm" data-new role="combobox" aria-expanded="false" aria-label="Status"><span class="lb">On the bench</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></span>
+            <span class="sst sm w"><button type="button" class="tr sm" data-new role="combobox" aria-expanded="false" aria-label="Mechanic"><span class="lb ph">Any mechanic</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></span>
+            <span class="sst sm w"><button type="button" class="tr sm" data-new role="combobox" aria-expanded="false" aria-label="Customer"><span class="lb ph">Any customer</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></span>
+            <button type="button" class="b sm out">Reset</button>
+          </div>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">The same, scrolling sideways (F1-3 B): it owes <code>p-1 -m-1</code>, or the first and the last ring clip</p>
+        <div class="phone">
+          <div style="overflow:hidden;padding:4px;margin:-4px">
+            <div class="fbar scroll">
+              <span class="ss"><svg aria-hidden="true"><use href="#i-search"/></svg><input class="in sm foc" data-new type="search" placeholder="Search jobs" aria-label="Search jobs" style="width:150px"></span>
+              <span class="sst sm w"><button type="button" class="tr sm" data-new role="combobox" aria-expanded="false" aria-label="Status"><span class="lb">On the bench</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></span>
+              <span class="sst sm w"><button type="button" class="tr sm" data-new role="combobox" aria-expanded="false" aria-label="Mechanic"><span class="lb ph">Any mechanic</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></span>
+              <button type="button" class="b sm out">Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">On a card: the bar inside a card's header</p>
+        <div class="surf" style="width:100%">
+          <div class="fbar">
+            <span class="lbl2">Parts on order</span>
+            <span class="ss"><svg aria-hidden="true"><use href="#i-search"/></svg><input class="in sm" data-new type="search" placeholder="Search parts" aria-label="Search parts" style="width:150px"></span>
+            <span class="sst sm w"><button type="button" class="tr sm" data-new role="combobox" aria-expanded="false" aria-label="Supplier"><span class="lb ph">Any supplier</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The proposed API</h3>
+  <div class="api">
+    <div><p>Vue</p><pre class="code">&lt;Input v-model="query" size="sm" type="search"
+  placeholder="Search jobs" aria-label="Search jobs" /&gt;
+&lt;SearchSelect v-model="mechanic" size="sm" :options="mechanics"
+  placeholder="Any mechanic" aria-label="Mechanic" /&gt;
+&lt;Button size="sm" variant="outline" @click="reset"&gt;Reset&lt;/Button&gt;</pre></div>
+    <div><p>React</p><pre class="code">&lt;Input value={query} onValueChange={setQuery} size="sm" type="search"
+  placeholder="Search jobs" aria-label="Search jobs" /&gt;
+&lt;SearchSelect value={mechanic} onValueChange={setMechanic} size="sm"
+  options={mechanics} placeholder="Any mechanic" aria-label="Mechanic" /&gt;
+&lt;Button size="sm" variant="outline" onClick={reset}&gt;Reset&lt;/Button&gt;</pre></div>
+  </div>
+  <pre class="code">// Input:        size?: 'sm' | 'default' | 'lg'   (default 'default'), drawn as data-size on the input
+// INPUT sm      'h-7 rounded-[min(var(--radius-md),10px)] py-0.5'  (px-2.5, text-base md:text-sm kept)
+// SearchSelect: size?: 'sm' | 'default'          (default 'default'), drawn as data-size on the trigger
+// TRIGGER sm    'h-7 gap-1 rounded-[min(var(--radius-md),10px)] px-2 py-0.5 [&amp;_svg:not([class*=size-])]:size-3.5'
+// CLEAR sm      'right-[26px] [&amp;_svg:not([class*=size-])]:size-3.5'   (the 14px chevron plus the 8px gutter)
+// LABEL sm      the clear room 'pr-5' in place of 'pr-6'
+// Every colour, the focus ring, the invalid edge and halo and the disabled fade: unchanged.
+// A filter bar: 'flex flex-wrap items-center gap-2' (the caller's; 8px is two rings' 4px of room).</pre>
+
+  <h3 class="dh">Keyboard, focus and room</h3>
+  <ul class="kb">
+    <li><b>Nothing changes in the keys.</b> The field and the trigger keep every key, the list its clamping rows. A compact trigger opens the same list at the same row height.</li>
+    <li><b>The ring keeps its 4px.</b> The recipe's outset ring (2px over a 2px <code>--background</code> gap) is drawn outside the 28px box, so controls set 8px apart (<code>gap-2</code>) touch ring to ring and never overlap; <code>gap-1.5</code> would let a focused ring cover its neighbour's edge. A bar that scrolls sideways owes the recipe's padding (<code>p-1 -m-1</code> on the scroller), as the tab list does.</li>
+    <li><b>The pointer target is 28px tall,</b> as <code>Button</code>'s and <code>SelectTrigger</code>'s <code>sm</code> are: under WCAG 2.2's 24px minimum it clears, and on a touch screen <code>data-brix-control-size="touch"</code> (ADR 0027) raises it with the rest of the controls, as it does today.</li>
+    <li><b>Text size.</b> The field's text stays 16px below <code>md</code>, because a smaller text makes a phone zoom the page on focus; at 28px tall that leaves 2px above and below the line, which the drawing shows.</li>
+  </ul>
+  <div data-figs='["f text page","f text card","f ph page","f ph card","f edge page","f edge card","f ring page","f ring card","f inv page","f inv card","chip text page","chip ph page","chip text card","chip ph card"]'></div>
+  <p class="ns"><b>No new pairing.</b> The size changes geometry only, so every reading is today's field: the typed text is the recipient field's <code>--foreground</code> on the field box's ground (12.67 at worst, graphite dark, over a card), the placeholder and the chevron the duration field's <code>--muted-foreground</code> on it (4.73, kingfisher light), the resting edge the radio circle's <code>--muted-foreground</code> against the page and a card (4.74), the ring the recipe's (3.28, noix light), the invalid edge <code>--destructive</code> (4.90, kingfisher light). Option B's chip fill is the timer chip's 40% <code>--muted</code> wash: its placeholder reads 4.57 at worst (kingfisher light), 0.07 over the floor, which is one reason it is not recommended.</p>
+</section>
+
+<!-- ======================= F2 ======================= -->
+<section class="sec" id="f2">
+  <header>
+    <p class="n">Stage 18 · Card · F2 (#197)</p>
+    <h2>F2 — <code>flush</code>: a card a table or a list runs to the edges of</h2>
+    <p><b>The problem.</b> <code>Card</code>'s root carries <code>py-4 gap-4</code>. A child that is not in <code>CardContent</code> has no inline padding, but the block padding and the gap stay, so a table placed straight in a card keeps 16px of card above and below it and 16px between it and the header. Every such card today overrides the root.</p>
+    <p><b>The proposal.</b> A <code>flush</code> prop (<code>data-flush</code> on the root) that drops the root's block padding and its gap. The parts keep their own room: <code>CardHeader</code> takes the 16px the card gave it (<code>py-4</code>, 12px under <code>size="sm"</code>), <code>CardContent</code> keeps <code>px-4</code> and takes <code>pb-4</code> (and <code>pt-4</code> when it comes first), <code>CardFooter</code> is unchanged (<code>p-4</code>). A child that is none of these, a <code>DataTable flush</code> or a list, runs edge to edge. The name is <code>DataTable</code>'s: a flush table in a flush card is the pairing the request is for, and the table's own <code>border-t</code> is the rule under the header.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr">
+        <p class="st">Recommended: <code>Card flush</code>, a header, a <code>DataTable flush</code>, a footer</p>
+        <div class="cd fl has-foot" data-new>
+          <div class="hd"><h3>Parts on order</h3><p>Four parts for three jobs on the bench.</p></div>
+          <table class="tb fl">
+            <thead><tr><th>Part</th><th>Job</th><th>Status</th><th class="num">Price</th></tr></thead>
+            <tbody>
+              <tr><td>Chain, 11-speed</td><td class="mu">1042</td><td><span class="badge success">Arrived</span></td><td class="num">€ 34.90</td></tr>
+              <tr><td>Brake pads, rear</td><td class="mu">1042</td><td><span class="badge warning">Late</span></td><td class="num">€ 18.50</td></tr>
+              <tr><td>Inner tube, 28"</td><td class="mu">1045</td><td><span class="badge neutral">Ordered</span></td><td class="num">€ 6.20</td></tr>
+              <tr><td>Bottom bracket</td><td class="mu">1047</td><td><span class="badge neutral">Ordered</span></td><td class="num">€ 41.00</td></tr>
+            </tbody>
+          </table>
+          <div class="ft"><span class="m">4 parts</span><b>€ 100.60</b></div>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">Today, for comparison: the same parts with no override, the root's 16px above and below the table</p>
+        <div class="cd has-foot">
+          <div class="hd"><h3>Parts on order</h3><p>Four parts for three jobs on the bench.</p></div>
+          <table class="tb fl">
+            <thead><tr><th>Part</th><th>Job</th><th>Status</th><th class="num">Price</th></tr></thead>
+            <tbody>
+              <tr><td>Chain, 11-speed</td><td class="mu">1042</td><td><span class="badge success">Arrived</span></td><td class="num">€ 34.90</td></tr>
+              <tr><td>Brake pads, rear</td><td class="mu">1042</td><td><span class="badge warning">Late</span></td><td class="num">€ 18.50</td></tr>
+            </tbody>
+          </table>
+          <div style="height:0"></div>
+          <div class="ft"><span class="m">2 parts</span><b>€ 53.40</b></div>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st"><code>flush</code> with a list and no footer: the list's last rule is the card's own edge</p>
+        <div class="cd fl" data-new>
+          <div class="hd"><h3>Due today</h3></div>
+          <ul class="lst">
+            <li><span>Mara Linden's touring bike</span><span>14:00</span></li>
+            <li><span>Jonas Weber's cargo bike</span><span>16:30</span></li>
+            <li><span>A child's balance bike</span><span>17:00</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st"><code>flush</code> with a table and nothing else: no header, no footer</p>
+        <div class="cd fl" data-new>
+          <table class="tb fl" style="border-top:0">
+            <thead><tr><th>Mechanic</th><th class="num">Jobs</th><th class="num">Hours</th></tr></thead>
+            <tbody>
+              <tr><td>Jonas Weber</td><td class="num">5</td><td class="num">31.5</td></tr>
+              <tr><td>Mara Linden</td><td class="num">3</td><td class="num">18.0</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st"><code>flush</code> with content before the table: <code>CardContent</code> keeps its own room</p>
+        <div class="cd fl" data-new>
+          <div class="hd"><h3>Job 1042</h3></div>
+          <div class="ct" style="color:var(--muted-foreground);font-size:13px">New chain, rear brake pads, true the back wheel.</div>
+          <table class="tb fl">
+            <thead><tr><th>Part</th><th class="num">Price</th></tr></thead>
+            <tbody><tr><td>Chain, 11-speed</td><td class="num">€ 34.90</td></tr><tr><td>Brake pads, rear</td><td class="num">€ 18.50</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The proposed API</h3>
+  <div class="api">
+    <div><p>Vue</p><pre class="code">&lt;Card flush&gt;
+  &lt;CardHeader&gt;
+    &lt;CardTitle&gt;Parts on order&lt;/CardTitle&gt;
+    &lt;CardDescription&gt;Four parts for three jobs on the bench.&lt;/CardDescription&gt;
+  &lt;/CardHeader&gt;
+  &lt;DataTable flush :columns="columns" :rows="parts" /&gt;
+  &lt;CardFooter&gt;4 parts · € 100.60&lt;/CardFooter&gt;
+&lt;/Card&gt;</pre></div>
+    <div><p>React</p><pre class="code">&lt;Card flush&gt;
+  &lt;CardHeader&gt;
+    &lt;CardTitle&gt;Parts on order&lt;/CardTitle&gt;
+    &lt;CardDescription&gt;Four parts for three jobs on the bench.&lt;/CardDescription&gt;
+  &lt;/CardHeader&gt;
+  &lt;DataTable flush columns={columns} rows={parts} /&gt;
+  &lt;CardFooter&gt;4 parts · € 100.60&lt;/CardFooter&gt;
+&lt;/Card&gt;</pre></div>
+  </div>
+  <pre class="code">// Card:        flush?: boolean, drawn as data-flush on the root
+// CARD         + 'data-flush:gap-0 data-flush:py-0'   (written after the size rules, so it wins for sm too)
+// CardHeader   + 'group-data-flush/card:py-4 group-data-[size=sm]/card:group-data-flush/card:py-3'
+// CardContent  + 'group-data-flush/card:pb-4 group-data-flush/card:first:pt-4'   (and 3 under size="sm")
+// CardFooter   unchanged (p-4, its border-t)
+// A bare child (a DataTable flush, a list) gets nothing: it runs to the card's inline and block edges,
+// and the card's overflow-hidden and rounded-xl clip its corners.</pre>
+  <div data-figs='["card rule","card head","card cell","card muted"]'></div>
+  <p class="ns"><b>No new pairing.</b> The rule under the header is the flush table's <code>border-t</code>, the recorded <code>--border</code> against a card (1.26-1.43, under 3:1 by design, a rule beside words). The header row on its 50% <code>--muted</code> wash is the table row's entry (4.53 at worst, kingfisher light, 0.03 over), the cells <code>--foreground</code> and <code>--muted-foreground</code> on a card (14.11 and 4.73), and the badges the tones on a card. The card's edge is today's <code>ring-foreground/10</code>. <b>No doubled rule:</b> <code>CardHeader</code> draws no edge of its own, so the table's <code>border-t</code> is the one line; a caller who also gives the header <code>border-b</code> draws two, and the docblock says to give it to neither.</p>
+</section>
+
+<!-- ======================= F3 ======================= -->
+<section class="sec" id="f3">
+  <header>
+    <p class="n">Stage 18 · Button · F3 (#198, and CLAUDE.md invariant 3, item 3)</p>
+    <h2>F3 — a solid destructive variant, and the wash variant's hover</h2>
+    <p><b>The problem.</b> <code>variant="destructive"</code> is a 10% wash under <code>--destructive-on-wash</code>: quiet on purpose, and right for a row's Delete beside other actions. The final button of a confirmation (delete a job, cancel an order) wants the strong, unmistakable fill, and there is none. And the wash variant's hover, <code>bg-destructive/20</code> (<code>/30</code> in dark), deepens the wash under the same ink, so the label reads <b>3.83</b> in kingfisher light and 3.58 in graphite dark on a panel: parked with the owner since the variant was fixed.</p>
+    <p><b>The proposal.</b> <code>variant="destructive-solid"</code>: a <code>--destructive</code> fill under <code>--background</code> ink, the pair the urgent navigation count already holds (4.90 at worst, kingfisher light), so no role is added. Its hover mixes 10% of <code>--foreground</code> into the fill, which darkens it in light and lightens it in dark, away from the ink in both, so the label reads <b>higher</b> under the pointer (5.81 at worst). Focus is the recipe's ring on its gap; disabled the recipe's <code>opacity-50</code>. For the wash variant's hover, recommended: it turns into the solid variant's rest (option A), so every reading clears and the cue is the fill. <code>warning</code> follows, as its own comment commits it to.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr">
+        <p class="st">The solid variant: rest, hover, focus, disabled</p>
+        <div class="fbar">
+          <button type="button" class="b ds" data-new><svg aria-hidden="true"><use href="#i-trash"/></svg>Delete job</button>
+          <button type="button" class="b ds hov" data-new>Delete job</button>
+          <button type="button" class="b ds foc" data-new>Delete job</button>
+          <button type="button" class="b ds dis" data-new disabled>Delete job</button>
+        </div>
+        <p class="st">The rejected hover, <code>bg-destructive/90</code>: it lightens the fill under white ink (4.61)</p>
+        <div class="fbar"><button type="button" class="b ds h90">Delete job</button></div>
+        <p class="st">Size <code>sm</code></p>
+        <div class="fbar"><button type="button" class="b sm ds" data-new>Delete</button><button type="button" class="b sm ds hov" data-new>Delete</button></div>
+      </div>
+      <div class="vr">
+        <p class="st">The confirm dialog, <code>tone="danger"</code>, with the solid variant (F3-4 A, recommended); Delete focused</p>
+        <div class="scrim" style="width:100%">
+          <div class="dlg" role="alertdialog" aria-modal="true" aria-label="Delete job 1042?">
+            <h3>Delete job 1042?</h3>
+            <p>Mara Linden's touring bike. Its parts, notes and time are deleted with it.</p>
+            <div class="band">This cannot be undone.</div>
+            <div class="ac"><button type="button" class="b out">Keep the job</button><button type="button" class="b ds foc" data-new>Delete job</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">The wash variant (<code>destructive</code>): rest, then its hover in each option</p>
+        <div class="fbar" style="flex-direction:column;align-items:start">
+          <span class="fbar"><button type="button" class="b dw">Delete</button><span class="st">rest, today and in every option</span></span>
+          <span class="fbar"><button type="button" class="b dw ha" data-new>Delete</button><span class="st">A, hover is the solid rest <span class="prop rec">recommended</span></span></span>
+          <span class="fbar"><button type="button" class="b dw hb" data-new>Delete</button><span class="st">B, the 10% wash keeps, a full-strength edge</span></span>
+          <span class="fbar"><button type="button" class="b dw hov">Delete</button><span class="st">C, today: a deeper wash <span class="under">3.83</span></span></span>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st"><code>warning</code>, following the chosen hover</p>
+        <div class="fbar" style="flex-direction:column;align-items:start">
+          <span class="fbar"><button type="button" class="b ww">Save anyway</button><span class="st">rest</span></span>
+          <span class="fbar"><button type="button" class="b ww ha" data-new>Save anyway</button><span class="st">A, a solid <code>--warning</code> under <code>--warning-foreground</code></span></span>
+          <span class="fbar"><button type="button" class="b ww hb" data-new>Save anyway</button><span class="st">B, a full-strength edge</span></span>
+          <span class="fbar"><button type="button" class="b ww hov">Save anyway</button><span class="st">today: a deeper wash</span></span>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">On a panel: a row of actions in a dialog, the wash variant beside the solid one, hover A on the wash</p>
+        <div class="dlg" style="width:100%">
+          <p>Job 1042 has two unpaid parts.</p>
+          <div class="ac" style="justify-content:flex-start"><button type="button" class="b dw ha">Remove parts</button><button type="button" class="b ds">Delete job</button></div>
+          <p class="st">A hovered wash button and a resting solid one look alike: which is why A is a decision, not a default.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The proposed API</h3>
+  <div class="api">
+    <div><p>Vue</p><pre class="code">&lt;Button variant="destructive-solid" @click="remove"&gt;
+  &lt;TrashIcon data-icon="inline-start" /&gt; Delete job
+&lt;/Button&gt;
+
+&lt;ConfirmDialog tone="danger" title="Delete job 1042?" … /&gt;
+&lt;!-- confirm button: variant="destructive-solid" (F3-4 A) --&gt;</pre></div>
+    <div><p>React</p><pre class="code">&lt;Button variant="destructive-solid" onClick={remove}&gt;
+  &lt;TrashIcon data-icon="inline-start" /&gt; Delete job
+&lt;/Button&gt;
+
+&lt;ConfirmDialog tone="danger" title="Delete job 1042?" … /&gt;
+{/* confirm button: variant="destructive-solid" (F3-4 A) */}</pre></div>
+  </div>
+  <pre class="code">// buttonVariants.variant, NEW:
+// 'destructive-solid': 'bg-destructive text-background hover:bg-[color-mix(in_srgb,var(--foreground)_10%,var(--destructive))]
+//                       dark:aria-invalid:border-destructive'   (the base keeps focus, invalid and disabled)
+// The mix is in sRGB on purpose: a share of two opaque colours mixed in sRGB is the gate's own wash(),
+// so a contract entry can spell it (text --background, on --foreground, mix 0.1, over --destructive).
+// In oklab the colour would be a different one, and no entry would describe it.
+//
+// 'destructive' hover, option A: 'hover:bg-destructive hover:text-background' in both modes
+//                                 (dark:hover:bg-destructive/30 removed)
+// 'destructive' hover, option B: 'hover:border-destructive' in place of the deeper wash
+// 'warning'     hover, option A: 'hover:bg-warning hover:text-warning-foreground'
+// 'warning'     hover, option B: 'hover:border-warning'
+// ConfirmDialog tone="danger": its confirm button's variant 'destructive' → 'destructive-solid' (F3-4)</pre>
+
+  <h3 class="dh">Keyboard, focus and accessibility</h3>
+  <ul class="kb">
+    <li><b>The focus ring is the recipe's,</b> on its <code>--background</code> gap, as on every variant: the ring reads against the page or the panel beyond the gap (3.28 at worst, noix light), never against the red fill, where <code>--ring</code> on <code>--destructive</code> would be read against a colour it was never chosen beside. No variant recolours its ring (the comment above <code>destructive</code> says why).</li>
+    <li><b>Disabled fades the whole button,</b> fill and ink to 2.34-2.72 against each other: under every floor, which is what unavailable means, and no entry. A disabled confirm button with a reason takes <code>disabledReason</code>, which fades the fill and the ink and keeps the ring whole (<code>reasonButtonClass</code> gains the variant).</li>
+    <li><b>Colour is not the only cue.</b> The words say what the button does ("Delete job", never "OK"), and the confirm dialog with <code>tone="danger"</code> is an <code>alertdialog</code> whose opening focus is the safe button, as today; the solid fill changes neither.</li>
+  </ul>
+  <div data-figs='["s rest","s hover fg10","s hover 90 page","s fill page","s fill popover","s hfill page","s hfill popover","s ring page","s ring popover","s faded ink","w rest page","w rest popover","w hover page","w hover popover","w edge page","w edge popover","warn solid","warn hover page","warn hover popover","warn edge page","warn edge popover"]'></div>
+  <p class="ns"><b>One new pairing: the solid hover,</b> <code>--background</code> on 10% <code>--foreground</code> over <code>--destructive</code>, 5.81 at worst (kingfisher light), proposed as an enforced pair entry with the variant as its site. Everything else is an entry already: the rest is the urgent count's <code>--background</code> on a solid <code>--destructive</code> (4.90 at worst), the fill against the page and a panel the sparkline's and the toast's <code>--destructive</code> entries (4.90), the hovered fill against them is measured in the table and clears 3:1 everywhere (5.81). The wash variant's option A is that same solid pair, so it <b>removes</b> the two recorded hover entries (3.58-4.68) rather than adding any; option B keeps the resting ink entries and reads its edge against the 10% wash (4.11 at worst, kingfisher light, an indicator, so the wash spelled as the ink and the edge as the ground, as the calendar's ring entries are). For <code>warning</code>, A is the existing <code>--warning-foreground</code> on <code>--warning</code> (5.02 in every light mode) and B its edge on its wash (<span class="soft">4.38</span>). The rejected <code>/90</code> hover reads 4.61 in kingfisher light: it clears 4.5, and lowers the label under the pointer, which is the defect this decision is closing.</p>
+</section>
+
+<!-- ======================= F4 ======================= -->
+<section class="sec" id="f4">
+  <header>
+    <p class="n">Stage 18 · Tabs (kind="links") · F4 (#201)</p>
+    <h2>F4 — horizontal links: the link bar <code>Tabs</code> already ships</h2>
+    <p><b>What is already there.</b> <code>Tabs kind="links"</code>, in both packages, draws a <code>nav</code> named by <code>listLabel</code> with one link per item, each drawn through the link door (<code>createLinkDoor</code>, else the registered <code>RouterLink</code>, else a plain anchor), with <code>onNavigate</code> in React. The item whose <code>value</code> is <code>modelValue</code> carries <code>aria-current="page"</code> and the active tab's look; no tab roles and no panels are drawn, each link is an ordinary tab stop, and the arrows do nothing. Its <code>overflow</code> is <code>scroll</code>, <code>wrap</code> or <code>menu</code> (below <code>md</code> one menu button of link rows, the current one ticked). That is the record page's link tabs as asked, and with <code>barClass="border-b-0"</code> a top navigation.</p>
+    <p><b>The proposal.</b> No new family. The page draws today's link bar on a record page and in a top bar, at a desktop width and at 375px with the menu, and puts the gaps it has to the owner: how the current item is found from the route (a <code>prefix</code> match), what a section match announces, and whether a top bar needs a look the bar lacks.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr">
+        <p class="st">A customer's record page: <code>Tabs kind="links"</code>, "Jobs" current, "Invoices" focused</p>
+        <div class="scene">
+          <div class="body"><h3>Mara Linden</h3>Customer since 2019 · 6 bikes</div>
+          <div class="lbar"><nav class="ll" aria-label="Customer sections">
+            <a class="ln" href="#f4">Overview</a><a class="ln" href="#f4" aria-current="page">Jobs</a><a class="ln foc" href="#f4">Invoices</a><a class="ln" href="#f4">Bikes</a><a class="ln" href="#f4">Notes</a>
+          </nav></div>
+          <div class="body">Job 1042, touring bike: chain, brake pads, back wheel.</div>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">A top navigation: the same bar in a top bar, <code>barClass="border-b-0"</code> (F4-3 A, recommended)</p>
+        <div class="scene">
+          <div class="tbar"><span class="brand">Spoke &amp; Chain</span>
+            <div class="lbar top"><nav class="ll" aria-label="Main">
+              <a class="ln" href="#f4">Home</a><a class="ln" href="#f4" aria-current="page">My bikes</a><a class="ln hov" href="#f4">Bookings</a><a class="ln" href="#f4">Invoices</a>
+            </nav></div><span class="sp"></span><button type="button" class="b sm out">Sign out</button>
+          </div>
+          <div class="body"><h3>My bikes</h3>Two bikes, one in the workshop.</div>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">F4-3 B: a bar-height look, the underline at the top bar's foot (a new <code>variant</code>)</p>
+        <div class="scene">
+          <div class="tbar tall"><span class="brand">Spoke &amp; Chain</span>
+            <nav class="ll" aria-label="Main" data-new>
+              <a class="ln" href="#f4">Home</a><a class="ln" href="#f4" aria-current="page">My bikes</a><a class="ln foc" href="#f4">Bookings</a><a class="ln" href="#f4">Invoices</a>
+            </nav><span class="sp"></span>
+          </div>
+          <div class="body"><h3>My bikes</h3>The inset ring, "Bookings" focused.</div>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">F4-3 C: a pill current (a 10% <code>--primary</code> wash), "Bookings" hovered</p>
+        <div class="scene">
+          <div class="tbar"><span class="brand">Spoke &amp; Chain</span>
+            <nav class="ll" aria-label="Main" data-new style="padding:4px 0">
+              <a class="ln pill" href="#f4">Home</a><a class="ln pill" href="#f4" aria-current="page">My bikes</a><a class="ln pill hov" href="#f4">Bookings</a><a class="ln pill" href="#f4">Invoices</a>
+            </nav><span class="sp"></span>
+          </div>
+          <div class="body"><h3>My bikes</h3>An inset ring on the current pill would read <span class="under">2.85</span> in noix light, so the pill keeps the outset ring.</div>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">375px, <code>overflow="scroll"</code>: the bar scrolls, the current link scrolled into view</p>
+        <div class="phone">
+          <div class="lbar"><nav class="ll" aria-label="Customer sections">
+            <a class="ln" href="#f4">Overview</a><a class="ln" href="#f4">Jobs</a><a class="ln" href="#f4" aria-current="page">Invoices</a><a class="ln" href="#f4">Bikes</a><a class="ln" href="#f4">Notes</a><a class="ln" href="#f4">Documents</a>
+          </nav></div>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">375px, <code>overflow="menu"</code>: one menu button, open, link rows, the current one ticked, "Bikes" highlighted</p>
+        <div class="phone">
+          <button type="button" class="mbtn" aria-haspopup="menu" aria-expanded="true" aria-label="Customer sections: Invoices"><span>Invoices</span><svg aria-hidden="true"><use href="#i-down"/></svg></button>
+          <div class="mp" role="menu" aria-label="Customer sections">
+            <a class="mi" role="menuitem" href="#f4">Overview</a>
+            <a class="mi" role="menuitem" href="#f4">Jobs</a>
+            <a class="mi" role="menuitem" href="#f4" aria-current="page">Invoices<span class="ck"><svg aria-hidden="true"><use href="#i-check"/></svg></span></a>
+            <a class="mi hl" role="menuitem" href="#f4">Bikes</a>
+            <a class="mi" role="menuitem" href="#f4">Notes</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The proposed API</h3>
+  <div class="api">
+    <div><p>Vue, today, with the proposed helper</p><pre class="code">&lt;Tabs
+  kind="links"
+  list-label="Customer sections"
+  overflow="menu"
+  :items="sections"
+  :model-value="currentLink(sections, route.path)"
+/&gt;
+// sections: [{ value: 'jobs', label: 'Jobs',
+//   to: '/customers/12/jobs' }, …]</pre></div>
+    <div><p>React, today, with the proposed helper</p><pre class="code">&lt;Tabs
+  kind="links"
+  listLabel="Customer sections"
+  overflow="menu"
+  items={sections}
+  value={currentLink(sections, location.pathname)}
+  onNavigate={(to, event) =&gt; { event.preventDefault(); navigate(to); }}
+/&gt;</pre></div>
+  </div>
+  <pre class="code">// NEW in core (F4-1 A): currentLink(items, path, { match = 'prefix' } = {}): string | undefined
+//   The value of the item whose string `to` is `path` or, with 'prefix', the longest one that is a
+//   segment prefix of it: '/customers/12' matches '/customers/12/jobs/3', never '/customers/120'.
+//   Query and hash are ignored; an item whose `to` is a route object is skipped (the router's to match).
+// Everything else is shipped: the nav and its name, the link door, onNavigate, aria-current,
+// overflow scroll | wrap | menu, a disabled link item, counts.</pre>
+
+  <h3 class="dh">Keyboard and accessibility</h3>
+  <ul class="kb">
+    <li><b>Each link is a tab stop and the arrows do nothing,</b> as today: a row of page links is a <code>nav</code> landmark, not a <code>tablist</code> or a <code>menubar</code>, and a roving focus would hide the links from a reader who tabs. Enter follows a link; the router moves the focus as it does for any link.</li>
+    <li><b>The menu form</b> (below <code>md</code>) is today's: Enter, Space or ArrowDown on the button opens it, the rows clamp, Escape closes and returns the focus, a link row closes the menu as it is followed. The button is named by the list's label and the current item.</li>
+    <li><b>The current item</b> carries <code>aria-current="page"</code>. A prefix match marks a section whose child page is shown, which is not that page: F4-2 asks whether it then says <code>"true"</code>.</li>
+    <li><b>Focus room.</b> The scrolling list already owes and pays the recipe's 4px (<code>py-1 -my-1</code>), so the outset ring is whole at both ends; in a 52px top bar it has room above and below.</li>
+  </ul>
+  <div data-figs='["n rest page","n rest card","n hover page","n cur page","n cur card","n bar page","n bar card","n rule page","n ring page","n ring card","n pill cur page","n pill hover page","n pill ring wash","n pill fill page"]'></div>
+  <p class="ns"><b>No new pairing for the recommendation.</b> The link bar's inks are entries: a resting link <code>--muted-foreground</code> on the page and a card (4.73 at worst, kingfisher light), hovered <code>--foreground</code> (15.29), the current link <code>--primary-on-wash</code> plain on the page and a card (5.79, noix light) with its 2px <code>--primary</code> underline the stepper's indicator entries (5.79), the bar's rule the recorded <code>--border</code> (1.26-1.57), the ring the recipe's (3.28). Option C's pill is the info tone's wash over the page (5.03) and its hover <code>--foreground</code> on <code>--muted</code> (12.18); its inset ring on the wash would be the recorded drop-wash reading, <span class="under">2.85</span> in noix light, which is why C keeps the outset ring, and its fill alone against the page reads 1.15-1.18 and carries nothing.</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 18 · Open choices</p>
+    <h2>What the owner decides</h2>
+    <p>Each with the recommendation first.</p>
+  </header>
+  <p class="dh">F1 — compact fields</p>
+  <ol class="dec">
+    <li><b>F1-1, the size's name and string.</b> <span class="prop rec">recommended</span> <code>size="sm"</code>, <code>SelectTrigger</code>'s own <code>sm</code> restated: <code>h-7</code>, the corner at <code>min(var(--radius-md),10px)</code>, the text unchanged (<code>text-sm</code>, and <code>text-base md:text-sm</code> on <code>Input</code>). Three field families then share one compact field. The other way is <code>Button</code>'s <code>sm</code> string, with its 12.8px text (<code>text-[0.8rem]</code>) and 12px corner cap: the corner is the same in every shipped theme (8, 6 and 10px), the text a step smaller than every field beside it. An <code>xs</code> (24px) is not proposed: a field at 24px has 4px for a 16px phone text.</li>
+    <li><b>F1-2, the phone text.</b> <span class="prop rec">recommended</span> <code>Input size="sm"</code> keeps <code>text-base</code> below <code>md</code>, so a phone does not zoom the page when the field takes focus. The other way is <code>text-sm</code> at every width, which matches the trigger on a phone and zooms the page on every focus there.</li>
+    <li><b>F1-3, the bar on a phone.</b> <span class="prop rec">recommended</span> A, the caller's bar wraps (<code>flex-wrap gap-2</code>), the search taking the first row. The family draws no bar, so this is the docs' recipe, not a prop. The other way is B, a bar that scrolls sideways, which keeps one row and hides the last filters, and owes <code>p-1 -m-1</code> for the rings.</li>
+    <li><b>F1-4, a chip look.</b> <span class="prop rec">recommended</span> A, no chip: <code>sm</code> is geometry only, and a filter is a field. The other way is B, <code>variant="chip"</code> on the trigger and the field, a pill on a 40% <code>--muted</code> fill with the full-strength edge kept (the recipe forbids a resting <code>--border</code> edge on an active field); its placeholder reads 4.57 at worst, and it is a second look for one control.</li>
+    <li><b>F1-5, the siblings.</b> <span class="prop rec">recommended</span> Defer: <code>Combobox</code>, <code>MultiSelect</code>, the tag input, the date fields and <code>SearchField</code> take <code>sm</code> each in a slice of its own, on request, with this string. The other way is all of them now, which is one string in eight families and eight suites, and no request has asked for it.</li>
+  </ol>
+  <p class="dh">F2 — the flush card</p>
+  <ol class="dec">
+    <li><b>F2-1, the name.</b> <span class="prop rec">recommended</span> <code>flush</code>, a boolean, <code>DataTable</code>'s word for the same thing. The other way is <code>padding="none"</code>, which opens a scale (<code>"sm"</code>, <code>"lg"</code>) <code>size</code> already covers.</li>
+    <li><b>F2-2, where the room goes.</b> <span class="prop rec">recommended</span> The parts keep their room: the header takes <code>py-4</code>, the content <code>pb-4</code> (and <code>pt-4</code> first), the footer is unchanged, a bare child gets nothing. The other way is to drop the room everywhere and let the caller pad the header, which makes every flush card restate 16px.</li>
+    <li><b>F2-3, an automatic flush.</b> <span class="prop rec">recommended</span> The explicit prop. The other way is a <code>has-[&gt;[data-slot=data-table]]</code> rule, as the card already does for a leading image (<code>has-[&gt;img:first-child]:pt-0</code>): no prop, and a card that changes its look because of a child the reader of the template does not see named.</li>
+  </ol>
+  <p class="dh">F3 — the solid destructive button and the parked hover</p>
+  <ol class="dec">
+    <li><b>F3-1, the name.</b> <span class="prop rec">recommended</span> <code>variant="destructive-solid"</code>, a seventh value of the one prop, as <code>icon-sm</code> is a size. The other ways are <code>emphasis="solid"</code> beside <code>variant="destructive"</code> (a second prop that means nothing for six of the variants) and <code>danger</code> (a second word for the same role).</li>
+    <li><b>F3-2, the ink.</b> <span class="prop rec">recommended</span> <code>--background</code>, the pair the urgent count holds (4.90 at worst), no role added. The other way is an optional role, <code>--destructive-foreground</code> falling back to <code>--background</code> (the info roles' shape, ADR 0031), which lets a theme re-ink the fill and is a palette decision with its own slice.</li>
+    <li><b>F3-3, the solid hover.</b> <span class="prop rec">recommended</span> 10% of <code>--foreground</code> mixed into the fill in sRGB: away from the ink in both modes, so the label reads higher under the pointer (5.81 against 4.90 at rest, kingfisher light), and one new enforced entry. The other ways are <code>bg-destructive/90</code>, rejected (4.61: lower under the pointer, the defect being closed), and no hover change (the cursor alone, no visual cue).</li>
+    <li><b>F3-4, the confirm dialog.</b> <span class="prop rec">recommended</span> A, <code>ConfirmDialog tone="danger"</code> draws its confirm button with the solid variant: the request's own case, and the dialog's band and words already say the action is destructive. The other way is B, the dialog keeps the wash variant and a caller who wants the solid one passes it (a <code>confirmVariant</code> prop), which leaves every danger dialog looking as today.</li>
+    <li><b>F3-5, the wash variant's hover (the parked decision).</b> <span class="prop rec">recommended</span> A, the hover is the solid variant's rest (<code>hover:bg-destructive hover:text-background</code>): every reading clears (4.90 at worst against today's 3.83), the cue is strong, and the two recorded entries go. Its cost is drawn above: a hovered wash button and a resting solid one look alike, which matters only where both sit in one row. The other ways are B, the 10% wash kept under the pointer with a full-strength <code>--destructive</code> edge (the ink keeps its resting 4.63, the edge reads 4.11 against the wash; a quieter cue), and C, a darker ink, for which no role exists and which is a palette decision.</li>
+    <li><b>F3-6, the warning variant.</b> <span class="prop rec">recommended</span> It follows F3-5, as its comment says it will: with A its hover is <code>--warning-foreground</code> on <code>--warning</code> (5.02 in every light mode, an entry), and its three hover entries go; with B its edge reads 4.38 against its wash. The other way is to leave it as it is (it clears today, 5.08 at worst) and let the two variants part.</li>
+  </ol>
+  <p class="dh">F4 — horizontal links</p>
+  <ol class="dec">
+    <li><b>F4-1, finding the current item.</b> <span class="prop rec">recommended</span> A, a core helper, <code>currentLink(items, path, { match })</code>, <code>'prefix'</code> by default and segment-aware, whose result the caller passes as <code>modelValue</code> (<code>value</code> in React); <code>Tabs</code> stays route-blind, as every family here is. The other way is B, a <code>currentPath</code> prop on the bar and a <code>match</code> per item, which puts route matching inside a family that has never read the route, and for route objects cannot.</li>
+    <li><b>F4-2, what a section match announces.</b> <span class="prop rec">recommended</span> A, <code>aria-current="page"</code> as today, whether the match is the page or a section above it: the bar marks where the reader is, and the issue's own case says "page". The other way is B, an item matched by prefix but not exactly carries <code>aria-current="true"</code>, which is the stricter reading of ARIA and needs the bar to know which kind of match it was given (the helper returning both).</li>
+    <li><b>F4-3, the top bar's look.</b> <span class="prop rec">recommended</span> A, today's underline bar with <code>barClass="border-b-0"</code>, centred in the top bar: no new look, every reading an entry. The other ways are B, a bar-height variant whose underline sits at the top bar's foot (an inset ring, 3.28 at worst against the page, and a variant of <code>Tabs</code> that only a top bar uses), and C, a pill current on a 10% <code>--primary</code> wash (an outset ring only, because inset it reads 2.85 in noix light).</li>
+    <li><b>F4-4, a family of its own.</b> <span class="prop rec">recommended</span> None: the request's <code>NavTabs</code> or <code>NavBar</code> is <code>Tabs kind="links"</code>, and the docs gain a "horizontal navigation" example on both the record page and the top bar. The other way is a <code>NavBar</code> in the navigation family restating the link bar's strings, which buys a name and costs a second copy of the overflow menu.</li>
+  </ol>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+  // Measured with packages/tokens/src/contrast.ts over the roles read with css.ts, under the
+  // light selector and both dark preludes (which agree for every reading here), in house order
+  // (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark),
+  // rounded to two places; pair path for inks, indicator path for edges, fills and rings.
+  var F={
+    "f text page":[19.79,17.49,17.80,13.62,17.39,13.85],
+    "f text card":[19.79,15.24,17.80,12.67,17.39,12.75],
+    "f ph page":[4.73,7.04,5.60,6.95,5.54,7.23],
+    "f ph card":[4.73,6.14,5.60,6.46,5.54,6.65],
+    "f edge page":[4.74,7.66,5.60,7.80,5.54,8.32],
+    "f edge card":[4.74,6.93,5.60,7.20,5.54,7.61],
+    "f ring page":[9.34,13.38,9.65,7.00,3.28,8.21],
+    "f ring card":[9.34,12.11,9.65,6.46,3.28,7.51],
+    "f inv page":[4.90,6.89,6.57,6.32,5.69,7.50],
+    "f inv card":[4.90,6.24,6.57,5.83,5.69,6.86],
+    "chip text page":[19.13,17.49,17.20,14.11,16.76,14.74],
+    "chip ph page":[4.57,7.04,5.41,7.20,5.34,7.69],
+    "chip text card":[19.13,16.15,17.20,13.34,16.76,13.82],
+    "chip ph card":[4.57,6.50,5.41,6.80,5.34,7.21],
+    "card rule":[1.26,1.32,1.28,1.33,1.26,1.43],
+    "card head":[4.53,6.36,5.37,6.70,5.33,7.07],
+    "card cell":[19.79,17.16,17.80,14.11,17.39,14.59],
+    "card muted":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "s rest":[4.90,6.89,6.57,6.32,5.69,7.50],
+    "s hover 90 page":[4.61,5.74,5.58,5.34,4.90,6.27],
+    "s hover fg10":[5.81,7.52,7.45,6.83,6.54,8.04],
+    "s fill page":[4.90,6.89,6.57,6.32,5.69,7.50],
+    "s fill popover":[4.90,6.24,6.57,5.83,5.69,6.86],
+    "s hfill page":[5.81,7.52,7.45,6.83,6.54,8.04],
+    "s hfill popover":[5.81,6.81,7.45,6.31,6.54,7.35],
+    "s ring page":[9.34,13.38,9.65,7.00,3.28,8.21],
+    "s ring popover":[9.34,12.11,9.65,6.46,3.28,7.51],
+    "s faded ink":[2.56,2.47,2.50,2.47,2.34,2.72],
+    "w rest page":[4.63,6.23,5.58,5.56,4.87,6.53],
+    "w rest popover":[4.63,5.49,5.58,5.09,4.87,5.88],
+    "w hover page":[3.83,4.38,4.68,3.88,4.14,4.37],
+    "w hover popover":[3.83,3.85,4.68,3.58,4.14,3.96],
+    "w edge page":[4.11,6.23,5.58,5.56,4.87,6.53],
+    "w edge popover":[4.11,5.49,5.58,5.09,4.87,5.88],
+    "warn solid":[5.02,9.95,5.02,9.95,5.02,9.95],
+    "warn hover page":[6.04,6.26,6.04,5.55,6.04,5.82],
+    "warn hover popover":[6.04,5.45,6.04,5.08,6.04,5.26],
+    "warn edge page":[4.38,9.18,4.39,8.10,4.39,8.52],
+    "warn edge popover":[4.38,7.96,4.39,7.39,4.39,7.64],
+    "n rest page":[4.73,7.63,5.60,7.80,5.54,8.32],
+    "n rest card":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "n hover page":[19.79,18.96,17.80,15.29,17.39,15.95],
+    "n cur page":[9.34,13.38,9.65,7.00,5.79,8.21],
+    "n cur card":[9.34,12.11,9.65,6.46,5.79,7.51],
+    "n bar page":[9.34,13.38,9.65,7.00,5.79,8.21],
+    "n bar card":[9.34,12.11,9.65,6.46,5.79,7.51],
+    "n rule page":[1.26,1.26,1.28,1.44,1.26,1.57],
+    "n ring page":[9.34,13.38,9.65,7.00,3.28,8.21],
+    "n ring card":[9.34,12.11,9.65,6.46,3.28,7.51],
+    "n pill cur page":[7.89,11.35,8.21,6.04,5.03,7.08],
+    "n pill hover page":[18.15,14.48,16.31,12.18,15.96,12.58],
+    "n pill ring wash":[7.89,11.35,8.21,6.04,2.85,7.08],
+    "n pill fill page":[1.18,1.18,1.18,1.16,1.15,1.16]
+  };
+  var LABEL={
+    "f text page":"F1, the typed text and a chosen label · --foreground on the field's ground over the page (transparent in light, 30% --input in dark; an entry)",
+    "f text card":"F1, the same over a card (an entry)",
+    "f ph page":"F1, the placeholder and the chevron · --muted-foreground on the field's ground over the page (an entry)",
+    "f ph card":"F1, the same over a card (an entry)",
+    "f edge page":"F1, the resting edge · --muted-foreground against the page (an entry, 3:1)",
+    "f edge card":"F1, the resting edge · --muted-foreground against a card (an entry, 3:1)",
+    "f ring page":"F1, the focus ring · --ring against the page (the recipe's, 3:1)",
+    "f ring card":"F1, the focus ring · --ring against a card (the recipe's, 3:1)",
+    "f inv page":"F1, the invalid edge · --destructive against the page (an entry, 3:1)",
+    "f inv card":"F1, the invalid edge · --destructive against a card (an entry, 3:1)",
+    "chip text page":"F1-4 B, the chip's text · --foreground on 40% --muted over the page (the timer chip's entry)",
+    "chip ph page":"F1-4 B, the chip's placeholder · --muted-foreground on 40% --muted over the page (an entry)",
+    "chip text card":"F1-4 B, the chip's text over a card (an entry)",
+    "chip ph card":"F1-4 B, the chip's placeholder over a card (an entry)",
+    "card rule":"F2, the rule under the header (the flush table's border-t) · --border against a card (recorded, 3:1; a rule)",
+    "card head":"F2, the table's header row · --muted-foreground on 50% --muted over a card (the table row's entry)",
+    "card cell":"F2, a cell · --foreground on a card (an entry)",
+    "card muted":"F2, a muted cell and the footer's count · --muted-foreground on a card (an entry)",
+    "s rest":"F3, the solid variant at rest · --background on --destructive (the urgent count's entry)",
+    "s hover fg10":"F3, its hover, recommended · --background on 10% --foreground over --destructive (NEW entry)",
+    "s hover 90 page":"F3, the rejected hover · --background on 90% --destructive over the page",
+    "s fill page":"F3, the fill · --destructive against the page (an entry, 3:1)",
+    "s fill popover":"F3, the fill · --destructive against a panel (an entry, 3:1)",
+    "s hfill page":"F3, the hovered fill against the page (3:1)",
+    "s hfill popover":"F3, the hovered fill against a panel (3:1)",
+    "s ring page":"F3, the focus ring beyond its gap · --ring against the page (the recipe's, 3:1)",
+    "s ring popover":"F3, the focus ring in a dialog · --ring against --popover (an entry, 3:1)",
+    "s faded ink":"F3, disabled · the faded ink against the faded fill (no entry: unavailable)",
+    "w rest page":"the wash variant at rest · --destructive-on-wash on 10% --destructive over the page (an entry)",
+    "w rest popover":"the wash variant at rest over a panel (an entry)",
+    "w hover page":"F3-5 C, today's hover · on 20% (30% dark) --destructive over the page (recorded)",
+    "w hover popover":"F3-5 C, today's hover over a panel (recorded)",
+    "w edge page":"F3-5 B, the hover edge · --destructive against its 10% wash over the page (3:1)",
+    "w edge popover":"F3-5 B, the hover edge against its 10% wash over a panel (3:1)",
+    "warn solid":"F3-6 A, warning's hover · --warning-foreground on --warning (an entry)",
+    "warn hover page":"F3-6, warning's hover today · --warning-on-wash on 20% (30% dark) --warning over the page (an entry)",
+    "warn hover popover":"F3-6, warning's hover today over a panel (an entry)",
+    "warn edge page":"F3-6 B, warning's hover edge · --warning against its 10% wash over the page (3:1)",
+    "warn edge popover":"F3-6 B, warning's hover edge over a panel (3:1)",
+    "n rest page":"F4, a resting link · --muted-foreground on the page (an entry)",
+    "n rest card":"F4, a resting link on a card (an entry)",
+    "n hover page":"F4, a hovered link · --foreground on the page (an entry)",
+    "n cur page":"F4, the current link · --primary-on-wash plain on the page (an entry)",
+    "n cur card":"F4, the current link on a card (an entry)",
+    "n bar page":"F4, the current underline · --primary against the page (an entry, 3:1)",
+    "n bar card":"F4, the current underline · --primary against a card (an entry, 3:1)",
+    "n rule page":"F4, the bar's rule · --border against the page (recorded, 3:1; a rule)",
+    "n ring page":"F4, the focus ring · --ring against the page (the recipe's, 3:1)",
+    "n ring card":"F4, the focus ring · --ring against a card (the recipe's, 3:1)",
+    "n pill cur page":"F4-3 C, the current pill · --primary-on-wash on 10% --primary over the page (an entry)",
+    "n pill hover page":"F4-3 C, a hovered pill · --foreground on --muted (an entry)",
+    "n pill ring wash":"F4-3 C, an inset ring on the current pill · the 10% wash against --ring (recorded; why C keeps the outset ring)",
+    "n pill fill page":"F4-3 C, the pill's fill alone · the 10% wash against the page (decoration)"
+  };
+  var FLOOR={"f edge page":3,"f edge card":3,"f ring page":3,"f ring card":3,"f inv page":3,"f inv card":3,"card rule":3,"s fill page":3,"s fill popover":3,"s hfill page":3,"s hfill popover":3,"s ring page":3,"s ring popover":3,"w edge page":3,"w edge popover":3,"warn edge page":3,"warn edge popover":3,"n bar page":3,"n bar card":3,"n rule page":3,"n ring page":3,"n ring card":3,"n pill ring wash":3,"n pill fill page":3};
+  var HEAD=['kingfisher light','kingfisher dark','graphite light','graphite dark','noix light','noix dark'];
+  function cell(v,floor){return v<floor?'<span class="under">'+v.toFixed(2)+'</span>':(v<4.5?'<span class="soft" title="under 4.5, clears its 3:1 floor">'+v.toFixed(2)+'</span>':v.toFixed(2))}
+  document.querySelectorAll('[data-figs]').forEach(function(el){
+    var keys=JSON.parse(el.getAttribute('data-figs'));
+    var h='<table class="ch"><thead><tr><th>Pairing</th>'+HEAD.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>';
+    keys.forEach(function(k){var fl=FLOOR[k]||4.5;h+='<tr><td>'+esc(LABEL[k])+'</td>'+F[k].map(function(v){return '<td class="fig">'+cell(v,fl)+'</td>'}).join('')+'</tr>'});
+    el.outerHTML=h+'</tbody></table>';
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String((x.dataset.mark==='on')===on))});
+      return;
+    }
+    if(e.target.closest('main a[href="#f4"]')){e.preventDefault();return}
+    var v=e.target.closest('[data-bar-v]');if(!v)return;
+    state.theme=v.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(state.theme===x.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

@@ -11,43 +11,44 @@ written down here, under that record's heading — the house rule in `CLAUDE.md`
 that, because the record is the only thing a reviewer can check the component against
 afterwards, and a deviation nobody wrote down is indistinguishable from a mistake.
 
-| file                                               | what was approved                                                                                | wave |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ---- |
-| `index.html`                                       | the appearance picker, entry layout, marks                                                       | 1    |
-| `wave-2-shell.html`                                | the playground shell and the family page                                                         | 2    |
-| `wave-2-warning-swatch.html`                       | the proposed warning family, in all themes                                                       | 2    |
-| `crop-variants.html`                               | one original, several crops; the form state                                                      | 2    |
-| `slice-f.html`                                     | the time, colour, icon, PIN and address fields                                                   | 2    |
-| `slice-e.html`                                     | the syntax palette and both editors                                                              | 2    |
-| `slice-h.html`                                     | the session, update, build and pick surfaces                                                     | 2    |
-| `wave-3-layout.html`                               | the three frames, the sidebar menu, Section and Box, the mode switch                             | 3    |
-| `comments.html`                                    | the comment family: both densities, the thread, the composer, the level model                    | 3    |
-| `framework-switch.html`                            | the playground's framework switch in the top bar, the page at the root                           | —    |
-| `row-selection.html`                               | the data table's box column: header box, a row that may not be picked                            | —    |
-| `toast-progress.html`                              | the toast's countdown and task bars in two positions, the dialog's busy line                     | —    |
-| `stage-5-gaps.html`                                | the gap-closing stage's new looks, approved on 2026-12-13                                        | —    |
-| `stage-6-settings-and-qr.html`                     | the settings parts, an untitled empty state, the QR code, approved 2026-12-14                    | —    |
-| `stage-7-actions-and-levels.html`                  | a bare status dot, select actions, a muted threshold, approved 2026-12-15                        | —    |
-| `stage-9-presence.html`                            | the avatar with a presence badge, the presence chip, the stack, 2026-12-17                       | —    |
-| `stage-10-month-navigator.html`                    | a month on its own: marks, the shown range, week numbers, 2026-12-17                             | —    |
-| `stage-10-table-cards.html`                        | the data table drawing its rows as cards below a breakpoint, 2026-12-17                          | —    |
-| `stage-10-list-detail.html`                        | a list pane beside a detail pane, one column on a phone, 2026-12-17                              | —    |
-| `stage-11-message-list.html`                       | a dense list of messages: one active row, a selection of several, 2026-12-18                     | —    |
-| `stage-11-tree-nav.html`                           | a tree of folders for the navigation column, rows as drop targets, 2026-12-18                    | —    |
-| `stage-11-recipient-field.html`                    | a field of recipient chips: name and address, groups, a paste, 2026-12-18                        | —    |
-| `stage-12-meter.html`                              | a bar for a value out of a maximum, and a list of them per option, 2026-12-18                    | —    |
-| `stage-12-numeric-keypad.html`                     | an on-screen number pad for a touch screen, beside a PIN field, 2026-12-18                       | —    |
-| `stage-12-rich-editor-merge-fields.html`           | placeholders in the rich editor as chips, and a menu on the toolbar, 2026-12-18                  | —    |
-| `stage-12-dashboard-grid.html`                     | widgets on a column grid, moved and resized in an edit mode, 2026-12-18                          | —    |
-| `stage-12-sortable-connected.html`                 | sortable lists joined in a group, and a list of lists, 2026-12-18                                | —    |
-| `stage-12-calendar-phone.html`                     | the calendar view on a phone: a week strip over one day's list, 2026-12-18                       | —    |
-| `stage-12-custom-tones.html`                       | tones from any colour, with an ink and a mark derived per mode, 2026-12-18                       | —    |
-| `stage-12-progress-and-transfers.html`             | a progress bar, and a list of background tasks in a tray, 2026-12-18                             | —    |
-| `stage-12-drag-and-drop.html`                      | one drag model across families: a drop area, rows that drag and take a drop, 2026-12-18          | —    |
-| `stage-16-compact-picker-menu-slots-save-bar.html` | a one-group appearance segment, user menu slots, an always-visible save bar: approved 2026-12-23 | —    |
-| `stage-17-blocking-notice-user-menu-status.html`   | a notice on the blocking screen, a status line in the user menu's head: approved 2026-12-23      | —    |
-| `table-density-steps.html`                         | the four ordered table density steps, approved on 2026-12-13 and shipped                         | —    |
-| `appearance-picker-density-grid.html`              | the panel's table density as two rows, approved on 2026-12-13 and shipped                        | —    |
+| file                                                                 | what was approved                                                                                       | wave |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---- |
+| `index.html`                                                         | the appearance picker, entry layout, marks                                                              | 1    |
+| `wave-2-shell.html`                                                  | the playground shell and the family page                                                                | 2    |
+| `wave-2-warning-swatch.html`                                         | the proposed warning family, in all themes                                                              | 2    |
+| `crop-variants.html`                                                 | one original, several crops; the form state                                                             | 2    |
+| `slice-f.html`                                                       | the time, colour, icon, PIN and address fields                                                          | 2    |
+| `slice-e.html`                                                       | the syntax palette and both editors                                                                     | 2    |
+| `slice-h.html`                                                       | the session, update, build and pick surfaces                                                            | 2    |
+| `wave-3-layout.html`                                                 | the three frames, the sidebar menu, Section and Box, the mode switch                                    | 3    |
+| `comments.html`                                                      | the comment family: both densities, the thread, the composer, the level model                           | 3    |
+| `framework-switch.html`                                              | the playground's framework switch in the top bar, the page at the root                                  | —    |
+| `row-selection.html`                                                 | the data table's box column: header box, a row that may not be picked                                   | —    |
+| `toast-progress.html`                                                | the toast's countdown and task bars in two positions, the dialog's busy line                            | —    |
+| `stage-5-gaps.html`                                                  | the gap-closing stage's new looks, approved on 2026-12-13                                               | —    |
+| `stage-6-settings-and-qr.html`                                       | the settings parts, an untitled empty state, the QR code, approved 2026-12-14                           | —    |
+| `stage-7-actions-and-levels.html`                                    | a bare status dot, select actions, a muted threshold, approved 2026-12-15                               | —    |
+| `stage-9-presence.html`                                              | the avatar with a presence badge, the presence chip, the stack, 2026-12-17                              | —    |
+| `stage-10-month-navigator.html`                                      | a month on its own: marks, the shown range, week numbers, 2026-12-17                                    | —    |
+| `stage-10-table-cards.html`                                          | the data table drawing its rows as cards below a breakpoint, 2026-12-17                                 | —    |
+| `stage-10-list-detail.html`                                          | a list pane beside a detail pane, one column on a phone, 2026-12-17                                     | —    |
+| `stage-11-message-list.html`                                         | a dense list of messages: one active row, a selection of several, 2026-12-18                            | —    |
+| `stage-11-tree-nav.html`                                             | a tree of folders for the navigation column, rows as drop targets, 2026-12-18                           | —    |
+| `stage-11-recipient-field.html`                                      | a field of recipient chips: name and address, groups, a paste, 2026-12-18                               | —    |
+| `stage-12-meter.html`                                                | a bar for a value out of a maximum, and a list of them per option, 2026-12-18                           | —    |
+| `stage-12-numeric-keypad.html`                                       | an on-screen number pad for a touch screen, beside a PIN field, 2026-12-18                              | —    |
+| `stage-12-rich-editor-merge-fields.html`                             | placeholders in the rich editor as chips, and a menu on the toolbar, 2026-12-18                         | —    |
+| `stage-12-dashboard-grid.html`                                       | widgets on a column grid, moved and resized in an edit mode, 2026-12-18                                 | —    |
+| `stage-12-sortable-connected.html`                                   | sortable lists joined in a group, and a list of lists, 2026-12-18                                       | —    |
+| `stage-12-calendar-phone.html`                                       | the calendar view on a phone: a week strip over one day's list, 2026-12-18                              | —    |
+| `stage-12-custom-tones.html`                                         | tones from any colour, with an ink and a mark derived per mode, 2026-12-18                              | —    |
+| `stage-12-progress-and-transfers.html`                               | a progress bar, and a list of background tasks in a tray, 2026-12-18                                    | —    |
+| `stage-12-drag-and-drop.html`                                        | one drag model across families: a drop area, rows that drag and take a drop, 2026-12-18                 | —    |
+| `stage-16-compact-picker-menu-slots-save-bar.html`                   | a one-group appearance segment, user menu slots, an always-visible save bar: approved 2026-12-23        | —    |
+| `stage-17-blocking-notice-user-menu-status.html`                     | a notice on the blocking screen, a status line in the user menu's head: approved 2026-12-23             | —    |
+| `stage-18-compact-fields-flush-card-solid-destructive-link-bar.html` | compact fields, a flush card, a solid destructive button, horizontal links: proposed, awaiting approval | —    |
+| `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                                | —    |
+| `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                               | —    |
 
 `index.html` carries a review bar along its top: that is part of the review tool, not part
 of the design.
@@ -9899,3 +9900,34 @@ not show, or leaves open:
 - The playground's scene is the record's page form ("Back shortly", the booking calendar's move,
   two paragraphs and a status-page link, "Try now"), drawn in a block at 420px rather than the
   viewport's height; its link points at an example address.
+
+## Stage 18 — proposed (`stage-18-compact-fields-flush-card-solid-destructive-link-bar.html`, 2026-12-23)
+
+**Status: PROPOSED, awaiting the owner's approval.** Nothing on the page is built. Four requests on
+families that ship in both packages, each with its scenes in light and dark in all three themes,
+its proposed class strings, every pairing measured in the six theme/mode pairs, and the choices
+the owner takes, recommendation first.
+
+- **F1 (issues 194 and 199), one compact size.** `size="sm"` on `Input` and on `SearchSelect`'s
+  trigger, `SelectTrigger`'s shipped `sm` restated (`h-7`, the corner at
+  `min(var(--radius-md),10px)`, which is the same 8, 6 and 10px as `Button`'s `sm` cap in the three
+  themes), the text, edge, ring, invalid edge and fade unchanged, `Input`'s 16px phone text kept.
+  The trigger's glyphs drop to 14px and its clear button moves in to `right-[26px]`. A filter bar is
+  the caller's `flex flex-wrap gap-2`; one that scrolls owes `p-1 -m-1`. No new pairing.
+- **F2 (issue 197), a flush card.** `flush` drops the root's `py-4 gap-4`; the header takes `py-4`,
+  the content `pb-4` (and `pt-4` first), the footer is unchanged, and a bare child such as a
+  `DataTable flush` runs edge to edge, its `border-t` the one rule under the header. No new pairing.
+- **F3 (issue 198, and CLAUDE.md invariant 3, item 3), a solid destructive button.**
+  `variant="destructive-solid"`: `--background` on `--destructive` (the urgent count's entry, 4.90
+  at worst), its hover 10% `--foreground` mixed into the fill in sRGB (5.81 at worst, kingfisher
+  light), the stage's one new pairing; `bg-destructive/90` is rejected at 4.61. The parked hover of
+  the wash variant is put as options: A, the hover is the solid rest (recommended; 4.90 at worst,
+  removing the two recorded hover entries), B, the wash kept with a full-strength edge (ink 4.63,
+  edge 4.11), C, a darker ink with no role. `warning` follows the choice, and `ConfirmDialog
+tone="danger"` is proposed to draw the solid variant.
+- **F4 (issue 201), horizontal links.** No new family: `Tabs kind="links"` already draws a named
+  `nav` of door links with `aria-current`, `onNavigate` in React and `scroll`, `wrap` or `menu`
+  overflow. The page draws it on a record page, in a top bar (`barClass="border-b-0"`) and at
+  375px, and proposes a core helper, `currentLink(items, path, { match })`, for a segment-aware
+  prefix match. Two alternative top-bar looks are drawn and not recommended; the pill one keeps the
+  outset ring because an inset one reads 2.85 in noix light. No new pairing for the recommendation.
