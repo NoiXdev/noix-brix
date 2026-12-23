@@ -9905,7 +9905,7 @@ not show, or leaves open:
 ## Stage 18: compact fields, a flush card, a solid destructive button, horizontal links (`stage-18-compact-fields-flush-card-solid-destructive-link-bar.html`, 2026-12-23)
 
 **Status: approved by the owner on 2026-12-23, with every recommended choice** (F1-1 to F1-5,
-F2-1 to F2-3, F3-1 to F3-6 with F3-5 option A, F4-1 to F4-4). Nothing on the page is built yet. Four requests on
+F2-1 to F2-3, F3-1 to F3-6 with F3-5 option A, F4-1 to F4-4). F2 is built (below, "as built"); the rest is not yet. Four requests on
 families that ship in both packages, each with its scenes in light and dark in all three themes,
 its proposed class strings, every pairing measured in the six theme/mode pairs, and the choices
 the owner took, recommendation first.
@@ -9933,6 +9933,40 @@ tone="danger"` draws the solid variant.
   375px, and adds a core helper, `currentLink(items, path, { match })`, for a segment-aware
   prefix match. Two alternative top-bar looks are drawn and not chosen; the pill one keeps the
   outset ring because an inset one reads 2.85 in noix light. No new pairing for the approved look.
+
+### Stage 18, F2: the flush card, as built (issue 197, 2026-12-23)
+
+**Status: built in both packages**, with the owner's approved choices F2-1 to F2-3. `Card` takes
+`flush` (a boolean, `data-flush` on the root, written empty and only when set). `CardHeader` and
+`CardContent` read it through the card's group, `CardFooter` is unchanged, and a bare child
+(a flush `DataTable`, a list) runs to the edges, clipped by the card's `overflow-hidden` and
+`rounded-xl`. Both suites compile the strings the parts draw and read the rules that come out. The
+Card docblock says that the table's top rule is the only line under the header, so a header takes no
+`border-b`.
+
+**The contract.** No new pairing, as the page says; the flush table's rule, header row and cells are
+the entries the page names.
+
+**Deviation from the page's class strings: the root's two rules are written twice.** The page
+puts `data-flush:gap-0 data-flush:py-0` on the root and says they win for `size="sm"` by being
+written after the size rules. Compiled with the workspace's Tailwind (4.3.5) the order is the other
+one: `[data-flush]` rules come out before `[data-size="sm"]` rules and have the same reach, so a
+small flush card kept its `py-3 gap-3`. The root therefore also carries
+`data-[size=sm]:data-flush:gap-0 data-[size=sm]:data-flush:py-0`, a compound attribute rule that
+is stronger whatever the order. The header and content strings are the page's, with the small
+size's compound rule (`group-data-[size=sm]/card:group-data-flush/card:…`) already stronger. The
+content's small-size values are `pb-3` and `first:pt-3`, as the page's "and 3 under size=sm" says.
+
+**Open edge.** The group is the card, so a card that is not flush, nested in a flush one, draws
+the outer card's flush room in its header and content on top of its own, as a nested card reads the
+outer card's size today; and a flush card inside a small card takes the small header and content
+padding. Not changed, and both docblocks say it. `SettingsCard` (React) omits `flush` from its
+props, where it would be a no-op; the Vue one does not declare it.
+
+**Playgrounds.** Both card pages draw the page's four scenes in a block "A flush card" (a table with
+a header and a footer, a list with no footer, a table alone, content before a table), with the
+bicycle workshop's parts and mechanics. The usage examples stay as they were: `flush` is optional
+and the family is not meaningless without it.
 
 ## Stage 19: a dialog's note, a phone tab bar, a range band, a map of many points (`stage-19-note-tab-bar-range-band-map.html`, 2026-12-23)
 

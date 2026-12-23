@@ -37,6 +37,22 @@ describe('the card page', () => {
         expect(field!.querySelector('label')!.htmlFor).toBe(input.id);
     });
 
+    it('draws the four flush scenes, each a flush card whose table or list reaches its edges', () => {
+        const { container } = render(<CardView />);
+
+        const cards = Array.from(
+            container.querySelectorAll('[data-demo="flush-cards"] > [data-slot="card"]'),
+        );
+        expect(cards.map((card) => card.getAttribute('data-scene'))).toEqual([
+            'table-footer',
+            'list',
+            'table-only',
+            'content-first',
+        ]);
+        for (const card of cards) expect(card.hasAttribute('data-flush')).toBe(true);
+        expect(cards[0]!.querySelectorAll('[data-slot="table-row"]').length).toBeGreaterThan(4);
+    });
+
     it('names the two bench cards as regions by their headings', () => {
         const { container } = render(<CardView />);
         const cards = [

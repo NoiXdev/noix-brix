@@ -8,6 +8,8 @@ import {
     CardFooter,
     CardHeader,
     CardTitle,
+    DataTable,
+    type DataTableColumn,
     FormField,
     Input,
 } from '@noix-dev/brix-react';
@@ -16,6 +18,7 @@ import { FamilyPage } from '../components/FamilyPage';
 import {
     customers,
     repairJobs,
+    spareParts,
     stageLabels,
     stageTones,
 } from '../../../playground/src/fixtures/workshop';
@@ -25,6 +28,24 @@ import { followRow, hrefFor } from '../lib/navigation';
 const headline = repairJobs[0];
 const bench = repairJobs.filter((job) => job.stage === 'in-workshop');
 const sizes = ['default', 'sm'] as const;
+const parts = spareParts.slice(0, 4);
+const partColumns: DataTableColumn[] = [
+    { key: 'name', label: 'Part' },
+    { key: 'group', label: 'Group' },
+    { key: 'priceCents', label: 'Price' },
+];
+const mechanics = [
+    { name: 'Jonas Weber', jobs: 5 },
+    { name: 'Mara Linden', jobs: 3 },
+];
+const mechanicColumns: DataTableColumn[] = [
+    { key: 'name', label: 'Mechanic' },
+    { key: 'jobs', label: 'Jobs' },
+];
+const mechanicCells = {
+    name: ({ row }: { row: (typeof mechanics)[number] }) => row.name,
+    jobs: ({ row }: { row: (typeof mechanics)[number] }) => row.jobs,
+};
 
 /**
  * A flat grey rectangle standing in for a photo of the bike, inline so the playground
@@ -317,6 +338,91 @@ export function CardView() {
                                         Open the day list
                                     </Button>
                                 </CardFooter>
+                            </Card>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A flush card"
+                        note="`flush` drops the card's block padding and the gap between its parts, so a table or
+                      a list runs to the card's edges. The header takes its own room back, the content
+                      keeps its room below it (and above it when it comes first), the footer is
+                      unchanged, and a bare child gets nothing. The flush table's top rule is the one
+                      line under the header."
+                    >
+                        <div className="grid gap-4 lg:grid-cols-2" data-demo="flush-cards">
+                            <Card flush data-scene="table-footer">
+                                <CardHeader>
+                                    <CardTitle>Parts on order</CardTitle>
+                                    <CardDescription>
+                                        Four parts for three jobs on the bench.
+                                    </CardDescription>
+                                </CardHeader>
+                                <DataTable
+                                    flush
+                                    sort={null}
+                                    columns={partColumns}
+                                    rows={parts}
+                                    rowKey={(row) => row.sku}
+                                    cells={{
+                                        name: ({ row }) => row.name,
+                                        group: ({ row }) => row.group,
+                                        priceCents: ({ row }) => formatMoney(row.priceCents),
+                                    }}
+                                />
+                                <CardFooter className="justify-between">
+                                    <span className="text-muted-foreground">
+                                        {parts.length} parts
+                                    </span>
+                                    <span className="font-semibold">
+                                        {formatMoney(
+                                            parts.reduce((sum, part) => sum + part.priceCents, 0),
+                                        )}
+                                    </span>
+                                </CardFooter>
+                            </Card>
+                            <Card flush data-scene="list">
+                                <CardHeader>
+                                    <CardTitle>Due today</CardTitle>
+                                </CardHeader>
+                                <ul className="divide-border border-t text-sm divide-y">
+                                    {bench.map((job) => (
+                                        <li
+                                            key={job.id}
+                                            className="flex items-center justify-between gap-3 px-4 py-2"
+                                        >
+                                            <span className="truncate">{job.bike}</span>
+                                            <span className="text-muted-foreground shrink-0 text-xs">
+                                                {job.id}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </Card>
+                            <Card flush data-scene="table-only">
+                                <DataTable
+                                    flush
+                                    sort={null}
+                                    columns={mechanicColumns}
+                                    rows={mechanics}
+                                    rowKey={(row) => row.name}
+                                    cells={mechanicCells}
+                                />
+                            </Card>
+                            <Card flush data-scene="content-first">
+                                <CardHeader>
+                                    <CardTitle>Job {headline?.id}</CardTitle>
+                                </CardHeader>
+                                <CardContent className="text-muted-foreground text-sm">
+                                    New chain, rear brake pads, true the back wheel.
+                                </CardContent>
+                                <DataTable
+                                    flush
+                                    sort={null}
+                                    columns={mechanicColumns}
+                                    rows={mechanics}
+                                    rowKey={(row) => row.name}
+                                    cells={mechanicCells}
+                                />
                             </Card>
                         </div>
                     </DemoBlock>

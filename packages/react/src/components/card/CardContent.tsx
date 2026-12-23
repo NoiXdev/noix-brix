@@ -9,7 +9,10 @@ export function CardContent({ className, children, ...rest }: CardContentProps) 
         <div
             {...rest}
             data-slot="card-content"
-            className={cn('px-4 group-data-[size=sm]/card:px-3', className)}
+            className={cn(
+                'px-4 group-data-[size=sm]/card:px-3 group-data-flush/card:pb-4 group-data-flush/card:first:pt-4 group-data-[size=sm]/card:group-data-flush/card:pb-3 group-data-[size=sm]/card:group-data-flush/card:first:pt-3',
+                className,
+            )}
         >
             {children}
         </div>

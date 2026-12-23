@@ -9,12 +9,14 @@ import {
     CardFooter,
     CardHeader,
     CardTitle,
+    DataTable,
+    type DataTableColumn,
     FormField,
     Input,
 } from '@noix-dev/brix-vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
-import { customers, repairJobs, stageLabels, stageTones } from '../fixtures/workshop';
+import { customers, repairJobs, spareParts, stageLabels, stageTones } from '../fixtures/workshop';
 import { formatDate, formatMoney } from '../lib/format';
 
 const headline = repairJobs[0];
@@ -27,6 +29,21 @@ const bench = repairJobs.filter((job) => job.stage === 'in-workshop');
  */
 const PHOTO_STAND_IN =
     "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='200'><rect width='640' height='200' fill='%23b4bdbd'/></svg>";
+
+const PARTS = spareParts.slice(0, 4);
+const PART_COLUMNS: DataTableColumn[] = [
+    { key: 'name', label: 'Part' },
+    { key: 'group', label: 'Group' },
+    { key: 'priceCents', label: 'Price' },
+];
+const MECHANICS = [
+    { name: 'Jonas Weber', jobs: 5 },
+    { name: 'Mara Linden', jobs: 3 },
+];
+const MECHANIC_COLUMNS: DataTableColumn[] = [
+    { key: 'name', label: 'Mechanic' },
+    { key: 'jobs', label: 'Jobs' },
+];
 
 const KEBAB = ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'];
 
@@ -278,6 +295,91 @@ const LINK_CARDS = [
                         <CardFooter>
                             <Button size="sm" variant="outline">Open the day list</Button>
                         </CardFooter>
+                    </Card>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A flush card"
+                note="`flush` drops the card's block padding and the gap between its parts, so a table or
+                      a list runs to the card's edges. The header takes its own room back, the content
+                      keeps its room below it (and above it when it comes first), the footer is
+                      unchanged, and a bare child gets nothing. The flush table's top rule is the one
+                      line under the header."
+            >
+                <div class="grid gap-4 lg:grid-cols-2" data-demo="flush-cards">
+                    <Card flush data-scene="table-footer">
+                        <CardHeader>
+                            <CardTitle>Parts on order</CardTitle>
+                            <CardDescription
+                                >Four parts for three jobs on the bench.</CardDescription
+                            >
+                        </CardHeader>
+                        <DataTable
+                            flush
+                            :sort="null"
+                            :columns="PART_COLUMNS"
+                            :rows="PARTS"
+                            :row-key="(row) => row.sku"
+                        >
+                            <template #cell:name="{ row }">{{ row.name }}</template>
+                            <template #cell:group="{ row }">{{ row.group }}</template>
+                            <template #cell:priceCents="{ row }">{{
+                                formatMoney(row.priceCents)
+                            }}</template>
+                        </DataTable>
+                        <CardFooter class="justify-between">
+                            <span class="text-muted-foreground">{{ PARTS.length }} parts</span>
+                            <span class="font-semibold">{{
+                                formatMoney(PARTS.reduce((sum, part) => sum + part.priceCents, 0))
+                            }}</span>
+                        </CardFooter>
+                    </Card>
+                    <Card flush data-scene="list">
+                        <CardHeader>
+                            <CardTitle>Due today</CardTitle>
+                        </CardHeader>
+                        <ul class="divide-border border-t text-sm divide-y">
+                            <li
+                                v-for="job in bench"
+                                :key="job.id"
+                                class="flex items-center justify-between gap-3 px-4 py-2"
+                            >
+                                <span class="truncate">{{ job.bike }}</span>
+                                <span class="text-muted-foreground shrink-0 text-xs">
+                                    {{ job.id }}
+                                </span>
+                            </li>
+                        </ul>
+                    </Card>
+                    <Card flush data-scene="table-only">
+                        <DataTable
+                            flush
+                            :sort="null"
+                            :columns="MECHANIC_COLUMNS"
+                            :rows="MECHANICS"
+                            :row-key="(row) => row.name"
+                        >
+                            <template #cell:name="{ row }">{{ row.name }}</template>
+                            <template #cell:jobs="{ row }">{{ row.jobs }}</template>
+                        </DataTable>
+                    </Card>
+                    <Card flush data-scene="content-first">
+                        <CardHeader>
+                            <CardTitle>Job {{ headline?.id }}</CardTitle>
+                        </CardHeader>
+                        <CardContent class="text-muted-foreground text-sm">
+                            New chain, rear brake pads, true the back wheel.
+                        </CardContent>
+                        <DataTable
+                            flush
+                            :sort="null"
+                            :columns="MECHANIC_COLUMNS"
+                            :rows="MECHANICS"
+                            :row-key="(row) => row.name"
+                        >
+                            <template #cell:name="{ row }">{{ row.name }}</template>
+                            <template #cell:jobs="{ row }">{{ row.jobs }}</template>
+                        </DataTable>
                     </Card>
                 </div>
             </DemoBlock>

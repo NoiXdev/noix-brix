@@ -366,13 +366,13 @@ describe('Card, link', () => {
         );
         await nextTick();
         expect(wrapper.html()).toMatchInlineSnapshot(`
-          "<div data-slot="card" data-size="default" class="ring-foreground/10 bg-card text-card-foreground gap-4 overflow-hidden rounded-xl py-4 text-sm ring-1 has-data-[slot=card-footer]:pb-0 has-[&gt;img:first-child]:pt-0 data-[size=sm]:gap-3 data-[size=sm]:py-3 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col">
-            <div data-slot="card-header" class="gap-1 rounded-t-xl px-4 group-data-[size=sm]/card:px-3 [.border-b]:pb-4 group-data-[size=sm]/card:[.border-b]:pb-3 group/card-header @container/card-header grid auto-rows-min items-start has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto]">
+          "<div data-slot="card" data-size="default" class="ring-foreground/10 bg-card text-card-foreground gap-4 overflow-hidden rounded-xl py-4 text-sm ring-1 has-data-[slot=card-footer]:pb-0 has-[&gt;img:first-child]:pt-0 data-[size=sm]:gap-3 data-[size=sm]:py-3 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl data-flush:gap-0 data-flush:py-0 data-[size=sm]:data-flush:gap-0 data-[size=sm]:data-flush:py-0 group/card flex flex-col">
+            <div data-slot="card-header" class="gap-1 rounded-t-xl group-data-flush/card:py-4 group-data-[size=sm]/card:group-data-flush/card:py-3 px-4 group-data-[size=sm]/card:px-3 [.border-b]:pb-4 group-data-[size=sm]/card:[.border-b]:pb-3 group/card-header @container/card-header grid auto-rows-min items-start has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto]">
               <h3 data-slot="card-title" data-size="auto" class="font-heading leading-snug font-medium text-base group-data-[size=sm]/card:text-sm">Parts on the shelf</h3>
               <div data-slot="card-description" class="text-muted-foreground text-sm">Tubes, chains and brake pads</div>
               <div data-slot="card-action" class="col-start-2 row-span-2 row-start-1 self-start justify-self-end">Edit</div>
             </div>
-            <div data-slot="card-content" class="px-4 group-data-[size=sm]/card:px-3">Forty items</div>
+            <div data-slot="card-content" class="px-4 group-data-[size=sm]/card:px-3 group-data-flush/card:pb-4 group-data-flush/card:first:pt-4 group-data-[size=sm]/card:group-data-flush/card:pb-3 group-data-[size=sm]/card:group-data-flush/card:first:pt-3">Forty items</div>
             <div data-slot="card-footer" class="bg-muted/50 rounded-b-xl border-t p-4 group-data-[size=sm]/card:p-3 flex items-center">Counted Monday</div>
           </div>"
         `);

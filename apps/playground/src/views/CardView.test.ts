@@ -29,6 +29,22 @@ describe('the card page', () => {
         expect(names).toEqual(['Bench 1', 'Bench 2']);
     });
 
+    it('draws the four flush scenes, each a flush card whose table or list reaches its edges', async () => {
+        mount(CardView, { attachTo: document.body });
+        await flushPromises();
+        const cards = [
+            ...document.querySelectorAll('[data-demo="flush-cards"] > [data-slot="card"]'),
+        ];
+        expect(cards.map((card) => card.getAttribute('data-scene'))).toEqual([
+            'table-footer',
+            'list',
+            'table-only',
+            'content-first',
+        ]);
+        for (const card of cards) expect(card.hasAttribute('data-flush')).toBe(true);
+        expect(cards[0]!.querySelectorAll('[data-slot="table-row"]').length).toBeGreaterThan(4);
+    });
+
     it('draws three link cards, each named by its heading', async () => {
         const page = mount(CardView, { attachTo: document.body });
         await flushPromises();
