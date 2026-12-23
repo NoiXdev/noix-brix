@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 17, a notice on the blocking screen, a status line in the user menu</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 17 mockups, drawn for the owner's approval before any code is written:
+   S1 (#180) a `notice` slot on `BlockingScreen`, between `message` and
+   `status`, in both forms; S2 (#182) a `status` slot in `UserMenu`'s identity
+   head, never drawn in the closed `row` trigger. Nothing here is built.
+
+   Every colour is a role. The shipped parts are restated from their class
+   strings: blocking-screen/BlockingScreen.vue (ROOT_PAGE `bg-background grid
+   min-h-svh place-items-center content-center p-6 text-center`, ROOT_OVERLAY
+   with SCRIM `bg-black/55 backdrop-blur-[3px]`, CONTENT_OVERLAY `bg-popover
+   text-popover-foreground ring-foreground/10 grid w-[380px] gap-2 rounded-2xl
+   px-6 pt-7 pb-6 shadow-xl ring-1`, TILE `size-11 rounded-xl [&_svg]:size-5`
+   in the badge's `stateToneClasses`, TITLE_PAGE `text-[22px] font-bold`,
+   TITLE_OVERLAY `text-[17px] font-bold`, MESSAGE_PAGE `text-muted-foreground
+   mt-1.5 max-w-[44ch] text-sm`, MESSAGE_OVERLAY `max-w-[36ch] text-[13.5px]`,
+   STATUS_PAGE `mt-3.5 text-[12.5px] tabular-nums`, STATUS_OVERLAY, ACTION_PAGE
+   `mt-3.5 flex gap-2`, ACTION_OVERLAY `mt-2.5`), the reason note of
+   appearance-picker/AppearancePicker.vue (`bg-muted text-foreground
+   rounded-lg px-3 py-2.5 text-[13px] leading-[1.45]`), user-menu/UserMenu.vue
+   (the identity `flex items-center gap-3 px-2.5 py-2` with a 40px round
+   avatar, the name `text-popover-foreground text-[13px] font-semibold`,
+   `user-menu-secondary` `text-muted-foreground truncate text-[11px]`,
+   ROW_TRIGGER_CLASS, AVATAR_TRIGGER_CLASS, SLOT_CLASS, FOOTER_CLASS),
+   menu/menuClasses.ts (menuPanelClass, menuRowClass, menuItemHintClass),
+   MenuSubTrigger (ChevronRightIcon in the hint's place), presence/
+   presenceClasses.ts (PRESENCE_CHIP `rounded-full border border-border
+   bg-muted/40 px-2.5 py-[3px] text-xs leading-[18px] text-muted-foreground`,
+   PRESENCE_CHIP_DOT `size-[7px]`, PRESENCE_CHIP_WORD `font-semibold
+   text-foreground`, PRESENCE_CHIP_GLYPH `size-3`) and status-dot/
+   statusDotClasses.ts (STATUS_DOT_DOT `size-[7px]`, STATUS_DOT_HOLLOW), the
+   dots' fills from the badge's `stateToneDotClasses`.
+
+   The shipped themes bind no info role, so `--info` is read through the
+   wiring's fallback, `var(--info, var(--primary))`, as the application does.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.lab code,.ns code,table.ch code,.lede code,.st code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.under{color:var(--destructive);font-weight:700}
+.under::after{content:" \25BC";font-size:.8em}
+.soft{color:var(--warning-on-wash);font-weight:700}
+.soft::after{content:" \25B3";font-size:.8em}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.ship{background:var(--muted);color:var(--foreground)}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;max-width:100%}
+.api{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:0 24px}
+.api>div>p{margin-top:var(--s4);font-size:12px;font-weight:700}
+
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:24px 28px;align-items:start}
+.cols.wide{grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr))}
+.vr{display:grid;gap:8px;align-content:start;justify-items:start;min-width:0}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground)}
+
+/* ======================= BUTTON (shipped, size default and sm) =============== */
+.b{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border:1px solid transparent;background:transparent;background-clip:padding-box;border-radius:calc(var(--radius) - 2px);font-size:.875rem;font-weight:500;line-height:1;white-space:nowrap;cursor:pointer;outline:none;color:var(--foreground)}
+.b:focus-visible,.b.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.b.def{background:var(--primary);color:var(--primary-foreground)}
+.b.out{border-color:var(--border);background:var(--background)}
+.dark .b.out{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+
+/* ======================= S1: THE BLOCKING SCREEN (shipped) =================== */
+.bs-scene{position:relative;width:100%;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--border)}
+/* ROOT_PAGE, at the scene's height in place of min-h-svh */
+.bs-page{display:grid;place-items:center;align-content:center;min-height:560px;padding:24px;background:var(--background);color:var(--foreground);text-align:center}
+.bs-c{display:grid;justify-items:center}
+/* TILE + TILE_TONES */
+.bs-tile{display:grid;place-items:center;width:44px;height:44px;border-radius:12px}
+.bs-tile svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bs-page .bs-tile{margin-bottom:8px}
+.bs-tile.info{background:color-mix(in oklab,var(--info,var(--primary)) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash))}
+.bs-tile.warning{background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+.bs-page h3{font-size:22px;font-weight:700;color:var(--foreground)}
+.bs-msg{margin-top:6px;max-width:44ch;font-size:14px;color:var(--muted-foreground)}
+.bs-st{margin-top:14px;font-size:12.5px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.bs-st.sp{display:inline-flex;align-items:center;gap:8px}
+.bs-st .spin{width:14px;height:14px;color:var(--primary)}
+.bs-act{margin-top:14px;display:flex;gap:8px}
+/* ROOT_OVERLAY + SCRIM, drawn in the scene rather than fixed */
+.bs-ov{position:relative;display:grid;place-items:center;min-height:600px;padding:20px}
+.bs-under{position:absolute;inset:0;padding:18px;background:var(--background);color:var(--foreground);font-size:13px}
+.bs-under .uc{margin-top:12px;padding:14px 16px;border-radius:12px;background:var(--card);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.bs-under .uc p{margin-top:4px;color:var(--muted-foreground)}
+.bs-scrim{position:absolute;inset:0;background:rgb(0 0 0 / .55);backdrop-filter:blur(3px)}
+/* CONTENT_OVERLAY */
+.bs-panel{position:relative;display:grid;justify-items:center;gap:8px;width:380px;max-width:100%;padding:28px 24px 24px;border-radius:16px;background:var(--popover);color:var(--popover-foreground);text-align:center;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 20px 25px -5px rgb(0 0 0 / .1),0 8px 10px -6px rgb(0 0 0 / .1)}
+.bs-panel .bs-tile{margin-bottom:4px}
+.bs-panel h3{font-size:17px;font-weight:700}
+.bs-panel .bs-msg{margin-top:0;max-width:36ch;font-size:13.5px}
+.bs-panel .bs-st{margin-top:0}
+.bs-panel .bs-act{margin-top:10px}
+
+/* NEW: the notice, `data-slot="blocking-screen-notice"`. Three looks (choice S1-2); the
+   recommended one is the reason note's string with `w-full text-start`. */
+.ntc{width:100%;font-size:13px;line-height:1.45}
+.bs-page .ntc{margin-top:14px;max-width:44ch}
+.bs-panel .ntc{margin-top:4px}
+.ntc p+p{margin-top:6px}
+/* A: plain, the message's own ink, centred */
+.ntc.plain{color:var(--muted-foreground)}
+/* B: a quiet box, the --border edge round the message's ink */
+.ntc.box{padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);color:var(--muted-foreground)}
+/* C: the reason note: --foreground on --muted */
+.ntc.note{padding:10px 12px;border-radius:var(--radius);background:var(--muted);color:var(--foreground)}
+.ntc.start{text-align:start}
+.bs-page .ntc.wide{max-width:64ch}
+/* the notice's links: [&_a]:text-primary-on-wash [&_a]:underline [&_a]:underline-offset-2 and the recipe's ring */
+.ntc a{color:var(--primary-on-wash);text-decoration:underline;text-underline-offset:2px;border-radius:2px;outline:none}
+.ntc a:focus-visible,.ntc a.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ======================= S2: THE MENU (shipped) ============================== */
+.mp{width:256px;padding:4px;border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 4px 6px -1px rgb(0 0 0 / .1),0 2px 4px -2px rgb(0 0 0 / .1)}
+.idt{display:flex;align-items:center;gap:12px;padding:8px 10px}
+.idt>div{display:grid;justify-items:start;min-width:0}
+.idt .nm{max-width:100%;font-size:13px;font-weight:600;color:var(--popover-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idt .sc{max-width:100%;font-size:11px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* NEW: the status slot, `data-slot="user-menu-status"`: `mt-1 flex min-w-0 max-w-full
+   items-center gap-1.5 text-muted-foreground text-[11px]` under the secondary line */
+.ist{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;margin-top:4px;font-size:11px;color:var(--muted-foreground)}
+.ist .tx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av{position:relative;display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);font-size:14px;font-weight:700}
+.av.s32{width:32px;height:32px;font-size:12px}
+.av.s28{width:28px;height:28px;font-size:11px}
+.msep{height:1px;margin:4px -4px;background:var(--border)}
+.mi{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 10px;border-radius:calc(var(--radius) - 2px);font-size:12.5px;white-space:nowrap;cursor:default;user-select:none}
+.mi .h{font-size:11px;color:var(--muted-foreground)}
+.mi svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mi .h svg,.mi>.h{display:inline-flex;align-items:center}
+.mi.hl{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+.mi.hl .h{color:var(--accent-foreground)}
+.mi.lv{color:var(--destructive)}
+.mi.rad{justify-content:flex-start;padding-right:32px}
+.mi.rad .ck{position:absolute;right:8px;width:16px;height:16px;display:grid;place-items:center}
+.mi.rad .ck svg{width:14px;height:14px}
+.mlab{padding:6px 10px 4px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-foreground)}
+.mfoot{padding:6px 10px 4px;font-size:11px;line-height:1.4;color:var(--muted-foreground)}
+/* stage 16's content slot (SLOT_CLASS) holding the compact appearance segment, as shipped */
+.mslot{padding:4px 10px 8px}
+.seg2{display:flex;gap:2px;padding:2px;border:1px solid var(--border);border-radius:var(--radius);background:var(--muted)}
+.so{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:1;min-width:0;height:28px;padding:0 4px;border:1px solid transparent;border-radius:calc(var(--radius) - 2px);background:transparent;color:var(--muted-foreground);font-size:12px;font-weight:500;line-height:1;white-space:nowrap}
+.so[aria-checked=true]{background:var(--primary);color:var(--primary-foreground);font-weight:600}
+
+/* the presence chip (PRESENCE_CHIP and its parts) */
+.pc{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 10px;border:1px solid var(--border);border-radius:999px;background:color-mix(in oklab,var(--muted) 40%,transparent);font-size:12px;line-height:18px;white-space:nowrap;color:var(--muted-foreground)}
+.pc .w{flex:none;font-weight:600;color:var(--foreground)}
+.pc .u{flex:none}
+.pc svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* the status dot's dot (STATUS_DOT_DOT, PRESENCE_CHIP_DOT) in stateToneDotClasses */
+.dot{width:7px;height:7px;flex:none;border-radius:50%}
+.dot.success{background:var(--success)}
+.dot.warning{background:var(--warning)}
+.dot.danger{background:var(--destructive)}
+.dot.neutral{background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted-foreground)}
+
+/* triggers */
+.tbar{position:relative;display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border-bottom:1px solid var(--border);background:var(--background)}
+.tbar .brand{font-weight:800;font-size:13.5px;letter-spacing:-.01em}
+.tbar .sp{flex:1}
+.atr{display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;outline:none}
+.atr:focus-visible{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.scene{position:relative;border-radius:12px;overflow:hidden;background:var(--background);box-shadow:0 0 0 1px var(--border)}
+.scene .float{position:absolute;z-index:3}
+.side{position:relative;display:flex;flex-direction:column;gap:1px;width:216px;height:100%;padding:8px 8px 12px;background:var(--sidebar);color:var(--sidebar-foreground);border-inline-end:1px solid var(--sidebar-border)}
+.side .nr{display:flex;align-items:center;gap:9px;height:31px;padding:0 8px;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:500}
+.side .nr svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.72}
+.side .grow{flex:1}
+/* ROW_TRIGGER_CLASS */
+.rtr{display:flex;align-items:center;gap:9px;width:100%;padding:6px 8px;border:0;border-radius:var(--radius);background:none;color:var(--sidebar-foreground);text-align:start;cursor:pointer;outline:none}
+.rtr:hover,.rtr[data-state=open]{background:var(--sidebar-accent)}
+.rtr:focus-visible{box-shadow:inset 0 0 0 2px var(--ring)}
+.rtr .tx{display:grid;min-width:0;flex:1}
+.rtr .tx b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtr .tx span{font-size:11px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtr:hover .tx span,.rtr[data-state=open] .tx span{color:var(--sidebar-accent-foreground)}
+.rtr>svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--muted-foreground);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cont{flex:1;padding:16px 18px;font-size:13px;color:var(--muted-foreground)}
+.cont h3{font-size:15px;color:var(--foreground);margin-bottom:6px}
+.sub{display:flex;align-items:flex-start;gap:4px}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-wifioff" viewBox="0 0 24 24"><path d="M12 20h.01M8.5 16.4a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.7M22 8.8a15 15 0 0 0-11.3-3.8M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-1.7-1.3M2 2l20 20"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-updown" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.4 3.6a2 2 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.8-.7-.7-2.8z"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 17 — a notice on the blocking screen, a status line in the user menu</h1>
+<p class="lede"><b>Proposed, awaiting approval.</b> Two additions to families that are built in both packages. <b>S1</b> (#180) gives <code>BlockingScreen</code> a slot for an operator's note, drawn between <code>message</code> and <code>status</code> in both forms. <b>S2</b> (#182) gives <code>UserMenu</code> a slot in the open panel's identity head for the person's availability, which the closed <code>row</code> trigger never draws.</p>
+<p class="lede">The examples come from the bicycle workshop: the booking calendar is moving to a new server, the shop server restarts at night, and Mara Linden runs the front desk. <b>No pairing on this page is new</b>; the table under each section says which entry each one already is. Readings under their floor are marked <span class="under">like this</span>, and an indicator under 4.5 that clears its 3:1 <span class="soft">like this</span>.</p>
+<p class="toc"><a class="lk" href="#s1">S1 A notice on the blocking screen</a><a class="lk" href="#s2">S2 A status line in the user menu</a><a class="lk" href="#decisions">Open choices</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= S1 ======================= -->
+<section class="sec" id="s1">
+  <header>
+    <p class="n">Stage 17 · BlockingScreen · S1 (#180)</p>
+    <h2>S1 — a <code>notice</code> slot between the message and the status</h2>
+    <p><b>The problem.</b> <code>message</code> is one string drawn in one <code>&lt;p&gt;</code>, and the only slot that takes markup is <code>action</code>, drawn after <code>status</code> as the control row. An administrator's note, set per installation, several lines long and often with a link to a status page, has nowhere to go, so an application draws its own centred panel instead of the family.</p>
+    <p><b>The proposal.</b> A <code>notice</code> slot (<code>data-slot="blocking-screen-notice"</code>), drawn after the message and before the status, in both forms, and absent when it renders nothing. As recommended it takes the reason note's look (<code>--foreground</code> on <code>--muted</code>, as the appearance picker's disabled note draws it), aligned to the start, as wide as the message's measure in the page form and the panel's inner width in the overlay. Links inside it are styled by the slot. In the overlay form the alertdialog is described by the message and then the notice.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr">
+        <p class="st">The page form, recommended (S1-2 C, S1-3 W1): <code>tone="info"</code>, a notice of two paragraphs and a link, a status and an action</p>
+        <div class="bs-scene" data-bs="page"></div>
+      </div>
+      <div class="vr">
+        <p class="st">The overlay form, recommended: a lost connection over the page, the status spinning, the link focused</p>
+        <div class="bs-scene" data-bs="overlay"></div>
+      </div>
+    </div>
+    <p class="st" style="margin-top:20px">The three looks (choice S1-2), in the overlay form</p>
+    <div class="cols" style="margin-top:8px">
+      <div class="vr"><p class="st">A — plain: the message's own ink, centred</p><div class="bs-scene" data-bs="look-plain"></div></div>
+      <div class="vr"><p class="st">B — a quiet box: a <code>--border</code> edge, the message's ink, start-aligned</p><div class="bs-scene" data-bs="look-box"></div></div>
+      <div class="vr"><p class="st">C — the reason note: <code>--foreground</code> on <code>--muted</code>, start-aligned <span class="prop rec">recommended</span></p><div class="bs-scene" data-bs="look-note"></div></div>
+    </div>
+    <p class="st" style="margin-top:20px">Width and alignment (choice S1-3), in the page form with the recommended look</p>
+    <div class="cols wide" style="margin-top:8px">
+      <div class="vr"><p class="st">W2 — centred, at the message's 44ch</p><div class="bs-scene" data-bs="w-centre"></div></div>
+      <div class="vr"><p class="st">W3 — start-aligned, wider than the message (64ch)</p><div class="bs-scene" data-bs="w-wide"></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The proposed API</h3>
+  <div class="api">
+    <div><p>Vue</p><pre class="code">&lt;BlockingScreen
+  title="Back shortly"
+  message="The booking calendar is being moved to a new server."
+  status="Expected back at 14:00"
+&gt;
+  &lt;template #notice&gt;
+    &lt;p&gt;Bookings made before 9:00 are safe. Until we are back, call the
+      front desk on 020 7946 0132.&lt;/p&gt;
+    &lt;p&gt;&lt;a href="/status"&gt;See the workshop's status page&lt;/a&gt;&lt;/p&gt;
+  &lt;/template&gt;
+  &lt;template #action&gt;&lt;Button @click="check"&gt;Try now&lt;/Button&gt;&lt;/template&gt;
+&lt;/BlockingScreen&gt;</pre></div>
+    <div><p>React</p><pre class="code">&lt;BlockingScreen
+  title="Back shortly"
+  message="The booking calendar is being moved to a new server."
+  status="Expected back at 14:00"
+  notice={
+    &lt;&gt;
+      &lt;p&gt;Bookings made before 9:00 are safe. Until we are back, call the
+        front desk on 020 7946 0132.&lt;/p&gt;
+      &lt;p&gt;&lt;a href="/status"&gt;See the workshop's status page&lt;/a&gt;&lt;/p&gt;
+    &lt;/&gt;
+  }
+  action={&lt;Button onClick={check}&gt;Try now&lt;/Button&gt;}
+/&gt;</pre></div>
+  </div>
+  <pre class="code">// Vue: slot #notice. React: prop notice?: ReactNode. Neither is a string prop: the note carries markup.
+// NOTICE         'bg-muted text-foreground w-full rounded-lg px-3 py-2.5 text-start text-[13px] leading-[1.45]
+//                 [&amp;_p+p]:mt-1.5 [&amp;_a]:text-primary-on-wash [&amp;_a]:underline [&amp;_a]:underline-offset-2
+//                 [&amp;_a]:rounded-xs [&amp;_a]:outline-none [&amp;_a:focus-visible]:ring-2 [&amp;_a:focus-visible]:ring-ring
+//                 [&amp;_a:focus-visible]:ring-offset-2 [&amp;_a:focus-visible]:ring-offset-background'
+// NOTICE_PAGE    'mt-3.5 max-w-[44ch]'      (the message's measure)
+// NOTICE_OVERLAY 'mt-1'                     (the panel's grid gap-2 is the rest; w-full is the panel's inner width)
+// Overlay: aria-describedby="&lt;message id&gt; &lt;notice id&gt;", each only while drawn. Page form: no description.</pre>
+
+  <h3 class="dh">Keyboard and focus</h3>
+  <ul class="kb">
+    <li><b>The opening focus stays on the action.</b> Today the overlay focuses "the first control of the <code>action</code> slot, or the panel", and core's <code>blockDocument</code> does that by taking the first focusable element in the panel, which is the same thing while the action is the only place a control can be. A link in the notice comes first in the DOM, so it would take the opening focus. The proposal has the family hand the hold the action's first control as the opening target (a third argument to <code>focusInside</code>'s choice, in core), so the opening focus is unchanged: "Try now", or the panel without an action.</li>
+    <li><b>Tab is the DOM's order.</b> Tab inside the overlay's panel wraps as today and visits the notice's links, then the action's controls; Shift+Tab from the action goes back to the last link. The page form holds nothing: Tab moves through the page as through any.</li>
+    <li><b>A focus the caller takes away</b> (the action replaced while a probe runs) is still brought back to the panel's first focusable element, which may now be a notice link; that is today's rule, and a link in the panel is a fair place to land.</li>
+  </ul>
+  <h3 class="dh">Accessibility</h3>
+  <ul class="kb">
+    <li><b>The overlay is described by the message, then the notice.</b> The alertdialog's <code>aria-describedby</code> names both, in that order, so opening it reads the title, the fixed sentence and the operator's note. A description is read as flat text: the link is announced as its words, not as a link, and is still reached by Tab. A very long note is all read on opening, which is the cost of S1-4 recommending it be described at all in this form.</li>
+    <li><b>The page form describes nothing</b>, as today: it is a page with an <code>h1</code>, read in order like any, and a <code>main</code> landmark with a description would be read before its own heading.</li>
+    <li><b>Never announced.</b> The notice is not live, like <code>status</code>; what is announced stays the caller's <code>announce</code>. Changing the notice while the screen is up moves no focus and is read by nobody until they reach it.</li>
+    <li><b>Content.</b> The slot holds the caller's paragraphs and links; it is a <code>div</code>, so a caller's <code>&lt;p&gt;</code> elements are valid inside it. The family adds no heading: a note that needs one ("What happens to my bookings?") is the caller's <code>&lt;p&gt;&lt;strong&gt;</code>.</li>
+  </ul>
+  <div data-figs='["note ink","note link","note ring muted","note ring gap","plain page","plain panel","box page","box panel","link page","link panel"]'></div>
+  <p class="ns"><b>No new pairing.</b> The recommended look is the neutral tone's <code>--foreground</code> on <code>--muted</code> (12.18 at worst); its link is <code>--primary-on-wash</code> on an opaque <code>--muted</code>, the search select's action row entry (5.32 at worst, noix light), a new site of it; the link's ring is <code>--ring</code> against its <code>--background</code> gap and against the <code>--muted</code> beyond it, both enforced entries (3.28 and <span class="soft">3.01</span>, noix light, 0.01 to spare). The other two looks keep the message's <code>--muted-foreground</code> on the page and on the panel (4.73 at worst, kingfisher light), with the link plain on either ground (5.79). Look B's box edge is the recorded <code>--border</code> entry, under 3:1 everywhere: it is decoration, and the words carry the note. The overlay's panel keeps its <code>--popover</code>, and the shipped themes bind <code>--muted</code> the same on every ground, so the note reads the same in both forms.</p>
+</section>
+
+<!-- ======================= S2 ======================= -->
+<section class="sec" id="s2">
+  <header>
+    <p class="n">Stage 17 · UserMenu · S2 (#182)</p>
+    <h2>S2 — a <code>status</code> slot in the identity head, not in the row trigger</h2>
+    <p><b>The problem.</b> <code>secondary</code> is drawn in two places, under the name in the closed <code>row</code> trigger and under the name in the open panel's head, so a line that belongs to the open panel only, such as the person's availability, also shows in a navigation column's footer. And a string has no room for a presence dot.</p>
+    <p><b>The proposal.</b> A <code>status</code> slot (<code>data-slot="user-menu-status"</code>), drawn in the identity head under <code>secondary</code>, on its own line, and never in either trigger. The row trigger is unchanged: the name and <code>secondary</code>; a caller who wants the name alone there leaves <code>secondary</code> unset and puts the line in <code>status</code>. The slot is a flex line in the secondary line's ink and size, so plain text in it reads like <code>secondary</code>, and the presence family's <code>PresenceChip</code> sits in it as it ships. The open panel is described by the slot, so the availability is heard when the menu opens.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr">
+        <p class="st">The avatar trigger, open: <code>secondary</code> and a <code>PresenceChip</code> in <code>status</code>, "Change status…" highlighted</p>
+        <div class="scene" style="width:100%;max-width:520px;height:330px">
+          <div class="tbar"><span class="brand">Spoke &amp; Chain</span><span class="sp"></span><button type="button" class="atr" aria-label="Mara Linden" aria-haspopup="menu" aria-expanded="true"><span class="av s32">ML</span></button></div>
+          <div class="float" style="right:14px;top:60px" data-menu="open"></div>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">The <code>row</code> trigger in a navigation column, closed: the name and <code>secondary</code>, no status</p>
+        <div class="scene" style="width:100%;max-width:520px;height:330px;display:flex">
+          <div class="side" data-col="closed"></div>
+          <div class="cont"><h3>Bench</h3>Twelve jobs waiting, three of them for parts.</div>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">The same, open upward: the status is in the panel's head only</p>
+        <div class="scene" style="width:100%;max-width:520px;height:430px;display:flex">
+          <div class="side" data-col="open"></div>
+          <div class="cont"><h3>Bench</h3>Twelve jobs waiting.</div>
+          <div class="float" style="left:8px;bottom:62px" data-menu="row"></div>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">No <code>secondary</code>: the row trigger shows the name alone, the head the name and the status</p>
+        <div class="scene" style="width:100%;max-width:520px;height:430px;display:flex">
+          <div class="side" data-col="alone"></div>
+          <div class="cont"><h3>Bench</h3>Twelve jobs waiting.</div>
+          <div class="float" style="left:8px;bottom:56px" data-menu="alone"></div>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">With stage 16's <code>content</code> and <code>footer</code>: the panel is the dialog, described by the status</p>
+        <div class="scene" style="width:100%;max-width:520px;height:430px">
+          <div class="tbar"><span class="brand">Spoke &amp; Chain</span><span class="sp"></span><button type="button" class="atr" aria-label="Mara Linden" aria-haspopup="dialog" aria-expanded="true"><span class="av s32">ML</span></button></div>
+          <div class="float" style="right:14px;top:60px" data-menu="content"></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="st" style="margin-top:20px">The head, in the states a caller will draw (the panel's top only)</p>
+    <div class="cols" style="margin-top:8px">
+      <div class="vr"><p class="st">Away until 14:30, set by hand</p><div data-head="away"></div></div>
+      <div class="vr"><p class="st">Do not disturb</p><div data-head="dnd"></div></div>
+      <div class="vr"><p class="st">Unknown (the hollow ring)</p><div data-head="unknown"></div></div>
+      <div class="vr"><p class="st">A long name and line: each truncates on its own</p><div data-head="long"></div></div>
+      <div class="vr"><p class="st">S2-2 B — <code>status</code> replaces <code>secondary</code> in the head</p><div data-head="replace"></div></div>
+      <div class="vr"><p class="st">S2-5 B — the slot's other recipe: a decorative <code>StatusDot</code> and a word</p><div data-head="dotword"></div></div>
+    </div>
+
+    <p class="st" style="margin-top:20px">A row's trailing glyph (choice S2-4), highlighted</p>
+    <div class="cols" style="margin-top:8px">
+      <div class="vr"><p class="st">A — no glyph: "Change status…", the ellipsis says a dialog follows <span class="prop rec">recommended</span></p><div data-rows="ellipsis"></div></div>
+      <div class="vr"><p class="st">B — <code>trailing: 'chevron'</code> on an action row, in the hint's place</p><div data-rows="chevron"></div></div>
+      <div class="vr"><p class="st">C — a sub-menu kind: the engine's own chevron, the states as radio rows</p><div class="sub" data-rows="submenu"></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The proposed API</h3>
+  <div class="api">
+    <div><p>Vue</p><pre class="code">&lt;UserMenu
+  name="Mara Linden"
+  secondary="Front desk"
+  trigger="row"
+  :items="[
+    { id: 'profile', label: 'Profile' },
+    { id: 'status', label: 'Change status…' },
+    { id: 'settings', label: 'Settings', hint: '⌘,' },
+  ]"
+  :leave="{ id: 'sign-out', label: 'Sign out' }"
+  @select="onSelect"
+&gt;
+  &lt;template #status&gt;
+    &lt;PresenceChip presence="available" /&gt;
+  &lt;/template&gt;
+&lt;/UserMenu&gt;</pre></div>
+    <div><p>React</p><pre class="code">&lt;UserMenu
+  name="Mara Linden"
+  secondary="Front desk"
+  trigger="row"
+  items={[
+    { id: 'profile', label: 'Profile' },
+    { id: 'status', label: 'Change status…' },
+    { id: 'settings', label: 'Settings', hint: '⌘,' },
+  ]}
+  leave={{ id: 'sign-out', label: 'Sign out' }}
+  onSelect={onSelect}
+  status={&lt;PresenceChip presence="available" /&gt;}
+/&gt;</pre></div>
+  </div>
+  <pre class="code">// Vue: slot #status. React: prop status?: ReactNode (no HTML attribute owns `status`, so nothing to omit
+// from the trigger's pass-through type; the script's collision check holds it either way).
+// STATUS_CLASS 'text-muted-foreground mt-1 flex min-w-0 max-w-full items-center gap-1.5 text-[11px]'
+// Drawn: identity › name · [secondary] · [data-slot="user-menu-status" id="&lt;uid&gt;-status"]. Never in a trigger.
+// The panel (the role="menu", or the dialog with `content`) gains aria-describedby="&lt;uid&gt;-status" while drawn.</pre>
+
+  <h3 class="dh">Accessibility</h3>
+  <ul class="kb">
+    <li><b>The availability is heard on opening.</b> The head is not a menu item, so in a <code>role="menu"</code> panel a screen reader in its menu mode reads the rows and skips it. The panel therefore takes <code>aria-describedby</code> naming the status slot while it is drawn: opening the menu reads "Mara Linden, menu, Available". With <code>content</code> the panel is the dialog stage 16 built, and the description goes on the dialog. <code>secondary</code> is not added: in the row trigger it already describes the trigger, and the head's copy of it would be read twice.</li>
+    <li><b>The slot is not live.</b> A status that changes while the menu is open (the caller's own "Change status" dialog closing) is not announced by the family; it is read on the next opening. The chip is not a tab stop unless it has a <code>title</code>, and a titled chip in a menu panel would be a stop the arrows skip; the recipe passes none.</li>
+    <li><b>The row trigger</b> is unchanged: named by the name, described by <code>secondary</code>, the status not in it.</li>
+    <li><b>The trailing glyph.</b> In this menu a right chevron already means a sub-menu: <code>MenuSubTrigger</code> draws <code>ChevronRightIcon</code> in the hint's place, with <code>aria-haspopup</code> and <code>aria-expanded</code>. A chevron on a row that opens a dialog says the same thing visually and nothing to a screen reader, which is the trade-off choice S2-4 turns on.</li>
+  </ul>
+  <div data-figs='["chip word","chip muted","status word","dot success","dot warning","dot danger","dot unknown","row hl","caret rest","caret hl","ring accent","row secondary","row secondary open"]'></div>
+  <p class="ns"><b>No new pairing.</b> The recommended recipe is the chip as it ships: its word is <code>--foreground</code> and its time <code>--muted-foreground</code> on its 40% <code>--muted</code> wash over <code>--popover</code>, the copy field's and the QR code's entries (13.34 and 4.57 at worst), new sites of both; its dot on that wash is one of the presence family's grounds the contract cannot spell (<code>docs/residuals.md</code>, "Presence"). The other recipe draws the dot on the bare panel, where <code>--success</code>, <code>--warning</code>, <code>--destructive</code> and the hollow <code>--muted-foreground</code> against <code>--popover</code> are enforced entries (4.74 at worst), and its word is the secondary line's <code>--muted-foreground</code> on <code>--popover</code> (4.73). Choice S2-4 B's chevron takes the hint's ink, <code>--muted-foreground</code> against <code>--popover</code> at rest and <code>--accent-foreground</code> against <code>--accent</code> highlighted, entries both. The highlighted row's ring is the recorded reading in the owner's ring bundle (<span class="under">2.90</span>, noix light, under 3:1), unchanged by this stage. The row trigger's lines are today's.</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 17 · Open choices</p>
+    <h2>What the owner decides</h2>
+    <p>Each with the recommendation first.</p>
+  </header>
+  <p class="dh">S1 — the blocking screen's notice</p>
+  <ol class="dec">
+    <li><b>S1-1, the name.</b> <span class="prop rec">recommended</span> <code>notice</code>: an operator's note, which is what it holds, and the issue's first name. The other way is <code>detail</code>, which reads as more of the message (and beside <code>message</code> invites passing the same sentence twice) and is close to the <code>&lt;details&gt;</code> disclosure the family does not draw.</li>
+    <li><b>S1-2, the look.</b> <span class="prop rec">recommended</span> C, the reason note's look: <code>--foreground</code> on <code>--muted</code>, rounded, padded, start-aligned. It sets the operator's words apart from the fixed sentence without a new string, reads at 12.18 or better, and is the look brix already gives an explanation that is not the component's own. The other ways are A, plain text in the message's ink, which is quietest but runs into the message so the reader cannot tell where the fixed sentence ends, and B, the same ink in a <code>--border</code> box, whose edge is the recorded 1.26 and does little the fill does not do better.</li>
+    <li><b>S1-3, width and alignment.</b> <span class="prop rec">recommended</span> W1, start-aligned, as wide as the message's measure in the page form (<code>max-w-[44ch]</code>) and the panel's inner width in the overlay (332px): several lines of prose with a link read badly centred, and the message's measure keeps the column the page already has. The other ways are W2, centred at the same measure, which matches the message and makes a ragged left edge on every line after the first, and W3, start-aligned and wider than the message (64ch), which gives a long note fewer lines and breaks the page's one column.</li>
+    <li><b>S1-4, describing the notice.</b> <span class="prop rec">recommended</span> In the overlay form only, after the message: the alertdialog's description is what is read when it opens, and an operator's "back by 14:00" is what the reader needs then. The page form describes nothing, as today, since it is read in order. The other ways are describing it in neither form (the note is then read only when reached by the virtual cursor, and in the overlay only its links are reached by Tab), or in both, which puts a description on the page form's <code>main</code> that is read before its own heading.</li>
+  </ol>
+  <p class="dh">S2 — the user menu's status line</p>
+  <ol class="dec">
+    <li><b>S2-1, the name.</b> <span class="prop rec">recommended</span> <code>status</code>: short, the issue's first name, and owned by no HTML attribute, so the React prop needs no omission from the trigger's pass-through type. The slot is not a live region, which the docblock says, because the word suggests one. The other way is <code>identity-secondary</code> (<code>identitySecondary</code> in React), which names where it is drawn rather than what it holds and reads as a second <code>secondary</code>.</li>
+    <li><b>S2-2, beside <code>secondary</code>.</b> <span class="prop rec">recommended</span> A, it follows: <code>secondary</code> stays under the name in the head, the status on a line of its own under it, so the role ("Front desk") and the availability are both in the head. The other way is B, it replaces <code>secondary</code> in the head while the row trigger keeps drawing <code>secondary</code>, which makes one prop mean two things depending on another and loses the role from the open panel.</li>
+    <li><b>S2-3, the row trigger.</b> <span class="prop rec">recommended</span> Unchanged: the name and <code>secondary</code>, never the status, so "the name alone" is a caller leaving <code>secondary</code> unset. The other ways are drawing the name alone whenever <code>status</code> is given (a slot that silently changes another prop's reach), or a presence badge on the row trigger's 28px avatar (the presence <code>Avatar</code>'s), which is a different issue: it shows availability in the closed state, which is what #182 asks to avoid.</li>
+    <li><b>S2-4, a row's trailing glyph.</b> <span class="prop rec">recommended</span> A, out of scope: a row that opens a dialog is labelled "Change status…", the ellipsis being the menu convention for "more follows", and a chevron stays the sub-menu's mark. The other ways are B, <code>trailing: 'chevron'</code> on an action or link row, drawn in the hint's place in the hint's ink (entries both), which gives the issue its caret and draws a sub-menu's mark on a row that has none; and C, a <code>kind: 'sub'</code> row whose options are radio rows in a sub-panel (the engine's <code>MenuSub</code>, with its own chevron and <code>aria-haspopup</code>), which is the honest caret and its own slice, with keyboard and a second panel to approve.</li>
+    <li><b>S2-5, the recipe the docs show.</b> <span class="prop rec">recommended</span> A, <code>PresenceChip</code> in the slot: the presence family's part as it ships, with the label contract's word for every state, "until" and "set by hand", at the cost of a 24px line and a dot on a wash the contract cannot measure. The other way is B, a decorative <code>StatusDot</code> (tone from <code>presenceTone</code>) and the caller's word, a plain 11px line whose dot is measured on the bare panel, but whose word the caller has to take from the presence labels by hand. The family itself draws neither: the slot holds what it is given.</li>
+  </ol>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  var n=0;function uid(){n+=1;return 'x-'+n}
+
+  // Measured with packages/tokens/src/contrast.ts over the roles read with css.ts, under the
+  // light selector and both dark preludes (which agree for every reading here), in house order
+  // (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark),
+  // rounded to two places; pair path for inks, indicator path for edges and rings.
+  var F={
+    "note ink":[18.16,14.49,16.31,12.18,15.96,12.58],
+    "note link":[8.57,10.23,8.84,5.58,5.32,6.47],
+    "note ring muted":[8.56,10.22,8.84,5.58,3.01,6.47],
+    "note ring gap":[9.34,13.38,9.65,7.00,3.28,8.21],
+    "plain page":[4.73,7.63,5.60,7.80,5.54,8.32],
+    "plain panel":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "box page":[1.26,1.26,1.28,1.44,1.26,1.57],
+    "box panel":[1.26,1.32,1.28,1.33,1.26,1.43],
+    "link page":[9.34,13.38,9.65,7.00,5.79,8.21],
+    "link panel":[9.34,12.12,9.65,6.46,5.79,7.51],
+    "chip word":[19.13,16.15,17.20,13.34,16.76,13.82],
+    "chip muted":[4.57,6.50,5.41,6.80,5.34,7.21],
+    "status word":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "dot success":[5.48,9.32,5.48,8.71,5.48,8.93],
+    "dot warning":[5.02,9.61,5.02,8.98,5.02,9.21],
+    "dot danger":[4.90,6.24,6.57,5.83,5.69,6.86],
+    "dot unknown":[4.74,6.93,5.60,7.20,5.54,7.61],
+    "row hl":[16.43,14.49,12.80,11.22,12.75,11.50],
+    "caret rest":[4.74,6.93,5.60,7.20,5.54,7.61],
+    "caret hl":[16.44,14.48,12.80,11.22,12.75,11.50],
+    "ring accent":[8.56,10.22,8.44,5.14,2.90,5.92],
+    "row secondary":[4.53,6.91,5.26,7.20,5.28,7.61],
+    "row secondary open":[16.43,14.49,12.57,12.18,12.75,12.58]
+  };
+  var LABEL={
+    "note ink":"S1 C, the notice · --foreground on --muted (the neutral tone's entry)",
+    "note link":"S1 C, a link in it · --primary-on-wash on an opaque --muted (the search select action row's entry)",
+    "note ring muted":"S1 C, the link's ring · --ring against --muted beyond it (an entry, 3:1)",
+    "note ring gap":"S1, the link's ring · --ring against its --background gap (an entry, 3:1)",
+    "plain page":"S1 A and B, the notice in the page form · --muted-foreground on --background (an entry)",
+    "plain panel":"S1 A and B, the notice in the overlay · --muted-foreground on --popover (an entry)",
+    "box page":"S1 B, the box's edge · --border against --background (recorded, 3:1; decoration)",
+    "box panel":"S1 B, the box's edge · --border against --popover (recorded, 3:1; decoration)",
+    "link page":"S1 A and B, a link · --primary-on-wash plain on --background (an entry)",
+    "link panel":"S1 A and B, a link · --primary-on-wash plain on --popover (an entry)",
+    "chip word":"S2 A, the chip's word · --foreground on 40% --muted over --popover (the copy field's entry)",
+    "chip muted":"S2 A, the chip's time · --muted-foreground on 40% --muted over --popover (the QR code's entry)",
+    "status word":"S2 B, the word · --muted-foreground on --popover (an entry)",
+    "dot success":"S2 B, available · --success against --popover (an entry, 3:1)",
+    "dot warning":"S2 B, away · --warning against --popover (an entry, 3:1)",
+    "dot danger":"S2 B, busy · --destructive against --popover (an entry, 3:1)",
+    "dot unknown":"S2 B, unknown's ring · --muted-foreground against --popover (an entry, 3:1)",
+    "row hl":"a highlighted row · --accent-foreground on --accent (an entry)",
+    "caret rest":"S2-4 B, the chevron at rest · --muted-foreground against --popover (an entry, 3:1)",
+    "caret hl":"S2-4 B, the chevron highlighted · --accent-foreground against --accent (pair entry, read as an edge)",
+    "ring accent":"a highlighted row's ring · --ring against --accent (recorded, 3:1)",
+    "row secondary":"the row trigger's secondary line · --muted-foreground on --sidebar (an entry)",
+    "row secondary open":"the open row trigger's secondary line · --sidebar-accent-foreground on --sidebar-accent (an entry)"
+  };
+  var FLOOR={"note ring muted":3,"note ring gap":3,"box page":3,"box panel":3,"dot success":3,"dot warning":3,"dot danger":3,"dot unknown":3,"caret rest":3,"caret hl":3,"ring accent":3};
+  var HEAD=['kingfisher light','kingfisher dark','graphite light','graphite dark','noix light','noix dark'];
+  function cell(v,floor){return v<floor?'<span class="under">'+v.toFixed(2)+'</span>':(v<4.5?'<span class="soft" title="under 4.5, clears its 3:1 floor">'+v.toFixed(2)+'</span>':v.toFixed(2))}
+  document.querySelectorAll('[data-figs]').forEach(function(el){
+    var keys=JSON.parse(el.getAttribute('data-figs'));
+    var h='<table class="ch"><thead><tr><th>Pairing</th>'+HEAD.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>';
+    keys.forEach(function(k){var fl=FLOOR[k]||4.5;h+='<tr><td>'+esc(LABEL[k])+'</td>'+F[k].map(function(v){return '<td class="fig">'+cell(v,fl)+'</td>'}).join('')+'</tr>'});
+    el.outerHTML=h+'</tbody></table>';
+  });
+
+  // ---- S1: the blocking screen ---------------------------------------------------------------
+  var NOTE_PAGE='<p>Bookings made before 9:00 are safe. Until we are back, call the front desk on 020 7946 0132 and we will write your repair in by hand.</p><p><a href="#s1">See the workshop’s status page</a></p>';
+  var NOTE_OV='<p>The shop server restarts every night between 2:00 and 2:15. If this lasts longer, ring Jonas on extension 12 or <a href="#s1" class="FOC">check the status page</a>.</p>';
+  function notice(look,html,id,extra){
+    return '<div class="ntc '+look+(look==='plain'?'':' start')+(extra?' '+extra:'')+'" data-slot="blocking-screen-notice" id="'+id+'" data-new>'+html+'</div>';
+  }
+  function page(o){
+    var t=uid(),m=uid(),nid=uid();
+    return '<main class="bs-page" data-slot="blocking-screen" data-mode="page"><div class="bs-c" data-slot="blocking-screen-content">'
+      +'<span class="bs-tile info" data-slot="blocking-screen-tile"><svg aria-hidden="true"><use href="#i-info"/></svg></span>'
+      +'<h3 id="'+t+'" data-slot="blocking-screen-title">Back shortly</h3>'
+      +'<p class="bs-msg" id="'+m+'" data-slot="blocking-screen-message">The booking calendar is being moved to a new server.</p>'
+      +notice(o.look||'note',NOTE_PAGE,nid,o.extra)
+      +'<p class="bs-st" data-slot="blocking-screen-status">Expected back at 14:00</p>'
+      +'<div class="bs-act" data-slot="blocking-screen-action"><button type="button" class="b def">Try now</button></div>'
+      +'</div></main>';
+  }
+  function overlay(o){
+    var t=uid(),m=uid(),nid=uid();
+    var html=NOTE_OV.replace(' class="FOC"',o.focus?' class="foc"':'');
+    return '<div class="bs-ov" data-slot="blocking-screen" data-mode="overlay">'
+      +'<div class="bs-under" aria-hidden="true"><b>Job 1042 · Mara Linden’s touring bike</b><div class="uc"><b>Notes</b><p>New chain, rear brake pads, true the back wheel.</p></div></div>'
+      +'<div class="bs-scrim" data-slot="blocking-screen-scrim" aria-hidden="true"></div>'
+      +'<div class="bs-panel" data-slot="blocking-screen-content" role="alertdialog" aria-modal="true" aria-labelledby="'+t+'" aria-describedby="'+m+' '+nid+'" tabindex="-1">'
+      +'<span class="bs-tile warning" data-slot="blocking-screen-tile"><svg aria-hidden="true"><use href="#i-wifioff"/></svg></span>'
+      +'<h3 id="'+t+'" data-slot="blocking-screen-title">Connection lost</h3>'
+      +'<p class="bs-msg" id="'+m+'" data-slot="blocking-screen-message">Your changes are kept and sent when the connection is back.</p>'
+      +notice(o.look||'note',html,nid)
+      +'<p class="bs-st sp" data-slot="blocking-screen-status"><span class="spin" aria-hidden="true"></span>Trying again in 12 s</p>'
+      +'<div class="bs-act" data-slot="blocking-screen-action"><button type="button" class="b out">Try now</button></div>'
+      +'</div></div>';
+  }
+  var BS={
+    page:function(){return page({})},
+    overlay:function(){return overlay({focus:true})},
+    'look-plain':function(){return overlay({look:'plain'})},
+    'look-box':function(){return overlay({look:'box'})},
+    'look-note':function(){return overlay({look:'note'})},
+    'w-centre':function(){return page({extra:'centre'})},
+    'w-wide':function(){return page({extra:'wide'})}
+  };
+  document.querySelectorAll('[data-bs]').forEach(function(el){el.innerHTML=BS[el.getAttribute('data-bs')]()});
+  // W2 is the recommended look centred: undo the start alignment.
+  document.querySelectorAll('.ntc.centre').forEach(function(x){x.classList.remove('start')});
+
+  // ---- S2: the menu ---------------------------------------------------------------------------
+  var STATES={
+    available:{tone:'success',word:'Available'},
+    away:{tone:'warning',word:'Away',until:'until 14:30',manual:true},
+    dnd:{tone:'danger',word:'Do not disturb'},
+    unknown:{tone:'neutral',word:'Unknown'}
+  };
+  function chip(key){
+    var s=STATES[key];
+    return '<span class="pc" data-slot="presence-chip" data-presence="'+key+'"><span class="dot '+s.tone+'" aria-hidden="true"></span><span class="w">'+s.word+'</span>'
+      +(s.until?'<span class="u">'+s.until+'</span>':'')
+      +(s.manual?'<svg aria-hidden="true"><use href="#i-pen"/></svg><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">, set by hand</span>':'')
+      +'</span>';
+  }
+  function dotword(key){var s=STATES[key];return '<span class="dot '+s.tone+'" aria-hidden="true"></span><span class="tx">'+s.word+'</span>'}
+  function head(o){
+    o=o||{};
+    var sid=o.sid||uid();
+    var name=o.name||'Mara Linden';
+    var sec=o.secondary===undefined?'Front desk':o.secondary;
+    var st=o.recipe==='dot'?dotword(o.state||'available'):chip(o.state||'available');
+    return '<div class="idt" data-slot="user-menu-identity"><span class="av">'+(o.initials||'ML')+'</span><div>'
+      +'<div class="nm">'+esc(name)+'</div>'
+      +(sec&&!o.replace?'<div class="sc" data-slot="user-menu-secondary">'+esc(sec)+'</div>':'')
+      +'<div class="ist" data-slot="user-menu-status" id="'+sid+'" data-new>'+st+'</div>'
+      +'</div></div>';
+  }
+  function rows(o){
+    o=o||{};
+    var glyph=o.glyph||'ellipsis';
+    var label=glyph==='ellipsis'?'Change status…':'Change status';
+    var trail=glyph==='chevron'?'<span class="h" data-new><svg aria-hidden="true"><use href="#i-right"/></svg></span>':(glyph==='submenu'?'<span class="h"><svg aria-hidden="true"><use href="#i-right"/></svg></span>':'');
+    var sub=glyph==='submenu'?' aria-haspopup="menu" aria-expanded="true"':'';
+    return '<div class="msep"></div>'
+      +'<div class="mi" role="menuitem" tabindex="-1"><span>Profile</span></div>'
+      +'<div class="mi'+(o.hl?' hl':'')+'" role="menuitem" tabindex="-1"'+sub+(glyph==='chevron'||glyph==='submenu'?' data-new':'')+'><span>'+label+'</span>'+trail+'</div>'
+      +'<div class="mi" role="menuitem" tabindex="-1"><span>Settings</span><span class="h">⌘,</span></div>'
+      +'<div class="msep"></div><div class="mi lv" role="menuitem" tabindex="-1"><span>Sign out</span></div>';
+  }
+  function menu(kind){
+    var sid=uid();
+    var h=head({sid:sid,secondary:kind==='alone'?'':undefined});
+    if(kind==='content'){
+      var seg='<div class="seg2" role="radiogroup" aria-label="Mode">'+['Light','Dark','System'].map(function(w,i){return '<button type="button" role="radio" class="so" aria-checked="'+(i===0)+'" tabindex="'+(i===0?0:-1)+'">'+w+'</button>'}).join('')+'</div>';
+      return '<div class="mp" role="dialog" aria-label="Mara Linden" aria-describedby="'+sid+'">'+h
+        +'<div class="msep"></div><div class="mslot" data-slot="user-menu-content">'+seg+'</div>'
+        +'<div role="menu" aria-label="Mara Linden" data-slot="user-menu-rows">'+rows({})+'</div>'
+        +'<div class="msep"></div><div class="mfoot" data-slot="user-menu-footer">Version 1.4.2 · Connected</div></div>';
+    }
+    return '<div class="mp" role="menu" aria-label="Mara Linden" aria-describedby="'+sid+'">'+h+rows({hl:kind==='open'})+'</div>';
+  }
+  document.querySelectorAll('[data-menu]').forEach(function(el){el.innerHTML=menu(el.getAttribute('data-menu'))});
+  var HEADS={
+    away:{state:'away'},
+    dnd:{state:'dnd'},
+    unknown:{state:'unknown'},
+    long:{name:'Mara Linden-Okonkwo-Bergström',initials:'MO',secondary:'Front desk and parts ordering, Saturdays',state:'away'},
+    replace:{replace:true},
+    dotword:{recipe:'dot'}
+  };
+  document.querySelectorAll('[data-head]').forEach(function(el){
+    var sid=uid(),o=HEADS[el.getAttribute('data-head')];o.sid=sid;
+    el.innerHTML='<div class="mp" role="menu" aria-label="Mara Linden" aria-describedby="'+sid+'">'+head(o)+'</div>';
+  });
+  document.querySelectorAll('[data-rows]').forEach(function(el){
+    var g=el.getAttribute('data-rows');
+    var h='<div class="mp" role="menu" aria-label="Mara Linden" style="width:224px">'+head({})+rows({hl:true,glyph:g})+'</div>';
+    if(g==='submenu'){
+      h+='<div class="mp" role="menu" aria-label="Change status" style="width:168px;margin-top:118px" data-new>'
+        +['Available','Away','Do not disturb'].map(function(w,i){return '<div class="mi rad" role="menuitemradio" aria-checked="'+(i===0)+'" tabindex="-1"><span>'+w+'</span>'+(i===0?'<span class="ck"><svg aria-hidden="true"><use href="#i-check"/></svg></span>':'')+'</div>'}).join('')
+        +'</div>';
+    }
+    el.innerHTML=h;
+  });
+  var NAV=[['i-wrench','Bench'],['i-box','Parts'],['i-user','Customers']];
+  document.querySelectorAll('[data-col]').forEach(function(el){
+    var k=el.getAttribute('data-col');
+    var open=k!=='closed';
+    var sec=k==='alone'?'':'<span>Front desk</span>';
+    el.innerHTML=NAV.map(function(r){return '<div class="nr"><svg aria-hidden="true"><use href="#'+r[0]+'"/></svg><span>'+r[1]+'</span></div>'}).join('')
+      +'<div class="grow"></div>'
+      +'<button type="button" class="rtr"'+(open?' data-state="open" aria-expanded="true"':' aria-expanded="false"')+' aria-label="Mara Linden" aria-haspopup="menu"><span class="av s28">ML</span><span class="tx"><b>Mara Linden</b>'+sec+'</span><svg aria-hidden="true"><use href="#i-updown"/></svg></button>';
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML.replace(/(id|aria-labelledby)="x-/g,'$1="dx-').replace(/aria-describedby="([^"]*)"/g,function(_m,v){return 'aria-describedby="'+v.replace(/x-/g,'dx-')+'"'});
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String((x.dataset.mark==='on')===on))});
+      return;
+    }
+    if(e.target.closest('.ntc a')){e.preventDefault();return}
+    var v=e.target.closest('[data-bar-v]');if(!v)return;
+    state.theme=v.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(state.theme===x.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
