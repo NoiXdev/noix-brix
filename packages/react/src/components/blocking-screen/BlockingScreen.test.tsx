@@ -5,6 +5,7 @@ import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stateToneClasses } from '../badge';
 import { Button } from '../button';
+import { PortalTargetProvider } from '../../portalTarget';
 import { BlockingScreen } from './BlockingScreen';
 
 const ROOT = '[data-slot="blocking-screen"]';
@@ -163,6 +164,62 @@ describe('BlockingScreen, the page form', () => {
 
         view.rerender(<BlockingScreen title="Back shortly" announce="Reconnecting…" />);
         expect(region().textContent).toBe('Reconnecting…');
+    });
+
+    it('makes the visible status the live region when asked, and draws no hidden one', () => {
+        const view = page({ status: 'Trying again in 12 s', statusLive: true });
+        const line = () => at('[data-slot="blocking-screen-status"]')!;
+        expect(line().getAttribute('role')).toBe('status');
+        expect(line().getAttribute('aria-live')).toBe('polite');
+        expect(at(ANNOUNCE)).toBeNull();
+        expect(at(ROOT)!.previousElementSibling).toBeNull();
+        view.rerender(
+            <BlockingScreen title="Back shortly" status="Trying again in 11 s" statusLive />,
+        );
+        expect(line().textContent).toBe('Trying again in 11 s');
+        view.rerender(
+            <BlockingScreen
+                title="Back shortly"
+                status="Trying again in 11 s"
+                statusLive
+                announce="Reconnecting…"
+            />,
+        );
+        // With `announce` too, both exist.
+        expect(at(ANNOUNCE)!.textContent).toBe('Reconnecting…');
+        expect(line().getAttribute('role')).toBe('status');
+    });
+
+    it('still says the same words again per attempt with statusLive and announce', async () => {
+        vi.useFakeTimers();
+        try {
+            const element = (busy: boolean) => (
+                <BlockingScreen
+                    title="Back shortly"
+                    status="Trying again in 12 s"
+                    statusLive
+                    busy={busy}
+                    announce="Reconnecting…"
+                />
+            );
+            const view = render(element(false));
+            expect(at(ANNOUNCE)!.textContent).toBe('Reconnecting…');
+            view.rerender(element(true));
+            expect(at(ANNOUNCE)!.textContent).toBe('');
+            await act(() => vi.advanceTimersByTimeAsync(100));
+            expect(at(ANNOUNCE)!.textContent).toBe('Reconnecting…');
+            expect(at('[data-slot="blocking-screen-status"]')!.getAttribute('role')).toBe('status');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('keeps the default markup: a dead status line and the hidden region', () => {
+        page({ status: 'Trying again in 12 s' });
+        const line = at('[data-slot="blocking-screen-status"]')!;
+        expect(line.hasAttribute('role')).toBe(false);
+        expect(line.hasAttribute('aria-live')).toBe(false);
+        expect(at(ANNOUNCE)).not.toBeNull();
     });
 
     it('announces once per attempt, with a caller that never clears', async () => {
@@ -391,5 +448,50 @@ describe('BlockingScreen, the overlay form', () => {
         expect(region.textContent).toBe('Connected');
         expect(at('#app')!.hasAttribute('inert')).toBe(false);
         expect(document.activeElement?.id).toBe('opener');
+    });
+
+    it('lets the status line be live in the overlay and still describes by the message', () => {
+        const view = overlay({ status: 'Trying again in 12 s', statusLive: true });
+        const line = at('[data-slot="blocking-screen-status"]')!;
+        expect(line.getAttribute('role')).toBe('status');
+        expect(line.getAttribute('aria-live')).toBe('polite');
+        // The overlay always draws the region: the hold would make a later one inert.
+        expect(at(ANNOUNCE)).not.toBeNull();
+        const panel = at('[data-slot="blocking-screen-content"]')!;
+        expect(panel.getAttribute('aria-describedby')).toBe(
+            at('[data-slot="blocking-screen-message"]')!.id,
+        );
+        expect(panel.contains(line)).toBe(true);
+        view.update({ announce: 'Reconnecting…' });
+        expect(at(ANNOUNCE)!.textContent).toBe('Reconnecting…');
+    });
+
+    it('hears an announce given later in an in-place overlay with statusLive', async () => {
+        const app = document.createElement('div');
+        app.id = 'app';
+        app.innerHTML = '<button id="opener" type="button">Save job</button>';
+        document.body.append(app);
+        const host = document.createElement('div');
+        app.append(host);
+        const element = (announce?: string) => (
+            <PortalTargetProvider target={null}>
+                <BlockingScreen
+                    mode="overlay"
+                    title="Connection lost"
+                    status="Trying again in 12 s"
+                    statusLive
+                    announce={announce}
+                />
+            </PortalTargetProvider>
+        );
+        const view = render(element(), { container: host });
+        expect(at(ROOT)!.parentElement).toBe(host);
+        view.rerender(element('Reconnecting…'));
+        // The hold marks later arrivals inert from a MutationObserver: let it run.
+        await act(() => new Promise((r) => setTimeout(r, 0)));
+        const region = at(ANNOUNCE)!;
+        expect(region.textContent).toBe('Reconnecting…');
+        expect(region.closest('[inert]')).toBeNull();
+        expect(region.hasAttribute('hidden')).toBe(false);
     });
 });

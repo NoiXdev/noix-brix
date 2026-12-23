@@ -16,8 +16,13 @@ export type BlockingScreenProps = Omit<ComponentProps<'div'>, 'title' | 'childre
     titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
     /** The sentence under the title. */
     message?: string;
-    /** A line under the message, such as a countdown. Never announced. */
+    /** A line under the message, such as a countdown. Not announced unless `statusLive`. */
     status?: string;
+    /**
+     * Makes the visible `status` line a polite live region (`role="status"`), so its words are
+     * said once. In the page form the hidden region is then drawn only when `announce` is given too.
+     */
+    statusLive?: boolean;
     /** Draws the 14px spinner before `status`, as beside "Trying again in 12 s". */
     statusSpinner?: boolean;
     /** The tile's tone, drawn when no `logo` is given. */
@@ -114,7 +119,8 @@ const REANNOUNCE_MS = 100;
  * `neutral` while reconnecting, its glyph in `--muted-foreground`), with its glyph standing still;
  * `logo` drawn in the tile's place, above the title (an image in it is capped at 40px high); the
  * title; `message`; `status`, a line such as "Expected back at 14:00" or "Trying again in 12 s"
- * that is never live, with the 14px spinner before it under `statusSpinner`; and `action`.
+ * that is not live unless `statusLive` is given, with the 14px spinner before it under
+ * `statusSpinner`; and `action`.
  * **`busy` keeps the action mounted**: a check is running, so give the action's `Button`
  * `loading` (it stays focusable and refuses the press, which is what "cannot be pressed twice"
  * needs). Without an action, `busy` draws the 28px spinner in its place, in `--primary`.
@@ -129,6 +135,18 @@ const REANNOUNCE_MS = 100;
  * caller that keeps passing "Reconnecting…" is heard once per attempt and clears nothing itself;
  * new words are written at once.
  *
+ * **`statusLive` makes the visible `status` line the live region**, for a screen whose line
+ * already says what is happening ("Trying again in 12 s"): the line carries `role="status"` and
+ * `aria-live="polite"`, so the caller states the words once and what is seen and what is heard
+ * cannot drift apart. It is off by default, because a ticking countdown should not be read out:
+ * with it, a line that changes every second is read every second, and a line whose text never
+ * changes is not read on arrival (pass `announce` for that). In the page form the hidden region
+ * above is then drawn only when `announce` is also given. In the overlay form it is always drawn,
+ * because the hold makes everything outside the panel inert and a region that first appeared
+ * after it was taken (an `announce` given later) would never be heard. A listener hears the
+ * visible line whenever its text changes and `announce` as described above. The overlay's
+ * `aria-describedby` still names the message alone.
+ *
  * Every other prop and `className` land on the root: the `main` in the page form, the layer in
  * the overlay form. Nothing is drawn on the server in the overlay form.
  */
@@ -137,6 +155,7 @@ export function BlockingScreen({
     titleAs,
     message,
     status,
+    statusLive = false,
     statusSpinner = false,
     tone = 'info',
     busy = false,
@@ -229,17 +248,18 @@ export function BlockingScreen({
     const Root = overlay ? 'div' : as;
     const Title = titleAs ?? (overlay ? 'h2' : 'h1');
     const Glyph = GLYPH[tone];
-    const live = (
-        <span
-            ref={liveRegion}
-            data-slot="blocking-screen-announce"
-            role="status"
-            aria-live="polite"
-            className="sr-only"
-        >
-            {muted ? '' : announce}
-        </span>
-    );
+    const live =
+        !overlay && statusLive && !announce ? null : (
+            <span
+                ref={liveRegion}
+                data-slot="blocking-screen-announce"
+                role="status"
+                aria-live="polite"
+                className="sr-only"
+            >
+                {muted ? '' : announce}
+            </span>
+        );
 
     const screen = open ? (
         <Root
@@ -296,6 +316,8 @@ export function BlockingScreen({
                 {status ? (
                     <p
                         data-slot="blocking-screen-status"
+                        role={statusLive ? 'status' : undefined}
+                        aria-live={statusLive ? 'polite' : undefined}
                         className={cn(
                             overlay ? STATUS_OVERLAY : STATUS_PAGE,
                             statusSpinner && STATUS_SPINNING,

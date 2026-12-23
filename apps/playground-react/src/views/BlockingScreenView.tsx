@@ -139,6 +139,7 @@ export function BlockingScreenView() {
                             title="Back shortly"
                             message="The booking system is being serviced. Bookings made before 09:00 are safe."
                             status="Expected back at 14:00"
+                            statusLive
                             as="div"
                             titleAs="h3"
                             logo={

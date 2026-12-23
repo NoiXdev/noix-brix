@@ -32,7 +32,8 @@
  * `neutral` while reconnecting, its glyph in `--muted-foreground`), with its glyph standing still;
  * a `logo` slot drawn in the tile's place, above the title (an image in it is capped at 40px
  * high); the title; `message`; `status`, a line such as "Expected back at 14:00" or "Trying again
- * in 12 s" that is never live, with the 14px spinner before it under `statusSpinner`; and the
+ * in 12 s" that is not live unless `statusLive` is given, with the 14px spinner before it under
+ * `statusSpinner`; and the
  * `action` slot. **`busy` keeps the action mounted**: a check is running, so give the action's
  * `Button` `loading` (it stays focusable and refuses the press, which is what "cannot be pressed
  * twice" needs). Without an action, `busy` draws the 28px spinner in its place, in `--primary`.
@@ -46,6 +47,18 @@
  * the words unchanged, the family empties the region and writes them again 100 ms later, so a
  * caller that keeps passing "Reconnecting…" is heard once per attempt and clears nothing itself;
  * new words are written at once.
+ *
+ * **`statusLive` makes the visible `status` line the live region**, for a screen whose line
+ * already says what is happening ("Trying again in 12 s"): the line carries `role="status"` and
+ * `aria-live="polite"`, so the caller states the words once and what is seen and what is heard
+ * cannot drift apart. It is off by default, because a ticking countdown should not be read out:
+ * with it, a line that changes every second is read every second, and a line whose text never
+ * changes is not read on arrival (pass `announce` for that). In the page form the hidden region
+ * above is then drawn only when `announce` is also given. In the overlay form it is always drawn,
+ * because the hold makes everything outside the panel inert and a region that first appeared
+ * after it was taken (an `announce` given later) would never be heard. A listener hears the
+ * visible line whenever its text changes and `announce` as described above. The overlay's
+ * `aria-describedby` still names the message alone.
  *
  * Consumer attributes and the class land on the root: the `main` in the page form, the layer in
  * the overlay form. The component renders two roots in both forms (the status region and the
@@ -81,8 +94,14 @@ const props = withDefaults(
             titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
             /** The sentence under the title. */
             message?: string;
-            /** A line under the message, such as a countdown. Never announced. */
+            /** A line under the message, such as a countdown. Not announced unless `statusLive`. */
             status?: string;
+            /**
+             * Makes the visible `status` line a polite live region (`role="status"`), so its words
+             * are said once. In the page form the hidden region is then drawn only when `announce` is
+             * given too.
+             */
+            statusLive?: boolean;
             /** Draws the 14px spinner before `status`, as beside "Trying again in 12 s". */
             statusSpinner?: boolean;
             /** The tile's tone, drawn when no `logo` slot is given. */
@@ -109,6 +128,7 @@ const props = withDefaults(
         titleAs: undefined,
         message: undefined,
         status: undefined,
+        statusLive: false,
         statusSpinner: false,
         tone: 'info',
         busy: false,
@@ -242,6 +262,7 @@ onBeforeUnmount(() => {
         :defer="portal.defer"
     >
         <span
+            v-if="overlay || !props.statusLive || props.announce"
             ref="live"
             data-slot="blocking-screen-announce"
             role="status"
@@ -308,6 +329,8 @@ onBeforeUnmount(() => {
                 <p
                     v-if="props.status"
                     data-slot="blocking-screen-status"
+                    :role="props.statusLive ? 'status' : undefined"
+                    :aria-live="props.statusLive ? 'polite' : undefined"
                     :class="
                         cn(
                             overlay ? STATUS_OVERLAY : STATUS_PAGE,

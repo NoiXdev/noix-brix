@@ -121,6 +121,7 @@ const openStates: OpenState[] = [
                     title="Back shortly"
                     message="The booking system is being serviced. Bookings made before 09:00 are safe."
                     status="Expected back at 14:00"
+                    status-live
                     as="div"
                     title-as="h3"
                 >

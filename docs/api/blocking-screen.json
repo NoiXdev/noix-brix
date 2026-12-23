@@ -52,7 +52,16 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "A line under the message, such as a countdown. Never announced.",
+            "description": "A line under the message, such as a countdown. Not announced unless `statusLive`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "statusLive",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Makes the visible `status` line a polite live region (`role=\"status\"`), so its words are said once. In the page form the hidden region is then drawn only when `announce` is given too.",
             "kind": "prop",
             "source": "brix"
           },
@@ -184,7 +193,16 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "A line under the message, such as a countdown. Never announced.",
+            "description": "A line under the message, such as a countdown. Not announced unless `statusLive`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "statusLive",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Makes the visible `status` line a polite live region (`role=\"status\"`), so its words are said once. In the page form the hidden region is then drawn only when `announce` is given too.",
             "kind": "prop",
             "source": "brix"
           },
