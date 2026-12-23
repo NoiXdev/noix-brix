@@ -33,9 +33,9 @@ import { PopoverPanel } from '../popover-panel';
 declare const process: { env: { NODE_ENV?: string } };
 
 /**
- * Whether Enter and blur read the forms people type as well as a whole time: on blur `14.45` and
- * `14,45`, on Enter also `19:7` and `14`. On by default (stage 3, decision O3); `false` here
- * makes it opt-in again in one line, and gives the old Enter and blur back exactly.
+ * Whether Enter and blur read the forms people type as well as a whole time: `14.45`, `14,45`,
+ * `19:7` and a bare hour `14`, on both. On by default (stage 3, decision O3); `false` here makes
+ * it opt-in again in one line, and reads only whole times on Enter and blur.
  */
 const READ_TYPED_TIMES = true;
 
@@ -146,26 +146,36 @@ const HOURS = hourOptions();
  * phone, so a cramped panel would be a downgrade there.
  *
  * TYPING. A whole time (`14:45`, or `9:30`) commits as it is typed; anything shorter does not,
- * and the text is not rewritten under the fingers. Leaving the field with text that is not a
- * time puts the last committed one back: someone who typed `14:4` and tabbed away meant a
- * time, and clearing the field would be the harsher answer. More forms people type are read
- * when the field is committed, never while the fingers move (stage 3, on by default). On leaving
- * the field (Tab, a click elsewhere, a press on the clock button) a dot or a comma for the colon
- * is read (`14.45`, `14,45`, two minute digits), and the field then shows `HH:MM`. On Enter, a
- * deliberate act, the short forms are read as well: one minute digit (`19:7`, 19:07) and a bare
- * hour (`14`, 14:00). Leaving the field never reads a short form, because each is also what is
- * left of a whole time after a deleted character: `14:3` of `14:30` puts `14:30` back. A whole
- * time on Enter is committed and left as typed, as before. While the fingers move only a whole
- * time commits, so `19:4` on the way to `19:45` reports nothing. Clearing the text empties the
- * model.
+ * and the text is not rewritten under the fingers. More forms people type are read when the field
+ * is committed, never while the fingers move (stage 3, on by default). On Enter and on leaving the
+ * field (Tab, a click elsewhere, a press on the clock button) alike, a dot or a comma for the
+ * colon is read (`14.45`, `14,45`, two minute digits), and so are the short forms: one minute
+ * digit (`9:5`, 09:05) and a bare hour (`8`, 08:00; `19`, 19:00). The field then shows `HH:MM`.
+ * A short form is also what is left of a whole time after a deleted character, so `14:3` of
+ * `14:30` left behind commits 14:03: leaving the field reads what it shows, as Enter does (the
+ * owner's decision, issue #179). Leaving the field with text that is no time at all (`14:`,
+ * `noon`) puts the last committed one back, because clearing the field would be the harsher
+ * answer. A whole time on Enter is committed and left as typed, as before. While the fingers move
+ * only a whole time commits, so `19:4` on the way to `19:45` reports nothing. Clearing the text
+ * empties the model.
  * Text that is not a time (`25:99`, half a time such as `14:` or `:30`, spaces inside it) is never
  * reported, whatever is pressed; half a time that is a short form (`14:3`) is reported on Enter
- * only. Only a string the field has formatted (`HH:MM`, or `''`) ever reaches `onValueChange`.
+ * and on leaving the field. Only a string the field has formatted (`HH:MM`, or `''`) ever reaches
+ * `onValueChange`.
  * Spaces round a time are ignored. A time typed without the colon (`1430`, as a numeric keypad
  * produces it) commits live ONLY at four digits. Three digits (`930`) are a time too, but `143`
  * is also the start of `1430`, so they are read on Enter or on leaving the field and never while
  * the fingers are still moving. A model that is no time at all (`25:99`, `abc`) shows as an
  * empty field and is left alone: nothing is reported over it.
+ *
+ * ENTER confirms the field and does not submit its form: when the text would change the time, or
+ * is no time at all, Enter's default is prevented, so a `<form>` round the field is not sent with a
+ * value the person has not seen committed. When the text already stands for the time in force
+ * (empty for no time, or a whole time equal to it, which typing has committed), the field has
+ * nothing to confirm and Enter is left to the browser, which submits the form as a text input's
+ * Enter always does. A held Enter acts once: a repeat only has its default prevented, so the press
+ * that committed is not followed by a submit. An Enter an input method composes with ends the
+ * composition and is left alone: it neither commits nor has its default prevented.
  *
  * THE PANEL is the `PopoverPanel` shell, named by its trigger: the clock button's accessible
  * name, `timePickerChoose` ("Choose a time"), is what a screen reader announces for the panel,
@@ -409,17 +419,30 @@ export function TimePicker(props: TimePickerProps) {
     function onInputKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
         consumerOnKeyDown?.(event);
         if (event.key !== 'Enter') return;
+        // An Enter an input method composes with ends the composition, not the time.
+        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+        // A held Enter acts once: the repeats must not submit the form the first press confirmed.
+        if (event.repeat) {
+            event.preventDefault();
+            return;
+        }
+        // Enter confirms a pending entry rather than submitting the form round the field.
+        if (!standsForModel(typed)) event.preventDefault();
         // A whole time commits as it always did, and the text is left as typed.
         if (!READ_TYPED_TIMES || parseTime(typed) !== null) commitTyped(typed);
-        else commitRead(typed, true);
+        else commitRead(typed);
     }
 
-    /**
-     * Reports a time read from one of the typed forms and shows it as `HH:MM`; `false` for none.
-     * `short` reads the bare hour and the one-digit minute too, which only Enter does.
-     */
-    function commitRead(raw: string, short: boolean): boolean {
-        const parsed = READ_TYPED_TIMES ? parseTypedTime(raw, { short }) : parseTime(raw);
+    /** Whether the text already stands for the time in force, so Enter has nothing to confirm. */
+    function standsForModel(raw: string): boolean {
+        if (raw.trim() === '') return canonical === '';
+        const whole = parseTime(raw);
+        return whole !== null && formatTime(whole) === canonical;
+    }
+
+    /** Reports a time read from one of the typed forms and shows it as `HH:MM`; `false` for none. */
+    function commitRead(raw: string): boolean {
+        const parsed = READ_TYPED_TIMES ? parseTypedTime(raw) : parseTime(raw);
         if (parsed === null) return false;
         if (formatTime(parsed) !== model) emit(formatTime(parsed));
         setTyped(formatTime(parsed));
@@ -428,7 +451,7 @@ export function TimePicker(props: TimePickerProps) {
 
     function onInputBlur(event: FocusEvent<HTMLInputElement>): void {
         consumerOnBlur?.(event);
-        if (typed.trim() === '' || !commitRead(typed, false)) setTyped(canonical);
+        if (typed.trim() === '' || !commitRead(typed)) setTyped(canonical);
     }
 
     // --- The panel. ---

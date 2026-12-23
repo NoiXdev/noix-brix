@@ -111,7 +111,7 @@ describe('TimePicker', () => {
 
         it('puts the last committed time back when the field is left unfinished', async () => {
             const wrapper = mountPicker({ modelValue: '09:30' });
-            await input(wrapper).setValue('14:4');
+            await input(wrapper).setValue('14:');
             await input(wrapper).trigger('blur');
             expect(input(wrapper).element.value).toBe('09:30');
             expect(wrapper.emitted('update:modelValue')).toBeUndefined();
@@ -641,14 +641,136 @@ describe('TimePicker typed forms on Enter and blur', () => {
         expect(input(wrapper).element.value).toBe('19:07');
     });
 
-    it('puts the old time back on blur for a bare hour or a one-digit minute', async () => {
-        for (const text of ['14:3', '14', '1', '19:7', '1:5']) {
+    it('reads a bare hour or a one-digit minute on blur, as Enter does (#179)', async () => {
+        for (const [text, read] of [
+            ['8', '08:00'],
+            ['19', '19:00'],
+            ['9:5', '09:05'],
+            ['14:3', '14:03'],
+            ['1', '01:00'],
+            ['19:7', '19:07'],
+            ['1:5', '01:05'],
+        ] as const) {
+            const wrapper = mountPicker({ modelValue: '14:30' });
+            await input(wrapper).setValue(text);
+            await input(wrapper).trigger('blur');
+            expect(wrapper.emitted('update:modelValue'), text).toEqual([[read]]);
+            expect(input(wrapper).element.value, text).toBe(read);
+        }
+    });
+
+    it('puts the old time back on blur for an hour or a minute out of range', async () => {
+        for (const text of ['24', '9:', '25:5', '99']) {
             const wrapper = mountPicker({ modelValue: '14:30' });
             await input(wrapper).setValue(text);
             await input(wrapper).trigger('blur');
             expect(wrapper.emitted('update:modelValue'), text).toBeUndefined();
             expect(input(wrapper).element.value, text).toBe('14:30');
         }
+    });
+
+    describe('Enter inside a form (#179)', () => {
+        /** Presses Enter on the input as a browser does: a cancelable event; true when not prevented. */
+        function pressEnter(wrapper: VueWrapper, init: KeyboardEventInit = {}): boolean {
+            const event = new KeyboardEvent('keydown', {
+                key: 'Enter',
+                bubbles: true,
+                cancelable: true,
+                ...init,
+            });
+            return input(wrapper).element.dispatchEvent(event);
+        }
+
+        it("confirms a short form and prevents Enter's default", async () => {
+            for (const [text, read] of [
+                ['8', '08:00'],
+                ['9:5', '09:05'],
+                ['14,45', '14:45'],
+            ] as const) {
+                const wrapper = mountPicker({ modelValue: '14:30' });
+                await input(wrapper).setValue(text);
+                expect(pressEnter(wrapper), text).toBe(false);
+                expect(wrapper.emitted('update:modelValue'), text).toEqual([[read]]);
+            }
+        });
+
+        it("prevents Enter's default for text that is no time", async () => {
+            const wrapper = mountPicker({ modelValue: '14:30' });
+            await input(wrapper).setValue('noon');
+            expect(pressEnter(wrapper)).toBe(false);
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+        });
+
+        it('leaves Enter to the form when the text stands for the time in force', async () => {
+            const wrapper = mountPicker({ modelValue: '14:30' });
+            expect(pressEnter(wrapper)).toBe(true);
+            // A whole time typing has already committed has nothing left to confirm.
+            await input(wrapper).setValue('9:30');
+            expect(wrapper.emitted('update:modelValue')).toEqual([['09:30']]);
+            expect(pressEnter(wrapper)).toBe(true);
+        });
+
+        it('leaves Enter to the form on an empty field with no time', async () => {
+            const wrapper = mountPicker({ modelValue: '' });
+            expect(pressEnter(wrapper)).toBe(true);
+        });
+
+        it("rewrites 14,45 on a field that holds 14:45, prevents Enter's default and emits nothing", async () => {
+            const wrapper = mountPicker({ modelValue: '14:45' });
+            await input(wrapper).setValue('14,45');
+            expect(pressEnter(wrapper)).toBe(false);
+            await flushPromises();
+            expect(input(wrapper).element.value).toBe('14:45');
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+        });
+
+        it('acts once on a held Enter: a repeat is prevented and does nothing else', async () => {
+            const wrapper = mountPicker({ modelValue: '14:30' });
+            await input(wrapper).setValue('8');
+            expect(pressEnter(wrapper)).toBe(false);
+            await flushPromises();
+            expect(wrapper.emitted('update:modelValue')).toEqual([['08:00']]);
+            // The text now stands for the time in force, where a fresh Enter would submit.
+            expect(pressEnter(wrapper, { repeat: true })).toBe(false);
+            expect(pressEnter(wrapper, { repeat: true })).toBe(false);
+            expect(wrapper.emitted('update:modelValue')).toEqual([['08:00']]);
+            // A repeat reads nothing either.
+            await input(wrapper).setValue('9');
+            expect(pressEnter(wrapper, { repeat: true })).toBe(false);
+            expect(wrapper.emitted('update:modelValue')).toEqual([['08:00']]);
+        });
+
+        it('leaves an Enter an input method composes with alone', async () => {
+            const wrapper = mountPicker({ modelValue: '14:30' });
+            await input(wrapper).setValue('8');
+            expect(pressEnter(wrapper, { isComposing: true })).toBe(true);
+            const legacy = new KeyboardEvent('keydown', {
+                key: 'Enter',
+                bubbles: true,
+                cancelable: true,
+            });
+            Object.defineProperty(legacy, 'keyCode', { value: 229 });
+            expect(input(wrapper).element.dispatchEvent(legacy)).toBe(true);
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            expect(input(wrapper).element.value).toBe('8');
+        });
+
+        it("runs a consumer's keydown first and commits after its preventDefault (no veto)", async () => {
+            const seen: boolean[] = [];
+            const wrapper = mountPicker(
+                { modelValue: '14:30' },
+                {
+                    onKeydown: (event: KeyboardEvent) => {
+                        seen.push(event.defaultPrevented);
+                        event.preventDefault();
+                    },
+                },
+            );
+            await input(wrapper).setValue('9:5');
+            pressEnter(wrapper);
+            expect(seen).toEqual([false]);
+            expect(wrapper.emitted('update:modelValue')).toEqual([['09:05']]);
+        });
     });
 
     it('leaves a whole time as typed on Enter, as before', async () => {

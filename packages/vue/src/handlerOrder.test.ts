@@ -1342,6 +1342,27 @@ const ROWS: Row[] = [
         veto: 'none',
     },
     {
+        family: 'time-picker',
+        part: 'the input',
+        mount: () =>
+            h(TimePicker, {
+                modelValue: '14:30',
+                'onUpdate:modelValue': note('model'),
+                ...on('keydown'),
+            }),
+        target: (root) => {
+            const input = $(root, 'input') as HTMLInputElement;
+            input.value = '8';
+            input.dispatchEvent(new Event('input'));
+            return input;
+        },
+        event: 'keydown',
+        init: { key: 'Enter' },
+        effect: (event) => event.defaultPrevented,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
         family: 'date-picker',
         part: 'the input',
         mount: () =>
@@ -3230,6 +3251,7 @@ describe('the families', () => {
             'tag-input: the input, keydown',
             'recipient-field: the input, keydown',
             'time-picker: the input, input',
+            'time-picker: the input, keydown',
             'date-picker: the input, blur',
             'date-range-picker: the input, blur',
             'date-time-picker: the input, blur',

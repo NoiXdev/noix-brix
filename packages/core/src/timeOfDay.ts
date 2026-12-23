@@ -57,8 +57,8 @@ const BARE_HOUR = /^(\d{1,2})$/;
  *
  * `options.short: false` refuses the two short forms, the bare hour and the one-digit minute:
  * each is also what is left of a whole time after a deleted character (`14:3` of `14:30`, `14` of
- * `14:30`), so a caller reading text that was left behind rather than confirmed, such as on blur,
- * reads only the whole forms and the dotted and comma ones.
+ * `14:30`), so a caller that wants to read only the whole forms and the dotted and comma ones
+ * passes it. `TimePicker` reads the short forms on Enter and on blur alike.
  */
 export function parseTypedTime(text: string, options: { short?: boolean } = {}): TimeParts | null {
     const strict = parseTime(text);

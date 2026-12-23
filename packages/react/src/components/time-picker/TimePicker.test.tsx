@@ -130,7 +130,7 @@ describe('TimePicker', () => {
 
         it('puts the last committed time back when the field is left unfinished', () => {
             const { emitted } = mountPicker({ value: '09:30' });
-            type('14:4');
+            type('14:');
             fireEvent.blur(input());
             expect(input().value).toBe('09:30');
             expect(emitted).toEqual([]);
@@ -847,12 +847,12 @@ describe('TimePicker', () => {
 
         it('treats half a time as not a time: kept while typing, put back on blur, never reported on leaving', () => {
             const { emitted } = mountPicker({ value: '' });
-            for (const half of ['14:', '14:3', ':30', '1:5', '14:30:', '14:30:9']) {
+            for (const half of ['14:', ':30', '14:30:', '14:30:9']) {
                 type(half);
                 expect(input().value).toBe(half);
-                // Enter reads `14:3` and `1:5` (14:03, 01:05), a deliberate act: the typed forms
-                // below pin that. Leaving the field never does.
-                if (half !== '14:3' && half !== '1:5') key(input(), 'Enter');
+                // `14:3` and `1:5` are short forms, read on Enter and on blur alike (14:03, 01:05):
+                // the typed forms below pin that.
+                key(input(), 'Enter');
                 fireEvent.blur(input());
                 expect(input().value).toBe('');
             }
@@ -1115,8 +1115,27 @@ describe('TimePicker typed forms on Enter and blur', () => {
         expect(input().value).toBe('19:07');
     });
 
-    it('puts the old time back on blur for a bare hour or a one-digit minute', () => {
-        for (const text of ['14:3', '14', '1', '19:7', '1:5']) {
+    it('reads a bare hour or a one-digit minute on blur, as Enter does (#179)', () => {
+        for (const [text, read] of [
+            ['8', '08:00'],
+            ['19', '19:00'],
+            ['9:5', '09:05'],
+            ['14:3', '14:03'],
+            ['1', '01:00'],
+            ['19:7', '19:07'],
+            ['1:5', '01:05'],
+        ] as const) {
+            const { emitted, unmount } = mountPicker({ value: '14:30' });
+            type(text);
+            fireEvent.blur(input());
+            expect(emitted, text).toEqual([read]);
+            expect(input().value, text).toBe(read);
+            unmount();
+        }
+    });
+
+    it('puts the old time back on blur for an hour or a minute out of range', () => {
+        for (const text of ['24', '9:', '25:5', '99']) {
             const { emitted, unmount } = mountPicker({ value: '14:30' });
             type(text);
             fireEvent.blur(input());
@@ -1124,6 +1143,94 @@ describe('TimePicker typed forms on Enter and blur', () => {
             expect(input().value, text).toBe('14:30');
             unmount();
         }
+    });
+
+    describe('Enter inside a form (#179)', () => {
+        /** Presses Enter on the input as a browser does: a cancelable event; true when not prevented. */
+        const pressEnter = (init: KeyboardEventInit & { keyCode?: number } = {}) =>
+            fireEvent.keyDown(input(), { key: 'Enter', ...init });
+
+        it("confirms a short form and prevents Enter's default", () => {
+            for (const [text, read] of [
+                ['8', '08:00'],
+                ['9:5', '09:05'],
+                ['14,45', '14:45'],
+            ] as const) {
+                const { emitted, unmount } = mountPicker({ value: '14:30' });
+                type(text);
+                expect(pressEnter(), text).toBe(false);
+                expect(emitted, text).toEqual([read]);
+                unmount();
+            }
+        });
+
+        it("prevents Enter's default for text that is no time", () => {
+            const { emitted } = mountPicker({ value: '14:30' });
+            type('noon');
+            expect(pressEnter()).toBe(false);
+            expect(emitted).toEqual([]);
+        });
+
+        it('leaves Enter to the form when the text stands for the time in force', () => {
+            const { emitted } = mountPicker({ value: '14:30' });
+            expect(pressEnter()).toBe(true);
+            // A whole time typing has already committed has nothing left to confirm.
+            type('9:30');
+            expect(emitted).toEqual(['09:30']);
+            expect(pressEnter()).toBe(true);
+        });
+
+        it('leaves Enter to the form on an empty field with no time', () => {
+            mountPicker({ value: '' });
+            expect(pressEnter()).toBe(true);
+        });
+
+        it("rewrites 14,45 on a field that holds 14:45, prevents Enter's default and reports nothing", () => {
+            const { emitted } = mountPicker({ value: '14:45' });
+            type('14,45');
+            expect(pressEnter()).toBe(false);
+            expect(input().value).toBe('14:45');
+            expect(emitted).toEqual([]);
+        });
+
+        it('acts once on a held Enter: a repeat is prevented and does nothing else', () => {
+            const { emitted } = mountPicker({ value: '14:30' });
+            type('8');
+            expect(pressEnter()).toBe(false);
+            expect(emitted).toEqual(['08:00']);
+            // The text now stands for the time in force, where a fresh Enter would submit.
+            expect(pressEnter({ repeat: true })).toBe(false);
+            expect(pressEnter({ repeat: true })).toBe(false);
+            expect(emitted).toEqual(['08:00']);
+            // A repeat reads nothing either.
+            type('9');
+            expect(pressEnter({ repeat: true })).toBe(false);
+            expect(emitted).toEqual(['08:00']);
+        });
+
+        it('leaves an Enter an input method composes with alone', () => {
+            const { emitted } = mountPicker({ value: '14:30' });
+            type('8');
+            expect(pressEnter({ isComposing: true })).toBe(true);
+            expect(pressEnter({ keyCode: 229 })).toBe(true);
+            expect(emitted).toEqual([]);
+            expect(input().value).toBe('8');
+        });
+
+        it("runs a consumer's onKeyDown first and commits after its preventDefault (no veto)", () => {
+            const seen: boolean[] = [];
+            const { emitted } = mountPicker({
+                value: '14:30',
+                onKeyDown: (event) => {
+                    seen.push(event.defaultPrevented);
+                    event.preventDefault();
+                },
+            });
+            type('9:5');
+            pressEnter();
+            expect(seen).toEqual([false]);
+            expect(emitted).toEqual(['09:05']);
+        });
     });
 
     it('leaves a whole time as typed on Enter, as before', () => {

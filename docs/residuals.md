@@ -3963,14 +3963,18 @@ Object]`. A caller formats such a value first.
 
 ## Time field: typed forms on Enter and on blur
 
-- **Leaving the field reads only whole forms** (`HH:MM`, `HMM`, `HHMM`, and the dotted and comma
-  forms with two minute digits, `14.45`, `14,45`); a bare hour (`14`, `1`) and a one-digit minute
-  (`14:3`, `19:7`) put the old time back, as before stage 3. Enter, a deliberate act, reads the
-  short forms too. The reason: a short form is also what is left of a whole time after a deleted
-  character, and a Tab, a click elsewhere or a press on the clock button would then write a
-  truncated time. Spec decision 42.9 asked for the short forms on blur as well; that is an owner
-  item. `READ_TYPED_TIMES = false` in each package's `TimePicker` gives the old Enter and blur
-  back exactly.
+- **Leaving the field reads what Enter reads** (issue #179, the owner's decision, which settles
+  spec decision 42.9): the whole forms, the dotted and comma forms with two minute digits (`14.45`,
+  `14,45`), a bare hour (`8`, 08:00) and a one-digit minute (`9:5`, 09:05). The cost, accepted: a
+  short form is also what is left of a whole time after a deleted character, so `14:3` of `14:30`
+  left behind by a Tab, a click elsewhere or a press on the clock button commits 14:03. Text that
+  is no time at all still puts the old time back. `READ_TYPED_TIMES = false` in each package's
+  `TimePicker` reads only whole times on Enter and on blur.
+- **Enter confirms the field and does not submit its form** when the text would change the time or
+  is no time at all (its default is prevented). When the text already stands for the time in force
+  (empty for no time, or a whole time equal to it, which typing has committed), Enter is left to
+  the browser, so a form whose time field holds its committed value still submits on Enter. The
+  date and time field reads its text on Enter by its own path and still lets that Enter submit.
 
 ## Data table: row links, columns, the footer and the row menu
 

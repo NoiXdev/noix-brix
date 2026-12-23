@@ -103,9 +103,10 @@ export function TimePickerView() {
                         </div>
                         <p className="text-muted-foreground mt-4 text-xs">
                             Read on Enter or on leaving the field: <code>14:45</code>,{' '}
-                            <code>1445</code>, <code>14.45</code>, <code>14,45</code>. On Enter
-                            only: <code>19:7</code> and a bare hour, <code>14</code>. While typing,
-                            only a whole time commits.
+                            <code>1445</code>, <code>14.45</code>, <code>14,45</code>,{' '}
+                            <code>9:5</code> and a bare hour, <code>8</code>. Enter confirms the
+                            field rather than sending a form. While typing, only a whole time
+                            commits.
                         </p>
                         <TimePicker
                             value={benchStart}

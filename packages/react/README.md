@@ -954,7 +954,9 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `HH:MM` or `''` for none, with `defaultValue` and `onValueChange`; `HH:MM:SS` is shortened, and
   text that is not a time is never reported. A whole time commits as it is typed, three digits
   wait for Enter or blur, Enter and blur also read `14.45`, `14,45`, `19:7` and a bare hour, and
-  leaving the field with half a time puts the last one back. A minute
+  leaving the field with half a time puts the last one back. Enter confirms a typed time and does
+  not submit the form round the field; once the text stands for the time in force, Enter submits
+  as usual. A minute
   the `minuteStep` raster does not hold is kept in its column as chosen. The columns are one tab
   stop: arrows, PageUp, PageDown, Home and End move, Left and Right cross, a click or Enter picks,
   Escape closes. `label`, `required`, `disabled`, `error`, `hint` and `placeholder` shape the
