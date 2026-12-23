@@ -68,9 +68,10 @@ const openStates: OpenState[] = [
         title="Date + time"
         :open-states="openStates"
         lead="A date and a time of day in one field. Type DD.MM.YYYY HH:MM, where any minute is
-              allowed and a date alone means 09:00, or pick a day and then a time from the list
-              beside the calendar, in quarter hours. The model is an ISO 8601 instant, or
-              null when there is none; the field shows and takes local time."
+              allowed and a date alone keeps the time already set (else 09:00), or pick a day
+              and then a time from the list beside the calendar, in quarter hours. The model is
+              an ISO 8601 instant, or null when there is none; the field shows and takes local
+              time."
     >
         <template #variants>
             <DemoBlock

@@ -13,6 +13,7 @@ import {
     isTimeZone,
     sameTimeZone,
     maskDateTyping,
+    parseDateInput,
     parseDateTimeInput,
     parseWallDateTime,
     wallToInstant,
@@ -43,9 +44,10 @@ declare const process: { env: { NODE_ENV?: string } };
 const READ_TYPED_ISO = true;
 
 /**
- * A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means `default-time`,
- * 09:00 when not given) or pick a day from the calendar and a time from the list beside it
- * (00:00–23:45 in quarter hours). Typed ISO (`2026-03-05T14:30`) is read in any format.
+ * A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone keeps the time the
+ * field holds, else `default-time`, 09:00 when not given) or pick a day from the calendar and a
+ * time from the list beside it (00:00–23:45 in quarter hours). Typed ISO (`2026-03-05T14:30`) is
+ * read in any format.
  * `id`, `name`, `data-testid`, `aria-*`, `required` and `disabled` land on the inner text input.
  *
  * The model is an ISO 8601 instant or the empty value (`null`, or `''` with `empty-value=""`).
@@ -57,9 +59,9 @@ const READ_TYPED_ISO = true;
  * `min` and `max` are in the model's own form, or a date alone (`'2026-11-05'`) in either model:
  * then `min` is the start of that day (00:00) and `max` its end (23:59), as wall time in the field's
  * zone, so one date means the same day in both models. A day outside them cannot be picked; on a
- * bound's day the times outside it are disabled; a typed value outside them keeps its text, shows
- * the error and emits nothing; a picked day whose time falls outside takes the bound's time. A
- * bound the field cannot read is no bound.
+ * bound's day the times outside it are disabled; a typed date and time outside them keeps its text,
+ * shows the error and emits nothing; a picked day, or a date typed alone, whose time falls outside
+ * takes the bound's time. A bound the field cannot read is no bound.
  *
  * It owns the calendar (`CalendarPanel`), which needs the optional peer
  * `@internationalized/date`; this is why the component is published on its own subpath,
@@ -101,7 +103,11 @@ const props = withDefaults(
              * of that day (23:59) in the field's zone; `''` for none.
              */
             max?: string;
-            /** The time a day takes when it is picked or typed alone, `'HH:MM'`; 09:00 when not given. */
+            /**
+             * The time a day takes when it is picked or typed alone over an empty field,
+             * `'HH:MM'`; 09:00 when not given. Over a field that holds a value, the day keeps
+             * that value's time.
+             */
             defaultTime?: string;
             /** What a cleared field emits: `null`, or `''`. */
             emptyValue?: null | '';
@@ -374,17 +380,31 @@ function commit(): void {
     }
     // Pasted digits ('9999') read the way typed ones would have been masked; with a time after
     // the date the text has a space, which the mask leaves alone.
-    const parsed = parseDateTimeInput(mask(text.value), new Date(), {
+    const masked = mask(text.value);
+    const today = new Date();
+    const parsed = parseDateTimeInput(masked, today, {
         format: typedFormat.value,
         defaultTime: dayTime.value,
         iso: READ_TYPED_ISO,
     });
     if (parsed.kind === 'empty') {
         commitValue(null);
-    } else if (parsed.kind === 'invalid' || outside(parsed)) {
+        return;
+    }
+    if (parsed.kind === 'invalid') {
+        error.value = true;
+        return;
+    }
+    // A date alone takes the time a picked day would: the one waiting, the one the field holds,
+    // else the default, moved onto a bound's time on the bound's day.
+    const alone = parseDateInput(masked, today, typedFormat.value, READ_TYPED_ISO).kind === 'date';
+    const next = alone
+        ? within(parsed.date, pendingTime.value ?? current.value?.time ?? dayTime.value)
+        : { date: parsed.date, time: parsed.time };
+    if (outside(next)) {
         error.value = true;
     } else {
-        commitValue({ date: parsed.date, time: parsed.time });
+        commitValue(next);
     }
 }
 
