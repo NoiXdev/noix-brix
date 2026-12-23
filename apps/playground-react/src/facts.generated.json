@@ -350,7 +350,7 @@
     ],
     "files": 15,
     "fixed": 0,
-    "lines": 5290,
+    "lines": 5404,
     "roles": 58,
     "source": "brix",
     "tests": 6
@@ -370,7 +370,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 2113,
+    "lines": 2150,
     "roles": 9,
     "source": "brix",
     "tests": 3
@@ -816,7 +816,7 @@
     "deps": ["@noix-dev/brix-core", "radix-ui"],
     "files": 3,
     "fixed": 0,
-    "lines": 1043,
+    "lines": 1237,
     "roles": 3,
     "source": "brix",
     "tests": 1
@@ -1246,12 +1246,12 @@
       "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2554, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 4,
+    "files": 5,
     "fixed": 0,
-    "lines": 2455,
+    "lines": 2515,
     "roles": 34,
     "source": "brix",
-    "tests": 2
+    "tests": 3
   },
   "time-zone-select": {
     "composes": {},

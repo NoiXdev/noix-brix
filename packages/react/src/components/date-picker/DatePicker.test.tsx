@@ -1166,3 +1166,105 @@ describe('DatePicker types', () => {
         expect(written).toHaveLength(1);
     });
 });
+
+/**
+ * Issue 178: a container of the application's own that closes on a `document` keydown and skips a
+ * cancelled key. Opening the calendar puts focus on a day. The engine claims Escape from the
+ * document's capture phase, ahead of any bubble listener, so the React picker needs no claim of
+ * its own; this holds that it stays so.
+ */
+describe('DatePicker Escape in the open calendar, under a container on the document', () => {
+    let containerClosed = 0;
+    const container = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) containerClosed += 1;
+    };
+    beforeEach(() => {
+        containerClosed = 0;
+        document.addEventListener('keydown', container);
+    });
+    // A held key's hold ends on its keyup: released here, so a failed case cannot leak one.
+    afterEach(() => {
+        document.removeEventListener('keydown', container);
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+    });
+
+    const escape = (from: Element) => {
+        const event = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+        });
+        act(() => void from.dispatchEvent(event));
+        return event;
+    };
+
+    it.each([
+        ['popover', false],
+        ['bottom sheet', true],
+    ])('is claimed on a day of the %s and closes the calendar alone', async (_name, narrow) => {
+        stubMatchMedia(narrow);
+        const { container: host } = renderPicker({ value: '2027-03-31' });
+        await open(host);
+        await waitFor(() => expect(document.activeElement).toBe(day('2027-03-31')));
+
+        const event = escape(day('2027-03-31'));
+        await waitFor(() => expect(panel()).toBeNull());
+        expect(event.defaultPrevented).toBe(true);
+        expect(containerClosed).toBe(0);
+        expect(document.activeElement).toBe(input(host));
+    });
+
+    // A React control inside the calendar claims Escape from the window's capture phase, ahead of
+    // the engine's capture listener on the document (`lib/useEscapeGuard.ts`).
+    it('leaves an Escape a control inside the calendar already cancelled alone', async () => {
+        const { container: host } = renderPicker({ value: '2027-03-31' });
+        await open(host);
+        await waitFor(() => expect(document.activeElement).toBe(day('2027-03-31')));
+        const claim = (event: KeyboardEvent) => event.preventDefault();
+        window.addEventListener('keydown', claim, { capture: true, once: true });
+
+        escape(day('2027-03-31'));
+        await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+        expect(containerClosed).toBe(0);
+        expect(panel()).not.toBeNull();
+        // Nothing closed, so nothing holds the key: a repeat reaching the window is not swallowed.
+        const repeat = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            cancelable: true,
+            repeat: true,
+        });
+        window.dispatchEvent(repeat);
+        expect(repeat.defaultPrevented).toBe(false);
+    });
+
+    it.each([
+        ['a day', () => day('2027-03-31')],
+        ['the input', (host: HTMLElement) => input(host)],
+    ])('swallows the repeats of a held Escape that closed it from %s', async (_name, from) => {
+        const { container: host } = renderPicker({ value: '2027-03-31' });
+        await open(host);
+        await waitFor(() => expect(document.activeElement).toBe(day('2027-03-31')));
+        const target = from(host);
+        if (target instanceof HTMLInputElement) act(() => target.focus());
+
+        escape(target);
+        await waitFor(() => expect(panel()).toBeNull());
+        const repeat = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+            repeat: true,
+        });
+        act(() => void input(host).dispatchEvent(repeat));
+        expect(repeat.defaultPrevented).toBe(true);
+        expect(containerClosed).toBe(0);
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+    });
+
+    it('leaves Escape to the container while the calendar is shut', () => {
+        const { container: host } = renderPicker({ value: '2027-03-31' });
+        const event = escape(input(host));
+        expect(event.defaultPrevented).toBe(false);
+        expect(containerClosed).toBe(1);
+    });
+});

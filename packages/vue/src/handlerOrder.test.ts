@@ -920,8 +920,9 @@ DIALOG_CONTENTS.push({
 
 /**
  * `PopoverPanel`'s panel, the same shape: its own keydown is the focus scope's, which loops Tab
- * inside the panel (no trap: the panel is non-modal) and reads no veto; Escape is the engine's
- * window listener, which does. The panel is opened by its trigger first.
+ * inside the panel (no trap: the panel is non-modal) and reads no veto; Escape is claimed by the
+ * shell's own keydown, bound after the consumer's (`consumerFirst`), which stands down on a
+ * cancelled key as the engine's window listener does. The panel is opened by its trigger first.
  */
 const panelOf = (events: Record<string, unknown>) =>
     h(

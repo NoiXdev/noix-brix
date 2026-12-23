@@ -19,6 +19,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
 import { nodeOr } from '../../lib/slotContent';
+import { holdEscape } from '../../lib/useEscapeGuard';
 import { DialogSurface } from '../dialog';
 import { CalendarDaysIcon, XIcon } from '../icon';
 
@@ -283,6 +284,15 @@ export function DateField({
     const describedBy =
         [rest['aria-describedby'], error ? errorId : null].filter(Boolean).join(' ') || undefined;
 
+    // The engine closes either layer on every Escape that reaches it uncancelled while it is the
+    // topmost one, from the document's capture phase (so also one pressed in the input). A held
+    // key's repeats then go to the input and are swallowed until it is up (`holdEscape`), so they
+    // do not close a container round the field. A key already cancelled closes nothing, and holds
+    // nothing either.
+    function holdUnlessCancelled(event: globalThis.KeyboardEvent): void {
+        if (!event.defaultPrevented) holdEscape();
+    }
+
     const calendar = (
         <PopoverPrimitive.Content
             align="start"
@@ -292,6 +302,7 @@ export function DateField({
             onOpenAutoFocus={onOpenAutoFocus}
             onCloseAutoFocus={onCloseAutoFocus}
             onInteractOutside={onInteractOutside}
+            onEscapeKeyDown={holdUnlessCancelled}
             {...boundaryFor(place)}
         >
             {children}
@@ -371,6 +382,7 @@ export function DateField({
                 className="overflow-y-auto px-4 pb-4"
                 onOpenAutoFocus={onOpenAutoFocus}
                 onCloseAutoFocus={onCloseAutoFocus}
+                onEscapeKeyDown={holdUnlessCancelled}
             >
                 {children}
             </DialogSurface>

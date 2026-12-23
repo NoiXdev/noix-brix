@@ -11,6 +11,7 @@ import {
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
 import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
+import { holdEscape } from '../../lib/useEscapeGuard';
 import { useControllableState } from '../../lib/useControllableState';
 
 export type PopoverPanelProps = Omit<
@@ -147,6 +148,13 @@ function without(props: object, names: readonly string[]): Record<string, unknow
  *   the first.
  * - Escape closes it and focus returns to the trigger. `disabled` keeps it shut however the
  *   open state is driven.
+ * - An Escape pressed inside the open panel is claimed (the engine cancels it from the document's
+ *   capture phase, ahead of any listener on the document) and closes the panel alone: a container
+ *   of the application's own that closes on a `document` keydown and skips a cancelled key stays
+ *   open. A consumer's `onEscapeKeyDown` still hears it first and can keep the panel open with
+ *   `preventDefault()`. A layer above the panel (a tooltip on a control in it) takes its own
+ *   Escape first. A held Escape closes the panel and nothing round it: its repeats are swallowed
+ *   until the key is up. A shut panel leaves Escape to whatever holds it.
  * - Its events stop at the panel. React hands an event along the component tree, and the panel
  *   is a child of whatever holds the shell there although it is portalled, so the panel ends
  *   React's dispatch at itself (`lib/portalBoundary.ts`, ADR 0024): a press or a key inside it
@@ -177,6 +185,7 @@ export function PopoverPanel({
     // The library spreads a consumer's props over its own state attributes, so these never
     // reach it, and neither does an undefined-valued key.
     const rest = without(consumer, PANEL_STATE);
+    const consumerEscape = rest.onEscapeKeyDown as ((event: KeyboardEvent) => void) | undefined;
 
     const [current, setCurrent] = useControllableState<boolean>({
         value: open,
@@ -211,6 +220,12 @@ export function PopoverPanel({
             sideOffset={sideOffset}
             {...rest}
             {...boundaryFor(place, rest)}
+            onEscapeKeyDown={(event) => {
+                consumerEscape?.(event);
+                // The engine closes the panel on a key nobody cancelled. A held Escape closes one
+                // layer: its repeats go to the trigger and are swallowed until the key is up.
+                if (!event.defaultPrevented) holdEscape();
+            }}
             aria-labelledby={triggerId}
             data-slot="popover-panel"
             className={cn(PANEL, className)}

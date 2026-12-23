@@ -1017,3 +1017,43 @@ describe('DateTimePicker types', () => {
         expect(written).toHaveLength(1);
     });
 });
+
+/**
+ * Issue 178: a container of the application's own that closes on a `document` keydown and skips a
+ * cancelled key. An Escape on a day or a time row of the open panel is claimed there and closes
+ * the panel alone; the engine's own close runs from the window, after the document.
+ */
+describe('DateTimePicker Escape in the open panel, under a container on the document', () => {
+    let containerClosed = 0;
+    const container = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) containerClosed += 1;
+    };
+    beforeEach(() => {
+        containerClosed = 0;
+        document.addEventListener('keydown', container);
+    });
+    afterEach(() => document.removeEventListener('keydown', container));
+
+    it.each([
+        ['a day', () => day('2027-03-31')],
+        ['a time row', () => time('14:30')],
+    ])('is claimed on %s and closes the panel alone', async (_name, target) => {
+        const wrapper = mountPicker({ modelValue: '2027-03-31T14:30' });
+        await open(wrapper);
+        target().focus();
+        // Vue drops an event no newer than its listener: let real time pass first.
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        const event = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+        });
+        target().dispatchEvent(event);
+        await settle();
+        expect(event.defaultPrevented).toBe(true);
+        expect(containerClosed).toBe(0);
+        expect(panel()).toBeNull();
+        expect(document.activeElement).toBe(input(wrapper).element);
+    });
+});

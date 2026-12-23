@@ -5,6 +5,8 @@ import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigg
 import { computed, nextTick, useAttrs, useId, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
+import { holdEscape } from '../../lib/escapeHold';
+import { isLayerEscape } from '../../lib/layerEscape';
 import { usePortalBinding } from '../../lib/portalTarget';
 import { DialogSurface } from '../dialog';
 import { CalendarDaysIcon, XIcon } from '../icon';
@@ -145,13 +147,27 @@ function onKeydown(event: KeyboardEvent): void {
     } else if (event.key === 'Escape' && props.open) {
         // Claimed, so a surrounding dialog does not take the same Escape: in a browser the
         // popover layer is gone before the key reaches the document. A closed popover leaves
-        // Escape alone, for the dialog to close.
+        // Escape alone, for the dialog to close. A held key's repeats are swallowed until it is up
+        // (`lib/escapeHold.ts`), so they do not close the dialog either.
         event.preventDefault();
         emit('update:open', false);
+        holdEscape();
     } else if (event.key === 'Enter') {
         // No preventDefault: the surrounding form still submits, with the committed value.
         emit('commit');
     }
+}
+
+// The same claim for an Escape pressed in the open calendar or sheet (on a day, a month button),
+// on the layer's own element: the engine closes it from a window listener, after every document
+// listener, and cancels nothing, so a container that closes on a document keydown would close
+// too. Claimed there, the engine dismisses nothing, so the field closes the layer itself, and
+// focus goes back to the input as on every close (`onCloseAutoFocus`).
+function onLayerKeydown(event: KeyboardEvent): void {
+    if (!props.open || !isLayerEscape(event)) return;
+    event.preventDefault();
+    emit('update:open', false);
+    holdEscape();
 }
 
 // Opening hands focus to the calendar (onto the selected day), so the arrow keys walk the grid.
@@ -263,6 +279,7 @@ const iconButton =
                     @open-auto-focus="onOpenAutoFocus"
                     @close-auto-focus="onCloseAutoFocus"
                     @interact-outside="onInteractOutside"
+                    v-on="{ keydown: onLayerKeydown }"
                 >
                     <slot />
                 </PopoverContent>
@@ -280,6 +297,7 @@ const iconButton =
             @update:open="setOpen"
             @open-auto-focus="onOpenAutoFocus"
             @close-auto-focus="onCloseAutoFocus"
+            @keydown="onLayerKeydown"
         >
             <slot />
         </DialogSurface>

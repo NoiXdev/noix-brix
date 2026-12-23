@@ -1159,3 +1159,40 @@ describe('DateTimePicker types', () => {
         expect(written).toHaveLength(1);
     });
 });
+
+/**
+ * Issue 178: a container of the application's own that closes on a `document` keydown and skips a
+ * cancelled key. The engine claims Escape from the document's capture phase, so an Escape on a day
+ * or a time row closes the panel alone; this holds that it stays so.
+ */
+describe('DateTimePicker Escape in the open panel, under a container on the document', () => {
+    let containerClosed = 0;
+    const container = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) containerClosed += 1;
+    };
+    beforeEach(() => {
+        containerClosed = 0;
+        document.addEventListener('keydown', container);
+    });
+    afterEach(() => document.removeEventListener('keydown', container));
+
+    it.each([
+        ['a day', () => day('2027-03-31')],
+        ['a time row', () => time('14:30')],
+    ])('is claimed on %s and closes the panel alone', async (_name, target) => {
+        const { container: host } = renderPicker({ value: '2027-03-31T14:30' });
+        await open(host);
+        act(() => target().focus());
+
+        const event = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+        });
+        act(() => void target().dispatchEvent(event));
+        await closed();
+        expect(event.defaultPrevented).toBe(true);
+        expect(containerClosed).toBe(0);
+        expect(document.activeElement).toBe(input(host));
+    });
+});
