@@ -101,7 +101,8 @@ and builds without it. The library's stylesheet comes in with the door: the map'
 it, so there is nothing to add to your CSS, and an application that never imports the path carries
 none of it. Importing the path therefore needs `leaflet` installed to build. Inside a shadow root
 that import does not reach the map, because it goes to the document: add
-`@import 'leaflet/dist/leaflet.css';` to the file the root adopts. None of the library's
+`@import 'leaflet/dist/leaflet.css';` to the file the root adopts. A Nuxt dev server may need
+`leaflet` in `vite.optimizeDeps.include` ("Use brix from Nuxt" says when). None of the library's
 own controls, markers or pop-ups is drawn. The tiles are yours: `tileUrl`
 (a `{z}/{x}/{y}` template) and `attribution` are required, `tileUrlDark` is drawn while the map
 sits in dark mode, and nothing in brix asks a server of its own for anything. A content security
@@ -545,6 +546,14 @@ export default defineNuxtConfig({
 and `ssr: true`. Each was removed once, and the build, the built server and `nuxt dev` all passed:
 Nuxt compiles the packages' source, and its dev server pre-bundles the barrel on its own (the
 proof asserts it) and the doors the page imports (measured once).
+
+**One exception, reported from an application and not measured here: the location map in
+`nuxt dev`.** Leaflet ships as a UMD file, and the map loads it with `import()`. A dev server that
+does not pre-bundle it serves it unconverted, the module has no exports, and the map stays on "The
+map library did not load as expected." This was seen with Nuxt 4.4.7 in an application that sets
+`vite.optimizeDeps` itself (an `exclude` list of its own). If the map does that in `nuxt dev`, name
+the library in the same setting: `vite: { optimizeDeps: { include: ['leaflet'] } }`. A production
+build needs nothing, and an application that never renders a map needs nothing either.
 
 **`assets/app.css`: one file, the fonts first.** Every import is in the one entry of `css`, for
 the reason under "Use the stylesheet": three entries, one import each, built green and lost every
