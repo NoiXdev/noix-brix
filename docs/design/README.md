@@ -48,6 +48,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-17-blocking-notice-user-menu-status.html`                     | a notice on the blocking screen, a status line in the user menu's head: approved 2026-12-23      | —    |
 | `stage-18-compact-fields-flush-card-solid-destructive-link-bar.html` | compact fields, a flush card, a solid destructive button, horizontal links: approved 2026-12-23  | —    |
 | `stage-19-note-tab-bar-range-band-map.html`                          | a dialog's note, a phone tab bar, a chart's range band, many map points: approved 2026-12-23     | —    |
+| `stage-20-sortable-tree.html`                                        | a sortable tree for page content, rows moved at any depth: approved 2026-12-24                   | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                         | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                        | —    |
 
@@ -10115,3 +10116,72 @@ approved one first in each.
 The approved choices, numbered on the page: T1-1 to T1-4, T2-1 to T2-6, T3-1 to T3-4 and T4-1 to
 T4-6. No contract entry, label, class string or component exists yet for any of them; the entries,
 labels and residuals named above are what the build adds.
+
+## Stage 20: a sortable tree for page content (`stage-20-sortable-tree.html`, 2026-12-24)
+
+**Status: approved by the owner on 2026-12-24, with every recommendation the page prints. Nothing
+on the page is built yet.** One piece of work, S1
+(issue 208), with its choices numbered on the page and the recommended one first in each.
+
+- **S1-1, the home.** A new family, `SortableTree` (`sortable-tree/`, in the barrel), on page
+  ground, recommended over `TreeNav` with a page surface (every nav row string names a sidebar
+  role, and the rows are links with one aria-hidden kebab and no selection), over the data table's
+  tree rows made movable (a carry inside a `treegrid` whose arrows already walk cells; right for a
+  tree with columns, and a later piece then) and over a nested `SortableGroup`, which ADR 0043
+  closes. The new family reuses core's `treeNavMove.ts` whole: the places, the keys, the pointer's
+  quarters, the sub-tree a row cannot go into and the carry's words.
+- **S1-2, core.** The move logic moves to a neutral `treeMove.ts` (`moveTreeRow`, `treeCarryKey`,
+  `treePointerPlace`, `treeSubtree`, `treeCarryWords`), and `treeNavMove.ts` re-exports each under
+  its shipped name, so `TreeNav` and its callers change nothing; the other way imports the
+  `treeNav*` names as they ship.
+- **S1-4 to S1-6, the role and the keys.** `role="tree"` with a roving `tabindex`, the fourth
+  "Keyboard ends" pattern as `TreeNav` draws it; the row's buttons are `aria-hidden` pointer targets
+  with `tabindex="-1"`, each mirrored as a row of the row's menu (Shift+F10, the ContextMenu key,
+  the kebab on a phone), "Move" first. Space lifts and Enter selects, as on the calendar and the
+  timeline, except inside a running type-ahead prefix, where Space stays a character. The carry is
+  `TreeNav`'s, with its depth axis, ArrowRight going into the row above, a leaf included. A pointer
+  drags by the sortable list's grip only, which is no tab stop; a lock in its place means the row
+  cannot be lifted, and it still takes rows beside it and into it, as core's places stand. Where
+  there is no hover, and below `sm`, TreeNav's kebab (`aria-hidden`, no tab stop) opens the menu;
+  a screen reader on a touch screen still has no way to it, TreeNav's gap too, for
+  `docs/residuals.md`.
+- **S1-7, the selection.** One selected row (`selected`, a key or `null`), drawn as the message
+  list's active row: the opaque `--muted` and a 3px `--primary` bar, the second value turning
+  `--foreground` (4.34 in `--muted-foreground` in kingfisher light otherwise). A 10% `--primary`
+  wash is rejected because it is the "into" mark's fill.
+- **S1-8, into a leaf.** The "into" mark (`TREE_NAV_ROW_DROP` restated: a 10% `--primary` wash in a
+  2px dashed `--primary` edge, inset) on a leaf's middle half, as core's quarters read it, and the
+  keyboard's ArrowRight; no row ever draws an empty slot. A drop line one level in, read from the
+  pointer's x, is drawn and not recommended.
+- **S1-9, the answer.** `TreeNav`'s answered `onMove` (`{ key, parentKey, index, row, from }`,
+  answered with a boolean, a reason or a promise of one), and, because a page has room for it, a
+  busy row drawn at its new place with `aria-busy` and the Spinner while a promise waits, and
+  `SORTABLE_REFUSAL`'s line under the tree for 6 seconds when a reason puts the row back. The
+  caller checks a cycle on its side as well; the tree never offers a row's own sub-tree.
+- **S1-13, a shut row under a pointer drag** does not open, as `TreeNav`'s own drag does not; the
+  other way wires TreeNav's 700 ms hover-open into the move.
+- **S1-10 to S1-12.** 20px a level from a 4px start, capped at `indentLimit` (8), no guide lines;
+  below `sm` the actions fold into the kebab, rows 44px and buttons 36px at the touch size; an
+  empty tree draws one line in `SORTABLE_EMPTY`'s look ("Nothing here yet.") or the caller's
+  `empty` slot.
+
+**The contract.** Two new indicators, enforced at 3:1: the chevron, handle and action glyphs on a
+row that carries the "into" mark, `--muted-foreground` against the 10% `--primary` wash, spelled
+the wash as the ink and the glyph as the ground, over `--background` (4.00 6.47 4.76 6.72 4.81 7.18
+in house order) and over `--card` (4.00 5.59 4.76 6.13 4.81 6.44), kingfisher light the thinnest;
+they would be the next two of `indicators` (the hundred-and-thirty-seventh and
+hundred-and-thirty-eighth of today's 136, later if stage 19's six pending indicators land first),
+and `pairs` stays at 114. A danger action's glyph is `--muted-foreground` at rest and
+`--destructive` only on its own hovered `--muted` fill (4.50 at worst, kingfisher light), so it
+never sits in `--destructive` on a wash that has no entry. Every other pairing is an entry already and would name the family as a site;
+the page lists them with their ordinals. The inset focus ring on a marked row reads 2.85 in noix
+light (the recorded hundred-and-twenty-first and hundred-and-twenty-second of `indicators`, the
+data table's drop mark), under 3:1, and travels with the owner's ring bundle. The second value on
+the "into" wash would read 4.00 in kingfisher light, so it turns `--foreground` there.
+
+**What the build would add beyond the page.** Four label keys in all six catalogues
+(`sortableTree`, `sortableTreeMoving`, `sortableTreeHintInto`, `sortableTreeEmpty`), the carry's
+sentences shared with `TreeNav` through `labels/common.ts`; the tree as a new kind of inset focus
+ring in the control-state recipe (the row, `ring-2 ring-inset ring-ring`, for the navigation row's
+reason: rows sit edge to edge with a 1px gap); and the family named in the carried-item paragraph
+of "Keyboard ends".

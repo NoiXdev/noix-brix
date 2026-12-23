@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 20, a sortable tree for page content</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 20 mockups, drawn for the owner's approval before any code is written:
+   S1 (#208) a sortable tree for page content, which reorders among siblings and
+   moves a row under any other row at any depth, a leaf included. Nothing here is
+   built.
+
+   Every colour is a role. The shipped parts it is grounded in are restated from
+   their class strings: tree-nav/treeNavClasses.ts (TREE_NAV_ROW_DROP, the drop
+   mark; TREE_NAV_ROW_LIFTED, the carried row; TREE_NAV_GHOST; TREE_NAV_DROP and
+   TREE_NAV_DROP_EDGE, the drop line; TREE_NAV_TOGGLE; TREE_NAV_HINT and
+   TREE_NAV_HINT_GROUP), sortable-list/sortableListClasses.ts (SORTABLE_HANDLE,
+   SORTABLE_DROP, SORTABLE_HINT, SORTABLE_EMPTY, SORTABLE_REFUSAL,
+   SORTABLE_ROW_LIFTED), message-list/messageListClasses.ts
+   (MESSAGE_LIST_ROW_ACTIVE, the opaque --muted and its 3px --primary bar),
+   data-table (`TableRow`'s hover `bg-muted/50`, ROW_FOCUS_RING) and
+   keycap/Keycap.vue. The places, the keys and the pointer's quarters are core's
+   treeNavMove.ts, read as they ship.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.ns code,table.ch code,table.op code,.lede code,.st code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch,table.op{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td,table.op th,table.op td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th,table.op th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch,table.op{display:block;overflow-x:auto}}
+.under{color:var(--destructive);font-weight:700}
+.under::after{content:" \25BC";font-size:.8em}
+.soft{color:var(--warning-on-wash);font-weight:700}
+.soft::after{content:" \25B3";font-size:.8em}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;max-width:100%}
+.api{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:0 24px}
+.api>div>p{margin-top:var(--s4);font-size:12px;font-weight:700}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:24px 28px;align-items:start}
+.vr{display:grid;gap:8px;align-content:start;min-width:0}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground)}
+/* the host: the page itself, or a shipped Card */
+.host{padding:12px;border-radius:12px;background:var(--background);color:var(--foreground)}
+.host.card{background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.host h4{margin:0 0 8px 4px;font-size:13px;font-weight:700}
+.phone{width:min(100%,360px);padding:12px 10px;border-radius:24px;background:var(--background);box-shadow:0 0 0 1px var(--border),0 0 0 8px color-mix(in oklab,var(--foreground) 8%,transparent)}
+
+/* ======================= THE SORTABLE TREE (new) ============================ */
+/* SORTABLE_TREE */
+.tr{position:relative;display:grid;gap:1px}
+/* SORTABLE_TREE_ROW: the indent from --d, 20px a level from a 4px start */
+.sr{position:relative;display:flex;align-items:center;gap:6px;min-height:36px;padding-inline:calc(4px + (var(--d) - 1) * 20px) 4px;border-radius:8px;font-size:14px;color:var(--foreground);outline:none;cursor:default}
+.tr.touch .sr{min-height:44px}
+.sr.hover{background:color-mix(in srgb,var(--muted) 50%,transparent)}
+/* focus: the inset ring, the tree's row being one tab stop with a roving tabindex */
+.sr.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+/* SORTABLE_TREE_ROW_SELECTED: MESSAGE_LIST_ROW_ACTIVE, the opaque --muted and its 3px bar */
+.sr.sel{background:var(--muted)}
+.sr.sel::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;border-start-start-radius:8px;border-end-start-radius:8px;background:var(--primary)}
+.sr.sel.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+/* SORTABLE_TREE_ROW_LIFTED: TREE_NAV_ROW_LIFTED restated */
+.sr.lift{z-index:10;box-shadow:inset 0 0 0 2px var(--primary),0 8px 20px color-mix(in oklab,var(--foreground) 18%,transparent)}
+.sr.lift.foc{box-shadow:inset 0 0 0 2px var(--ring),0 8px 20px color-mix(in oklab,var(--foreground) 18%,transparent)}
+.sr.ghost{opacity:.4}
+/* SORTABLE_TREE_ROW_DROP: TREE_NAV_ROW_DROP restated, the "into" mark; it replaces the fills */
+.sr.into{background:color-mix(in srgb,var(--primary) 10%,transparent);outline:2px dashed var(--primary);outline-offset:-2px}
+.sr.busy{cursor:progress}
+.sr.dis{opacity:.5}
+/* SORTABLE_TREE_HANDLE: SORTABLE_HANDLE without its tab stop (aria-hidden, a pointer target) */
+.gr{display:grid;place-items:center;flex:none;width:20px;height:28px;border-radius:5px;color:var(--muted-foreground);cursor:grab;user-select:none;touch-action:manipulation}
+.gr svg{width:14px;height:14px}
+.gr.lock svg{width:13px;height:13px}
+/* SORTABLE_TREE_TOGGLE: TREE_NAV_TOGGLE restated, a pointer target inside the treeitem */
+.tg{display:inline-grid;place-items:center;flex:none;width:16px;height:16px;border-radius:4px;color:var(--muted-foreground)}
+.tg svg{width:14px;height:14px;transition:transform .15s}
+.tg.open svg{transform:rotate(90deg)}
+[dir=rtl] .tg.shut svg{transform:rotate(180deg)}
+.tg.sp{visibility:hidden}
+.lb{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* SORTABLE_TREE_META: --muted-foreground at rest and under the pointer, --foreground on a
+   selected or marked row (4.34 and 4.00 in kingfisher light otherwise) */
+.mt{flex:none;font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.sr:is(.sel,.into) .mt{color:var(--foreground)}
+/* SORTABLE_TREE_ACTIONS and SORTABLE_TREE_ACTION */
+.ac{display:flex;flex:none;align-items:center;gap:2px}
+.ab{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted-foreground);cursor:pointer}
+.ab svg{width:16px;height:16px}
+.ab.hov{background:var(--muted);color:var(--foreground)}
+.sr.sel .ab.hov{background:transparent}
+.ab.danger.hov{color:var(--destructive)}
+.tr.touch .ab{width:36px;height:36px}
+/* the shipped Spinner, in the actions' place while an answer waits */
+.spin{width:16px;height:16px;margin:6px;border-radius:50%;border:2px solid var(--muted-foreground);border-top-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+/* SORTABLE_TREE_DROP: SORTABLE_DROP restated, indented to the place's depth */
+.dl{position:absolute;z-index:10;inset-inline-end:4px;inset-inline-start:calc(8px + (var(--ld) - 1) * 20px);height:2px;border-radius:1px;background:var(--primary);pointer-events:none}
+.dl::before{content:"";position:absolute;inset-inline-start:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
+.dl.before{top:-1.5px}
+.dl.after{bottom:-1.5px}
+/* SORTABLE_TREE_COPY: the row as lifted, on the tree's surface, under the pointer */
+.cp{position:absolute;z-index:20;width:min(78%,300px);pointer-events:none}
+.cp .sr{background:var(--background);box-shadow:inset 0 0 0 2px var(--primary),0 8px 20px color-mix(in oklab,var(--foreground) 18%,transparent)}
+.host.card .cp .sr{background:var(--card)}
+.cp .ptr{position:absolute;width:16px;height:16px;color:var(--foreground)}
+/* SORTABLE_TREE_HINT: SORTABLE_HINT and the shipped Keycap */
+.hn{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px;padding-inline:4px;font-size:12px;color:var(--muted-foreground)}
+.hn span{display:inline-flex;align-items:center;gap:6px}
+.kc{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;padding:1px 6px;border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;background:var(--muted);color:var(--foreground);font-size:10.5px;line-height:16px;font-weight:600}
+/* SORTABLE_TREE_REFUSAL: SORTABLE_REFUSAL */
+.rf{margin-top:4px;padding-inline:4px;font-size:12.5px;color:var(--destructive)}
+/* SORTABLE_TREE_EMPTY: SORTABLE_EMPTY */
+.em{display:grid;place-items:center;min-height:40px;padding:8px 12px;border:1px dashed var(--border);border-radius:8px;font-size:12.5px;color:var(--muted-foreground)}
+/* the alternative of S1-7 B: a box per row */
+.bx{flex:none;width:16px;height:16px;border:1px solid var(--muted-foreground);border-radius:4px}
+.bx.on{border-color:var(--primary);background:var(--primary)}
+/* the alternative of S1-8 B: a ghost line one level in, under the leaf */
+.dl.deeper{background:var(--primary)}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-ptr" viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-2 6z"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 20 — a sortable tree for page content</h1>
+<p class="lede"><b>APPROVED 2026-12-24, with every recommended choice below.</b> One piece of work. <b>S1</b> (#208) is a tree drawn in a page or a card, not in the navigation column: rows with buttons of their own and a selection, which a person reorders among their siblings and moves under any other row at any depth, a row with no children yet included. A drop reports the row's key, its new parent and its index there, and the caller, which checks the move (a cycle, a rule of its own), answers it.</p>
+<p class="lede">The examples come from the bicycle workshop: the catalogue's part categories and the storage areas of the back room. Every figure was measured with <code>packages/tokens/src/contrast.ts</code> over the roles read with <code>css.ts</code>, in house order, under the light selector and both dark preludes (which agree for every reading here), pair path for inks and indicator path for edges, marks and glyphs. Readings under their floor are marked <span class="under">like this</span>, and an indicator under 4.5 that clears its 3:1 <span class="soft">like this</span>.</p>
+<p class="toc"><a class="lk" href="#s1">S1 The options</a><a class="lk" href="#scenes">The recommended tree</a><a class="lk" href="#api">API and class strings</a><a class="lk" href="#keys">Keys and words</a><a class="lk" href="#figs">The contrast record</a><a class="lk" href="#decisions">Open choices</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= S1: THE OPTIONS ======================= -->
+<section class="sec" id="s1">
+  <header>
+    <p class="n">Stage 20 · a sortable tree · S1 (#208)</p>
+    <h2>S1 — where a tree for page content lives</h2>
+    <p><b>The problem.</b> A catalogue whose categories nest to any depth needs a person to drag a category to a new place among its siblings, or under another category, one with no sub-categories yet included. Three things in brix come close, and none is it. <code>SortableGroup</code> joins flat lists, and ADR 0043 says it does not grow into a tree; an empty grouped list draws its "Nothing here yet." slot, so a tree of grouped lists would draw an empty slot under every leaf. <code>TreeNav</code> with <code>movable</code> already does every move asked for (its carry, its drop line, its "into" mark, its answered <code>move</code> with <code>{ key, parentKey, index }</code>), but it is the navigation column's tree: its rows are nav's rows on <code>--sidebar</code>, links with <code>aria-current</code>, a kebab that is no tab stop, and no selection. The data table's tree rows are a <code>treegrid</code> with columns, and they move nothing.</p>
+    <p><b>The proposal.</b> A new family on page ground, <code>SortableTree</code>, which takes TreeNav's move logic from core unchanged and draws its own rows: the sortable list's handle, the tree's chevron, a label and a quiet second value, the caller's actions as buttons, and a selection. Everything it draws on <code>--background</code> and <code>--card</code> is a contract entry already but one shape, the chevron, handle and action glyphs on the drop mark's wash, which is two new indicators.</p>
+  </header>
+
+  <table class="op">
+    <thead><tr><th>Option (S1-1)</th><th>What it reuses</th><th>What it costs</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td><b>A, a new family <code>sortable-tree</code></b> on page ground <span class="prop rec">recommended</span></td><td>core's <code>treeNavMove.ts</code> whole (places, keys, the pointer's quarters, the subtree a row cannot go into, the words), <code>treeNavVisible</code> and the data table's <code>treeRows</code>; core's pointer engine (ADR 0028); the drop mark, the lifted look, the drop line and the hint bar of the tree and the sortable list; the message list's selected row.</td><td>A family in both packages, its label module, its usage example; two new indicators. No change to <code>TreeNav</code>, <code>SortableList</code> or <code>DataTable</code>.</td><td>The tree is a control of its own (ADR 0043's words), and its ground, its row and its role differ from the navigation's; the moves do not, and are shared.</td></tr>
+      <tr><td><b>B, <code>TreeNav</code> with <code>surface="page"</code></b></td><td>The whole family: rows, menu, carry, load states.</td><td>Every nav row string names a sidebar role (<code>--sidebar</code>, <code>--sidebar-accent</code>, <code>--sidebar-foreground</code>), so a page variant restates every one of them and every contract entry that names them; the rows stay links with <code>aria-current="page"</code> and one aria-hidden kebab, so per-row buttons a keyboard can reach and a selection are two new models inside the navigation's family.</td><td>Two families in one, each held back by the other. Not recommended.</td></tr>
+      <tr><td><b>C, the data table's tree rows made movable</b></td><td>The <code>treegrid</code>, its columns, its row actions, its box column, its windowing.</td><td>A carry inside a <code>treegrid</code> whose ArrowLeft and ArrowRight already open, shut and walk cells; a drag model beside the table's native one (ADR 0039, rows dragged onto folder rows); a table's weight for a tree that is a name and two buttons.</td><td>Right for a tree that is a table (several columns per row), and a later piece of work then. Not this one.</td></tr>
+      <tr><td><b>D, <code>SortableGroup</code> nested</b></td><td>The group's one carry and its lists.</td><td>ADR 0043 rules it out: depth per row, indent and outdent and collapse are not a list's; every leaf would need a list of its own, and its empty slot.</td><td>Closed by the ADR; listed so the record shows it was weighed.</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Why not grow the drop under a leaf into a slot.</b> A leaf takes a row through the "into" mark on its own middle half, the pointer quarter core's <code>treeNavPointerPlace</code> already gives every row that is not waiting for its children; the keyboard's ArrowRight puts the carried row under the row above, a leaf too, which is what TreeNav does today. So no row ever draws an empty slot under it, and a leaf becomes a folder only once something lands in it.</p>
+</section>
+
+<!-- ======================= THE SCENES ======================= -->
+<section class="sec" id="scenes">
+  <header>
+    <p class="n">Stage 20 · SortableTree · the recommended choices</p>
+    <h2>The recommended tree, on the page and in a card</h2>
+    <p>As recommended: the handle drags and is no tab stop (S1-6 A); the tree is one tab stop of <code>treeitem</code> rows, and the row's buttons are pointer targets mirrored in the row's menu (S1-4 A); Space lifts and Enter selects (S1-5 A); one row is selected, on the opaque <code>--muted</code> with a 3px <code>--primary</code> bar (S1-7 A); a leaf takes a row through the "into" mark (S1-8 A); an answer that waits draws the row at its new place with a spinner, and a refusal puts it back with a line (S1-9 A).</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr">
+        <p class="st">On the page (<code>--background</code>): Pads selected, Cassettes under the pointer on its remove button, Rotors focused by keyboard, Tools not movable (a lock in the handle's place: it cannot be lifted, and still takes rows beside it and into it)</p>
+        <div class="host" data-tree="rest"></div>
+      </div>
+      <div class="vr">
+        <p class="st">In a card (<code>--card</code>): the same tree, Pads selected and focused</p>
+        <div class="host card" data-tree="rest-card"></div>
+      </div>
+      <div class="vr">
+        <p class="st">A keyboard carry: Space lifted Chains, ArrowDown twice took it below Cassettes; the row is drawn where it would land, and the hint bar is under the tree</p>
+        <div class="host card" data-tree="carry"></div>
+      </div>
+      <div class="vr">
+        <p class="st">A keyboard carry, ArrowRight: Chains goes into the leaf above it, Chainrings, which shows the chevron it would take</p>
+        <div class="host" data-tree="carry-into"></div>
+      </div>
+      <div class="vr">
+        <p class="st">A pointer drag between siblings: the ghost at 40%, the copy under the pointer, the drop line at depth 2 before Rotors</p>
+        <div class="host card" data-tree="drag-line"></div>
+      </div>
+      <div class="vr">
+        <p class="st">A pointer drag into a leaf: Rotors' middle half, the "into" mark; no slot under any leaf</p>
+        <div class="host" data-tree="drag-into"></div>
+      </div>
+      <div class="vr">
+        <p class="st">An answer that waits (a promise): Chains drawn at its new place under Brakes, a spinner in its actions' place, <code>aria-busy</code></p>
+        <div class="host" data-tree="busy"></div>
+      </div>
+      <div class="vr">
+        <p class="st">A refused drop: the caller answered a reason, Chains is back home, the line stays 6 seconds or until the next lift</p>
+        <div class="host card" data-tree="refused"></div>
+      </div>
+      <div class="vr">
+        <p class="st">Over its own sub-tree: the pointer over Drivetrain's rows while Drivetrain is dragged, no line and no mark, and a release puts it back</p>
+        <div class="host" data-tree="own"></div>
+      </div>
+      <div class="vr">
+        <p class="st">An empty tree: one line in the sortable list's empty look (or the caller's <code>empty</code> slot)</p>
+        <div class="host card" data-tree="empty"></div>
+      </div>
+      <div class="vr">
+        <p class="st">Right to left: the indent, the chevron, the drop line's dot and the "into" arrow all from the start edge</p>
+        <div class="host" dir="rtl" data-tree="rtl"></div>
+      </div>
+      <div class="vr">
+        <p class="st">At 360px and the touch size: 44px rows, the actions folded into the kebab below <code>sm</code> and under <code>hover:none</code> (S1-11 A), the storage areas</p>
+        <div class="phone" data-tree="phone"></div>
+      </div>
+    </div>
+    <p class="st" style="margin-top:22px">The alternatives drawn, not recommended</p>
+    <div class="cols" style="margin-top:8px">
+      <div class="vr">
+        <p class="st">S1-7 B, a box per row for a selection of several (the data table's box column, in a tree)</p>
+        <div class="host" data-tree="alt-boxes"></div>
+      </div>
+      <div class="vr">
+        <p class="st">S1-8 B, "into a leaf" as a drop line one level in under it, read from the pointer's x</p>
+        <div class="host" data-tree="alt-deeper"></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= API ======================= -->
+<section class="sec" id="api">
+  <header>
+    <p class="n">Stage 20 · SortableTree · the proposed API and class strings</p>
+    <h2>The proposed API</h2>
+    <p>Flat rows with <code>parentKey</code>, as <code>TreeNav</code> and the data table's tree take them. The open folders and the selection are the caller's models. <code>onMove</code> is TreeNav's answered move, unchanged in shape: it is given the request and returns <code>true</code> or nothing to keep the move, <code>false</code> to put the row back, a string to put it back and say why, or a promise of one of those.</p>
+  </header>
+  <div class="api">
+    <div><p>Vue</p><pre class="code">&lt;SortableTree
+  v-model:open="open"
+  v-model:selected="selected"
+  :rows="categories"
+  :actions="actionsFor"
+  :movable="(row) =&gt; row.key !== 'tools'"
+  :on-move="move"
+  label="Part categories"
+  surface="card"
+/&gt;
+
+async function move(request: SortableTreeMoveRequest) {
+  const answer = await saveCategoryMove(request);
+  if (answer !== true) return answer;    // a reason: the row goes back
+  categories.value = moveTreeRow(categories.value, request);
+}</pre></div>
+    <div><p>React</p><pre class="code">&lt;SortableTree
+  rows={categories}
+  open={open}
+  onOpenChange={setOpen}
+  selected={selected}
+  onSelectedChange={setSelected}
+  actions={actionsFor}
+  movable={(row) =&gt; row.key !== 'tools'}
+  onMove={move}
+  label="Part categories"
+  surface="card"
+/&gt;
+
+// actionsFor(row) =&gt; [
+//   { key: 'add', label: 'Add a sub-category', icon: Plus, onSelect: add },
+//   { key: 'rename', label: 'Rename', icon: Pencil, onSelect: rename },
+//   { key: 'remove', label: 'Remove', icon: Trash, danger: true, onSelect: remove },
+// ]</pre></div>
+  </div>
+  <pre class="code">// interface SortableTreeNode { key: string; parentKey?: string | null; label: string; meta?: string; disabled?: boolean }
+// interface SortableTreeMoveRequest { key; parentKey: string | null; index; row; from: { parentKey; index } }
+// type SortableTreeMoveAnswer = boolean | string | void | Promise&lt;boolean | string | void&gt;   (TreeNav's)
+// Props: rows, open (model), selected (model, one key or null), actions(row), movable (true | predicate),
+//        onMove, label, surface ('page' default | 'card' | 'popover'), indentLimit (8), empty slot, row-end slot.
+// Core (S1-2 A): treeMove.ts holds moveTreeRow, treeCarryKey, treePointerPlace, treeSubtree and the rest;
+//        treeNavMove.ts re-exports them under their shipped treeNav names, so TreeNav and its callers are unchanged.</pre>
+  <pre class="code">SORTABLE_TREE           'relative grid gap-px'
+SORTABLE_TREE_ROW       'group/sortable-tree-row relative flex min-h-9 items-center gap-1.5 rounded-lg
+                         ps-[calc(4px+var(--sortable-tree-depth)*20px)] pe-1 text-sm text-foreground outline-none
+                         hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
+                         (--sortable-tree-depth = level - 1, capped at indentLimit; 44px at the touch size)
+SORTABLE_TREE_ROW_SELECTED  MESSAGE_LIST_ROW_ACTIVE restated, with the row's radius on the bar:
+                         'bg-muted hover:bg-muted before:absolute before:inset-y-0 before:start-0 before:w-[3px]
+                         before:rounded-s-lg before:bg-primary before:content-[""]'
+SORTABLE_TREE_ROW_DROP  TREE_NAV_ROW_DROP restated: 'bg-primary/10 hover:bg-primary/10 outline-2 outline-dashed
+                         outline-primary -outline-offset-2' (it replaces the hover and the selection fill)
+SORTABLE_TREE_ROW_LIFTED TREE_NAV_ROW_LIFTED restated · SORTABLE_TREE_GHOST 'opacity-40'
+SORTABLE_TREE_HANDLE    SORTABLE_HANDLE less its focus ring: 'grid h-7 w-5 shrink-0 cursor-grab touch-manipulation
+                         place-items-center rounded-[5px] text-muted-foreground select-none [-webkit-touch-callout:none]'
+                         (aria-hidden, no tabindex) · SORTABLE_TREE_FIXED, SORTABLE_FIXED restated with the lock
+SORTABLE_TREE_TOGGLE    TREE_NAV_TOGGLE restated at 16px (aria-hidden, a pointer target)
+SORTABLE_TREE_LABEL     'min-w-0 flex-1 truncate'
+SORTABLE_TREE_META      'shrink-0 text-xs text-muted-foreground tabular-nums
+                         group-data-selected/sortable-tree-row:text-foreground group-data-drop/sortable-tree-row:text-foreground'
+SORTABLE_TREE_ACTIONS   'flex shrink-0 items-center gap-0.5'
+SORTABLE_TREE_ACTION    'grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-muted
+                         hover:text-foreground group-data-selected/sortable-tree-row:hover:bg-transparent [&amp;&gt;svg]:size-4'
+                         (aria-hidden, tabindex -1; a danger action 'hover:text-destructive' in place of
+                         'hover:text-foreground': --muted-foreground at rest, --destructive on its --muted fill;
+                         36px at the touch size)
+SORTABLE_TREE_DROP      SORTABLE_DROP restated, 'start-[calc(8px+var(--sortable-tree-depth)*20px)]' for the place's depth
+SORTABLE_TREE_DROP_EDGE { before: '-top-px', after: '-bottom-px' }
+SORTABLE_TREE_COPY      'pointer-events-none absolute rounded-lg' + the surface's ground (bg-background | bg-card | bg-popover)
+SORTABLE_TREE_HINT      SORTABLE_HINT · SORTABLE_TREE_HINT_GROUP SORTABLE_HINT_GROUP · keys as Keycap
+SORTABLE_TREE_REFUSAL   SORTABLE_REFUSAL · SORTABLE_TREE_EMPTY SORTABLE_EMPTY · the busy glyph: the shipped Spinner</pre>
+</section>
+
+<!-- ======================= KEYS ======================= -->
+<section class="sec" id="keys">
+  <header>
+    <p class="n">Stage 20 · SortableTree · keyboard, pointer and words</p>
+    <h2>Keys, pointer and words</h2>
+    <p>The tree is CLAUDE.md's fourth "Keyboard ends" pattern, the tree view, as <code>TreeNav</code> draws it, and its carry is the carried-item rule with TreeNav's depth axis. Nothing here is a new pattern.</p>
+  </header>
+  <ul class="kb">
+    <li><b>One tab stop, a roving <code>tabindex</code></b> (the selected row, else the row focused last, else the first). ArrowUp and ArrowDown walk the drawn rows and clamp; Home and End go to the first and the last drawn row; ArrowRight in the reading direction opens a shut row with children and enters an open one, and does nothing at a leaf; ArrowLeft shuts an open row, else climbs to its parent; <code>*</code> opens every shut sibling; a printable key is type-ahead over the drawn labels for 500 ms. An arrow, Home or End with Alt, Ctrl or Meta is the browser's.</li>
+    <li><b>Enter selects</b> the focused row (<code>aria-selected</code>, the <code>selected</code> model); a press on a row's label selects it too. The selection never follows the focus by itself, so walking the tree changes nothing beside it.</li>
+    <li><b>Space lifts</b> a movable row (S1-5 A, the calendar's and the timeline's rule: Space lifts, Enter keeps its own meaning), except inside a running type-ahead prefix, where Space is a character of the prefix as in <code>TreeNav</code> (typing "rack a" finds Rack A and lifts nothing); a lone Space, or one 500 ms after the last character, lifts. The row menu's "Move" lifts as well, and so does the row menu's "Move". While carried: ArrowUp and ArrowDown walk the places at the depth they reach and clamp, never deeper except under an open row that shows children; ArrowRight goes into the row above, a leaf included, opening a shut row (a cancel shuts it again; a held key never opens one); ArrowLeft goes one level out; Home goes to the first place and End to the last place of the top level. Space or Enter drops; Tab drops and lets the browser move on; Escape puts it back (core's <code>carryEscapeGuard</code>); a held Space or Enter acts once. Type-ahead, <code>*</code> and the menu key do nothing while a row is carried. Only a drop that moved calls <code>onMove</code>.</li>
+    <li><b>The row's buttons are not tab stops</b> (S1-4 A). Each is <code>aria-hidden</code> with <code>tabindex="-1"</code>, and each is also a row of the row's menu, which Shift+F10 and the ContextMenu key open on the focused row. Where there is no hover (<code>@media(hover:none)</code>, TreeNav's <code>TREE_NAV_MORE_NO_HOVER</code>) and below <code>sm</code>, a kebab at the row's end opens the same menu; it follows TreeNav's model, <code>aria-hidden</code>, no tab stop, a pointer target, so the tree stays one tab stop. "Move" is the menu's first row, as in TreeNav. <b>Open:</b> a screen reader on a touch screen, with no keyboard, has no way to the menu, which is TreeNav's gap too; a caller whose actions matter there draws them for the selected row beside the tree as well. It would go to <code>docs/residuals.md</code>.</li>
+    <li><b>The pointer</b> drags by the handle only (S1-6 A), past core's engine's threshold, with the ghost at 40% and a copy under the pointer; a press on the handle that does not move does nothing. Over a row the top quarter is the place before it, the bottom quarter the place after it, and the middle half the row itself, the "into" mark, as <code>treeNavPointerPlace</code> reads them; below the last row is the end of the top level; over the dragged row or its sub-tree there is no target, and a release there puts it back. The x is never read, so a place's depth is the row's it is drawn against. A shut row the pointer rests over does not open (S1-13 A, TreeNav as built): it takes the row into its middle half, at the end of its children, and the keyboard is the way to a place inside it.</li>
+    <li><b>The words</b> are TreeNav's carry sentences, reached through <code>labels/common.ts</code> rather than restated: "{label} picked up, in {folder}, {position} of {count}.", "In {folder}, {position} of {count}.", the dropped and the put-back lines, and the refusal "{label} was not moved: {reason}" in an alert region; the hint bar's "place", "into the row above", "out" and "put back". New keys: <code>sortableTree</code> (the menu's name, "Actions for {label}"), <code>sortableTreeMoving</code> ("Moving {label}…", the busy row's description), <code>sortableTreeHintInto</code> ("into the row above", TreeNav's says folder) and <code>sortableTreeEmpty</code> ("Nothing here yet.", the sortable list's wording), in all six catalogues.</li>
+    <li><b>A waiting answer</b> (S1-9 A) draws the row where it was dropped with <code>aria-busy="true"</code>, the Spinner in its actions' place and its description "Moving {label}…"; no row can be lifted until the answer comes. The refusal line is drawn under the tree in <code>--destructive</code> for 6 seconds or until the next lift, as <code>SortableGroup</code>'s is, and said once in the alert region.</li>
+  </ul>
+</section>
+
+<!-- ======================= FIGURES ======================= -->
+<section class="sec" id="figs">
+  <header>
+    <p class="n">Stage 20 · SortableTree · the contrast record</p>
+    <h2>Every pairing the recommended tree draws</h2>
+    <p>On the two grounds it is drawn on, <code>--background</code> and <code>--card</code>. The popover surface reads as the card in the shipped themes, which bind the two to one value; a theme that parts them is measured on its own.</p>
+  </header>
+  <div data-figs='["label page","label card","meta page","meta card","hover label page","hover label card","hover meta page","hover meta card","sel label","sel meta avoided","sel bar","glyph page","glyph card","glyph hover page","glyph hover card","glyph sel","action hover","danger hover","danger hover sel","ring page","ring card","ring hover page","ring hover card","ring sel","lift page","lift card","lift sel","line page","line card","into edge page","into edge card","into outer page","into outer card","into wash page","into wash card","into label page","into label card","into meta avoided page","into meta avoided card","into glyph page","into glyph card","into ring page","into ring card","refusal page","refusal card","hint page","hint card","keycap","busy page","busy card","empty edge page","empty edge card","sel wash avoided"]'></div>
+  <p class="ns"><b>Two new entries, both indicators, enforced at 3:1.</b> The chevron, the handle and the action glyphs on a row that carries the "into" mark, <code>--muted-foreground</code> against the 10% <code>--primary</code> wash, spelled the wash as the ink and the glyph as the ground, as the tree navigation's hundred-and-thirty-sixth is over <code>--sidebar</code>: over <code>--background</code> 4.00 6.47 4.76 6.72 4.81 7.18 and over <code>--card</code> 4.00 5.59 4.76 6.13 4.81 6.44, kingfisher light the thinnest. They would be the next two of <code>indicators</code>: the hundred-and-thirty-seventh and hundred-and-thirty-eighth as the contract stands today (136), later if stage 19's six pending indicators land first; <code>pairs</code> stays at 114.</p>
+  <p class="ns"><b>Everything else is an entry already, and each would name the family as a site:</b> the label on the page and a card (the thirtieth and thirty-first of <code>pairs</code>); the second value on the page and a card (the twenty-seventh and twenty-eighth) and on the hover wash (the forty-eighth and forty-ninth); the label on the hover wash (the sixty-fourth and seventy-sixth); a selected row's label and second value, both <code>--foreground</code> on <code>--muted</code> (the twenty-sixth), and its bar (the twenty-seventh of <code>indicators</code>); the glyphs at rest (the fortieth and thirty-ninth) and on the selected row (the forty-fifth), and on the hover wash held to the text floor by the forty-eighth and forty-ninth of <code>pairs</code>, as the message list's empty box is; a danger action's glyph, <code>--muted-foreground</code> at rest like every glyph and <code>--destructive</code> only on its own hovered <code>--muted</code> fill (the twenty-ninth of <code>indicators</code>, <span class="soft">4.50</span> at worst, kingfisher light), so it is never drawn in <code>--destructive</code> on the hover wash or the "into" wash, where it would read 4.70 and 4.14 and has no entry; the inset ring against the page, a card, the hover wash and the selected row (the eighty-sixth, eighty-third, ninetieth, eighty-seventh and eighty-fifth of <code>indicators</code>, 3.01 at worst on the selected row in noix light, with 0.01 to spare); the lifted edge and the drop line, <code>--primary</code> against the page, a card and <code>--muted</code> (the thirty-fourth, thirty-third and twenty-seventh); the "into" mark's inner edge (the hundred-and-seventeenth and hundred-and-eighteenth), its outer edge (the thirty-fourth and thirty-third), its wash (the hundred-and-nineteenth and hundred-and-twentieth, recorded) and its label (the seventy-first and ninety-first of <code>pairs</code>); the refusal line (the thirty-second and thirty-third); the hint bar (the twenty-seventh and twenty-eighth) and its keycaps (the twenty-sixth); the Spinner (the fortieth and thirty-ninth of <code>indicators</code>); and the empty box's <code>--border</code> edge (the third and fifth, recorded, 1.26 at worst, the line carrying it).</p>
+  <p class="ns"><b>Under a floor, and kept.</b> The inset focus ring on a row that carries the "into" mark reads <span class="under">2.85</span> in noix light, the recorded hundred-and-twenty-first and hundred-and-twenty-second of <code>indicators</code>, which the data table's drop mark already brought; it travels with the owner's ring bundle (CLAUDE.md, invariant 3). It is drawn only while a pointer drags over the focused row, where the dashed edge is painted over the same inset 2px.</p>
+  <p class="ns"><b>Avoided, and so no entry.</b> The second value on a selected row would read <span class="under">4.34</span> in <code>--muted-foreground</code> on <code>--muted</code>, and on the "into" wash <span class="under">4.00</span>, both in kingfisher light, so it turns <code>--foreground</code> on both. A selection drawn as a 10% <code>--primary</code> wash (an alternative of S1-7) would read 1.15-1.18 against the page and is the "into" mark's own fill, so a selected row under a drag could not be told from a marked one. A hovered action on the selected row keeps no fill of its own (<code>--muted</code> on <code>--muted</code> is 1.00): the glyph turning <code>--foreground</code> carries it (the twenty-sixth of <code>pairs</code>).</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 20 · Open choices</p>
+    <h2>What the owner decides</h2>
+    <p>Each with the recommendation first.</p>
+  </header>
+  <ol class="dec">
+    <li><b>S1-1, the home.</b> <span class="prop rec">recommended</span> A, a new family <code>sortable-tree</code> on page ground, reusing core's move logic whole and the shipped looks restated. The other ways are B, <code>TreeNav</code> with a page surface, which restates every sidebar role of nav's rows and adds a selection and reachable buttons to the navigation's family; C, the data table's tree rows made movable, a carry inside a <code>treegrid</code> whose arrows already walk cells, right for a tree with columns and a later piece then; and D, <code>SortableGroup</code> nested, which ADR 0043 closes. The table under S1 has the costs.</li>
+    <li><b>S1-2, core.</b> <span class="prop rec">recommended</span> A, the move logic moves to a neutral module, <code>treeMove.ts</code> (<code>moveTreeRow</code>, <code>treeCarryKey</code>, <code>treePointerPlace</code>, <code>treeSubtree</code>, <code>treeCarryWords</code> and their types), and <code>treeNavMove.ts</code> re-exports every one under its shipped <code>treeNav</code> name, so <code>TreeNav</code> and its callers change nothing; a caller of a catalogue tree is not told to call a navigation function. The other way is B, the new family imports the <code>treeNav*</code> functions as they ship (its node is assignable to <code>TreeNavNode</code>), which adds no export and leaves the names reading as the navigation's.</li>
+    <li><b>S1-3, the name.</b> <span class="prop rec">recommended</span> <code>SortableTree</code>, door none (it is in the barrel: it reaches no library), reading beside <code>SortableList</code> and <code>SortableGroup</code>, whose looks it takes. The other ways are <code>TreeView</code> (what it is, without what it is for) and <code>TreeList</code>.</li>
+    <li><b>S1-4, the role and the buttons.</b> <span class="prop rec">recommended</span> A, <code>role="tree"</code> with <code>treeitem</code> rows and a roving <code>tabindex</code>, the row's buttons <code>aria-hidden</code> pointer targets with <code>tabindex="-1"</code>, each mirrored as a row of the row's menu (Shift+F10, the ContextMenu key, the kebab on a phone): TreeNav's precedent, and the tree pattern the keyboard ends already name. The other ways are B, a <code>treegrid</code> whose buttons are cells, which a keyboard reaches with arrows that the tree's own ArrowRight and ArrowLeft already use, and C, buttons as tab stops inside each treeitem, which puts several stops in a one-stop widget and is not recommended by the ARIA tree pattern.</li>
+    <li><b>S1-5, how a carry starts by keyboard.</b> <span class="prop rec">recommended</span> A, Space on the row lifts it and Enter selects it, with "Move" also first in the row menu: the calendar's and the timeline's rule, one key away. Inside a running type-ahead prefix Space stays a character, so a label with a space can still be typed. The other way is B, the menu's "Move" only, TreeNav's, which costs three keys per move and leaves Space free.</li>
+    <li><b>S1-6, how a pointer drags.</b> <span class="prop rec">recommended</span> A, by the handle only, the sortable list's grip at the row's start with <code>touch-action: manipulation</code>, so a press on the label selects, a press on a button acts, and a finger that moves on the label scrolls the page. The other way is B, the whole row past the engine's threshold, TreeNav's, which leaves no grip on the row and on touch fights the page's scroll.</li>
+    <li><b>S1-7, the selection.</b> <span class="prop rec">recommended</span> A, one selected row (<code>selected</code>, a key or <code>null</code>), drawn as the message list's active row, the opaque <code>--muted</code> with a 3px <code>--primary</code> bar, the second value turning <code>--foreground</code>. The other ways are B, a box per row for several (drawn above), the data table's box column in a tree, which a catalogue's tree did not ask for and which adds a parent-and-children rule; and C, a 10% <code>--primary</code> wash, rejected because it is the "into" mark's fill.</li>
+    <li><b>S1-8, into a leaf.</b> <span class="prop rec">recommended</span> A, the "into" mark on the leaf's middle half (core's quarters, as shipped), and the keyboard's ArrowRight under the row above; the leaf draws a chevron once it has children, and no row ever draws an empty slot. The other way is B, a drop line one level in under the leaf (drawn above), read from the pointer's x, which tells the depth before the drop but needs a horizontal reading core does not make and that a narrow tree cannot give room for.</li>
+    <li><b>S1-9, the answer.</b> <span class="prop rec">recommended</span> A, TreeNav's answered <code>onMove</code>, plus what a page has room for: while a promise waits the row is drawn at its new place with <code>aria-busy</code> and the Spinner, and a refusal draws <code>SORTABLE_REFUSAL</code>'s line under the tree for 6 seconds besides saying it. The other way is B, TreeNav's as built: no busy look and the reason only said (its recorded residual).</li>
+    <li><b>S1-10, the indent.</b> <span class="prop rec">recommended</span> A, 20px a level from a 4px start, capped at <code>indentLimit</code> (8, as the data table's <code>treeIndentLimit</code>), no guide lines. The other way is B, guide lines in <code>--border</code>, which read 1.26-1.57 against the page (the recorded third of <code>indicators</code>) and so would be decoration only.</li>
+    <li><b>S1-11, a phone.</b> <span class="prop rec">recommended</span> A, below <code>sm</code>, and wherever there is no hover, every action folds into the kebab at the row's end (TreeNav's kebab: <code>aria-hidden</code>, no tab stop, a pointer target), and at the touch size rows are 44px and buttons 36px. The other way is B, every button at every width, which at 360px leaves a deep row's label a few characters.</li>
+    <li><b>S1-12, an empty tree.</b> <span class="prop rec">recommended</span> A, one line in <code>SORTABLE_EMPTY</code>'s look, "Nothing here yet.", or the caller's <code>empty</code> slot (an empty state with its own button). A tree with no rows takes no drop from itself, so the line is never a target. The other way is B, nothing drawn, which leaves a card with a heading over a blank.</li>
+    <li><b>S1-13, a shut row under a pointer drag.</b> <span class="prop rec">recommended</span> A, it does not open, as <code>TreeNav</code>'s own drag does not: its middle half takes the row at the end of its children, and the keyboard reaches a place inside it, so a row never opens under a pointer that is only passing. The other way is B, TreeNav's 700 ms hover-open for a drag from elsewhere wired into the move, which reaches any place by pointer at the cost of folders opening on the way and staying open after the drop.</li>
+  </ol>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function ic(n){return '<svg class="i" aria-hidden="true"><use href="#i-'+n+'"/></svg>'}
+
+  // Measured with packages/tokens/src/contrast.ts over the roles read with css.ts, under the
+  // light selector and both dark preludes (which agree for every reading here), in house order
+  // (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark),
+  // rounded to two places; pair path for inks, indicator path for edges, marks and glyphs.
+  var F={
+    "label page":[19.79,18.96,17.80,15.29,17.39,15.95],
+    "label card":[19.79,17.17,17.80,14.11,17.39,14.59],
+    "meta page":[4.73,7.63,5.60,7.80,5.54,8.32],
+    "meta card":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "hover label page":[18.96,17.01,17.07,13.79,16.72,14.42],
+    "hover label card":[18.96,15.79,17.07,13.13,16.72,13.55],
+    "hover meta page":[4.53,6.85,5.37,7.03,5.33,7.52],
+    "hover meta card":[4.53,6.36,5.37,6.70,5.33,7.07],
+    "sel label":[18.16,14.49,16.31,12.18,15.96,12.58],
+    "sel meta avoided":[4.34,5.84,5.13,6.21,5.09,6.56],
+    "sel bar":[8.56,10.22,8.84,5.58,5.32,6.47],
+    "glyph page":[4.74,7.66,5.60,7.80,5.54,8.32],
+    "glyph card":[4.74,6.93,5.60,7.20,5.54,7.61],
+    "glyph hover page":[4.53,6.85,5.37,7.03,5.33,7.52],
+    "glyph hover card":[4.53,6.36,5.37,6.70,5.33,7.07],
+    "glyph sel":[4.35,5.85,5.13,6.21,5.09,6.56],
+    "action hover":[18.16,14.49,16.31,12.18,15.96,12.58],
+    "danger hover":[4.50,5.26,6.02,5.04,5.22,5.91],
+    "danger hover sel":[4.50,5.26,6.02,5.04,5.22,5.91],
+    "ring page":[9.34,13.38,9.65,7.00,3.28,8.21],
+    "ring card":[9.34,12.11,9.65,6.46,3.28,7.51],
+    "ring hover page":[8.95,12.00,9.25,6.32,3.15,7.42],
+    "ring hover card":[8.95,11.14,9.25,6.02,3.15,6.97],
+    "ring sel":[8.56,10.22,8.84,5.58,3.01,6.47],
+    "lift page":[9.34,13.38,9.65,7.00,5.79,8.21],
+    "lift card":[9.34,12.11,9.65,6.46,5.79,7.51],
+    "lift sel":[8.56,10.22,8.84,5.58,5.32,6.47],
+    "line page":[9.34,13.38,9.65,7.00,5.79,8.21],
+    "line card":[9.34,12.11,9.65,6.46,5.79,7.51],
+    "into edge page":[7.89,11.35,8.21,6.04,5.03,7.08],
+    "into edge card":[7.89,9.80,8.21,5.50,5.03,6.36],
+    "into outer page":[9.34,13.38,9.65,7.00,5.79,8.21],
+    "into outer card":[9.34,12.11,9.65,6.46,5.79,7.51],
+    "into wash page":[1.18,1.18,1.18,1.16,1.15,1.16],
+    "into wash card":[1.18,1.24,1.18,1.17,1.15,1.18],
+    "into label page":[16.72,16.08,15.15,13.18,15.10,13.76],
+    "into label card":[16.72,13.88,15.15,12.02,15.10,12.35],
+    "into meta avoided page":[4.00,6.47,4.76,6.72,4.81,7.18],
+    "into meta avoided card":[4.00,5.59,4.76,6.13,4.81,6.44],
+    "into glyph page":[4.00,6.47,4.76,6.72,4.81,7.18],
+    "into glyph card":[4.00,5.59,4.76,6.13,4.81,6.44],
+    "into ring page":[7.89,11.35,8.21,6.04,2.85,7.08],
+    "into ring card":[7.89,9.80,8.21,5.50,2.85,6.36],
+    "refusal page":[4.90,6.89,6.57,6.32,5.69,7.50],
+    "refusal card":[4.90,6.24,6.57,5.83,5.69,6.86],
+    "hint page":[4.73,7.63,5.60,7.80,5.54,8.32],
+    "hint card":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "keycap":[18.16,14.49,16.31,12.18,15.96,12.58],
+    "busy page":[4.74,7.66,5.60,7.80,5.54,8.32],
+    "busy card":[4.74,6.93,5.60,7.20,5.54,7.61],
+    "empty edge page":[1.26,1.26,1.28,1.44,1.26,1.57],
+    "empty edge card":[1.26,1.32,1.28,1.33,1.26,1.43],
+    "sel wash avoided":[1.18,1.18,1.18,1.16,1.15,1.16]
+  };
+  var LABEL={
+    "label page":"a row's label · --foreground on --background (the 30th of pairs)",
+    "label card":"a row's label · --foreground on --card (the 31st)",
+    "meta page":"the second value · --muted-foreground on --background (the 27th)",
+    "meta card":"the second value · --muted-foreground on --card (the 28th)",
+    "hover label page":"a hovered row's label · --foreground on 50% --muted over --background (the 64th)",
+    "hover label card":"a hovered row's label · --foreground on 50% --muted over --card (the 76th)",
+    "hover meta page":"a hovered row's second value · --muted-foreground on 50% --muted over --background (the 48th)",
+    "hover meta card":"a hovered row's second value · --muted-foreground on 50% --muted over --card (the 49th)",
+    "sel label":"a selected row's label and second value · --foreground on --muted (the 26th)",
+    "sel meta avoided":"avoided · --muted-foreground on --muted, a selected row's second value",
+    "sel bar":"a selected row's 3px bar · --primary against --muted (the 27th of indicators)",
+    "glyph page":"the handle, chevron and action glyphs · --muted-foreground against --background (the 40th)",
+    "glyph card":"the glyphs · --muted-foreground against --card (the 39th)",
+    "glyph hover page":"the glyphs on a hovered row · held to the text floor by the 48th of pairs",
+    "glyph hover card":"the glyphs on a hovered row in a card · held by the 49th of pairs",
+    "glyph sel":"the glyphs on a selected row · --muted-foreground against --muted (the 45th of indicators)",
+    "action hover":"a hovered action's glyph on its --muted fill · --foreground on --muted (the 26th of pairs)",
+    "danger hover":"a hovered danger action's glyph on its --muted fill · --destructive against --muted (the 29th of indicators)",
+    "danger hover sel":"the same on a selected row, whose --muted shows through · --destructive against --muted (the 29th)",
+    "ring page":"the inset focus ring · --ring against --background (the 86th of indicators)",
+    "ring card":"the inset focus ring · --ring against --card (the 83rd)",
+    "ring hover page":"the ring on a hovered row · 50% --muted over --background against --ring (the 90th)",
+    "ring hover card":"the ring on a hovered row in a card · 50% --muted over --card against --ring (the 87th)",
+    "ring sel":"the ring on a selected row · --ring against --muted (the 85th)",
+    "lift page":"the carried row's 2px edge and the copy's · --primary against --background (the 34th)",
+    "lift card":"the carried row's edge in a card · --primary against --card (the 33rd)",
+    "lift sel":"the carried row's edge when it is the selected row · --primary against --muted (the 27th)",
+    "line page":"the drop line · --primary against --background (the 34th)",
+    "line card":"the drop line · --primary against --card (the 33rd)",
+    "into edge page":"the 'into' mark's dashed edge on its wash · 10% --primary over --background against --primary (the 117th)",
+    "into edge card":"the 'into' mark's edge on its wash in a card · over --card (the 118th)",
+    "into outer page":"the 'into' mark's edge, outer side · --primary against --background (the 34th)",
+    "into outer card":"the 'into' mark's edge, outer side · --primary against --card (the 33rd)",
+    "into wash page":"the 'into' wash alone · against --background (the 119th, recorded)",
+    "into wash card":"the 'into' wash alone · against --card (the 120th, recorded)",
+    "into label page":"a marked row's label · --foreground on 10% --primary over --background (the 71st of pairs)",
+    "into label card":"a marked row's label · --foreground on 10% --primary over --card (the 91st)",
+    "into meta avoided page":"avoided · --muted-foreground on the 'into' wash over --background",
+    "into meta avoided card":"avoided · --muted-foreground on the 'into' wash over --card",
+    "into glyph page":"NEW · the glyphs on a marked row · 10% --primary over --background against --muted-foreground",
+    "into glyph card":"NEW · the glyphs on a marked row in a card · 10% --primary over --card against --muted-foreground",
+    "into ring page":"the ring on a marked row · 10% --primary over --background against --ring (the 121st, recorded)",
+    "into ring card":"the ring on a marked row in a card · over --card (the 122nd, recorded)",
+    "refusal page":"the refusal line · --destructive on --background (the 32nd of pairs)",
+    "refusal card":"the refusal line · --destructive on --card (the 33rd)",
+    "hint page":"the hint bar's words · --muted-foreground on --background (the 27th)",
+    "hint card":"the hint bar's words · --muted-foreground on --card (the 28th)",
+    "keycap":"a keycap · --foreground on --muted (the 26th)",
+    "busy page":"the Spinner · --muted-foreground against --background (the 40th of indicators)",
+    "busy card":"the Spinner · --muted-foreground against --card (the 39th)",
+    "empty edge page":"the empty line's dashed edge · --border against --background (the 3rd, recorded)",
+    "empty edge card":"the empty line's dashed edge · --border against --card (the 5th, recorded)",
+    "sel wash avoided":"avoided (S1-7 C) · a 10% --primary selection wash against --background"
+  };
+  var FLOOR={"danger hover":3,"danger hover sel":3,"sel bar":3,"glyph page":3,"glyph card":3,"glyph sel":3,"ring page":3,"ring card":3,"ring hover page":3,"ring hover card":3,"ring sel":3,"lift page":3,"lift card":3,"lift sel":3,"line page":3,"line card":3,"into edge page":3,"into edge card":3,"into outer page":3,"into outer card":3,"into wash page":3,"into wash card":3,"into glyph page":3,"into glyph card":3,"into ring page":3,"into ring card":3,"busy page":3,"busy card":3,"empty edge page":3,"empty edge card":3,"sel wash avoided":3};
+  var HEAD=['kingfisher light','kingfisher dark','graphite light','graphite dark','noix light','noix dark'];
+  function cell(v,floor){return v<floor?'<span class="under">'+v.toFixed(2)+'</span>':(v<4.5?'<span class="soft" title="under 4.5, clears its 3:1 floor">'+v.toFixed(2)+'</span>':v.toFixed(2))}
+  document.querySelectorAll('[data-figs]').forEach(function(el){
+    var keys=JSON.parse(el.getAttribute('data-figs'));
+    var h='<table class="ch"><thead><tr><th>Pairing</th>'+HEAD.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>';
+    keys.forEach(function(k){var fl=FLOOR[k]||4.5;h+='<tr><td>'+esc(LABEL[k])+'</td>'+F[k].map(function(v){return '<td class="fig">'+cell(v,fl)+'</td>'}).join('')+'</tr>'});
+    el.outerHTML=h+'</tbody></table>';
+  });
+
+  // ---- the trees ---------------------------------------------------------------------------------
+  // A row: [level, label, meta, flags]. Flags: open, shut (has children), sel, hover, foc, lift,
+  // ghost, into, busy, fixed, dis, kids (a leaf drawn with the chevron it would take), hovbtn.
+  var CAT=[
+    [1,'Drivetrain','48 parts','open'],
+    [2,'Chains','12',''],
+    [2,'Cassettes','9',''],
+    [2,'Chainrings','7',''],
+    [1,'Brakes','28 parts','open'],
+    [2,'Pads','22',''],
+    [2,'Rotors','6',''],
+    [1,'Wheels','31 parts','shut'],
+    [1,'Tools','15 parts','fixed']
+  ];
+  function rows(over){
+    return CAT.map(function(r,i){var f=r[3]+(over[i]?' '+over[i]:'');return [r[0],r[1],r[2],f]});
+  }
+  function flag(f,n){return (' '+f+' ').indexOf(' '+n+' ')>=0}
+  function actions(f,o){
+    if(flag(f,'busy'))return '<span class="ac" aria-hidden="true"><span class="spin"></span></span>';
+    if(o.phone)return '<span class="ac" aria-hidden="true"><button type="button" tabindex="-1" class="ab">'+ic('more')+'</button></span>';
+    return '<span class="ac" aria-hidden="true">'+
+      '<button type="button" tabindex="-1" class="ab'+(flag(f,'hovbtn')?' hov':'')+'">'+ic('plus')+'</button>'+
+      '<button type="button" tabindex="-1" class="ab">'+ic('pen')+'</button>'+
+      '<button type="button" tabindex="-1" class="ab danger'+(flag(f,'hovdanger')?' hov':'')+'">'+ic('trash')+'</button></span>';
+  }
+  function row(r,o){
+    var lv=r[0],f=r[3],cls='sr';
+    ['sel','hover','foc','lift','ghost','into','busy','dis'].forEach(function(n){if(flag(f,n))cls+=' '+n});
+    var kids=flag(f,'open')||flag(f,'shut')||flag(f,'kids');
+    var tg=kids?'<span class="tg '+(flag(f,'open')?'open':'shut')+'" aria-hidden="true">'+ic('chev')+'</span>':'<span class="tg sp" aria-hidden="true">'+ic('chev')+'</span>';
+    var gr=flag(f,'fixed')?'<span class="gr lock" aria-hidden="true">'+ic('lock')+'</span>':'<span class="gr" aria-hidden="true">'+ic('grip')+'</span>';
+    var box=o.boxes?'<span class="bx'+(flag(f,'sel')?' on':'')+'" aria-hidden="true"></span>':'';
+    var aria=' role="treeitem" aria-level="'+lv+'"'+(kids?' aria-expanded="'+(flag(f,'open')?'true':'false')+'"':'')+' aria-selected="'+(flag(f,'sel')?'true':'false')+'"'+(flag(f,'busy')?' aria-busy="true"':'')+(flag(f,'foc')?' tabindex="0"':' tabindex="-1"');
+    var line='';
+    if(o.line&&o.line.at===r.i){line='<span class="dl '+o.line.edge+(o.line.deeper?' deeper':'')+'" style="--ld:'+o.line.level+'" data-new aria-hidden="true"></span>'}
+    var nw=(flag(f,'into')||flag(f,'lift')||flag(f,'sel')||flag(f,'busy'))?' data-new':'';
+    return '<div class="'+cls+'"'+aria+' style="--d:'+lv+'"'+nw+'>'+line+gr+box+tg+'<span class="lb">'+esc(r[1])+'</span><span class="mt">'+esc(r[2])+'</span>'+actions(f,o)+'</div>';
+  }
+  function tree(list,o){
+    o=o||{};
+    var h=(o.title?'<h4>'+esc(o.title)+'</h4>':'')+'<div class="tr'+(o.touch?' touch':'')+'" role="tree" aria-label="'+esc(o.title||'Part categories')+'" data-new>';
+    list.forEach(function(r,i){r.i=i;h+=row(r,o)});
+    if(o.copy){h+='<div class="cp" style="top:'+o.copy.top+'px;inset-inline-start:'+o.copy.start+'px" aria-hidden="true">'+row([o.copy.level,o.copy.label,o.copy.meta,''],{})+'<svg class="ptr" style="top:20px;inset-inline-start:70px" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3l14 8-6 2-2 6z"/></svg></div>'}
+    h+='</div>';
+    if(o.hint)h+='<p class="hn" data-new><span><span class="kc">↑</span><span class="kc">↓</span> place</span><span><span class="kc">'+(o.rtl?'←':'→')+'</span> into the row above</span><span><span class="kc">'+(o.rtl?'→':'←')+'</span> out</span><span><span class="kc">Space</span> drop</span><span><span class="kc">Esc</span> put back</span></p>';
+    if(o.refusal)h+='<p class="rf" role="alert" data-new>'+esc(o.refusal)+'</p>';
+    return h;
+  }
+  var T={
+    rest:function(){return tree(rows({2:'hover hovdanger',5:'sel',6:'foc'}),{title:'Part categories'})},
+    'rest-card':function(){return tree(rows({5:'sel foc'}),{title:'Part categories'})},
+    carry:function(){
+      // Chains carried by keyboard, drawn below Cassettes.
+      var l=rows({});var chains=l[1];l.splice(1,1);l.splice(2,0,chains);chains[3]+=' lift foc';
+      return tree(l,{title:'Part categories',hint:true});
+    },
+    'carry-into':function(){
+      // Chains under Chainrings: Chainrings takes the chevron it would get, Chains one level in.
+      var l=rows({3:'kids open'});var chains=l[1];l.splice(1,1);chains=[3,chains[1],chains[2],'lift foc'];l.splice(3,0,chains);
+      return tree(l,{title:'Part categories',hint:true});
+    },
+    'drag-line':function(){
+      return tree(rows({1:'ghost'}),{title:'Part categories',line:{at:6,edge:'before',level:2},copy:{top:186,start:40,level:2,label:'Chains',meta:'12'}});
+    },
+    'drag-into':function(){
+      return tree(rows({1:'ghost',6:'into'}),{title:'Part categories',copy:{top:212,start:70,level:2,label:'Chains',meta:'12'}});
+    },
+    busy:function(){
+      var l=rows({});var chains=l[1];l.splice(1,1);chains=[2,chains[1],chains[2],'busy'];l.splice(5,0,chains);
+      return tree(l,{title:'Part categories'});
+    },
+    refused:function(){
+      return tree(rows({1:'foc'}),{title:'Part categories',refusal:'Chains was not moved: Brakes holds brake parts only.'});
+    },
+    own:function(){
+      return tree(rows({0:'ghost',1:'ghost',2:'ghost',3:'ghost'}),{title:'Part categories',copy:{top:60,start:60,level:1,label:'Drivetrain',meta:'48 parts'}});
+    },
+    empty:function(){return '<h4>Part categories</h4><div class="tr" role="tree" aria-label="Part categories" data-new><div class="em">Nothing here yet.</div></div>'},
+    rtl:function(){
+      return tree(rows({1:'ghost',3:'into',5:'sel'}),{title:'Part categories',rtl:true,copy:{top:110,start:60,level:2,label:'Chains',meta:'12'}});
+    },
+    phone:function(){
+      var l=[[1,'Back room','4 areas','open'],[2,'Rack A','','open'],[3,'Shelf 1','',''],[3,'Shelf 2','','sel foc'],[2,'Rack B','','shut'],[2,'Tyre wall','',''],[1,'Front bench','','shut'],[1,'Van','','']];
+      return tree(l,{title:'Storage areas',touch:true,phone:true});
+    },
+    'alt-boxes':function(){return tree(rows({5:'sel',6:'sel'}),{title:'Part categories',boxes:true})},
+    'alt-deeper':function(){
+      return tree(rows({1:'ghost'}),{title:'Part categories',line:{at:6,edge:'after',level:3,deeper:true},copy:{top:230,start:90,level:2,label:'Chains',meta:'12'}});
+    }
+  };
+  document.querySelectorAll('[data-tree]').forEach(function(el){el.innerHTML=T[el.getAttribute('data-tree')]()});
+
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String((x.dataset.mark==='on')===on))});
+      return;
+    }
+    var v=e.target.closest('[data-bar-v]');if(!v)return;
+    state.theme=v.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(state.theme===x.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
