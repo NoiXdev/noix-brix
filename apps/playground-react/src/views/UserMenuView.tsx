@@ -26,7 +26,7 @@ const leave = { id: 'sign-out', label: 'Sign out' };
 /** The rows beside a status line: the row that opens the caller's own status dialog among them. */
 const statusItems = [
     { id: 'profile', label: 'Profile', hint: 'G P' },
-    { id: 'status', label: 'Change status…' },
+    { id: 'status', label: 'Change status…', opens: 'dialog' as const },
     { id: 'settings', label: 'Settings', hint: 'G S' },
 ];
 

@@ -27,7 +27,7 @@ import {
     menuLabelClass,
 } from '../menu';
 import { PanelDialog } from '../menu/menuContext';
-import { ChevronsUpDownIcon, ExternalLinkIcon } from '../icon';
+import { ChevronRightIcon, ChevronsUpDownIcon, ExternalLinkIcon } from '../icon';
 import { RecordAvatar } from '../record-avatar';
 import { leavesSite, opensNewTab } from './outsideLink';
 import type { UserMenuItem } from './userMenuItem';
@@ -47,7 +47,7 @@ export type UserMenuProps = Omit<
     image?: string;
     /**
      * The menu's rows, in order: each an `id`, a `label`, and optionally a hint or disabled. A row
-     * may also be a `link` or a `radio` row (see `UserMenuItem`).
+     * may also be a `link` or a `radio` row, or say what it opens (`opens`) (see `UserMenuItem`).
      */
     items: UserMenuItem[];
     /** The row for leaving, drawn apart and in the destructive ink. */
@@ -95,6 +95,13 @@ const ROW_TRIGGER_CLASS =
     'group/user text-sidebar-foreground hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent flex w-full items-center gap-[9px] rounded-lg px-2 py-1.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 const AVATAR_TRIGGER_CLASS =
     'focus-visible:ring-ring focus-visible:ring-offset-background rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2';
+
+/**
+ * The end of a row that opens something and also draws a hint: the hint and the chevron kept
+ * together, because the row's `justify-between` would otherwise centre the hint between the label
+ * and the chevron. Layout only; a row with no hint draws the chevron bare, as a sub-menu trigger.
+ */
+const END_CLASS = 'flex items-center gap-2';
 
 /**
  * The quiet text beside a label. On a disabled row it is the row's own ink at the row's own fade
@@ -187,6 +194,12 @@ function saves(item: LinkRow): boolean {
  * and `Dropdown` do, whether or not the row is disabled: the arrow keys skip a disabled row, so
  * the reason it gives would otherwise reach only a pointer. The id is built from `useId` and the
  * row's position, never from the row's own `id`, so two menus on a page never share one.
+ * A row with `opens` (`'dialog'` or `'menu'`) writes `aria-haspopup` with that value and draws, at
+ * its end, the chevron a sub-menu's trigger draws (`aria-hidden`, the row's own ink, the same in
+ * either reading direction as that trigger's), after the hint when there is one. Choosing it still
+ * calls `onSelect`; the caller opens what it opens. `'menu'` means the caller opens a
+ * `role="menu"` panel on select: the row is not a sub-menu (compose `MenuSub` for that) and
+ * ArrowRight does not open it. A link row takes no `opens`.
  * `onOpenChange` reports opening and closing; the menu keeps its own state and takes no `open`.
  *
  * EMPTY AND MISSING. With no `items` the panel holds the identity and, if given, the leaving row
@@ -565,24 +578,36 @@ export function UserMenu({
                                     </MenuItem>
                                 );
                             }
+                            const hintEnd = item.hint ? (
+                                <span
+                                    id={hintId(index)}
+                                    data-slot="user-menu-hint"
+                                    className={hintClass(item.disabled)}
+                                >
+                                    {item.hint}
+                                </span>
+                            ) : null;
                             return (
                                 <MenuItem
                                     key={item.id}
                                     data-testid={`user-menu-${item.id}`}
                                     disabled={item.disabled}
                                     aria-describedby={item.hint ? hintId(index) : undefined}
+                                    aria-haspopup={item.opens}
                                     onSelect={() => onSelect?.(item.id)}
                                 >
                                     <span>{item.label}</span>
-                                    {item.hint ? (
-                                        <span
-                                            id={hintId(index)}
-                                            data-slot="user-menu-hint"
-                                            className={hintClass(item.disabled)}
-                                        >
-                                            {item.hint}
+                                    {item.opens && item.hint ? (
+                                        <span className={END_CLASS}>
+                                            {hintEnd}
+                                            <ChevronRightIcon />
                                         </span>
-                                    ) : null}
+                                    ) : (
+                                        <>
+                                            {hintEnd}
+                                            {item.opens ? <ChevronRightIcon /> : null}
+                                        </>
+                                    )}
                                 </MenuItem>
                             );
                         })}

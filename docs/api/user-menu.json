@@ -52,7 +52,7 @@
             "type": "UserMenuItem[]",
             "required": true,
             "default": null,
-            "description": "The menu's rows, in order: each an `id`, a `label`, and optionally a hint or disabled. A row may also be a `link` or a `radio` row (see `UserMenuItem`).",
+            "description": "The menu's rows, in order: each an `id`, a `label`, and optionally a hint or disabled. A row may also be a `link` or a `radio` row, or say what it opens (`opens`) (see `UserMenuItem`).",
             "kind": "prop",
             "source": "brix"
           },
@@ -181,7 +181,7 @@
             "type": "UserMenuItem[]",
             "required": true,
             "default": null,
-            "description": "The menu's rows, in order: each an `id`, a `label`, and optionally a hint or disabled. A row may also be a `link` or a `radio` row (see `UserMenuItem`).",
+            "description": "The menu's rows, in order: each an `id`, a `label`, and optionally a hint or disabled. A row may also be a `link` or a `radio` row, or say what it opens (`opens`) (see `UserMenuItem`).",
             "kind": "prop",
             "source": "brix"
           },

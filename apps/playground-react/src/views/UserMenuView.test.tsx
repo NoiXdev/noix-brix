@@ -86,7 +86,7 @@ describe('the user menu page', () => {
     });
 
     it('draws a presence chip in the head, and the row trigger shows the name alone', async () => {
-        // Reddened by: dropping `status` from the demonstration.
+        // Reddened by: dropping `status`, or `opens` from the status row, in the demonstration.
         const states = await declaredStates();
         const row = document.querySelector<HTMLElement>(
             '[data-testid="status-row-trigger"] [data-slot="user-menu-trigger"]',
@@ -99,6 +99,9 @@ describe('the user menu page', () => {
         const status = panel.querySelector('[data-slot="user-menu-status"]')!;
         expect(status.querySelector('[data-slot="presence-chip"]')).not.toBeNull();
         expect(panel.getAttribute('aria-describedby')).toBe(status.id);
+        const statusRow = panel.querySelector('[data-testid="user-menu-status"]')!;
+        expect(statusRow.getAttribute('aria-haspopup')).toBe('dialog');
+        expect(statusRow.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
         await act(() => states[4]!.close());
     });
 

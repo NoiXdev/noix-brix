@@ -21,7 +21,7 @@ import {
     menuLabelClass,
 } from '../menu';
 import { PANEL_DIALOG } from '../menu/panelDialog';
-import { ChevronsUpDownIcon, ExternalLinkIcon } from '../icon';
+import { ChevronRightIcon, ChevronsUpDownIcon, ExternalLinkIcon } from '../icon';
 import { RecordAvatar } from '../record-avatar';
 import { leavesSite, opensNewTab } from './outsideLink';
 import type { UserMenuItem } from './userMenuItem';
@@ -77,6 +77,14 @@ import type { UserMenuItem } from './userMenuItem';
  * skipped by the arrow keys, so the reason it gives would otherwise reach only a pointer. The id
  * is built from the instance's `useId` and the row's position, never from the row's `id` (which
  * is the consumer's and may hold a space), so two instances on a page never share one.
+ *
+ * A ROW THAT OPENS SOMETHING. An action row with `opens` (`'dialog'` or `'menu'`) writes
+ * `aria-haspopup` with that value and draws, at its end, the chevron a sub-menu's trigger draws
+ * (`aria-hidden`, the row's own ink, the same in either reading direction as that trigger's), after
+ * the hint when there is one. Choosing the row still emits `select`; the caller opens what it
+ * opens. `'menu'` means the caller opens a `role="menu"` panel on select: the row is not a
+ * sub-menu (compose `MenuSub` for that) and ArrowRight does not open it. A link row takes no
+ * `opens`.
  *
  * LINK AND RADIO ROWS (`UserMenuItem`). A `link` row is the menu row drawn as-child over an
  * anchor: `to` through the door the navigation row uses (`lib/routerLink.ts`), `href` always a
@@ -161,7 +169,7 @@ const props = defineProps<
         image?: string;
         /**
          * The menu's rows, in order: each an `id`, a `label`, and optionally a hint or disabled. A row
-         * may also be a `link` or a `radio` row (see `UserMenuItem`).
+         * may also be a `link` or a `radio` row, or say what it opens (`opens`) (see `UserMenuItem`).
          */
         items: UserMenuItem[];
         /** The row for leaving, drawn apart and in the destructive ink. */
@@ -204,6 +212,16 @@ const uid = useId();
 function hintId(index: number): string {
     return `${uid}-hint-i:${index}`;
 }
+
+/**
+ * The end of a row that opens something and also draws a hint: the hint and the chevron kept
+ * together, because the row's `justify-between` would otherwise centre the hint between the label
+ * and the chevron. Layout only; a row with no hint draws the chevron bare, as a sub-menu trigger.
+ */
+const END_CLASS = 'flex items-center gap-2';
+
+/** Draws its children and nothing around them: the end of a row that needs no wrapper. */
+const Bare: FunctionalComponent = (_props, { slots }) => slots.default?.();
 
 /**
  * The quiet text beside a label. On a disabled row it is the row's own ink at the row's own fade
@@ -549,17 +567,24 @@ function stopAtSlot(event: KeyboardEvent): void {
                         :data-testid="`user-menu-${item.id}`"
                         :disabled="item.disabled"
                         :aria-describedby="item.hint ? hintId(index) : undefined"
+                        :aria-haspopup="item.opens"
                         @select="emit('select', item.id)"
                     >
                         <span>{{ item.label }}</span>
-                        <span
-                            v-if="item.hint"
-                            :id="hintId(index)"
-                            data-slot="user-menu-hint"
-                            :class="hintClass(item.disabled)"
+                        <component
+                            :is="item.opens && item.hint ? 'span' : Bare"
+                            :class="item.opens && item.hint ? END_CLASS : undefined"
                         >
-                            {{ item.hint }}
-                        </span>
+                            <span
+                                v-if="item.hint"
+                                :id="hintId(index)"
+                                data-slot="user-menu-hint"
+                                :class="hintClass(item.disabled)"
+                            >
+                                {{ item.hint }}
+                            </span>
+                            <ChevronRightIcon v-if="item.opens" />
+                        </component>
                     </MenuItem>
                 </template>
                 <template v-if="leave">
