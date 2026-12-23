@@ -471,10 +471,10 @@
         "props": [
           {
             "name": "modelValue",
-            "type": "string",
+            "type": "E extends string ? T | null : T",
             "required": false,
             "default": "undefined",
-            "description": "The chosen option's value. Left out, the field keeps its own.",
+            "description": "The chosen option's value. Left out, the field keeps its own. `null` (with `emptyLabel`) is the empty entry.",
             "kind": "prop",
             "source": "brix"
           },
@@ -493,6 +493,15 @@
             "required": false,
             "default": "undefined",
             "description": "The trigger's text while nothing is chosen. Defaults to the label contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyLabel",
+            "type": "E",
+            "required": false,
+            "default": "undefined",
+            "description": "The label of a leading entry that stands for no value (\"All\", \"None\"). Choosing it emits `null`, and the trigger shows it while the value is empty. Left out or blank, there is no such entry. Whether there is one is fixed when the field is created.",
             "kind": "prop",
             "source": "brix"
           },
@@ -537,8 +546,8 @@
         "events": [
           {
             "name": "update:modelValue",
-            "payload": "value: string",
-            "description": "The value of the option a person chose.",
+            "payload": "value: E extends string ? T | null : T",
+            "description": "The value of the option a person chose, or `null` for the `emptyLabel` entry.",
             "source": "brix"
           }
         ],
@@ -955,7 +964,7 @@
         "exposed": []
       }
     ],
-    "types": ["SelectFieldOption"],
+    "types": ["SelectFieldModel", "SelectFieldOption"],
     "example": "<script setup lang=\"ts\">\nimport { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Select default-value=\"28\">\n        <SelectTrigger aria-label=\"Wheel size\">\n            <SelectValue />\n        </SelectTrigger>\n        <SelectContent>\n            <SelectItem value=\"26\">26 inch</SelectItem>\n            <SelectItem value=\"28\">28 inch</SelectItem>\n            <SelectItem value=\"29\">29 inch</SelectItem>\n        </SelectContent>\n    </Select>\n</template>\n"
   },
   "react": {
@@ -1313,16 +1322,16 @@
           },
           {
             "name": "value",
-            "type": "string",
+            "type": "SelectFieldModel<T, E>",
             "required": false,
             "default": null,
-            "description": "The chosen option's value. Give it and the caller owns it; leave it out and the field keeps its own.",
+            "description": "The chosen option's value. Give it and the caller owns it; leave it out and the field keeps its own. `null` (with `emptyLabel`) is the empty entry.",
             "kind": "prop",
             "source": "brix"
           },
           {
             "name": "defaultValue",
-            "type": "string",
+            "type": "SelectFieldModel<T, E>",
             "required": false,
             "default": null,
             "description": "The value the field starts on while it keeps its own.",
@@ -1331,10 +1340,10 @@
           },
           {
             "name": "onValueChange",
-            "type": "(value: string) => void",
+            "type": "(value: SelectFieldModel<T, E>) => void",
             "required": false,
             "default": null,
-            "description": "Called with the value of the option a person chose.",
+            "description": "Called with the value of the option a person chose, or `null` for the `emptyLabel` entry.",
             "kind": "callback",
             "source": "brix"
           },
@@ -1353,6 +1362,15 @@
             "required": false,
             "default": null,
             "description": "The trigger's text while nothing is chosen. Defaults to the label contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyLabel",
+            "type": "E",
+            "required": false,
+            "default": null,
+            "description": "The label of a leading entry that stands for no value (\"All\", \"None\"). Choosing it calls `onValueChange` with `null`, and the trigger shows it while the value is empty. Left out or blank, there is no such entry. Whether there is one is fixed when the field mounts.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1651,7 +1669,7 @@
         "exposed": []
       }
     ],
-    "types": ["SelectFieldOption"],
+    "types": ["SelectFieldModel", "SelectFieldOption"],
     "example": "import {\n    Select,\n    SelectContent,\n    SelectItem,\n    SelectTrigger,\n    SelectValue,\n} from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <Select defaultValue=\"28\">\n            <SelectTrigger aria-label=\"Wheel size\">\n                <SelectValue />\n            </SelectTrigger>\n            <SelectContent>\n                <SelectItem value=\"26\">26 inch</SelectItem>\n                <SelectItem value=\"28\">28 inch</SelectItem>\n                <SelectItem value=\"29\">29 inch</SelectItem>\n            </SelectContent>\n        </Select>\n    );\n}\n"
   }
 }

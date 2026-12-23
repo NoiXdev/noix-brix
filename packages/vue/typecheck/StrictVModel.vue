@@ -3,8 +3,9 @@
  * Never mounted: `pnpm typecheck` reads it under `strictTemplates` with `strictVModel`. Each
  * `v-model` below binds a value no narrower than what the component emits for it, the shapes a
  * consumer writes: a `string`, a `number` (on an `Input` only with `type="number"`), a value that
- * may be `undefined`, a union of literals, and a component bound to no model at all. A textarea
- * emits text only, so a `number` model is refused there; `Textarea.test.ts` pins that. A modifier
+ * may be `undefined`, a union of literals, a `string | null` (on a `SelectField` only with
+ * `emptyLabel`), and a component bound to no model at all. A textarea emits text only, so a
+ * `number` model is refused there; `Textarea.test.ts` pins that. A modifier
  * (`v-model.number`) is not among them: the components declare no `modelModifiers`, so a strict
  * check rejects it as an unknown prop whatever the model's type. The script reads the exported
  * props type as a consumer's helper would. Values come from the demo world. It is outside `src`,
@@ -15,6 +16,7 @@ import {
     Input,
     LimitedTextarea,
     SegmentedChoice,
+    SelectField,
     Slider,
     Textarea,
     type SegmentedOption,
@@ -51,6 +53,31 @@ const readNumber: InputProps['modelValue'] = 32;
 type TextareaProps = InstanceType<typeof Textarea>['$props'];
 const readNote: TextareaProps['modelValue'] = 'Rear hub runs rough';
 void [readText, readNumber, readNote];
+
+/** A select's model: a plain `string`, and a nullable one with the empty entry. */
+const category = ref('tyres');
+const anyCategory = ref<string | null>(null);
+const categories = [
+    { value: 'tyres', label: 'Tyres' },
+    { value: 'brakes', label: 'Brakes' },
+];
+
+/**
+ * The refusals, written as the calls a template compiles to, because a template cannot carry an
+ * expected error: with `emptyLabel` the field emits `null`, which a `string` model or listener
+ * cannot hold. Never called.
+ */
+function refused(): void {
+    SelectField({
+        options: categories,
+        emptyLabel: 'All',
+        // @ts-expect-error — `emptyLabel` makes the emitted value `string | null`
+        'onUpdate:modelValue': (value: string) => value,
+    });
+    // @ts-expect-error — a nullable model without `emptyLabel` is never emitted, and is refused
+    SelectField({ options: categories, modelValue: null });
+}
+void refused;
 
 function seen(value: string): void {
     workshop.value = value;
@@ -90,4 +117,14 @@ function seen(value: string): void {
     <Slider v-model="tubes" :max="20" aria-label="Spare tubes" @commit="kept" />
     <Slider v-model="days" :max="90" aria-label="Days to keep" />
     <Slider aria-label="Unbound" />
+
+    <SelectField v-model="category" :options="categories" aria-label="Category" />
+    <SelectField
+        v-model="anyCategory"
+        :options="categories"
+        empty-label="All"
+        aria-label="Any category"
+    />
+    <SelectField :options="categories" aria-label="Unbound" />
+    <SelectField :options="categories" empty-label="All" aria-label="Unbound, all" />
 </template>

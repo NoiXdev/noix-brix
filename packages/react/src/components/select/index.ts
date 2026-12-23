@@ -10,4 +10,4 @@ export { SelectScrollUpButton } from './SelectScrollUpButton';
 export { SelectSeparator } from './SelectSeparator';
 export { SelectTrigger } from './SelectTrigger';
 export { SelectValue } from './SelectValue';
-export type { SelectFieldOption } from './types';
+export type { SelectFieldModel, SelectFieldOption } from './types';

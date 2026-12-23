@@ -255,6 +255,7 @@ export {
     SelectSeparator,
     SelectTrigger,
     SelectValue,
+    type SelectFieldModel,
     type SelectFieldOption,
 } from './components/select';
 export { SplitButton, type SplitButtonItem } from './components/split-button';

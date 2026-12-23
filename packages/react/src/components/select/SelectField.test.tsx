@@ -224,3 +224,352 @@ describe('SelectField', () => {
         expect(onValueChange).toHaveBeenCalledWith('m');
     });
 });
+
+describe('SelectField emptyLabel', () => {
+    const categories: readonly SelectFieldOption[] = [
+        { value: 'tyres', label: 'Tyres' },
+        { value: 'brakes', label: 'Brakes' },
+        { value: 'drivetrain', label: 'Drivetrain' },
+    ];
+    const SENTINEL = '__brix-select-empty-entry__';
+
+    it('draws a leading entry with the label', async () => {
+        render(<SelectField options={categories} emptyLabel="All" />);
+        await open();
+        expect(options().map((o) => o.textContent?.trim())).toEqual([
+            'All',
+            'Tyres',
+            'Brakes',
+            'Drivetrain',
+        ]);
+    });
+
+    it.each([
+        ['no value', undefined],
+        ['null', null],
+        ["''", ''],
+    ])('shows the entry, checked, while the value is %s', async (_, value) => {
+        render(<SelectField options={categories} emptyLabel="All" value={value} />);
+        await settle();
+        expect(document.querySelector('[data-slot="select-value"]')!.textContent).toBe('All');
+        expect(trigger().hasAttribute('data-placeholder')).toBe(false);
+        await open();
+        expect(screen.getByRole('option', { name: 'All' }).getAttribute('aria-selected')).toBe(
+            'true',
+        );
+        expect(screen.getByRole('option', { name: 'Tyres' }).getAttribute('aria-selected')).toBe(
+            'false',
+        );
+    });
+
+    it('reports null for the entry', async () => {
+        const onValueChange = vi.fn();
+        render(
+            <SelectField
+                options={categories}
+                emptyLabel="All"
+                value="tyres"
+                onValueChange={onValueChange}
+            />,
+        );
+        await choose('All');
+        expect(onValueChange.mock.calls).toEqual([[null]]);
+    });
+
+    it('returns to the entry when uncontrolled', async () => {
+        const onValueChange = vi.fn();
+        render(<SelectField options={categories} emptyLabel="All" onValueChange={onValueChange} />);
+        await choose('Brakes');
+        expect(trigger().textContent).toBe('Brakes');
+        await choose('All');
+        expect(trigger().textContent).toBe('All');
+        expect(onValueChange.mock.calls).toEqual([['brakes'], [null]]);
+    });
+
+    it('follows a parent that owns a nullable value', async () => {
+        let seen: string | null = 'brakes';
+        function Host() {
+            const [value, setValue] = useState<string | null>('brakes');
+            seen = value;
+            return (
+                <SelectField
+                    options={categories}
+                    emptyLabel="All"
+                    value={value}
+                    onValueChange={setValue}
+                />
+            );
+        }
+        render(<Host />);
+        await settle();
+        expect(trigger().textContent).toBe('Brakes');
+        await choose('All');
+        expect(seen).toBe(null);
+        expect(trigger().textContent).toBe('All');
+    });
+
+    it("submits '' for the entry", async () => {
+        render(
+            <form>
+                <SelectField options={categories} emptyLabel="All" name="category" />
+            </form>,
+        );
+        await settle();
+        const form = document.querySelector('form')!;
+        expect(new FormData(form).getAll('category')).toEqual(['']);
+        await choose('Drivetrain');
+        expect(new FormData(form).getAll('category')).toEqual(['drivetrain']);
+        await choose('All');
+        expect(new FormData(form).getAll('category')).toEqual(['']);
+        expect([...new FormData(form).values()]).toEqual(['']);
+    });
+
+    it('fires one named change on the form per choice, never the sentinel', async () => {
+        const heard: [string, string][] = [];
+        const native: [string, string][] = [];
+        render(
+            <form
+                onChange={(event) => {
+                    const target = event.target as unknown as HTMLSelectElement;
+                    heard.push([target.name, target.value]);
+                }}
+            >
+                <SelectField options={categories} emptyLabel="All" name="category" />
+            </form>,
+        );
+        const form = document.querySelector('form')!;
+        form.addEventListener('change', (event) => {
+            const target = event.target as HTMLSelectElement;
+            native.push([target.name, target.value]);
+        });
+        await settle();
+        await choose('Brakes');
+        await choose('All');
+        const expected = [
+            ['category', 'brakes'],
+            ['category', ''],
+        ];
+        expect(heard).toEqual(expected);
+        expect(native).toEqual(expected);
+    });
+
+    it('puts its native select back on its value after a form reset', async () => {
+        render(
+            <form>
+                <SelectField options={categories} emptyLabel="All" name="category" value="brakes" />
+            </form>,
+        );
+        await settle();
+        const form = document.querySelector('form')!;
+        act(() => form.reset());
+        await settle();
+        expect(new FormData(form).getAll('category')).toEqual(['brakes']);
+        expect(trigger().textContent).toBe('Brakes');
+    });
+
+    it.each([
+        ['undefined', undefined],
+        ['null', null],
+        ["''", ''],
+    ])('shows the entry again when the value goes back to %s', async (_, empty) => {
+        const { rerender } = render(
+            <SelectField options={categories} emptyLabel="All" value="brakes" />,
+        );
+        await settle();
+        expect(trigger().textContent).toBe('Brakes');
+        // A choice the parent does not take, so the field's own mirror differs from the value.
+        await choose('Tyres');
+        expect(trigger().textContent).toBe('Brakes');
+        rerender(<SelectField options={categories} emptyLabel="All" value={empty} />);
+        await settle();
+        expect(trigger().textContent).toBe('All');
+    });
+
+    it('keeps its own value under a wrapper that forwards an optional value', async () => {
+        function Wrapper({ value }: { value?: string | null }) {
+            return <SelectField options={categories} emptyLabel="All" value={value} />;
+        }
+        const { rerender } = render(<Wrapper />);
+        await choose('Brakes');
+        expect(trigger().textContent).toBe('Brakes');
+        rerender(<Wrapper value="tyres" />);
+        await settle();
+        expect(trigger().textContent).toBe('Tyres');
+        rerender(<Wrapper value={undefined} />);
+        await settle();
+        expect(trigger().textContent).toBe('All');
+    });
+
+    it('announces nothing for a refused or a repeated choice', async () => {
+        const heard: string[] = [];
+        render(
+            <form
+                onChange={(event) =>
+                    heard.push((event.target as unknown as HTMLSelectElement).value)
+                }
+            >
+                <SelectField options={categories} emptyLabel="All" name="fixed" value="brakes" />
+                <SelectField options={categories} emptyLabel="Any" name="own" />
+            </form>,
+        );
+        await settle();
+        const [fixed, own] = [...document.querySelectorAll<HTMLElement>('[role="combobox"]')];
+        const pick = async (field: HTMLElement, name: string): Promise<void> => {
+            fireEvent.pointerDown(field, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+            await settle();
+            fireEvent.click(screen.getByRole('option', { name }));
+            await settle();
+        };
+        // The parent does not take the choice, so the value does not move.
+        await pick(fixed!, 'Tyres');
+        expect(heard).toEqual([]);
+        await pick(own!, 'Brakes');
+        await pick(own!, 'Brakes');
+        expect(heard).toEqual(['brakes']);
+    });
+
+    it("lets the native select's own change reach the form once", async () => {
+        const heard: string[] = [];
+        const onValueChange = vi.fn();
+        render(
+            <form
+                onChange={(event) =>
+                    heard.push((event.target as unknown as HTMLSelectElement).value)
+                }
+            >
+                <SelectField
+                    options={categories}
+                    emptyLabel="All"
+                    name="category"
+                    onValueChange={onValueChange}
+                />
+            </form>,
+        );
+        await settle();
+        // What autofill does: the native select takes a value and fires its own change.
+        const select = document.querySelector<HTMLSelectElement>('select[name="category"]')!;
+        act(() => {
+            fireEvent.change(select, { target: { value: 'tyres' } });
+        });
+        await settle();
+        expect(heard).toEqual(['tyres']);
+        expect(trigger().textContent).toBe('Tyres');
+        expect(onValueChange.mock.calls).toEqual([['tyres']]);
+    });
+
+    it('reads no process environment on mount', () => {
+        const real = globalThis.process;
+        let reads = 0;
+        globalThis.process = new Proxy(real, {
+            get(target, key, receiver) {
+                if (key === 'env') reads += 1;
+                return Reflect.get(target, key, receiver) as unknown;
+            },
+        });
+        try {
+            render(<SelectField options={categories} emptyLabel="All" />);
+            render(<SelectField options={categories} />);
+        } finally {
+            globalThis.process = real;
+        }
+        expect(reads).toBe(0);
+    });
+
+    it.each(['', '  '])('draws no entry for a blank label (%j)', async (emptyLabel) => {
+        render(<SelectField options={categories} emptyLabel={emptyLabel} />);
+        await open();
+        expect(options().map((o) => o.textContent?.trim())).toEqual([
+            'Tyres',
+            'Brakes',
+            'Drivetrain',
+        ]);
+    });
+
+    it('keeps the entry as mounted and warns once when emptyLabel comes or goes', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const { rerender } = render(<SelectField options={categories} emptyLabel="All" />);
+        rerender(<SelectField options={categories} />);
+        rerender(<SelectField options={categories} emptyLabel="Any" />);
+        rerender(<SelectField options={categories} emptyLabel="" />);
+        expect(warn).toHaveBeenCalledTimes(1);
+        warn.mockRestore();
+        rerender(<SelectField options={categories} emptyLabel="Any" />);
+        await open();
+        expect(options()[0]!.textContent?.trim()).toBe('Any');
+    });
+
+    it('shows no sentinel outside a form', async () => {
+        render(<SelectField options={categories} emptyLabel="All" name="category" />);
+        await settle();
+        expect(document.body.innerHTML).not.toContain(SENTINEL);
+        await open();
+        expect(document.body.innerHTML).not.toContain(SENTINEL);
+    });
+
+    it("keeps dropping an option whose value is ''", async () => {
+        render(
+            <SelectField
+                options={[{ value: '', label: 'None' }, ...categories]}
+                emptyLabel="All"
+            />,
+        );
+        await open();
+        expect(options().map((o) => o.textContent?.trim())).toEqual([
+            'All',
+            'Tyres',
+            'Brakes',
+            'Drivetrain',
+        ]);
+    });
+
+    it('types null into the value only with emptyLabel', () => {
+        // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+        const plain = (value: string): void => void value;
+        const nullable = (value: string | null): void => void value;
+        const fine = [
+            <SelectField key="a" options={categories} onValueChange={plain} />,
+            <SelectField key="b" options={categories} emptyLabel="All" onValueChange={nullable} />,
+            // @ts-expect-error — with `emptyLabel` the field reports `null`, which `plain` refuses
+            <SelectField key="c" options={categories} emptyLabel="All" onValueChange={plain} />,
+            // @ts-expect-error — without `emptyLabel` a `null` value is never reported, so refused
+            <SelectField key="d" options={categories} value={null} />,
+        ];
+        expect(fine).toHaveLength(4);
+    });
+});
+
+describe('SelectField without emptyLabel', () => {
+    /** The page's markup with the engine's counted ids taken out. */
+    const markup = (): string => document.body.innerHTML.replace(/radix-[^"\s]+/g, 'radix-N');
+
+    it('draws the markup it drew before emptyLabel existed', async () => {
+        // Taken from the field as it was before `emptyLabel`: no node or attribute more.
+        render(
+            <form>
+                <SelectField options={sizes} name="frame" defaultValue="m" />
+            </form>,
+        );
+        await settle();
+        expect(markup()).toMatchInlineSnapshot(
+            `"<div><form><button type="button" role="combobox" aria-expanded="false" aria-autocomplete="none" dir="ltr" data-state="closed" data-slot="select-trigger" data-size="default" class="border-muted-foreground data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50 focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive gap-1.5 rounded-lg border bg-transparent py-2 pr-2 pl-2.5 text-sm transition-colors select-none focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:gap-1.5 [&amp;_svg:not([class*=size-])]:size-4 flex items-center justify-between whitespace-nowrap outline-none disabled:cursor-not-allowed disabled:opacity-50 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 w-full"><span data-slot="select-value" style="pointer-events: none;">Medium</span><span class="text-muted-foreground pointer-events-none inline-flex" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><path d="m6 9 6 6 6-6"></path></svg></span></button><select aria-hidden="true" tabindex="-1" name="frame" style="position: absolute; border: 0px; width: 1px; height: 1px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); white-space: nowrap; word-wrap: normal;"><option value="s">Small</option><option value="m" selected="">Medium</option><option value="l">Large</option><option value="xl" disabled="">XL</option></select></form></div>"`,
+        );
+        await open();
+        expect(
+            document
+                .querySelector('[role="listbox"]')!
+                .innerHTML.replace(/radix-[^"\s]+/g, 'radix-N'),
+        ).toMatchInlineSnapshot(
+            `"<style>[data-radix-N data-radix-N"" role="presentation" data-position="item-aligned" class="data-[position=popper]:h-(--reka-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--reka-select-trigger-width)" style="position: relative; flex: 1 1 0%; overflow-x: hidden; overflow-y: auto;"><div role="option" aria-labelledby="radix-N" aria-selected="false" data-state="unchecked" tabindex="-1" data-slot="select-item" class="focus:bg-accent focus:text-accent-foreground focus:ring-2 focus:ring-inset focus:ring-ring gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm [&amp;_svg:not([class*=size-])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 relative flex w-full cursor-default items-center outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0" data-radix-N""><span class="pointer-events-none absolute right-2 flex size-4 items-center justify-center"></span><span id="radix-N" data-slot="select-item-text">Small</span></div><div role="option" aria-labelledby="radix-N" aria-selected="true" data-state="checked" tabindex="-1" data-slot="select-item" class="focus:bg-accent focus:text-accent-foreground focus:ring-2 focus:ring-inset focus:ring-ring gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm [&amp;_svg:not([class*=size-])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 relative flex w-full cursor-default items-center outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0" data-radix-N"" data-highlighted=""><span class="pointer-events-none absolute right-2 flex size-4 items-center justify-center"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4 pointer-events-none"><path d="m5 12 5 5 9-10"></path></svg></span></span><span id="radix-N" data-slot="select-item-text">Medium</span></div><div role="option" aria-labelledby="radix-N" aria-selected="false" data-state="unchecked" tabindex="-1" data-slot="select-item" class="focus:bg-accent focus:text-accent-foreground focus:ring-2 focus:ring-inset focus:ring-ring gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm [&amp;_svg:not([class*=size-])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 relative flex w-full cursor-default items-center outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0" data-radix-N""><span class="pointer-events-none absolute right-2 flex size-4 items-center justify-center"></span><span id="radix-N" data-slot="select-item-text">Large</span></div><div role="option" aria-labelledby="radix-N" aria-selected="false" data-state="unchecked" aria-disabled="true" data-disabled="" data-slot="select-item" class="focus:bg-accent focus:text-accent-foreground focus:ring-2 focus:ring-inset focus:ring-ring gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm [&amp;_svg:not([class*=size-])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 relative flex w-full cursor-default items-center outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0" data-radix-N""><span class="pointer-events-none absolute right-2 flex size-4 items-center justify-center"></span><span id="radix-N" data-slot="select-item-text">XL</span></div></div>"`,
+        );
+    });
+
+    it('shows the placeholder for null, as for no value', async () => {
+        // @ts-expect-error — a `null` value is typed only with `emptyLabel`; at run time it is empty
+        render(<SelectField options={sizes} value={null} placeholder="Frame size" />);
+        await settle();
+        expect(document.querySelector('[data-slot="select-value"]')!.textContent).toBe(
+            'Frame size',
+        );
+        expect(trigger().hasAttribute('data-placeholder')).toBe(true);
+    });
+});

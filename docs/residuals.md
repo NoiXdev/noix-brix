@@ -7936,3 +7936,28 @@ resize are pinned by the code and not by a paint.
   `timelineSpan`, `timelineClock` and `timelineStep` share the `timeline` prefix with
   `timelineDays` and `timelineDayKey`. Nothing collides today and the family's name is the owner's;
   `TimelineRowsRow` and `TimelineRowsBlock` would read apart if a collision ever arrives.
+
+## Select field's empty entry: what the React engine still holds
+
+- **Inside a form, the React engine's own hidden select holds the sentinel.** With `emptyLabel`,
+  the engine is handed a private item value (`__brix-select-empty-entry__`) for the empty row,
+  because Radix refuses an item value of `''`. Radix draws a hidden native select of its own
+  whenever the trigger sits inside a form, whether or not it is given a `name`
+  (`isFormControl = !!form || !!trigger.closest('form')` in `@radix-ui/react-select` 2.4.2), and
+  copies every item's value into an `<option>` of it. No prop turns that select off or changes
+  what it copies, so it carries the sentinel as its value while the field is empty, and it is
+  listed in `form.elements`. What is left is what a consumer can still read there: the field
+  passes it no `name`, so it is never in the form data, and the `change` and `input` events it
+  fires are stopped at a `display: contents` wrapper around the engine in their bubble phase, so a
+  form's bubbling listener (a native one, or React's `onChange`) hears only the field's own select,
+  which holds `''`. A capture-phase listener runs before the event reaches the wrapper, so a
+  form's or a document's capturing listener, React's `onChangeCapture` included, still hears the
+  engine's select on every choice, with no `name` and the sentinel as its value. Before the trigger mounts, Radix takes the field
+  to be in a form, so the very first render draws that select outside a form too, and the next
+  render removes it. The Vue engine draws its hidden select only for a `name`, which the field
+  withholds, so the Vue field has no such select.
+- **A form reset leaves the field's value where it was.** With `emptyLabel` and `name`, the
+  field's own native select is put back on the field's value after a reset (on a timer, because a
+  person's press on a reset button runs the reset event's microtasks before the browser resets the
+  controls), in both packages. Neither field resets its value to the one it started on, and without
+  `emptyLabel` the engines' own hidden selects follow the engines, which do not listen for a reset.

@@ -240,6 +240,7 @@ export {
     SelectSeparator,
     SelectTrigger,
     SelectValue,
+    type SelectFieldModel,
     type SelectFieldOption,
 } from './components/select';
 export {

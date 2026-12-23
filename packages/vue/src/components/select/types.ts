@@ -11,3 +11,11 @@ export interface SelectFieldOption {
     /** Drawn, but cannot be chosen. */
     disabled?: boolean;
 }
+
+/**
+ * The value a `SelectField` holds and emits: `T`, with `null` joined only when `emptyLabel` is
+ * given (`E` is then a `string`).
+ */
+export type SelectFieldModel<T extends string, E extends string | undefined> = E extends string
+    ? T | null
+    : T;

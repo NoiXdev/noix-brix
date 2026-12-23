@@ -11,4 +11,4 @@ export { default as SelectScrollUpButton } from './SelectScrollUpButton.vue';
 export { default as SelectSeparator } from './SelectSeparator.vue';
 export { default as SelectTrigger } from './SelectTrigger.vue';
 export { default as SelectValue } from './SelectValue.vue';
-export type { SelectFieldOption } from './types';
+export type { SelectFieldModel, SelectFieldOption } from './types';
