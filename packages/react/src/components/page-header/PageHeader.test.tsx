@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PageHeader } from './PageHeader';
 
@@ -53,6 +54,91 @@ describe('PageHeader', () => {
         const badge = container.querySelector('[data-testid="badge"]')!;
         expect(heading.contains(badge)).toBe(false);
         expect(heading.parentElement).toBe(badge.parentElement);
+    });
+
+    it('draws a leading node before the title block, outside the heading', () => {
+        const { container } = render(
+            <PageHeader
+                title="Mara Linden"
+                backTo="/customers"
+                backLabel="Customers"
+                leading={
+                    <span data-testid="disc" aria-hidden="true">
+                        ML
+                    </span>
+                }
+                badges={<span data-testid="badge">Regular</span>}
+            />,
+        );
+        const disc = container.querySelector('[data-testid="disc"]')!;
+        const heading = container.querySelector('h1')!;
+        expect(heading.contains(disc)).toBe(false);
+        expect(heading.textContent).toBe('Mara Linden');
+        const slot = container.querySelector('[data-slot="page-header-leading"]')!;
+        const row = slot.parentElement!;
+        expect(row.className).toContain('items-center');
+        expect(row.children[0]).toBe(slot);
+        expect(row.contains(container.querySelector('[data-testid="badge"]'))).toBe(true);
+        expect(row.contains(container.querySelector('[data-slot="page-header-back"]'))).toBe(false);
+    });
+
+    it('draws no leading wrapper without the node', () => {
+        const { container } = render(<PageHeader title="Mara Linden" />);
+        expect(container.querySelector('[data-slot="page-header-leading"]')).toBeNull();
+        const identity = container.querySelector('[data-slot="page-identity"]')!;
+        expect(identity.firstElementChild!.className).toContain('flex-wrap');
+    });
+
+    it('pins the identity markup without leading', () => {
+        const { container } = render(
+            <PageHeader
+                title="Mara Linden"
+                backTo="/customers"
+                backLabel="Customers"
+                description="Customer since 2019"
+                badges={<span data-testid="badge">Regular</span>}
+            />,
+        );
+        expect(
+            container.querySelector('[data-slot="page-identity"]')!.outerHTML,
+        ).toMatchInlineSnapshot(
+            `"<div data-slot="page-identity" class="min-w-0 grow shrink basis-full sm:basis-[280px]"><a href="/customers" data-slot="page-header-back" class="text-muted-foreground hover:text-foreground mb-1.5 inline-flex items-center gap-1 rounded text-[12.5px] no-underline hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true" stroke-width="2" class="size-3.5"><path d="m15 18-6-6 6-6"></path></svg>Customers</a><div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5"><h1 class="text-foreground font-heading text-[19px] leading-tight font-bold [overflow-wrap:anywhere] sm:text-[22px] [[data-brix-page-density=compact]_[data-brix-page-shape]_&amp;]:mt-px [[data-brix-page-density=compact]_[data-brix-page-shape]_&amp;]:text-base [[data-brix-page-density=dense]_[data-brix-page-shape]_&amp;]:mt-0 [[data-brix-page-density=dense]_[data-brix-page-shape]_&amp;]:text-[0.9375rem]"><bdi>Mara Linden</bdi></h1><span data-testid="badge">Regular</span></div><p class="text-muted-foreground mt-1 max-w-[70ch] text-[13.5px]">Customer since 2019</p></div>"`,
+        );
+    });
+
+    it('draws every kind of description beside the disc, in the title block', () => {
+        const blockFor = (description: ReactNode) => {
+            const { container, unmount } = render(
+                <PageHeader
+                    title="Mara Linden"
+                    description={description}
+                    leading={<span data-testid="disc">ML</span>}
+                />,
+            );
+            const disc = container.querySelector('[data-testid="disc"]')!;
+            const row = disc.parentElement!.parentElement!;
+            expect(row.getAttribute('data-slot')).toBe('page-header-leading-row');
+            const block = row.children[1] as HTMLElement;
+            const out = {
+                p: block.querySelector('p')?.textContent ?? null,
+                node: block.querySelector('[data-slot="page-description"]')?.textContent ?? null,
+                count: block.children.length,
+            };
+            unmount();
+            return out;
+        };
+        expect(blockFor('Customer since 2019')).toEqual({
+            p: 'Customer since 2019',
+            node: null,
+            count: 2,
+        });
+        expect(blockFor('')).toEqual({ p: null, node: null, count: 1 });
+        expect(blockFor(<span>Three bikes</span>)).toEqual({
+            p: null,
+            node: 'Three bikes',
+            count: 2,
+        });
+        expect(blockFor(undefined)).toEqual({ p: null, node: null, count: 1 });
     });
 
     it('keeps the density hooks', () => {

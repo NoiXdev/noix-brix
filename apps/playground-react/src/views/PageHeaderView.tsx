@@ -1,4 +1,4 @@
-import { Badge, Button, Card, PageHeader, Tabs } from '@noix-dev/brix-react';
+import { Avatar, Badge, Button, Card, PageHeader, Tabs } from '@noix-dev/brix-react';
 import { useState } from 'react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -23,50 +23,70 @@ export function PageHeaderView() {
               it, a description line, the page's actions and its tabs. Inside a page-shape marker
               the page density axis moves it."
             variants={
-                <DemoBlock
-                    title="A job record"
-                    note="Job #1042 inside a `data-brix-page-shape` card, so the appearance picker's
+                <>
+                    <DemoBlock
+                        title="A job record"
+                        note="Job #1042 inside a `data-brix-page-shape` card, so the appearance picker's
                       page density moves its padding and its heading. The badges sit beside the
                       heading and are not part of it; the tabs are links to the job's pages, and
                       the actions follow the active one: the page holds the tab's value and draws
                       both from it, so the header owns no tab state. The heading is an `h2`
                       because this page has its own `h1`."
-                >
-                    <Card data-brix-page-shape className="gap-0 py-0">
-                        <PageHeader
-                            title="#1042 Brake service"
-                            titleAs="h2"
-                            description="Mara Linden · city bike · booked in on Monday"
-                            backTo="/jobs"
-                            backLabel="Jobs"
-                            badges={
-                                <>
-                                    <Badge tone="info">On the bench</Badge>
-                                    <Badge tone="warning">Waiting for parts</Badge>
-                                </>
-                            }
-                            actions={
-                                <>
-                                    <Button variant="outline">Print</Button>
-                                    {tab === 'work' ? <Button>Mark ready</Button> : null}
-                                    {tab === 'parts' ? <Button>Order a part</Button> : null}
-                                </>
-                            }
-                            tabs={
-                                <Tabs
-                                    kind="links"
-                                    value={tab}
-                                    items={tabs}
-                                    listLabel="Job"
-                                    onNavigate={(to, event) => {
-                                        event.preventDefault();
-                                        setTab(to.replace('#job-', ''));
-                                    }}
-                                />
-                            }
-                        />
-                    </Card>
-                </DemoBlock>
+                    >
+                        <Card data-brix-page-shape className="gap-0 py-0">
+                            <PageHeader
+                                title="#1042 Brake service"
+                                titleAs="h2"
+                                description="Mara Linden · city bike · booked in on Monday"
+                                backTo="/jobs"
+                                backLabel="Jobs"
+                                badges={
+                                    <>
+                                        <Badge tone="info">On the bench</Badge>
+                                        <Badge tone="warning">Waiting for parts</Badge>
+                                    </>
+                                }
+                                actions={
+                                    <>
+                                        <Button variant="outline">Print</Button>
+                                        {tab === 'work' ? <Button>Mark ready</Button> : null}
+                                        {tab === 'parts' ? <Button>Order a part</Button> : null}
+                                    </>
+                                }
+                                tabs={
+                                    <Tabs
+                                        kind="links"
+                                        value={tab}
+                                        items={tabs}
+                                        listLabel="Job"
+                                        onNavigate={(to, event) => {
+                                            event.preventDefault();
+                                            setTab(to.replace('#job-', ''));
+                                        }}
+                                    />
+                                }
+                            />
+                        </Card>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A visual before the name"
+                        note="The `leading` prop sits before the title block, outside the heading,
+                      centred against the heading and the description. The avatar names the
+                      customer already, so it is `decorative`; a picture that says something
+                      carries its own name. The heading's name stays the title."
+                    >
+                        <Card data-brix-page-shape className="gap-0 py-0">
+                            <PageHeader
+                                title="Mara Linden"
+                                titleAs="h2"
+                                description="Customer since 2019 · 3 bikes on file"
+                                leading={<Avatar name="Mara Linden" size="lg" decorative />}
+                                badges={<Badge tone="success">Regular</Badge>}
+                                actions={<Button variant="outline">New job</Button>}
+                            />
+                        </Card>
+                    </DemoBlock>
+                </>
             }
             states={
                 <DemoBlock

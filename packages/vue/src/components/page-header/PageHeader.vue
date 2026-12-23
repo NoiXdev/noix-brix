@@ -50,10 +50,20 @@ declare const process: { env: { NODE_ENV?: string } };
  * back link the heading's line is the identity's first child and takes the rule meant for the back
  * link's 11px: a `Badge` sizes itself, plain text in `badges` shrinks. It draws no layer.
  *
+ * **The leading slot** puts a visual before the title block: an avatar, an initials disc, a logo or
+ * an icon. It is drawn outside the heading element, beside the heading's line and the description
+ * (below the back link, which stays on top of the identity), vertically centred against them, with
+ * the heading line's own 10px gap. In dense page density the row takes its own line under the back link. On a narrow screen it keeps its size and the text beside it
+ * wraps; the actions still wrap under the identity. The slot's content is yours to name:
+ * decorative content carries `aria-hidden` (or an empty `alt`), a meaningful image carries its own
+ * name. The heading's accessible name stays the title alone. Without the slot the markup is
+ * unchanged.
+ *
  * The attributes you pass and `class` land on the outer wrapper, which holds the head and the tabs.
  *
  * @slot title - - The heading's content, in place of `title`.
  * @slot description - - Content under the heading, in place of `description`.
+ * @slot leading - - A visual before the title block, outside the heading element.
  * @slot back - - A back link of your own, in place of the one `backTo` draws.
  * @slot badges - - Badges beside the heading, outside the heading element.
  * @slot actions - - The page's actions.
@@ -85,6 +95,7 @@ const props = withDefaults(
 );
 
 const slots = useSlots();
+const hasLeading = () => hasContent(slots.leading);
 const hasDescriptionSlot = () => hasContent(slots.description);
 const door = useLinkDoor();
 const back = computed(() => {
@@ -117,6 +128,9 @@ const IDENTITY = 'min-w-0 grow shrink basis-full sm:basis-[280px]';
 const BACK =
     'text-muted-foreground hover:text-foreground mb-1.5 inline-flex items-center gap-1 rounded text-[12.5px] no-underline hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 const BACK_CARET = 'size-3.5';
+const LEADING_ROW = 'flex items-center gap-x-2.5';
+const LEADING = 'shrink-0';
+const TITLE_BLOCK = 'min-w-0 grow';
 const HEADING_LINE = 'flex flex-wrap items-center gap-x-2.5 gap-y-1.5';
 const HEADING =
     'text-foreground font-heading text-[19px] leading-tight font-bold [overflow-wrap:anywhere] sm:text-[22px] [[data-brix-page-density=compact]_[data-brix-page-shape]_&]:mt-px [[data-brix-page-density=compact]_[data-brix-page-shape]_&]:text-base [[data-brix-page-density=dense]_[data-brix-page-shape]_&]:mt-0 [[data-brix-page-density=dense]_[data-brix-page-shape]_&]:text-[0.9375rem]';
@@ -143,22 +157,47 @@ const TABS =
                         }}</component
                     ></slot
                 >
-                <div :class="HEADING_LINE">
-                    <component :is="titleAs" :class="HEADING"
-                        ><bdi
-                            ><slot name="title">{{ title }}</slot></bdi
-                        ></component
+                <div v-if="hasLeading()" data-slot="page-header-leading-row" :class="LEADING_ROW">
+                    <div data-slot="page-header-leading" :class="LEADING">
+                        <slot name="leading" />
+                    </div>
+                    <div :class="TITLE_BLOCK">
+                        <div :class="HEADING_LINE">
+                            <component :is="titleAs" :class="HEADING"
+                                ><bdi
+                                    ><slot name="title">{{ title }}</slot></bdi
+                                ></component
+                            >
+                            <slot name="badges" />
+                        </div>
+                        <div
+                            v-if="hasDescriptionSlot()"
+                            data-slot="page-description"
+                            :class="DESCRIPTION_BLOCK"
+                        >
+                            <slot name="description" />
+                        </div>
+                        <p v-else-if="description" :class="DESCRIPTION">{{ description }}</p>
+                    </div>
+                </div>
+                <template v-else>
+                    <div :class="HEADING_LINE">
+                        <component :is="titleAs" :class="HEADING"
+                            ><bdi
+                                ><slot name="title">{{ title }}</slot></bdi
+                            ></component
+                        >
+                        <slot name="badges" />
+                    </div>
+                    <div
+                        v-if="hasDescriptionSlot()"
+                        data-slot="page-description"
+                        :class="DESCRIPTION_BLOCK"
                     >
-                    <slot name="badges" />
-                </div>
-                <div
-                    v-if="hasDescriptionSlot()"
-                    data-slot="page-description"
-                    :class="DESCRIPTION_BLOCK"
-                >
-                    <slot name="description" />
-                </div>
-                <p v-else-if="description" :class="DESCRIPTION">{{ description }}</p>
+                        <slot name="description" />
+                    </div>
+                    <p v-else-if="description" :class="DESCRIPTION">{{ description }}</p>
+                </template>
             </div>
             <div v-if="$slots.actions" :class="ACTIONS">
                 <slot name="actions" />
