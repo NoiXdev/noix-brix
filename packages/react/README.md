@@ -1191,6 +1191,10 @@ object, which only such a door can draw. An outside address, `mailto:`, `tel:`, 
 than `_self` and a download are always a plain anchor. A family's own `onNavigate` overrides the
 door for a string `to`. Keep the `door` object stable.
 
+Which link is the current page stays brix's: the anchor keeps the `aria-current` the part gave
+it, also under a router whose link marks the active route itself (`docs/usage.md`, "The current
+page under a link door").
+
 ## Where overlays are drawn
 
 Every overlay (the dialog, the menus, the select list, the popover panel and the pickers on it,

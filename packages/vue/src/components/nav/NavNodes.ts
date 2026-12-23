@@ -1,10 +1,32 @@
-import { linkKey, type LinkTarget } from '@noix-dev/brix-core';
+import { currentLink, linkKey, type LinkMatch, type LinkTarget } from '@noix-dev/brix-core';
 import type { FunctionalComponent, VNode } from 'vue';
 import { h } from 'vue';
 import NavGroup from './NavGroup.vue';
 import NavItem from './NavItem.vue';
 import NavSection from './NavSection.vue';
 import type { NavNode } from './navNode';
+
+/** The `to` of every row (a node with neither `section` nor children) beneath `nodes`. */
+function rowTargets(nodes: readonly NavNode[], into: LinkTarget[] = []): LinkTarget[] {
+    for (const node of nodes) {
+        if ('section' in node) rowTargets(node.children, into);
+        else if (node.children?.length) rowTargets(node.children, into);
+        else if (node.to !== undefined) into.push(node.to);
+    }
+    return into;
+}
+
+/**
+ * The row destination the column marks as the current page, by core's `currentLink` over every
+ * row's `to`: at most one destination, which every row with that `to` marks.
+ */
+export function matchedCurrent(
+    nodes: readonly NavNode[],
+    current: LinkTarget | undefined,
+    match: LinkMatch | undefined,
+): LinkTarget | undefined {
+    return currentLink(rowTargets(nodes), current, match);
+}
 
 /** Whether `current` is the `to` of this node or of anything beneath it. */
 function holds(node: NavNode, current: LinkTarget | undefined): boolean {

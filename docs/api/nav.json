@@ -257,6 +257,15 @@
             "source": "brix"
           },
           {
+            "name": "match",
+            "type": "LinkMatch",
+            "required": false,
+            "default": null,
+            "description": "How the object door matches `current` against the rows' `to`: `exact` (the default), the same destination; `prefix`, also a page under a row's path at a segment boundary (`/settings` is current on `/settings/users`, never on `/settingsx`). The longest row wins and the root (`/`) and a route object match exactly only, so at most one destination is current (two rows with that same `to` both are).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "closeOnNavigate",
             "type": "boolean",
             "required": false,
@@ -637,6 +646,15 @@
             "required": false,
             "default": null,
             "description": "The object door's current page, matched against a node's `to` (a route object by content).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "match",
+            "type": "LinkMatch",
+            "required": false,
+            "default": null,
+            "description": "How the object door matches `current` against the rows' `to`: `exact` (the default), the same destination; `prefix`, also a page under a row's path at a segment boundary (`/settings` is current on `/settings/users`, never on `/settingsx`). The longest row wins and the root (`/`) and a route object match exactly only, so at most one destination is current (two rows with that same `to` both are).",
             "kind": "prop",
             "source": "brix"
           },

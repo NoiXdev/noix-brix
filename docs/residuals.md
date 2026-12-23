@@ -358,7 +358,21 @@ Both packages draw every `to` link through one door (ADR 0029): `createLinkDoor`
 - **Seen in jsdom only.** Every door case runs against a stand-in link component and a stand-in
   `navigate`; no real router's link component (vue-router's, a framework's) has been mounted
   under a door, and no browser has followed a door's link. The playground's breadcrumbs page draws
-  one trail through a stand-in with prop `href` in both playgrounds; it was not looked at.
+  one trail through a stand-in with prop `href` in both playgrounds; it was not looked at. That
+  includes the hold on `aria-current` (`guardCurrent`, in each package's link door module): it was
+  measured against a stand-in that writes `aria-current="page"` and `data-status="active"` after
+  the props it is handed, by a prefix match, and renders again on a location store of its own;
+  no real router whose link marks the active route itself has been mounted. Between the router's
+  write and the hold there is one microtask (the `MutationObserver`), and a server's markup
+  carries the router's attribute until the page is mounted. In React the hold needs the link to
+  pass the ref on; one that drops it keeps the router's `aria-current`, with no warning.
+  The hold also wraps a Vue application's registered `RouterLink` when there is no door, so a part
+  that gives no `aria-current` (a stat tile, a card, a back link, a menu row, a calendar event
+  link) no longer carries vue-router's exact-active one: brix is the authority there too, by
+  decision. Not held in Vue: a link component that renders a fragment (no single root element to
+  watch), and one whose inner root element is swapped for another on an update of its own that
+  the part's vnode hooks do not see, where the observer stays on the old element. Not held in
+  React: a link component that does not pass the ref on to its anchor.
 - **A toast with a route object and no way to draw it keeps its link's clock.** With no door, or
   a door with no component and no `href` for that object, the toast draws no link
   (`ToastHost.vue`, `ToastHost.tsx`, `toastLink`), but it still carries a link for the default

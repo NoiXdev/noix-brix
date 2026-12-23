@@ -4153,6 +4153,13 @@
             "description": "The attributes of a plain anchor the browser follows: `href`, a `target` other than `_self` with `rel=\"noopener\"` for `_blank`, and `download` (empty for `true`)."
           },
           {
+            "name": "currentLink",
+            "kind": "function",
+            "signature": "(targets: readonly LinkTarget[], current: LinkTarget | null | undefined, match?: LinkMatch) => LinkTarget | undefined",
+            "value": null,
+            "description": "The one destination of `targets` that is the current page, or `undefined` for none. With `exact` (the default) it is the first whose `linkKey` is `current`'s. With `prefix` an exact destination still wins, and otherwise the longest string destination that `current`'s path lies under at a segment boundary, the query and the fragment of both left out. Of two equally long ones, the earlier whose query parameters are all in `current`'s query wins, else the earlier. The root (`/`) and a route object are matched exactly only, so a root row is not the current page of every page, and at most one destination is ever current (two rows that share it are both current, as with `exact`)."
+          },
+          {
             "name": "isExternalHref",
             "kind": "function",
             "signature": "(href: string) => boolean",
@@ -4188,7 +4195,14 @@
             "description": "True when a link follows in place: no `target` but `_self`, and no `download`."
           }
         ],
-        "types": ["LinkAddressProp", "LinkAnchorOptions", "LinkPlan", "LinkPlanDoor", "LinkTarget"]
+        "types": [
+          "LinkAddressProp",
+          "LinkAnchorOptions",
+          "LinkMatch",
+          "LinkPlan",
+          "LinkPlanDoor",
+          "LinkTarget"
+        ]
       },
       {
         "id": "log-view",

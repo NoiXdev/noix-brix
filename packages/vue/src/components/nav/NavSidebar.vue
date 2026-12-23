@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createReusableTemplate } from '@vueuse/core';
-import { NAV_LABELS, navCountTotal, type LinkTarget } from '@noix-dev/brix-core';
+import { NAV_LABELS, navCountTotal, type LinkMatch, type LinkTarget } from '@noix-dev/brix-core';
 import type { BreakpointName } from '@noix-dev/brix-core';
 import type { HTMLAttributes, Ref, StyleValue } from 'vue';
 import {
@@ -38,7 +38,7 @@ import {
     navSidebarRowsClass,
 } from './navClasses';
 import type { NavNode } from './navNode';
-import { NavNodes } from './NavNodes';
+import { NavNodes, matchedCurrent } from './NavNodes';
 import { NAV_COLLAPSED, NAV_COUNTS, NAV_COUNT_CAP, NAV_DRAWER, NAV_FOLLOWED } from './navRegistry';
 import type { ElementPassThrough } from '../../lib/passThrough';
 
@@ -190,6 +190,14 @@ const props = defineProps<
         items?: NavNode[];
         /** The object door's current page, matched against a node's `to` (a route object by content). */
         current?: LinkTarget;
+        /**
+         * How the object door matches `current` against the rows' `to`: `exact` (the default), the
+         * same destination; `prefix`, also a page under a row's path at a segment boundary
+         * (`/settings` is current on `/settings/users`, never on `/settingsx`). The longest row wins
+         * and the root (`/`) and a route object match exactly only, so at most one destination is
+         * current (two rows with that same `to` both are).
+         */
+        match?: LinkMatch;
         /**
          * In a drawer, ask for `update:open(false)` when a row is followed in place. Absent, the
          * drawer stays open until it is dismissed.
@@ -386,7 +394,12 @@ const [DefineRows, ReuseRows] = createReusableTemplate();
 <template>
     <DefineRows>
         <slot name="top" :collapsed="rail" :toggle="() => emit('update:collapsed', !rail)" />
-        <NavNodes v-if="items" :nodes="items" :current="current" :state="openState" />
+        <NavNodes
+            v-if="items"
+            :nodes="items"
+            :current="matchedCurrent(items, current, match)"
+            :state="openState"
+        />
         <slot v-else :collapsed="rail" />
     </DefineRows>
     <DefineColumn>

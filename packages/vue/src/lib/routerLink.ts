@@ -5,8 +5,15 @@ import {
     type LinkPlanDoor,
     type LinkTarget,
 } from '@noix-dev/brix-core';
-import type { Component } from 'vue';
-import { resolveDynamicComponent } from 'vue';
+import type { Component, VNode } from 'vue';
+import {
+    defineComponent,
+    h,
+    markRaw,
+    mergeProps,
+    onBeforeUnmount,
+    resolveDynamicComponent,
+} from 'vue';
 import { injectLinkDoor, type LinkDoor } from '../linkDoor';
 
 /** What a link is drawn with, the attributes that name its destination, and its own listener. */
@@ -38,6 +45,81 @@ function plainPress(event: Event): event is MouseEvent {
     const target = element instanceof Element ? element.getAttribute('target') : null;
     if (target !== null && target !== '' && target.toLowerCase() !== '_self') return false;
     return !(element instanceof Element && element.hasAttribute('download'));
+}
+
+/** The `aria-current` a part handed its link, as the attribute it stands for (`null`: none). */
+function ariaCurrentOf(value: unknown): string | null {
+    return value === undefined || value === null ? null : String(value);
+}
+
+/** Puts `wanted` back on `element` where its link component wrote another `aria-current`. */
+function holdAriaCurrent(element: Element, wanted: string | null): void {
+    const have = element.getAttribute('aria-current');
+    if (have === wanted) return;
+    if (wanted === null) element.removeAttribute('aria-current');
+    else element.setAttribute('aria-current', wanted);
+}
+
+const guarded = new WeakMap<object, Component>();
+
+/**
+ * The door's link component, drawn so that the part's `aria-current` is the only one on the
+ * anchor. A router whose link marks the active route itself writes `aria-current="page"` after
+ * the attributes it is handed, by a match of its own (a prefix of the path, often), so the root
+ * row, a back link or a crumb would be announced as the current page on every page beneath it.
+ * The wrapper hands the component everything it is given and, once the anchor is in the
+ * document, puts the part's value back (or takes the attribute away where the part gave none),
+ * and keeps doing so with a `MutationObserver` on that one attribute, because the router's link
+ * renders again on a route change of its own without the part rendering. Nothing runs while
+ * rendering, so a server's markup carries the router's attribute until the page is mounted. Any
+ * other attribute the component writes (a `data-status`, an active class) stays its own. One
+ * wrapper per component, so the same component is always drawn as the same one.
+ */
+export function guardCurrent(component: Component): Component {
+    let wrapped = guarded.get(component);
+    if (wrapped !== undefined) return wrapped;
+    wrapped = markRaw(
+        defineComponent({
+            name: 'DoorLink',
+            inheritAttrs: false,
+            setup(_props, { attrs, slots }) {
+                let element: Element | null = null;
+                let observer: MutationObserver | null = null;
+                const wanted = () => ariaCurrentOf(attrs['aria-current']);
+                const seat = (vnode: VNode) => {
+                    const el = vnode.el instanceof Element ? vnode.el : null;
+                    if (el !== element) {
+                        observer?.disconnect();
+                        observer = null;
+                        element = el;
+                        if (el !== null && typeof MutationObserver !== 'undefined') {
+                            observer = new MutationObserver(() => {
+                                if (element !== null) holdAriaCurrent(element, wanted());
+                            });
+                            observer.observe(el, {
+                                attributes: true,
+                                attributeFilter: ['aria-current'],
+                            });
+                        }
+                    }
+                    if (element !== null) holdAriaCurrent(element, wanted());
+                };
+                onBeforeUnmount(() => {
+                    observer?.disconnect();
+                    observer = null;
+                    element = null;
+                });
+                return () =>
+                    h(
+                        component,
+                        mergeProps(attrs, { onVnodeMounted: seat, onVnodeUpdated: seat }),
+                        slots,
+                    );
+            },
+        }),
+    );
+    guarded.set(component, wrapped);
+    return wrapped;
 }
 
 /** The door the parts draw through: the provided one, else the registered `RouterLink`, else none. */
@@ -72,6 +154,7 @@ function resolveDoor(): { door: LinkDoor; plan: LinkPlanDoor } | null {
  * registered `RouterLink` once, and returns the function a part calls with each destination. It
  * returns `null` where no link can be drawn (no destination, or a route object with no way to an
  * address), and the part then draws what it draws without one. The rules are core's `planLink`.
+ * A link component is drawn through `guardCurrent`, so the part's `aria-current` is the anchor's.
  * This package must not import vue-router itself.
  *
  * Private to the package: it is in no barrel and no `exports` entry.
@@ -87,7 +170,7 @@ export function useLinkDoor(): (
         if (plan.kind === 'component') {
             const door = resolved!.door;
             return {
-                is: door.component!,
+                is: guardCurrent(door.component!),
                 bind: { [door.prop ?? 'to']: to },
                 on: {},
                 router: true,

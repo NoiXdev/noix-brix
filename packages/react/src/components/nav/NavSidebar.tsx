@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps, ReactNode, Ref } from 'react';
-import { NAV_LABELS, navCountTotal, type LinkTarget } from '@noix-dev/brix-core';
+import { NAV_LABELS, navCountTotal, type LinkMatch, type LinkTarget } from '@noix-dev/brix-core';
 import type { BreakpointName } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
@@ -27,7 +27,7 @@ import {
     navSidebarRowsClass,
 } from './navClasses';
 import type { NavNode } from './navNode';
-import { NavNodes } from './NavNodes';
+import { NavNodes, matchedCurrent } from './NavNodes';
 import {
     NAV_COLLAPSED,
     NAV_DRAWER,
@@ -59,6 +59,14 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
     items?: NavNode[];
     /** The object door's current page, matched against a node's `to` (a route object by content). */
     current?: LinkTarget;
+    /**
+     * How the object door matches `current` against the rows' `to`: `exact` (the default), the
+     * same destination; `prefix`, also a page under a row's path at a segment boundary
+     * (`/settings` is current on `/settings/users`, never on `/settingsx`). The longest row wins
+     * and the root (`/`) and a route object match exactly only, so at most one destination is
+     * current (two rows with that same `to` both are).
+     */
+    match?: LinkMatch;
     /**
      * In a drawer, ask for `onOpenChange(false)` when a row is followed in place. Absent, the
      * drawer stays open until it is dismissed.
@@ -234,6 +242,7 @@ export function NavSidebar({
     onOpenChange,
     items,
     current,
+    match,
     closeOnNavigate,
     closeAbove,
     countCap,
@@ -348,7 +357,7 @@ export function NavSidebar({
             {items ? (
                 <NavNodes
                     nodes={items}
-                    current={current}
+                    current={matchedCurrent(items, current, match)}
                     state={openState}
                     onStateChange={(key, value) =>
                         setOpenState((state) => ({ ...state, [key]: value }))

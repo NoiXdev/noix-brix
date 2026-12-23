@@ -744,7 +744,7 @@
     "deps": ["@noix-dev/brix-core", "@vueuse/core", "reka-ui"],
     "files": 23,
     "fixed": 0,
-    "lines": 6057,
+    "lines": 6092,
     "roles": 31,
     "source": "brix",
     "tests": 10

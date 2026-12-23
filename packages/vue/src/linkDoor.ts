@@ -19,7 +19,11 @@ export type { LinkAddressProp, LinkTarget } from '@noix-dev/brix-core';
  * An address outside the application (`https:`, `mailto:`, `tel:`, any scheme, `//host`), a link
  * with a `target` other than `_self` and a download are always plain anchors, door or not. A route
  * object with no component and no address from `href` draws no link: the part draws what it
- * draws without a destination. Whether a link is the current page stays the caller's (`current`).
+ * draws without a destination. Whether a link is the current page stays the caller's (`current`),
+ * and the part's is the only `aria-current` the anchor keeps: a component that writes its own
+ * (a router whose link marks the active route itself) has it put back to the part's value, or
+ * taken away where the part gave none, once the anchor is in the document. Any other attribute
+ * such a component writes, an active class or a `data-status`, stays its own.
  */
 export interface LinkDoor {
     /** The application's link component, drawn for every destination inside the application. */

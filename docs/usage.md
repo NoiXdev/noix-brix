@@ -349,6 +349,37 @@ goes to the document: add `@import 'leaflet/dist/leaflet.css';` to the file the 
 `LocationField`'s `map` render prop, pass `value`, `update` as `onValueChange`, and `disabled`,
 `readOnly`, `layout` and `label` on.
 
+## The current page under a link door
+
+Which link is the current page is brix's, never the router's. `NavSidebar`'s and `NavItem`'s
+`current`, `TreeNav`'s `current`, the chosen link tab and a trail's last crumb say it, and the
+anchor a door's link component draws keeps the `aria-current` the part gave it and no other. This
+matters with a router whose link marks the active route itself: such a link writes
+`aria-current="page"` after the props it is handed, usually by a prefix match, so without brix's
+hold the root row, a section row, a back link and every crumb above the page would all be
+announced as the current page. brix puts the part's value back once the anchor is in the
+document, takes the attribute away from a link the part did not mark, and keeps doing so when the
+router's link renders again on a route change of its own. In both packages, for every family that
+draws a link through the door, with any link component.
+
+What stays the router's: any other attribute its link writes (a `data-status`, an active class).
+If your own stylesheet reads one of them, give the link the router's exact-match option (wrap it
+in a component that passes it, and hand that to the door), or style the row by `aria-current`,
+which is brix's. This holds with no door too: a Vue application's registered `RouterLink` is
+drawn the same way, so its own exact-active `aria-current` gives way to the part's, and a part
+that marks nothing (a card, a back link, a menu row) carries none. Under a server render the markup carries the router's attribute until the page
+is mounted. The React door needs the component to pass the ref on to its anchor, as it already
+must; a link that drops it keeps the router's attribute.
+
+The object door matches `current` against the rows' `to` exactly by default. Give
+`match="prefix"` to mark a section on the pages under it: `/settings` is current on
+`/settings/users`, never on `/settingsx`. The longest row wins, the root (`/`) and a route object
+match exactly only, and at most one destination is ever current (two rows with that same `to`
+both are). Of two rows that differ only by their query, the one whose parameters the page's query
+holds wins. Paths are compared as given: nothing is decoded or normalised, so pass `current` in
+the form the rows are written in, and a hash router passes the path after its `#`. Core's `currentLink(targets, current,
+match)` is the same rule for a menu of your own.
+
 ## Wording: a catalogue per family
 
 Every word a component draws of its own has an English default, and an application replaces
