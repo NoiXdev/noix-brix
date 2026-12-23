@@ -151,6 +151,14 @@ import { useRecipientFieldGroup } from './recipientFieldGroup';
  * field of the group holds, and counts them), says it, and gives focus to the first member's
  * remove button. Inside a `RecipientFieldGroup` a chip moves to another field of the group by a
  * pointer, and by Alt+ArrowUp and Alt+ArrowDown on its remove button (see the group).
+ *
+ * While the suggestion list is open, a press anywhere in the control but the input keeps the focus
+ * where it is, and focus that leaves the control by any other means (a script, a focus trap,
+ * another field) closes the list and stays where it went, after `commitOnBlur` has judged the
+ * text. So a group chip's expand button pressed while the list is open closes the list as its
+ * members panel takes the focus, one layer at a time; under a portal target of `null` the panel
+ * is drawn inside the field and the list stays open beside it. While the list is open, a chip's
+ * text cannot be selected by dragging over it.
  */
 const props = withDefaults(
     defineProps<
@@ -763,6 +771,37 @@ onClickOutside(root, () => {
     if (open.value) closeMenu();
 });
 
+/**
+ * While the list is open a press in the control never moves the focus, except into the input,
+ * where it places the caret. Left alone, a press on the box around the input or on the panel's
+ * edge sends the focus to the nearest focusable ancestor, a dialog say: the focus-out below would
+ * close the list, and the box's own click open it again.
+ */
+function onRootMousedown(event: MouseEvent): void {
+    if (panelOpen.value && event.target !== inputEl.value) event.preventDefault();
+}
+
+/**
+ * Focus that leaves the root closes the list, and stays where it went. With no next target (a
+ * script's `blur()`, the window losing focus) the focus is read once the move has settled: the
+ * window's own blur leaves it on the input, and the list stays open for its return.
+ */
+function onRootFocusout(event: FocusEvent): void {
+    if (!open.value) return;
+    const box = root.value;
+    if (box === null) return;
+    const next = event.relatedTarget;
+    if (next instanceof Node) {
+        if (!box.contains(next)) closeMenu();
+        return;
+    }
+    queueMicrotask(() => {
+        if (!open.value) return;
+        const active = (box.getRootNode() as Document | ShadowRoot).activeElement;
+        if (active === null || !box.contains(active)) closeMenu();
+    });
+}
+
 const { bound, vFieldValue } = useTextFieldModel(term as Ref<string | number | undefined>, attrs);
 
 const invalid = computed(() => {
@@ -982,7 +1021,13 @@ const sections = computed(() =>
 </script>
 
 <template>
-    <div ref="root" data-slot="recipient-field" :class="cn(RECIPIENT_ROOT, props.class)">
+    <div
+        ref="root"
+        data-slot="recipient-field"
+        :class="cn(RECIPIENT_ROOT, props.class)"
+        @mousedown="onRootMousedown"
+        @focusout="onRootFocusout"
+    >
         <!-- The box is not a control of its own: a press on it only hands the caret on. -->
         <div
             ref="boxEl"

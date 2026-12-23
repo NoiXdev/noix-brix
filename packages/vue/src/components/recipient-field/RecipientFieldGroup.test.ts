@@ -280,6 +280,31 @@ describe('RecipientFieldGroup: the pointer', () => {
         expect(document.querySelector('[data-slot="recipient-field-copy"]')).not.toBeNull();
     });
 
+    it("still starts a drag while the field's suggestion list is open", async () => {
+        const { fieldEl, models } = render(
+            { to: [MARA, JONAS], cc: [HANNAH] },
+            { to: { suggestions: [TOMAS] } },
+        );
+        const input = fieldEl('to').querySelector<HTMLInputElement>('input')!;
+        input.focus();
+        input.value = 'to';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await settle();
+        expect(fieldEl('to').querySelector('[data-slot="recipient-field-panel"]')).not.toBeNull();
+        // The press the browser sends beside the pointer's is held while the list is open.
+        const chip = fieldEl('to').querySelectorAll('[data-slot="recipient-field-chip"]')[1]!;
+        const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        chip.dispatchEvent(press);
+        expect(press.defaultPrevented).toBe(true);
+
+        await drag(fieldEl, 'to', 1, { x: 90, y: 80 });
+        expect(document.querySelector('[data-slot="recipient-field-copy"]')).not.toBeNull();
+        window.dispatchEvent(pointer('pointerup', 90, 80));
+        await settle();
+        expect(models.cc.value).toEqual([HANNAH, JONAS]);
+        expect(models.to.value).toEqual([MARA]);
+    });
+
     it('drops the chip at the bar', async () => {
         const { fieldEl, models } = render({ to: [MARA, JONAS], cc: [HANNAH, TOMAS] });
         await drag(fieldEl, 'to', 1, { x: 90, y: 80 });

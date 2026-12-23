@@ -736,12 +736,12 @@
       "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2554, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 5,
+    "files": 6,
     "fixed": 0,
-    "lines": 1664,
+    "lines": 1888,
     "roles": 25,
     "source": "brix",
-    "tests": 1
+    "tests": 2
   },
   "nav": {
     "composes": {
@@ -892,12 +892,12 @@
       "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2554, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 8,
+    "files": 9,
     "fixed": 0,
-    "lines": 3378,
+    "lines": 3683,
     "roles": 36,
     "source": "brix",
-    "tests": 3
+    "tests": 4
   },
   "record-avatar": {
     "composes": {},
@@ -1212,12 +1212,12 @@
   "tag-input": {
     "composes": {},
     "deps": ["@noix-dev/brix-core"],
-    "files": 5,
+    "files": 6,
     "fixed": 0,
-    "lines": 2207,
+    "lines": 2423,
     "roles": 19,
     "source": "brix",
-    "tests": 2
+    "tests": 3
   },
   "task-list": {
     "composes": {

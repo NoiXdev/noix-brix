@@ -18,6 +18,7 @@ import type {
     ChangeEvent,
     ComponentPropsWithRef,
     CSSProperties,
+    FocusEvent,
     KeyboardEvent,
     MouseEvent,
 } from 'react';
@@ -188,6 +189,10 @@ function hasParts(option: MultiSelectOption): boolean {
  *
  * A value the options do not hold stays as a chip, in italic, labelled by `missingLabel(id)`, or
  * by the id without it.
+ *
+ * While the suggestion list is open, a press anywhere in the control but the input keeps the focus
+ * where it is, and focus that leaves the control by any other means (a script, a focus trap,
+ * another field) closes the list and stays where it went.
  */
 export function MultiSelect({
     value,
@@ -242,6 +247,12 @@ export function MultiSelect({
     );
     const panelRef = useRef<HTMLDivElement | null>(null);
     const [open, setOpen] = useState(false);
+    // The list's state as the last close or commit left it, for the check a focus-out's
+    // microtask makes once the event is over.
+    const listOpen = useRef(false);
+    useLayoutEffect(() => {
+        listOpen.current = open;
+    }, [open]);
     const [term, setTerm] = useState('');
     const [activeIndex, setActiveIndex] = useState(-1);
     const [expanded, setExpanded] = useState(false);
@@ -452,6 +463,7 @@ export function MultiSelect({
     }
 
     function closeMenu(): void {
+        listOpen.current = false;
         setOpen(false);
         setTerm('');
         setActiveIndex(-1);
@@ -634,6 +646,37 @@ export function MultiSelect({
     }
 
     useClickOutside(rootRef, () => closeMenu(), open);
+
+    /**
+     * While the list is open a press in the control never moves the focus, except into the
+     * input, where it places the caret. Left alone, a press on the box around the input or on the
+     * panel's edge sends the focus to the nearest focusable ancestor, a dialog say: the focus-out
+     * below would close the list, and the box's own click open it again.
+     */
+    function onRootMouseDown(event: MouseEvent<HTMLDivElement>): void {
+        if (open && event.target !== inputRef.current) event.preventDefault();
+    }
+
+    /**
+     * Focus that leaves the root closes the list, and stays where it went. With no next target (a
+     * script's `blur()`, the window losing focus) the focus is read once the move has settled:
+     * the window's own blur leaves it on the input, and the list stays open for its return.
+     */
+    function onRootBlur(event: FocusEvent<HTMLDivElement>): void {
+        if (!open) return;
+        const box = rootRef.current;
+        if (box === null) return;
+        const next = event.relatedTarget;
+        if (next instanceof Node) {
+            if (!box.contains(next)) closeMenu();
+            return;
+        }
+        queueMicrotask(() => {
+            if (!listOpen.current) return;
+            const active = (box.getRootNode() as Document | ShadowRoot).activeElement;
+            if (active === null || !box.contains(active)) closeMenu();
+        });
+    }
     // The package's `Dialog` hears Escape before this field's handler does; while the list is
     // open the key is cancelled first, so the dialog leaves it to the list.
     useEscapeGuard(rootRef, open, closeMenu);
@@ -714,7 +757,13 @@ export function MultiSelect({
     }
 
     return (
-        <div ref={rootRef} data-slot="multi-select" className={cn(MULTI_ROOT, className)}>
+        <div
+            ref={rootRef}
+            data-slot="multi-select"
+            className={cn(MULTI_ROOT, className)}
+            onMouseDown={onRootMouseDown}
+            onBlur={onRootBlur}
+        >
             {/* The box is not a control of its own: the input in it is the combobox and the
                 buttons in it are the chips' own, so a press on it only hands the caret on. */}
             <div

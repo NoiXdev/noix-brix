@@ -240,6 +240,14 @@ function asRecipient(suggestion: RecipientSuggestion): Recipient {
  * field of the group holds, and counts them), says it, and gives focus to the first member's
  * remove button. Inside a `RecipientFieldGroup` a chip moves to another field of the group by a
  * pointer, and by Alt+ArrowUp and Alt+ArrowDown on its remove button (see the group).
+ *
+ * While the suggestion list is open, a press anywhere in the control but the input keeps the focus
+ * where it is, and focus that leaves the control by any other means (a script, a focus trap,
+ * another field) closes the list and stays where it went, after `commitOnBlur` has judged the
+ * text. So a group chip's expand button pressed while the list is open closes the list as its
+ * members panel takes the focus, one layer at a time; under a portal target of `null` the panel
+ * is drawn inside the field and the list stays open beside it. While the list is open, a chip's
+ * text cannot be selected by dragging over it.
  */
 export function RecipientField({
     value,
@@ -299,6 +307,12 @@ export function RecipientField({
     );
     const panelRef = useRef<HTMLDivElement | null>(null);
     const [open, setOpen] = useState(false);
+    // The list's state as the last close or commit left it, for the check a focus-out's
+    // microtask makes once the event is over.
+    const listOpen = useRef(false);
+    useLayoutEffect(() => {
+        listOpen.current = open;
+    }, [open]);
     const [activeIndex, setActiveIndex] = useState(-1);
 
     /** Why an address is refused, or `undefined`. */
@@ -535,6 +549,7 @@ export function RecipientField({
     const activeDescendant = panelOpen && active >= 0 ? rowId(active) : undefined;
 
     function closeMenu(): void {
+        listOpen.current = false;
         setOpen(false);
         setActiveIndex(-1);
     }
@@ -800,6 +815,37 @@ export function RecipientField({
     }
 
     useClickOutside(rootRef, () => closeMenu(), open);
+
+    /**
+     * While the list is open a press in the control never moves the focus, except into the
+     * input, where it places the caret. Left alone, a press on the box around the input or on the
+     * panel's edge sends the focus to the nearest focusable ancestor, a dialog say: the focus-out
+     * below would close the list, and the box's own click open it again.
+     */
+    function onRootMouseDown(event: MouseEvent<HTMLDivElement>): void {
+        if (panelOpen && event.target !== inputRef.current) event.preventDefault();
+    }
+
+    /**
+     * Focus that leaves the root closes the list, and stays where it went. With no next target (a
+     * script's `blur()`, the window losing focus) the focus is read once the move has settled:
+     * the window's own blur leaves it on the input, and the list stays open for its return.
+     */
+    function onRootBlur(event: FocusEvent<HTMLDivElement>): void {
+        if (!open) return;
+        const box = rootRef.current;
+        if (box === null) return;
+        const next = event.relatedTarget;
+        if (next instanceof Node) {
+            if (!box.contains(next)) closeMenu();
+            return;
+        }
+        queueMicrotask(() => {
+            if (!listOpen.current) return;
+            const active = (box.getRootNode() as Document | ShadowRoot).activeElement;
+            if (active === null || !box.contains(active)) closeMenu();
+        });
+    }
     // The package's `Dialog` hears Escape before this field's handler does; while the list is
     // open the key is cancelled first, so the dialog leaves it to the list.
     useEscapeGuard(rootRef, panelOpen, closeMenu);
@@ -997,7 +1043,13 @@ export function RecipientField({
     ].filter((section) => section.rows.length > 0);
 
     return (
-        <div ref={rootRef} data-slot="recipient-field" className={cn(RECIPIENT_ROOT, className)}>
+        <div
+            ref={rootRef}
+            data-slot="recipient-field"
+            className={cn(RECIPIENT_ROOT, className)}
+            onMouseDown={onRootMouseDown}
+            onBlur={onRootBlur}
+        >
             {/* The box is not a control of its own: a press on it only hands the caret on. */}
             <div
                 ref={boxRef}
