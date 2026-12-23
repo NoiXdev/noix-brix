@@ -46,6 +46,26 @@ const tag = ref('T-1042');
                     </li>
                 </ul>
             </DemoBlock>
+            <DemoBlock
+                title="A swatch beside large text"
+                note="At xl the dot is 20px, for a wall display that lists entries in 24px type. Colour tones, drawn decorative because the words beside them say what each one is."
+            >
+                <ul aria-label="Job categories, large" class="grid gap-2 text-2xl">
+                    <li
+                        v-for="category in jobCategories"
+                        :key="category.name"
+                        class="flex items-center gap-3"
+                    >
+                        <StatusDot
+                            label=""
+                            decorative
+                            size="xl"
+                            :tone="{ colour: category.colour }"
+                        />
+                        {{ category.name }}
+                    </li>
+                </ul>
+            </DemoBlock>
         </template>
 
         <template #states>

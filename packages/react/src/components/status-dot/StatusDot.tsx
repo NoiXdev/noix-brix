@@ -8,6 +8,9 @@ import {
     STATUS_DOT_DOT,
     STATUS_DOT_DOT_LG,
     STATUS_DOT_DOT_SM,
+    STATUS_DOT_DOT_XL,
+    STATUS_DOT_HOLLOW,
+    STATUS_DOT_HOLLOW_XL,
     STATUS_DOT_FOCUS,
     STATUS_DOT_ROOT,
     STATUS_DOT_STATE,
@@ -34,8 +37,8 @@ type StatusDotBase = Omit<ComponentPropsWithRef<'span'>, 'children' | 'title'> &
     state?: string;
     /** A detail drawn in a tooltip; the item then becomes a tab stop. */
     title?: string;
-    /** `sm` is the 6px dot for the build stamp's 10px line; `lg` the 10px dot beside a page heading. */
-    size?: 'default' | 'sm' | 'lg';
+    /** `sm` is the 6px dot for the build stamp's 10px line; `lg` the 10px dot beside a page heading; `xl` the 20px swatch beside text of 24px and up. */
+    size?: 'default' | 'sm' | 'lg' | 'xl';
     /** Draws the dot alone, as an image named by the state word, or by the label for a colour. */
     bare?: boolean;
     /** Draws the dot alone and hides it from assistive technology; implies `bare`. */
@@ -154,8 +157,14 @@ export function StatusDot({
     const named = bare && !titled && Boolean(name);
     const rootClass = cn(STATUS_DOT_ROOT, titled && STATUS_DOT_FOCUS, className);
     const dotClass = cn(
-        size === 'sm' ? STATUS_DOT_DOT_SM : size === 'lg' ? STATUS_DOT_DOT_LG : STATUS_DOT_DOT,
-        parts.fill,
+        size === 'sm'
+            ? STATUS_DOT_DOT_SM
+            : size === 'lg'
+              ? STATUS_DOT_DOT_LG
+              : size === 'xl'
+                ? STATUS_DOT_DOT_XL
+                : STATUS_DOT_DOT,
+        size === 'xl' && parts.fill === STATUS_DOT_HOLLOW ? STATUS_DOT_HOLLOW_XL : parts.fill,
     );
 
     if (decorative)
