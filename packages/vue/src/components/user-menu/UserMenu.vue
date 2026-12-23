@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { initialsOf, safeHref, USER_MENU_LABELS } from '@noix-dev/brix-core';
-import { computed, useAttrs, useId } from 'vue';
+import { initialsOf, panelTabTarget, safeHref, USER_MENU_LABELS } from '@noix-dev/brix-core';
+import { computed, h, provide, useAttrs, useId, useSlots, useTemplateRef, watch } from 'vue';
+import type { FunctionalComponent } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import EngineChild from '../../lib/EngineChild.vue';
 import type { PlainButtonPassThrough } from '../../lib/passThrough';
 import { useLinkDoor } from '../../lib/routerLink';
+import { hasContent } from '../../lib/slotContent';
 import type { DrawnLink } from '../../lib/routerLink';
 import {
     MenuContent,
@@ -18,6 +20,7 @@ import {
     menuItemHintClass,
     menuLabelClass,
 } from '../menu';
+import { PANEL_DIALOG } from '../menu/panelDialog';
 import { ChevronsUpDownIcon, ExternalLinkIcon } from '../icon';
 import { RecordAvatar } from '../record-avatar';
 import { leavesSite, opensNewTab } from './outsideLink';
@@ -27,8 +30,8 @@ import type { UserMenuItem } from './userMenuItem';
  * The person's account at the edge of the shell: a round avatar that opens a panel with who
  * they are, a few rows, and, set apart at the bottom, the row for leaving.
  *
- * **It composes the package's `menu/` family and nothing private.** The root, trigger, panel,
- * rows and separator are the published parts, so the keyboard contract a menu promises to
+ * **It composes the package's `menu/` family.** The root, trigger, panel, rows and separator are
+ * the published parts (with `content`, the family's private dialog key, below), so the keyboard contract a menu promises to
  * assistive technology (ArrowDown opens it with focus on the first enabled row, the arrow keys
  * move and stop at the ends, Home and End jump, Enter chooses, Escape closes and hands focus
  * back) is supplied by them and not rebuilt here. There is no close helper of our own, on
@@ -92,7 +95,8 @@ import type { UserMenuItem } from './userMenuItem';
  * by `name` alone and described by `secondary`, after a consumer's own `aria-describedby` ids,
  * which are kept. Without `side` it opens upward, since a footer
  * sits at the foot of the column. A column that collapses to its rail passes `trigger="avatar"`
- * while it is collapsed (the footer slot is handed `collapsed`). The default is `avatar`, today's
+ * while it is collapsed (`NavSidebar` hands its own `footer` slot `collapsed`). The default is
+ * `avatar`, today's
  * round trigger.
  *
  * OUTSIDE LINKS. A link row whose `href` leaves the page's site (an `http` or `https` address on
@@ -104,6 +108,31 @@ import type { UserMenuItem } from './userMenuItem';
  * THE APPEARANCE SWITCH is a recipe, not a prop: a `radio` row "Appearance" of light, dark and
  * system, whose value the application reads from core (`initTheme`) and applies on `choose`
  * (`applyTheme`). A radio row keeps the menu open. The menu imports nothing of core's appearance.
+ * With the `content` slot the same switch can be `AppearancePicker layout="segment"` instead.
+ *
+ * THE SLOTS. `content` is drawn under the identity, behind a separator and with the rows' own
+ * inset (`data-slot="user-menu-content"`): a control that is not a row, such as an appearance
+ * segment and the line a caller draws when a choice was not saved (`role="alert"`, the
+ * caller's). It is not a menu item: the arrows, Home, End and type-ahead skip it, and a press
+ * inside it keeps the menu open. Every key pressed inside it but Escape stops at its edge with
+ * the DOM's own `stopPropagation()`, because the engine hears keys on its panel element and has no
+ * other way to be kept out: such a key reaches no listener on the document either, where the React
+ * family's does. With it the panel is a dialog named by `name` alone, holding the identity, the
+ * slot and a `role="menu"` of the rows named by `name` too (`data-slot="user-menu-rows"`), and the
+ * trigger says `aria-haspopup="dialog"`. Tab moves between the slot's controls and the rows,
+ * which are one stop (the row that last held the focus, else the first enabled row), looping both
+ * ways (core's `panelTabTarget`); the family takes every Tab pressed in the panel, so Tab never
+ * reaches a slot control (one that accepts a suggestion on Tab never sees it). Escape closes from
+ * anywhere and returns the focus to the trigger. While the focus is inside the slot, a pointer
+ * leaving a row does not take it to the panel, but the pointer moving onto a row takes the focus
+ * out of the slot onto that row, as it does for any row. `footer` is a
+ * quiet line under the leaving row, behind a separator (`data-slot="user-menu-footer"`), text
+ * only: it takes no focus, and anything to act on belongs in `content`. A slot that renders
+ * nothing draws nothing, its separator included, and without `content` the panel is the menu it
+ * always was.
+ *
+ * @slot content - - Controls under the identity that are not rows; the panel is then a dialog.
+ * @slot footer - - A quiet line of text under the leaving row.
  */
 defineOptions({ inheritAttrs: false });
 
@@ -136,6 +165,14 @@ const props = defineProps<
         trigger?: 'avatar' | 'row';
     } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'name' | 'type'>
 >();
+
+defineSlots<{
+    /** Controls under the identity that are not rows; the panel is then a dialog. */
+    content?: () => unknown;
+    /** A quiet line of text under the leaving row. */
+    footer?: () => unknown;
+}>();
+const slots = useSlots();
 
 const emit = defineEmits<{
     /** Called with the id of the row chosen, the leaving row's included. */
@@ -239,6 +276,116 @@ function linkMarks(item: LinkRow): ('outside' | 'new-tab')[] {
 }
 
 const initials = computed(() => initialsOf(props.name));
+
+// Slot presence is read per render, never in a `computed`: `useSlots()` is not reactive.
+const hasSlotContent = (): boolean => hasContent(slots.content);
+const hasFooter = (): boolean => hasContent(slots.footer);
+// With `content` the menu's panel is a dialog named by the person (`menu/panelDialog.ts`).
+provide(PANEL_DIALOG, () => (hasSlotContent() ? props.name : undefined));
+
+const SLOT_CLASS = 'px-2.5 pt-1 pb-2';
+const FOOTER_CLASS = 'text-muted-foreground px-2.5 pt-1.5 pb-1 text-[11px] leading-[1.4]';
+/** Every kind of row the menu draws, which is what Tab's row stop is chosen from. */
+const ROW = '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]';
+const region = useTemplateRef<HTMLElement>('region');
+/** The row that last held the focus, which Tab comes back to. */
+let lastRow: HTMLElement | null = null;
+
+/**
+ * Tab inside a panel with `content`: the family draws the loop itself (core's `panelTabTarget`),
+ * in the capture phase so that neither the engine nor the slot's controls see the key. A Tab with
+ * Alt, Ctrl or Meta is the browser's.
+ */
+function onPanelKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (region.value === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const list = region.value.parentElement?.querySelector('[data-slot="user-menu-rows"]');
+    const rows = Array.from(list?.querySelectorAll<HTMLElement>(ROW) ?? []).filter(
+        (element) => !element.hasAttribute('data-disabled'),
+    );
+    panelTabTarget({
+        region: region.value,
+        rows,
+        lastRow,
+        from: document.activeElement,
+        backwards: event.shiftKey,
+    })?.focus();
+}
+
+/**
+ * The rows, drawn bare in the menu panel, or inside `wrap`'s element when the panel is a dialog,
+ * so one template holds them in both structures.
+ */
+const RowList: FunctionalComponent<{ wrap: Record<string, unknown> | null }> = (
+    { wrap },
+    { slots },
+) => (wrap === null ? slots.default?.() : h('div', wrap, slots.default?.()));
+RowList.props = ['wrap'];
+
+/** The rows' own menu inside the dialog, named by the person as the dialog is. */
+function rowList(): Record<string, unknown> {
+    return {
+        role: 'menu',
+        'aria-label': props.name,
+        'data-slot': 'user-menu-rows',
+        onFocusin: onRowFocus,
+    };
+}
+
+/** Remembers the row that took the focus, for Tab's row stop, unless the slot is taking it back. */
+function onRowFocus(event: FocusEvent): void {
+    if (held !== null) return;
+    const element = (event.target as Element | null)?.closest<HTMLElement>(ROW);
+    if (element) lastRow = element;
+}
+
+/**
+ * The engine focuses its panel when the pointer leaves a row, and its roving focus would then
+ * send the focus on to a row. While the focus was inside the slot, it stays there: the control the
+ * panel took it from is held as the focus leaves it, the engine's entry focus is cancelled, and the
+ * control takes the focus back. The engine dispatches that entry focus on the panel itself, under a
+ * name of its own, and reads whether it was cancelled.
+ */
+const ENTRY_FOCUS = 'rovingFocusGroup.onEntryFocus';
+let held: HTMLElement | null = null;
+function onRegionFocusout(event: FocusEvent): void {
+    const to = event.relatedTarget;
+    held =
+        to !== null && to === region.value?.parentElement && event.target instanceof HTMLElement
+            ? event.target
+            : null;
+}
+function giveBack(): void {
+    const back = held;
+    held = null;
+    back?.focus();
+}
+function onEntryFocus(event: Event): void {
+    if (held === null) return;
+    event.preventDefault();
+    giveBack();
+}
+/** Where the engine's entry focus did not run, the panel's own focus gives the control back. */
+function onPanelFocus(event: FocusEvent): void {
+    if (event.target === event.currentTarget && held !== null) giveBack();
+}
+watch(
+    region,
+    (element, _, onCleanup) => {
+        const panel = element?.parentElement;
+        if (!panel) return;
+        panel.addEventListener(ENTRY_FOCUS, onEntryFocus);
+        onCleanup(() => panel.removeEventListener(ENTRY_FOCUS, onEntryFocus));
+    },
+    { flush: 'post' },
+);
+
+/** Every key pressed inside the slot is its controls' own; Escape goes on to close the menu. */
+function stopAtSlot(event: KeyboardEvent): void {
+    if (event.key !== 'Escape') event.stopPropagation();
+}
 </script>
 
 <template>
@@ -254,6 +401,7 @@ const initials = computed(() => initialsOf(props.name));
                 :aria-label="name"
                 :aria-describedby="describedBy()"
                 :class="[attrs.class, row ? ROW_TRIGGER_CLASS : AVATAR_TRIGGER_CLASS]"
+                v-bind="hasSlotContent() ? { 'aria-haspopup': 'dialog' } : {}"
             >
                 <template v-if="row">
                     <RecordAvatar
@@ -282,7 +430,12 @@ const initials = computed(() => initialsOf(props.name));
                 />
             </EngineChild>
         </MenuTrigger>
-        <MenuContent :side="side ?? (row ? 'top' : 'bottom')" :align="align ?? 'end'">
+        <MenuContent
+            :side="side ?? (row ? 'top' : 'bottom')"
+            :align="align ?? 'end'"
+            @keydown.capture="onPanelKeydown"
+            @focusin="onPanelFocus"
+        >
             <div data-slot="user-menu-identity" class="flex items-center gap-3 px-2.5 py-2">
                 <RecordAvatar shape="round" :src="image" :initials="initials" class="size-10" />
                 <div class="min-w-0">
@@ -298,48 +451,79 @@ const initials = computed(() => initialsOf(props.name));
                     </div>
                 </div>
             </div>
-            <MenuSeparator v-if="items.length > 0" />
-            <template v-for="(item, index) in items" :key="item.id">
-                <MenuRadioGroup
-                    v-if="item.kind === 'radio'"
-                    data-slot="user-menu-radio"
-                    :data-testid="`user-menu-${item.id}`"
-                    :model-value="item.value"
-                    @update:model-value="emit('choose', item.id, String($event))"
+            <template v-if="hasSlotContent()">
+                <MenuSeparator />
+                <div
+                    ref="region"
+                    data-slot="user-menu-content"
+                    :class="SLOT_CLASS"
+                    @keydown="stopAtSlot"
+                    @focusout="onRegionFocusout"
                 >
-                    <MenuLabel :class="menuLabelClass">{{ item.label }}</MenuLabel>
-                    <MenuRadioItem
-                        v-for="option in item.options"
-                        :key="option.value"
-                        :value="option.value"
-                        :disabled="option.disabled"
-                    >
-                        {{ option.label }}
-                    </MenuRadioItem>
-                </MenuRadioGroup>
-                <MenuItem
-                    v-else-if="item.kind === 'link'"
-                    as-child
-                    :disabled="item.disabled"
-                    :aria-describedby="item.hint ? hintId(index) : undefined"
-                    @select="emit('select', item.id)"
-                >
-                    <component
-                        :is="linkOf(item).is"
-                        v-bind="{ ...linkOf(item).bind, ...linkOf(item).on }"
+                    <slot name="content" />
+                </div>
+            </template>
+            <RowList :wrap="hasSlotContent() ? rowList() : null">
+                <MenuSeparator v-if="items.length > 0" />
+                <template v-for="(item, index) in items" :key="item.id">
+                    <MenuRadioGroup
+                        v-if="item.kind === 'radio'"
+                        data-slot="user-menu-radio"
                         :data-testid="`user-menu-${item.id}`"
-                        :target="item.target"
-                        :rel="linkOf(item).rel"
+                        :model-value="item.value"
+                        @update:model-value="emit('choose', item.id, String($event))"
+                    >
+                        <MenuLabel :class="menuLabelClass">{{ item.label }}</MenuLabel>
+                        <MenuRadioItem
+                            v-for="option in item.options"
+                            :key="option.value"
+                            :value="option.value"
+                            :disabled="option.disabled"
+                        >
+                            {{ option.label }}
+                        </MenuRadioItem>
+                    </MenuRadioGroup>
+                    <MenuItem
+                        v-else-if="item.kind === 'link'"
+                        as-child
+                        :disabled="item.disabled"
+                        :aria-describedby="item.hint ? hintId(index) : undefined"
+                        @select="emit('select', item.id)"
+                    >
+                        <component
+                            :is="linkOf(item).is"
+                            v-bind="{ ...linkOf(item).bind, ...linkOf(item).on }"
+                            :data-testid="`user-menu-${item.id}`"
+                            :target="item.target"
+                            :rel="linkOf(item).rel"
+                        >
+                            <span>{{ item.label }}</span>
+                            <template v-for="mark in linkMarks(item)" :key="mark">
+                                <ExternalLinkIcon
+                                    v-if="mark === 'outside'"
+                                    aria-hidden="true"
+                                    class="size-3.5 opacity-80"
+                                />
+                                <span v-else class="sr-only">, {{ labels.menuLinkNewTab }}</span>
+                            </template>
+                            <span
+                                v-if="item.hint"
+                                :id="hintId(index)"
+                                data-slot="user-menu-hint"
+                                :class="hintClass(item.disabled)"
+                            >
+                                {{ item.hint }}
+                            </span>
+                        </component>
+                    </MenuItem>
+                    <MenuItem
+                        v-else
+                        :data-testid="`user-menu-${item.id}`"
+                        :disabled="item.disabled"
+                        :aria-describedby="item.hint ? hintId(index) : undefined"
+                        @select="emit('select', item.id)"
                     >
                         <span>{{ item.label }}</span>
-                        <template v-for="mark in linkMarks(item)" :key="mark">
-                            <ExternalLinkIcon
-                                v-if="mark === 'outside'"
-                                aria-hidden="true"
-                                class="size-3.5 opacity-80"
-                            />
-                            <span v-else class="sr-only">, {{ labels.menuLinkNewTab }}</span>
-                        </template>
                         <span
                             v-if="item.hint"
                             :id="hintId(index)"
@@ -348,35 +532,24 @@ const initials = computed(() => initialsOf(props.name));
                         >
                             {{ item.hint }}
                         </span>
-                    </component>
-                </MenuItem>
-                <MenuItem
-                    v-else
-                    :data-testid="`user-menu-${item.id}`"
-                    :disabled="item.disabled"
-                    :aria-describedby="item.hint ? hintId(index) : undefined"
-                    @select="emit('select', item.id)"
-                >
-                    <span>{{ item.label }}</span>
-                    <span
-                        v-if="item.hint"
-                        :id="hintId(index)"
-                        data-slot="user-menu-hint"
-                        :class="hintClass(item.disabled)"
+                    </MenuItem>
+                </template>
+                <template v-if="leave">
+                    <MenuSeparator />
+                    <MenuItem
+                        :data-testid="`user-menu-${leave.id}`"
+                        class="text-destructive"
+                        @select="emit('select', leave.id)"
                     >
-                        {{ item.hint }}
-                    </span>
-                </MenuItem>
-            </template>
-            <template v-if="leave">
+                        <span>{{ leave.label }}</span>
+                    </MenuItem>
+                </template>
+            </RowList>
+            <template v-if="hasFooter()">
                 <MenuSeparator />
-                <MenuItem
-                    :data-testid="`user-menu-${leave.id}`"
-                    class="text-destructive"
-                    @select="emit('select', leave.id)"
-                >
-                    <span>{{ leave.label }}</span>
-                </MenuItem>
+                <div data-slot="user-menu-footer" :class="FOOTER_CLASS">
+                    <slot name="footer" />
+                </div>
             </template>
         </MenuContent>
     </MenuRoot>

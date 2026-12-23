@@ -5215,6 +5215,29 @@
         "types": []
       },
       {
+        "id": "panel-tab-loop",
+        "title": "Panel tab loop",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "panelTabTarget",
+            "kind": "function",
+            "signature": "(loop: PanelTabLoop) => HTMLElement | null",
+            "value": null,
+            "description": "The element Tab (or Shift+Tab) moves the focus to inside such a panel, or `null` when the panel has no stop at all. The caller cancels the key and focuses what this returns."
+          },
+          {
+            "name": "tabStops",
+            "kind": "function",
+            "signature": "(root: HTMLElement | null) => HTMLElement[]",
+            "value": null,
+            "description": "The elements Tab stops on inside `root`, in document order: links with an address, buttons, inputs, selects and text areas, a disclosure's summary, and anything with a `tabindex` of zero or more. Left out, as the browser leaves them out:"
+          }
+        ],
+        "types": ["PanelTabLoop"]
+      },
+      {
         "id": "pin-code",
         "title": "Pin code",
         "family": null,

@@ -8,6 +8,7 @@ import {
     PANEL_ALIASES,
     PANEL_STATE,
     RootTriggerId,
+    PanelDialog,
     SubPanelHost,
     withoutChildState,
     withoutState,
@@ -70,6 +71,19 @@ export function MenuContent({
     const rest = withoutState(consumer, PANEL_STATE);
     const named = ids?.claimed === undefined ? {} : { 'aria-labelledby': ids.claimed };
     const place = usePortalPlace(portalTarget);
+    // A panel that holds a control that is not a row is a dialog named by the family that draws
+    // it (`menuContext.ts`), with its rows in a menu of their own; the engine's keyboard stays here.
+    // Its name is that one alone: the trigger's id, which names a menu panel, is taken off it.
+    const dialogName = useContext(PanelDialog);
+    const dialog =
+        dialogName === undefined
+            ? {}
+            : {
+                  role: 'dialog',
+                  'aria-label': dialogName,
+                  'aria-labelledby': undefined,
+                  'aria-orientation': undefined,
+              };
 
     // The sub-panels inside are drawn where this panel is, beside it (`SubPanelHost`): the element
     // that holds the engine's positioning wrapper around this panel.
@@ -89,6 +103,7 @@ export function MenuContent({
             {...boundaryFor(place, rest)}
             ref={panelRef}
             {...named}
+            {...dialog}
             forceMount={forceMount}
             asChild={asChild}
             align={align}

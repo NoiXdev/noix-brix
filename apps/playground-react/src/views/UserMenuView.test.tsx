@@ -57,12 +57,31 @@ describe('the user menu page', () => {
         expect(panels()).toBe(0);
     });
 
-    it('declares the three open states the contrast walk drives', async () => {
+    it('declares the four open states the contrast walk drives', async () => {
         expect((await declaredStates()).map((state) => state.name)).toEqual([
             'the user menu open, with its identity and rows',
             'the user menu open, the first row highlighted',
             'the user menu open, the leaving row highlighted',
+            'the user menu open, with a mode group under the identity and a line at its foot',
         ]);
+    });
+
+    it('draws a mode group in the slot and a version line at the foot', async () => {
+        // Reddened by: dropping `content` or `footer` from the demonstration.
+        const states = await declaredStates();
+        expect(document.body.textContent).toContain(
+            'A mode group under the identity, a version line at the foot',
+        );
+        await act(() => states[3]!.open());
+        const panel = document.querySelector('[data-slot="menu-content"]')!;
+        expect(panel.getAttribute('role')).toBe('dialog');
+        expect(panel.getAttribute('aria-label')).toBe('Mara Linden');
+        const region = panel.querySelector('[data-slot="user-menu-content"]')!;
+        expect(region.querySelector('[data-slot="appearance-picker"]')).not.toBeNull();
+        expect(panel.querySelector('[data-slot="user-menu-footer"]')!.textContent).toContain(
+            'Version 1.4.2',
+        );
+        await act(() => states[3]!.close());
     });
 
     it('draws the row trigger in a footer and marks the outside links', async () => {

@@ -114,7 +114,18 @@
             "source": "brix"
           }
         ],
-        "slots": [],
+        "slots": [
+          {
+            "name": "content",
+            "props": "",
+            "description": "Controls under the identity that are not rows; the panel is then a dialog."
+          },
+          {
+            "name": "footer",
+            "props": "",
+            "description": "A quiet line of text under the leaving row."
+          }
+        ],
         "exposed": []
       }
     ],
@@ -203,6 +214,24 @@
             "default": null,
             "description": "The trigger's shape: `avatar` (today's round avatar) or `row`, the full-width row of a navigation column's footer, which opens upward when `side` is absent.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "content",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Controls under the identity that are not rows, such as an appearance segment; the panel is then a dialog. `null`, `undefined`, `false` and `''` draw nothing.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "footer",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A quiet line of text under the leaving row. `null`, `undefined`, `false` and `''` draw nothing.",
+            "kind": "render",
             "source": "brix"
           },
           {

@@ -2,12 +2,13 @@
 import type { PortalTarget } from '@noix-dev/brix-core';
 import type { DropdownMenuContentEmits, DropdownMenuContentProps } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
-import { provide, useTemplateRef } from 'vue';
+import { inject, provide, useTemplateRef } from 'vue';
 import { reactiveOmit, unrefElement } from '@vueuse/core';
 import { DropdownMenuContent, DropdownMenuPortal, useForwardPropsEmits } from 'reka-ui';
 import { cn } from '../../lib/cn';
 import { usePortalBinding } from '../../lib/portalTarget';
 import { menuPanelClass } from './menuClasses';
+import { PANEL_DIALOG } from './panelDialog';
 import { SUB_PANEL_HOST } from './subPanelHost';
 import type { ElementPassThrough } from '../../lib/passThrough';
 
@@ -58,6 +59,16 @@ provide(SUB_PANEL_HOST, () => {
     const element = unrefElement(panel.value as never) as HTMLElement | null | undefined;
     return element?.parentElement ?? null;
 });
+
+// A panel that holds a control that is not a row is a dialog named by the family that draws it
+// (`panelDialog.ts`), with its rows in a menu of their own; the engine's keyboard stays here. The
+// engine writes `role="menu"` over anything that falls through to it, so the panel is then drawn
+// as-child over an element of its own, whose attributes win the engine's merge. Its name is the
+// family's alone: the trigger's id, which names a menu panel, is taken off it.
+// Read per render, because the family's answer can rest on a slot.
+const dialogName = inject(PANEL_DIALOG, () => undefined);
+// A menu a caller puts inside this panel is a menu again, whatever this one is.
+provide(PANEL_DIALOG, () => undefined);
 </script>
 
 <template>
@@ -65,10 +76,23 @@ provide(SUB_PANEL_HOST, () => {
         <DropdownMenuContent
             ref="panel"
             data-slot="menu-content"
-            v-bind="{ ...$attrs, ...forwarded }"
+            v-bind="{
+                ...$attrs,
+                ...forwarded,
+                ...(dialogName() === undefined ? {} : { asChild: true }),
+            }"
             :class="cn(menuPanelClass, props.class)"
         >
-            <slot />
+            <slot v-if="dialogName() === undefined" />
+            <div
+                v-else
+                role="dialog"
+                :aria-label="dialogName()"
+                :aria-labelledby="undefined"
+                :aria-orientation="undefined"
+            >
+                <slot />
+            </div>
         </DropdownMenuContent>
     </DropdownMenuPortal>
 </template>

@@ -9778,3 +9778,44 @@ does not show:
   narrow in a 228px box ("Comfortable" truncates), and no threshold of the page answers that.
   A segment whose one group has nothing to offer (`groups: ['theme']` with no themes) draws its
   root and nothing in it, as the other layouts drop an empty group.
+
+## Stage 16: the user menu's slots, as built (`stage-16-compact-picker-menu-slots-save-bar.html`, S2, 2026-12-23)
+
+**Status: built in both packages on 2026-12-23**, issue 170, with the owner's approved choices
+S2-1 to S2-3. `content` (a Vue slot, a React node prop) is drawn under the identity behind a
+separator, in `data-slot="user-menu-content"` with `px-2.5 pt-1 pb-2`; `footer` under the leaving
+row behind a separator, in `data-slot="user-menu-footer"` with `text-muted-foreground px-2.5
+pt-1.5 pb-1 text-[11px] leading-[1.4]`. React's `content` is left out of the trigger's attributes.
+With `content` the panel is `role="dialog"` named by the person (`aria-label`, no
+`aria-orientation`), holding the identity, the slot and a `role="menu"` of the rows named by the
+person too, and the trigger says `aria-haspopup="dialog"`; without it the panel is the shipped
+menu, which both suites pin by its markup. The family draws the Tab loop itself (core's
+`panelTabTarget`): the slot's controls in document order, then the rows as one stop, looping both
+ways, and only for a Tab pressed inside the panel (React hands a portalled overlay's key along the
+component tree, so a Tab in a menu a slot control opened would otherwise be taken). The slot keeps
+every keydown but Escape from the engine: React ends its own dispatch there and the key still
+reaches the document, Vue stops the key itself (`docs/residuals.md`). While the focus is inside the
+slot a pointer leaving a row does not take it to the panel (Vue cancels the engine's entry focus
+rather than undoing it), and the pointer moving onto a row takes it to that row. The menu family's panel learns the dialog
+form from a private key (`menu/panelDialog.ts` in Vue, where the panel is then drawn as-child over
+an element of its own because the engine writes `role="menu"` over a fallthrough; `PanelDialog`
+in React's `menu/menuContext.ts`, which the trigger reads too), and neither barrel exports it. The
+Vue trigger's `aria-haspopup="dialog"` is written by the family on its as-child button, whose own
+attribute wins the engine's merge.
+
+**The contract.** No new pairing, as the page says.
+
+**Deviations from the page.** None in a pixel or a class string the page draws. What the page
+does not show, or leaves open:
+
+- The rows' menu carries `data-slot="user-menu-rows"`, which the page's sketch has no slot for.
+- The dialog drops the engine's `aria-labelledby`, which points at the trigger, so it is named by
+  its `aria-label` alone; both suites assert the name behind either trigger.
+- Shift+Tab from the panel itself (where a press opens it) goes to the rows, the last stop; a slot
+  with no control leaves the rows as the only stop, so Tab stays on the row. The page names
+  neither case.
+- A slot that renders nothing (Vue) or a prop of `null`, `undefined`, `false` or `''` (React)
+  draws nothing, its separator and the dialog form included.
+- The playground's footer line reads "Version 1.4.2 · Connected to the bench" and its failed line
+  "Your choice was not saved, so the mode is back to what it was.", where the page writes
+  "Version 1.4.2 · Connected" and names the mode it went back to. Both are the caller's words.

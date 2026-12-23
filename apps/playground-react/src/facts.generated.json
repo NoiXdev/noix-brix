@@ -660,7 +660,7 @@
     "deps": ["@noix-dev/brix-core", "radix-ui"],
     "files": 18,
     "fixed": 0,
-    "lines": 3520,
+    "lines": 3549,
     "roles": 10,
     "source": "brix",
     "tests": 1
@@ -1348,11 +1348,11 @@
       "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2554, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 6,
+    "files": 7,
     "fixed": 0,
-    "lines": 1531,
-    "roles": 13,
+    "lines": 2170,
+    "roles": 14,
     "source": "brix",
-    "tests": 2
+    "tests": 3
   }
 }

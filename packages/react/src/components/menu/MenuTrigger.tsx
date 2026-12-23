@@ -6,7 +6,7 @@ import {
     type ReactElement,
 } from 'react';
 import { DropdownMenu as MenuPrimitive } from 'radix-ui';
-import { ownId, RootTriggerId, useClaim, withKey, withoutState } from './menuContext';
+import { ownId, PanelDialog, RootTriggerId, useClaim, withKey, withoutState } from './menuContext';
 
 export type MenuTriggerProps = ComponentPropsWithRef<typeof MenuPrimitive.Trigger>;
 
@@ -52,9 +52,12 @@ export function MenuTrigger({ asChild, children, ...consumer }: MenuTriggerProps
         child = createElement(element.type, withKey(props, element.key));
     }
     useClaim(ids?.claim, id);
+    // A panel drawn as a dialog (`menuContext.ts`) is announced as one.
+    const popup =
+        useContext(PanelDialog) === undefined ? {} : { 'aria-haspopup': 'dialog' as const };
 
     return (
-        <MenuPrimitive.Trigger {...rest} asChild={asChild}>
+        <MenuPrimitive.Trigger {...rest} {...popup} asChild={asChild}>
             {child}
         </MenuPrimitive.Trigger>
     );

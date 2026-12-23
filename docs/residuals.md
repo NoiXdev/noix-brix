@@ -930,6 +930,18 @@ stack (the rich editor's mention list, a consumer's own `data-dismissable-layer`
 root), makes the panel stand down, and the engine closes it with the key unclaimed. **Repair:** the
 engine's own stack, if it ever exports one.
 
+### A key pressed in the user menu's slot reaches no document listener (Vue)
+
+The Vue `UserMenu` stops every keydown but Escape pressed inside its `content` slot with the DOM's
+own `stopPropagation()` (`stopAtSlot`, `user-menu/UserMenu.vue`), so the menu engine's panel
+handler does not move the focus to a row on an arrow, Home, End or a typed letter. The engine
+listens on the panel element itself and reads nothing a slot could set short of
+`preventDefault()`, which would also cancel typing and Space in the slot's controls. So a
+listener on the document (an application's own shortcut keys) does not hear a key typed in the
+slot. The React family ends only React's dispatch there and the native key goes on, so the two
+packages differ. **Repair:** an engine option to leave the keys of a region inside its panel
+alone, if the engine ever offers one.
+
 ### Label wording the catalogues leave open
 
 The label catalogues (`packages/core/src/catalogues/`, ADR 0035 and its amendments of 2026-12-17,

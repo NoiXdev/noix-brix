@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { applyTheme, asThemePreference, subscribeAppearance } from '@noix-dev/brix-core';
-import { Button, FormField, Input, UserMenu } from '@noix-dev/brix-react';
+import { AppearancePicker, Button, FormField, Input, UserMenu } from '@noix-dev/brix-react';
 import type { UserMenuItem } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -86,6 +86,10 @@ function footerItems(mode: string): UserMenuItem[] {
 
 /** The menu the open states drive; its rows are named by id, `user-menu-<id>`. */
 const MEASURED = 'usermenu-measured';
+/** The menu with a slot under the identity and a line at its foot. */
+const SLOTTED = 'usermenu-slots';
+/** The themes the header's picker offers, which the slot's mode group sits beside. */
+const themes = ['kingfisher', 'graphite', 'noix'];
 
 const byTestid = (id: string): HTMLElement | null =>
     document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
@@ -105,10 +109,10 @@ async function until(present: boolean, id: string): Promise<void> {
     }
 }
 
-async function openMeasured(): Promise<void> {
-    const trigger = need(MEASURED).querySelector<HTMLElement>('[data-slot="user-menu-trigger"]');
+async function openMeasured(container = MEASURED): Promise<void> {
+    const trigger = need(container).querySelector<HTMLElement>('[data-slot="user-menu-trigger"]');
     if (trigger === null) {
-        throw new Error(`no user menu trigger inside "${MEASURED}"`);
+        throw new Error(`no user menu trigger inside "${container}"`);
     }
     trigger.focus({ preventScroll: true });
     trigger.dispatchEvent(
@@ -145,7 +149,7 @@ async function closeMeasured(): Promise<void> {
 const openStates: OpenState[] = [
     {
         name: 'the user menu open, with its identity and rows',
-        open: openMeasured,
+        open: () => openMeasured(),
         close: closeMeasured,
     },
     {
@@ -168,6 +172,11 @@ const openStates: OpenState[] = [
         },
         close: closeMeasured,
     },
+    {
+        name: 'the user menu open, with a mode group under the identity and a line at its foot',
+        open: () => openMeasured(SLOTTED),
+        close: closeMeasured,
+    },
 ];
 
 export function UserMenuView() {
@@ -176,6 +185,17 @@ export function UserMenuView() {
     /** The colour mode as core holds it, followed while the page is open. */
     const [mode, setMode] = useState(readMode);
     useEffect(() => subscribeAppearance(() => setMode(readMode())), []);
+    /** Whether the next pick in the slot's mode group is refused, to show the failed line. */
+    const refuseNext = useRef(false);
+    const [failed, setFailed] = useState(false);
+    /** The slot's save: refused once when asked, so the picker rolls the pick back. */
+    const persistMode = async (): Promise<void> => {
+        if (refuseNext.current) {
+            refuseNext.current = false;
+            throw new Error('The workshop server did not answer.');
+        }
+        setFailed(false);
+    };
 
     return (
         <FamilyPage
@@ -222,6 +242,58 @@ export function UserMenuView() {
             }
             states={
                 <>
+                    <DemoBlock
+                        title="A mode group under the identity, a version line at the foot"
+                        note='`content` holds controls that are not rows: here the appearance mode group
+                      (`AppearancePicker layout="segment"`) and the line the page draws
+                      when a pick was not saved. The panel is then a dialog named by the person,
+                      with the rows in a menu of their own; Tab moves between the group and the
+                      rows, and Escape closes. `footer` is a quiet line under the leaving row.
+                      Press Refuse the next save, then pick a mode, to see the failed line.'
+                    >
+                        <div className="flex items-center gap-4">
+                            <div data-testid={SLOTTED}>
+                                <UserMenu
+                                    name="Mara Linden"
+                                    secondary="Front desk"
+                                    items={items}
+                                    leave={leave}
+                                    content={
+                                        <>
+                                            <AppearancePicker
+                                                themes={themes}
+                                                storagePrefix="brix"
+                                                layout="segment"
+                                                groups={['mode']}
+                                                persist={persistMode}
+                                                onPersistError={() => setFailed(true)}
+                                            />
+                                            {failed ? (
+                                                <p
+                                                    role="alert"
+                                                    data-testid="usermenu-failed"
+                                                    className="text-destructive mt-2 text-xs"
+                                                >
+                                                    Your choice was not saved, so the mode is back
+                                                    to what it was.
+                                                </p>
+                                            ) : null}
+                                        </>
+                                    }
+                                    footer="Version 1.4.2 · Connected to the bench"
+                                />
+                            </div>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                    refuseNext.current = true;
+                                }}
+                            >
+                                Refuse the next save
+                            </Button>
+                        </div>
+                    </DemoBlock>
                     <DemoBlock
                         title="The row trigger, in a column's footer"
                         note="`trigger=&quot;row&quot;`: the avatar, the name, the quiet line and an up-down
