@@ -118,7 +118,7 @@ region, 55/45, stacking below 640px of frame width. The record's own frames are 
 `.split`, `.panel-brand`, `.panel-image` and `.panel-form` in `style.css`. The five form states
 and the brand, image and no-brand fillings are demonstrations on the playground's Frames page, not
 published parts: they are an application's own screens, and what the package ships is the frame
-that holds any of them. Eight departures, each measured in Chrome 156:
+that holds any of them. Nine departures, the first eight measured in Chrome 156:
 
 1. **The form region centres with `safe` alignment** (`items-center-safe justify-center-safe`),
    where the record centres plainly. Plain centring on an overflowing flex box puts half the
@@ -157,12 +157,20 @@ that holds any of them. Eight departures, each measured in Chrome 156:
    filling collapses the 55/45 columns (495 and 405 px become 3000 and 64) and a tall one grows
    the region past the frame. The form region needs neither, because `overflow-auto` already
    suppresses a grid item's automatic minimum size.
+9. **`brandFrom` drops the brand region below a width of the frame, and the record has no such
+   state** (the owner's decision on issue 171). Below that width the brand region is `hidden` and
+   the form is drawn alone in the brand-less frame's region, not in `FrameCentred`'s column: it
+   keeps the region's 32px padding (24px below 640px), centres the form on both axes from 640px of
+   frame width up and top-aligns it below, scrolls inside the frame and caps no width, where the
+   centred column is at most 560px wide, padded 18px, 20px and 24px, top-aligned and scrolled by
+   the document. Both shapes exist already, so no mockup was made; from that width up the frame is
+   the 55/45 split and never stacks at 640px. Not measured in a browser.
 
 Two further departures found while building the page:
 
-9. **The frame takes its height from the caller.** The record's `.frame` is `height:620px`; the
-   root here is `h-full`, so every use wraps it in a box with a height, as the demonstrations do.
-10. **The stacked demonstration is a 390px box without the phone chrome.** The record's `.phone`
+10. **The frame takes its height from the caller.** The record's `.frame` is `height:620px`; the
+    root here is `h-full`, so every use wraps it in a box with a height, as the demonstrations do.
+11. **The stacked demonstration is a 390px box without the phone chrome.** The record's `.phone`
     frame draws a 6px border and a 36px radius around the same stacked layout; the demonstration
     draws the ordinary frame box at the phone's width, since it is the container width that
     stacks the frame, not the bezel.
@@ -170,27 +178,27 @@ Two further departures found while building the page:
 Three more, each in the demonstrations and not in the component, each re-derived from `style.css`
 and from the compiled bundle:
 
-11. **The headings are 30px where the record draws 28px.** The form headings and the brand `h2`
+12. **The headings are 30px where the record draws 28px.** The form headings and the brand `h2`
     use `text-3xl`, which resolves to `--text-3xl:1.875rem` (30px); the record's `.fhead h1` and
     `.panel-brand h2` are `--t-xl`, 28px. The scale has no 28px step (`--text-2xl` is 24px), and an
     off-scale arbitrary size on the design system's own reference page would be worse than a
     recorded 2px, so the demonstration snaps to the nearest step.
-12. **The strength meter's segments are rounder.** `rounded-sm` is `calc(var(--radius) - 4px)`:
+13. **The strength meter's segments are rounder.** `rounded-sm` is `calc(var(--radius) - 4px)`:
     4px under graphite (`--radius` 0.5rem), 6px under kingfisher and 8px under noix, where the
     record's `.meter i` is a fixed 2px (`style.css:137`). The theme-relative radius is the
     package's own scale; there is no fixed 2px step.
-13. **The code key's tracking is 0.05em where the record draws 0.08em.** `tracking-wider` resolves
+14. **The code key's tracking is 0.05em where the record draws 0.08em.** `tracking-wider` resolves
     to `--tracking-wider:.05em`; the record's `.mono` is `letter-spacing:.08em` (`style.css:142`).
     The image panel's tag takes the same class against the record's `.06em` (`style.css:110`). The
     scale has no 0.08em or 0.06em step.
-14. **The code key's radius is fixed where the record's follows the theme**, which is the mirror of
-    deviation 12. The page draws `rounded`, a flat 4px; the record's `.mono` is
+15. **The code key's radius is fixed where the record's follows the theme**, which is the mirror of
+    deviation 13. The page draws `rounded`, a flat 4px; the record's `.mono` is
     `border-radius:calc(var(--radius) - 4px)` (`style.css:142`), and `--radius` is 0.5rem under
     graphite, 0.625rem under kingfisher and 0.75rem under noix, so the record's key is 4px, 6px and
-    8px by theme. The two agree under graphite alone. Deviation 12 runs the other way — there the
+    8px by theme. The two agree under graphite alone. Deviation 13 runs the other way — there the
     record is fixed and the page scales — and the pair is worth reading together: a record drawn in
     one theme cannot say which of its values were meant to follow the theme and which were not.
-15. **The brand copy's quieter register is colour alpha, not element opacity, and it is one step
+16. **The brand copy's quieter register is colour alpha, not element opacity, and it is one step
     stronger than the record's.** The record softens `.panel-brand p` with `opacity:.85` and
     `.panel-brand small` with `opacity:.7` (`style.css:104`, `:105`). Two things follow that the
     record cannot see. First, `measureContrast.ts` refuses any reading when element opacity is

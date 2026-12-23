@@ -90,6 +90,13 @@ const demos: Demo[] = [
         note: 'A 390px box. The frame binds its own width, not the window’s, so below 640px the brand slot becomes a band above the form, whatever the window is.',
     },
     {
+        name: 'brand-from',
+        form: 'sign-in',
+        brand: 'brand',
+        title: 'Sign in, brand only from a wide frame',
+        note: 'A 700px box you can widen from its corner, with brandFrom set to md. Below 768px of the frame’s own width the brand region is not drawn and the form takes the whole frame, centred; widen the box past 768px and the 55/45 split returns. CSS alone decides it, so it holds before script and on a server.',
+    },
+    {
         name: 'overflow',
         form: 'setup',
         brand: 'brand',
@@ -595,6 +602,28 @@ export function FramesView() {
                             />
                         </div>
                         {readoutLine('stacked')}
+                    </DemoBlock>
+
+                    <DemoBlock title={byName('brand-from').title} note={byName('brand-from').note}>
+                        <div
+                            data-demo="brand-from"
+                            style={{ width: '700px', height: '620px' }}
+                            className="border-border bg-background max-w-full resize-x overflow-hidden rounded-lg border"
+                        >
+                            <FrameSplit
+                                brandFrom="md"
+                                brand={<BrandPanel />}
+                                form={
+                                    <form
+                                        className="grid w-full max-w-[360px] gap-6"
+                                        onSubmit={send('brand-from', byName('brand-from').title)}
+                                    >
+                                        <SignInFields prefix="brand-from" />
+                                    </form>
+                                }
+                            />
+                        </div>
+                        {readoutLine('brand-from')}
                     </DemoBlock>
                 </>
             }

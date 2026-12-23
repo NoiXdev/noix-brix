@@ -92,6 +92,13 @@ const demos: Demo[] = [
         note: 'A 390px box. The frame binds its own width, not the window’s, so below 640px the brand slot becomes a band above the form, whatever the window is.',
     },
     {
+        name: 'brand-from',
+        form: 'sign-in',
+        brand: 'brand',
+        title: 'Sign in, brand only from a wide frame',
+        note: 'A 700px box you can widen from its corner, with brandFrom set to md. Below 768px of the frame’s own width the brand region is not drawn and the form takes the whole frame, centred; widen the box past 768px and the 55/45 split returns. CSS alone decides it, so it holds before script and on a server.',
+    },
+    {
         name: 'overflow',
         form: 'setup',
         brand: 'brand',
@@ -722,6 +729,84 @@ function choosePart(part: CataloguePart, open: (value: boolean) => void): void {
                 </div>
                 <p class="text-muted-foreground mt-2 text-xs" data-readout="stacked">
                     Last submitted: {{ readout('stacked') }}
+                </p>
+            </DemoBlock>
+
+            <DemoBlock :title="byName('brand-from').title" :note="byName('brand-from').note">
+                <div
+                    data-demo="brand-from"
+                    style="width: 700px; height: 620px"
+                    class="border-border bg-background max-w-full resize-x overflow-hidden rounded-lg border"
+                >
+                    <FrameSplit brand-from="md">
+                        <template #brand>
+                            <div
+                                data-slot="brand-panel"
+                                class="bg-primary text-primary-foreground flex h-full flex-col justify-between p-12 @max-[640px]/frame-split:gap-4 @max-[640px]/frame-split:p-6"
+                            >
+                                <div class="font-heading flex items-center gap-3 text-xl font-bold">
+                                    <LogoMark class="h-6 w-8" />
+                                    brix
+                                </div>
+                                <div>
+                                    <div
+                                        class="font-heading max-w-[16ch] text-3xl leading-[1.15] font-bold @max-[640px]/frame-split:max-w-none @max-[640px]/frame-split:text-xl"
+                                    >
+                                        Every repair, in one place.
+                                    </div>
+                                    <p
+                                        class="mt-3 max-w-[38ch] text-primary-foreground/85 text-base @max-[640px]/frame-split:hidden"
+                                    >
+                                        Track jobs, spare parts and customers for the whole
+                                        workshop.
+                                    </p>
+                                </div>
+                                <small
+                                    class="text-primary-foreground/85 text-xs @max-[640px]/frame-split:hidden"
+                                    >&copy; 2026 brix &middot; Privacy &middot; Help</small
+                                >
+                            </div>
+                        </template>
+                        <template #form>
+                            <form
+                                class="grid w-full max-w-[360px] gap-6"
+                                @submit.prevent="send('brand-from', byName('brand-from').title)"
+                            >
+                                <div>
+                                    <h4 class="font-heading text-3xl leading-[1.15] font-bold">
+                                        Sign in
+                                    </h4>
+                                    <p class="text-muted-foreground mt-2">
+                                        Welcome back. Enter your details to continue.
+                                    </p>
+                                </div>
+                                <div class="grid gap-4">
+                                    <div class="grid gap-2">
+                                        <Label for="brand-from-email">Email</Label>
+                                        <Input
+                                            id="brand-from-email"
+                                            type="email"
+                                            size="lg"
+                                            model-value="mara@spokeandsprocket.test"
+                                        />
+                                    </div>
+                                    <div class="grid gap-2">
+                                        <Label for="brand-from-password">Password</Label>
+                                        <Input
+                                            id="brand-from-password"
+                                            type="password"
+                                            size="lg"
+                                            model-value="crankset-42"
+                                        />
+                                    </div>
+                                </div>
+                                <Button type="submit" class="w-full">Sign in</Button>
+                            </form>
+                        </template>
+                    </FrameSplit>
+                </div>
+                <p class="text-muted-foreground mt-2 text-xs" data-readout="brand-from">
+                    Last submitted: {{ readout('brand-from') }}
                 </p>
             </DemoBlock>
         </template>
