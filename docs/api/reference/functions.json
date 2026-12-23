@@ -3407,7 +3407,7 @@
           {
             "name": "CHART_LABELS",
             "kind": "constant",
-            "signature": "Readonly<{ lineChartSummary: string; lineChartSeries: string; lineChartEmptyTitle: string; lineChartReadout: string; stackedBarChartTotal: string; }>",
+            "signature": null,
             "value": null,
             "description": "The labels the chart family reads, with their English defaults."
           },

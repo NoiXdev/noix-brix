@@ -314,6 +314,12 @@ export interface UiLabels {
     lineChartEmptyTitle: string;
     /** What a line chart says as keys move its crosshair; `{time}`, then `{values}` (label and value). */
     lineChartReadout: string;
+    /** A line chart series' range at the crosshair; `{low}` and `{high}`, the unit once after it. */
+    lineChartRange: string;
+    /** One row of a line chart's status line for a series with a range; `{label}`, `{value}`, `{range}`. */
+    lineChartReadoutRange: string;
+    /** A line chart's computed summary while a shown series has a range; `{summary}`, then `{series}`. */
+    lineChartSummaryRange: string;
     /** The word for a stacked chart's column total, in its computed description. */
     stackedBarChartTotal: string;
     /** One part of a segmented bar as it is read; `{label}`, `{value}` (with its unit), `{share}`. */

@@ -8,6 +8,9 @@ const chart = {
     lineChartSeries: 'Series',
     lineChartEmptyTitle: 'No data in this window',
     lineChartReadout: '{time}: {values}',
+    lineChartRange: '{low} to {high}',
+    lineChartReadoutRange: '{label} {value}, {range}',
+    lineChartSummaryRange: '{summary}; a range is shown for {series}',
     stackedBarChartTotal: 'Total',
 } satisfies Partial<UiLabels>;
 

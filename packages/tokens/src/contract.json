@@ -640,7 +640,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line and the after section's heading (`afterLabel`); menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel; cron-field/CronField.vue — the builder's draft description and next runs, on the dialog's --popover panel; month-navigator/ — the weekday heads, a week number and a chevron at rest; recipient-field/ — a resting suggestion row's address and hint, a section heading, the loading and empty lines and the foot line, on the panel's --popover; meter/ — the share; progress-bar/ProgressBar.vue — the share, the readout after the bar and the second line; the list head's total, on a popover; task-list/TaskList.vue — a row's readout, its second line, the head's and a group's counts and a group's heading on the panel; rich-editor/RichEditorFieldMenu.vue — a field row's {{token}} hint and a group's heading; rich-editor/RichEditorMentionList.vue — the field list's second line; rich-editor/RichEditorActionMenu.vue — a consumer's menu row's hint; sortable-list/ — a grouped empty list's line and the group's hint bar, with surface=\"popover\"; drop-area/dropAreaClasses.ts — the message panel's hint and its count of files read; calendar-view/calendarClasses.ts — the day header in a crowded day's panel heading, on the panel; chat/chatClasses.ts — a message toolbar's muted glyphs on its --popover ground; recipient-field/ — the members panel's heading, a loading or failed line, and each member's address, on the panel; location-map/ — the line above an empty map in the field's dialog, on the bare panel; frames/FrameInspector — the sheet's close button's glyph (INSPECTOR_CLOSE), on the sheet's --popover panel; recurrence-field/recurrenceFieldClasses.ts — the same secondary inks of the list of dates where the field sits in a dialog"
+      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line and the after section's heading (`afterLabel`); menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel; cron-field/CronField.vue — the builder's draft description and next runs, on the dialog's --popover panel; month-navigator/ — the weekday heads, a week number and a chevron at rest; recipient-field/ — a resting suggestion row's address and hint, a section heading, the loading and empty lines and the foot line, on the panel's --popover; meter/ — the share; progress-bar/ProgressBar.vue — the share, the readout after the bar and the second line; the list head's total, on a popover; task-list/TaskList.vue — a row's readout, its second line, the head's and a group's counts and a group's heading on the panel; rich-editor/RichEditorFieldMenu.vue — a field row's {{token}} hint and a group's heading; rich-editor/RichEditorMentionList.vue — the field list's second line; rich-editor/RichEditorActionMenu.vue — a consumer's menu row's hint; sortable-list/ — a grouped empty list's line and the group's hint bar, with surface=\"popover\"; drop-area/dropAreaClasses.ts — the message panel's hint and its count of files read; calendar-view/calendarClasses.ts — the day header in a crowded day's panel heading, on the panel; chat/chatClasses.ts — a message toolbar's muted glyphs on its --popover ground; recipient-field/ — the members panel's heading, a loading or failed line, and each member's address, on the panel; location-map/ — the line above an empty map in the field's dialog, on the bare panel; frames/FrameInspector — the sheet's close button's glyph (INSPECTOR_CLOSE), on the sheet's --popover panel; recurrence-field/recurrenceFieldClasses.ts — the same secondary inks of the list of dates where the field sits in a dialog; chart/LineChart.vue — the readout's range line under a series' value (READOUT_RANGE), on the readout's --popover"
     },
     {
       "text": "--accent-foreground",
@@ -713,7 +713,7 @@
       "over": "--card",
       "mix": 0.08,
       "min": 4.5,
-      "site": "chart/LineChart.vue — a warning threshold's label, on its 8% band over the card; 7.13 at worst, in light in all three themes"
+      "site": "chart/LineChart.vue — a warning threshold's label, on its 8% band over the card; 7.13 at worst, in light in all three themes; on its plate of the card and the band wherever a range band is shown, so a band under it does not lower it"
     },
     {
       "text": "--destructive-on-wash",
@@ -721,7 +721,7 @@
       "over": "--card",
       "mix": 0.08,
       "min": 4.5,
-      "site": "chart/LineChart.vue — a danger threshold's label, on its 8% band over the card; 4.80 at worst, kingfisher light"
+      "site": "chart/LineChart.vue — a danger threshold's label, on its 8% band over the card; 4.80 at worst, kingfisher light; on its plate of the card and the band wherever a range band is shown, so a band under it does not lower it (3.57 in kingfisher light on a 14% band over the danger band, without the plate)"
     },
     {
       "text": "--code-foreground",
@@ -856,7 +856,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "blocking-screen/ — the overlay's title and logo: the panel's own --popover-foreground ink on its --popover ground; cron-field/CronField.vue — the builder's live expression, the panel's own ink on the panel; recipient-field/ — a suggestion row's label on the panel's --popover; meter/ — the label and the value, which take the host's ink: a popover's own --popover-foreground; progress-bar/ProgressBar.vue — the label and the readout above the bar, in the host's ink; rich-editor/RichEditorFieldMenu.vue, RichEditorActionMenu.vue — a menu row's label on the panel; chart/ — the readout of a stacked chart and a line chart: its heading, names, values and total; data-table/ — the drag preview's words on its --popover chip (DRAG_PREVIEW); location-field/ — the typed latitude and longitude in the boxes of the field's map dialog in light, the panel's inherited ink where the box's ground is transparent over the panel; address-field/AddressField.vue — the typed parts in its dialog's inputs in light, on the same ground"
+      "site": "blocking-screen/ — the overlay's title and logo: the panel's own --popover-foreground ink on its --popover ground; cron-field/CronField.vue — the builder's live expression, the panel's own ink on the panel; recipient-field/ — a suggestion row's label on the panel's --popover; meter/ — the label and the value, which take the host's ink: a popover's own --popover-foreground; progress-bar/ProgressBar.vue — the label and the readout above the bar, in the host's ink; rich-editor/RichEditorFieldMenu.vue, RichEditorActionMenu.vue — a menu row's label on the panel; chart/ — the readout of a stacked chart and a line chart: its heading, names, values and total, and a range series' value above its range line; data-table/ — the drag preview's words on its --popover chip (DRAG_PREVIEW); location-field/ — the typed latitude and longitude in the boxes of the field's map dialog in light, the panel's inherited ink where the box's ground is transparent over the panel; address-field/AddressField.vue — the typed parts in its dialog's inputs in light, on the same ground"
     },
     {
       "text": "--foreground",
@@ -1517,13 +1517,13 @@
       "ink": "--warning",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a warning event's dot, on a card; presence/ — an Avatar's away badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against a card; chart/BarChart.vue — a bar a caller paints in that role with `colors` or `color`, on a card; meter/ — the fill's top and bottom edge, in `tone=\"warning\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/calendarClasses.ts — a tentative warning block's 1px dashed edge and a bar's 1px outline, on a card; availability-grid/availabilityGridClasses.ts — an out-of-office block, against the card; segmented-bar/ — a part in `tone=\"warning\"` and its legend square, on a card; button/index.ts — the warning variant's solid fill under the pointer, on a card"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card, in its casing of the card over an area or a range band; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a warning event's dot, on a card; presence/ — an Avatar's away badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against a card; chart/BarChart.vue — a bar a caller paints in that role with `colors` or `color`, on a card; meter/ — the fill's top and bottom edge, in `tone=\"warning\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/calendarClasses.ts — a tentative warning block's 1px dashed edge and a bar's 1px outline, on a card; availability-grid/availabilityGridClasses.ts — an out-of-office block, against the card; segmented-bar/ — a part in `tone=\"warning\"` and its legend square, on a card; button/index.ts — the warning variant's solid fill under the pointer, on a card"
     },
     {
       "ink": "--destructive",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card; chart/LineChart.vue — a danger threshold's dashed line, on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a danger event's dot, on a card; slider/ — an invalid thumb's 2px --destructive edge, on a card; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the invalid box's --destructive edge, read against a card; meter/ — the fill's top and bottom edge, in `tone=\"danger\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; prose/contentRules.ts — an unknown merge field chip's edge, on a card; calendar-view/calendarClasses.ts — a tentative danger block's 1px dashed edge and a bar's 1px outline, on a card; availability-grid/availabilityGridClasses.ts — a danger-toned block, against the card, and the 2px --destructive overlap ring (`AVAILABILITY_CONFLICT`) of a busy block and of the range's head band, drawn outside a 1px --card gap so it is read against the card and never against the fill it rings; segmented-bar/ — a part in `tone=\"danger\"` and its legend square, on a card; input/Input.vue and search-select/SearchSelect.vue — the invalid edge (aria-invalid) of the field and the trigger, read against a card, at every size, `sm` included; button/index.ts — the destructive-solid variant's fill, and the destructive variant's under the pointer, on a card"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card; chart/LineChart.vue — a danger threshold's dashed line, on a card, in its casing of the card over an area or a range band; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a danger event's dot, on a card; slider/ — an invalid thumb's 2px --destructive edge, on a card; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the invalid box's --destructive edge, read against a card; meter/ — the fill's top and bottom edge, in `tone=\"danger\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; prose/contentRules.ts — an unknown merge field chip's edge, on a card; calendar-view/calendarClasses.ts — a tentative danger block's 1px dashed edge and a bar's 1px outline, on a card; availability-grid/availabilityGridClasses.ts — a danger-toned block, against the card, and the 2px --destructive overlap ring (`AVAILABILITY_CONFLICT`) of a busy block and of the range's head band, drawn outside a 1px --card gap so it is read against the card and never against the fill it rings; segmented-bar/ — a part in `tone=\"danger\"` and its legend square, on a card; input/Input.vue and search-select/SearchSelect.vue — the invalid edge (aria-invalid) of the field and the trigger, read against a card, at every size, `sm` included; button/index.ts — the destructive-solid variant's fill, and the destructive variant's under the pointer, on a card"
     },
     {
       "ink": "--success",
@@ -1541,7 +1541,7 @@
       "ink": "--muted-foreground",
       "against": "--card",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; sortable-list/SortableList.vue — the handle's grip on a card; board/Board.vue — every card's grip, on the card; calendar-view/ — a neutral event's dot, on a card; cron-field/CronField.vue — the field box's resting edge, on a card; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on a card; slider/ — the marker's 2px tick and a step tick, on a card; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the box's resting and read-only --muted-foreground edge, read against a card; meter/ — the fill's top and bottom edge, in `tone=\"neutral\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; dashboard-grid/ — the resize handle's glyph in a widget's corner, read against a card; drop-area/dropAreaClasses.ts — the refused 2px dashed edge, on a card; data-table/cardClasses.ts — the cards' loading spinner (CARDS_MORE_SPINNER, border-current in --muted-foreground), read against a card; availability-grid/availabilityGridClasses.ts — a busy block's neutral fill and a tentative block's dashed edge, against the card; segmented-bar/ — a part in `tone=\"neutral\"`: its 1.5px inset outline round the hatch (STATUS_DOT_HOLLOW), which carries the part where the stripes are not measured, and its legend swatch, the status dot's hollow ring, on a card; recurrence-field/recurrenceFieldClasses.ts — a date's resting checkbox in the list of dates, on a card; availability-grid/availabilityGridClasses.ts — a day's taken share in the day columns, a bar of the neutral fill at full strength standing clear of the cell's edges on the card (`AVAILABILITY_DAY_FILL`); timeline-rows/timelineRowsClasses.ts — the 1px --muted-foreground edge at a window's bounds, against the card inside the window; input/Input.vue and search-select/SearchSelect.vue — the field's and the trigger's resting edge, read against a card, at every size, `sm` included"
+      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card, in its casing of the card over an area or a range band; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size; sortable-list/SortableList.vue — the handle's grip on a card; board/Board.vue — every card's grip, on the card; calendar-view/ — a neutral event's dot, on a card; cron-field/CronField.vue — the field box's resting edge, on a card; chart/LineChart.vue — a muted threshold's line, 1.5px dashed, dotted or solid, on a card, in its casing of the card over an area or a range band; slider/ — the marker's 2px tick and a step tick, on a card; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the box's resting and read-only --muted-foreground edge, read against a card; meter/ — the fill's top and bottom edge, in `tone=\"neutral\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; dashboard-grid/ — the resize handle's glyph in a widget's corner, read against a card; drop-area/dropAreaClasses.ts — the refused 2px dashed edge, on a card; data-table/cardClasses.ts — the cards' loading spinner (CARDS_MORE_SPINNER, border-current in --muted-foreground), read against a card; availability-grid/availabilityGridClasses.ts — a busy block's neutral fill and a tentative block's dashed edge, against the card; segmented-bar/ — a part in `tone=\"neutral\"`: its 1.5px inset outline round the hatch (STATUS_DOT_HOLLOW), which carries the part where the stripes are not measured, and its legend swatch, the status dot's hollow ring, on a card; recurrence-field/recurrenceFieldClasses.ts — a date's resting checkbox in the list of dates, on a card; availability-grid/availabilityGridClasses.ts — a day's taken share in the day columns, a bar of the neutral fill at full strength standing clear of the cell's edges on the card (`AVAILABILITY_DAY_FILL`); timeline-rows/timelineRowsClasses.ts — the 1px --muted-foreground edge at a window's bounds, against the card inside the window; input/Input.vue and search-select/SearchSelect.vue — the field's and the trigger's resting edge, read against a card, at every size, `sm` included"
     },
     {
       "ink": "--muted-foreground",
@@ -2378,6 +2378,61 @@
       "against": "--popover",
       "min": 3,
       "site": "button/index.ts — the destructive-solid variant's hovered fill, 10% of --foreground mixed into --destructive, read against a dialog's panel, spelled the mix as the ink and the ground as the ground: 5.81 6.81 7.45 6.31 6.54 7.35 in house order, kingfisher light the thinnest; confirm-dialog/ — the confirm button with tone=\"danger\", hovered"
+    },
+    {
+      "ink": "--series-1",
+      "alpha": 0.14,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "enforced": false,
+      "why": "A range band is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the band only says how far the values spread. Recorded so that a theme that moves the card until a band vanishes, or turns into a colour of its own, is named.",
+      "site": "chart/LineChart.vue — a series' range band (`range`), its 14% wash of --series-1 between the low and the high over the card, read against the card",
+      "recorded": [1.14, 1.35]
+    },
+    {
+      "ink": "--series-2",
+      "alpha": 0.14,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "enforced": false,
+      "why": "A range band is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the band only says how far the values spread. Recorded so that a theme that moves the card until a band vanishes, or turns into a colour of its own, is named.",
+      "site": "chart/LineChart.vue — a series' range band (`range`), its 14% wash of --series-2 between the low and the high over the card, read against the card",
+      "recorded": [1.21, 1.28]
+    },
+    {
+      "ink": "--series-3",
+      "alpha": 0.14,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "enforced": false,
+      "why": "A range band is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the band only says how far the values spread. Recorded so that a theme that moves the card until a band vanishes, or turns into a colour of its own, is named.",
+      "site": "chart/LineChart.vue — a series' range band (`range`), its 14% wash of --series-3 between the low and the high over the card, read against the card",
+      "recorded": [1.24, 1.3]
+    },
+    {
+      "ink": "--series-4",
+      "alpha": 0.14,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "enforced": false,
+      "why": "A range band is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the band only says how far the values spread. Recorded so that a theme that moves the card until a band vanishes, or turns into a colour of its own, is named.",
+      "site": "chart/LineChart.vue — a series' range band (`range`), its 14% wash of --series-4 between the low and the high over the card, read against the card",
+      "recorded": [1.19, 1.39]
+    },
+    {
+      "ink": "--series-5",
+      "alpha": 0.14,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "enforced": false,
+      "why": "A range band is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the band only says how far the values spread. Recorded so that a theme that moves the card until a band vanishes, or turns into a colour of its own, is named.",
+      "site": "chart/LineChart.vue — a series' range band (`range`), its 14% wash of --series-5 between the low and the high over the card, read against the card",
+      "recorded": [1.15, 1.48]
     }
   ]
 }

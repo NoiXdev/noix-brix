@@ -3,5 +3,8 @@
   "lineChartSeries": "Serie",
   "lineChartEmptyTitle": "Brak danych w tym przedziale",
   "lineChartReadout": "{time}: {values}",
+  "lineChartRange": "od {low} do {high}",
+  "lineChartReadoutRange": "{label} {value}, {range}",
+  "lineChartSummaryRange": "{summary}; zakres pokazano dla: {series}",
   "stackedBarChartTotal": "Suma"
 }

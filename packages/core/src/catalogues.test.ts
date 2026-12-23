@@ -44,6 +44,8 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     datePlaceholderTime: 'The time placeholder "HH:MM" is the same notation in German and English.',
     lineChartReadout:
         'The readout line is only its two placeholders and a colon in both languages.',
+    lineChartReadoutRange:
+        'A readout row with a range is only its three placeholders and a comma in both languages.',
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
     meterValueText:
@@ -104,6 +106,8 @@ const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
     chatArrivedOne: 'An arrival is only its two placeholders and a colon in both languages.',
     lineChartReadout:
         'The readout line is only its two placeholders and a colon in both languages.',
+    lineChartReadoutRange:
+        'A readout row with a range is only its three placeholders and a comma in both languages.',
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
     meterValueText:
@@ -156,6 +160,8 @@ const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
     notificationsName: 'The bell\'s name "Notifications" is the same word in French and English.',
     navMenu: 'The button word "Menu" is the same word in French and English.',
     stackedBarChartTotal: 'The stacked chart\'s "Total" is the same word in French and English.',
+    lineChartReadoutRange:
+        'A readout row with a range is only its three placeholders and a comma in both languages.',
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
     meterValueText:
@@ -205,6 +211,8 @@ const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
     navMenu: 'The button word "Menu" is the same word in Dutch and English.',
     lineChartReadout:
         'The readout line is only its two placeholders and a colon in both languages.',
+    lineChartReadoutRange:
+        'A readout row with a range is only its three placeholders and a comma in both languages.',
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
     meterValueText:
@@ -272,6 +280,8 @@ const SAME_IN_ROMANIAN_AND_ENGLISH: Record<string, string> = {
     tableSortDescending: 'The sort menu\'s "Z–A" is the same notation in Romanian and English.',
     lineChartReadout:
         'The readout line is only its two placeholders and a colon in both languages.',
+    lineChartReadoutRange:
+        'A readout row with a range is only its three placeholders and a comma in both languages.',
     stackedBarChartTotal: 'The stacked chart\'s "Total" is the same word in Romanian and English.',
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
@@ -552,6 +562,16 @@ describe('the line chart summary', () => {
         // "1 reeksen" is wrong Dutch, and Romanian would need "1 serie", "2 serii", "20 de serii".
         expect(dutch.lineChartSummary).toBe('{start} tot {end}, reeksen: {count}');
         expect(romanian.lineChartSummary).toBe('{start} – {end}, serii: {count}');
+    });
+
+    it('appends the range clause to the summary in every language, never in front of it', () => {
+        // The clause follows the summary it extends, so a reader hears the window first.
+        for (const [lang, catalogue] of Object.entries(CATALOGUES)) {
+            expect(catalogue.lineChartSummaryRange!.startsWith('{summary}'), lang).toBe(true);
+        }
+        expect(german.lineChartSummaryRange).toBe(
+            '{summary}; ein Bereich wird für {series} gezeigt',
+        );
     });
 });
 

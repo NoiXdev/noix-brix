@@ -59,8 +59,8 @@ describe('the chart page', () => {
         expect(text).toContain('Bikes in the workshop, today');
         expect(text).toContain('No data in this window');
         // One canvas per chart drawn: the bar charts' six (four on cards, one on the page ground,
-        // one by the form field) and four line charts; the empty line chart draws none.
-        expect(page.findAll('canvas')).toHaveLength(10);
+        // one by the form field) and seven line charts; the empty line chart draws none.
+        expect(page.findAll('canvas')).toHaveLength(13);
     });
 
     it('names every bar chart', async () => {
@@ -97,6 +97,25 @@ describe('the chart page', () => {
         await flushPromises();
 
         expect(page.findComponent(FamilyPage).props('openStates') ?? []).toEqual([]);
-        expect(page.find('[data-slot="contrast-canvas"]').text()).toContain('10 canvases');
+        expect(page.find('[data-slot="contrast-canvas"]').text()).toContain('13 canvases');
+    });
+    it('draws the range band scenes, one with the back bay hidden', async () => {
+        const page = mount(ChartView, { attachTo: document.body });
+        await flushPromises();
+        const named = (label: string) =>
+            page.element
+                .querySelector(`[data-slot="line-chart-plot"][aria-label="${label}"]`)!
+                .closest('[data-slot="line-chart"]')!;
+        const bays = named('Bay temperature');
+        expect(bays.querySelectorAll('[data-slot="line-chart-series-range"]')).toHaveLength(2);
+        const hidden = named('Bay temperature, the back bay hidden');
+        expect(hidden.querySelector('[data-series="back"]')?.getAttribute('aria-pressed')).toBe(
+            'false',
+        );
+        expect(hidden.querySelectorAll('[data-slot="line-chart-series-range"]')).toHaveLength(1);
+        const front = named('Front bay temperature');
+        expect(front.querySelector('.sr-only')?.textContent).toContain(
+            'a range is shown for Front bay',
+        );
     });
 });

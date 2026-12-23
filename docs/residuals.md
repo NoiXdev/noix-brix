@@ -4193,6 +4193,22 @@ Object]`. A caller formats such a value first.
 - **Unsorted timestamps are not sorted**: the docblock asks for ascending ones; out of order gives a
   reversed window with no ticks.
 - **The readout is placed on a crosshair move only**: after a resize it is stale until the next move.
+- **A range band over a threshold's band, and two range bands that overlap, are measured by
+  nothing** (stage 19, T3): each is a wash over a wash, which an indicator's bare `against` cannot
+  spell. By hand on the approved page, a 14% band over an 8% warning band reads 1.27-1.75 against
+  the card, a little above the band alone, so neither hides the other; two bands overlapping are
+  drawn and not measured. The lines and labels drawn over them keep the card by their casing and
+  plates, which is what the `series` entry and the label pairs measure.
+- **A range band was not seen in a browser.** Its shape (along the high, back along the low, a gap
+  in either ending it, a low above its high drawn between the two) is read from the plugin's calls
+  to a fake context in the suites, not from a canvas.
+- **A timestamp alone between gaps takes no band**, as the approved page's drawing does: a band
+  needs two places in a row with both a low and a high. Its value still draws its point, and the
+  readout writes its range there when the series draws a band elsewhere; a range with no two such
+  places in a row is not drawn at all, and the readout, the status line, the summary, the legend
+  and the casing take no notice of it.
+- **A range in a caller's `role`** is theirs to measure, as the area's is; past the fifth series a
+  range is drawn only with one.
 
 ## SegmentedBar: what the work did not see
 

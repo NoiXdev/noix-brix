@@ -7,6 +7,7 @@ import { renderToString } from 'vue/server-renderer';
 import { Line as LineStub } from 'vue-chartjs';
 import { Filler } from 'chart.js';
 import LineChart, { type LineSeries } from './LineChart.vue';
+import { rangePlugin } from './lineChartPlugins';
 
 // As the bar charts' suites do: `Line` is replaced, and what is asserted is what the component
 // HANDS to chart.js — the data, the options and the plugins' state.
@@ -302,8 +303,9 @@ describe('LineChart', () => {
             }),
             expect.objectContaining({ label: 'Too few', line: '#cc0000', ink: '#880000' }),
         ]);
-        // The crosshair, the thresholds, the casing and chart.js's filler, handed to this chart.
-        expect(stub(wrapper).props('plugins')).toHaveLength(4);
+        // The range bands, the crosshair, the thresholds, the casing and chart.js's filler,
+        // handed to this chart.
+        expect(stub(wrapper).props('plugins')).toHaveLength(5);
         // The values run from 2 to 8: the capacity at 12 gets a third of the range 2..12 above
         // it, and the floor at 2 the same below it, stopped at zero.
         const y = options(wrapper).scales!.y as { suggestedMin: number; suggestedMax: number };
@@ -632,6 +634,175 @@ describe('LineChart', () => {
             const { registry } = await import('chart.js');
             expect(stub(mountChart()).props('plugins')).toContain(Filler);
             expect(() => registry.getPlugin('filler')).toThrow();
+        });
+    });
+
+    describe('a range', () => {
+        type Plugins = Record<string, Record<string, unknown> | undefined>;
+        const pluginsOf = (wrapper: ReturnType<typeof mount>) =>
+            options(wrapper).plugins as unknown as Plugins;
+        type Band = { x: number[]; low: (number | null)[]; high: (number | null)[]; wash: string };
+        const bandsOf = (wrapper: ReturnType<typeof mount>) =>
+            (pluginsOf(wrapper).brixRange as { bands: Band[] } | undefined)?.bands;
+        const RANGE: LineSeries[] = SERIES.map((series, index) =>
+            index === 0 ? { ...series, range: { low: [5, 6, 7, 6], high: [7, 9, 10, 8] } } : series,
+        );
+
+        it('hands the plugin a 14% band of the role, padded to the timestamps', () => {
+            const bands = bandsOf(mountChart({ series: RANGE }))!;
+            expect(bands).toEqual([
+                { x: STAMPS, low: [5, 6, 7, 6], high: [7, 9, 10, 8], wash: 'rgba(1, 1, 1, 0.14)' },
+            ]);
+            const short = bandsOf(
+                mountChart({
+                    series: [{ ...SERIES[0]!, range: { low: [5, 6, Number.NaN], high: [7, 9] } }],
+                }),
+            )!;
+            expect(short[0]!.low).toEqual([5, 6, null, null]);
+            expect(short[0]!.high).toEqual([7, 9, null, null]);
+            expect(stub(mountChart()).props('plugins')).toContain(rangePlugin);
+        });
+
+        it('follows a new low and high, in the band and on the axis', async () => {
+            const wrapper = mountChart({ series: RANGE });
+            const y = () => options(wrapper).scales!.y as Record<string, number>;
+            expect([y().suggestedMin, y().suggestedMax]).toEqual([5, 10]);
+            const moved = RANGE.map((series, index) =>
+                index === 0
+                    ? { ...series, range: { low: [3, 4, 5, 4], high: [12, 13, 14, 12] } }
+                    : series,
+            );
+            await wrapper.setProps({ series: moved });
+            expect(bandsOf(wrapper)![0]).toMatchObject({
+                low: [3, 4, 5, 4],
+                high: [12, 13, 14, 12],
+            });
+            expect([y().suggestedMin, y().suggestedMax]).toEqual([3, 14]);
+        });
+
+        it('hides its band with its series, and hands no band while none is shown', () => {
+            expect(
+                pluginsOf(mountChart({ series: RANGE, hiddenSeries: ['bench'] })),
+            ).not.toHaveProperty('brixRange');
+            expect(pluginsOf(mountChart())).not.toHaveProperty('brixRange');
+            // A range with no two places in a row is no band.
+            const lone = [
+                { ...SERIES[0]!, range: { low: [5, null, 7, null], high: [7, 9, 10, 8] } },
+            ];
+            expect(pluginsOf(mountChart({ series: lone }))).not.toHaveProperty('brixRange');
+        });
+
+        it('wins over an area, which is then not drawn', () => {
+            const both = RANGE.map((series, index) =>
+                index === 0 ? { ...series, area: true } : series,
+            );
+            const wrapper = mountChart({ series: both });
+            expect(data(wrapper).datasets[0]!.fill).toBe(false);
+            expect(data(wrapper).datasets[0]!.backgroundColor).toBe('#010101');
+            expect(bandsOf(wrapper)).toHaveLength(1);
+            expect(pluginsOf(wrapper)).not.toHaveProperty('filler');
+        });
+
+        it('takes no range past the fifth slot unless the series names its own role', () => {
+            const six = Array.from({ length: 6 }, (_, i) => ({
+                id: `s${i}`,
+                label: `Bench ${i + 1}`,
+                values: [1, 2, 3, 4],
+                range: { low: [0, 1, 2, 3], high: [2, 3, 4, 5] },
+            }));
+            expect(bandsOf(mountChart({ series: six }))).toHaveLength(5);
+            six[5] = { ...six[5]!, role: '--warning' } as (typeof six)[number];
+            const bands = bandsOf(mountChart({ series: six }))!;
+            expect(bands).toHaveLength(6);
+            expect(bands[5]!.wash).toBe('rgba(170, 102, 0, 0.14)');
+        });
+
+        it('cases the lines and takes its lows and highs into the axis, and no zero', async () => {
+            const thresholds = [
+                { value: 12, label: 'Bench capacity 12', tone: 'warning' as const },
+            ];
+            const wide = RANGE.map((series, index) =>
+                index === 0
+                    ? { ...series, range: { low: [1, 6, 7, 6], high: [7, 9, 20, 8] } }
+                    : series,
+            );
+            const wrapper = mountChart({ series: wide, thresholds });
+            expect(pluginsOf(wrapper).brixCasing).toEqual({ color: '#ffffff' });
+            expect(pluginsOf(wrapper).brixThresholds).toMatchObject({ casing: '#ffffff' });
+            expect(pluginsOf(wrapper).brixCrosshair).toMatchObject({ casing: '#ffffff' });
+            const y = () => options(wrapper).scales!.y as Record<string, number>;
+            expect(y()).not.toHaveProperty('beginAtZero');
+            // The values run from 2 to 8 and the band from 1 to 20: the capacity at 12 is inside.
+            expect(y().suggestedMin).toBe(1);
+            expect(y().suggestedMax).toBe(20);
+
+            await wrapper.setProps({ hiddenSeries: ['bench'] });
+            expect(pluginsOf(wrapper)).not.toHaveProperty('brixCasing');
+            expect(y().suggestedMax).toBeLessThan(20);
+
+            // With no threshold the band's reach is the axis' own.
+            const bare = mountChart({ series: wide });
+            const bareY = options(bare).scales!.y as Record<string, number>;
+            expect([bareY.suggestedMin, bareY.suggestedMax]).toEqual([1, 20]);
+            expect(options(mountChart()).scales!.y).not.toHaveProperty('suggestedMin');
+        });
+
+        it('writes the low and the high under the value, the unit once, and says them', async () => {
+            const wrapper = mountChart({ series: RANGE, yUnit: 'bikes' });
+            await press(wrapper, 'ArrowRight');
+            await press(wrapper, 'ArrowRight');
+            const range = wrapper.findAll('[data-slot="line-chart-readout-range"]');
+            expect(range).toHaveLength(1);
+            expect(range[0]!.text()).toBe('6 to 9 bikes');
+            expect(range[0]!.classes()).toEqual(
+                'text-muted-foreground col-start-2 col-span-2 -mt-[3px] tabular-nums'.split(' '),
+            );
+            expect(wrapper.get('[data-slot="line-chart-status"]').text()).toBe(
+                'Wed 9 Dec, 14:00: On the bench 7 bikes, 6 to 9 bikes, Waiting for parts –, Ready for pick-up 3 bikes',
+            );
+        });
+
+        it('writes no range where its low or its high is a gap', async () => {
+            const gap = [{ ...SERIES[0]!, range: { low: [5, 6, null, 6], high: [7, 9, 10, 8] } }];
+            const wrapper = mountChart({ series: gap });
+            await press(wrapper, 'ArrowRight');
+            await press(wrapper, 'ArrowRight');
+            await press(wrapper, 'ArrowRight');
+            expect(wrapper.find('[data-slot="line-chart-readout-range"]').exists()).toBe(false);
+            expect(wrapper.get('[data-slot="line-chart-status"]').text()).toBe(
+                'Wed 9 Dec, 15:00: On the bench 8',
+            );
+        });
+
+        it('ends the summary with the shown series that have one, in the list format', async () => {
+            const two = RANGE.map((series, index) =>
+                index === 1
+                    ? { ...series, range: { low: [4, 4, 3, 3], high: [6, 6, 5, 5] } }
+                    : series,
+            );
+            const wrapper = mountChart({ series: two });
+            const summary = () =>
+                document.getElementById(plot(wrapper).attributes('aria-describedby')!)!.textContent;
+            expect(summary()).toBe(
+                '13:00 to 16:00, 3 series; a range is shown for On the bench and Waiting for parts',
+            );
+            await wrapper.setProps({ hiddenSeries: ['parts'] });
+            expect(summary()).toBe('13:00 to 16:00, 3 series; a range is shown for On the bench');
+            await wrapper.setProps({ summary: 'Own words' });
+            expect(summary()).toBe('Own words');
+        });
+
+        it('draws the band behind the line in the legend swatch of a shown series only', async () => {
+            const wrapper = mountChart({ series: RANGE });
+            const swatch = (id: string) =>
+                wrapper.get(`[data-series="${id}"]`).find('[data-slot="line-chart-series-range"]');
+            expect(swatch('bench').exists()).toBe(true);
+            expect(swatch('bench').attributes('style')).toContain(
+                'color-mix(in srgb, var(--series-1) 14%, transparent)',
+            );
+            expect(swatch('parts').exists()).toBe(false);
+            await wrapper.setProps({ hiddenSeries: ['bench'] });
+            expect(swatch('bench').exists()).toBe(false);
         });
     });
 

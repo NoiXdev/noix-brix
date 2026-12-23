@@ -114,7 +114,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **110**
-`pairs`, ink on a ground at 4.5:1, **138** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **143** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -1215,6 +1215,25 @@ warning ink reads 6.94 8.89 6.96 8.25 6.96 8.54, the danger ink 4.63 5.49 5.58 5
 success ink 6.70 9.84 6.70 9.09 6.70 9.33 and the info ink 7.89 9.80 8.21 5.50 5.03 6.36. Figures
 are the gate's own, pair path for the inks and indicator path for the rest, in all three themes
 and both dark preludes.
+
+**Five indicators arrived with the line chart's range band**, the hundred-and-thirty-ninth to
+the hundred-and-forty-third of `indicators`, all recorded and none enforced: each series' 14%
+wash over a card, read against the card, one entry per role, the area's shape at the band's
+share. In house order `--series-1` reads 1.35 1.14 1.35 1.15 1.35 1.14, `--series-2` 1.28 1.21
+1.28 1.22 1.28 1.22, `--series-3` 1.24 1.29 1.24 1.30 1.24 1.30, `--series-4` 1.19 1.36 1.19
+1.39 1.19 1.37 and `--series-5` 1.15 1.46 1.15 1.48 1.15 1.47. A band is a faint tint of its
+ground by design, as the area is, and the entries are there to catch a theme that moves the card
+until a band vanishes. A shown band turns the area's casing on, so every line drawn over it
+keeps the ground its entry measures: the series lines (the `series` entry; without the casing
+`--series-5` would read 2.64 on its band in every light mode, and `--series-1` 2.95 in graphite
+dark), the threshold lines and the crosshair (the thirty-fifth, thirty-sixth and thirty-ninth of
+`indicators`), and the threshold labels on their plates (the fifty-first and fifty-second of
+`pairs`; the danger label would read 3.57 in kingfisher light on a 14% range band over its 8%
+danger band, without its plate). The readout's range line is `--muted-foreground` on
+`--popover`, the forty-first of `pairs` (4.73 at worst, kingfisher light), and its value the
+sixty-eighth; their sites name the band. Not measured: a band over a threshold's band and two
+bands overlapping, washes over washes (`docs/residuals.md`), and a band in a caller's `role`.
+Figures are the gate's own, indicator path, in all three themes and both dark preludes.
 
 #### Five pairings this system draws that nothing measures
 

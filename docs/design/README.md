@@ -10114,8 +10114,58 @@ approved one first in each.
   library does it only through a second optional peer.
 
 The approved choices, numbered on the page: T1-1 to T1-4, T2-1 to T2-6, T3-1 to T3-4 and T4-1 to
-T4-6. No contract entry, label, class string or component exists yet for any of them; the entries,
-labels and residuals named above are what the build adds.
+T4-6. When the page was approved no contract entry, label, class string or component existed for
+any of them; the entries, labels and residuals named above are what the build adds. T3 is built,
+and its as-built note follows this section's list.
+
+### Stage 19, T3: the range band on the line chart, as built (issue 205, 2026-12-24)
+
+**Status: built in both packages**, with the owner's approved choices T3-1 A (14% in both modes),
+T3-2 (no edges), T3-3 (the range wins over an area) and T3-4 A (the range under the value).
+`LineSeries` takes `range?: { low: (number | null)[]; high: (number | null)[] }`, padded with
+gaps like `values`. The band is drawn by a private plugin of the family (`brixRange`,
+`lineChartPlugins.ts`, the same file in both packages) in chart.js's `beforeDraw`, the hook the
+area's filler uses, so it sits under the grid; it is clipped to the plot. The readout's second
+line is the page's `READOUT_RANGE` (`text-muted-foreground col-start-2 col-span-2 -mt-[3px]
+tabular-nums`, `data-slot="line-chart-readout-range"`), and the legend's swatch draws the page's
+14 x 10 band (`data-slot="line-chart-series-range"`) behind the 2.5px line of a shown series. The
+three keys are in core's chart slice and in all six catalogues: `lineChartRange` ("{low} to
+{high}", the unit once after it), `lineChartReadoutRange` ("{label} {value}, {range}") and
+`lineChartSummaryRange` ("{summary}; a range is shown for {series}", the series joined by
+`Intl.ListFormat` in the chart's locale).
+
+**The contract.** The five recorded indicators the page names, the hundred-and-thirty-ninth to
+the hundred-and-forty-third of `indicators`, appended after the entries already there: each
+series role at 14% over `--card`, read against the card, not enforced. In house order (kingfisher light, kingfisher dark, graphite
+light, graphite dark, noix light, noix dark) `--series-1` reads 1.35 1.14 1.35 1.15 1.35 1.14,
+`--series-2` 1.28 1.21 1.28 1.22 1.28 1.22, `--series-3` 1.24 1.29 1.24 1.30 1.24 1.30,
+`--series-4` 1.19 1.36 1.19 1.39 1.19 1.37 and `--series-5` 1.15 1.46 1.15 1.48 1.15 1.47, so
+1.14-1.48 together, as the page says. The reused entries name the band as a site: the forty-first
+of `pairs` (the readout's range line), the sixty-eighth (the readout's value), the fifty-first and
+fifty-second (the threshold labels on their plates) and the threshold lines' and the crosshair's
+indicators on a card (in their casing). The `series` entry has no site field and is unchanged.
+
+**Deviations from the page, and what it left open.** None in a pixel. What the page does not show:
+
+- **The value axis takes the band's reach in as suggested ends.** chart.js reads only the lines'
+  values, so the lows and highs of the shown ranges are handed to the y scale as `suggestedMin`
+  and `suggestedMax` (with the thresholds' room, where there are thresholds). A range takes no zero
+  in, where an area does.
+- **A timestamp alone between gaps takes no band**, as the page's drawing does; a range with no two
+  places in a row that have both a low and a high is not drawn at all, and then the readout, the
+  status line, the summary, the legend and the casing do not mention it either.
+- **The readout writes no range where the low or the high is a gap** at the crosshair, and the
+  status line then says the value alone. A range without a value still draws its band, and a value
+  of `–` keeps its range line.
+- **A chart whose values are all gaps but whose range draws a band is not empty**: it draws the
+  band, where before a chart with no value showed its empty state.
+- **A caller's `summary` replaces the clause too**, as it replaces the computed summary.
+
+**Playgrounds.** Both chart pages draw the page's three scenes in a block "A range band" after the
+area's: the front bay alone, the two bays overlapping with the warning band above 26 °C, and the
+same chart with the back bay hidden. The back bay's bucket at 16:00 is a gap, so the scenes show
+the band's break. The view suites pin the swatches, the hidden series and the summary's clause. The
+usage examples are unchanged: `range` is optional and the family is not meaningless without it.
 
 ## Stage 20: a sortable tree for page content (`stage-20-sortable-tree.html`, 2026-12-24)
 

@@ -29,16 +29,25 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { EmptyState } from '../empty-state';
 import { useAppearanceRevision } from './appearanceRevision';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
-import { READOUT, READOUT_HEADING, READOUT_ROW, READOUT_VALUE } from './chartClasses';
+import {
+    READOUT,
+    READOUT_HEADING,
+    READOUT_RANGE,
+    READOUT_ROW,
+    READOUT_VALUE,
+} from './chartClasses';
 import {
     casingPlugin,
     crosshairPlugin,
+    rangePlugin,
+    rangeRuns,
     thresholdDash,
     thresholdPlugin,
     thresholdRank,
     washOf,
     type CasingOptions,
     type CrosshairOptions,
+    type RangeOptions,
     type ThresholdOptions,
 } from './lineChartPlugins';
 import { useChartInstance } from './useChartInstance';
@@ -60,8 +69,17 @@ export interface LineSeries {
      * Fill the series: a 10% wash of its role from its line down to zero. A gap ends the area and a
      * value alone takes none. From the sixth series on it is ignored unless the series names its own
      * `role`. While a shown series has an area and `yDomain` is not given, the value axis includes 0.
+     * Ignored while the series draws a `range`.
      */
     area?: boolean;
+    /**
+     * A band between a low and a high per timestamp, behind the line: a 14% wash of its role, two
+     * arrays padded with gaps like `values`. A gap in either ends the band, and a timestamp alone
+     * between gaps takes none. From the sixth series on it is ignored unless the series names its
+     * own `role`. The readout says the low and the high under the value, and the value axis takes
+     * them in.
+     */
+    range?: { low: (number | null)[]; high: (number | null)[] };
 }
 
 /** A level drawn across the chart as a line with a label. */
@@ -135,6 +153,34 @@ function toMs(value: number | string | Date): number {
     return Date.parse(value);
 }
 
+/** A series' lows and highs, the values its band reaches; none while it draws no range. */
+function bounds(line: { range?: { low: (number | null)[]; high: (number | null)[] } }) {
+    return line.range ? [...line.range.low, ...line.range.high] : [];
+}
+
+/**
+ * The automatic axis widened to every shown low and high: chart.js reads only the lines' values,
+ * so the band's reach is handed to it as suggested ends.
+ */
+function withRanges(
+    axis: { suggestedMin?: number; suggestedMax?: number },
+    reach: (number | null)[],
+): { suggestedMin?: number; suggestedMax?: number } {
+    // A loop rather than a spread, so a long series cannot overrun the argument limit.
+    let min = Infinity;
+    let max = -Infinity;
+    for (const value of reach) {
+        if (value === null) continue;
+        if (value < min) min = value;
+        if (value > max) max = value;
+    }
+    if (min === Infinity) return axis;
+    return {
+        suggestedMin: Math.min(axis.suggestedMin ?? Infinity, min),
+        suggestedMax: Math.max(axis.suggestedMax ?? -Infinity, max),
+    };
+}
+
 type LinePoints = { x: number; y: number | null }[];
 type LiveLineChart = Chart<'line', LinePoints>;
 
@@ -204,9 +250,20 @@ const LEGEND_BUTTON =
  * contrast entry measures. chart.js's filler is handed to this chart alone, never registered, so a
  * chart.js chart of the application's own is unaffected.
  *
- * VALUE AXIS. Automatic from the shown series, or `yDomain`. Thresholds are always inside it: the
- * outermost one gets a third of the range past it for its band and label (core's
- * `thresholdRange`). A band of a threshold outside a fixed `yDomain` is clamped to the plot.
+ * RANGE. A series with `range` draws a band between its low and its high in a 14% wash of its
+ * role, drawn first, under the grid, with no edge: the line carries the series. While a shown
+ * series has one, the lines, thresholds and crosshair run in the area's casing and the labels sit
+ * on their plates, so the line keeps the ground the `series` entry measures; the value axis takes
+ * every shown low and high in, and no zero. A range beside `area` wins, and the area is ignored.
+ * Hiding the series hides its band. The legend's swatch draws the band behind the line; the
+ * readout writes the low and the high on a second line under the value ("19.8 to 24.9 °C", the
+ * unit once), the status line says them after the value, and the computed summary ends with the
+ * shown series that have one ("; a range is shown for Front bay"), joined in the locale's list
+ * format. A `summary` of the caller's replaces all of it.
+ *
+ * VALUE AXIS. Automatic from the shown series and their ranges, or `yDomain`. Thresholds are
+ * always inside it: the outermost one gets a third of the range past it for its band and label
+ * (core's `thresholdRange`). A band of a threshold outside a fixed `yDomain` is clamped to the plot.
  *
  * The chart is built whenever its canvas is in the document and destroyed when the canvas leaves
  * it, so a chart that mounts with no data, or passes through an empty window, gets one live chart
@@ -262,33 +319,49 @@ export function LineChart({
     const stamps = useMemo(() => kept.map((entry) => entry.ms), [kept]);
 
     /** Each series with its slot's role, its dash and its values padded to the timestamps. */
-    const lines = useMemo(
-        () =>
-            series.map((line, index) => {
-                const ownRole = line.role !== undefined && ROLE.test(line.role);
-                return {
-                    ...line,
-                    values: kept.map(({ at }) => {
-                        const value = line.values[at];
-                        return typeof value === 'number' && Number.isFinite(value) ? value : null;
-                    }),
-                    role: ownRole ? line.role! : SERIES_ROLES[index % SERIES_ROLES.length]!,
-                    dashed: index >= SERIES_ROLES.length,
-                    shown: !hiddenSet.has(line.id),
-                    // Past the fifth slot a role repeats, so only a series that names its own fills.
-                    area: line.area === true && (index < SERIES_ROLES.length || ownRole),
-                };
-            }),
-        [series, kept, hiddenSet],
-    );
+    const lines = useMemo(() => {
+        /** An array padded to the kept timestamps, anything that is not a number a gap. */
+        const padded = (list: readonly (number | null)[] | undefined) =>
+            kept.map(({ at }) => {
+                const value = list?.[at];
+                return typeof value === 'number' && Number.isFinite(value) ? value : null;
+            });
+        return series.map((line, index) => {
+            const ownRole = line.role !== undefined && ROLE.test(line.role);
+            // Past the fifth slot a role repeats, so only a series that names its own fills.
+            const fills = index < SERIES_ROLES.length || ownRole;
+            const low = padded(line.range?.low);
+            const high = padded(line.range?.high);
+            // A range is drawn where it has a band to draw, and then wins over an area.
+            const range =
+                line.range !== undefined && fills && rangeRuns(low, high).length > 0
+                    ? { low, high }
+                    : undefined;
+            return {
+                ...line,
+                values: padded(line.values),
+                range,
+                role: ownRole ? line.role! : SERIES_ROLES[index % SERIES_ROLES.length]!,
+                dashed: index >= SERIES_ROLES.length,
+                shown: !hiddenSet.has(line.id),
+                area: line.area === true && fills && range === undefined,
+            };
+        });
+    }, [series, kept, hiddenSet]);
 
     // Some series fills: chart.js is handed the filler's options. Some shown series fills: the
-    // lines are cased, the labels plated and the axis takes zero.
+    // axis takes zero. Some shown series draws a wash, an area or a range: the lines are cased and
+    // the labels plated.
     const anyArea = lines.some((line) => line.area);
     const filled = lines.some((line) => line.area && line.shown);
+    const ranged = useMemo(() => lines.filter((line) => line.range && line.shown), [lines]);
+    const cased = filled || ranged.length > 0;
 
     const empty =
-        stamps.length === 0 || lines.every((line) => line.values.every((value) => value === null));
+        stamps.length === 0 ||
+        lines.every(
+            (line) => line.range === undefined && line.values.every((value) => value === null),
+        );
     const span = useMemo(
         () => (stamps.length === 0 ? null : { min: stamps[0]!, max: stamps[stamps.length - 1]! }),
         [stamps],
@@ -313,21 +386,42 @@ export function LineChart({
     const pointText = (ms: number) =>
         formatTime ? formatTime(ms) : formatTimePoint(ms, { locale, timeZone });
     const numberFormat = useMemo(() => new Intl.NumberFormat(locale), [locale]);
-    const valueText = (value: number | null) => {
-        if (value === null) return '–';
-        const text = formatValue ? formatValue(value) : numberFormat.format(value);
-        return yUnit ? `${text}\u00a0${yUnit}` : text;
-    };
+    const numberText = (value: number) =>
+        formatValue ? formatValue(value) : numberFormat.format(value);
+    const withUnit = (text: string) => (yUnit ? `${text}\u00a0${yUnit}` : text);
+    const valueText = (value: number | null) =>
+        value === null ? '–' : withUnit(numberText(value));
+    /** The low and the high at a place, the unit once after both; none where either is a gap. */
+    const rangeText = (low: number | null, high: number | null) =>
+        low === null || high === null
+            ? null
+            : withUnit(
+                  formatLabel(labels.lineChartRange, {
+                      low: numberText(low),
+                      high: numberText(high),
+                  }),
+              );
+    const listFormat = useMemo(
+        () => new Intl.ListFormat(locale, { type: 'conjunction' }),
+        [locale],
+    );
 
-    const description =
-        summary ??
-        (span === null
+    const computedSummary =
+        span === null
             ? ''
             : formatLabel(labels.lineChartSummary, {
                   ...(formatTime
                       ? { start: formatTime(span.min), end: formatTime(span.max) }
                       : formatTimeWindow(span.min, span.max, axis.step, { locale, timeZone })),
                   count: series.length,
+              });
+    const description =
+        summary ??
+        (span === null || ranged.length === 0
+            ? computedSummary
+            : formatLabel(labels.lineChartSummaryRange, {
+                  summary: computedSummary,
+                  series: listFormat.format(ranged.map((line) => line.label)),
               }));
 
     /*
@@ -431,15 +525,35 @@ export function LineChart({
         const y = yDomain
             ? { min: yDomain[0], max: yDomain[1] }
             : {
-                  ...thresholdRange(
-                      lines.filter((line) => line.shown).flatMap((line) => line.values),
-                      levels,
+                  ...withRanges(
+                      thresholdRange(
+                          lines
+                              .filter((line) => line.shown)
+                              .flatMap((line) => [...line.values, ...bounds(line)]),
+                          levels,
+                      ),
+                      ranged.flatMap(bounds),
                   ),
                   // An area fills to zero, so the automatic axis takes zero in while one is shown.
                   ...(filled ? { beginAtZero: true } : {}),
               };
-        // While an area is shown, every line drawn over a wash runs in a casing of the ground.
-        const casing = filled ? { casing: colours?.ground ?? '' } : {};
+        // While an area or a range is shown, every line drawn over a wash runs in a casing of the
+        // ground.
+        const casing = cased ? { casing: colours?.ground ?? '' } : {};
+        const bands = colours
+            ? lines.flatMap((line, index) =>
+                  line.range && line.shown
+                      ? [
+                            {
+                                x: stamps,
+                                low: line.range.low,
+                                high: line.range.high,
+                                wash: washOf(colours.series[index]!, 0.14),
+                            },
+                        ]
+                      : [],
+              )
+            : [];
         const tickValues = axis.ticks;
         const xTick = (ms: number) =>
             formatTime
@@ -462,9 +576,11 @@ export function LineChart({
                     ...casing,
                 } satisfies CrosshairOptions,
                 brixThresholds: { lines: thresholdLines, ...casing } satisfies ThresholdOptions,
-                ...(filled
+                ...(cased
                     ? { brixCasing: { color: colours?.ground ?? '' } satisfies CasingOptions }
                     : {}),
+                // The range bands are drawn first, under the grid, as the washes are.
+                ...(bands.length > 0 ? { brixRange: { bands } satisfies RangeOptions } : {}),
                 // The washes are drawn first, under the grid, each to zero on its own.
                 ...(anyArea ? { filler: { drawTime: 'beforeDraw', propagate: false } } : {}),
             } as ChartOptions<'line'>['plugins'],
@@ -515,7 +631,10 @@ export function LineChart({
         formatValue,
         numberFormat,
         filled,
+        cased,
         anyArea,
+        stamps,
+        ranged,
     ]);
 
     // The live chart, kept as state so the readout's position can ask it during render.
@@ -524,7 +643,13 @@ export function LineChart({
     // unaffected. The plugins are handed over once, so it is always there; it draws nothing while
     // no series fills.
     const plugins = useMemo<Plugin<'line'>[]>(
-        () => [crosshairPlugin, thresholdPlugin, casingPlugin, Filler as Plugin<'line'>],
+        () => [
+            rangePlugin,
+            crosshairPlugin,
+            thresholdPlugin,
+            casingPlugin,
+            Filler as Plugin<'line'>,
+        ],
         [],
     );
 
@@ -539,13 +664,29 @@ export function LineChart({
                       .map((line) => ({
                           ...line,
                           text: valueText(line.values[activeIndex] ?? null),
+                          rangeText: line.range
+                              ? rangeText(
+                                    line.range.low[activeIndex] ?? null,
+                                    line.range.high[activeIndex] ?? null,
+                                )
+                              : null,
                       })),
               };
     const status =
         keyed && readout !== null
             ? formatLabel(labels.lineChartReadout, {
                   time: readout.time,
-                  values: readout.rows.map((row) => `${row.label} ${row.text}`).join(', '),
+                  values: readout.rows
+                      .map((row) =>
+                          row.rangeText === null
+                              ? `${row.label} ${row.text}`
+                              : formatLabel(labels.lineChartReadoutRange, {
+                                    label: row.label,
+                                    value: row.text,
+                                    range: row.rangeText,
+                                }),
+                      )
+                      .join(', '),
               })
             : '';
 
@@ -661,6 +802,14 @@ export function LineChart({
                                     </svg>
                                     <span>{row.label}</span>
                                     <span className={READOUT_VALUE}>{row.text}</span>
+                                    {row.rangeText !== null ? (
+                                        <span
+                                            data-slot="line-chart-readout-range"
+                                            className={READOUT_RANGE}
+                                        >
+                                            {row.rangeText}
+                                        </span>
+                                    ) : null}
                                 </span>
                             ))}
                         </div>
@@ -692,6 +841,19 @@ export function LineChart({
                                 className="block h-2.5 w-3.5"
                                 aria-hidden="true"
                             >
+                                {line.shown && line.range ? (
+                                    <rect
+                                        data-slot="line-chart-series-range"
+                                        x="0"
+                                        y="1"
+                                        width="14"
+                                        height="8"
+                                        rx="2"
+                                        style={{
+                                            fill: `color-mix(in srgb, var(${line.role}) 14%, transparent)`,
+                                        }}
+                                    />
+                                ) : null}
                                 {line.shown ? (
                                     <line
                                         x1="1"
