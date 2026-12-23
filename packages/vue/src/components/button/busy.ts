@@ -95,9 +95,10 @@ const REASON_FADE: Record<NonNullable<ButtonVariants['variant']>, string> = {
         'bg-secondary/50 text-secondary-foreground/50 hover:bg-secondary/50 hover:text-secondary-foreground/50',
     ghost: 'text-foreground/50 hover:bg-transparent hover:text-foreground/50 dark:hover:bg-transparent',
     destructive:
-        'bg-destructive/5 hover:bg-destructive/5 dark:bg-destructive/5 text-destructive-on-wash/50 dark:hover:bg-destructive/5',
+        'bg-destructive/5 hover:bg-destructive/5 dark:bg-destructive/5 text-destructive-on-wash/50 dark:hover:bg-destructive/5 hover:text-destructive-on-wash/50',
+    'destructive-solid': 'bg-destructive/50 text-background/50 hover:bg-destructive/50',
     warning:
-        'bg-warning/5 hover:bg-warning/5 dark:bg-warning/5 text-warning-on-wash/50 dark:hover:bg-warning/5',
+        'bg-warning/5 hover:bg-warning/5 dark:bg-warning/5 text-warning-on-wash/50 dark:hover:bg-warning/5 hover:text-warning-on-wash/50',
     link: 'text-primary/50 hover:no-underline',
     brand: 'bg-[linear-gradient(135deg,color-mix(in_oklab,var(--primary)_50%,transparent)_0%,color-mix(in_oklab,color-mix(in_oklab,var(--primary)_84%,black)_50%,transparent)_100%)] dark:bg-[linear-gradient(135deg,color-mix(in_oklab,var(--primary)_50%,transparent)_0%,color-mix(in_oklab,color-mix(in_oklab,var(--primary)_84%,white)_50%,transparent)_100%)] text-primary-foreground/50 shadow-none hover:shadow-none',
 };

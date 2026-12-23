@@ -46,8 +46,8 @@ function wrapText(children: ReactNode, key?: number): ReactNode {
 
 type ButtonOwnProps = {
     /**
-     * How the button is drawn: `default`, `outline`, `secondary`, `ghost`, `destructive`, `warning`, `link` or
-     * `brand`.
+     * How the button is drawn: `default`, `outline`, `secondary`, `ghost`, `destructive`,
+     * `destructive-solid`, `warning`, `link` or `brand`.
      */
     variant?: ButtonVariants['variant'];
     /**

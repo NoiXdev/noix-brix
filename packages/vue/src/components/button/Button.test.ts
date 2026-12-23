@@ -44,6 +44,7 @@ describe('Button', () => {
             'secondary',
             'ghost',
             'destructive',
+            'destructive-solid',
             'warning',
             'link',
             'brand',
@@ -71,8 +72,8 @@ describe('Button', () => {
     // page, and a dialog's panel, which in dark is the lighter of the two). The ink is the
     // contract's own `--destructive-on-wash`: it differs from `--destructive` in exactly one
     // place, kingfisher light, where it takes 4.11 to 4.63. The dark wash is 10%: at 20% a
-    // button on a panel measured 4.29 in graphite dark, at 10% it is 5.09. Hover is not pinned
-    // here because it is known to fail and is parked.
+    // button on a panel measured 4.29 in graphite dark, at 10% it is 5.09. Its hover is pinned
+    // below.
     it('inks the destructive variant with the gated wash ink on a 10% wash in both modes', () => {
         const classes = mount(Button, { props: { variant: 'destructive' } }).classes();
         expect(classes).toContain('text-destructive-on-wash');
@@ -83,9 +84,10 @@ describe('Button', () => {
     });
 
     // The warning variant is the destructive recipe in the warning role (stage 14, `contract.json`):
-    // rest is the badge's and the callout's own entries, and the hover's three entries hold the 20%
-    // wash (30% in dark) at 4.5 in every theme and mode, which the destructive hover does not.
-    // Pinning the classes keeps the entries true to what is drawn.
+    // rest is the badge's and the callout's own entries. Its hover follows the destructive one
+    // (stage 18, F3-6): a solid `--warning` under `--warning-foreground`, the contract's pair
+    // (5.02 in every light mode), restated under `dark:`. Pinning the classes keeps the entries
+    // true to what is drawn.
     it('draws the warning variant as a 10% warning wash under the gated wash ink', () => {
         const classes = mount(Button, { props: { variant: 'warning' } }).classes();
         expect(classes).toContain('bg-warning/10');
@@ -93,24 +95,43 @@ describe('Button', () => {
         expect(classes).toContain('text-warning-on-wash');
         expect(classes).not.toContain('text-warning');
         expect(classes.filter((c) => c.includes('hover:')).sort()).toEqual([
-            'dark:hover:bg-warning/30',
-            'hover:bg-warning/20',
+            'dark:hover:bg-warning',
+            'hover:bg-warning',
+            'hover:text-warning-foreground',
         ]);
     });
 
-    // PARKED, deliberately pinned. The destructive hover wash (20% light, 30% dark) deepens under
-    // an unchanged ink and is below 4.5 in five of six pairs: 3.83 in kingfisher light and 3.58
-    // in graphite dark on a panel. It needs a different hover treatment, which is a design
-    // decision that belongs to the owner. This pins the classes, not the figure, so that nudging
-    // an alpha in good faith cannot quietly turn one failing pairing into a differently failing
-    // one. When the owner decides, this is the test that has to change.
-    it('keeps the destructive hover classes exactly as they were, pending a design decision', () => {
-        const classes = mount(Button, { props: { variant: 'destructive' } }).classes();
-        expect(classes).toContain('hover:bg-destructive/20');
-        expect(classes).toContain('dark:hover:bg-destructive/30');
-        expect(
-            classes.filter((c) => c.includes('hover:') && c.includes('destructive')).sort(),
-        ).toEqual(['dark:hover:bg-destructive/30', 'hover:bg-destructive/20']);
+    // Stage 18, F3-5 option A: under the pointer the wash variant turns into the solid variant's
+    // rest, `--background` on a solid `--destructive` (4.90 at worst, kingfisher light), where the
+    // deeper wash it replaces read 3.83 there and 3.58 in graphite dark on a panel. The fill is
+    // restated under `dark:`, because `dark:bg-destructive/10` would outrank a bare hover in dark
+    // (`buttonCascade.test` resolves it).
+    it('turns the destructive variant into the solid rest under the pointer', () => {
+        const variant = 'destructive' as const;
+        const classes: string[] = mount(Button, { props: { variant } }).classes();
+        expect(classes.filter((c) => c.includes('hover:')).sort()).toEqual([
+            'dark:hover:bg-destructive',
+            'hover:bg-destructive',
+            'hover:text-background',
+        ]);
+    });
+
+    // Stage 18, F3-1 to F3-3: the solid variant, `--background` on a solid `--destructive` (the
+    // urgent count's pair, 4.90 at worst), and its hover mixed 10% toward `--foreground` in sRGB
+    // (5.81 at worst, the contract's entry), which raises the label under the pointer. The base
+    // recipe's ring, invalid edge and fade are untouched.
+    it('draws the solid destructive variant as a full fill whose hover raises the label', () => {
+        const variant = 'destructive-solid' as const;
+        const classes: string[] = mount(Button, { props: { variant } }).classes();
+        expect(classes).toContain('bg-destructive');
+        expect(classes).toContain('text-background');
+        expect(classes.filter((c) => c.includes('hover:')).sort()).toEqual([
+            'hover:bg-[color-mix(in_srgb,var(--destructive)_90%,var(--foreground))]',
+        ]);
+        expect(classes.filter((c) => c.startsWith('dark:') && !c.includes('aria-invalid'))).toEqual(
+            [],
+        );
+        expect(classes).not.toContain('bg-destructive/90');
     });
 
     describe('type', () => {
@@ -975,6 +996,7 @@ describe('Button: disabled with a reason', () => {
         'secondary',
         'ghost',
         'destructive',
+        'destructive-solid',
         'warning',
         'link',
         'brand',
@@ -987,6 +1009,7 @@ describe('Button: disabled with a reason', () => {
         secondary: ['bg-secondary/50', 'bg-secondary'],
         ghost: ['text-foreground/50', 'hover:bg-muted'],
         destructive: ['bg-destructive/5', 'bg-destructive/10'],
+        'destructive-solid': ['bg-destructive/50', 'bg-destructive'],
         warning: ['bg-warning/5', 'bg-warning/10'],
         link: ['text-primary/50', 'text-primary'],
         brand: ['text-primary-foreground/50', 'text-primary-foreground'],
@@ -1092,8 +1115,10 @@ describe('Button: disabled with a reason', () => {
         })
             .get('[data-slot="button"]')
             .classes();
-        expect(destructive).not.toContain('hover:bg-destructive/20');
-        expect(destructive).not.toContain('dark:hover:bg-destructive/30');
+        expect(destructive).not.toContain('hover:bg-destructive');
+        expect(destructive).not.toContain('dark:hover:bg-destructive');
+        expect(destructive).not.toContain('hover:text-background');
+        expect(destructive).toContain('hover:text-destructive-on-wash/50');
         const brand = mount(Button, {
             props: { variant: 'brand', disabledReason: REASON },
         }).get('[data-slot="button"]');
@@ -1104,9 +1129,17 @@ describe('Button: disabled with a reason', () => {
                 .get('[data-slot="button"]')
                 .classes();
         const warning = classesOf('warning');
-        expect(warning).not.toContain('hover:bg-warning/20');
-        expect(warning).not.toContain('dark:hover:bg-warning/30');
+        expect(warning).not.toContain('hover:bg-warning');
+        expect(warning).not.toContain('dark:hover:bg-warning');
+        expect(warning).not.toContain('hover:text-warning-foreground');
         expect(warning).toContain('hover:bg-warning/5');
+        expect(warning).toContain('hover:text-warning-on-wash/50');
+        const solid = classesOf('destructive-solid');
+        expect(solid).not.toContain(
+            'hover:bg-[color-mix(in_srgb,var(--destructive)_90%,var(--foreground))]',
+        );
+        expect(solid).toContain('hover:bg-destructive/50');
+        expect(solid).toContain('text-background/50');
         const secondary = classesOf('secondary');
         expect(secondary).not.toContain('hover:bg-secondary/80');
         expect(secondary).toContain('hover:bg-secondary/50');

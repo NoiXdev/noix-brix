@@ -43,7 +43,7 @@
             "type": "ButtonVariants['variant']",
             "required": false,
             "default": null,
-            "description": "How the button is drawn: `default`, `outline`, `secondary`, `ghost`, `destructive`, `warning`, `link` or `brand`.",
+            "description": "How the button is drawn: `default`, `outline`, `secondary`, `ghost`, `destructive`, `destructive-solid`, `warning`, `link` or `brand`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -116,7 +116,7 @@
             "type": "ButtonVariants['variant']",
             "required": false,
             "default": null,
-            "description": "How the button is drawn: `default`, `outline`, `secondary`, `ghost`, `destructive`, `warning`, `link` or `brand`.",
+            "description": "How the button is drawn: `default`, `outline`, `secondary`, `ghost`, `destructive`, `destructive-solid`, `warning`, `link` or `brand`.",
             "kind": "prop",
             "source": "brix"
           },

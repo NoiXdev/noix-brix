@@ -141,7 +141,7 @@ describe('Dialog with confirmDiscard', () => {
         const discard = question()!.querySelector('[data-testid="confirm-dialog-confirm"]');
         expect(keep?.textContent?.trim()).toBe('Keep editing');
         expect(discard?.textContent?.trim()).toBe('Discard');
-        expect(discard?.getAttribute('data-variant')).toBe('destructive');
+        expect(discard?.getAttribute('data-variant')).toBe('destructive-solid');
         expect(document.activeElement).toBe(keep);
         wrapper.unmount();
     });

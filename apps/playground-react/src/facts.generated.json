@@ -104,12 +104,12 @@
   "button": {
     "composes": {},
     "deps": ["class-variance-authority"],
-    "files": 4,
+    "files": 5,
     "fixed": 0,
-    "lines": 2051,
-    "roles": 69,
+    "lines": 2375,
+    "roles": 78,
     "source": "brix",
-    "tests": 1
+    "tests": 2
   },
   "calendar-view": {
     "composes": {
@@ -264,7 +264,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 908,
+    "lines": 909,
     "roles": 11,
     "source": "brix",
     "tests": 1

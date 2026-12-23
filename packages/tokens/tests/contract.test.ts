@@ -181,8 +181,8 @@ describe('token contract', () => {
     /**
      * A pair may differ by mode. `disabled:bg-input/50` in light is
      * `dark:disabled:bg-input/80` in dark, the field's dark fill (`dark:bg-input/30`) has no
-     * light counterpart at all, and the destructive button hovers at `/20` in light and `/30`
-     * in dark — so a single `mix` for a pair describes at most one of the two modes, and the
+     * light counterpart at all, and the field box's ground is a 30% `--input` wash in dark and
+     * transparent in light (`modes.light` `mix` 0) — so a single `mix` for a pair describes at most one of the two modes, and the
      * other goes unmeasured while the gate reports a pass. `modes` carries the difference:
      * a per-mode object overrides `over`, `mix` and `min`, and `null` says the pairing is not
      * drawn in that mode and must not be measured there.

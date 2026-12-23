@@ -19,7 +19,7 @@ export { Button } from './Button';
 // whole indication here, with a `ring-ring/50` halo at 1.79-3.92 behind it.
 /**
  * The class recipe of `Button`: call it with a `variant` (default, outline, secondary, ghost,
- * destructive, warning, link or brand) and a `size` (default, xs, sm, lg, xl or one of the four icon
+ * destructive, destructive-solid, warning, link or brand) and a `size` (default, xs, sm, lg, xl or one of the four icon
  * sizes), both `default` when left out, to give another element a button's look.
  */
 export const buttonVariants = cva(
@@ -46,35 +46,48 @@ export const buttonVariants = cva(
                 // panel, light then dark, graphite / noix / kingfisher: light 5.58 / 4.87 / 4.63
                 // on both; dark 5.09 / 5.88 / 5.49 over a panel.
                 //
-                // NOT SOLVED: hover. `hover:bg-destructive/20` (`dark:hover:...30`) deepens the
-                // wash while the ink stays, so pointing at the button makes its label less
-                // readable. Under the ink above (`--destructive-on-wash`): 3.83 in kingfisher
-                // light, 3.58 in graphite dark on a panel (3.41 was the figure under the old
-                // `text-destructive`, and is stale). No alpha
-                // closes it (walking it down only returns toward the resting figure and erases
-                // the cue); it needs a different hover treatment, which is a design decision and
-                // is parked with the owner. The hover classes are deliberately left as they were.
+                // Under the pointer the wash turns into the solid variant's rest (stage 18, F3-5
+                // option A): `--background` on a solid `--destructive`, the urgent count's pair,
+                // 4.90 at worst (kingfisher light). The deeper wash it replaces kept the ink and
+                // read 3.83 there and 3.58 on a panel in graphite dark, the parked hover. The
+                // hover is restated under `dark:` because `dark:bg-destructive/10` ties with a
+                // bare `hover:` fill and is emitted after it, so in dark the hover would lose
+                // (`buttonCascade.test.ts` resolves both modes). A hovered wash button and a
+                // resting solid one look alike, which is the cost the owner took.
                 // The focus ring is the base recipe's, not a tint of this variant's own hue:
                 // `ring-destructive/20` measured 1.38-1.44 against the page and the dark
                 // `/40` 1.95-2.15, so a variant that recoloured its own focus ring would be
                 // a variant with no visible focus. The fill and the ink carry the variant.
                 destructive:
-                    'bg-destructive/10 hover:bg-destructive/20 dark:bg-destructive/10 text-destructive-on-wash dark:hover:bg-destructive/30',
+                    'bg-destructive/10 hover:bg-destructive dark:bg-destructive/10 text-destructive-on-wash dark:hover:bg-destructive hover:text-background',
+                // The final action of a confirmation: `--background` on a solid `--destructive`,
+                // the pair the urgent navigation count holds (4.90 at worst, kingfisher light), so
+                // no role is added. Its hover mixes 10% of `--foreground` into the fill, which
+                // darkens it in light and lightens it in dark, away from the ink in both, so the
+                // label reads higher under the pointer (5.81 at worst, kingfisher light, where
+                // `bg-destructive/90` read 4.61 and lowered it). The mix is in sRGB on purpose: a
+                // share of two opaque colours mixed in sRGB is the gate's own wash, so the entry
+                // in `contract.json` (`--background` on 10% `--foreground` over `--destructive`)
+                // is the colour drawn. It is written `--destructive` first (90%), the same colour,
+                // because Tailwind's fallback for a browser without `color-mix()` is the first
+                // colour, which is then the solid rest. The focus ring, the invalid edge and the
+                // fade are the base recipe's; the ring sits on its gap and is never read against
+                // the red fill.
+                'destructive-solid':
+                    'bg-destructive text-background hover:bg-[color-mix(in_srgb,var(--destructive)_90%,var(--foreground))]',
                 // The destructive variant's recipe in the warning role: a 10% wash of `--warning`
                 // under `--warning-on-wash`, the ink and the wash the warning badge and the callout
                 // already draw, for an action that goes ahead despite a warning ("Save anyway").
                 // Rest is held by the warning tone's entries (6.94 at worst over the page and a
-                // panel, kingfisher light). Unlike the destructive hover, this hover clears 4.5 in
-                // every theme and mode: `--warning-on-wash` sits further from its wash, so the
-                // 20% (30% in dark) wash reads 5.08 at worst (graphite dark over a panel, 6.04 in
-                // every light mode). It still lowers the label's contrast under the pointer, in
-                // the direction the destructive hover does; should the parked destructive hover
-                // take another treatment, this variant takes the same one, so the two stay one
-                // family. The three hover entries (page, card, popover) are in `contract.json`. The focus ring is the
-                // base recipe's, for the destructive variant's reason, and a reason's fade is in
-                // `busy.ts`.
+                // panel, kingfisher light). Its hover follows the destructive variant's (stage 18,
+                // F3-6): a solid `--warning` under `--warning-foreground`, the pair the contract
+                // holds (5.02 in every light mode), restated under `dark:` for the destructive
+                // variant's reason. The deeper wash it replaces cleared 4.5 (5.08 at worst) but
+                // lowered the label under the pointer, as the destructive one did. The focus ring
+                // is the base recipe's, for the destructive variant's reason, and a reason's fade
+                // is in `busy.ts`.
                 warning:
-                    'bg-warning/10 hover:bg-warning/20 dark:bg-warning/10 text-warning-on-wash dark:hover:bg-warning/30',
+                    'bg-warning/10 hover:bg-warning dark:bg-warning/10 text-warning-on-wash dark:hover:bg-warning hover:text-warning-foreground',
                 link: 'text-primary underline-offset-4 hover:underline',
                 // The one marketing-weight variant: full-width entry surfaces, sign-in
                 // above all.

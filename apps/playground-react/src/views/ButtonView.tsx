@@ -1,4 +1,4 @@
-import { Button, FormField, Input, type ButtonVariants } from '@noix-dev/brix-react';
+import { Button, ConfirmDialog, FormField, Input, type ButtonVariants } from '@noix-dev/brix-react';
 import { useEffect, useRef, useState } from 'react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -12,6 +12,7 @@ const variants: Variant[] = [
     'secondary',
     'ghost',
     'destructive',
+    'destructive-solid',
     'warning',
     'link',
     'brand',
@@ -111,13 +112,66 @@ function BusyButtons() {
     );
 }
 
+/** The solid variant's demo: its looks, a panel of two actions, and a danger confirmation. */
+function SolidDestructive() {
+    const [confirming, setConfirming] = useState(false);
+    const [confirmed, setConfirmed] = useState('');
+    return (
+        <div className="grid gap-3" data-testid="button-solid">
+            <div className="flex flex-wrap items-center gap-2">
+                <Button variant="destructive-solid">
+                    <Glyph paths={TRASH} />
+                    Delete job
+                </Button>
+                <Button variant="destructive-solid">Delete job</Button>
+                <Button variant="destructive-solid" disabled>
+                    Delete job
+                </Button>
+                <Button variant="destructive-solid" size="sm">
+                    Delete
+                </Button>
+            </div>
+            <div className="bg-popover text-popover-foreground ring-foreground/10 grid max-w-sm gap-2 rounded-xl p-4 ring-1">
+                <p className="text-muted-foreground text-sm">Job 1042 has two unpaid parts.</p>
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="destructive">Remove parts</Button>
+                    <Button variant="destructive-solid">Delete job</Button>
+                </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" onClick={() => setConfirming(true)}>
+                    Delete job 1042…
+                </Button>
+                <span className="text-muted-foreground text-sm" aria-live="polite">
+                    {confirmed}
+                </span>
+            </div>
+            <ConfirmDialog
+                open={confirming}
+                onOpenChange={setConfirming}
+                tone="danger"
+                title="Delete job 1042?"
+                subject="Touring bike · Mara Linden"
+                description="Its parts, notes and time are deleted with it."
+                warning="This cannot be undone."
+                confirmLabel="Delete job"
+                cancelLabel="Keep the job"
+                onConfirm={() => {
+                    setConfirming(false);
+                    setConfirmed('Job 1042 was deleted.');
+                }}
+            />
+        </div>
+    );
+}
+
 export function ButtonView() {
     return (
         <FamilyPage
             family="button"
             crumb="Display · Button"
             title="Button"
-            lead="Eight variants and nine sizes on the role tokens, so every one of them follows the
+            lead="Nine variants and nine sizes on the role tokens, so every one of them follows the
               theme and the colour mode. Only the `brand` variant carries a gradient, and it is
               built from the gated primary pair rather than from a palette value."
             variants={
@@ -125,7 +179,9 @@ export function ButtonView() {
                     <DemoBlock
                         title="Every variant"
                         note="Each variant, plain and with a glyph. `link` has no fill by design;
-                      `destructive` and `warning` are tinted washes, not solid fills."
+                      `destructive` and `warning` are tinted washes that turn solid under the
+                      pointer, and `destructive-solid` is the full fill for the last step of a
+                      confirmation."
                     >
                         <div className="grid gap-3">
                             {variants.map((variant) => (
@@ -249,6 +305,18 @@ export function ButtonView() {
                                 <code className="text-muted-foreground text-[11px]">tooltip</code>
                             </div>
                         </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="A destructive confirmation"
+                        note="`destructive-solid` at rest, with a glyph and at `sm`: `--background` on a solid
+                      `--destructive`, whose hover mixes 10% of `--foreground` into the fill so the
+                      label reads higher under the pointer. On a panel the quiet wash sits beside it
+                      for a lesser action; hovered, the wash turns into the solid rest. The confirm
+                      dialog with `tone` set to `danger` draws its confirm button with the solid
+                      variant."
+                    >
+                        <SolidDestructive />
                     </DemoBlock>
                 </>
             }

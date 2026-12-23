@@ -201,7 +201,7 @@ describe('ConfirmDialog', () => {
 
     it('marks the destructive button as destructive, and the neutral one not', async () => {
         const { rerender } = await open({ tone: 'danger' });
-        expect(confirmButton().getAttribute('data-variant')).toBe('destructive');
+        expect(confirmButton().getAttribute('data-variant')).toBe('destructive-solid');
         rerender(<ConfirmDialog open title="Delete the repair job?" />);
         await settle();
         expect(confirmButton().getAttribute('data-variant')).toBe('default');
@@ -210,9 +210,10 @@ describe('ConfirmDialog', () => {
 
     // A destructive button that looks one way in a dialog and another on a page is what the
     // control-state recipe exists to prevent, so the confirm button is the house variant with
-    // nothing added to it: its classes are exactly a bare destructive `Button`'s.
+    // nothing added to it: its classes are exactly a bare solid destructive `Button`'s (stage 18,
+    // F3-4).
     it('draws the destructive button exactly as the variant does, with no colour of its own', async () => {
-        const bare = render(<Button variant="destructive">x</Button>);
+        const bare = render(<Button variant="destructive-solid">x</Button>);
         const bareClasses = [...bare.container.querySelector('button')!.classList].sort();
         bare.unmount();
         await open({ tone: 'danger' });

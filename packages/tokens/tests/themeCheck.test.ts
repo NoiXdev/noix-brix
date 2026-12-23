@@ -147,15 +147,18 @@ describe('checkTheme', () => {
         expect(input.every((reading) => reading.mode === 'dark')).toBe(true);
     });
 
-    it('applies a per-mode override to the floor and the share it names', () => {
+    it('applies a per-mode override to the share it names', () => {
         const report = checkTheme(renamed('harbor'), { theme: 'harbor' });
-        const hover = report.readings.filter(
-            (reading) =>
-                reading.label.includes('30% --destructive') ||
-                reading.label.includes('20% --destructive'),
+        // The invalid recipient chip's label: a 30% `--input` wash in dark, none in light.
+        const chip = report.readings.filter((reading) =>
+            /^--destructive on \d+% --input over --background$/.test(reading.label),
         );
-        expect(hover.some((reading) => reading.mode === 'light')).toBe(true);
-        expect(hover.some((reading) => reading.mode === 'dark')).toBe(true);
+        const light = chip.filter((reading) => reading.mode === 'light');
+        const dark = chip.filter((reading) => reading.mode === 'dark');
+        expect(light.length).toBeGreaterThan(0);
+        expect(dark.length).toBeGreaterThan(0);
+        expect(light.every((reading) => reading.label.includes(' 0% --input'))).toBe(true);
+        expect(dark.every((reading) => reading.label.includes(' 30% --input'))).toBe(true);
     });
 
     it('measures both dark preludes for every dark reading', () => {

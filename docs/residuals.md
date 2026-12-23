@@ -3358,8 +3358,8 @@ Listed only so this file is not read as the whole picture.
 ## Button loading: what the work did not see
 
 - **A busy button still answers the pointer**: the recipe's 1px press nudge and every variant's
-  `hover:` fill apply while busy (a busy destructive button hovered reads its recorded hover figures,
-  3.83 in kingfisher light), and the busy split button's faded arrow keeps the default cursor where
+  `hover:` fill apply while busy (a busy destructive button hovered turns solid, since stage 18,
+  4.90 at worst), and the busy split button's faded arrow keeps the default cursor where
   the page draws `not-allowed`.
 - **A press on a busy button does not reach a bubble-phase listener on the document**, so a
   dismissable layer listening there does not see it. Where a press focuses a button (Chromium), an
@@ -3383,7 +3383,9 @@ Listed only so this file is not read as the whole picture.
   5.45 5.44 6.43, and the 10% washes of the tones under their inks: info 7.59 9.02 7.85 5.09 4.80
   5.94, success 6.40 9.08 6.40 8.39 6.40 8.62, warning 6.66 8.19 6.64 7.68 6.63 7.89, danger 4.43
   5.07 5.32 4.72 4.68 5.50. **The danger badge in kingfisher light, 4.43, is under 4.5.** It is the
-  destructive wash a step darker than on a card, and it goes with the destructive-hover decision.
+  destructive wash a step darker than on a card, and it goes with the owner's palette decision on
+  the danger wash ink (`--destructive-on-wash`), parked apart since stage 18 closed the button's
+  hover.
   The summary size sits on the page but takes the same mix with `--card`; the two are one colour
   in light and not in dark, and the dark figure over the page was not taken.
 - **Loading ends silently, and loading is announced from a line that exists before its text.** The
@@ -5558,7 +5560,8 @@ never read as saying anything about the scripts.
 - **A caller's danger status badge on a hovered compact row reads 4.43 in kingfisher light**
   (4.43 5.02 5.33 4.70 4.68 5.45 in house order): the badge's 10% `--destructive` wash over the
   row's 50% `--muted` wash over a card, a wash over a wash with no spelling. It travels with the
-  destructive-hover decision, as the stat tile's and the table's do. Info, success and warning
+  owner's palette decision on the danger wash ink (`--destructive-on-wash`), parked apart since
+  stage 18 closed the button's hover, as the stat tile's and the table's do. Info, success and warning
   clear.
 - **The rule under the compact strip is a row rule**, `--border` against a card, recorded at 1.26
   1.32 1.28 1.33 1.26 1.43 and not enforced, as every row rule is; the pressed day carries the

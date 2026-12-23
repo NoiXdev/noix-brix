@@ -301,7 +301,7 @@
             "kind": "function",
             "signature": null,
             "value": null,
-            "description": "The class recipe of `Button`: call it with a `variant` (default, outline, secondary, ghost, destructive, warning, link or brand) and a `size` (default, xs, sm, lg, xl or one of the four icon sizes), both `default` when left out, to give another element a button's look."
+            "description": "The class recipe of `Button`: call it with a `variant` (default, outline, secondary, ghost, destructive, destructive-solid, warning, link or brand) and a `size` (default, xs, sm, lg, xl or one of the four icon sizes), both `default` when left out, to give another element a button's look."
           }
         ],
         "types": []
@@ -913,7 +913,7 @@
             "kind": "function",
             "signature": null,
             "value": null,
-            "description": "The class recipe of `Button`: call it with a `variant` (default, outline, secondary, ghost, destructive, warning, link or brand) and a `size` (default, xs, sm, lg, xl or one of the four icon sizes), both `default` when left out, to give another element a button's look."
+            "description": "The class recipe of `Button`: call it with a `variant` (default, outline, secondary, ghost, destructive, destructive-solid, warning, link or brand) and a `size` (default, xs, sm, lg, xl or one of the four icon sizes), both `default` when left out, to give another element a button's look."
           }
         ],
         "types": []

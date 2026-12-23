@@ -48,7 +48,7 @@
       "site": "nav/navClasses.ts — the active navigation row's label (navRowCurrentClass): --primary-on-wash on its --sidebar-accent fill; tree-nav/ — the current tree row's name on its --sidebar-accent fill; tree-nav/ — \"Try again\" on a failed row under the pointer (TREE_NAV_FAILED_RETRY), stage 15"
     },
     {
-      "index": 16,
+      "index": 14,
       "text": "--primary-on-wash",
       "on": "--sidebar",
       "over": "--sidebar",
@@ -56,7 +56,7 @@
       "site": "nav, slice D — the label a SHUT group prints to name the current page it holds, on the column itself rather than on a row tint. The existing --primary-on-wash entry names --sidebar-accent, which is the open group's current row; this is the other ground.; tree-nav/ — \"Try again\" on a failed row (TREE_NAV_FAILED_RETRY), stage 15"
     },
     {
-      "index": 19,
+      "index": 17,
       "text": "--primary-on-wash",
       "on": "--primary",
       "over": "--popover",
@@ -65,7 +65,7 @@
       "site": "toast/ToastHost.vue; and search-select/optionRowClasses.ts — the quick-create row's label while highlighted, on its 10% --primary wash in the --popover panel, in search-select/SearchSelect.vue, multi-select/MultiSelect.vue, combobox/Combobox.vue and morph-select/MorphSelect.vue's entry; recipient-field/ — the quick-create row while highlighted, on its 10% --primary wash; drop-area/dropAreaClasses.ts — the message panel's upload glyph on its 10% --primary tile"
     },
     {
-      "index": 20,
+      "index": 18,
       "text": "--primary-on-wash",
       "on": "--primary",
       "over": "--card",
@@ -74,7 +74,7 @@
       "site": "stepper/Stepper.vue — the current step's marker, a 10% wash of --primary over --card under its on-wash ink; badge/index.ts — the `teal` hue in light, the same wash and ink. The semantic info tone left this entry for the --info-on-wash on a 10% --info wash over --card entry; availability-grid/availabilityGridClasses.ts — the range's times in the head band, on its 10% --primary wash over the card"
     },
     {
-      "index": 34,
+      "index": 32,
       "text": "--primary-on-wash",
       "on": "--card",
       "over": "--card",
@@ -82,7 +82,7 @@
       "site": "stat-tile/StatTile.vue — the retry link of a tile in its error state, on a card; change-diff/ChangeDiff.vue — the Show more button, unwashed, where the list sits on a card; filter-bar/FilterBar.vue — Reset filters, a text link, where the bar sits on a card; 5.79 at worst, noix light; file-upload/FileUpload.vue — the stored file's Open and Download links, on its card row; timeline/ — a group's toggle (\"Show entries: 4\", or the count at compact density), unwashed, on a card; message-reader/messageReaderClasses.ts — the header's toggle when a caller puts the reader on a card; availability-grid/availabilityGridClasses.ts — an error row's \"Try again\", on the card; recurrence-field/recurrenceFieldClasses.ts — the list of dates' Show more on a card"
     },
     {
-      "index": 41,
+      "index": 39,
       "text": "--primary-on-wash",
       "on": "--background",
       "over": "--background",
@@ -90,7 +90,7 @@
       "site": "change-diff/ChangeDiff.vue — the Show more button, unwashed, on the page; filter-bar/FilterBar.vue — Reset filters, a text link, on the page; 5.79 at worst, noix light; timeline/ — a group's toggle, unwashed, on the page; frames/FrameListDetail.vue — the skip link, on its own --background; message-reader/messageReaderClasses.ts — the header's \"and 3 more\" and \"Show fewer\" toggle; a link in a following body, in the frame's base style; chat/chatClasses.ts — the \"New\" divider's word, a link in a message, a failed message's Try again and an own message's \"Read\"; recurrence-field/recurrenceFieldClasses.ts — the list of dates' Show more, the change diff's toggle, on the page (RECURRENCE_DATES_MORE)"
     },
     {
-      "index": 45,
+      "index": 43,
       "text": "--primary",
       "on": "--background",
       "over": "--background",
@@ -98,7 +98,7 @@
       "site": "rich-editor/ and prose/ — a link's ink in editor content and in prose, on the page"
     },
     {
-      "index": 46,
+      "index": 44,
       "text": "--primary",
       "on": "--card",
       "over": "--card",
@@ -106,7 +106,7 @@
       "site": "rich-editor/ and prose/ — a link's ink in editor content and in prose, on a card"
     },
     {
-      "index": 50,
+      "index": 48,
       "text": "--primary-on-wash",
       "on": "--popover",
       "over": "--popover",
@@ -114,7 +114,7 @@
       "site": "result-window/ — the retry line; session/ — the passkey link; notification-list/ — the see-all link: plain --primary-on-wash ink, no wash, on a --popover panel; search-select/optionRowClasses.ts — an action row's label and glyph at rest (OPTION_ACTION); recurrence-field/recurrenceFieldClasses.ts — the list of dates' Show more where the field sits in a dialog"
     },
     {
-      "index": 64,
+      "index": 62,
       "text": "--foreground",
       "on": "--primary",
       "over": "--popover",
@@ -123,7 +123,7 @@
       "site": "date-picker/CalendarPanel.vue — the calendar footer's Clear while the pointer is over it, on the footer button's 10% --primary hover wash in the popover. Its resting ink is --muted-foreground, which read 4.00 on that hover in kingfisher light; on hover it takes --foreground. Also time-picker/TimePicker.vue — the footer's Clear, the same string on the same panel ground; month-navigator/ — a hovered day's number and a hovered week number's ink in a popover, both on that 10% --primary hover wash"
     },
     {
-      "index": 65,
+      "index": 63,
       "text": "--primary",
       "on": "--popover",
       "over": "--popover",
@@ -131,7 +131,7 @@
       "site": "time-picker/TimePicker.vue — the footer's Done, plain on the panel; and date-picker/CalendarPanel.vue — the calendar footer's Today, the same ink on the same ground, unmeasured until this entry; notification-list/ — the error line's Try again, plain on the panel; task-list/TaskList.vue — the head's actions and a group's Show all, plain on the panel"
     },
     {
-      "index": 66,
+      "index": 64,
       "text": "--primary",
       "on": "--primary",
       "over": "--popover",
@@ -140,7 +140,7 @@
       "site": "time-picker/TimePicker.vue — the footer's Done under the pointer, on the footer button's 10% --primary hover wash; and date-picker/CalendarPanel.vue — the calendar's Today on the same hover; month-navigator/ — a hovered chevron's glyph in a popover"
     },
     {
-      "index": 70,
+      "index": 68,
       "text": "--foreground",
       "on": "--primary",
       "over": "--background",
@@ -149,7 +149,7 @@
       "site": "rich-editor/RichEditor.vue — a selected table cell: the cell's text on its 10% --primary wash over the page, under the 2px --primary edge; month-navigator/ — a hovered day's number on the page; data-table/ — every cell of a drop-marked row (CELL_DROP_MARK, text-foreground) on the mark's 10% --primary wash over the page; breadcrumbs/ — a drop-marked crumb's name"
     },
     {
-      "index": 80,
+      "index": 78,
       "text": "--info-on-wash",
       "on": "--info",
       "over": "--background",
@@ -158,7 +158,7 @@
       "site": "the semantic info tone: the badge's `tone=\"info\"` and `stateToneClasses.info`, and the families that draw it (callout/, chip/, blocking-screen/ (the default tile), comments/ (the event row's marker), tabs/ (a toned count tag, the default tone), radio-group/ChoiceCards.vue (a card's badge), stat-tile/ (the badges), timeline/ (the marker), calendar-view/ (the bars) and timer-chip/ (the running chip)), and prose/contentRules.ts's mention atom, drawn by rich-editor/ and restated by comments/CommentMessage.vue — the info tone's ink on a 10% wash of --info over the page. Unbound, --info and --info-on-wash read as --primary and --primary-on-wash, so this is the first pair's figure; chat/chatClasses.ts — a mention of someone else in a message (the comment body's rule); recurrence-field/recurrenceFieldClasses.ts — a date's badge in the info tone (occurrenceBadge), on the page"
     },
     {
-      "index": 81,
+      "index": 79,
       "text": "--info-on-wash",
       "on": "--info",
       "over": "--card",
@@ -167,7 +167,7 @@
       "site": "the semantic info tone: `stateToneClasses.info` and the families that draw it, as the --info-on-wash over --background entry lists them — the same on a card: a 10% wash of --info over --card; calendar-view/calendarClasses.ts — a week block's detail, in the tone's ink on its 10% wash over a card; recurrence-field/recurrenceFieldClasses.ts — a date's badge in the info tone, on a card; timeline-rows/timelineRowsClasses.ts — an info block's title and time on its 10% --info wash over the card"
     },
     {
-      "index": 82,
+      "index": 80,
       "text": "--info-on-wash",
       "on": "--info",
       "over": "--popover",
@@ -176,7 +176,7 @@
       "site": "the semantic info tone: `stateToneClasses.info` and the families that draw it, as the --info-on-wash over --background entry lists them — the same on a popover panel: a 10% wash of --info over --popover; recurrence-field/recurrenceFieldClasses.ts — a date's badge in the info tone, in a dialog"
     },
     {
-      "index": 83,
+      "index": 81,
       "text": "--info-foreground",
       "on": "--info",
       "over": "--info",
@@ -184,7 +184,7 @@
       "site": "the info tone drawn solid: --info-foreground on a fill of --info, the shape the success and warning families are measured in. Unbound, the two read as --primary-foreground on --primary, the second pair; availability-grid/availabilityGridClasses.ts — an info-toned block's title on its fill"
     },
     {
-      "index": 84,
+      "index": 82,
       "text": "--info-on-wash",
       "on": "--card",
       "over": "--card",
@@ -192,7 +192,7 @@
       "site": "stat-tile/StatTile.vue — a tile's value with valueTone under an info state, plain on the card. Unbound, --info-on-wash reads as --primary-on-wash, so this is the plain --primary-on-wash on --card entry's figure; calendar-view/calendarClasses.ts — a tentative info block's or bar's title and time, which drop the wash, on a card"
     },
     {
-      "index": 87,
+      "index": 85,
       "text": "--primary-on-wash",
       "on": "--muted",
       "over": "--muted",
@@ -200,7 +200,7 @@
       "site": "search-select/optionRowClasses.ts — an action row's label and glyph (OPTION_ACTION) under the pointer while the keyboard's highlight is on another row: --primary-on-wash on the row's opaque hover:bg-muted, in search-select/SearchSelect.vue's --popover panel. The row the pointer moves over becomes the highlighted one and then draws OPTION_ROW_ACTIVE's --accent-foreground on that --muted instead; 5.32 at worst, noix light; blocking-screen/ — a link in the notice, --primary-on-wash on the note's opaque --muted, in both forms"
     },
     {
-      "index": 90,
+      "index": 88,
       "text": "--foreground",
       "on": "--primary",
       "over": "--card",
@@ -209,7 +209,7 @@
       "site": "month-navigator/ — a hovered day's number, and a hovered week number, on a card: --foreground on the 10% --primary hover wash over --card, 12.02 at worst (graphite dark); data-table/ — every cell of a drop-marked row on a table drawn on a card, on the mark's 10% --primary wash over --card; calendar-view/calendarClasses.ts — a range of empty time being marked (`CALENDAR_MARK`): its time and its words on the mark's 10% --primary wash over the card"
     },
     {
-      "index": 91,
+      "index": 89,
       "text": "--foreground",
       "on": "--primary",
       "over": "--sidebar",
@@ -218,7 +218,7 @@
       "site": "month-navigator/ — a hovered day's number, and a hovered week number, in a navigation column: --foreground on the 10% --primary hover wash over --sidebar, 12.02 at worst (graphite dark)"
     },
     {
-      "index": 92,
+      "index": 90,
       "text": "--primary",
       "on": "--primary",
       "over": "--card",
@@ -227,7 +227,7 @@
       "site": "month-navigator/ — a hovered chevron's glyph on a card, --primary on its 10% --primary wash over --card, 5.03 at worst (noix light); a glyph, held to the text floor because the gate has no glyph-on-wash shape. Over a popover it is the calendar's Today entry"
     },
     {
-      "index": 93,
+      "index": 91,
       "text": "--primary",
       "on": "--primary",
       "over": "--sidebar",
@@ -236,7 +236,7 @@
       "site": "month-navigator/ — a hovered chevron's glyph in a navigation column, --primary on its 10% --primary wash over --sidebar, 4.78 at worst (noix light); a glyph, held to the text floor"
     },
     {
-      "index": 94,
+      "index": 92,
       "text": "--foreground",
       "on": "--primary",
       "over": "--background",
@@ -245,7 +245,7 @@
       "site": "data-table/ — a group's header: the `group` slot's words in --foreground on the group band's 5% --primary wash over the page, in a card list (cardClasses.ts, CARD_GROUP_BAND) and in a table's group row; 14.28 at worst (graphite dark). Under the pointer the band is 10%, the rich editor's selected-cell entry"
     },
     {
-      "index": 95,
+      "index": 93,
       "text": "--foreground",
       "on": "--primary",
       "over": "--card",
@@ -254,7 +254,7 @@
       "site": "data-table/ — the same group header over a card (a card list or a table inside a Card or a sheet): --foreground on the 5% --primary band over --card, 13.01 at worst (graphite dark). Under the pointer it is the month navigator's 10% entry over a card"
     },
     {
-      "index": 96,
+      "index": 94,
       "text": "--info-on-wash",
       "on": "--info",
       "over": "--muted",
@@ -263,7 +263,7 @@
       "site": "table/TableRow.vue — a badge in the info tone (`badge/index.ts`, stateToneClasses: --info-on-wash on its 10% --info wash) on a chosen row's opaque --muted (`data-[state=selected]:bg-muted`), the list row stage 10 draws in a FrameListDetail's list pane; a wash over an opaque --muted, which the badge's entries over the page, a card and a popover do not cover; 7.26 8.03 7.55 4.71 4.64 5.41 in house order, 4.64 at worst (noix light)"
     },
     {
-      "index": 104,
+      "index": 102,
       "text": "--sidebar-foreground",
       "on": "--primary",
       "over": "--sidebar",
@@ -272,7 +272,7 @@
       "site": "tree-nav/treeNavClasses.ts — a drop-marked row's name: --sidebar-foreground on the drop mark's 10% --primary wash over the --sidebar column (TREE_NAV_ROW_DROP), 16.09 13.88 14.23 12.02 14.35 12.35 in house order, 12.02 at worst (graphite dark)"
     },
     {
-      "index": 105,
+      "index": 103,
       "text": "--primary-on-wash",
       "on": "--primary",
       "over": "--sidebar",
@@ -540,7 +540,7 @@
       "ink": "--ring",
       "against": "--popover",
       "min": 3,
-      "site": "month-navigator/ — the same inset ring in a popover: --ring against --popover, 3.28 at worst (noix light); the date fields' panel draws it there too (date-picker/CalendarPanel.vue); numeric-keypad/ — a key's outset focus ring on its --background gap, read against a popover; task-list/TaskList.vue — the inset focus ring of a head action, a row action and Show all on the panel; dashboard-grid/ — the move handle's outset focus ring and the caller's strip buttons' rings over the edit strip's --popover; chat/chatClasses.ts — a message toolbar button's inset focus ring on the toolbar's --popover; location-map/ — the map box's, a zoom button's and an attribution link's outset ring in the field's dialog, against the panel beyond the gap; frames/FrameInspector — the sheet's close button's outset ring, read against the sheet's --popover panel; recurrence-field/recurrenceFieldClasses.ts — the same outset ring in a dialog"
+      "site": "month-navigator/ — the same inset ring in a popover: --ring against --popover, 3.28 at worst (noix light); the date fields' panel draws it there too (date-picker/CalendarPanel.vue); numeric-keypad/ — a key's outset focus ring on its --background gap, read against a popover; task-list/TaskList.vue — the inset focus ring of a head action, a row action and Show all on the panel; dashboard-grid/ — the move handle's outset focus ring and the caller's strip buttons' rings over the edit strip's --popover; chat/chatClasses.ts — a message toolbar button's inset focus ring on the toolbar's --popover; location-map/ — the map box's, a zoom button's and an attribution link's outset ring in the field's dialog, against the panel beyond the gap; frames/FrameInspector — the sheet's close button's outset ring, read against the sheet's --popover panel; recurrence-field/recurrenceFieldClasses.ts — the same outset ring in a dialog; button/index.ts — the same ring on a button in a dialog, the destructive-solid confirm button of confirm-dialog/ included, against the panel"
     },
     {
       "index": 84,
@@ -554,7 +554,7 @@
       "ink": "--ring",
       "against": "--background",
       "min": 3,
-      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page; frames/FrameInspector — the same separator's ring and rule, and the close button's outset ring, against the page; recipient-field/ — the box's focus ring and a remove button's ring, on its --background gap, read against the page beyond it; numeric-keypad/ — a key's outset focus ring on its --background gap, read against the page; task-list/TaskTray.vue — the trigger's outset focus ring beyond its gap; calendar-view/ — a compact day row's outset focus ring beyond its --background gap; message-list/messageListClasses.ts — the outset ring of the head's, the selection bar's and the end's buttons, against the page; dashboard-grid/ — a move or resize handle's outset focus ring, read against the page beyond the gap; chart/ — a stacked chart's plot, its outset focus ring (tooltip=\"column\" with a label); message-reader/messageReaderClasses.ts — the outset ring of every header and banner control, and of a link inside a following frame; chat/chatClasses.ts — a focused message's inset ring, and the outset ring of the jump pill, a reaction chip, a quote, the stream's buttons and the composer's box; location-map/ — the map box's, a zoom button's and an attribution link's outset ring, against the page beyond the gap; recurrence-field/recurrenceFieldClasses.ts — the outset focus ring of a date's checkbox and of Show more, on the page; blocking-screen/ — a notice link's outset focus ring, read against its --background gap; 3.28 at worst (noix light); input/Input.vue and search-select/SearchSelect.vue — the recipe's outset focus ring of the field and the trigger, read against the page beyond its gap, at every size, `sm` included"
+      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page; frames/FrameInspector — the same separator's ring and rule, and the close button's outset ring, against the page; recipient-field/ — the box's focus ring and a remove button's ring, on its --background gap, read against the page beyond it; numeric-keypad/ — a key's outset focus ring on its --background gap, read against the page; task-list/TaskTray.vue — the trigger's outset focus ring beyond its gap; calendar-view/ — a compact day row's outset focus ring beyond its --background gap; message-list/messageListClasses.ts — the outset ring of the head's, the selection bar's and the end's buttons, against the page; dashboard-grid/ — a move or resize handle's outset focus ring, read against the page beyond the gap; chart/ — a stacked chart's plot, its outset focus ring (tooltip=\"column\" with a label); message-reader/messageReaderClasses.ts — the outset ring of every header and banner control, and of a link inside a following frame; chat/chatClasses.ts — a focused message's inset ring, and the outset ring of the jump pill, a reaction chip, a quote, the stream's buttons and the composer's box; location-map/ — the map box's, a zoom button's and an attribution link's outset ring, against the page beyond the gap; recurrence-field/recurrenceFieldClasses.ts — the outset focus ring of a date's checkbox and of Show more, on the page; blocking-screen/ — a notice link's outset focus ring, read against its --background gap; 3.28 at worst (noix light); input/Input.vue and search-select/SearchSelect.vue — the recipe's outset focus ring of the field and the trigger, read against the page beyond its gap, at every size, `sm` included; button/index.ts — every variant's outset focus ring on its --background gap, the destructive-solid one included, read against the page beyond the gap and never against the fill"
     },
     {
       "index": 86,

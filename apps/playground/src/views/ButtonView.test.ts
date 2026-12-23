@@ -18,6 +18,31 @@ describe('the button page', () => {
         expect(text).toContain('Rendered as something else');
     });
 
+    it('draws the solid destructive variant, beside the wash on a panel, and in a danger dialog', async () => {
+        const page = mount(ButtonView, { attachTo: document.body });
+        await flushPromises();
+        const block = page.get('[data-testid="button-solid"]');
+        expect(
+            block.findAll('[data-slot="button"][data-variant="destructive-solid"]'),
+        ).toHaveLength(5);
+        expect(block.get('[data-variant="destructive"]').text()).toBe('Remove parts');
+        await block
+            .findAll('button')
+            .find((button) => button.text() === 'Delete job 1042…')!
+            .trigger('click');
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        const dialog = document.querySelector('[role="alertdialog"]')!;
+        expect(dialog.textContent).toContain('Delete job 1042?');
+        const confirm = Array.from(dialog.querySelectorAll('button')).find(
+            (button) => button.textContent?.trim() === 'Delete job',
+        )!;
+        expect(confirm.getAttribute('data-variant')).toBe('destructive-solid');
+        confirm.click();
+        await flushPromises();
+        expect(block.text()).toContain('Job 1042 was deleted.');
+    });
+
     it('draws an icon button whose tooltip names it', async () => {
         const page = mount(ButtonView, { attachTo: document.body });
         await flushPromises();

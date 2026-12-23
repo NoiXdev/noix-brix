@@ -10019,6 +10019,53 @@ a header and a footer, a list with no footer, a table alone, content before a ta
 bicycle workshop's parts and mechanics. The usage examples stay as they were: `flush` is optional
 and the family is not meaningless without it.
 
+## Stage 18: the solid destructive button, as built (`stage-18-compact-fields-flush-card-solid-destructive-link-bar.html`, F3, 2026-12-23)
+
+**Status: built in both packages on 2026-12-23**, issue 198, with the owner's approved choices F3-1
+to F3-6 and F3-5 option A. `Button` takes a ninth variant, `destructive-solid`: `bg-destructive
+text-background hover:bg-[color-mix(in_srgb,var(--destructive)_90%,var(--foreground))]`, the page's
+colour with its operands written the other way round (below), with the base recipe's ring, invalid edge and fade. The wash variant's hover is the solid
+rest (`hover:bg-destructive hover:text-background`), `warning`'s a solid `--warning` under
+`--warning-foreground`, and `ConfirmDialog` with `tone="danger"` draws its confirm button with the
+solid variant, and so does every caller of it with that tone, the dialog's discard question
+included. A disabled-with-a-reason button of the new variant halves its fill and ink
+(`bg-destructive/50 text-background/50`, and the hover restated at half), and the two wash variants'
+faded hover restates the faded ink as well, because their hover now changes the ink.
+
+**The contract.** The five hover entries of the two wash variants go (the destructive hover's two,
+recorded at 3.58-4.68, and the warning hover's three), and the new pairing is the last of `pairs`:
+`--background` on 10% `--foreground` over `--destructive`, enforced at 4.5:1, reading 5.81 7.52 7.45
+6.83 6.54 8.04 in house order on the gate's pair path, the page's figures. The hovered fill against
+the page and a panel, which the page measures and names no entry for, is two new enforced
+indicators, the mix spelled as the ink (`--foreground` at 0.1 over `--destructive`) against
+`--background` and `--popover`: 5.81 7.52 7.45 6.83 6.54 8.04 and 5.81 6.81 7.45 6.31 6.54 7.35.
+The resting pair (the urgent count's), the warning pair, the fill's `--destructive` and `--warning`
+indicators against the page and the panel, and the ring's against both name the button as a site.
+`pairs` goes from 114 to 110 and `indicators` from 136 to 138.
+
+**Deviations from the page.**
+
+- The page's hover strings for option A and for warning are bare `hover:` utilities; as built they
+  are also restated under `dark:` (`dark:hover:bg-destructive`, `dark:hover:bg-warning`, in place of
+  the `/30` washes). Both variants keep `dark:bg-*/10`, which ties with a bare `hover:` fill on
+  specificity and is emitted after it, so without the restatement a hovered wash button in dark kept
+  its 10% wash under `--background` ink. `buttonCascade.test.*` compiles the strings and resolves
+  both modes.
+- The page's comment beside the new variant names `dark:aria-invalid:border-destructive`; the base
+  already carries it, so the variant's string does not repeat it.
+- The hover's operands are swapped: the page writes `color-mix(in_srgb,var(--foreground)_10%,
+var(--destructive))`, as built it is `color-mix(in_srgb,var(--destructive)_90%,var(--foreground))`,
+  the same sRGB colour. Tailwind emits an arbitrary `color-mix()` fill twice, a fallback of its first
+  colour and the mix behind `@supports (color: color-mix(in lab, red, red))`; with the page's order
+  a browser that cannot read `color-mix()` drew the hovered button as `--background` on
+  `--foreground`, and with the swap it draws the resting `--destructive`, so the fallback is the
+  solid rest. The contract entry and the figures are unchanged (5.81 at worst), and the cascade
+  suites resolve the swapped string.
+- The playground draws the page's scenes in one block on the button page: the solid variant with
+  a glyph, plain, disabled and at `sm`; a panel with the wash's "Remove parts" beside the solid
+  "Delete job"; and a danger confirmation opened from an outline button. The focused and hovered
+  states are left to the pointer and the keyboard, as the page's other demos are.
+
 ## Stage 19: a dialog's note, a phone tab bar, a range band, a map of many points (`stage-19-note-tab-bar-range-band-map.html`, 2026-12-23)
 
 **Status: approved by the owner on 2026-12-23, with every recommendation the page prints. Nothing

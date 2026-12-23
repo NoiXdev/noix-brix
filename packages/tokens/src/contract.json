@@ -373,7 +373,7 @@
       "on": "--warning",
       "over": "--warning",
       "min": 4.5,
-      "site": "presence/ — the clock hands of an Avatar's away badge, --warning-foreground on its --warning fill; availability-grid/availabilityGridClasses.ts — an out-of-office block's word and clock glyph on its --warning fill"
+      "site": "presence/ — the clock hands of an Avatar's away badge, --warning-foreground on its --warning fill; availability-grid/availabilityGridClasses.ts — an out-of-office block's word and clock glyph on its --warning fill; button/index.ts — the warning variant under the pointer, a solid --warning under --warning-foreground (stage 18, F3-6), 5.02 in every light mode"
     },
     {
       "text": "--success-on-wash",
@@ -418,36 +418,6 @@
       "mix": 0.1,
       "min": 4.5,
       "site": "calendar-view/calendarClasses.ts — a week block's detail, in the tone's ink on its 10% wash over a card; recurrence-field/recurrenceFieldClasses.ts — a date's badge in the danger tone, on a card; timeline-rows/timelineRowsClasses.ts — a danger block's title and time on its 10% --destructive wash over the card"
-    },
-    {
-      "text": "--destructive-on-wash",
-      "on": "--destructive",
-      "over": "--background",
-      "mix": 0.2,
-      "modes": {
-        "dark": {
-          "mix": 0.3
-        }
-      },
-      "min": 4.5,
-      "enforced": false,
-      "why": "The destructive button at `button/index.ts:57`, hovered. It fails AA in five of the six theme/mode pairs, and no alpha closes it: lowering the share walks back toward the resting figure while erasing the hover cue, so pointing at the button makes its label harder to read. It needs a different hover treatment — a darker ink, or an inversion to a filled button — which is a palette decision rather than a code fix, and it is open with the owner.",
-      "recorded": [3.83, 4.68]
-    },
-    {
-      "text": "--destructive-on-wash",
-      "on": "--destructive",
-      "over": "--card",
-      "mix": 0.2,
-      "modes": {
-        "dark": {
-          "mix": 0.3
-        }
-      },
-      "min": 4.5,
-      "enforced": false,
-      "why": "The destructive button at `button/index.ts:57`, hovered. It fails AA in five of the six theme/mode pairs, and no alpha closes it: lowering the share walks back toward the resting figure while erasing the hover cue, so pointing at the button makes its label harder to read. It needs a different hover treatment — a darker ink, or an inversion to a filled button — which is a palette decision rather than a code fix, and it is open with the owner. On a panel it is the worst host: 3.58.",
-      "recorded": [3.58, 4.68]
     },
     {
       "text": "--muted-foreground",
@@ -684,7 +654,7 @@
       "on": "--destructive",
       "over": "--destructive",
       "min": 4.5,
-      "site": "nav/ — an urgent count on a row and the rail's number: --background ink on a solid --destructive fill, the first solid destructive fill that carries text (the system has no --destructive-foreground); presence/ — the centre dot of an Avatar's in a meeting badge and the bar of its do not disturb badge, --background on the solid --destructive fill; tree-nav/ — a tree row's urgent count and its rail number; task-list/TaskTray.vue — the failure count, the solid badge on the trigger; availability-grid/availabilityGridClasses.ts — a danger-toned block's title on its fill"
+      "site": "nav/ — an urgent count on a row and the rail's number: --background ink on a solid --destructive fill, the first solid destructive fill that carries text (the system has no --destructive-foreground); presence/ — the centre dot of an Avatar's in a meeting badge and the bar of its do not disturb badge, --background on the solid --destructive fill; tree-nav/ — a tree row's urgent count and its rail number; task-list/TaskTray.vue — the failure count, the solid badge on the trigger; availability-grid/availabilityGridClasses.ts — a danger-toned block's title on its fill; button/index.ts — the destructive-solid variant at rest, and the destructive variant under the pointer, which turns into that rest (stage 18, F3-5 option A): 4.90 at worst (kingfisher light); confirm-dialog/ — the confirm button with tone=\"danger\", the solid variant"
     },
     {
       "text": "--primary",
@@ -1118,7 +1088,7 @@
       "min": 4.5,
       "site": "table/TableRow.vue — a badge in the danger tone (`badge/index.ts`, stateToneClasses: --destructive-on-wash on its 10% --destructive wash) on a chosen row's opaque --muted (`data-[state=selected]:bg-muted`), the list row stage 10 draws in a FrameListDetail's list pane; a wash over an opaque --muted, which the badge's entries over the page, a card and a popover do not cover; 4.26 4.60 5.13 4.39 4.48 5.08 in house order, 4.26 at worst (kingfisher light)",
       "enforced": false,
-      "why": "A danger badge on a chosen list row reads under 4.5 in kingfisher light, graphite dark and noix light: the opaque --muted under the wash is a step darker (or lighter in dark) than the page the badge's own entry is measured on. It is the danger badge on a ground one step off the page, the shape the stat tile's hovered danger badge already has (4.43 by hand), so it travels with the owner's destructive-hover decision rather than with a darker ink chosen here.",
+      "why": "A danger badge on a chosen list row reads under 4.5 in kingfisher light, graphite dark and noix light: the opaque --muted under the wash is a step darker (or lighter in dark) than the page the badge's own entry is measured on. It is the danger badge on a ground one step off the page, the shape the stat tile's hovered danger badge already has (4.43 by hand), so it travels with the owner's palette decision on the danger wash ink (--destructive-on-wash), parked apart since stage 18 closed the button's hover, rather than with a darker ink chosen here.",
       "recorded": [4.26, 5.13]
     },
     {
@@ -1240,31 +1210,12 @@
       "site": "availability-grid/availabilityGridClasses.ts — the same title outside working hours, where the translucent hatch lies over --muted; 11.83 7.60 10.14 6.15 9.92 6.21 in house order, 6.15 at worst (graphite dark)"
     },
     {
-      "text": "--warning-on-wash",
-      "on": "--warning",
-      "over": "--background",
-      "mix": 0.2,
-      "modes": { "dark": { "mix": 0.3 } },
+      "text": "--background",
+      "on": "--foreground",
+      "over": "--destructive",
+      "mix": 0.1,
       "min": 4.5,
-      "site": "button/index.ts — the warning variant hovered, a 20% wash of --warning (30% in dark) over the page; 6.04 6.26 6.04 5.55 6.04 5.82 in house order, 5.55 at worst (graphite dark). Unlike the destructive hover, it holds 4.5 in all six theme/mode pairs, so it is enforced"
-    },
-    {
-      "text": "--warning-on-wash",
-      "on": "--warning",
-      "over": "--card",
-      "mix": 0.2,
-      "modes": { "dark": { "mix": 0.3 } },
-      "min": 4.5,
-      "site": "button/index.ts — the warning variant hovered, a 20% wash of --warning (30% in dark) over a card; 6.04 5.45 6.04 5.08 6.04 5.26 in house order, 5.08 at worst (graphite dark). Unlike the destructive hover, it holds 4.5 in all six theme/mode pairs, so it is enforced"
-    },
-    {
-      "text": "--warning-on-wash",
-      "on": "--warning",
-      "over": "--popover",
-      "mix": 0.2,
-      "modes": { "dark": { "mix": 0.3 } },
-      "min": 4.5,
-      "site": "button/index.ts — the warning variant hovered, a 20% wash of --warning (30% in dark) over a popover panel; 6.04 5.45 6.04 5.08 6.04 5.26 in house order, 5.08 at worst (graphite dark). Unlike the destructive hover, it holds 4.5 in all six theme/mode pairs, so it is enforced"
+      "site": "button/index.ts — the destructive-solid variant under the pointer, 10% of --foreground mixed into the --destructive fill in sRGB (stage 18, F3-3), which raises the label: 5.81 7.52 7.45 6.83 6.54 8.04 in house order, kingfisher light the thinnest; confirm-dialog/ — the confirm button with tone=\"danger\", hovered"
     }
   ],
   "indicators": [
@@ -1518,7 +1469,7 @@
       "ink": "--destructive",
       "against": "--popover",
       "min": 3,
-      "site": "toast/ToastHost.vue — the countdown bar of an error that was given a duration, read against the toast's own --popover panel; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover; meter/ — the fill's top and bottom edge, in `tone=\"danger\"`, where the track is as thick as the fill, on a popover; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; drop-area/dropAreaClasses.ts — the refused panel's no glyph; segmented-bar/ — a part in `tone=\"danger\"` and its legend square, on a popover or a dialog"
+      "site": "toast/ToastHost.vue — the countdown bar of an error that was given a duration, read against the toast's own --popover panel; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover; meter/ — the fill's top and bottom edge, in `tone=\"danger\"`, where the track is as thick as the fill, on a popover; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; drop-area/dropAreaClasses.ts — the refused panel's no glyph; segmented-bar/ — a part in `tone=\"danger\"` and its legend square, on a popover or a dialog; button/index.ts — the destructive-solid variant's fill, and the destructive variant's under the pointer, against a dialog's panel; confirm-dialog/ — the confirm button with tone=\"danger\""
     },
     {
       "ink": "--destructive",
@@ -1566,13 +1517,13 @@
       "ink": "--warning",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a warning event's dot, on a card; presence/ — an Avatar's away badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against a card; chart/BarChart.vue — a bar a caller paints in that role with `colors` or `color`, on a card; meter/ — the fill's top and bottom edge, in `tone=\"warning\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/calendarClasses.ts — a tentative warning block's 1px dashed edge and a bar's 1px outline, on a card; availability-grid/availabilityGridClasses.ts — an out-of-office block, against the card; segmented-bar/ — a part in `tone=\"warning\"` and its legend square, on a card"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a warning event's dot, on a card; presence/ — an Avatar's away badge, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against a card; chart/BarChart.vue — a bar a caller paints in that role with `colors` or `color`, on a card; meter/ — the fill's top and bottom edge, in `tone=\"warning\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/calendarClasses.ts — a tentative warning block's 1px dashed edge and a bar's 1px outline, on a card; availability-grid/availabilityGridClasses.ts — an out-of-office block, against the card; segmented-bar/ — a part in `tone=\"warning\"` and its legend square, on a card; button/index.ts — the warning variant's solid fill under the pointer, on a card"
     },
     {
       "ink": "--destructive",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card; chart/LineChart.vue — a danger threshold's dashed line, on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a danger event's dot, on a card; slider/ — an invalid thumb's 2px --destructive edge, on a card; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the invalid box's --destructive edge, read against a card; meter/ — the fill's top and bottom edge, in `tone=\"danger\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; prose/contentRules.ts — an unknown merge field chip's edge, on a card; calendar-view/calendarClasses.ts — a tentative danger block's 1px dashed edge and a bar's 1px outline, on a card; availability-grid/availabilityGridClasses.ts — a danger-toned block, against the card, and the 2px --destructive overlap ring (`AVAILABILITY_CONFLICT`) of a busy block and of the range's head band, drawn outside a 1px --card gap so it is read against the card and never against the fill it rings; segmented-bar/ — a part in `tone=\"danger\"` and its legend square, on a card; input/Input.vue and search-select/SearchSelect.vue — the invalid edge (aria-invalid) of the field and the trigger, read against a card, at every size, `sm` included"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card; chart/LineChart.vue — a danger threshold's dashed line, on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; timeline/Timeline.vue (a marker); calendar-view/ — a danger event's dot, on a card; slider/ — an invalid thumb's 2px --destructive edge, on a card; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a card; month-navigator/ — a mark's dot on a card; recipient-field/ — the invalid box's --destructive edge, read against a card; meter/ — the fill's top and bottom edge, in `tone=\"danger\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; prose/contentRules.ts — an unknown merge field chip's edge, on a card; calendar-view/calendarClasses.ts — a tentative danger block's 1px dashed edge and a bar's 1px outline, on a card; availability-grid/availabilityGridClasses.ts — a danger-toned block, against the card, and the 2px --destructive overlap ring (`AVAILABILITY_CONFLICT`) of a busy block and of the range's head band, drawn outside a 1px --card gap so it is read against the card and never against the fill it rings; segmented-bar/ — a part in `tone=\"danger\"` and its legend square, on a card; input/Input.vue and search-select/SearchSelect.vue — the invalid edge (aria-invalid) of the field and the trigger, read against a card, at every size, `sm` included; button/index.ts — the destructive-solid variant's fill, and the destructive variant's under the pointer, on a card"
     },
     {
       "ink": "--success",
@@ -1608,7 +1559,7 @@
       "ink": "--destructive",
       "against": "--background",
       "min": 3,
-      "site": "nav/ — the menu button's urgent dot, read against the page's top bar; timeline/Timeline.vue — the compact density's 8px dot of a danger entry, read against the page; 4.90 at worst, kingfisher light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; slider/ — an invalid thumb's 2px --destructive edge, on the page; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on the page; recipient-field/ — the invalid box's --destructive edge, read against the page; meter/ — the fill's top and bottom edge, in `tone=\"danger\"`, where the track is as thick as the fill, on the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; prose/contentRules.ts — an unknown merge field chip's edge, on the page; availability-grid/availabilityGridClasses.ts — an invalid handle's edge against its face; chat/chatClasses.ts — a busy presence badge at rest, a failed message's alert glyph and the composer's invalid edge, against the page; segmented-bar/ — a part in `tone=\"danger\"` and its legend square, on the page; input/Input.vue and search-select/SearchSelect.vue — the invalid edge (aria-invalid) of the field and the trigger, read against the page, at every size, `sm` included"
+      "site": "nav/ — the menu button's urgent dot, read against the page's top bar; timeline/Timeline.vue — the compact density's 8px dot of a danger entry, read against the page; 4.90 at worst, kingfisher light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; slider/ — an invalid thumb's 2px --destructive edge, on the page; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on the page; recipient-field/ — the invalid box's --destructive edge, read against the page; meter/ — the fill's top and bottom edge, in `tone=\"danger\"`, where the track is as thick as the fill, on the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; prose/contentRules.ts — an unknown merge field chip's edge, on the page; availability-grid/availabilityGridClasses.ts — an invalid handle's edge against its face; chat/chatClasses.ts — a busy presence badge at rest, a failed message's alert glyph and the composer's invalid edge, against the page; segmented-bar/ — a part in `tone=\"danger\"` and its legend square, on the page; input/Input.vue and search-select/SearchSelect.vue — the invalid edge (aria-invalid) of the field and the trigger, read against the page, at every size, `sm` included; button/index.ts — the destructive-solid variant's fill, and the destructive variant's under the pointer, against the page"
     },
     {
       "ink": "--muted-foreground",
@@ -1705,7 +1656,7 @@
       "ink": "--warning",
       "against": "--background",
       "min": 3,
-      "site": "tag-input/TagInput.vue — the 2px ring on the recipe's gap that marks the chip a duplicate repeats, read against the page; 5.02 at worst, every theme in light; timeline/Timeline.vue — the compact density's 8px dot of a warning entry, read against the page; 5.02 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; presence/ — an Avatar's away badge, read through the cut-out round it on the page; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against the page; meter/ — the fill's top and bottom edge, in `tone=\"warning\"`, where the track is as thick as the fill, on the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the flag star on a resting row, against the page; chat/chatClasses.ts — an away presence badge on a conversation row at rest, against the page; segmented-bar/ — a part in `tone=\"warning\"` and its legend square, on the page"
+      "site": "tag-input/TagInput.vue — the 2px ring on the recipe's gap that marks the chip a duplicate repeats, read against the page; 5.02 at worst, every theme in light; timeline/Timeline.vue — the compact density's 8px dot of a warning entry, read against the page; 5.02 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, labelled or bare, on the same ground; presence/ — an Avatar's away badge, read through the cut-out round it on the page; recipient-field/ — the duplicate's 2px --warning ring on the recipe's gap, read against the page; meter/ — the fill's top and bottom edge, in `tone=\"warning\"`, where the track is as thick as the fill, on the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the flag star on a resting row, against the page; chat/chatClasses.ts — an away presence badge on a conversation row at rest, against the page; segmented-bar/ — a part in `tone=\"warning\"` and its legend square, on the page; button/index.ts — the warning variant's solid fill under the pointer, against the page"
     },
     {
       "ink": "--success",
@@ -1791,7 +1742,7 @@
       "ink": "--warning",
       "against": "--popover",
       "min": 3,
-      "site": "toast/ToastHost.vue — a warning toast's 4px start edge and its countdown bar, read against the toast's own --popover panel; presence/ — an Avatar's away badge, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover; meter/ — the fill's top and bottom edge, in `tone=\"warning\"`, where the track is as thick as the fill, on a popover; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; segmented-bar/ — a part in `tone=\"warning\"` and its legend square, on a popover or a dialog"
+      "site": "toast/ToastHost.vue — a warning toast's 4px start edge and its countdown bar, read against the toast's own --popover panel; presence/ — an Avatar's away badge, read through the cut-out round it in a popover or a dialog; month-navigator/ — a mark's dot in a popover; meter/ — the fill's top and bottom edge, in `tone=\"warning\"`, where the track is as thick as the fill, on a popover; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; segmented-bar/ — a part in `tone=\"warning\"` and its legend square, on a popover or a dialog; button/index.ts — the warning variant's solid fill under the pointer, against a dialog's panel"
     },
     {
       "ink": "--warning",
@@ -1943,7 +1894,7 @@
       "ink": "--ring",
       "against": "--popover",
       "min": 3,
-      "site": "month-navigator/ — the same inset ring in a popover: --ring against --popover, 3.28 at worst (noix light); the date fields' panel draws it there too (date-picker/CalendarPanel.vue); numeric-keypad/ — a key's outset focus ring on its --background gap, read against a popover; task-list/TaskList.vue — the inset focus ring of a head action, a row action and Show all on the panel; dashboard-grid/ — the move handle's outset focus ring and the caller's strip buttons' rings over the edit strip's --popover; chat/chatClasses.ts — a message toolbar button's inset focus ring on the toolbar's --popover; location-map/ — the map box's, a zoom button's and an attribution link's outset ring in the field's dialog, against the panel beyond the gap; frames/FrameInspector — the sheet's close button's outset ring, read against the sheet's --popover panel; recurrence-field/recurrenceFieldClasses.ts — the same outset ring in a dialog"
+      "site": "month-navigator/ — the same inset ring in a popover: --ring against --popover, 3.28 at worst (noix light); the date fields' panel draws it there too (date-picker/CalendarPanel.vue); numeric-keypad/ — a key's outset focus ring on its --background gap, read against a popover; task-list/TaskList.vue — the inset focus ring of a head action, a row action and Show all on the panel; dashboard-grid/ — the move handle's outset focus ring and the caller's strip buttons' rings over the edit strip's --popover; chat/chatClasses.ts — a message toolbar button's inset focus ring on the toolbar's --popover; location-map/ — the map box's, a zoom button's and an attribution link's outset ring in the field's dialog, against the panel beyond the gap; frames/FrameInspector — the sheet's close button's outset ring, read against the sheet's --popover panel; recurrence-field/recurrenceFieldClasses.ts — the same outset ring in a dialog; button/index.ts — the same ring on a button in a dialog, the destructive-solid confirm button of confirm-dialog/ included, against the panel"
     },
     {
       "ink": "--ring",
@@ -1955,7 +1906,7 @@
       "ink": "--ring",
       "against": "--background",
       "min": 3,
-      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page; frames/FrameInspector — the same separator's ring and rule, and the close button's outset ring, against the page; recipient-field/ — the box's focus ring and a remove button's ring, on its --background gap, read against the page beyond it; numeric-keypad/ — a key's outset focus ring on its --background gap, read against the page; task-list/TaskTray.vue — the trigger's outset focus ring beyond its gap; calendar-view/ — a compact day row's outset focus ring beyond its --background gap; message-list/messageListClasses.ts — the outset ring of the head's, the selection bar's and the end's buttons, against the page; dashboard-grid/ — a move or resize handle's outset focus ring, read against the page beyond the gap; chart/ — a stacked chart's plot, its outset focus ring (tooltip=\"column\" with a label); message-reader/messageReaderClasses.ts — the outset ring of every header and banner control, and of a link inside a following frame; chat/chatClasses.ts — a focused message's inset ring, and the outset ring of the jump pill, a reaction chip, a quote, the stream's buttons and the composer's box; location-map/ — the map box's, a zoom button's and an attribution link's outset ring, against the page beyond the gap; recurrence-field/recurrenceFieldClasses.ts — the outset focus ring of a date's checkbox and of Show more, on the page; blocking-screen/ — a notice link's outset focus ring, read against its --background gap; 3.28 at worst (noix light); input/Input.vue and search-select/SearchSelect.vue — the recipe's outset focus ring of the field and the trigger, read against the page beyond its gap, at every size, `sm` included"
+      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page; frames/FrameInspector — the same separator's ring and rule, and the close button's outset ring, against the page; recipient-field/ — the box's focus ring and a remove button's ring, on its --background gap, read against the page beyond it; numeric-keypad/ — a key's outset focus ring on its --background gap, read against the page; task-list/TaskTray.vue — the trigger's outset focus ring beyond its gap; calendar-view/ — a compact day row's outset focus ring beyond its --background gap; message-list/messageListClasses.ts — the outset ring of the head's, the selection bar's and the end's buttons, against the page; dashboard-grid/ — a move or resize handle's outset focus ring, read against the page beyond the gap; chart/ — a stacked chart's plot, its outset focus ring (tooltip=\"column\" with a label); message-reader/messageReaderClasses.ts — the outset ring of every header and banner control, and of a link inside a following frame; chat/chatClasses.ts — a focused message's inset ring, and the outset ring of the jump pill, a reaction chip, a quote, the stream's buttons and the composer's box; location-map/ — the map box's, a zoom button's and an attribution link's outset ring, against the page beyond the gap; recurrence-field/recurrenceFieldClasses.ts — the outset focus ring of a date's checkbox and of Show more, on the page; blocking-screen/ — a notice link's outset focus ring, read against its --background gap; 3.28 at worst (noix light); input/Input.vue and search-select/SearchSelect.vue — the recipe's outset focus ring of the field and the trigger, read against the page beyond its gap, at every size, `sm` included; button/index.ts — every variant's outset focus ring on its --background gap, the destructive-solid one included, read against the page beyond the gap and never against the fill"
     },
     {
       "ink": "--muted",
@@ -2411,6 +2362,22 @@
       "against": "--muted-foreground",
       "min": 3,
       "site": "tree-nav/treeNavClasses.ts — the spinner a folder that waits for its children draws in the chevron's place (TREE_NAV_TOGGLE_SPINNER, Spinner's arc in the toggle's --muted-foreground), and the shipped chevron (TREE_NAV_TOGGLE), on a drop-marked folder: the 10% --primary drop wash over the --sidebar column, spelled the wash as the ink and the arc as the ground, because a ground is a bare role and a ratio reads the same either way round; 3.85 5.59 4.47 6.13 4.57 6.44 in house order, 3.85 at worst (kingfisher light)"
+    },
+    {
+      "ink": "--foreground",
+      "alpha": 0.1,
+      "over": "--destructive",
+      "against": "--background",
+      "min": 3,
+      "site": "button/index.ts — the destructive-solid variant's hovered fill, 10% of --foreground mixed into --destructive, read against the page, spelled the mix as the ink and the ground as the ground: 5.81 7.52 7.45 6.83 6.54 8.04 in house order, kingfisher light the thinnest"
+    },
+    {
+      "ink": "--foreground",
+      "alpha": 0.1,
+      "over": "--destructive",
+      "against": "--popover",
+      "min": 3,
+      "site": "button/index.ts — the destructive-solid variant's hovered fill, 10% of --foreground mixed into --destructive, read against a dialog's panel, spelled the mix as the ink and the ground as the ground: 5.81 6.81 7.45 6.31 6.54 7.35 in house order, kingfisher light the thinnest; confirm-dialog/ — the confirm button with tone=\"danger\", hovered"
     }
   ]
 }
