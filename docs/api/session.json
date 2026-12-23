@@ -115,6 +115,24 @@
             "source": "brix"
           },
           {
+            "name": "endedAgainTitle",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces `endedAgainTitle`, the success state's name, in the dialog and in what is said aloud. A blank string counts as absent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "endedAgainText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces `endedAgainText`, the success state's sentence, in the dialog and in what is said aloud (so a caller can say what was kept). A blank string counts as absent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "signInForm",
             "type": "string",
             "required": false,
@@ -294,6 +312,24 @@
             "required": false,
             "default": null,
             "description": "Replaces the ended dialog's reason sentence, for an end the three reasons do not name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "endedAgainTitle",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces `endedAgainTitle`, the success state's name, in the dialog and in what is said aloud. A blank string counts as absent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "endedAgainText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces `endedAgainText`, the success state's sentence, in the dialog and in what is said aloud (so a caller can say what was kept). A blank string counts as absent.",
             "kind": "prop",
             "source": "brix"
           },

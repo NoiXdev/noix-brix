@@ -263,7 +263,7 @@ export function SessionView() {
                     note="Pavel Idris was signed out after 30 minutes. The ended dialog holds the page's own
                       password form, so the work on the page survives; the primary submits that
                       form. The right password is spokes; a wrong one says so in the field. Once
-                      signed in again the dialog stays open in its success state until Close; while
+                      signed in again the dialog stays open in its success state, worded by the page, until Close; while
                       the page checks the password the primary is busy and Sign out unavailable. The
                       check at zero shows the spinner in place of the countdown; this one gets no
                       answer, so it ends as a failed check."
@@ -288,6 +288,8 @@ export function SessionView() {
                         remainingMs={0}
                         reason="idle"
                         endedText="Pavel Idris, you were signed out after 30 minutes without activity. Sign in to carry on where you were."
+                        endedAgainTitle="Back at the bench"
+                        endedAgainText="Your bench notes are kept. If a save failed, save again."
                         signInForm="sign-in-again"
                         signedInAgain={signedInAgain}
                         checking={checking}
