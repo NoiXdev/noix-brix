@@ -66,6 +66,12 @@ export type UserMenuProps = Omit<
      * then a dialog. `null`, `undefined`, `false` and `''` draw nothing.
      */
     content?: ReactNode;
+    /**
+     * The person's availability, on a line of its own under the quiet line in the open panel's
+     * head, such as a `PresenceChip`; it describes the panel and is never drawn in a trigger.
+     * `null`, `undefined`, `false` and `''` draw nothing.
+     */
+    status?: ReactNode;
     /** A quiet line of text under the leaving row. `null`, `undefined`, `false` and `''` draw nothing. */
     footer?: ReactNode;
     /** Called with the id of the row chosen, the leaving row's included. */
@@ -100,6 +106,8 @@ function hintClass(disabled: boolean | undefined): string {
 }
 
 const SLOT_CLASS = 'px-2.5 pt-1 pb-2';
+const STATUS_CLASS =
+    'text-muted-foreground mt-1 flex min-w-0 max-w-full items-center gap-1.5 text-[11px]';
 const FOOTER_CLASS = 'text-muted-foreground px-2.5 pt-1.5 pb-1 text-[11px] leading-[1.4]';
 /** Every kind of row the menu draws, which is what Tab's row stop is chosen from. */
 const ROW = '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]';
@@ -237,6 +245,18 @@ function saves(item: LinkRow): boolean {
  * `false` and an empty string draw nothing, the separator included, and without `content` the
  * panel is the menu it always was. `content` is left out of the trigger's attributes, where
  * React's own `content` (an RDFa string) would otherwise land.
+ *
+ * THE STATUS. `status` is drawn in the identity under the quiet line, on a line of its own in the
+ * quiet line's ink and size (`data-slot="user-menu-status"`): the person's availability, such as
+ * the presence family's `PresenceChip`, which sits in it as it ships. It never replaces `secondary`
+ * and is never drawn in either trigger, so the row trigger stays the name and `secondary`; a caller
+ * who wants the name alone there leaves `secondary` unset and puts the line in `status`. While it
+ * is drawn the panel (the menu, or the dialog with `content`) is described by it
+ * (`aria-describedby`), so the availability is heard when the panel opens: the head is no row, and
+ * a screen reader in its menu mode would otherwise skip it. It is **not** a live region: a status
+ * that changes while the panel is open is not announced, and is read on the next opening. `null`,
+ * `undefined`, `false` and an empty string draw nothing and describe nothing. No HTML attribute
+ * owns `status`, so it is no attribute of the trigger's either.
  */
 export function UserMenu({
     name,
@@ -248,6 +268,7 @@ export function UserMenu({
     align,
     trigger,
     content,
+    status,
     footer,
     onSelect,
     onChoose,
@@ -272,6 +293,9 @@ export function UserMenu({
     /** The quiet line's id, which a row trigger is described by. */
     const secondaryId = `${uid}-secondary`;
     const hasContent = given(content);
+    const hasStatus = given(status);
+    /** The status line's id, which the panel is described by while it is drawn. */
+    const statusId = `${uid}-status`;
     const region = useRef<HTMLDivElement>(null);
     const rowList = useRef<HTMLDivElement>(null);
     /** The row that last held the focus, which Tab comes back to. */
@@ -377,6 +401,7 @@ export function UserMenu({
                 <MenuContent
                     side={side ?? (row ? 'top' : 'bottom')}
                     align={align ?? 'end'}
+                    aria-describedby={hasStatus ? statusId : undefined}
                     onKeyDownCapture={onPanelKeyDown}
                     onFocus={onPanelFocus}
                 >
@@ -400,6 +425,16 @@ export function UserMenu({
                                     className="text-muted-foreground truncate text-[11px]"
                                 >
                                     {secondary}
+                                </div>
+                            ) : null}
+                            {hasStatus ? (
+                                <div
+                                    id={statusId}
+                                    data-slot="user-menu-status"
+                                    className={STATUS_CLASS}
+                                >
+                                    {/* A menu the caller puts here is a menu again. */}
+                                    <PanelDialog value={undefined}>{status}</PanelDialog>
                                 </div>
                             ) : null}
                         </div>

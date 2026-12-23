@@ -9820,3 +9820,37 @@ does not show, or leaves open:
 - The playground's footer line reads "Version 1.4.2 · Connected to the bench" and its failed line
   "Your choice was not saved, so the mode is back to what it was.", where the page writes
   "Version 1.4.2 · Connected" and names the mode it went back to. Both are the caller's words.
+
+## Stage 17: the user menu's status line, as built (`stage-17-blocking-notice-user-menu-status.html`, S2, 2026-12-23)
+
+**Status: built in both packages on 2026-12-23**, issue 182, with the owner's approved choices
+S2-1 to S2-5. `status` (a Vue slot, a React node prop) is drawn in the open panel's identity under
+`secondary`, on a line of its own, in `data-slot="user-menu-status"` with `text-muted-foreground
+mt-1 flex min-w-0 max-w-full items-center gap-1.5 text-[11px]` and the id `<uid>-status`. It never
+replaces `secondary` and is drawn in neither trigger: the row trigger stays the name and
+`secondary`, named and described as before. While it is drawn the panel takes
+`aria-describedby` naming it: the `role="menu"` panel, or with `content` the `role="dialog"`, never
+the rows' own menu inside it. Both engines were probed first, and neither writes or overwrites the
+attribute: reka's menu content keeps a fallthrough `aria-describedby`, and in the dialog form the
+as-child merge carries it onto the dialog element; Radix's content spreads it and the menu family's
+`PANEL_STATE` does not take it off. Both suites assert the id on the panel in both forms. The slot
+is not a live region, which both docblocks say. A Vue slot that renders nothing, or a React prop of
+`null`, `undefined`, `false` or `''`, draws no line and describes nothing; without the slot the head
+is the shipped markup, which both suites pin. React's `status` is owned by no HTML attribute, so it
+needs no omission from the trigger's pass-through type; a suite asserts the trigger carries no
+`status` attribute.
+
+**The contract.** No new pairing, as the page says. The copy field's `--foreground` and the QR
+code's `--muted-foreground` entries on a 40% `--muted` wash over `--popover` name `user-menu/` as a
+site, for the chip in the slot.
+
+**Deviations from the page.** None in a pixel or a class string the page draws. What the page does
+not show, or leaves open:
+
+- The usage examples (`examples/user-menu.*`) show `PresenceChip` in `status`, as S2-5 asks, although
+  the house rule for examples keeps optional props out unless a family is meaningless without them.
+  The approved record decides it.
+- The playground's demonstration draws the avatar trigger with `secondary` and an available chip,
+  and beside it a row trigger with no `secondary` and an away chip until 14:30 set by hand, so the
+  row shows the name alone and its head the name and the status. The page draws the two states in
+  separate scenes.

@@ -131,6 +131,18 @@ import type { UserMenuItem } from './userMenuItem';
  * nothing draws nothing, its separator included, and without `content` the panel is the menu it
  * always was.
  *
+ * THE STATUS. `status` is drawn in the identity under the quiet line, on a line of its own in the
+ * quiet line's ink and size (`data-slot="user-menu-status"`): the person's availability, such as
+ * the presence family's `PresenceChip`, which sits in it as it ships. It never replaces `secondary`
+ * and is never drawn in either trigger, so the row trigger stays the name and `secondary`; a caller
+ * who wants the name alone there leaves `secondary` unset and puts the line in `status`. While it
+ * is drawn the panel (the menu, or the dialog with `content`) is described by it
+ * (`aria-describedby`), so the availability is heard when the panel opens: the head is no row, and
+ * a screen reader in its menu mode would otherwise skip it. It is **not** a live region: a status
+ * that changes while the panel is open is not announced, and is read on the next opening. A slot
+ * that renders nothing draws nothing and describes nothing.
+ *
+ * @slot status - - The person's availability, on a line of its own under the quiet line in the open panel's head.
  * @slot content - - Controls under the identity that are not rows; the panel is then a dialog.
  * @slot footer - - A quiet line of text under the leaving row.
  */
@@ -167,6 +179,8 @@ const props = defineProps<
 >();
 
 defineSlots<{
+    /** The person's availability, on a line of its own under the quiet line in the open panel's head. */
+    status?: () => unknown;
     /** Controls under the identity that are not rows; the panel is then a dialog. */
     content?: () => unknown;
     /** A quiet line of text under the leaving row. */
@@ -280,10 +294,15 @@ const initials = computed(() => initialsOf(props.name));
 // Slot presence is read per render, never in a `computed`: `useSlots()` is not reactive.
 const hasSlotContent = (): boolean => hasContent(slots.content);
 const hasFooter = (): boolean => hasContent(slots.footer);
+const hasStatus = (): boolean => hasContent(slots.status);
+/** The status line's id, which the panel is described by while it is drawn. */
+const statusId = `${uid}-status`;
 // With `content` the menu's panel is a dialog named by the person (`menu/panelDialog.ts`).
 provide(PANEL_DIALOG, () => (hasSlotContent() ? props.name : undefined));
 
 const SLOT_CLASS = 'px-2.5 pt-1 pb-2';
+const STATUS_CLASS =
+    'text-muted-foreground mt-1 flex min-w-0 max-w-full items-center gap-1.5 text-[11px]';
 const FOOTER_CLASS = 'text-muted-foreground px-2.5 pt-1.5 pb-1 text-[11px] leading-[1.4]';
 /** Every kind of row the menu draws, which is what Tab's row stop is chosen from. */
 const ROW = '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]';
@@ -433,6 +452,7 @@ function stopAtSlot(event: KeyboardEvent): void {
         <MenuContent
             :side="side ?? (row ? 'top' : 'bottom')"
             :align="align ?? 'end'"
+            :aria-describedby="hasStatus() ? statusId : undefined"
             @keydown.capture="onPanelKeydown"
             @focusin="onPanelFocus"
         >
@@ -448,6 +468,14 @@ function stopAtSlot(event: KeyboardEvent): void {
                         class="text-muted-foreground truncate text-[11px]"
                     >
                         {{ secondary }}
+                    </div>
+                    <div
+                        v-if="hasStatus()"
+                        :id="statusId"
+                        data-slot="user-menu-status"
+                        :class="STATUS_CLASS"
+                    >
+                        <slot name="status" />
                     </div>
                 </div>
             </div>

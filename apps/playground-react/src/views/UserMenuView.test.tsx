@@ -57,12 +57,13 @@ describe('the user menu page', () => {
         expect(panels()).toBe(0);
     });
 
-    it('declares the four open states the contrast walk drives', async () => {
+    it('declares the five open states the contrast walk drives', async () => {
         expect((await declaredStates()).map((state) => state.name)).toEqual([
             'the user menu open, with its identity and rows',
             'the user menu open, the first row highlighted',
             'the user menu open, the leaving row highlighted',
             'the user menu open, with a mode group under the identity and a line at its foot',
+            "the user menu open, with the person's availability under the quiet line",
         ]);
     });
 
@@ -82,6 +83,23 @@ describe('the user menu page', () => {
             'Version 1.4.2',
         );
         await act(() => states[3]!.close());
+    });
+
+    it('draws a presence chip in the head, and the row trigger shows the name alone', async () => {
+        // Reddened by: dropping `status` from the demonstration.
+        const states = await declaredStates();
+        const row = document.querySelector<HTMLElement>(
+            '[data-testid="status-row-trigger"] [data-slot="user-menu-trigger"]',
+        )!;
+        expect(row.textContent).toBe('PIPavel Idris');
+        expect(row.querySelector('[data-slot="presence-chip"]')).toBeNull();
+
+        await act(() => states[4]!.open());
+        const panel = document.querySelector('[data-slot="menu-content"]')!;
+        const status = panel.querySelector('[data-slot="user-menu-status"]')!;
+        expect(status.querySelector('[data-slot="presence-chip"]')).not.toBeNull();
+        expect(panel.getAttribute('aria-describedby')).toBe(status.id);
+        await act(() => states[4]!.close());
     });
 
     it('draws the row trigger in a footer and marks the outside links', async () => {

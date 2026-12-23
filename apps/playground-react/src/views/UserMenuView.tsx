@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { applyTheme, asThemePreference, subscribeAppearance } from '@noix-dev/brix-core';
-import { AppearancePicker, Button, FormField, Input, UserMenu } from '@noix-dev/brix-react';
+import {
+    AppearancePicker,
+    Button,
+    FormField,
+    Input,
+    PresenceChip,
+    UserMenu,
+} from '@noix-dev/brix-react';
 import type { UserMenuItem } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -16,6 +23,12 @@ const items = [
     { id: 'help', label: 'Help and shortcuts' },
 ];
 const leave = { id: 'sign-out', label: 'Sign out' };
+/** The rows beside a status line: the row that opens the caller's own status dialog among them. */
+const statusItems = [
+    { id: 'profile', label: 'Profile', hint: 'G P' },
+    { id: 'status', label: 'Change status…' },
+    { id: 'settings', label: 'Settings', hint: 'G S' },
+];
 
 /** The key the header's appearance picker keeps the colour mode under (`storagePrefix="brix"`). */
 const MODE_KEY = 'brix.mode';
@@ -88,6 +101,8 @@ function footerItems(mode: string): UserMenuItem[] {
 const MEASURED = 'usermenu-measured';
 /** The menu with a slot under the identity and a line at its foot. */
 const SLOTTED = 'usermenu-slots';
+/** The menu with the person's availability in its head. */
+const STATUSED = 'usermenu-status';
 /** The themes the header's picker offers, which the slot's mode group sits beside. */
 const themes = ['kingfisher', 'graphite', 'noix'];
 
@@ -175,6 +190,11 @@ const openStates: OpenState[] = [
     {
         name: 'the user menu open, with a mode group under the identity and a line at its foot',
         open: () => openMeasured(SLOTTED),
+        close: closeMeasured,
+    },
+    {
+        name: "the user menu open, with the person's availability under the quiet line",
+        open: () => openMeasured(STATUSED),
         close: closeMeasured,
     },
 ];
@@ -295,6 +315,39 @@ export function UserMenuView() {
                         </div>
                     </DemoBlock>
                     <DemoBlock
+                        title="The person's availability in the head"
+                        note="`status` is a line of its own under the quiet line in the open panel's head,
+                      here the presence family's `PresenceChip`. It describes the panel, so the
+                      availability is heard when the menu opens, and it is never drawn in a
+                      trigger: the row trigger beside it has no quiet line and shows the name
+                      alone, while its head shows the name and the status. A status that changes
+                      while the panel is open is read on the next opening."
+                    >
+                        <div className="flex items-end gap-6">
+                            <div data-testid={STATUSED}>
+                                <UserMenu
+                                    name="Mara Linden"
+                                    secondary="Front desk"
+                                    items={statusItems}
+                                    leave={leave}
+                                    status={<PresenceChip presence="available" />}
+                                />
+                            </div>
+                            <div
+                                data-testid="status-row-trigger"
+                                className="bg-sidebar border-sidebar-border flex h-48 w-54 items-end rounded-xl border p-2"
+                            >
+                                <UserMenu
+                                    trigger="row"
+                                    name="Pavel Idris"
+                                    items={statusItems}
+                                    leave={leave}
+                                    status={<PresenceChip presence="away" until="14:30" manual />}
+                                />
+                            </div>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
                         title="The row trigger, in a column's footer"
                         note="`trigger=&quot;row&quot;`: the avatar, the name, the quiet line and an up-down
                       chevron on the column's ground, named by the name and described by the
@@ -377,6 +430,7 @@ export function UserMenuView() {
   items={[{ id: 'profile', label: 'Profile' }]}
   leave={{ id: 'sign-out', label: 'Sign out' }}
   onSelect={onChoose}
+  status={<PresenceChip presence={user.presence} />}
 />`}</code>
                     </pre>
                 </DemoBlock>

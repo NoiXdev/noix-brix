@@ -1007,7 +1007,7 @@
       "over": "--popover",
       "mix": 0.4,
       "min": 4.5,
-      "site": "copy/CopyField.vue — the field's value inside a dialog: --foreground on its 40% --muted ground over --popover; 13.34 at worst, graphite dark; presence/ — the same PresenceChip words on the wash over a popover; recurrence-field/recurrenceFieldClasses.ts — the builder's sentence (RECURRENCE_SUMMARY), --foreground on its 40% --muted ground over the dialog's --popover"
+      "site": "copy/CopyField.vue — the field's value inside a dialog: --foreground on its 40% --muted ground over --popover; 13.34 at worst, graphite dark; presence/ — the same PresenceChip words on the wash over a popover; user-menu/ — the state word of a PresenceChip in the status slot of the open panel's head, the recipe the docs show, on the same wash over the panel's --popover; recurrence-field/recurrenceFieldClasses.ts — the builder's sentence (RECURRENCE_SUMMARY), --foreground on its 40% --muted ground over the dialog's --popover"
     },
     {
       "text": "--muted-foreground",
@@ -1015,7 +1015,7 @@
       "over": "--popover",
       "mix": 0.4,
       "min": 4.5,
-      "site": "qr-code/QrCode.vue — the themed placeholder's sentence when the code sits in a dialog: --muted-foreground on its 40% --muted ground over --popover; 4.57 at worst, kingfisher light; presence/ — the same PresenceChip words on the wash over a popover"
+      "site": "qr-code/QrCode.vue — the themed placeholder's sentence when the code sits in a dialog: --muted-foreground on its 40% --muted ground over --popover; 4.57 at worst, kingfisher light; presence/ — the same PresenceChip words on the wash over a popover; user-menu/ — the until time and hidden words of a PresenceChip in the status slot of the open panel's head, the recipe the docs show, on the same wash over the panel's --popover"
     },
     {
       "text": "--primary-on-wash",

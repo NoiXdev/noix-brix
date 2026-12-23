@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { applyTheme, asThemePreference, subscribeAppearance } from '@noix-dev/brix-core';
-import { AppearancePicker, Button, FormField, Input, UserMenu } from '@noix-dev/brix-vue';
+import {
+    AppearancePicker,
+    Button,
+    FormField,
+    Input,
+    PresenceChip,
+    UserMenu,
+} from '@noix-dev/brix-vue';
 import type { UserMenuItem } from '@noix-dev/brix-vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
@@ -16,6 +23,12 @@ const items = [
     { id: 'help', label: 'Help and shortcuts' },
 ];
 const leave = { id: 'sign-out', label: 'Sign out' };
+/** The rows beside a status line: the row that opens the caller's own status dialog among them. */
+const statusItems = [
+    { id: 'profile', label: 'Profile', hint: 'G P' },
+    { id: 'status', label: 'Change status…' },
+    { id: 'settings', label: 'Settings', hint: 'G S' },
+];
 
 /** The key the header's appearance picker keeps the colour mode under (`storage-prefix="brix"`). */
 const MODE_KEY = 'brix.mode';
@@ -134,6 +147,8 @@ async function until(present: boolean, id: string): Promise<void> {
 
 /** The menu with a slot under the identity and a line at its foot. */
 const SLOTTED = 'usermenu-slots';
+/** The menu with the person's availability in its head. */
+const STATUSED = 'usermenu-status';
 
 async function openMeasured(container = MEASURED): Promise<void> {
     const trigger = need(container).querySelector<HTMLElement>('[data-slot="user-menu-trigger"]');
@@ -201,6 +216,11 @@ const openStates: OpenState[] = [
     {
         name: 'the user menu open, with a mode group under the identity and a line at its foot',
         open: () => openMeasured(SLOTTED),
+        close: closeMeasured,
+    },
+    {
+        name: "the user menu open, with the person's availability under the quiet line",
+        open: () => openMeasured(STATUSED),
         close: closeMeasured,
     },
 ];
@@ -293,6 +313,46 @@ const openStates: OpenState[] = [
             </DemoBlock>
 
             <DemoBlock
+                title="The person's availability in the head"
+                note="`status` is a line of its own under the quiet line in the open panel's head,
+                      here the presence family's `PresenceChip`. It describes the panel, so the
+                      availability is heard when the menu opens, and it is never drawn in a
+                      trigger: the row trigger beside it has no quiet line and shows the name
+                      alone, while its head shows the name and the status. A status that changes
+                      while the panel is open is read on the next opening."
+            >
+                <div class="flex items-end gap-6">
+                    <div :data-testid="STATUSED">
+                        <UserMenu
+                            name="Mara Linden"
+                            secondary="Front desk"
+                            :items="statusItems"
+                            :leave="leave"
+                        >
+                            <template #status>
+                                <PresenceChip presence="available" />
+                            </template>
+                        </UserMenu>
+                    </div>
+                    <div
+                        data-testid="status-row-trigger"
+                        class="bg-sidebar border-sidebar-border flex h-48 w-54 items-end rounded-xl border p-2"
+                    >
+                        <UserMenu
+                            trigger="row"
+                            name="Pavel Idris"
+                            :items="statusItems"
+                            :leave="leave"
+                        >
+                            <template #status>
+                                <PresenceChip presence="away" until="14:30" manual />
+                            </template>
+                        </UserMenu>
+                    </div>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
                 title="The row trigger, in a column's footer"
                 note="`trigger=&quot;row&quot;`: the avatar, the name, the quiet line and an up-down
                       chevron on the column's ground, named by the name and described by the
@@ -372,7 +432,11 @@ const openStates: OpenState[] = [
     :items="[{ id: 'profile', label: 'Profile' }]"
     :leave="{ id: 'sign-out', label: 'Sign out' }"
     @select="onChoose"
-/&gt;</code></pre>
+&gt;
+    &lt;template #status&gt;
+        &lt;PresenceChip :presence="user.presence" /&gt;
+    &lt;/template&gt;
+&lt;/UserMenu&gt;</code></pre>
             </DemoBlock>
         </template>
     </FamilyPage>

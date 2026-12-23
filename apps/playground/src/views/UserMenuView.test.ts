@@ -17,7 +17,7 @@ describe('the user menu page', () => {
         expect(text).toContain('Beside a field in a header');
     });
 
-    it('declares the four open states the contrast walk drives', async () => {
+    it('declares the five open states the contrast walk drives', async () => {
         const page = mount(UserMenuView, { attachTo: document.body });
         await flushPromises();
 
@@ -27,6 +27,7 @@ describe('the user menu page', () => {
             'the user menu open, the first row highlighted',
             'the user menu open, the leaving row highlighted',
             'the user menu open, with a mode group under the identity and a line at its foot',
+            "the user menu open, with the person's availability under the quiet line",
         ]);
     });
 
@@ -49,6 +50,23 @@ describe('the user menu page', () => {
             'Version 1.4.2',
         );
         await states[3]!.close();
+    });
+
+    it('draws a presence chip in the head, and the row trigger shows the name alone', async () => {
+        // Reddened by: dropping the `status` slot from the demonstration.
+        const page = mount(UserMenuView, { attachTo: document.body });
+        await flushPromises();
+        const row = page.get('[data-testid="status-row-trigger"] [data-slot="user-menu-trigger"]');
+        expect(row.text()).toBe('PIPavel Idris');
+        expect(row.find('[data-slot="presence-chip"]').exists()).toBe(false);
+
+        const states = page.findComponent(FamilyPage).props('openStates') ?? [];
+        await states[4]!.open();
+        const panel = document.querySelector('[data-slot="menu-content"]')!;
+        const status = panel.querySelector('[data-slot="user-menu-status"]')!;
+        expect(status.querySelector('[data-slot="presence-chip"]')).not.toBeNull();
+        expect(panel.getAttribute('aria-describedby')).toBe(status.id);
+        await states[4]!.close();
     });
 
     it('opens upwards, and draws a link of each kind and the colour mode switch', async () => {
