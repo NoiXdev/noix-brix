@@ -2815,17 +2815,16 @@ Space or Enter drops, and only a drop that moved says `event-change` (`onEventCh
 The tree's carry has a depth axis and no handle: the row menu's "Move" lifts the row in place, the
 row is drawn where it would land, ArrowUp and ArrowDown walk the places at the level they reach and
 clamp (never deeper, except under an open folder that shows rows), ArrowRight in the reading
-direction puts it into the row above (opening a shut folder, which a cancel shuts again, and which
-a held key never opens; never a folder whose children are not loaded yet, which neither the keys
-nor a pointer go into) and ArrowLeft one level out, Home goes to the first place and End to the
+direction puts it into the row above, a leaf included (opening it when it is shut, which a cancel, a
+refusal or a drop that does not end there shuts again, and which a held key never opens; never a
+folder whose children are not loaded yet, which neither the keys nor a pointer go into) and
+ArrowLeft one level out, Home goes to the first place and End to the
 last place of the top level; type-ahead, `*` and the menu key do nothing while it is carried, a
 right press opens no row menu (on another row it moves the focus there, which puts the row back),
 and only a drop that moved says `move`.
-The sortable tree's carry is the tree's, with three differences: Space on the row lifts it, outside
-a running type-ahead prefix, and so does "Move", first in the row's menu, while Enter selects the
-row; ArrowRight puts the row into the row above, a leaf included, and opens it (a held key never
-opens one, and a cancel or a refusal shuts what the carry opened); and a pointer drags by the
-handle only.
+The sortable tree's carry is the tree's, with two differences: Space on the row lifts it, outside a
+running type-ahead prefix, and so does "Move", first in the row's menu, while Enter selects the row;
+and a pointer drags by the handle only.
 The timeline's carry has no handle: Space on the block lifts it and Enter still opens it;
 ArrowLeft and ArrowRight move it by `step` in the reading direction; ArrowUp and ArrowDown move it
 to the nearest row that way whose window holds its length, skipping those that cannot; Shift with
