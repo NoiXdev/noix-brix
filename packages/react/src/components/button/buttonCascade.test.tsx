@@ -191,6 +191,7 @@ const classesOf = (variant: Variant): string =>
 const THEME = `@custom-variant dark (&:is(.dark *));
 @theme {
     --color-background: #fff; --color-foreground: #000; --color-destructive: #f00;
+    --color-destructive-foreground: #fff;
     --color-destructive-on-wash: #d00; --color-warning: #fa0; --color-warning-foreground: #210;
     --color-warning-on-wash: #640; --color-ring: #0aa;
 }
@@ -239,11 +240,11 @@ const WASH_10 = /(#f00|var\(--color-destructive\)) 10%/;
 const MIX = 'color-mix(in srgb,var(--destructive) 90%,var(--foreground))';
 
 describe('the button variants, compiled', () => {
-    it('draws the solid destructive variant as a full fill under the page ink, in both modes', async () => {
+    it('draws the solid destructive variant as a full fill under its own ink, in both modes', async () => {
         const solid = await drawn('destructive-solid');
         for (const mode of [solid.light, solid.dark]) {
             expect(mode.fill).toMatch(SOLID);
-            expect(mode.ink).toMatch(/var\(--color-background\)/);
+            expect(mode.ink).toMatch(/var\(--color-destructive-foreground\)/);
         }
     });
 
@@ -251,7 +252,7 @@ describe('the button variants, compiled', () => {
         const solid = await drawn('destructive-solid');
         for (const mode of [solid.lightHover, solid.darkHover]) {
             expect(mode.fill?.replace(/\s+/g, '')).toBe(MIX.replace(/\s+/g, ''));
-            expect(mode.ink).toMatch(/var\(--color-background\)/);
+            expect(mode.ink).toMatch(/var\(--color-destructive-foreground\)/);
         }
     });
 
@@ -262,7 +263,7 @@ describe('the button variants, compiled', () => {
         expect(wash.light.ink).toMatch(/var\(--color-destructive-on-wash\)/);
         for (const mode of [wash.lightHover, wash.darkHover]) {
             expect(mode.fill).toMatch(SOLID);
-            expect(mode.ink).toMatch(/var\(--color-background\)/);
+            expect(mode.ink).toMatch(/var\(--color-destructive-foreground\)/);
         }
     });
 

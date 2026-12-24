@@ -229,7 +229,10 @@ describe('AvailabilityGrid, the table', () => {
             ],
         });
         expect(
-            has($('[data-slot="availability-grid-block"]')!, 'bg-destructive text-background'),
+            has(
+                $('[data-slot="availability-grid-block"]')!,
+                'bg-destructive text-destructive-foreground',
+            ),
         ).toBe(true);
     });
 

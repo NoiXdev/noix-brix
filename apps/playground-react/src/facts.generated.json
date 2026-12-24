@@ -40,7 +40,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 4708,
+    "lines": 4711,
     "roles": 72,
     "source": "brix",
     "tests": 2
@@ -106,7 +106,7 @@
     "deps": ["class-variance-authority"],
     "files": 5,
     "fixed": 0,
-    "lines": 2375,
+    "lines": 2381,
     "roles": 78,
     "source": "brix",
     "tests": 2
@@ -266,7 +266,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 1033,
+    "lines": 1034,
     "roles": 12,
     "source": "brix",
     "tests": 1
@@ -752,7 +752,7 @@
     "deps": ["@noix-dev/brix-core", "radix-ui"],
     "files": 25,
     "fixed": 0,
-    "lines": 7365,
+    "lines": 7371,
     "roles": 42,
     "source": "brix",
     "tests": 11
@@ -842,7 +842,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 12,
     "fixed": 0,
-    "lines": 1476,
+    "lines": 1486,
     "roles": 18,
     "source": "brix",
     "tests": 5
@@ -1252,7 +1252,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 7,
     "fixed": 0,
-    "lines": 1772,
+    "lines": 1778,
     "roles": 31,
     "source": "brix",
     "tests": 2

@@ -122,9 +122,10 @@ const NOTE_LINE = 'col-start-2';
  * - the refusal is `--destructive` text on the bare panel (4.90-6.86:1);
  * - the subject sits in a `--muted` tint inside a `--border` hairline, which is decoration
  *   (1.23-1.37:1) around text that carries the information (`--foreground`, 13.5-19.3:1).
- * - the destructive button is `Button`'s own `destructive-solid` variant with no colour of its
- *   own, so it looks the same here as on a page: `--background` on a solid `--destructive`,
- *   4.90-7.50:1, and 5.81-8.04:1 under the pointer, where the fill mixes toward `--foreground`.
+ * - the destructive button is `Button`'s own `destructive-solid` variant with no colour of its own,
+ *   so it looks the same here as on a page: `--destructive-foreground` (`--background` where a
+ *   theme leaves it unbound) on a solid `--destructive`, 4.90-7.50:1, and 5.81-8.04:1 under the
+ *   pointer, where the fill mixes toward `--foreground`.
  * - the progress line is `--primary` on a `--muted` track, 4px high, and the label under it is
  *   `--muted-foreground` text; the bar is a graphic (3:1), the label is the text.
  * No `dark:` utility is written in this file; the roles already flip.

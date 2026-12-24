@@ -288,15 +288,23 @@
   "optionalRoles": [
     {
       "token": "--info",
-      "fallback": "--primary"
+      "fallback": "--primary",
+      "group": "info"
     },
     {
       "token": "--info-foreground",
-      "fallback": "--primary-foreground"
+      "fallback": "--primary-foreground",
+      "group": "info"
     },
     {
       "token": "--info-on-wash",
-      "fallback": "--primary-on-wash"
+      "fallback": "--primary-on-wash",
+      "group": "info"
+    },
+    {
+      "token": "--destructive-foreground",
+      "fallback": "--background",
+      "group": "destructive"
     }
   ],
   "series": {
@@ -651,11 +659,11 @@
       "site": "search-select/SearchSelect.vue — the row the keyboard highlights: its label, description and hint on its --accent fill (a row the pointer highlights is --muted, see CLAUDE.md); recipient-field/ — the suggestion row the keyboard highlights, both lines, on its --accent fill; rich-editor/ — the highlighted row of the Field menu, of a consumer's toolbar menu and of the field list; recurrence-field/RecurrenceField.vue — the row of a place select's list that the keyboard highlights, on its --accent fill"
     },
     {
-      "text": "--background",
+      "text": "--destructive-foreground",
       "on": "--destructive",
       "over": "--destructive",
       "min": 4.5,
-      "site": "nav/ — an urgent count on a row and the rail's number: --background ink on a solid --destructive fill, the first solid destructive fill that carries text (the system has no --destructive-foreground); presence/ — the centre dot of an Avatar's in a meeting badge and the bar of its do not disturb badge, --background on the solid --destructive fill; tree-nav/ — a tree row's urgent count and its rail number; task-list/TaskTray.vue — the failure count, the solid badge on the trigger; availability-grid/availabilityGridClasses.ts — a danger-toned block's title on its fill; button/index.ts — the destructive-solid variant at rest, and the destructive variant under the pointer, which turns into that rest (stage 18, F3-5 option A): 4.90 at worst (kingfisher light); confirm-dialog/ — the confirm button with tone=\"danger\", the solid variant; nav/NavTabBar — a tab bar entry's urgent count, stage 19"
+      "site": "nav/ — an urgent count on a row and the rail's number: --destructive-foreground ink on a solid --destructive fill, the first solid destructive fill that carries text; the ink is an optional role that reads as --background where a theme leaves it unbound, and every shipped theme does (stage 22, D-1 A and D-2 A); presence/ — the centre dot of an Avatar's in a meeting badge and the bar of its do not disturb badge, --destructive-foreground on the solid --destructive fill; tree-nav/ — a tree row's urgent count and its rail number; task-list/TaskTray.vue — the failure count, the solid badge on the trigger; availability-grid/availabilityGridClasses.ts — a danger-toned block's title on its fill; button/index.ts — the destructive-solid variant at rest, and the destructive variant under the pointer, which turns into that rest (stage 18, F3-5 option A): 4.90 at worst (kingfisher light); confirm-dialog/ — the confirm button with tone=\"danger\", the solid variant; nav/NavTabBar — a tab bar entry's urgent count, stage 19"
     },
     {
       "text": "--primary",
@@ -1211,12 +1219,12 @@
       "site": "availability-grid/availabilityGridClasses.ts — the same title outside working hours, where the translucent hatch lies over --muted; 11.83 7.60 10.14 6.15 9.92 6.21 in house order, 6.15 at worst (graphite dark)"
     },
     {
-      "text": "--background",
+      "text": "--destructive-foreground",
       "on": "--foreground",
       "over": "--destructive",
       "mix": 0.1,
       "min": 4.5,
-      "site": "button/index.ts — the destructive-solid variant under the pointer, 10% of --foreground mixed into the --destructive fill in sRGB (stage 18, F3-3), which raises the label: 5.81 7.52 7.45 6.83 6.54 8.04 in house order, kingfisher light the thinnest; confirm-dialog/ — the confirm button with tone=\"danger\", hovered"
+      "site": "button/index.ts — the destructive-solid variant under the pointer, 10% of --foreground mixed into the --destructive fill in sRGB (stage 18, F3-3), which raises the label, --destructive-foreground (--background where a theme leaves it unbound): 5.81 7.52 7.45 6.83 6.54 8.04 in house order, kingfisher light the thinnest; confirm-dialog/ — the confirm button with tone=\"danger\", hovered"
     }
   ],
   "indicators": [

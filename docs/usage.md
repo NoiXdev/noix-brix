@@ -1447,6 +1447,67 @@ the theme selector, on `:root` for example, the components are drawn with it
 and the check does not read it. If your own `@theme` defines `--color-info`, it
 collides with the alias the package now declares.
 
+### The solid destructive ink
+
+A fourth optional role, `--destructive-foreground`, is the ink on a solid
+`--destructive` fill: the `destructive-solid` button, the `destructive` button
+under the pointer, the navigation's urgent counts, the task tray's failure
+count, a busy presence badge and a danger block in the availability grid. It
+falls back to `--background`, the ink those fills drew before the role had a
+name, so a theme that leaves it unbound looks as it did. The shipped themes
+leave it unbound. Use the utility on a solid fill of your own:
+
+```html
+<span class="bg-destructive text-destructive-foreground">Scrap</span>
+```
+
+Do not reach for white. It reads 2.87:1 on graphite's and kingfisher's dark
+`--destructive` and 2.50 on noix's, under the 4.5 text needs, and a
+`--destructive` that also reads as an ink on a dark card cannot be dark enough
+for white. In dark the ink is dark, which `--background` is there.
+
+The optional roles come in groups, and the all-or-nothing rule above is per
+group: the three info roles are one, `--destructive-foreground` is another. A
+theme that binds `--destructive-foreground` binds it in light and both dark
+selectors, and may leave the info roles unbound, or the other way round. Raw CSS
+writes its fallback: `var(--destructive-foreground, var(--background))`.
+
+The name is a common one, and a stylesheet written for another component set
+may already declare it outside the theme selector, on `:root` or `.dark`. The
+components then draw that value instead of the fallback, and the check does not
+see it, because it reads only the theme's own selectors. Two cases:
+
+- **A near-white value** (`#fafafa`, `oklch(0.985 0 0)`) is drawn as the ink on
+  every solid destructive fill. In dark it reads 2.87:1 on graphite's and
+  kingfisher's `--destructive` and 2.50 on noix's, and `theme:check` stays green.
+- **A bare triplet** such as `0 0% 98%`, written for `hsl(var(--x))`, is not a
+  colour. The property is still declared, so `var()` does not take its fallback,
+  and `color: 0 0% 98%` is invalid when the value is computed. The property then
+  falls back to its inherited value: the fill's ink is whatever colour the
+  parent has.
+
+If you cannot remove the old declaration, reset the name under the theme:
+
+```css
+:where([data-brix-theme]) {
+  --destructive-foreground: initial;
+}
+```
+
+`initial` makes a custom property unset, so `var()` takes its fallback again on
+the theme element and everything inside it, which inherit the reset.
+`:where()` has no specificity, so a theme that binds the role under its own
+selector still wins. It also loses to a declaration on the same element with
+any specificity: if the theme attribute sits on `<html>` and the old value is
+on `:root` or `.dark`, the reset does not apply there; move the old value off
+that element instead.
+
+If your own `@theme` already defines `--color-destructive-foreground`, it
+collides with the alias the package declares. The usual pattern is
+`--color-destructive-foreground: hsl(var(--destructive-foreground))`, which
+also needs the bare triplet above. Drop it and bind
+`--destructive-foreground` to a whole colour in the theme, or leave it unbound.
+
 ### Check your theme
 
 The package exports the contract and the check that holds this repository's own
@@ -1493,9 +1554,9 @@ or `node10` the compiler rejects the package's source.
 
 `report.ok` is true when no role is missing in either mode, all three selectors
 exist, no enforced entry is under its floor and no enforced entry is unreadable.
-It is false when the theme binds some of the optional info roles and not all of
-them, in either mode (`report.partialOptionalRoles` lists them), and when a
-theme that binds them reads under the info-success distance.
+It is false when the theme binds some of the roles of an optional group and not
+all of them, in either mode (`report.partialOptionalRoles` lists them), and when
+a theme that binds the info roles reads under the info-success distance.
 The report also holds the figure and the floor of every reading, so a failure
 names the pairing, the mode, the selector and the number.
 

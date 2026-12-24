@@ -47,34 +47,36 @@ export const buttonVariants = cva(
                 // on both; dark 5.09 / 5.88 / 5.49 over a panel.
                 //
                 // Under the pointer the wash turns into the solid variant's rest (stage 18, F3-5
-                // option A): `--background` on a solid `--destructive`, the urgent count's pair,
-                // 4.90 at worst (kingfisher light). The deeper wash it replaces kept the ink and
-                // read 3.83 there and 3.58 on a panel in graphite dark, the parked hover. The
-                // hover is restated under `dark:` because `dark:bg-destructive/10` ties with a
-                // bare `hover:` fill and is emitted after it, so in dark the hover would lose
-                // (`buttonCascade.test.ts` resolves both modes). A hovered wash button and a
+                // option A): `--destructive-foreground` on a solid `--destructive`, the urgent
+                // count's pair, 4.90 at worst (kingfisher light). The deeper wash it replaces kept
+                // the ink and read 3.83 there and 3.58 on a panel in graphite dark, the parked
+                // hover. The hover is restated under `dark:` because `dark:bg-destructive/10` ties
+                // with a bare `hover:` fill and is emitted after it, so in dark the hover would
+                // lose (`buttonCascade.test.ts` resolves both modes). A hovered wash button and a
                 // resting solid one look alike, which is the cost the owner took.
                 // The focus ring is the base recipe's, not a tint of this variant's own hue:
                 // `ring-destructive/20` measured 1.38-1.44 against the page and the dark
                 // `/40` 1.95-2.15, so a variant that recoloured its own focus ring would be
                 // a variant with no visible focus. The fill and the ink carry the variant.
                 destructive:
-                    'bg-destructive/10 hover:bg-destructive dark:bg-destructive/10 text-destructive-on-wash dark:hover:bg-destructive hover:text-background',
-                // The final action of a confirmation: `--background` on a solid `--destructive`,
-                // the pair the urgent navigation count holds (4.90 at worst, kingfisher light), so
-                // no role is added. Its hover mixes 10% of `--foreground` into the fill, which
-                // darkens it in light and lightens it in dark, away from the ink in both, so the
-                // label reads higher under the pointer (5.81 at worst, kingfisher light, where
-                // `bg-destructive/90` read 4.61 and lowered it). The mix is in sRGB on purpose: a
-                // share of two opaque colours mixed in sRGB is the gate's own wash, so the entry
-                // in `contract.json` (`--background` on 10% `--foreground` over `--destructive`)
-                // is the colour drawn. It is written `--destructive` first (90%), the same colour,
-                // because Tailwind's fallback for a browser without `color-mix()` is the first
-                // colour, which is then the solid rest. The focus ring, the invalid edge and the
-                // fade are the base recipe's; the ring sits on its gap and is never read against
-                // the red fill.
+                    'bg-destructive/10 hover:bg-destructive dark:bg-destructive/10 text-destructive-on-wash dark:hover:bg-destructive hover:text-destructive-foreground',
+                // The final action of a confirmation: `--destructive-foreground` on a solid
+                // `--destructive`, the pair the urgent navigation count holds (4.90 at worst,
+                // kingfisher light). The ink is an optional role that reads as `--background` where
+                // a theme leaves it unbound, which every shipped theme does (stage 22, D-1 A). Its
+                // hover mixes 10% of `--foreground` into the fill, which darkens it in light and
+                // lightens it in dark, away from the ink in both, so the label reads higher under
+                // the pointer (5.81 at worst, kingfisher light, where `bg-destructive/90` read 4.61
+                // and lowered it). The mix is in sRGB on purpose: a share of two opaque colours
+                // mixed in sRGB is the gate's own wash, so the entry in `contract.json`
+                // (`--destructive-foreground` on 10% `--foreground` over `--destructive`) is the
+                // colour drawn. It is written `--destructive` first (90%), the same colour, because
+                // Tailwind's fallback for a browser without `color-mix()` is the first colour,
+                // which is then the solid rest. The focus ring, the invalid edge and the fade are
+                // the base recipe's; the ring sits on its gap and is never read against the red
+                // fill.
                 'destructive-solid':
-                    'bg-destructive text-background hover:bg-[color-mix(in_srgb,var(--destructive)_90%,var(--foreground))]',
+                    'bg-destructive text-destructive-foreground hover:bg-[color-mix(in_srgb,var(--destructive)_90%,var(--foreground))]',
                 // The destructive variant's recipe in the warning role: a 10% wash of `--warning`
                 // under `--warning-on-wash`, the ink and the wash the warning badge and the callout
                 // already draw, for an action that goes ahead despite a warning ("Save anyway").

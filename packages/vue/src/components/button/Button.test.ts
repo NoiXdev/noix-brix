@@ -102,29 +102,30 @@ describe('Button', () => {
     });
 
     // Stage 18, F3-5 option A: under the pointer the wash variant turns into the solid variant's
-    // rest, `--background` on a solid `--destructive` (4.90 at worst, kingfisher light), where the
-    // deeper wash it replaces read 3.83 there and 3.58 in graphite dark on a panel. The fill is
-    // restated under `dark:`, because `dark:bg-destructive/10` would outrank a bare hover in dark
-    // (`buttonCascade.test` resolves it).
+    // rest, `--destructive-foreground` on a solid `--destructive` (4.90 at worst, kingfisher
+    // light), where the deeper wash it replaces read 3.83 there and 3.58 in graphite dark on a
+    // panel. The fill is restated under `dark:`, because `dark:bg-destructive/10` would outrank a
+    // bare hover in dark (`buttonCascade.test` resolves it).
     it('turns the destructive variant into the solid rest under the pointer', () => {
         const variant = 'destructive' as const;
         const classes: string[] = mount(Button, { props: { variant } }).classes();
         expect(classes.filter((c) => c.includes('hover:')).sort()).toEqual([
             'dark:hover:bg-destructive',
             'hover:bg-destructive',
-            'hover:text-background',
+            'hover:text-destructive-foreground',
         ]);
     });
 
-    // Stage 18, F3-1 to F3-3: the solid variant, `--background` on a solid `--destructive` (the
-    // urgent count's pair, 4.90 at worst), and its hover mixed 10% toward `--foreground` in sRGB
-    // (5.81 at worst, the contract's entry), which raises the label under the pointer. The base
-    // recipe's ring, invalid edge and fade are untouched.
+    // Stage 18, F3-1 to F3-3: the solid variant, `--destructive-foreground` on a solid
+    // `--destructive` (the urgent count's pair, 4.90 at worst), and its hover mixed 10% toward
+    // `--foreground` in sRGB (5.81 at worst, the contract's entry), which raises the label under
+    // the pointer. The base recipe's ring, invalid edge and fade are untouched.
     it('draws the solid destructive variant as a full fill whose hover raises the label', () => {
         const variant = 'destructive-solid' as const;
         const classes: string[] = mount(Button, { props: { variant } }).classes();
         expect(classes).toContain('bg-destructive');
-        expect(classes).toContain('text-background');
+        expect(classes).toContain('text-destructive-foreground');
+        expect(classes).not.toContain('text-background');
         expect(classes.filter((c) => c.includes('hover:')).sort()).toEqual([
             'hover:bg-[color-mix(in_srgb,var(--destructive)_90%,var(--foreground))]',
         ]);
@@ -1117,7 +1118,7 @@ describe('Button: disabled with a reason', () => {
             .classes();
         expect(destructive).not.toContain('hover:bg-destructive');
         expect(destructive).not.toContain('dark:hover:bg-destructive');
-        expect(destructive).not.toContain('hover:text-background');
+        expect(destructive).not.toContain('hover:text-destructive-foreground');
         expect(destructive).toContain('hover:text-destructive-on-wash/50');
         const brand = mount(Button, {
             props: { variant: 'brand', disabledReason: REASON },
@@ -1139,7 +1140,7 @@ describe('Button: disabled with a reason', () => {
             'hover:bg-[color-mix(in_srgb,var(--destructive)_90%,var(--foreground))]',
         );
         expect(solid).toContain('hover:bg-destructive/50');
-        expect(solid).toContain('text-background/50');
+        expect(solid).toContain('text-destructive-foreground/50');
         const secondary = classesOf('secondary');
         expect(secondary).not.toContain('hover:bg-secondary/80');
         expect(secondary).toContain('hover:bg-secondary/50');

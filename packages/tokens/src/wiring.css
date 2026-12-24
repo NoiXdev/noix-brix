@@ -112,6 +112,10 @@
     --color-info: var(--info, var(--primary));
     --color-info-foreground: var(--info-foreground, var(--primary-foreground));
     --color-info-on-wash: var(--info-on-wash, var(--primary-on-wash));
+    /* The ink on a solid --destructive fill, an optional role in a group of its own. A theme
+       may leave it unbound, and it then reads as --background, the ink every solid destructive
+       fill drew before it had a name (stage 22, D-1 A and D-2 A). */
+    --color-destructive-foreground: var(--destructive-foreground, var(--background));
 
     /* Section accents, rebound under `[data-brix-accent]`. `--accent-base` is the bar and
        the group dot, `--accent-tint` the wash behind a table header. */

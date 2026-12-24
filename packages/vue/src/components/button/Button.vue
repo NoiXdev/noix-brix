@@ -114,7 +114,9 @@ import type { ButtonPassThrough } from '../../lib/passThrough';
 interface Props extends PrimitiveProps {
     /**
      * How the button is drawn: `default`, `outline`, `secondary`, `ghost`, `destructive`,
-     * `destructive-solid`, `warning`, `link` or `brand`.
+     * `destructive-solid`, `warning`, `link` or `brand`. `destructive-solid`, and `destructive`
+     * under the pointer, draw `--destructive-foreground` on a solid `--destructive`, an optional
+     * role a theme may bind; unbound it is `--background`.
      */
     variant?: ButtonVariants['variant'];
     /**

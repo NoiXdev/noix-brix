@@ -43,6 +43,29 @@ describe('the button page', () => {
         expect(block.text()).toContain('Job 1042 was deleted.');
     });
 
+    it('draws the solid destructive ink on the button, the wash under the pointer and a choice', async () => {
+        const page = mount(ButtonView, { attachTo: document.body });
+        await flushPromises();
+        const block = page.get('[data-testid="button-destructive-ink"]');
+        expect(block.findAll('button').map((button) => button.text())).toEqual([
+            'Cancel',
+            'Scrap the frame',
+            'Remove part',
+        ]);
+        expect(block.get('[data-variant="destructive-solid"]').classes()).toContain(
+            'text-destructive-foreground',
+        );
+        expect(block.get('[data-variant="destructive"]').classes()).toContain(
+            'hover:text-destructive-foreground',
+        );
+        const scrap = block
+            .findAll('[data-testid="button-solid-choice"] span')
+            .find((span) => span.text() === 'Scrap')!;
+        expect(scrap.classes()).toEqual(
+            expect.arrayContaining(['bg-destructive', 'text-destructive-foreground']),
+        );
+    });
+
     it('draws an icon button whose tooltip names it', async () => {
         const page = mount(ButtonView, { attachTo: document.body });
         await flushPromises();

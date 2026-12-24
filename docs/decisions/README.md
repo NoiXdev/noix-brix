@@ -39,7 +39,7 @@ The repository's own files are the long version. These say _why_.
 | [0028](0028-pointer-drag-engine-in-core.md)           | Pointer drag is an engine of our own in core, reporting state and drawing nothing    |
 | [0029](0029-link-door.md)                             | Every link goes through one door, which carries the application's link component     |
 | [0030](0030-portal-target.md)                         | Every overlay is drawn where one portal target says, or in place                     |
-| [0031](0031-optional-info-roles.md)                   | The info tone has three optional roles that fall back to the primary family          |
+| [0031](0031-optional-info-roles.md)                   | Optional roles with a fallback, bound by group: the info tone, the destructive ink   |
 | [0032](0032-shadow-root-wrapper.md)                   | Inside a shadow root, an inner wrapper carries the theme, and no theme has `:host`   |
 | [0033](0033-runtime-accent.md)                        | An accent from one colour is derived at run time by the tokens package, as a sheet   |
 | [0034](0034-vue-server-rendering.md)                  | The Vue barrel and six doors render under a server and hydrate without a warning     |

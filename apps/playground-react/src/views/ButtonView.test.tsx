@@ -31,6 +31,27 @@ describe('the button page', () => {
         expect(container.querySelectorAll('button[data-slot="button"]').length).toBeGreaterThan(40);
     });
 
+    it('draws the solid destructive ink on the button, the wash under the pointer and a choice', () => {
+        const { container } = render(<ButtonView />);
+        const block = container.querySelector('[data-testid="button-destructive-ink"]')!;
+        expect([...block.querySelectorAll('button')].map((button) => button.textContent)).toEqual([
+            'Cancel',
+            'Scrap the frame',
+            'Remove part',
+        ]);
+        expect(block.querySelector('[data-variant="destructive-solid"]')!.classList).toContain(
+            'text-destructive-foreground',
+        );
+        expect(block.querySelector('[data-variant="destructive"]')!.classList).toContain(
+            'hover:text-destructive-foreground',
+        );
+        const scrap = [...block.querySelectorAll('[data-testid="button-solid-choice"] span')].find(
+            (span) => span.textContent?.trim() === 'Scrap',
+        )!;
+        expect(scrap.classList).toContain('bg-destructive');
+        expect(scrap.classList).toContain('text-destructive-foreground');
+    });
+
     it('draws the solid destructive variant, beside the wash on a panel, and in a danger dialog', async () => {
         const { container } = render(<ButtonView />);
         const block = container.querySelector('[data-testid="button-solid"]')!;

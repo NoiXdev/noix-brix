@@ -402,7 +402,10 @@ describe('the contrast gate', () => {
             pair.modes === undefined;
         const enforcedPairs: [string, (pair: Entry & Pair) => boolean][] = [
             ['--muted-foreground on --popover', plain('--muted-foreground', '--popover')],
-            ['--background on --destructive', plain('--background', '--destructive')],
+            [
+                '--destructive-foreground on --destructive',
+                plain('--destructive-foreground', '--destructive'),
+            ],
             ['--primary on --background', plain('--primary', '--background')],
             ['--primary on --card', plain('--primary', '--card')],
             ['--muted-foreground on 50% --muted over --background', washed('--background')],

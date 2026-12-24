@@ -135,7 +135,7 @@ describe('NavSidebar counts', () => {
         );
         const messages = row(wrapper, 'Messages').get('[aria-hidden="true"]');
         expect(messages.classes()).toEqual(
-            expect.arrayContaining(['bg-destructive', 'text-background']),
+            expect.arrayContaining(['bg-destructive', 'text-destructive-foreground']),
         );
     });
 
@@ -166,7 +166,11 @@ describe('NavSidebar counts', () => {
             wrapper.get(`[data-slot="nav-item"][title="${label}"]`).get('[aria-hidden="true"]');
         expect(item('Messages').text()).toBe('3');
         expect(item('Messages').classes()).toEqual(
-            expect.arrayContaining(['bg-destructive', 'text-background', 'ring-sidebar']),
+            expect.arrayContaining([
+                'bg-destructive',
+                'text-destructive-foreground',
+                'ring-sidebar',
+            ]),
         );
         expect(item('Parts').text()).toBe('');
         expect(item('Parts').classes()).toEqual(

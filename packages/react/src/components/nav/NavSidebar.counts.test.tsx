@@ -109,7 +109,7 @@ describe('NavSidebar counts', () => {
         );
         const messages = row(container, 'Messages').querySelector('[aria-hidden="true"]');
         expect(classes(messages)).toEqual(
-            expect.arrayContaining(['bg-destructive', 'text-background']),
+            expect.arrayContaining(['bg-destructive', 'text-destructive-foreground']),
         );
     });
 
@@ -138,7 +138,11 @@ describe('NavSidebar counts', () => {
             );
         expect(mark('Messages')!.textContent).toBe('3');
         expect(classes(mark('Messages'))).toEqual(
-            expect.arrayContaining(['bg-destructive', 'text-background', 'ring-sidebar']),
+            expect.arrayContaining([
+                'bg-destructive',
+                'text-destructive-foreground',
+                'ring-sidebar',
+            ]),
         );
         expect(mark('Parts')!.textContent).toBe('');
         expect(classes(mark('Parts'))).toEqual(

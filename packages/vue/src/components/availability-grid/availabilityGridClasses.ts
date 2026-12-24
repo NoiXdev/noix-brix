@@ -344,7 +344,7 @@ const INK: Record<StateTone, string> = {
     info: 'text-info-foreground',
     success: 'text-success-foreground',
     warning: 'text-warning-foreground',
-    danger: 'text-background',
+    danger: 'text-destructive-foreground',
 };
 
 /** A caller's tone as a block takes it: a state tone, the badge's consumer pair or a colour. */

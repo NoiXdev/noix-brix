@@ -10762,3 +10762,44 @@ dark card, so the dark ink is dark.
 **Contract.** No new entry. W and H draw on existing entries named on the page; D respells the
 forty-third and hundred-and-tenth of `pairs` with the optional ink, their figures unchanged, and
 adds a `group` to `optionalRoles`, with an amendment to ADR 0031 or a new ADR.
+
+### Stage 22, D: the solid destructive ink, as built (issue 224, 2026-12-24)
+
+D-1 A, D-2 A and D-3 A, in both packages, with the page's strings and figures:
+
+- **The role.** `contract.json`'s `optionalRoles` gains `--destructive-foreground`, falling back
+  to `--background`, and every entry a `group` (`info` for the three info roles, `destructive` for
+  it). `roles` stays 71, `pairs` 110 and `indicators` 146. The forty-third and hundred-and-tenth of
+  `pairs` take it as their `text`, with their `on`, `over` and `mix` unchanged, and read 4.90 to
+  7.50 and 5.81 to 8.04 as before, because no shipped theme binds it. The accent's slice of the
+  contract (`accentEntries.json`) is regenerated with the groups.
+- **The theme check.** `partialOptionalRoles` holds per group under all three selectors, and a
+  set's distance is enforced only for a theme that binds the group of an optional role it names:
+  `info-success` stays recorded for a theme that binds the destructive ink and no info role. The
+  report's message says "binds all of that group".
+- **The wiring.** `--color-destructive-foreground: var(--destructive-foreground, var(--background))`,
+  so `text-destructive-foreground` and its `/50` compile.
+- **The eight strings**, every solid destructive fill that carries text and the presence badge,
+  in `button/index.ts` (the `destructive` hover and `destructive-solid`),
+  `button/busy.ts` (`destructive-solid`'s faded reason, `text-destructive-foreground/50`),
+  `nav/navClasses.ts` (the danger count and the rail number), `task-list/taskListClasses.ts`
+  (`TASK_TRAY_FAILED`), `presence/presenceClasses.ts` (`AVATAR_BADGE_DANGER`) and
+  `availability-grid/availabilityGridClasses.ts` (the danger block's ink). The tree navigation,
+  the tab bar and the confirm dialog draw these strings and gained none of their own. No string in
+  `calendar-view/` draws text on a solid destructive fill, so the calendar lane's files are
+  untouched. The point map's pin glyph (`POINT_MAP_PIN_GLYPH`, `POINT_MAP_PIN_GLYPH_DOT`) stays on
+  `--background` on the danger body, because one glyph string serves every tone's body; it is in
+  `docs/residuals.md`. Both portability suites now fail any string literal that pairs a solid
+  `bg-destructive` (or its `/50`) with a `text-`, `fill-` or `stroke-background` ink.
+- **The playgrounds.** The Button page draws the page's scene in both: Cancel beside the solid
+  button, the wash variant, and a consumer's solid choice (Repair, Wait, Scrap) on the sibling
+  fills' own inks, with `text-destructive-foreground` on the last. Deviation: the choice is three
+  plain spans, not a radio group, because it shows a consumer's own markup and no family. The Vue
+  overview's optional-role tiles gain the new role; the React reference has no overview page, so
+  its scene is the Button page's alone.
+  The page's middle column (the urgent navigation count, the "2 failed" badge and the busy avatar
+  badge) is not repeated on the Button page: those are drawn on their own families' pages, which
+  take the new ink from the same strings, and the Button page carries the button half.
+- **Docs.** ADR 0031's amendment of 2026-12-24, `docs/usage.md` ("The solid destructive ink"),
+  the tokens README, and `docs/residuals.md` ("The solid destructive ink: what the optional role
+  costs and leaves open").

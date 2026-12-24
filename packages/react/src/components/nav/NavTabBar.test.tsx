@@ -107,7 +107,7 @@ describe('NavTabBar', () => {
         );
         expect(bench!.querySelector('.sr-only')!.textContent).toBe('120');
         expect(classes(bookings!.querySelector('[data-slot="nav-tab-count"]')!)).toEqual(
-            expect.arrayContaining(['bg-destructive', 'text-background']),
+            expect.arrayContaining(['bg-destructive', 'text-destructive-foreground']),
         );
         expect(parts!.querySelector('.sr-only')!.textContent).toBe('4 on order');
     });

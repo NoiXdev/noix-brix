@@ -62,6 +62,16 @@ describe('Avatar', () => {
         },
     );
 
+    // Stage 22, D-3 A: the busy badge's glyph is drawn in the solid destructive fill's own ink,
+    // an optional role that reads as --background where a theme leaves it unbound.
+    it('draws the busy badge in the solid destructive ink', () => {
+        const classes = badge(draw({ presence: 'meeting' })).classes();
+        expect(classes).toEqual(
+            expect.arrayContaining(['bg-destructive', 'text-destructive-foreground']),
+        );
+        expect(classes).not.toContain('text-background');
+    });
+
     it('cuts the face out round the badge, and only when there is one', () => {
         expect(face(draw({ presence: 'busy' })).classes()).toEqual(
             expect.arrayContaining(AVATAR_CUT_SM.split(' ')),

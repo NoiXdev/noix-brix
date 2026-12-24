@@ -2,15 +2,23 @@
   "optionalRoles": [
     {
       "token": "--info",
-      "fallback": "--primary"
+      "fallback": "--primary",
+      "group": "info"
     },
     {
       "token": "--info-foreground",
-      "fallback": "--primary-foreground"
+      "fallback": "--primary-foreground",
+      "group": "info"
     },
     {
       "token": "--info-on-wash",
-      "fallback": "--primary-on-wash"
+      "fallback": "--primary-on-wash",
+      "group": "info"
+    },
+    {
+      "token": "--destructive-foreground",
+      "fallback": "--background",
+      "group": "destructive"
     }
   ],
   "pairs": [

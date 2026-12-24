@@ -158,10 +158,13 @@ repository have the rest.
 
 ## Check a theme of your own
 
-A theme you write binds the same 71 roles in both modes. Three more are optional:
-`--info`, `--info-foreground` and `--info-on-wash`, which fall back to `--primary`,
-`--primary-foreground` and `--primary-on-wash` in a theme that binds none of them,
-as the shipped themes do. A theme that binds one binds all three, in both modes.
+A theme you write binds the same 71 roles in both modes. Four more are optional,
+in two groups: `--info`, `--info-foreground` and `--info-on-wash`, which fall back
+to `--primary`, `--primary-foreground` and `--primary-on-wash`, and
+`--destructive-foreground`, the ink on a solid `--destructive` fill, which falls
+back to `--background`. The shipped themes bind none of them. A theme that binds
+one role of a group binds every role of that group, in both modes, and may leave
+the other group unbound.
 The package exports the contract and a check, so you can test that yours does:
 
 ```ts

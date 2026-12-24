@@ -178,7 +178,8 @@ const confirmed = ref('');
 
             <DemoBlock
                 title="A destructive confirmation"
-                note="`destructive-solid` at rest, with a glyph and at `sm`: `--background` on a solid
+                note="`destructive-solid` at rest, with a glyph and at `sm`: `--destructive-foreground`
+                      (`--background` where a theme leaves it unbound) on a solid
                       `--destructive`, whose hover mixes 10% of `--foreground` into the fill so the
                       label reads higher under the pointer. On a panel the quiet wash sits beside it
                       for a lesser action; hovered, the wash turns into the solid rest. The confirm
@@ -237,6 +238,40 @@ const confirmed = ref('');
                             confirmed = 'Job 1042 was deleted.';
                         "
                     />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="The solid destructive ink"
+                note="The ink on a solid `--destructive` has a name of its own,
+                      `--destructive-foreground`, an optional role a theme may bind; unbound, it is
+                      `--background`, so no shipped theme moves. The solid button and the wash under
+                      the pointer draw it, and so does a consumer's own solid choice, beside the
+                      sibling fills on their own inks."
+            >
+                <div class="grid gap-3" data-testid="button-destructive-ink">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <Button variant="outline">Cancel</Button>
+                        <Button variant="destructive-solid">Scrap the frame</Button>
+                        <Button variant="destructive">Remove part</Button>
+                    </div>
+                    <div
+                        class="flex flex-wrap items-center gap-1"
+                        data-testid="button-solid-choice"
+                    >
+                        <span
+                            class="bg-primary text-primary-foreground rounded-md px-2.5 py-1 text-sm font-medium"
+                            >Repair</span
+                        >
+                        <span
+                            class="bg-warning text-warning-foreground rounded-md px-2.5 py-1 text-sm font-medium"
+                            >Wait</span
+                        >
+                        <span
+                            class="bg-destructive text-destructive-foreground rounded-md px-2.5 py-1 text-sm font-medium"
+                            >Scrap</span
+                        >
+                    </div>
                 </div>
             </DemoBlock>
         </template>

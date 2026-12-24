@@ -6217,6 +6217,46 @@ does not read it. One that defines `--color-info` in its own `@theme` collides w
 `partialOptionalRoles`, and `ReadingKind` gains `'set'`. Both are type-only, and either breaks an
 exhaustive `switch` over `ReadingKind` or a report built by hand.
 
+## The solid destructive ink: what the optional role costs and leaves open
+
+Stage 22, D (ADR 0031's amendment of 2026-12-24). `--destructive-foreground` is an optional role
+in a group of its own, falling back to `--background`; the eight solid destructive class strings
+of each package name it, and the shipped themes bind none, so nothing is drawn differently.
+
+- **For the changelog: a theme that already uses the name.** The name is a common one in
+  stylesheets written for other component sets, often on `:root` or `.dark`, outside the theme
+  selector, where the check does not read it. Declared inside the theme selector in light only,
+  `theme:check` names the two dark selectors. Outside it, two cases, neither caught:
+  - **A near-white value.** Every solid destructive fill draws it: 2.87 on graphite's and
+    kingfisher's dark `--destructive` and 2.50 on noix's, under 4.5 in every dark mode, with
+    `theme:check` green.
+  - **The bare triplet** those sets write for `hsl(var(--x))`, `0 0% 98%`. The property is
+    declared, so the `var()` fallback does not apply, and the value is invalid as a colour when it
+    is computed, so `color` falls back to the inherited value: the ink is the parent's colour.
+  - **The remedy `docs/usage.md` gives**, `:where([data-brix-theme]) { --destructive-foreground:
+initial; }`, makes the property unset on the theme element and inside it, so the fallback
+    applies again, and its zero specificity lets a theme's own binding win. It loses to a
+    declaration on the same element, so where the theme attribute is on `<html>` and the old value
+    on `:root` or `.dark` it does not apply; the old value has to move. Shipping the reset in
+    `base.css` is the owner's call and is not done.
+  - **The `@theme` collision.** One that defines `--color-destructive-foreground` in its own
+    `@theme`, typically `hsl(var(--destructive-foreground))`, collides with the new alias.
+- **The point map's pin glyph does not move.** A danger point's body is `--destructive`, and its
+  glyph is drawn in `--background` (`POINT_MAP_PIN_GLYPH`, `stroke-background`, and
+  `POINT_MAP_PIN_GLYPH_DOT`, `fill-background`, in `point-map/pointMapClasses.ts`, both packages).
+  The glyph is shared by every tone's body, so it cannot name the destructive ink alone, and a
+  theme that binds `--destructive-foreground` leaves the danger pin's glyph on `--background`.
+  Moving it means a per-tone glyph string; it is left for the owner.
+- **For the changelog: the contract's shape.** Each `optionalRoles` entry gains a `group`
+  (`info`, `destructive`), and `partialOptionalRoles` is now held per group, so a theme that binds
+  the info roles no longer has to bind any other optional role. The two respelled pairs' reading
+  labels change: `--background on --destructive` is now `--destructive-foreground on
+--destructive`, and the hover's likewise; a test that looked a reading up by its label moves
+  with it.
+- **Not measured: a bound ink under the faded reason.** `destructive-solid`'s disabled-with-reason
+  look halves the fill and the ink (`/50`), as every variant's does, and no entry reads it, bound
+  or not.
+
 ## Tokens without Preflight and inside a shadow root
 
 ADR 0032 records the decision; these are what it leaves open.

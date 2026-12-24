@@ -268,7 +268,8 @@ export const navFlyoutTitleClass =
 /**
  * A ROW'S COUNT, in the column: an opaque pill at the row's end, so it reads the same on the
  * column, on a hovered row and on the current row. Neutral is `--foreground` on `--muted` and
- * danger `--background` on `--destructive`, both gated pairs; the neutral pill's own fill against
+ * danger `--destructive-foreground` (`--background` where a theme leaves it unbound) on
+ * `--destructive`, both gated pairs; the neutral pill's own fill against
  * the column is a recorded indicator (a faint tint is what it is for: the number is the content).
  * Its text is `aria-hidden`; the row's name gets the count through a visually hidden span.
  */
@@ -276,7 +277,7 @@ export const navCountClass =
     'ms-auto min-w-[18px] rounded-full px-[5px] text-center text-[10.5px] leading-4 font-bold tabular-nums';
 export const navCountToneClass = {
     neutral: 'bg-muted text-foreground',
-    danger: 'bg-destructive text-background',
+    danger: 'bg-destructive text-destructive-foreground',
 } as const;
 
 /**
@@ -291,7 +292,7 @@ export const navRailDotToneClass = {
     danger: 'bg-destructive',
 } as const;
 export const navRailNumberClass =
-    'absolute end-px top-px min-w-[15px] rounded-full bg-destructive px-[3px] text-center text-[9px] leading-[13px] font-extrabold text-background ring-2 ring-sidebar';
+    'absolute end-px top-px min-w-[15px] rounded-full bg-destructive px-[3px] text-center text-[9px] leading-[13px] font-extrabold text-destructive-foreground ring-2 ring-sidebar';
 
 /**
  * A COMPLETE DRAWER (one given `brand`): a header row of the brand and a close button above the

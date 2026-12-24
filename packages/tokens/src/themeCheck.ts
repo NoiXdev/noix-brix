@@ -29,9 +29,11 @@ import {
  *
  * The optional roles (`optionalRoles`) are tokens a theme may leave unbound. Under a selector
  * that binds one, it is read at its own value; under one that does not, it is read at the value
- * of the role it falls back to, which is what `var(--info, var(--primary))` draws there. A theme
- * that binds any optional role binds every one of them under all three selectors, and
- * `partialOptionalRoles` names each it leaves out.
+ * of the role it falls back to, which is what `var(--info, var(--primary))` draws there. The
+ * optional roles come in groups (`group`: the three info roles are one, the solid destructive
+ * fill's ink another), and a theme that binds any role of a group binds every role of that group
+ * under all three selectors; `partialOptionalRoles` names each it leaves out. A theme may bind one
+ * group and leave another unbound.
  *
  * What it does not do, and the report does not say it did: accent sets are not walked, the
  * `recorded` ranges of the contract are not applied (they describe the palettes in this
@@ -48,9 +50,10 @@ export interface ThemeReport {
      *  measurements that needed the role and so could not be taken; they are folded in here
      *  and not repeated as `unreadable` entries. */
     missingRoles: { role: string; mode: ThemeMode; selector: string; blocks: Blocked[] }[];
-    /** Optional roles the theme binds somewhere and leaves out under `selector`. A theme that
-     *  binds none is complete; one that binds any binds them all, under every selector, because
-     *  a role bound in light and forgotten in dark keeps its light value there. */
+    /** Optional roles the theme leaves out under `selector` while it binds another role of the
+     *  same group somewhere. A theme that binds no role of a group is complete for it; one that
+     *  binds any binds every role of that group, under every selector, because a role bound in
+     *  light and forgotten in dark keeps its light value there. */
     partialOptionalRoles: { token: string; selector: string }[];
     /** Selectors, of the three looked for, under which the sheet declares nothing at all. A
      *  selector listed here is not measured: its roles and readings are not repeated. */
@@ -107,10 +110,12 @@ interface Role {
     modes: ThemeMode[];
 }
 
-/** A role a theme may leave unbound, and the role read in its place when it does. */
+/** A role a theme may leave unbound, the role read in its place when it does, and the group a
+ *  theme binds whole or not at all. */
 interface OptionalRole {
     token: string;
     fallback: string;
+    group: string;
 }
 
 interface SetEntry {
@@ -123,11 +128,11 @@ interface SetEntry {
 
 /**
  * A set of `sets`: a `SetEntry` with a name its readings carry. `enforced: false` and `recorded`
- * apply to the distance half only, the tokens told apart from one another, and only to a theme
- * that leaves the optional roles unbound: there an optional token is its fallback, a colour
- * chosen for another job. A theme that binds the optional roles chose that hue itself, so a set
- * naming one is enforced for it. Each token against the ground is held to `minAgainst` whatever
- * the entry says.
+ * apply to the distance half only, the tokens told apart from one another, and only to a theme that
+ * leaves the group of the optional role it names unbound: there an optional token is its fallback,
+ * a colour chosen for another job. A theme that binds that group chose that hue itself, so a set
+ * naming one of its roles is enforced for it. Each token against the ground is held to `minAgainst`
+ * whatever the entry says.
  */
 interface NamedSet extends SetEntry {
     name: string;
@@ -186,7 +191,8 @@ export function checkTheme(css: string, options: { theme: string }): ThemeReport
     };
 
     // Which optional roles the sheet binds under which selector, read before any measuring:
-    // binding one anywhere obliges every selector the theme declares to bind them all.
+    // binding one role of a group anywhere obliges every selector the theme declares to bind
+    // every role of that group.
     const boundOptional = new Map<string, Set<string>>();
     for (const { selector: selectorOf } of SELECTORS) {
         const selector = selectorOf(theme);
@@ -206,7 +212,11 @@ export function checkTheme(css: string, options: { theme: string }): ThemeReport
             // The measuring loop below reports an unreadable stylesheet.
         }
     }
-    const bindsOptional = [...boundOptional.values()].some((bound) => bound.size > 0);
+    const boundGroups = new Set(
+        contract.optionalRoles
+            .filter((role) => [...boundOptional.values()].some((bound) => bound.has(role.token)))
+            .map((role) => role.group),
+    );
 
     for (const { mode, selector: selectorOf } of SELECTORS) {
         const selector = selectorOf(theme);
@@ -266,7 +276,7 @@ export function checkTheme(css: string, options: { theme: string }): ThemeReport
         for (const role of contract.optionalRoles) {
             if (raw[role.token] === undefined) {
                 fallbacks.set(role.token, role.fallback);
-                if (bindsOptional) {
+                if (boundGroups.has(role.group)) {
                     report.partialOptionalRoles.push({ token: role.token, selector });
                 }
                 continue;
@@ -381,11 +391,13 @@ export function checkTheme(css: string, options: { theme: string }): ThemeReport
             ...contract.sets.map((set) => ({ kind: 'set' as const, prefix: `${set.name}: `, set })),
         ];
         for (const { kind, prefix, set } of sets) {
-            const namesOptional = set.tokens.some((token) =>
-                contract.optionalRoles.some((role) => role.token === token),
+            const namesBoundOptional = set.tokens.some((token) =>
+                contract.optionalRoles.some(
+                    (role) => role.token === token && boundGroups.has(role.group),
+                ),
             );
             const apartEnforced =
-                !('enforced' in set) || set.enforced !== false || (namesOptional && bindsOptional);
+                !('enforced' in set) || set.enforced !== false || namesBoundOptional;
             const recorded = 'recorded' in set ? set.recorded : undefined;
             for (const token of set.tokens) {
                 take(
@@ -474,7 +486,7 @@ export function formatThemeReport(report: ThemeReport): string {
     if (report.partialOptionalRoles.length > 0) {
         lines.push(
             '',
-            'Optional roles bound in part (a theme that binds one binds all of them, under every selector):',
+            'Optional roles bound in part (a theme that binds one role of a group binds all of that group, under every selector):',
         );
         for (const { token, selector } of report.partialOptionalRoles) {
             lines.push(`  ${token} not declared under ${selector}`);

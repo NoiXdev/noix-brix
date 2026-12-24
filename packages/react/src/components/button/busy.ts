@@ -99,7 +99,7 @@ const REASON_FADE: Record<NonNullable<ButtonVariants['variant']>, string> = {
     ghost: 'text-foreground/50 hover:bg-transparent hover:text-foreground/50 dark:hover:bg-transparent',
     destructive:
         'bg-destructive/5 hover:bg-destructive/5 dark:bg-destructive/5 text-destructive-on-wash/50 dark:hover:bg-destructive/5 hover:text-destructive-on-wash/50',
-    'destructive-solid': 'bg-destructive/50 text-background/50 hover:bg-destructive/50',
+    'destructive-solid': 'bg-destructive/50 text-destructive-foreground/50 hover:bg-destructive/50',
     warning:
         'bg-warning/5 hover:bg-warning/5 dark:bg-warning/5 text-warning-on-wash/50 dark:hover:bg-warning/5 hover:text-warning-on-wash/50',
     link: 'text-primary/50 hover:no-underline',

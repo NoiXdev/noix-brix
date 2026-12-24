@@ -96,7 +96,7 @@ Things that would make this a failure even if every component compiled:
 
 ## What exists today, measured
 
-brix: 121 families, 248207 lines, counted as `scripts/family-facts.mjs` counts them:
+brix: 121 families, 248240 lines, counted as `scripts/family-facts.mjs` counts them:
 newlines in every file of a family's directory, tests included — `address-field`, `appearance-picker`, `autofill`, `availability-grid`, `badge`, `blocking-screen`, `board`, `breadcrumbs`, `build-stamp`, `button`, `calendar-view`, `callout`, `card`, `change-diff`, `chart`, `chat`, `checkbox`, `chip`,
 `code-editor`, `colour-picker`, `combobox`, `comments`, `confirm-dialog`, `containers`, `context-menu`, `copy`, `cron-field`, `dashboard-grid`, `data-table`, `date-picker`, `date-range-picker`, `date-time-picker`, `description-list`, `detail-layout`, `dialog`, `diff-view`,
 `disclosure`, `drop-area`, `dropdown`, `duration-field`, `empty-state`, `file-preview`, `file-upload`, `filter-bar`, `filter-check-menu`, `form-field`, `frames`, `icon-picker`, `image-crop-dialog`, `image-upload`, `input`, `json-viewer`,
@@ -199,6 +199,9 @@ It also converts an unmeasurable pairing into a measurable one: kingfisher's
 `--destructive-foreground` is deliberately **not** added: nothing in the
 catalogue puts ink on solid destructive, and a role no component names is a role
 that drifts.
+(Superseded: since stage 22, D, `--destructive-foreground` is an optional role
+that falls back to `--background`, named by every solid destructive fill that
+carries text; see ADR 0031's amendment of 2026-12-24.)
 
 **Total: 121 families. Shipped: 121. To build: 0.** The total is the catalogue's entries outside
 its page groups; shipped is the families that have generated facts (121), which the catalogue's

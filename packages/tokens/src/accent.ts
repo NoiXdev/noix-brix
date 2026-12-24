@@ -42,7 +42,7 @@ import {
  * carry the whole contract into a bundle (ADR 0044).
  */
 const accentEntries = accentEntriesJson as unknown as {
-    optionalRoles: { token: string; fallback: string }[];
+    optionalRoles: { token: string; fallback: string; group: string }[];
     pairs: (Pair & { index: number })[];
     indicators: (Indicator & { index: number })[];
 };

@@ -60,10 +60,11 @@ export const AVATAR_BADGE_SUCCESS = 'bg-success text-success-foreground';
 export const AVATAR_BADGE_WARNING = 'bg-warning text-warning-foreground';
 
 /**
- * Busy, in a meeting and do not disturb: a solid `--destructive` with `--background` ink, the
+ * Busy, in a meeting and do not disturb: a solid `--destructive` with `--destructive-foreground`
+ * ink (`--background` where a theme leaves it unbound), the
  * gated pair of the navigation's urgent count, for the centre dot and the bar.
  */
-export const AVATAR_BADGE_DANGER = 'bg-destructive text-background';
+export const AVATAR_BADGE_DANGER = 'bg-destructive text-destructive-foreground';
 
 /** Unknown: the status dot's hollow ring in the secondary ink. */
 export const AVATAR_BADGE_HOLLOW =
