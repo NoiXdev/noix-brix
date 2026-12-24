@@ -5199,6 +5199,29 @@
         "types": ["OptionLike", "OptionSection"]
       },
       {
+        "id": "outside-press",
+        "title": "Outside press",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "openPopupOwners",
+            "kind": "function",
+            "signature": "(panel: Element) => Element[]",
+            "value": null,
+            "description": "Low level, for the dialog surfaces. The controls inside `panel` that say they hold an open popup: `aria-expanded=\"true\"` on a `combobox`, or on an element whose `aria-haspopup` is anything but `false`. A disclosure, which expands without a popup, is not one."
+          },
+          {
+            "name": "watchOutsidePresses",
+            "kind": "function",
+            "signature": "(document: Document, panel: () => Element | null | undefined) => OutsidePresses",
+            "value": null,
+            "description": "Low level, for the dialog surfaces. Listens to every `pointerdown` on `document` in the capture phase, ahead of the overlay engines' own listeners, and records the controls inside `panel()` that hold an open popup (`openPopupOwners`) against each press. A dialog surface starts it while it is open and stops it as it closes, and hands a press it would close for to `hold`."
+          }
+        ],
+        "types": ["OutsidePresses"]
+      },
+      {
         "id": "page-buttons",
         "title": "Page buttons",
         "family": null,

@@ -492,7 +492,8 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `children`. `persistent` holds it open against Escape and a press outside, `hideClose` drops
   the cross, `size` names the width and `edge` draws it from a side, the top or the bottom.
   Focus goes back to whatever held it when it opened, or to a menu's trigger when that was a row
-  of the menu and has left the page, and a press inside a toast host does not close it.
+  of the menu and has left the page, and a press inside a toast host does not close it. While
+  a picker inside it holds its list or panel open, a press on the scrim closes the picker alone.
   `DialogSurface` is the same panel with no chrome, named by `label`. On a phone, `sheet` draws it
   as a bottom sheet with a handle above the header, and `sheetHandle={false}` leaves the handle
   out.

@@ -3,11 +3,21 @@ import {
     focusDialogTarget,
     returnFocusTo,
     takeFocusReturn,
+    watchOutsidePresses,
+    type OutsidePresses,
     type PortalTarget,
 } from '@noix-dev/brix-core';
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
-import { computed, onBeforeUpdate, shallowRef, useAttrs, watch } from 'vue';
+import {
+    computed,
+    onBeforeUnmount,
+    onBeforeUpdate,
+    onMounted,
+    shallowRef,
+    useAttrs,
+    watch,
+} from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
 import EngineChild, { splitForContent } from '../../lib/EngineChild.vue';
@@ -53,7 +63,9 @@ declare const process: { env: { NODE_ENV?: string } };
  * declared; they are `fixed`, so an ancestor with a transform or a filter becomes what they are
  * placed against. Reka stacks layers itself: with two dialogs open, Escape and an
  * outside press reach the innermost only, and focus goes back to whatever held it when that
- * dialog opened — `Dialog.test.ts` drives both rather than assuming them.
+ * dialog opened — `Dialog.test.ts` drives both rather than assuming them. A popup that is not
+ * modal, opened from inside the surface, takes a press outside by the surface's own rule (PRESS
+ * OUTSIDE below).
  *
  * ESCAPE. An Escape pressed inside the open surface is claimed there (`preventDefault()`) and
  * closes the surface alone: a container of the application's own that closes on a `document`
@@ -66,6 +78,18 @@ declare const process: { env: { NODE_ENV?: string } };
  * closing its list), a composing key and a layer above the surface (a dialog opened from inside
  * it, a tooltip) are left alone. A held Escape closes the surface and nothing round it: its
  * repeats are swallowed until the key is up.
+ *
+ * PRESS OUTSIDE. A press outside the panel (the scrim) closes the surface, unless a control
+ * inside it holds an open popup then and the press shuts it: a picker's panel or list, a menu, a
+ * select. That popup is the topmost layer and takes the press alone, so it closes and the
+ * surface, and what was typed in it, stays; the next press closes the surface. The engine tells
+ * every layer about a press outside it, not only the topmost, so the surface reads, as the
+ * pointer goes down, which controls say they hold an open popup (`aria-expanded` on a combobox or
+ * on a control that names a popup; a disclosure is not one), holds itself open, and once the
+ * press is over closes after all if none of them shut (core's `watchOutsidePresses`): a field
+ * whose results are the surface's own content, a command window's, does not keep it open. The
+ * close then asks with `update:open` as the engine's would. A toast and `persistent` keep it open
+ * as before.
  *
  * FOCUS FROM A MENU ROW. The element that held the focus as the surface opened may have left the
  * document by the time it closes: a menu row whose action opens the dialog is taken away with
@@ -296,6 +320,25 @@ function onCloseAutoFocus(event: Event): void {
     returnFocusTo([held]);
 }
 
+// The panel's element, for the press record below: the engine's content exposes it as `$el`.
+const panelRef = shallowRef<{ $el?: unknown } | null>(null);
+function panelElement(): Element | null {
+    const element = panelRef.value?.$el;
+    return element instanceof Element ? element : null;
+}
+
+// A press outside while a control inside the panel holds an open popup is the popup's: the
+// engine closes the popup from it, and the dialog stays (PRESS OUTSIDE in the docblock). The
+// controls are read as the pointer goes down, ahead of the engine (core's `watchOutsidePresses`),
+// only while the surface is open and only in the browser.
+let presses: OutsidePresses | null = null;
+function recordPresses(open: boolean): void {
+    presses?.stop();
+    presses = open ? watchOutsidePresses(document, panelElement) : null;
+}
+onMounted(() => watch(() => props.open, recordPresses, { immediate: true }));
+onBeforeUnmount(() => recordPresses(false));
+
 // The toast stack sits outside the dialog (see the toast host). Reaching for a toast's close
 // button or link while a dialog is open is not "clicking outside": it must not dismiss the
 // dialog and lose its input. The toast host marks itself with `TOAST_HOST_ATTRIBUTE`.
@@ -304,7 +347,11 @@ function onInteractOutside(event: Event): void {
     const target = detail?.originalEvent?.target ?? event.target;
     if (
         props.persistent ||
-        (target instanceof Element && target.closest(`[${TOAST_HOST_ATTRIBUTE}]`) !== null)
+        (target instanceof Element && target.closest(`[${TOAST_HOST_ATTRIBUTE}]`) !== null) ||
+        // Held for an open popup: the surface closes itself afterwards if the popup did not shut.
+        // A consumer's `pointer-down-outside` or `interact-outside` ran first; its veto stands.
+        (!event.defaultPrevented &&
+            presses?.hold(detail?.originalEvent, () => emits('update:open', false)))
     ) {
         event.preventDefault();
     }
@@ -435,6 +482,7 @@ const portal = usePortalBinding(() => props.portalTarget);
                 class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
             />
             <DialogContent
+                ref="panelRef"
                 v-bind="engineAttrs()"
                 as-child
                 :class="

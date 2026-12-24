@@ -402,12 +402,12 @@
       "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2554, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "radix-ui"],
-    "files": 13,
+    "files": 14,
     "fixed": 1,
-    "lines": 4794,
+    "lines": 5089,
     "roles": 7,
     "source": "brix",
-    "tests": 6
+    "tests": 7
   },
   "diff-view": {
     "composes": {},

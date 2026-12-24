@@ -141,6 +141,7 @@ export * from './messageReader';
 export * from './availabilityGrid';
 export * from './money';
 export * from './optionList';
+export * from './outsidePress';
 export * from './pageButtons';
 export * from './navCount';
 export * from './numberFormat';
