@@ -2678,7 +2678,9 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   `TimelineRows` clamps as well, in both packages: one tab stop of blocks whose ArrowLeft and
   ArrowRight go to the block before or after in its row in the reading direction, whose ArrowUp
   and ArrowDown go to the nearest row holding a block, at the block closest in time, and whose
-  Home and End go to the row's ends.
+  Home and End go to the row's ends. `AvailabilityGrid`'s blocks, given `onBlockPress`, are the
+  same tab stop with the same keys (core's `timelineFocusKey` and `timelineFocusMove`), in both
+  packages, and Enter presses a block once however long it is held.
   A windowed `DataTable`'s rows (`virtual`) clamp under `PageUp` and `PageDown` as under the
   arrows, moving by the rows that fit under the header, and every one of those keys reaches a row
   that is not drawn, which is scrolled into view, drawn and focused, in both packages. The page
