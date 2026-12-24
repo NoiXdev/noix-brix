@@ -545,6 +545,135 @@ export const CALENDAR_DAY_ROW_TITLE = 'col-start-2 min-w-0 truncate font-medium'
 export const CALENDAR_DAY_ROW_TIME = 'col-start-2 row-start-2';
 export const CALENDAR_DAY_ROW_STATUS = 'col-start-3 row-span-2 row-start-1';
 
+// --- the wall (stage 22, W) ------------------------------------------------------------------
+// Every size is an em of the inherited font size, so a class around the calendar scales the wall.
+
+/** The wall: its title over the box of days; a container, so a narrow wall stacks its days. */
+export const CALENDAR_WALL = '@container grid gap-[0.75em]';
+
+/** The line that holds the wall's title and, with `weekNumbers`, the week's number. */
+export const CALENDAR_WALL_TITLE_ROW = 'flex flex-wrap items-baseline gap-x-[0.6em] gap-y-[0.25em]';
+
+/** The range's title, the `titleAs` heading. */
+export const CALENDAR_WALL_TITLE = 'text-[1.5em] font-bold tracking-[-0.01em]';
+
+/** The week's number beside the title: CALENDAR_TITLE_WEEK at an em of the wall's size. */
+export const CALENDAR_WALL_WEEK = 'text-[0.875em]';
+
+/**
+ * The box of days, one column a day (`--brix-calendar-days`); one under another below 9em of the
+ * wall's own width a day (CALENDAR_WALL_STACK).
+ */
+export const CALENDAR_WALL_DAYS =
+    'grid grid-cols-[repeat(var(--brix-calendar-days,7),minmax(0,1fr))] overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10';
+
+/**
+ * A day: its head over its list, a rule at its start, or above it once the days stack. Its one
+ * column is `minmax(0,1fr)`, so a long word in it wraps rather than widening the day.
+ */
+export const CALENDAR_WALL_DAY =
+    'relative grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-[0.6em] border-s border-border px-[0.7em] pt-[0.75em] pb-[1em] first:border-s-0';
+
+/** What a wall of a count of days adds when it stacks: to its box, and to each of its days. */
+export interface CalendarWallStack {
+    days: string;
+    day: string;
+}
+
+/**
+ * The wall's stacking, by its count of days: under 9em of its own width a day (the query's em is
+ * the wall's own font size, so it scales with the wall), the days stand one under another, each
+ * rule above its day. One day never stacks. The strings are written whole, for the build to find.
+ */
+export const CALENDAR_WALL_STACK: Readonly<Record<number, CalendarWallStack>> = {
+    2: {
+        days: '@max-[18em]:grid-cols-1',
+        day: '@max-[18em]:border-s-0 @max-[18em]:border-t @max-[18em]:first:border-t-0',
+    },
+    3: {
+        days: '@max-[27em]:grid-cols-1',
+        day: '@max-[27em]:border-s-0 @max-[27em]:border-t @max-[27em]:first:border-t-0',
+    },
+    4: {
+        days: '@max-[36em]:grid-cols-1',
+        day: '@max-[36em]:border-s-0 @max-[36em]:border-t @max-[36em]:first:border-t-0',
+    },
+    5: {
+        days: '@max-[45em]:grid-cols-1',
+        day: '@max-[45em]:border-s-0 @max-[45em]:border-t @max-[45em]:first:border-t-0',
+    },
+    6: {
+        days: '@max-[54em]:grid-cols-1',
+        day: '@max-[54em]:border-s-0 @max-[54em]:border-t @max-[54em]:first:border-t-0',
+    },
+    7: {
+        days: '@max-[63em]:grid-cols-1',
+        day: '@max-[63em]:border-s-0 @max-[63em]:border-t @max-[63em]:first:border-t-0',
+    },
+};
+
+/** The stacking of a wall of `count` days; nothing for one day. */
+export function calendarWallStack(count: number): CalendarWallStack {
+    return CALENDAR_WALL_STACK[count] ?? { days: '', day: '' };
+}
+
+/** Today's day, after CALENDAR_WALL_DAY: a 3px `--primary` bar across its top. */
+export const CALENDAR_WALL_TODAY =
+    'before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-primary';
+
+/** A day's head: its heading over its header's line. */
+export const CALENDAR_WALL_HEAD = 'grid min-w-0 gap-[0.15em]';
+
+/**
+ * A day's heading: the weekday, the date and, on today, the Today badge. A weekday longer than the
+ * column breaks (`wrap-anywhere`), and the badge wraps under it rather than overlapping it.
+ */
+export const CALENDAR_WALL_HEADING =
+    'flex min-w-0 flex-wrap items-center gap-x-[0.45em] gap-y-[0.2em] text-[1.25em] leading-[1.2] font-bold wrap-anywhere';
+
+/** Today's heading and its date, after CALENDAR_WALL_HEADING or CALENDAR_WALL_DATE. */
+export const CALENDAR_WALL_HEADING_TODAY = 'text-primary-on-wash';
+
+/** The date after the weekday. */
+export const CALENDAR_WALL_DATE = 'text-[0.7em] font-semibold text-muted-foreground tabular-nums';
+
+/** The Today badge in a heading, after the badge's own size. */
+export const CALENDAR_WALL_TODAY_BADGE = 'text-[0.55em]';
+
+/** The day header's line beneath the heading. */
+export const CALENDAR_WALL_HEADER =
+    'text-[0.8em] leading-[1.3] font-semibold text-muted-foreground wrap-anywhere';
+
+/** A day's list of events. */
+export const CALENDAR_WALL_LIST = 'grid gap-[0.7em]';
+
+/** An entry: its time over its title and detail, its tone a 4px start edge. */
+export const CALENDAR_WALL_ITEM =
+    'grid min-w-0 gap-[0.1em] border-s-4 border-s-(color:--brix-tone-edge) dark:border-s-(color:--brix-tone-edge-dark) ps-[0.5em]';
+
+/** A tentative entry, after CALENDAR_WALL_ITEM: the edge dashed. */
+export const CALENDAR_WALL_TENTATIVE = '[border-inline-start-style:dashed]';
+
+/** An entry's time, and the Now badge after it. */
+export const CALENDAR_WALL_TIME =
+    'flex flex-wrap items-center gap-[0.4em] text-[0.8em] font-semibold text-muted-foreground tabular-nums';
+
+/** The Now badge after a time, after the badge's own size. */
+export const CALENDAR_WALL_NOW_BADGE = 'text-[0.8em]';
+
+/** An entry's title, on two lines at most. */
+export const CALENDAR_WALL_NAME =
+    'line-clamp-2 text-[1.05em] leading-[1.25] font-semibold wrap-anywhere';
+
+/** The title of an event of today that has ended, after CALENDAR_WALL_NAME. */
+export const CALENDAR_WALL_ENDED = 'text-muted-foreground';
+
+/** An entry's detail, on one line. */
+export const CALENDAR_WALL_DETAIL = 'truncate text-[0.8em] text-muted-foreground';
+
+/** The line a day with no events draws. */
+export const CALENDAR_WALL_EMPTY = 'text-[0.8em] text-muted-foreground';
+
 /** The polite line that repeats the title when the range changes. */
 export const CALENDAR_STATUS = 'sr-only';
 

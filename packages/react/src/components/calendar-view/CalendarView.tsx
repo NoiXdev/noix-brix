@@ -13,6 +13,7 @@ import {
     calendarResized,
     calendarSnap,
     calendarSpanDays,
+    calendarPieceState,
     calendarPieceTime,
     calendarRange,
     calendarShownDays,
@@ -43,6 +44,7 @@ import {
     useMemo,
     useRef,
     useState,
+    useSyncExternalStore,
     type ComponentPropsWithRef,
     type CSSProperties,
     type ElementType,
@@ -168,6 +170,29 @@ import {
     CALENDAR_TOOLBAR,
     CALENDAR_WEEK,
     CALENDAR_WEEK_SIX,
+    CALENDAR_WALL,
+    CALENDAR_WALL_DATE,
+    CALENDAR_WALL_DAY,
+    CALENDAR_WALL_DAYS,
+    calendarWallStack,
+    CALENDAR_WALL_DETAIL,
+    CALENDAR_WALL_EMPTY,
+    CALENDAR_WALL_ENDED,
+    CALENDAR_WALL_HEAD,
+    CALENDAR_WALL_HEADER,
+    CALENDAR_WALL_HEADING,
+    CALENDAR_WALL_HEADING_TODAY,
+    CALENDAR_WALL_ITEM,
+    CALENDAR_WALL_LIST,
+    CALENDAR_WALL_NAME,
+    CALENDAR_WALL_NOW_BADGE,
+    CALENDAR_WALL_TENTATIVE,
+    CALENDAR_WALL_TIME,
+    CALENDAR_WALL_TITLE,
+    CALENDAR_WALL_TITLE_ROW,
+    CALENDAR_WALL_TODAY,
+    CALENDAR_WALL_TODAY_BADGE,
+    CALENDAR_WALL_WEEK,
     CALENDAR_HEAD_FLOOR,
     monthWeekTracks,
     CALENDAR_WEEK_GRID,
@@ -293,8 +318,9 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     onNavigate?: LinkNavigate;
     /**
      * How the view is drawn: `auto` turns compact below `compactBelow` and is full above it, `full`
-     * is always the month, the week or the agenda, and `compact` is always the week strip over the
-     * chosen day's list. Under `auto` a render reads the viewport at once; a server, where there
+     * is always the month, the week or the agenda, `compact` is always the week strip over the
+     * chosen day's list, and `wall` is the view's days as read-only columns for a screen across a
+     * room. Under `auto` a render reads the viewport at once; a server, where there
      * is none, and the hydration of its markup draw full, and the view turns compact after that.
      */
     layout?: CalendarLayout;
@@ -323,6 +349,11 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
 type EventContent = CalendarViewProps['eventContent'];
 
 /** The caller's content for a scope, or `undefined` where the calendar writes the title. */
+/** A store that never changes, read as `true` on the client and `false` on a server. */
+const noSubscription = () => () => {};
+const onClient = () => true;
+const onServer = () => false;
+
 function contentOf(content: EventContent, scope: CalendarEventScope): ReactNode {
     return typeof content === 'function' ? content(scope) : content;
 }
@@ -961,6 +992,25 @@ const DEFAULT_VIEWS: CalendarViewName[] = ['month', 'week', 'agenda'];
  * "New event", is hidden from assistive technology and stays until a new `events` array or the
  * next press. The keyboard creates through the caller's own button and `onDayOpen`.
  *
+ * The wall (`layout="wall"`) is for a screen read from across a room, which nobody touches: no
+ * toolbar, no status line and nothing to press or focus, whatever listens. The range's title is
+ * the `titleAs` heading (with the week's number under `weekNumbers`), and the view's days are
+ * columns: the week's seven, the work week's `workDays`, the `days` view's count from `date`, the
+ * day's one, and for a month or an agenda the week of `date`. Each day is a section named by its
+ * heading (the weekday, the date, and "Today"), `dayHeader` (kind `'heading'`) a line of its own
+ * beneath it, then a list of every event in the agenda's order and parts of the day: the time
+ * over the title (two lines at most), the `detail` on one line, the tone a 4px start edge (dashed
+ * when tentative, the title struck when cancelled), and the state and `status` as hidden words.
+ * Today's day takes a `--primary` bar and its heading the primary ink; an event of today that has
+ * ended draws its title muted, and the one under way a "Now" badge. Every size is an em of the
+ * inherited font size, so a class around the calendar scales the wall, and under 9em of its own
+ * width a day (63em for seven) the days stack; a long word in a heading, a header or a title
+ * breaks rather than run past its column. Without `date` the wall follows today, across midnight and into the next
+ * week, and `onRangeChange` says so with `layout: 'wall'`; `onViewChange` and `onDateChange` are
+ * never called. `onEventOpen`, `onDayOpen`, `eventHref`, `editable` and `selectable` are not used
+ * in it, said once in development. A server and the hydration of its markup mark no day as today
+ * (nor `dayHeader`'s `today`) unless `now` is given.
+ *
  * The compact presentation is for a phone: the toolbar without the view switch, titled by the
  * chosen day's month, then a strip of the chosen day's week over that day's list. `layout="auto"`
  * draws it below `compactBelow` (narrower than 640px by default), `"compact"` always and `"full"`
@@ -1099,6 +1149,8 @@ export function CalendarView({
     // --- the clock -------------------------------------------------------------------------
     const [clock, setClock] = useState(() => Date.now());
     const viewRef = useRef<CalendarViewName>('month');
+    /** The wall marks the minute an event ends, so it reads every minute, as the hours views do. */
+    const wallRef = useRef(false);
     const ticks = now === undefined;
     useEffect(() => {
         if (!ticks) return undefined;
@@ -1106,7 +1158,9 @@ export function CalendarView({
         const ticking = setInterval(() => {
             const next = Date.now();
             setClock((last) =>
-                HOURS_VIEWS.has(viewRef.current) || zonedDay(next, zone) !== zonedDay(last, zone)
+                HOURS_VIEWS.has(viewRef.current) ||
+                wallRef.current ||
+                zonedDay(next, zone) !== zonedDay(last, zone)
                     ? next
                     : last,
             );
@@ -1132,11 +1186,12 @@ export function CalendarView({
     });
     useEffect(() => {
         viewRef.current = view;
+        wallRef.current = layout === 'wall';
     });
     // The tick keeps the old minute outside the week, so a new view, zone or end of `now` reads
     // the clock at once, while rendering (React's pattern for state that follows a prop); within
     // the same minute the clock is kept and nothing is drawn again.
-    const clockFor = `${ticks} ${view} ${zone ?? ''}`;
+    const clockFor = `${ticks} ${view} ${layout} ${zone ?? ''}`;
     const [readFor, setReadFor] = useState(clockFor);
     if (readFor !== clockFor) {
         setReadFor(clockFor);
@@ -1153,7 +1208,9 @@ export function CalendarView({
         onChange: onDateChange,
     });
     const readDate = calendarDate(givenDate);
-    const date = readDate ?? today;
+    // The wall follows today when no date is given (W-8): it is never asked for another.
+    const followsToday = layout === 'wall' && dateProp === undefined && defaultDate === undefined;
+    const date = followsToday ? today : (readDate ?? today);
     useEffect(() => {
         if (readDate !== null) return;
         warnOnce(
@@ -1165,7 +1222,9 @@ export function CalendarView({
     // --- the layout -----------------------------------------------------------------------------
     // Whether the viewport is at `compactBelow` or wider; true in the first client render.
     const wide = useBreakpoint(compactBelow, { initial: true });
-    const compact = layout === 'compact' || (layout !== 'full' && !wide);
+    /** The wall: the view's days as read-only columns, sized for reading from across a room. */
+    const wall = layout === 'wall';
+    const compact = !wall && (layout === 'compact' || (layout !== 'full' && !wide));
 
     /** What the status line says of a range: the week in the compact presentation, else the title. */
     const announcedFor = (nextView: CalendarViewName, nextDate: string) =>
@@ -1203,9 +1262,19 @@ export function CalendarView({
         calendarStep(v, day, n, workDays, weekStartDay, rangeOptions);
     /** The strip's week in the compact presentation. */
     const stripRange = calendarRange('week', date, weekStartDay);
-    /** The range drawn: the strip's week in the compact presentation, the view's otherwise. */
-    const shownRange = compact ? stripRange : range;
-    const title = text.title(compact ? 'month' : view, date, weekStartDay, workDays, rangeOptions);
+    /** The view the wall draws its columns from: an hours view's own days, else the week (W-2). */
+    const wallView: CalendarViewName = HOURS_VIEWS.has(view) ? view : 'week';
+    const wallRange = calendarRange(wallView, date, weekStartDay, workDays, rangeOptions);
+    /** The range drawn: the wall's days, the strip's week in the compact presentation, else the view's. */
+    const shownRange = wall ? wallRange : compact ? stripRange : range;
+    const layoutName = wall ? 'wall' : compact ? 'compact' : 'full';
+    const title = text.title(
+        compact ? 'month' : wall ? wallView : view,
+        date,
+        weekStartDay,
+        workDays,
+        rangeOptions,
+    );
     const announced = announcedFor(view, date);
 
     const latestRange = useRef(onRangeChange);
@@ -1217,9 +1286,9 @@ export function CalendarView({
             view,
             start: shownRange.start,
             end: shownRange.end,
-            layout: compact ? 'compact' : 'full',
+            layout: layoutName,
         });
-    }, [view, compact, shownRange.start, shownRange.end]);
+    }, [view, layoutName, shownRange.start, shownRange.end]);
 
     const shownTitle = useRef<string | null>(null);
     const saidCompact = useRef(compact);
@@ -1622,6 +1691,61 @@ export function CalendarView({
                 : [],
         [view, weekKey, rangeEnd, events, zone],
     );
+
+    // --- the wall ---------------------------------------------------------------------------------
+    // The wall's columns: each of its days, with its part of every event that touches it (W-9).
+    const wallKey = wall
+        ? calendarShownDays(wallView, date, weekStartDay, workDays, rangeOptions).join(' ')
+        : '';
+    const wallDays = useMemo(
+        () =>
+            wallKey === ''
+                ? []
+                : wallKey
+                      .split(' ')
+                      .map((day) => ({ day, pieces: calendarDayPieces(day, events, zone) })),
+        [wallKey, events, zone],
+    );
+    // Today as the wall marks it: the clock is read only on the client, so a server and the
+    // hydration of its markup mark nothing unless `now` is given.
+    const wallMounted = useSyncExternalStore(noSubscription, onClient, onServer);
+    const wallToday = now !== undefined || wallMounted ? today : null;
+    /** Where a part of today stands on the wall: ended, under way, or neither. */
+    const wallState = (piece: CalendarDayPiece<CalendarEvent>) =>
+        piece.day === wallToday ? calendarPieceState(piece, nowMs) : null;
+    /** The words a wall entry says without showing them: its state and the caller's `status`. */
+    const wallHidden = (event: CalendarEvent) =>
+        [
+            event.state === 'tentative'
+                ? labels.calendarViewTentative
+                : event.state === 'cancelled'
+                  ? labels.calendarViewCancelled
+                  : undefined,
+            event.status,
+        ]
+            .filter((word) => word)
+            .join(', ');
+    // What the wall does not draw, said once each in development when it is given (W-4).
+    const wallUnused = wall
+        ? [
+              onEventOpen !== undefined && 'onEventOpen',
+              onDayOpen !== undefined && 'onDayOpen',
+              eventHref !== undefined && 'eventHref',
+              editable && 'editable',
+              selectable && 'selectable',
+          ]
+              .filter((name) => name)
+              .join(' ')
+        : '';
+    useEffect(() => {
+        for (const name of wallUnused.split(' ')) {
+            if (name === '') continue;
+            warnOnce(
+                `wall ${name}`,
+                `[brix] CalendarView: the wall draws nothing to press, so \`${name}\` is not used there.`,
+            );
+        }
+    });
 
     const firstHour = Math.max(0, Math.min(23, Math.floor(hours[0])));
     const lastHour = Math.max(firstHour + 1, Math.min(24, Math.ceil(hours[1])));
@@ -2274,6 +2398,11 @@ export function CalendarView({
         typeof dayHeader === 'function'
             ? dayHeader({ day, view, kind, today: day === today, outside })
             : dayHeader;
+    /** What the header draws for a wall day: today is the wall's own, so a server's markup marks none. */
+    const wallHeaderOf = (day: string): ReactNode =>
+        typeof dayHeader === 'function'
+            ? dayHeader({ day, view, kind: 'heading', today: day === wallToday, outside: false })
+            : dayHeader;
     const openFromList = useCallback((event: CalendarEvent) => {
         setOpenMore(null);
         latestOpen.current?.(event);
@@ -2411,7 +2540,7 @@ export function CalendarView({
             {...rest}
             data-slot="calendar-view"
             data-view={view}
-            data-layout={compact ? 'compact' : 'full'}
+            data-layout={layoutName}
             data-lines={threeLines ? '3' : twoLines ? '2' : undefined}
             className={cn(CALENDAR_ROOT, className)}
             style={
@@ -2420,59 +2549,238 @@ export function CalendarView({
                     : style
             }
         >
-            <div
-                data-slot="calendar-view-toolbar"
-                className={CALENDAR_TOOLBAR}
-                onFocus={trackFocus}
-                onBlur={trackBlur}
-            >
-                <Button type="button" variant="outline" size="sm" onClick={goToday}>
-                    {labels.calendarViewTodayLabel}
-                </Button>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={previousLabel}
-                    onClick={() => goBy(-1)}
+            {wall ? null : (
+                <div
+                    data-slot="calendar-view-toolbar"
+                    className={CALENDAR_TOOLBAR}
+                    onFocus={trackFocus}
+                    onBlur={trackBlur}
                 >
-                    <ChevronLeftIcon className="rtl:-scale-x-100" />
-                </Button>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={nextLabel}
-                    onClick={() => goBy(1)}
-                >
-                    <ChevronRightIcon className="rtl:-scale-x-100" />
-                </Button>
-                <Title data-slot="calendar-view-title" className={CALENDAR_TITLE}>
-                    {title}
-                </Title>
-                {weekNumbers && (compact || (view !== 'month' && !monthAgenda)) ? (
-                    <span className={CALENDAR_TITLE_WEEK}>
-                        {formatLabel(labels.calendarViewWeekNumber, {
-                            // A span of days is numbered by its first day's week; a week by its middle day's.
-                            n: isoWeek(
-                                addDays(shownRange.start, view === 'days' && !compact ? 0 : 3),
-                            ),
-                        })}
-                    </span>
-                ) : null}
-                {compact || viewOptions.length < 2 ? null : (
-                    <SegmentedChoice
-                        className={CALENDAR_SWITCH}
-                        value={view}
-                        options={viewOptions}
-                        groupLabel={labels.calendarViewViews}
-                        testidPrefix="calendar-view-switch"
-                        onValueChange={askView}
-                    />
-                )}
-            </div>
+                    <Button type="button" variant="outline" size="sm" onClick={goToday}>
+                        {labels.calendarViewTodayLabel}
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={previousLabel}
+                        onClick={() => goBy(-1)}
+                    >
+                        <ChevronLeftIcon className="rtl:-scale-x-100" />
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={nextLabel}
+                        onClick={() => goBy(1)}
+                    >
+                        <ChevronRightIcon className="rtl:-scale-x-100" />
+                    </Button>
+                    <Title data-slot="calendar-view-title" className={CALENDAR_TITLE}>
+                        {title}
+                    </Title>
+                    {weekNumbers && (compact || (view !== 'month' && !monthAgenda)) ? (
+                        <span className={CALENDAR_TITLE_WEEK}>
+                            {formatLabel(labels.calendarViewWeekNumber, {
+                                // A span of days is numbered by its first day's week; a week by its middle day's.
+                                n: isoWeek(
+                                    addDays(shownRange.start, view === 'days' && !compact ? 0 : 3),
+                                ),
+                            })}
+                        </span>
+                    ) : null}
+                    {compact || viewOptions.length < 2 ? null : (
+                        <SegmentedChoice
+                            className={CALENDAR_SWITCH}
+                            value={view}
+                            options={viewOptions}
+                            groupLabel={labels.calendarViewViews}
+                            testidPrefix="calendar-view-switch"
+                            onValueChange={askView}
+                        />
+                    )}
+                </div>
+            )}
 
-            {compact ? (
+            {wall ? (
+                <div data-slot="calendar-view-wall" className={CALENDAR_WALL}>
+                    <div className={CALENDAR_WALL_TITLE_ROW}>
+                        <Title data-slot="calendar-view-title" className={CALENDAR_WALL_TITLE}>
+                            {title}
+                        </Title>
+                        {weekNumbers ? (
+                            <span className={cn(CALENDAR_TITLE_WEEK, CALENDAR_WALL_WEEK)}>
+                                {formatLabel(labels.calendarViewWeekNumber, {
+                                    n: isoWeek(
+                                        addDays(shownRange.start, wallView === 'days' ? 0 : 3),
+                                    ),
+                                })}
+                            </span>
+                        ) : null}
+                    </div>
+                    <div
+                        data-slot="calendar-view-wall-days"
+                        className={cn(CALENDAR_WALL_DAYS, calendarWallStack(wallDays.length).days)}
+                        style={{ '--brix-calendar-days': String(wallDays.length) } as CSSProperties}
+                    >
+                        {wallDays.map((entry) => {
+                            const isToday = entry.day === wallToday;
+                            const headingId = `${rootId}-wall-${entry.day}`;
+                            return (
+                                <section
+                                    key={entry.day}
+                                    data-slot="calendar-view-wall-day"
+                                    data-day={entry.day}
+                                    data-today={isToday ? '' : undefined}
+                                    aria-labelledby={headingId}
+                                    className={cn(
+                                        CALENDAR_WALL_DAY,
+                                        calendarWallStack(wallDays.length).day,
+                                        isToday && CALENDAR_WALL_TODAY,
+                                    )}
+                                >
+                                    <div className={CALENDAR_WALL_HEAD}>
+                                        <SubHeading
+                                            id={headingId}
+                                            className={cn(
+                                                CALENDAR_WALL_HEADING,
+                                                isToday && CALENDAR_WALL_HEADING_TODAY,
+                                            )}
+                                            aria-describedby={describedBy(entry.day, 'heading')}
+                                        >
+                                            {text.weekdayName?.(entry.day) ??
+                                                text.weekday(entry.day)}{' '}
+                                            <span
+                                                className={cn(
+                                                    CALENDAR_WALL_DATE,
+                                                    isToday && CALENDAR_WALL_HEADING_TODAY,
+                                                )}
+                                            >
+                                                {text.shortDay?.(entry.day) ?? text.day(entry.day)}
+                                            </span>
+                                            {isToday ? ' ' : null}
+                                            {isToday ? (
+                                                <Badge
+                                                    tone="neutral"
+                                                    className={CALENDAR_WALL_TODAY_BADGE}
+                                                >
+                                                    {labels.calendarViewTodayLabel}
+                                                </Badge>
+                                            ) : null}
+                                        </SubHeading>
+                                        {hasHeader ? (
+                                            <div
+                                                id={headId(entry.day, 'heading')}
+                                                data-slot="calendar-view-day-header"
+                                                data-kind="heading"
+                                                aria-hidden="true"
+                                                className={CALENDAR_WALL_HEADER}
+                                            >
+                                                {wallHeaderOf(entry.day)}
+                                            </div>
+                                        ) : null}
+                                    </div>
+                                    {entry.pieces.length > 0 ? (
+                                        <ol className={CALENDAR_WALL_LIST}>
+                                            {entry.pieces.map((piece) => {
+                                                const { event } = piece;
+                                                const tone = toneParts(event.tone);
+                                                const state = wallState(piece);
+                                                const hidden = wallHidden(event);
+                                                const startMs =
+                                                    typeof event.start === 'number'
+                                                        ? event.start
+                                                        : new Date(event.start).getTime();
+                                                const at =
+                                                    piece.allDay ||
+                                                    piece.startsBefore ||
+                                                    !Number.isFinite(startMs)
+                                                        ? piece.day
+                                                        : new Date(startMs).toISOString();
+                                                return (
+                                                    <li
+                                                        key={String(event.id)}
+                                                        data-slot="calendar-view-event"
+                                                        data-kind="wall"
+                                                        data-tone={tone.name}
+                                                        data-event={String(event.id)}
+                                                        data-state={event.state}
+                                                        data-now={state ?? undefined}
+                                                        className={cn(
+                                                            CALENDAR_WALL_ITEM,
+                                                            event.state === 'tentative' &&
+                                                                CALENDAR_WALL_TENTATIVE,
+                                                        )}
+                                                        style={tone.style as CSSProperties}
+                                                    >
+                                                        <span className={CALENDAR_WALL_TIME}>
+                                                            <time dateTime={at}>
+                                                                <bdi dir="ltr">
+                                                                    {calendarPieceTime(
+                                                                        piece,
+                                                                        text,
+                                                                        allDay,
+                                                                    )}
+                                                                </bdi>
+                                                            </time>
+                                                            {state === 'now' ? (
+                                                                <Badge
+                                                                    tone="neutral"
+                                                                    className={
+                                                                        CALENDAR_WALL_NOW_BADGE
+                                                                    }
+                                                                >
+                                                                    {labels.calendarViewNow}
+                                                                </Badge>
+                                                            ) : null}
+                                                            {eventStatus === undefined
+                                                                ? null
+                                                                : statusOf(event)}
+                                                        </span>
+                                                        <span
+                                                            className={cn(
+                                                                CALENDAR_WALL_NAME,
+                                                                state === 'ended' &&
+                                                                    CALENDAR_WALL_ENDED,
+                                                                event.state === 'cancelled' &&
+                                                                    CALENDAR_CANCELLED,
+                                                            )}
+                                                        >
+                                                            {eventContent === undefined
+                                                                ? event.title
+                                                                : (contentOf(eventContent, {
+                                                                      event,
+                                                                      view,
+                                                                      day: entry.day,
+                                                                      kind: 'wall',
+                                                                  }) ?? event.title)}
+                                                        </span>
+                                                        {event.detail ? (
+                                                            <span className={CALENDAR_WALL_DETAIL}>
+                                                                {event.detail}
+                                                            </span>
+                                                        ) : null}
+                                                        {hidden ? (
+                                                            <span className={CALENDAR_STATUS}>
+                                                                {hidden}
+                                                            </span>
+                                                        ) : null}
+                                                    </li>
+                                                );
+                                            })}
+                                        </ol>
+                                    ) : (
+                                        <p className={CALENDAR_WALL_EMPTY}>
+                                            {labels.calendarViewEmptyTitle}
+                                        </p>
+                                    )}
+                                </section>
+                            );
+                        })}
+                    </div>
+                </div>
+            ) : compact ? (
                 <div className={CALENDAR_BOX} onFocus={trackFocus} onBlur={trackBlur}>
                     <CalendarStrip
                         label={text.title('week', date, weekStartDay)}
@@ -3159,19 +3467,21 @@ export function CalendarView({
                     }}
                 />
             ) : null}
-            {editable && hoursView ? (
+            {editable && hoursView && !wall ? (
                 <span id={instructionsId} className={CALENDAR_STATUS}>
                     {labels.calendarViewInstructions}
                 </span>
             ) : null}
-            <span
-                data-slot="calendar-view-status"
-                role="status"
-                aria-live="polite"
-                className={CALENDAR_STATUS}
-            >
-                {status}
-            </span>
+            {wall ? null : (
+                <span
+                    data-slot="calendar-view-status"
+                    role="status"
+                    aria-live="polite"
+                    className={CALENDAR_STATUS}
+                >
+                    {status}
+                </span>
+            )}
         </div>
     );
 }

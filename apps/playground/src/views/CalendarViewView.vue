@@ -341,6 +341,61 @@ const linkedHref = (event: CalendarEvent) =>
             </DemoBlock>
 
             <DemoBlock
+                title="On a wall"
+                note="With `layout` set to `wall` the view's days are columns with nothing to press: the
+                      week at 18px, the work week at 15px, and a box under 9em a day, which stacks its
+                      days, right to left. Today's day takes the bar, an ended job is muted and the
+                      one under way says Now."
+            >
+                <div class="grid gap-6" data-testid="calendar-wall">
+                    <div class="text-[18px]">
+                        <CalendarView
+                            :events="benchCalendar"
+                            view="week"
+                            layout="wall"
+                            date="2026-12-09"
+                            :now="benchNow"
+                            :time-zone="zone"
+                            locale="en-GB"
+                            week-numbers
+                            data-testid="calendar-wall-week"
+                        >
+                            <template #day-header="{ day }">{{
+                                benchLongDayHeaders[day]
+                            }}</template>
+                        </CalendarView>
+                    </div>
+                    <div class="text-[15px]">
+                        <CalendarView
+                            :events="benchCalendar"
+                            view="workweek"
+                            layout="wall"
+                            date="2026-12-09"
+                            :now="benchNow"
+                            :time-zone="zone"
+                            locale="en-GB"
+                            title-as="h3"
+                            data-testid="calendar-wall-work"
+                        />
+                    </div>
+                    <div class="w-full max-w-[360px] text-[15px]" dir="rtl">
+                        <CalendarView
+                            :events="benchCalendar"
+                            view="days"
+                            :days="3"
+                            layout="wall"
+                            date="2026-12-08"
+                            :now="benchNow"
+                            :time-zone="zone"
+                            locale="en-GB"
+                            title-as="h3"
+                            data-testid="calendar-wall-narrow"
+                        />
+                    </div>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
                 title="Editing"
                 note="Week 50 in the day, work week and week views. With `editable` a timed block
                       moves by pointer and by keyboard (Space lifts it, the arrows move it by

@@ -10696,7 +10696,7 @@ at 360px, left to right and right to left.
 
 **Status: approved by the owner on 2026-12-24, with every recommendation the page prints and
 the three consequences it names (the theme check's role groups, the touch rules on the week row,
-the `calendarViewNow` label). D and H are built ("Stage 22, D" and "Stage 22, H", below).** Three pieces, each with its choices
+the `calendarViewNow` label). All three are built ("Stage 22, D", "Stage 22, H" and "Stage 22, W", below).** Three pieces, each with its choices
 numbered and the recommended one first; every pairing is measured in house order on the page, and
 no new contract entry is proposed.
 
@@ -10857,3 +10857,59 @@ rules the fifth, all of which name the family already.
 **Playgrounds.** Both family pages draw the page's scene, "A day header that grows": Wednesday's
 three lines in the month with the course bar across it, the work week's heads and the agenda's
 line beneath its heading.
+
+### Stage 22, W: the wall, as built (issue 222, 2026-12-24)
+
+**Status: built in both packages**, with every W choice the page recommends (W-1 A to W-10 A) and
+the new label `calendarViewNow` ("Now") in all six catalogues. `layout="wall"` draws
+`data-slot="calendar-view-wall"`: the range's title as the `titleAs` heading (with the week's
+number under `weekNumbers`), then `calendar-view-wall-days`, a grid of the view's days
+(`--brix-calendar-days`) inside an `@container`, which stacks under 9em of the wall a day. Each day is a `section`
+named by its heading (the weekday, the date and, today, the neutral "Today" badge), the
+`day-header` slot (kind `'heading'`) a line beneath it, then an `ol` of every entry in the agenda's
+order and parts of the day, or "Nothing planned". No toolbar, no status line, no grid and nothing
+focusable is drawn, whatever listens; `range-change` reports `layout: 'wall'`, and without `date`
+the wall follows today.
+
+**What the shipped parts do differently from the page.**
+
+- **Two wrappers the page draws as CSS**: the title and the week number sit in a row of their own
+  (`CALENDAR_WALL_TITLE_ROW`), and a day's heading and its header in a head box
+  (`CALENDAR_WALL_HEAD`, `grid gap-[0.15em]`), so the header keeps its place under a heading that
+  wraps.
+- **The week number is `CALENDAR_TITLE_WEEK` at `text-[0.875em]`** (`CALENDAR_WALL_WEEK`), the
+  toolbar's look scaled with the wall, not a string of its own.
+- **The badges are sized in em**: "Today" at `0.55em` of the heading and "Now" at `0.8em` of the
+  time, the neutral badge otherwise unchanged.
+- **Today's date takes the heading's ink too** (`CALENDAR_WALL_HEADING_TODAY` on the date span),
+  so the heading reads as one line in `--primary-on-wash`, the thirty-third of `pairs` plain on a
+  card.
+- **An all-day part is never ended or running**, and the state is read from `calendarPieceState`, a
+  new core function (an event with no end lasts 30 minutes, as everywhere in the family).
+- **The state and `status` are hidden words** (`sr-only`) after the entry, since the entry is no
+  button whose name could carry them; `event-status` draws after the time.
+- **`<time datetime>` is the start**, in UTC, or the day for an all-day part and for a part that
+  began on an earlier day.
+- **The day words are two optional formatters on `CalendarText`**, `weekdayName` (the long weekday)
+  and `shortDay` (day and short month), so a caller's own `CalendarText` still checks.
+- **No day is today before mount unless `now` is given**, so a server and the hydration of its
+  markup agree; the bar, the badges and the muted titles arrive on the client.
+- **W-10 A is amended: the days stack under 9em of the wall's own width a day** (owner approved,
+  2026-12-24), not under 42rem. Seen in the browser, the scene's week at 18px was 710px wide, so
+  its seven columns were 101px and "Wednesday" ran 21px into Thursday, with the Today badge over it
+  and notes and titles past the column. The threshold is a container query in em by the count of
+  days (`CALENDAR_WALL_STACK`, `calendarWallStack`): 18em for two days up to 63em for seven, and
+  none for one. A query's em resolves against the query container's font size (the wall's, checked
+  in Chromium 156), so it scales with W-6. As a fallback a day's one column is `minmax(0,1fr)` and
+  its heading `min-w-0 wrap-anywhere`, so a long word breaks rather than widening the day (the
+  header and the title already wrapped anywhere), and the Today badge wraps under the weekday.
+
+**Contract.** No new entry: the day words, times, details, header and an ended title are the
+twenty-sixth of `pairs` on a card, the headings and titles the twenty-ninth, today's heading the
+thirty-third, the badges the twenty-fourth, the rules the fifth of `indicators`, the today bar the
+thirty-third, and the tone edges the thirty-fifth, thirty-sixth, thirty-eighth, thirty-ninth and
+sixty-second; each names the wall as a site.
+
+**Playgrounds.** Both family pages draw "On a wall": the week at 18px with Wednesday's long day
+header, the work week at 15px, and a three-day box 360px wide (under its 27em), right to left,
+which stacks.

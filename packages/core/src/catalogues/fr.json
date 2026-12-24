@@ -457,6 +457,7 @@
   "calendarViewHintDay": "jour",
   "calendarViewHintEnd": "fin",
   "calendarViewNewEvent": "Nouvel événement",
+  "calendarViewNow": "En cours",
   "statTileNoValue": "Aucune donnée",
   "statTileLoading": "Chargement : {label}",
   "statTileError": "Cette valeur n’a pas pu être chargée",

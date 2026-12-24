@@ -178,7 +178,7 @@
             "type": "CalendarLayout",
             "required": false,
             "default": "'auto'",
-            "description": "How the view is drawn: `auto` turns compact below `compactBelow` and is full above it, `full` is always the month, the week or the agenda, and `compact` is always the week strip over the chosen day's list. Under `auto` the server and the first client frame draw full, and the view turns compact on mount where the viewport asks.",
+            "description": "How the view is drawn: `auto` turns compact below `compactBelow` and is full above it, `full` is always the month, the week or the agenda, `compact` is always the week strip over the chosen day's list, and `wall` is the view's days as read-only columns for a screen across a room. Under `auto` the server and the first client frame draw full, and the view turns compact on mount where the viewport asks.",
             "kind": "prop",
             "source": "brix"
           },
@@ -622,7 +622,7 @@
             "type": "CalendarLayout",
             "required": false,
             "default": "'auto'",
-            "description": "How the view is drawn: `auto` turns compact below `compactBelow` and is full above it, `full` is always the month, the week or the agenda, and `compact` is always the week strip over the chosen day's list. Under `auto` a render reads the viewport at once; a server, where there is none, and the hydration of its markup draw full, and the view turns compact after that.",
+            "description": "How the view is drawn: `auto` turns compact below `compactBelow` and is full above it, `full` is always the month, the week or the agenda, `compact` is always the week strip over the chosen day's list, and `wall` is the view's days as read-only columns for a screen across a room. Under `auto` a render reads the viewport at once; a server, where there is none, and the hydration of its markup draw full, and the view turns compact after that.",
             "kind": "prop",
             "source": "brix"
           },

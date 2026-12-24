@@ -1171,6 +1171,25 @@ export function calendarPieceTime(
 }
 
 /**
+ * Where a day's part of an event stands at `now` (epoch ms), as the wall draws today's events:
+ * `'ended'` once its end has passed, `'now'` from its start until its end, and `null` before it,
+ * for an all-day part, and for a start that does not read. An event with no end lasts the 30
+ * minutes it is drawn. The caller asks it of today's parts only.
+ */
+export function calendarPieceState(
+    piece: CalendarDayPiece<CalendarEventLike>,
+    now: number,
+): 'ended' | 'now' | null {
+    const { event } = piece;
+    if (piece.allDay || calendarIsAllDay(event)) return null;
+    const startMs = msOf(event.start);
+    if (!Number.isFinite(startMs) || !Number.isFinite(now)) return null;
+    const endMs = startMs + lengthOf(event);
+    if (endMs <= now) return 'ended';
+    return startMs <= now ? 'now' : null;
+}
+
+/**
  * The language the calendar writes in: `given` (the caller's prop, a default, or the document's
  * `lang`, in that order, which the component reads) when `Intl` accepts it, else the runtime's own
  * default language. One rule for headings, weekday names and times.
@@ -1226,6 +1245,10 @@ export interface CalendarText {
      * its own midnight in one that writes a 12-hour clock ("12:00 AM").
      */
     dayEnd?(): string;
+    /** A weekday's whole name, as the wall heads a day: "Wednesday". */
+    weekdayName?(day: string): string;
+    /** A day and a short month, as the wall dates a day: "9 Dec". */
+    shortDay?(day: string): string;
 }
 
 /**
@@ -1234,7 +1257,7 @@ export interface CalendarText {
  * Gregorian, so every date is written in the Gregorian calendar whatever the language's own
  * calendar is (a Persian or a Buddhist year would name a different month over the same days),
  * and in the language's own digits, in headings and day numbers alike. Build it once per language
- * and zone: it holds eleven formatters.
+ * and zone: it holds thirteen formatters.
  */
 export function calendarText(locale: string, timeZone?: string): CalendarText {
     const zone = readZone(timeZone);
@@ -1246,6 +1269,8 @@ export function calendarText(locale: string, timeZone?: string): CalendarText {
     const full = day({ weekday: 'long', day: 'numeric', month: 'long' });
     const fullYear = day({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const short = day({ day: 'numeric', month: 'long' });
+    const weekdayLong = day({ weekday: 'long' });
+    const shortMonth = day({ day: 'numeric', month: 'short' });
     const dayNumber = day({ day: 'numeric' });
     const numbers = new Intl.NumberFormat(locale, { useGrouping: false });
     const time = new Intl.DateTimeFormat(locale, {
@@ -1275,6 +1300,8 @@ export function calendarText(locale: string, timeZone?: string): CalendarText {
         },
         weekday: (d) => weekday.format(dayToUtc(readDay(d))),
         dayName: (d) => full.format(dayToUtc(readDay(d))),
+        weekdayName: (d) => weekdayLong.format(dayToUtc(readDay(d))),
+        shortDay: (d) => shortMonth.format(dayToUtc(readDay(d))),
         fullDate: (d) => fullYear.format(dayToUtc(readDay(d))),
         day: (d) => short.format(dayToUtc(readDay(d))),
         // The `day` part alone: some languages write a suffix after it ("9日", "9일").

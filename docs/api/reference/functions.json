@@ -1626,6 +1626,13 @@
             "description": "A timed event moved to start `to.minutes` after midnight on `to.day` in `timeZone`, its length kept (an event with no end is given the 30 minutes it is drawn): the new start and end as ISO strings with the zone's offset at each."
           },
           {
+            "name": "calendarPieceState",
+            "kind": "function",
+            "signature": "(piece: CalendarDayPiece<CalendarEventLike>, now: number) => \"ended\" | \"now\" | null",
+            "value": null,
+            "description": "Where a day's part of an event stands at `now` (epoch ms), as the wall draws today's events: `'ended'` once its end has passed, `'now'` from its start until its end, and `null` before it, for an all-day part, and for a start that does not read. An event with no end lasts the 30 minutes it is drawn. The caller asks it of today's parts only."
+          },
+          {
             "name": "calendarPieceTime",
             "kind": "function",
             "signature": "(piece: CalendarDayPiece<CalendarEventLike>, text: CalendarText, allDay: string) => string",
@@ -1679,7 +1686,7 @@
             "kind": "function",
             "signature": "(locale: string, timeZone?: string) => CalendarText",
             "value": null,
-            "description": "The words of `locale` for days and times. Days are written in UTC (they are calendar days), and times in `timeZone`, the runtime's own when none is given or `Intl` refuses it. The grid is Gregorian, so every date is written in the Gregorian calendar whatever the language's own calendar is (a Persian or a Buddhist year would name a different month over the same days), and in the language's own digits, in headings and day numbers alike. Build it once per language and zone: it holds eleven formatters."
+            "description": "The words of `locale` for days and times. Days are written in UTC (they are calendar days), and times in `timeZone`, the runtime's own when none is given or `Intl` refuses it. The grid is Gregorian, so every date is written in the Gregorian calendar whatever the language's own calendar is (a Persian or a Buddhist year would name a different month over the same days), and in the language's own digits, in headings and day numbers alike. Build it once per language and zone: it holds thirteen formatters."
           },
           {
             "name": "calendarWeek",

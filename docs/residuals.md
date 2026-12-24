@@ -5715,6 +5715,35 @@ never read as saying anything about the scripts.
 - **A month cell's day press is not seen in a browser**: `calendarCellGround` decides from the press's
   target in jsdom, where a press on the cell's border, on the 1px rule between cells or on a
   touch's drag that ends elsewhere was not tried.
+- **The wall was seen in a browser once, and its fix is not seen yet** (stage 22, W): at 18px in a
+  710px pane the seven columns were 101px and "Wednesday", the Today badge, notes and titles ran
+  past them, under the 42rem stacking first built. The fix (9em of the wall a day, by the count of
+  days, and long words breaking) is read from the class strings, the compiled utilities and the
+  suites; that a container query's em is the query container's font size was checked in Chromium
+  156 on a probe, not on the wall. Between 9em a day and the widest column a long word wraps
+  mid-word, which is the fallback, not the look; the `?dev` instrument was not run on the scenes.
+- **The wall's threshold counts days, not words**: 9em a day whatever the language, so a weekday
+  longer than its column above the threshold still breaks mid-word, and a seven-day wall at 18px
+  stacks under 1134px of its own width.
+- **The wall's tone edge is measured against its card only.** The edge is the tone's role on the
+  entry's bare card (the sparkline's, the radio circle's, the success, warning and info entries
+  against `--card`), so a caller's colour tone or `{ wash, ink }` tone draws its own edge colour,
+  which no entry holds; its title keeps `--foreground`, so nothing is read on the colour.
+- **A server marks no day of the wall as today unless `now` is given**: the clock is read once
+  mounted, so the first frame of a server-drawn wall has no bar, no "Now" badge and no muted ended
+  title, and they appear after hydration. A wall that is never hydrated never marks today.
+- **The wall's ended and running marks follow the minute tick**, so an event that ends is muted up
+  to a minute late; an all-day part is neither ended nor running.
+- **The wall's badges keep their padding in rem.** "Today" and "Now" take an em font size, but the
+  badge's own padding and radius are its rem utilities, so at a large font size they read a little
+  tight; the badge family's string is left as it is.
+- **An ended event says so only by its muted title.** The muted ink carries it for a reader who
+  looks; the hidden words name the state (tentative, cancelled) and `status`, and say nothing of
+  ended, as the running event's "Now" badge is read aloud.
+- **The usage example does not show the wall**: `layout` is an optional prop, which the example
+  rules keep out of the example; the playgrounds' "On a wall" scene is where it is drawn.
+- **A wall is not a live region.** Nothing announces a new day or a new entry; a screen across a
+  room is read by looking at it, and the status line is not drawn.
 
 ## Dialog on phones: what the work did not see
 

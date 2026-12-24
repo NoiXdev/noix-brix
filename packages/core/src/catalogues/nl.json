@@ -457,6 +457,7 @@
   "calendarViewHintDay": "dag",
   "calendarViewHintEnd": "einde",
   "calendarViewNewEvent": "Nieuwe afspraak",
+  "calendarViewNow": "Nu",
   "statTileNoValue": "Geen gegevens",
   "statTileLoading": "{label} laden",
   "statTileError": "Dit cijfer kon niet worden geladen",

@@ -652,7 +652,10 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   report the reader's choice; `eventStatus` fills the end of an agenda row. Days are decided in
   `timeZone`, words follow `locale` (else the document's `lang`) and the week starts where that
   language starts it unless `weekStart` says otherwise; `weekNumbers`, `hours` and `now` adjust
-  the grid. A crowded month day draws two rows and "+n more", which opens the day's list.
+  the grid. A crowded month day draws two rows and "+n more", which opens the day's list. `layout="wall"`
+  draws the view's days as read-only columns for a screen across a room (nothing to press, sizes
+  in em of the inherited font size, following today without `date`), and `onRangeChange` reports
+  it as `layout: 'wall'`.
 - `AvailabilityGrid`, with the types `AvailabilityRow`, `AvailabilityBlock`, `AvailabilityDraft`,
   `AvailabilitySuggestion`, `AvailabilityRowScope` and `AvailabilityTone`: free and busy time of
   people and resources side by side, with a proposed meeting to move. `rows` give each person or

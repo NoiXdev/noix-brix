@@ -457,6 +457,7 @@
   "calendarViewHintDay": "zi",
   "calendarViewHintEnd": "sfârșit",
   "calendarViewNewEvent": "Eveniment nou",
+  "calendarViewNow": "Acum",
   "statTileNoValue": "Fără date",
   "statTileLoading": "Se încarcă {label}",
   "statTileError": "Această valoare nu a putut fi încărcată",

@@ -13,6 +13,13 @@ import {
     CALENDAR_WEEK_SIX,
     CALENDAR_DAY_NUMBER,
     monthWeekTracks,
+    CALENDAR_WALL,
+    CALENDAR_WALL_DAY,
+    CALENDAR_WALL_DAYS,
+    CALENDAR_WALL_HEADING,
+    calendarWallStack,
+    CALENDAR_WALL_ITEM,
+    CALENDAR_WALL_TODAY,
     CALENDAR_BAR_TENTATIVE,
     CALENDAR_DOT_TENTATIVE,
     CALENDAR_EDGE,
@@ -122,5 +129,52 @@ describe("the month's tracks", () => {
         expect(CALENDAR_DAY_HEADER.split(' ')).toContain('mt-1');
         // 108px: the head's 28, three 20px lanes and a filler of 20, at least its 4.
         expect(28 + 3 * 20 + 20).toBe(108);
+    });
+});
+
+describe('the wall utilities', () => {
+    it('compiles the container, its columns, the today bar and the tone edge', async () => {
+        const fresh = () => compile(`${DARK}\n@tailwind utilities;`, { base: '/' });
+        const css = (await fresh()).build([
+            ...CALENDAR_WALL.split(' '),
+            ...CALENDAR_WALL_DAYS.split(' '),
+            ...CALENDAR_WALL_DAY.split(' '),
+            ...CALENDAR_WALL_TODAY.split(' '),
+            ...CALENDAR_WALL_ITEM.split(' '),
+        ]);
+        for (const rule of [
+            'container-type: inline-size',
+            'grid-template-columns: repeat(var(--brix-calendar-days,7),minmax(0,1fr))',
+            'height: 3px',
+            'border-inline-start-color: var(--brix-tone-edge)',
+            'border-inline-start-color: var(--brix-tone-edge-dark)',
+            'border-inline-start-width: 4px',
+        ])
+            expect(css, rule).toContain(rule);
+    });
+
+    it('stacks the days under 9em of the wall a day, by its count, and never one day', async () => {
+        expect(calendarWallStack(1)).toEqual({ days: '', day: '' });
+        for (let count = 2; count <= 7; count++) {
+            const width = `${count * 9}em`;
+            const { days, day } = calendarWallStack(count);
+            expect(days).toBe(`@max-[${width}]:grid-cols-1`);
+            expect(day).toBe(
+                `@max-[${width}]:border-s-0 @max-[${width}]:border-t @max-[${width}]:first:border-t-0`,
+            );
+            const css = (await compile(`${DARK}\n@tailwind utilities;`, { base: '/' })).build([
+                ...days.split(' '),
+                ...day.split(' '),
+            ]);
+            // The query's em is the wall's own font size, the query container's.
+            expect(css, width).toContain(`@container (width < ${width})`);
+            expect(css, width).toContain('grid-template-columns: repeat(1, minmax(0, 1fr))');
+            expect(css, width).toContain('border-top-width: 1px');
+        }
+        // A long word wraps in its column rather than widening the day, and the badge under it.
+        expect(CALENDAR_WALL_DAY.split(' ')).toContain('grid-cols-[minmax(0,1fr)]');
+        expect(CALENDAR_WALL_HEADING.split(' ')).toEqual(
+            expect.arrayContaining(['flex-wrap', 'min-w-0', 'wrap-anywhere']),
+        );
     });
 });
