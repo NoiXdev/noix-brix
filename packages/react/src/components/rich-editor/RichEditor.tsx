@@ -176,9 +176,22 @@ export type RichEditorProps<F extends RichEditorFormat = 'html'> = Omit<
      *
      * Read once, at the first render: the schema of a running editor cannot change, so a later
      * change does nothing. Remount with a `key` to build another. A seeded value is not reported
-     * back, so the first edit's HTML is the first to show formatting the list dropped.
+     * back, so the first edit's HTML is the first to show formatting the list dropped;
+     * `preserve` keeps what a stored value carries.
      */
     features?: readonly RichEditorFeature[];
+    /**
+     * The marks and nodes the schema keeps beside `features` for reading only, so a stored value's
+     * headings, quotes, struck or code text are drawn and written back unchanged by its first edit,
+     * while nothing authors more: what only this list names has no button, no keyboard shortcut, no
+     * typed rule and no paste rule, and a link it alone keeps is made from no typed or pasted URL.
+     * Copying, pasting and dragging content that already carries it keep it, because the schema
+     * reads it, and Enter and Tab still work inside a stored list. It keeps only the attributes a
+     * restricted editor keeps. The same tokens as `features`; `clearFormatting`, a button only, is
+     * ignored. Without `features` it changes nothing, because the whole kit is there. Read once, as
+     * `features` is.
+     */
+    preserve?: readonly RichEditorFeature[];
     /**
      * The consumer's own editor extensions, added after the kit and the link. Read once, when
      * the editor is built. They are outside the `features` allowlist, as the `editor` the ref
@@ -429,23 +442,24 @@ function selectionInCode(editor: Editor): boolean {
  * by stored HTML, which is why the content styles cover more than six.
  *
  * **`features` NARROWS IT.** Given, the list is an allowlist over the schema and the toolbar
- * together (core's `richEditorKitOptions` and `richEditorToolbar`): a mark or node it leaves out
- * is not in the schema, so its button is not drawn, its shortcut does nothing, and pasted or
- * seeded HTML that carries it is parsed without it. `extensions` adds the consumer's own after
- * the kit, and `toolbarActions` the consumer's own buttons after the built-in ones. A toolbar
- * that holds more than today's six wraps inside the box rather than being cut by it, and a
- * toolbar with nothing in it is not drawn at all.
+ * together (core's `richEditorKitOptions` and `richEditorToolbar`): a mark or node it leaves out is
+ * not in the schema, so its button is not drawn, its shortcut does nothing, and pasted or seeded
+ * HTML that carries it is parsed without it. `preserve` names what the schema keeps beside it for
+ * reading only (no button, shortcut, typed or paste rule), so a stored value loses nothing the list
+ * does not draw. `extensions` adds the consumer's own after the kit, and `toolbarActions` the
+ * consumer's own buttons after the built-in ones. A toolbar that holds more than today's six wraps
+ * inside the box rather than being cut by it, and a toolbar with nothing in it is not drawn at all.
  *
  * **WHAT THE HTML CAN CARRY**, so that a server's allowlist can be written from it. Every mode
  * writes `p` and `br`, which are always in the schema, and drops every `style`, `id` and `on*`
- * attribute and every element the schema does not hold. Restricted (`features` given): the
- * elements the list names (`strong`, `em`, `u`, `s`, `code`, `h1`-`h6`, `ul`, `ol`, `li`,
- * `blockquote`, `pre > code`, `hr`, `a`) and no attribute but a link's: `a[href]`, with the
- * fixed `target="_blank"` and `rel="noreferrer noopener"`. A pasted or seeded link's own
- * `target`, `rel`, `class` and `title`, a list's `start` and `type` and a code block's language
- * class are not kept. Not restricted: every element above, and the kit's attributes as the
- * library parses them: `a[href,target,rel,class,title]` (the fixed pair only where the content
- * names none), `ol[start,type]` and `pre > code[class="language-…"]`.
+ * attribute and every element the schema does not hold. Restricted (`features` given): the elements
+ * the list and `preserve` name (`strong`, `em`, `u`, `s`, `code`, `h1`-`h6`, `ul`, `ol`, `li`,
+ * `blockquote`, `pre > code`, `hr`, `a`) and no attribute but a link's: `a[href]`, with the fixed
+ * `target="_blank"` and `rel="noreferrer noopener"`. A pasted or seeded link's own `target`, `rel`,
+ * `class` and `title`, a list's `start` and `type` and a code block's language class are not kept.
+ * Not restricted: every element above, and the kit's attributes as the library parses them:
+ * `a[href,target,rel,class,title]` (the fixed pair only where the content names none),
+ * `ol[start,type]` and `pre > code[class="language-…"]`.
  *
  * **COLOUR.** Every colour here is a role or a share of one, and the content styles are brix's
  * own, written as descendant variants on the editable area, because the element that carries
@@ -542,6 +556,7 @@ export function RichEditor({
     format,
     contentAttributes,
     features: featuresProp,
+    preserve: preserveProp,
     extensions,
     toolbarActions,
     invalid = false,
@@ -583,7 +598,18 @@ export function RichEditor({
         }
         return undefined;
     });
-    const [kitOptions] = useState(() => richEditorKitOptions(features));
+    // Read once, as `features` is, and treated the same way when it is not a list.
+    const [preserve] = useState(() => {
+        if (Array.isArray(preserveProp)) return [...(preserveProp as readonly RichEditorFeature[])];
+        if (preserveProp !== undefined && process.env.NODE_ENV !== 'production') {
+            console.warn(
+                'Warning: `RichEditor` takes `preserve` as a list, and keeps nothing beside ' +
+                    '`features` for anything else. Give it an array, or leave it out.',
+            );
+        }
+        return undefined;
+    });
+    const [kitOptions] = useState(() => richEditorKitOptions(features, preserve));
     const [groups] = useState<ToolbarTool[][]>(() =>
         richEditorToolbar(features).map((group) =>
             group.flatMap((token) => {

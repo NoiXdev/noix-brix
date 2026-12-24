@@ -70,7 +70,16 @@
             "type": "readonly RichEditorFeature[]",
             "required": false,
             "default": null,
-            "description": "The marks, nodes and buttons the editor allows, as an allowlist. Not given: the kit's whole schema and today's six buttons. Given: the schema holds paragraphs, text, hard breaks, the undo history and the cursors, plus exactly what the list names, and the toolbar draws the buttons of what it names, in a fixed order (marks, headings, blocks, the link, removing formatting). `horizontalRule` is schema only and draws no button; `clearFormatting` is a button only. An empty list leaves paragraphs and text, and no toolbar.\n\nRead once, when the component is created: the schema of a running editor cannot change, so a later change does nothing. Remount with a `key` to build another. A seeded value is not reported back, so the first edit's HTML is the first to show formatting the list dropped.",
+            "description": "The marks, nodes and buttons the editor allows, as an allowlist. Not given: the kit's whole schema and today's six buttons. Given: the schema holds paragraphs, text, hard breaks, the undo history and the cursors, plus exactly what the list names, and the toolbar draws the buttons of what it names, in a fixed order (marks, headings, blocks, the link, removing formatting). `horizontalRule` is schema only and draws no button; `clearFormatting` is a button only. An empty list leaves paragraphs and text, and no toolbar.\n\nRead once, when the component is created: the schema of a running editor cannot change, so a later change does nothing. Remount with a `key` to build another. A seeded value is not reported back, so the first edit's HTML is the first to show formatting the list dropped; `preserve` keeps what a stored value carries.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "preserve",
+            "type": "readonly RichEditorFeature[]",
+            "required": false,
+            "default": null,
+            "description": "The marks and nodes the schema keeps beside `features` for reading only, so a stored value's headings, quotes, struck or code text are drawn and written back unchanged by its first edit, while nothing authors more: what only this list names has no button, no keyboard shortcut, no typed rule and no paste rule, and a link it alone keeps is made from no typed or pasted URL. Copying, pasting and dragging content that already carries it keep it, because the schema reads it, and Enter and Tab still work inside a stored list. It keeps only the attributes a restricted editor keeps. The same tokens as `features`; `clearFormatting`, a button only, is ignored. Without `features` it changes nothing, because the whole kit is there. Read once, as `features` is.",
             "kind": "prop",
             "source": "brix"
           },
@@ -353,7 +362,16 @@
             "type": "readonly RichEditorFeature[]",
             "required": false,
             "default": null,
-            "description": "The marks, nodes and buttons the editor allows, as an allowlist. Not given: the kit's whole schema and today's six buttons. Given: the schema holds paragraphs, text, hard breaks, the undo history and the cursors, plus exactly what the list names, and the toolbar draws the buttons of what it names, in a fixed order (marks, headings, blocks, the link, removing formatting). `horizontalRule` is schema only and draws no button; `clearFormatting` is a button only. An empty list leaves paragraphs and text, and no toolbar.\n\nRead once, at the first render: the schema of a running editor cannot change, so a later change does nothing. Remount with a `key` to build another. A seeded value is not reported back, so the first edit's HTML is the first to show formatting the list dropped.",
+            "description": "The marks, nodes and buttons the editor allows, as an allowlist. Not given: the kit's whole schema and today's six buttons. Given: the schema holds paragraphs, text, hard breaks, the undo history and the cursors, plus exactly what the list names, and the toolbar draws the buttons of what it names, in a fixed order (marks, headings, blocks, the link, removing formatting). `horizontalRule` is schema only and draws no button; `clearFormatting` is a button only. An empty list leaves paragraphs and text, and no toolbar.\n\nRead once, at the first render: the schema of a running editor cannot change, so a later change does nothing. Remount with a `key` to build another. A seeded value is not reported back, so the first edit's HTML is the first to show formatting the list dropped; `preserve` keeps what a stored value carries.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "preserve",
+            "type": "readonly RichEditorFeature[]",
+            "required": false,
+            "default": null,
+            "description": "The marks and nodes the schema keeps beside `features` for reading only, so a stored value's headings, quotes, struck or code text are drawn and written back unchanged by its first edit, while nothing authors more: what only this list names has no button, no keyboard shortcut, no typed rule and no paste rule, and a link it alone keeps is made from no typed or pasted URL. Copying, pasting and dragging content that already carries it keep it, because the schema reads it, and Enter and Tab still work inside a stored list. It keeps only the attributes a restricted editor keeps. The same tokens as `features`; `clearFormatting`, a button only, is ignored. Without `features` it changes nothing, because the whole kit is there. Read once, as `features` is.",
             "kind": "prop",
             "source": "brix"
           },

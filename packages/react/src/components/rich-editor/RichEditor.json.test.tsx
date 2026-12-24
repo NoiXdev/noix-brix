@@ -76,6 +76,21 @@ function reordered(value: unknown): unknown {
 }
 
 describe('RichEditor with format="json"', () => {
+    it('reads a stored node that preserve keeps, and holds it when preserve does not', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const value = doc({ type: 'heading', attrs: { level: 2 }, content: [text('Chain wear')] });
+        const kept = await mountJson({ value, features: ['bold'], preserve: ['heading2'] });
+
+        expect(kept.editor.isEditable).toBe(true);
+        expect(kept.editor.getHTML()).toContain('<h2>Chain wear</h2>');
+        expect(error).not.toHaveBeenCalled();
+        kept.unmount();
+
+        const held = await mountJson({ value, features: ['bold'] });
+        expect(held.editor.isEditable).toBe(false);
+        expect(error).toHaveBeenCalledTimes(1);
+    });
+
     it('reports the empty document, never null, for a document typed in and cleared', async () => {
         const onValueChange = vi.fn();
         const { editor, rerender } = await mountJson({ value: null, onValueChange });

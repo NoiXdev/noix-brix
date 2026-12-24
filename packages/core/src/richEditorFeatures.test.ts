@@ -28,6 +28,57 @@ const EVERY_FEATURE: readonly RichEditorFeature[] = [
 ];
 
 describe('richEditorKitOptions', () => {
+    it('builds the schema from the feature list and the preserve list together', () => {
+        const options = richEditorKitOptions(
+            ['bold'],
+            ['heading2', 'blockquote', 'strike', 'code'],
+        );
+        expect(options.kit).toMatchObject({
+            heading: { levels: [2] },
+            italic: false,
+            underline: false,
+            bulletList: false,
+        });
+        expect(options.kit).not.toHaveProperty('blockquote');
+        expect(options.kit).not.toHaveProperty('strike');
+        expect(options.kit).not.toHaveProperty('code');
+        expect(options.kit).not.toHaveProperty('bold');
+        expect(options.link).toBe(false);
+    });
+
+    it('joins the heading levels of both lists and adds the link a preserve list names', () => {
+        const options = richEditorKitOptions(['heading3'], ['heading1', 'heading3', 'link']);
+        expect(options.kit.heading).toEqual({ levels: [1, 3] });
+        expect(options.link).toBe(true);
+    });
+
+    it('keeps the list item while a preserve list names a list', () => {
+        expect(richEditorKitOptions([], ['orderedList']).kit).not.toHaveProperty('listItem');
+        expect(richEditorKitOptions([]).kit.listItem).toBe(false);
+    });
+
+    it('says what the preserve list alone brings in, for reading only', () => {
+        expect(
+            richEditorKitOptions(
+                ['bold', 'heading3'],
+                ['bold', 'strike', 'heading2', 'heading3', 'link'],
+            ).preserved,
+        ).toEqual({ kit: ['strike'], headingLevels: [2], link: true });
+        expect(richEditorKitOptions(['link'], ['link']).preserved).toEqual({
+            kit: [],
+            headingLevels: [],
+            link: false,
+        });
+        expect(richEditorKitOptions(['bold'])).not.toHaveProperty('preserved');
+    });
+
+    it('changes nothing with a preserve list and no feature list, or one that is not a list', () => {
+        expect(richEditorKitOptions(undefined, ['heading2'])).toEqual(richEditorKitOptions());
+        expect(richEditorKitOptions(['bold'], 'heading2' as never)).toEqual(
+            richEditorKitOptions(['bold']),
+        );
+    });
+
     it('keeps the whole kit, with its bundled link off, when no list is given', () => {
         expect(richEditorKitOptions()).toEqual({ kit: { link: false }, link: true });
     });

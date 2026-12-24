@@ -587,7 +587,9 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   the effect after the mount), for a command the toolbar does not carry. With no document only
   the box, the toolbar and an empty host are drawn. Attributes and `className` land on the
   box. Opt in to more: `features` (an allowlist of marks, nodes and buttons, read once),
-  `extensions` (your own, read once), `toolbarActions` (your own buttons, typed
+  `preserve` (marks and nodes the schema keeps beside `features` for reading only, with no
+  button, shortcut or typed rule, so a stored value's formatting survives its first edit, read
+  once), `extensions` (your own, read once), `toolbarActions` (your own buttons, typed
   `RichEditorAction`), `invalid`, and `insertText(text)` on the `ref`.
 - `DatePicker`, with `UntilDatePicker`, `provideDateFieldGuard` and the type `DateFieldGuard`, from
   `@noix-dev/brix-react/date-picker` (see "Families behind their own path" above): a date field

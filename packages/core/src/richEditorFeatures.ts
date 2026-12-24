@@ -10,6 +10,14 @@
  * (the document, paragraphs, text, hard breaks, undo history, the drop and gap cursors and the
  * trailing node) is never named and never switched off. Not given, it is today's editor: the
  * kit's whole schema and the six buttons in three groups.
+ *
+ * WHAT A PRESERVE LIST IS. Beside a feature list, a second list of the same tokens that the
+ * schema keeps and nothing authors: a stored value's headings, quotes, struck or code text are
+ * read, drawn and written back unchanged, with no button, no keyboard shortcut, no typed rule
+ * and no paste rule to add more, and a link kept only this way is neither made from a typed URL
+ * nor from a pasted one. What the schema reads it still reads, so copying, pasting and dragging
+ * content that already carries it keep it, and the list keymap works inside a stored list.
+ * Without a feature list it adds nothing, because the whole kit is there already.
  */
 
 /** One feature of the rich editor's schema or toolbar. */
@@ -39,6 +47,13 @@ export interface RichEditorKitOptions {
     kit: Record<string, false | Record<string, unknown>>;
     /** Whether the configured link extension is added. */
     link: boolean;
+    /**
+     * What a preserve list keeps beside the feature list, for reading only: the kit extensions,
+     * the heading levels and whether the link are in the schema with nothing that authors them
+     * (no shortcut, no typed or paste rule, no autolink). Present only when a preserve list was
+     * taken, so a call without one returns what it did before.
+     */
+    preserved?: { kit: string[]; headingLevels: number[]; link: boolean };
 }
 
 const HEADINGS = [
@@ -97,12 +112,20 @@ function known(features: readonly RichEditorFeature[]): Set<RichEditorFeature> {
  * keymap stay while either list is named; headings keep exactly the levels named, and are off
  * with none; the configured link is added only when `link` is named. An unknown token is ignored
  * and a repeated one counts once. A value that is not a list (untyped data) counts as not given.
+ *
+ * `preserve` names what the schema keeps beside `features` and the toolbar does not draw
+ * (`richEditorToolbar` reads `features` alone): the kit is built from the two lists together,
+ * heading levels and the link included, and `preserved` says what the preserve list alone
+ * brought in, which the editor keeps for reading only. It changes nothing without a feature
+ * list, and a value that is not a list counts as none.
  */
 export function richEditorKitOptions(
     features?: readonly RichEditorFeature[],
+    preserve?: readonly RichEditorFeature[],
 ): RichEditorKitOptions {
     if (!Array.isArray(features)) return { kit: { link: false }, link: true };
-    const named = known(features);
+    const given = known(features);
+    const named = known(Array.isArray(preserve) ? [...features, ...preserve] : features);
     const kit: Record<string, false | Record<string, unknown>> = { link: false };
     for (const token of ONE_TO_ONE) {
         if (!named.has(token)) kit[token] = false;
@@ -113,7 +136,15 @@ export function richEditorKitOptions(
     }
     const levels = HEADINGS.flatMap((token, index) => (named.has(token) ? [index + 1] : []));
     kit.heading = levels.length === 0 ? false : { levels };
-    return { kit, link: named.has('link') };
+    const options: RichEditorKitOptions = { kit, link: named.has('link') };
+    if (!Array.isArray(preserve)) return options;
+    const only = (token: RichEditorFeature) => named.has(token) && !given.has(token);
+    options.preserved = {
+        kit: ONE_TO_ONE.filter(only),
+        headingLevels: HEADINGS.flatMap((token, index) => (only(token) ? [index + 1] : [])),
+        link: only('link'),
+    };
+    return options;
 }
 
 /**

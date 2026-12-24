@@ -204,6 +204,24 @@ describe('RichEditor with format="json"', () => {
         expect(emitted?.content?.[2]).toEqual(value.content?.[2]);
     });
 
+    it('reads a stored node that preserve keeps, and holds it when preserve does not', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const value = doc({ type: 'heading', attrs: { level: 2 }, content: [text('Chain wear')] });
+        const kept = await mountJson({
+            modelValue: value,
+            features: ['bold'],
+            preserve: ['heading2'],
+        });
+
+        expect(kept.editor.isEditable).toBe(true);
+        expect(kept.editor.getHTML()).toContain('<h2>Chain wear</h2>');
+        expect(error).not.toHaveBeenCalled();
+
+        const held = await mountJson({ modelValue: value, features: ['bold'] });
+        expect(held.editor.isEditable).toBe(false);
+        expect(error).toHaveBeenCalledTimes(1);
+    });
+
     it('holds a value its schema cannot read read-only, and emits nothing', async () => {
         const error = vi.spyOn(console, 'error').mockImplementation(() => {});
         // The library warns for content it cannot read: the value never reaches it.

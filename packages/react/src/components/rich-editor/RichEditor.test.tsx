@@ -1,5 +1,5 @@
 import { Editor, Extension } from '@tiptap/core';
-import { DEFAULT_UI_LABELS, type UiLabels } from '@noix-dev/brix-core';
+import { DEFAULT_UI_LABELS, type RichEditorFeature, type UiLabels } from '@noix-dev/brix-core';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { type ComponentProps, StrictMode, useState } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -1033,6 +1033,19 @@ describe('RichEditor', () => {
                 );
             });
 
+        /** Types text one character at a time through the view, as a keyboard does, rules and all. */
+        const typeText = (editor: Editor, text: string) =>
+            act(() => {
+                for (const character of text) {
+                    const { from, to } = editor.state.selection;
+                    const insert = () => editor.state.tr.insertText(character, from, to);
+                    const handled = editor.view.someProp('handleTextInput', (handler) =>
+                        handler(editor.view, from, to, character, insert),
+                    );
+                    if (handled !== true) editor.view.dispatch(insert());
+                }
+            });
+
         const action = (overrides: Partial<NonNullable<Props['toolbarActions']>[number]> = {}) => ({
             key: 'placeholder',
             label: 'Insert the customer’s name',
@@ -1244,6 +1257,150 @@ describe('RichEditor', () => {
                     },
                 });
             });
+        });
+
+        /** A stored value that carries formatting the toolbar below does not offer. */
+        const STORED =
+            '<h2>Chain wear</h2><blockquote><p>Check the <s>old</s> <code>pin</code></p></blockquote>' +
+            '<p>Done</p>';
+
+        it('drops a stored value’s formatting on the first edit without preserve', () => {
+            const onValueChange = vi.fn();
+            const { handle } = mountEditor({ value: STORED, features: ['bold'], onValueChange });
+
+            act(() => {
+                editorOf(handle).commands.insertContent('X');
+            });
+
+            expect(String(onValueChange.mock.calls.at(-1)?.[0] ?? '')).not.toMatch(
+                /<h2>|<blockquote>|<s>|<code>/,
+            );
+        });
+
+        it('keeps what preserve names through the first edit, with no button for it', () => {
+            const onValueChange = vi.fn();
+            const { container, handle } = mountEditor({
+                value: STORED,
+                features: ['bold'],
+                preserve: ['heading2', 'blockquote', 'strike', 'code'],
+                onValueChange,
+            });
+
+            act(() => {
+                editorOf(handle).commands.insertContent('X');
+            });
+
+            expect(onValueChange.mock.calls.at(-1)?.[0]).toBe(
+                `<h2>X${STORED.slice('<h2>'.length)}`,
+            );
+            expect(buttonsOf(container)).toEqual(['rich-editor-bold']);
+        });
+
+        it('keeps a preserved heading level beside the toolbar’s own', () => {
+            const { container, handle } = mountEditor({
+                value: '<h3>Hubs</h3><h2>Rims</h2>',
+                features: ['heading3'],
+                preserve: ['heading2'],
+            });
+
+            expect(editorOf(handle).getHTML()).toBe('<h3>Hubs</h3><h2>Rims</h2>');
+            expect(buttonsOf(container)).toEqual(['rich-editor-heading-3']);
+        });
+
+        it('does not answer the shortcut or the typed rule of what preserve keeps', () => {
+            // The control first: with heading 2 as a feature, both make one.
+            const control = mountEditor({ value: '<p>Spoke key</p>', features: ['heading2'] });
+            const shown = editorOf(control.handle);
+            press(shown, '2', { altKey: true, code: 'Digit2' });
+            expect(shown.getHTML()).toContain('<h2>Spoke key</h2>');
+            act(() => {
+                shown.commands.setContent('');
+            });
+            typeText(shown, '## ');
+            expect(shown.getHTML()).toContain('<h2></h2>');
+            control.unmount();
+
+            const { handle } = mountEditor({
+                value: '<p>Spoke key</p>',
+                features: ['bold'],
+                preserve: ['heading2', 'blockquote'],
+            });
+            const editor = editorOf(handle);
+            press(editor, '2', { altKey: true, code: 'Digit2' });
+            expect(editor.getHTML()).toBe('<p>Spoke key</p>');
+            act(() => {
+                editor.commands.setContent('');
+            });
+            typeText(editor, '## ');
+            typeText(editor, '> ');
+            expect(editor.getHTML()).not.toMatch(/<h2>|<blockquote>/);
+        });
+
+        it('keeps a heading level of the feature list typed beside a preserved one', () => {
+            const { handle } = mountEditor({
+                value: '',
+                features: ['heading3'],
+                preserve: ['heading2'],
+            });
+            const editor = editorOf(handle);
+            press(editor, '2', { altKey: true, code: 'Digit2' });
+            expect(editor.getHTML()).not.toContain('<h2>');
+            press(editor, '3', { altKey: true, code: 'Digit3' });
+            expect(editor.getHTML()).toContain('<h3>');
+        });
+
+        it('does not autolink a typed URL under a link that preserve alone keeps', () => {
+            const control = mountEditor({ value: '', features: ['link'] });
+            act(() => {
+                editorOf(control.handle).commands.insertContent('https://bikes.test ');
+            });
+            expect(editorOf(control.handle).getHTML()).toContain('<a ');
+            control.unmount();
+
+            const { handle } = mountEditor({
+                value: '<p><a href="https://shop.test">Shop</a></p>',
+                features: ['bold'],
+                preserve: ['link'],
+            });
+            const editor = editorOf(handle);
+            expect(editor.getHTML()).toContain('href="https://shop.test"');
+            act(() => {
+                editor.commands.setContent('');
+                editor.commands.insertContent('https://bikes.test ');
+            });
+            expect(editor.getHTML()).not.toContain('<a ');
+        });
+
+        it('reads preserve once', () => {
+            const preserve: RichEditorFeature[] = ['heading2'];
+            const { handle, rerender } = mountEditor({ value: '', features: ['bold'], preserve });
+
+            preserve.push('blockquote');
+            rerender({ value: '', features: ['bold'], preserve: ['blockquote', 'strike'] });
+
+            expect(editorOf(handle).schema.nodes.heading).toBeDefined();
+            expect(editorOf(handle).schema.nodes.blockquote).toBeUndefined();
+            expect(editorOf(handle).schema.marks.strike).toBeUndefined();
+        });
+
+        it('changes nothing with preserve and no features', () => {
+            const { container, handle } = mountEditor({ value: '', preserve: ['heading2'] });
+
+            expect(buttonsOf(container)).toEqual(TOOLS.map(([name]) => `rich-editor-${name}`));
+            expect(editorOf(handle).schema.marks.underline).toBeDefined();
+        });
+
+        it('treats a preserve value that is not a list as none, and warns', () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const { handle } = mountEditor({
+                value: STORED,
+                features: ['bold'],
+                preserve: null as never,
+            });
+
+            expect(editorOf(handle).schema.nodes.heading).toBeUndefined();
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(String(warn.mock.calls[0]?.[0])).toContain('`preserve`');
         });
 
         it('treats a features value that is not a list as not given, and warns', () => {
