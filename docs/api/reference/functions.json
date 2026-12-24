@@ -3185,6 +3185,36 @@
         "types": ["AttributionPart", "MapStep", "MapView"]
       },
       {
+        "id": "point-map",
+        "title": "Point map",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "POINT_MAP_EMPTY_ZOOM",
+            "kind": "constant",
+            "signature": "number",
+            "value": "3",
+            "description": "The zoom a map of many points opens at with nothing to show, the location map's."
+          },
+          {
+            "name": "POINT_MAP_ONE_ZOOM",
+            "kind": "constant",
+            "signature": "number",
+            "value": "15",
+            "description": "The zoom a map of many points opens at on one place, the location map's zoom on a point."
+          },
+          {
+            "name": "pointMapFrame",
+            "kind": "function",
+            "signature": "(points: readonly LocationPoint[]) => PointMapFrame",
+            "value": null,
+            "description": "The frame round `points`, each held as a map holds it (the latitude inside what the map draws, the longitude wrapped into -180 to 180). The box takes the smallest and the largest of each, so points on both sides of the date line are fitted the long way round."
+          }
+        ],
+        "types": ["PointMapFrame"]
+      },
+      {
         "id": "json-filter",
         "title": "Json filter",
         "family": null,
@@ -3762,6 +3792,13 @@
             "description": "The labels the PIN field family reads, with their English defaults."
           },
           {
+            "name": "POINT_MAP_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the point map family reads, with their English defaults."
+          },
+          {
             "name": "PRESENCE_LABELS",
             "kind": "constant",
             "signature": null,
@@ -4078,6 +4115,7 @@
           "NumericKeypadLabels",
           "PaginationLabels",
           "PinFieldLabels",
+          "PointMapLabels",
           "PresenceLabels",
           "ProgressBarLabels",
           "ProseLabels",

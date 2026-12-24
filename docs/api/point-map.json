@@ -1,0 +1,266 @@
+{
+  "schema": 1,
+  "family": "point-map",
+  "title": "Point map",
+  "group": "Display",
+  "summary": "A map of many places, each a marker in a state or a colour tone with a popup of its own, over the application's own tiles, behind its own door.",
+  "playground": {
+    "vue": "/point-map",
+    "react": "/point-map"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue/point-map",
+    "peers": ["leaflet"],
+    "components": [
+      {
+        "name": "PointMap",
+        "importPath": "@noix-dev/brix-vue/point-map",
+        "peers": ["leaflet"],
+        "description": "A map of many places, each a marker in a state tone or a colour tone, over the application's own tiles. A marker is the location map's pin with its body in the tone's fill and a glyph per semantic tone, so a tone never rests on its colour alone; a press on it, or Enter, opens its popup on `--popover` with the label, the status and the `popup` slot, and says `select` with the point's id. One popup is open at a time; Escape, its close button or a press on the map closes it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "points",
+            "type": "readonly PointMapPoint[]",
+            "required": true,
+            "default": null,
+            "description": "The places, drawn and reached in this order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tileUrl",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The tile template, such as `https://tiles.example/{z}/{x}/{y}.png`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tileUrlDark",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The tile template drawn while the map is in dark mode.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "attribution",
+            "type": "string | readonly AttributionPart[]",
+            "required": true,
+            "default": null,
+            "description": "The tile provider's credit: text, or parts of text and links.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "center",
+            "type": "LocationPoint",
+            "required": false,
+            "default": "undefined",
+            "description": "Where a map with no points opens, at zoom 3.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "minZoom",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The farthest the map zooms out; read once, when the map is built.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxZoom",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The farthest the map zooms in; read once, when the map is built.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The map's name.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "select",
+            "payload": "id: string",
+            "description": "Called with a point's id as its popup opens, by a press or a key on its marker.",
+            "source": "brix"
+          },
+          {
+            "name": "load-error",
+            "payload": "error: unknown",
+            "description": "Called when the map library or the first tiles could not be loaded.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "popup",
+            "props": "{ point: PointMapPoint }",
+            "description": "What the popup draws under the label and the status, for the point it is open on."
+          }
+        ],
+        "exposed": [
+          {
+            "name": "fit",
+            "type": "() => void",
+            "description": "Brings every point into view again: the frame the map opened on, from the points as they are now."
+          }
+        ]
+      }
+    ],
+    "types": ["PointMapPoint", "PointMapTone"],
+    "example": "<script setup lang=\"ts\">\nimport { PointMap, type PointMapPoint } from '@noix-dev/brix-vue/point-map';\nimport { ref } from 'vue';\n\nconst vans: PointMapPoint[] = [\n    { id: 'van-1', label: 'Van 1', lat: 50.9413, lng: 6.9583, tone: 'success', status: 'On a job' },\n    { id: 'van-2', label: 'Van 2', lat: 50.9301, lng: 6.9502, tone: 'danger', status: 'Flat tyre' },\n    { id: 'depot', label: 'Depot', lat: 50.9375, lng: 6.9603, tone: 'neutral', status: 'Closed' },\n];\nconst chosen = ref<string | null>(null);\n</script>\n\n<template>\n    <PointMap\n        label=\"Vans on the road\"\n        tile-url=\"https://tiles.example/{z}/{x}/{y}.png\"\n        attribution=\"Tiles © Example Maps\"\n        :points=\"vans\"\n        @select=\"chosen = $event\"\n    >\n        <template #popup=\"{ point }\">\n            <a :href=\"`/vans/${point.id}`\">Open the jobs of {{ point.label }}</a>\n        </template>\n    </PointMap>\n    <p>Chosen: {{ chosen ?? 'none' }}</p>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react/point-map",
+    "peers": ["leaflet"],
+    "components": [
+      {
+        "name": "PointMap",
+        "importPath": "@noix-dev/brix-react/point-map",
+        "peers": ["leaflet"],
+        "description": "A map of many places, each a marker in a state tone or a colour tone, over the application's own tiles. A marker is the location map's pin with its body in the tone's fill and a glyph per semantic tone, so a tone never rests on its colour alone; a press on it, or Enter, opens its popup on `--popover` with the label, the status and what `popup` draws, and calls `onSelect` with the point's id. One popup is open at a time; Escape, its close button or a press on the map closes it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "points",
+            "type": "readonly PointMapPoint[]",
+            "required": true,
+            "default": null,
+            "description": "The places, drawn and reached in this order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tileUrl",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The tile template, such as `https://tiles.example/{z}/{x}/{y}.png`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tileUrlDark",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The tile template drawn while the map is in dark mode.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "attribution",
+            "type": "string | readonly AttributionPart[]",
+            "required": true,
+            "default": null,
+            "description": "The tile provider's credit: text, or parts of text and links.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "center",
+            "type": "LocationPoint",
+            "required": false,
+            "default": null,
+            "description": "Where a map with no points opens, at zoom 3.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "minZoom",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The farthest the map zooms out; read once, when the map is built.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxZoom",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The farthest the map zooms in; read once, when the map is built.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The map's name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "popup",
+            "type": "(point: PointMapPoint) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What the popup draws under the label and the status, for the point it is open on.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "onSelect",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with a point's id as its popup opens, by a press or a key on its marker.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onLoadError",
+            "type": "(error: unknown) => void",
+            "required": false,
+            "default": null,
+            "description": "Called when the map library or the first tiles could not be loaded.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "ref",
+            "type": "Ref<PointMapHandle>",
+            "required": false,
+            "default": null,
+            "description": "`fit()`, which brings every point into view again.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": [
+          {
+            "name": "fit",
+            "type": "void",
+            "description": "Brings every point into view again: the frame the map opened on, from the points as they are now."
+          }
+        ]
+      }
+    ],
+    "types": ["PointMapPoint", "PointMapTone"],
+    "example": "import { PointMap, type PointMapPoint } from '@noix-dev/brix-react/point-map';\nimport { useState } from 'react';\n\nconst vans: PointMapPoint[] = [\n    { id: 'van-1', label: 'Van 1', lat: 50.9413, lng: 6.9583, tone: 'success', status: 'On a job' },\n    { id: 'van-2', label: 'Van 2', lat: 50.9301, lng: 6.9502, tone: 'danger', status: 'Flat tyre' },\n    { id: 'depot', label: 'Depot', lat: 50.9375, lng: 6.9603, tone: 'neutral', status: 'Closed' },\n];\n\nexport function Example() {\n    const [chosen, setChosen] = useState<string | null>(null);\n    return (\n        <>\n            <PointMap\n                label=\"Vans on the road\"\n                tileUrl=\"https://tiles.example/{z}/{x}/{y}.png\"\n                attribution=\"Tiles © Example Maps\"\n                points={vans}\n                onSelect={setChosen}\n                popup={(point) => <a href={`/vans/${point.id}`}>Open the jobs of {point.label}</a>}\n            />\n            <p>Chosen: {chosen ?? 'none'}</p>\n        </>\n    );\n}\n"
+  }
+}

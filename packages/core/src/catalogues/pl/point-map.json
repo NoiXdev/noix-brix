@@ -1,0 +1,11 @@
+{
+  "close": "Zamknij",
+  "locationMapZoomIn": "Powiększ",
+  "locationMapZoomOut": "Pomniejsz",
+  "locationMapLoading": "Wczytywanie mapy…",
+  "pointMapMarker": "{label}, {status}",
+  "pointMapEmpty": "Brak miejsc do pokazania.",
+  "pointMapFit": "Pokaż wszystkie",
+  "pointMapFailed": "Nie udało się wczytać mapy.",
+  "pointMapHint": "Strzałki przechodzą między znacznikami, Enter otwiera znacznik."
+}

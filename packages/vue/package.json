@@ -21,6 +21,7 @@
     "./image-upload": "./src/components/image-upload/index.ts",
     "./location-map": "./src/components/location-map/index.ts",
     "./month-navigator": "./src/components/month-navigator/index.ts",
+    "./point-map": "./src/components/point-map/index.ts",
     "./qr-code": "./src/components/qr-code/index.ts",
     "./recurrence-field": "./src/components/recurrence-field/index.ts",
     "./rich-editor": "./src/components/rich-editor/index.ts",

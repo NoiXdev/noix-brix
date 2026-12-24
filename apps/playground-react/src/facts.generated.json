@@ -638,7 +638,7 @@
     "deps": ["@noix-dev/brix-core", "leaflet"],
     "files": 10,
     "fixed": 0,
-    "lines": 2273,
+    "lines": 2327,
     "roles": 26,
     "source": "brix",
     "tests": 3
@@ -812,6 +812,18 @@
     "roles": 28,
     "source": "brix",
     "tests": 7
+  },
+  "point-map": {
+    "composes": {
+      "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2554, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core", "leaflet"],
+    "files": 6,
+    "fixed": 0,
+    "lines": 1382,
+    "roles": 27,
+    "source": "brix",
+    "tests": 1
   },
   "popover-panel": {
     "composes": {},

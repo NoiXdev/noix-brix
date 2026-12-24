@@ -110,6 +110,21 @@ policy has to allow your tile host in `img-src`. The map fills `LocationField`'s
 it the slot's `value` as its model, `update` as its update listener, and `disabled`, `readonly`,
 `layout` and `label` as they are.
 
+The point map, a map of many places, is behind a path of its own on the same library:
+
+```ts
+import { PointMap } from '@noix-dev/brix-vue/point-map';
+```
+
+It takes the same `leaflet` peer, loads it the same way and brings the same stylesheet, and it
+takes the location map's `tile-url`, `tile-url-dark`, `attribution`, `min-zoom` and `max-zoom`.
+`points` is a list of `{ id, lat, lng, label, tone?, status? }`, where `tone` is a state tone or a
+colour tone; each point is a marker, and a press on it (or Enter) opens its popup with the label,
+the status and the `popup` slot, and emits `select` with the id. The view fits the points on the
+first draw and again only on the exposed `fit()` and on the zoom plate's Show all button. The
+React door is `@noix-dev/brix-react/point-map`, with `onSelect`, a `popup` render prop and `fit()`
+through `ref`. Markers are not grouped: a map of a few hundred points draws them all.
+
 The date fields take their language, their typed format and their week start as props, and
 the defaults stay what they were:
 
@@ -459,9 +474,9 @@ of English defaults into your bundle, wherever it is called; the components neve
 ## Server rendering
 
 Every family in the root barrel of `@noix-dev/brix-vue` renders under a server and hydrates
-without a warning ([ADR 0034](decisions/0034-vue-server-rendering.md)). So do nine doors:
+without a warning ([ADR 0034](decisions/0034-vue-server-rendering.md)). So do ten doors:
 `calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker`, `location-map`,
-`month-navigator`, `qr-code`, `recurrence-field` and `rich-editor`. The
+`month-navigator`, `point-map`, `qr-code`, `recurrence-field` and `rich-editor`. The
 other doors are client-only: `chart`, `chat-composer`, `code-editor`, `comment-composer`,
 `image-crop-dialog` and `image-upload`. The crop dialog and the image field cannot even be imported where there is no
 `HTMLElement`, so import them on the client only, for example as an async component that is

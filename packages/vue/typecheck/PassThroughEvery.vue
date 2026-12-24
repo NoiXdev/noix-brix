@@ -218,6 +218,7 @@ import { ImageCropDialog } from '../src/components/image-crop-dialog/index';
 import { ImageUpload } from '../src/components/image-upload/index';
 import { LocationMap } from '../src/components/location-map/index';
 import { MonthNavigator } from '../src/components/month-navigator/index';
+import { PointMap } from '../src/components/point-map/index';
 import { QrCode } from '../src/components/qr-code/index';
 import { RecurrenceField } from '../src/components/recurrence-field/index';
 import { RichEditor } from '../src/components/rich-editor/index';
@@ -786,6 +787,10 @@ function noop(): void {}
     <PinField v-bind="need(PinField)" @click="noop" />
     <PinField v-bind="need(PinField)" @focus="noop" />
     <PinField v-bind="need(PinField)" name="x" />
+    <PointMap v-bind="need(PointMap)" id="x" />
+    <PointMap v-bind="need(PointMap)" title="x" />
+    <PointMap v-bind="need(PointMap)" @click="noop" />
+    <PointMap v-bind="need(PointMap)" @focus="noop" />
     <PopoverPanel v-bind="need(PopoverPanel)" id="x" />
     <PopoverPanel v-bind="need(PopoverPanel)" title="x" />
     <PopoverPanel v-bind="need(PopoverPanel)" @click="noop" />

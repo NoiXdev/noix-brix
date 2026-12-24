@@ -1,0 +1,11 @@
+{
+  "close": "Sluiten",
+  "locationMapZoomIn": "Inzoomen",
+  "locationMapZoomOut": "Uitzoomen",
+  "locationMapLoading": "De kaart laden…",
+  "pointMapMarker": "{label}, {status}",
+  "pointMapEmpty": "Geen plaatsen om te tonen.",
+  "pointMapFit": "Alles tonen",
+  "pointMapFailed": "De kaart kon niet worden geladen.",
+  "pointMapHint": "De pijltoetsen gaan van markering naar markering, Enter opent er een."
+}

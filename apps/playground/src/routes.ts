@@ -193,6 +193,12 @@ export const routes = [
         component: () => import('./views/LocationMapView.vue'),
     },
     {
+        path: '/point-map',
+        name: 'point-map',
+        meta: { nav: 'Point map' },
+        component: () => import('./views/PointMapView.vue'),
+    },
+    {
         path: '/cron-field',
         name: 'cron-field',
         meta: { nav: 'Cron field' },

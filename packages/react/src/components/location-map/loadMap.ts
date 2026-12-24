@@ -54,6 +54,16 @@ export interface LeafletMap extends MapEvented {
         point: MapLatLng,
         options?: { padding?: [number, number]; animate?: boolean },
     ): unknown;
+    fitBounds(
+        bounds: [[number, number], [number, number]],
+        options?: {
+            paddingTopLeft?: [number, number];
+            paddingBottomRight?: [number, number];
+            maxZoom?: number;
+            animate?: boolean;
+        },
+    ): unknown;
+    panBy(offset: [number, number], options?: { animate?: boolean }): unknown;
     getZoom(): number;
     getMinZoom(): number;
     getMaxZoom(): number;

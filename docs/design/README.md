@@ -10115,8 +10115,8 @@ approved one first in each.
 
 The approved choices, numbered on the page: T1-1 to T1-4, T2-1 to T2-6, T3-1 to T3-4 and T4-1 to
 T4-6. When the page was approved no contract entry, label, class string or component existed for
-any of them; the entries, labels and residuals named above are what the build adds. T1, T2 and
-T3 are built, and their as-built notes follow this section's list.
+any of them; the entries, labels and residuals named above are what the build adds. T1, T2, T3
+and T4 are built, and their as-built notes follow this section's list.
 
 ### Stage 19, T3: the range band on the line chart, as built (issue 205, 2026-12-24)
 
@@ -10231,6 +10231,61 @@ differs from the page, or adds what the page does not say:
   Parts; a static playground scene cannot hold a focus, so it makes Parts the current entry.
 - **Not enforced.** Three to five entries is documented, not checked; a `section` or a group in
   `items` is not drawn in the bar.
+
+### Stage 19, T4: the map of many points, as built (issue 206, 2026-12-24)
+
+**Status: built in both packages**, with the owner's approved choices T4-1 to T4-6. `PointMap` is a
+new family behind the `point-map` door in both packages, with `leaflet` the optional peer it shares
+with `location-map`; core holds the frame (`pointMapFrame`, `POINT_MAP_ONE_ZOOM`,
+`POINT_MAP_EMPTY_ZOOM`) and the label slice (`POINT_MAP_LABELS`).
+
+**The contract.** No new entry, as the page says. The sites the page names were added to the
+entries that hold them: the five state bodies and the untoned body against `--background`, the
+recipe's ring against its gap and against `--popover`, the popup's title, status words and link on
+`--popover`, its status dots against `--popover`, the empty plate's `--foreground` on
+`--background`, and the location map's box edge and loading lines.
+
+**Deviations from the page.**
+
+- **The loader is the location map's.** The door has no `loadMap` of its own: it imports
+  `location-map/loadMap.ts` (and in React `location-map/useLeafletMap.ts`), so the one module that
+  names the library's code stays one. The location map's driver gained `fit`, `show` and `panBy`
+  for it, and its library type `fitBounds` and `panBy`; the location map draws nothing new.
+- **`z-10`, not `z-[1]`.** The open marker is raised with `z-10` inside the markers' own `isolate`
+  layer, because the stacking scale (ADR 0018) has no layer 1 and its test refuses one.
+- **No `pointMapClose`.** The close button reads the existing common `close` word ("Close"), which
+  the slice names, rather than a second key with the same English.
+- **Fit padding.** The page's room for a pin is 40px above and 24px at the sides; the foot takes
+  24px too, and a fit never zooms in past 15, the zoom one point opens at, so two points a street
+  apart do not fill the box.
+- **The popup is kept inside the box by panning the map**, once, as it opens; the page says "kept
+  inside the box" without saying how.
+- **The glyphs are drawn inline**, as the pin is: no icon was added.
+- **The popup's ring gap is `--background`**, the house recipe's `ring-offset-background`, not the
+  page's `--popover`: the close button's and a slot link's ring sit on a page-coloured seam inside
+  the popup, the recipe's known deviation (the shipped themes bind the two to one value in light).
+- **A refused colour draws the untoned pin** (the location map's `--primary` body), where the badge,
+  the chip and the status dot fall back to the neutral tone: a neutral marker would carry the ring
+  glyph and say "neutral", which the caller did not ask for.
+- **The strings carry their place.** `POINT_MAP_MARKER` is `LOCATION_MAP_MARKER`'s classes
+  written out with the page's `cursor-pointer outline-none` after them, one constant in the
+  family's own file. The popup adds `absolute z-20 -translate-x-1/2
+-translate-y-[calc(100%+50px)] leading-[1.4]` to the page's panel look, which places it above
+  its marker's head, and the empty plate adds the centring (`absolute top-1/2 left-1/2 grid
+max-w-[80%] -translate-x-1/2 -translate-y-1/2 justify-items-center gap-1.5 text-center`). Both
+  layers are ADR 0018's by meaning, inside the map's `isolate` box: `z-10` is layering inside one
+  component (the open marker over the others), `z-20` a panel anchored inside the page.
+
+**What is left.** In `docs/residuals.md`, "Point map": no clustering, the popup's place unseen in a
+browser, the colour tone measured at run time only, points across the date line, the markers' touch
+size and the arrows that ignore the reading direction.
+
+**Playgrounds.** Both point map pages draw the page's scenes: the five vans and the pick-up point
+(the popup opens on a press, with the page's job line and link), the marker legend, one point at zoom
+15, no points at zoom 3 with the plate, and tiles that cannot be drawn; and a button that calls
+`fit()`. The page's open popup is a declared open state on both pages ("Van 3's popup open", a
+press on its marker), so the walk reads the popup's pairings on `--popover`; the focused marker is
+reached by Tab only, because a script's focus sets no `:focus-visible`.
 
 ## Stage 20: a sortable tree for page content (`stage-20-sortable-tree.html`, 2026-12-24)
 

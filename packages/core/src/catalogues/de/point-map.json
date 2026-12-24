@@ -1,0 +1,11 @@
+{
+  "close": "Schließen",
+  "locationMapZoomIn": "Vergrößern",
+  "locationMapZoomOut": "Verkleinern",
+  "locationMapLoading": "Die Karte wird geladen…",
+  "pointMapMarker": "{label}, {status}",
+  "pointMapEmpty": "Keine Orte anzuzeigen.",
+  "pointMapFit": "Alle zeigen",
+  "pointMapFailed": "Die Karte konnte nicht geladen werden.",
+  "pointMapHint": "Pfeiltasten wechseln zwischen den Markierungen, Enter öffnet eine."
+}

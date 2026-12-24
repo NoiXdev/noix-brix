@@ -28,6 +28,7 @@ import NumericKeypad from './components/numeric-keypad/NumericKeypad.vue';
 import LocationField from './components/location-field/LocationField.vue';
 import { loadMap } from './components/location-map/loadMap';
 import LocationMap from './components/location-map/LocationMap.vue';
+import PointMap from './components/point-map/PointMap.vue';
 import DurationField from './components/duration-field/DurationField.vue';
 import CronField from './components/cron-field/CronField.vue';
 import RecurrenceField from './components/recurrence-field/RecurrenceField.vue';
@@ -1610,6 +1611,41 @@ const ROWS: Row[] = [
         init: { key: 'ArrowUp' },
         effect: (event) => event.defaultPrevented,
         applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'point-map',
+        part: 'the map',
+        mount: () => {
+            // As the location map's row: a size lets the library lay its tiles.
+            Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+                configurable: true,
+                get: () => 400,
+            });
+            Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+                configurable: true,
+                get: () => 256,
+            });
+            return h(PointMap, {
+                tileUrl: 'https://tiles.example/{z}/{x}/{y}.png',
+                attribution: 'x',
+                points: [{ id: 'v1', label: 'Van 1', lat: 50.937531, lng: 6.960279 }],
+                ...on('keydown'),
+            });
+        },
+        prepare: async (root) => {
+            await loadMap();
+            await flushPromises();
+            delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+            delete (HTMLElement.prototype as { clientHeight?: number }).clientHeight;
+            $(root, 'img.leaflet-tile').dispatchEvent(new Event('load'));
+        },
+        target: (root) => $(root, '[data-slot="point-map"]'),
+        event: 'keydown',
+        init: { key: 'ArrowUp' },
+        effect: (event) => event.defaultPrevented,
+        // The pan moves the library's map pane 80px down, as the view moves up.
+        applied: (root) => /80px/.test(($(root, '.leaflet-map-pane') as HTMLElement).style.cssText),
         veto: 'none',
     },
     {
@@ -3271,6 +3307,7 @@ describe('the families', () => {
             'textarea: the limited textarea, change',
             'label: the label, mousedown',
             'location-map: the map, keydown',
+            'point-map: the map, keydown',
             'rating: the slider, keydown',
             "chat: a message's own keys, keydown",
             'chip: the toggle, click',

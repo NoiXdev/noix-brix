@@ -165,6 +165,13 @@ The library is loaded in an effect, so a server render draws the loading state. 
 is imported by the door, so there is nothing to add to your CSS. The tiles are always yours: `tileUrl`
 and `attribution` are required, and brix asks no server for anything of its own.
 
+The point map, a map of many places with a marker and a popup each, is behind its own path on the
+same library and peer, and takes the same tiles:
+
+```tsx
+import { PointMap } from '@noix-dev/brix-react/point-map';
+```
+
 ## What is exported today
 
 - `cn`: joins class lists and lets the last utility of a kind win.
@@ -856,6 +863,12 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   is drawn (in a dialog the wheel zooms; inline it needs Ctrl or Meta), `readOnly` shows the marker
   and sets nothing, and `disabled` also stops panning and zooming. `onLoadError` is called when the
   library or the first tiles cannot be loaded.
+- `PointMap`, from `@noix-dev/brix-react/point-map`: a map of many places over your own tiles, the
+  location map's `tileUrl`, `tileUrlDark` and `attribution`. `points` is a list of
+  `{ id, lat, lng, label, tone?, status? }`; each is a marker in its tone with a glyph, and a press
+  or Enter opens its popup (the label, the status and what `popup` draws) and calls `onSelect` with
+  the id. The markers are one tab stop in the order of `points`. The view fits the points once, and
+  again on `fit()` through `ref` and on the zoom plate's Show all button.
 - `CronField`: a text field for a cron expression, five fields or a shorthand such as `@daily`.
   `value` is the text as typed, with `defaultValue` and `onValueChange`; it is never rewritten,
   except by the builder's Apply. It validates while typing, draws an error line naming the field

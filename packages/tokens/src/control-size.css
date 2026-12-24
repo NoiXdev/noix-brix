@@ -264,6 +264,16 @@
     > :has(> [data-slot='location-map-zoom']) {
     border-radius: 0.75rem;
 }
+/* A point map's zoom and Show all buttons, the location map's plate: 48 x 48, the plate at the
+   touch radius. Its markers keep the pin's 30 x 40 (docs/residuals.md, "Point map"). */
+[data-brix-control-size='touch'] [data-slot='point-map-zoom'],
+[data-brix-control-size='touch'] [data-slot='point-map-fit'] {
+    min-width: 3rem;
+    min-height: 3rem;
+}
+[data-brix-control-size='touch'] [data-slot='point-map'] > :has(> [data-slot='point-map-zoom']) {
+    border-radius: 0.75rem;
+}
 /* The search field's box, and its clear button inside it. The box's `h-8` is a height, which the
    48px minimum outranks in layout, so the box is 48 with 46 inside its 1px edges; the clear
    button is 48 wide and exactly that inner height (48 x 46, `UNDER`), so it fills the box's

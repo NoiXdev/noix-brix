@@ -7687,6 +7687,40 @@ size is given.
 - **The React wheel** is the element's own non-passive listener, because React's is passive; a
   consumer's `onWheel` runs from React's and so after the map's own on the same event.
 
+## Point map: what no browser has seen, and what is left
+
+The point map (stage 19, T4) was settled in jsdom, with the location map's stand-in for the map
+library and with the library itself in the handler-order suite; everything the location map's
+section above says of tiles, the library's stylesheet, touch and the wheel holds for it too.
+
+- **No clustering.** Markers are not grouped (choice T4-6): the library groups only through a
+  plugin, which would be a second optional peer behind the door. A map of a few hundred points draws
+  them all, a button each, and how a page of that many reads, scrolls and paints is not measured.
+- **The popup's place is computed, not seen.** It is drawn above its marker and kept 8px inside the
+  box by panning the map once it has its size; jsdom gives it none, so the suites never pan for it.
+  A popup taller than the box, or a box narrower than the popup's 14rem, is not handled.
+- **A colour tone is measured at run time only.** A marker in a colour tone takes the derived mark
+  core measures against the page; no contract entry holds it, as for the badge's colour tones, and a
+  refused colour draws the pin with no tone (the location map's primary pin) after one warning.
+- **Points across the date line are fitted the long way round.** The frame is the plain minimum and
+  maximum of the longitudes, so points at 179 and -179 fit the whole world rather than the 2 degrees
+  between them.
+- **The markers keep the pin's 30 by 40 at the touch size.** The zoom plate's buttons grow to 48 by
+  48 under `data-brix-control-size='touch'`; a marker does not, because a larger pin hides more of the
+  map. Its focus ring is drawn round the pin's head only.
+- **Points that arrive late are not fitted.** The view fits the points it has when the map is
+  built, and never by itself afterwards (choice T4-5, taken literally). A map built before its
+  points arrive opens at `center` and zoom 3 and stays there until `fit()` or Show all; both
+  docblocks tell the caller to call `fit()` once the points are in.
+- **A touch pan that starts on a marker does nothing.** The markers carry `touch-none select-none`,
+  as the location map's does, so a finger that lands on one and moves neither pans the map nor
+  scrolls the page; it has to start between the markers.
+- **Removing the focused marker's point drops the focus to the body.** The roving stop moves to the
+  first marker, but the focus itself is not handed on, as the tree navigation's `treeNavRefocus`
+  does.
+- **The marker arrows do not follow the reading direction.** ArrowDown and ArrowRight always go to
+  the next point in the caller's order, as the approved page says, in a right-to-left page too.
+
 ## Message reader: what no browser has seen
 
 Every item here was settled in jsdom only, which loads no `srcdoc`, lays nothing out and runs no

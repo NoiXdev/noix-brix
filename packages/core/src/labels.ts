@@ -52,6 +52,7 @@ import { MONTH_NAVIGATOR_LABELS } from './labels/month-navigator';
 import { NUMERIC_KEYPAD_LABELS } from './labels/numeric-keypad';
 import { LOCATION_FIELD_LABELS } from './labels/location-field';
 import { LOCATION_MAP_LABELS } from './labels/location-map';
+import { POINT_MAP_LABELS } from './labels/point-map';
 import { TREE_NAV_LABELS } from './labels/tree-nav';
 import { NAV_LABELS } from './labels/nav';
 import { NOTIFICATION_LIST_LABELS } from './labels/notification-list';
@@ -2037,6 +2038,16 @@ export interface UiLabels {
     locationMapFailed: string;
     /** The line over a `LocationMap` in a dialog while it has no point: the ways to set one. */
     locationMapEmpty: string;
+    /** A `PointMap` marker's name; takes `{label}` and `{status}`, and names a point with no status by its label alone. */
+    pointMapMarker: string;
+    /** What a `PointMap` with no points shows on a plate in the middle of the map. */
+    pointMapEmpty: string;
+    /** A `PointMap`'s button on the zoom plate that fits every point into view again. */
+    pointMapFit: string;
+    /** What a `PointMap` shows when the map library or its first tiles could not be loaded. */
+    pointMapFailed: string;
+    /** A `PointMap`'s description: what the keys of its markers do. */
+    pointMapHint: string;
     /** A message header's subject when the message has none. */
     messageReaderNoSubject: string;
     /** A message header's word for a recipient who is the reader. */
@@ -2416,6 +2427,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...NUMERIC_KEYPAD_LABELS,
     ...LOCATION_FIELD_LABELS,
     ...LOCATION_MAP_LABELS,
+    ...POINT_MAP_LABELS,
     ...MESSAGE_READER_LABELS,
     ...AVAILABILITY_GRID_LABELS,
     ...CHAT_LABELS,

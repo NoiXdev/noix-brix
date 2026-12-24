@@ -14,6 +14,7 @@ import * as dateTimePicker from './components/date-time-picker';
 import * as imageCropDialog from './components/image-crop-dialog';
 import * as imageUpload from './components/image-upload';
 import * as locationMap from './components/location-map';
+import * as pointMap from './components/point-map';
 import * as qrCode from './components/qr-code';
 import * as richEditor from './components/rich-editor';
 import * as barrel from './index';
@@ -610,6 +611,42 @@ describe('the map door', () => {
             /^import 'leaflet\/dist\/leaflet\.css';$/m,
         );
         expect(readFileSync(resolve(__dirname, 'styles.css'), 'utf8')).not.toMatch(/leaflet/);
+    });
+});
+
+// The point map door, a second door on the map library (stage 19, T4). It names no library of
+// its own: it loads the location map's loader, so the one module that names the library's code
+// stays the location map's, and it imports the library's stylesheet in its family module alone.
+describe('the point map door', () => {
+    const pkg = () => JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+    const directory = resolve(__dirname, 'components/point-map');
+    const files = () => readdirSync(directory).filter((file) => !/\.test\.ts$/.test(file));
+
+    it('exports exactly PointMap on its subpath', () => {
+        expect(Object.keys(pointMap)).toEqual(['PointMap']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        expect(pkg().exports['./point-map']).toBe('./src/components/point-map/index.ts');
+    });
+
+    it('is not reachable from the root barrel', () => {
+        const source = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        expect(source).not.toMatch(/point-?map/i);
+        expect(Object.keys(barrel)).not.toContain('PointMap');
+    });
+
+    it("names the library in no module of its own, and loads it through the location map's loader", () => {
+        const read = (file: string) => readFileSync(resolve(directory, file), 'utf8');
+        expect(files().filter((file) => /['"]leaflet['"]/.test(read(file)))).toEqual([]);
+        expect(read('PointMap.vue')).toMatch(/from '\.\.\/location-map\/loadMap'/);
+        expect(
+            files().filter((file) => /leaflet\.css/.test(read(file)) && file !== 'index.ts'),
+        ).toEqual(['PointMap.vue']);
+        expect(read('PointMap.vue')).toMatch(/^import 'leaflet\/dist\/leaflet\.css';$/m);
+        expect(read('index.ts')).toMatch(
+            /^\/\/\/ <reference path="\.\.\/location-map\/stylesheet\.d\.ts" \/>$/m,
+        );
     });
 });
 

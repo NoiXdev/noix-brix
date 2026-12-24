@@ -180,3 +180,12 @@ export const presenceUnknown: UiLabels['presenceUnknown'] = 'Unknown';
 
 /** The `presenceHidden` label's English default. */
 export const presenceHidden: UiLabels['presenceHidden'] = 'Status hidden';
+
+/** The `locationMapZoomIn` label's English default, read by the location map and the point map. */
+export const locationMapZoomIn: UiLabels['locationMapZoomIn'] = 'Zoom in';
+
+/** The `locationMapZoomOut` label's English default, read by the location map and the point map. */
+export const locationMapZoomOut: UiLabels['locationMapZoomOut'] = 'Zoom out';
+
+/** The `locationMapLoading` label's English default, read by the location map and the point map. */
+export const locationMapLoading: UiLabels['locationMapLoading'] = 'Loading the map…';

@@ -82,6 +82,7 @@ import { CronFieldView } from './views/CronFieldView';
 import { DurationFieldView } from './views/DurationFieldView';
 import { LocationFieldView } from './views/LocationFieldView';
 import { LocationMapView } from './views/LocationMapView';
+import { PointMapView } from './views/PointMapView';
 import { MoneyFieldView } from './views/MoneyFieldView';
 import { PopoverPanelView } from './views/PopoverPanelView';
 import { RatingView } from './views/RatingView';
@@ -237,6 +238,7 @@ export const routes: FamilyRoute[] = [
     { path: '/duration-field', family: 'duration-field', view: DurationFieldView },
     { path: '/location-field', family: 'location-field', view: LocationFieldView },
     { path: '/location-map', family: 'location-map', view: LocationMapView },
+    { path: '/point-map', family: 'point-map', view: PointMapView },
     { path: '/cron-field', family: 'cron-field', view: CronFieldView },
     { path: '/money-field', family: 'money-field', view: MoneyFieldView },
     { path: '/popover-panel', family: 'popover-panel', view: PopoverPanelView },

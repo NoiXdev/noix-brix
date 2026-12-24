@@ -1158,6 +1158,42 @@ describe('the map door', () => {
     });
 });
 
+// The point map door, restated from the Vue package's own case (stage 19, T4).
+describe('the point map door', () => {
+    const read = (relative: string): string =>
+        readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+    const directory = `${dirname(fileURLToPath(import.meta.url))}/components/point-map/`;
+    const files = () => readdirSync(directory).filter((file) => !/\.test\.tsx?$/.test(file));
+
+    it('exports exactly PointMap', async () => {
+        const door = await import('./components/point-map');
+        expect(Object.keys(door)).toEqual(['PointMap']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const manifest = JSON.parse(read('../package.json')) as { exports: Record<string, string> };
+        expect(manifest.exports['./point-map']).toBe('./src/components/point-map/index.ts');
+    });
+
+    it('is not reachable from the root barrel', () => {
+        expect(read('./index.ts')).not.toMatch(/point-?map/i);
+        expect(Object.keys(barrel)).not.toContain('PointMap');
+    });
+
+    it("names the library in no module of its own, and loads it through the location map's loader", () => {
+        const own = (file: string) => readFileSync(`${directory}${file}`, 'utf8');
+        expect(files().filter((file) => /['"]leaflet['"]/.test(own(file)))).toEqual([]);
+        expect(own('PointMap.tsx')).toMatch(/from '\.\.\/location-map\/useLeafletMap'/);
+        expect(
+            files().filter((file) => /leaflet\.css/.test(own(file)) && file !== 'index.ts'),
+        ).toEqual(['PointMap.tsx']);
+        expect(own('PointMap.tsx')).toMatch(/^import 'leaflet\/dist\/leaflet\.css';$/m);
+        expect(own('index.ts')).toMatch(
+            /^\/\/\/ <reference path="\.\.\/location-map\/stylesheet\.d\.ts" \/>$/m,
+        );
+    });
+});
+
 // The QR code door, restated from the Vue package's own case (ADR 0036). Its generator, `uqr`, is
 // an optional peer that nothing else in the dependency tree pulls in, and the family loads it with
 // `import()` from one private module, so the door is the only way in and that module the only file
