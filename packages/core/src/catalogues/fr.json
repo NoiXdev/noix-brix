@@ -1125,7 +1125,7 @@
   "timelineRowsHintRow": "ligne",
   "timelineRowsHintEnd": "fin",
   "sortableTree": "Actions pour {label}",
-  "sortableTreeMoving": "En mouvement : {label}…",
+  "sortableTreeMoving": "En mouvement : {label}…",
   "sortableTreeHintInto": "dans la ligne au-dessus",
   "sortableTreeEmpty": "Rien pour l’instant."
 }
