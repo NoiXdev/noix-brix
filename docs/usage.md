@@ -601,6 +601,17 @@ map library did not load as expected." This was seen with Nuxt 4.4.7 in an appli
 the library in the same setting: `vite: { optimizeDeps: { include: ['leaflet'] } }`. A production
 build needs nothing, and an application that never renders a map needs nothing either.
 
+**A second exception, reported from an application and not measured here: the rich editor in
+`nuxt dev`.** The editor is served as source, so the dev server decides on its own which of the
+editor library's packages to pre-bundle. It can pre-bundle `@tiptap/starter-kit` and
+`@tiptap/vue-3` with the shared editing core inlined into them, and serve
+`@tiptap/extension-link` and `@tiptap/suggestion` unbundled beside them. The page then holds two
+copies of that core, the editor throws on a keyed plugin as it is built, and no editable area
+appears. Name the packages it serves apart, and the two core entries they reach, in the same
+setting: `vite: { optimizeDeps: { include: ['@tiptap/extension-link', '@tiptap/suggestion',
+'@tiptap/pm/state', '@tiptap/pm/view'] } }`. A production build needs nothing, and an application
+that never renders an editor or a composer needs nothing either.
+
 **`assets/app.css`: one file, the fonts first.** Every import is in the one entry of `css`, for
 the reason under "Use the stylesheet": three entries, one import each, built green and lost every
 component class. The font shortcut comes first: as the last import the build warned that
