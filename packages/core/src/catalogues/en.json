@@ -1123,5 +1123,9 @@
   "timelineRowsRemoved": "{title} was removed.",
   "timelineRowsRefused": "{title} was not moved: {reason}",
   "timelineRowsHintRow": "row",
-  "timelineRowsHintEnd": "end"
+  "timelineRowsHintEnd": "end",
+  "sortableTree": "Actions for {label}",
+  "sortableTreeMoving": "Moving {label}…",
+  "sortableTreeHintInto": "into the row above",
+  "sortableTreeEmpty": "Nothing here yet."
 }

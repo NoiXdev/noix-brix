@@ -1123,5 +1123,9 @@
   "timelineRowsRemoved": "Supprimé : {title}.",
   "timelineRowsRefused": "Impossible de déplacer {title} : {reason}",
   "timelineRowsHintRow": "ligne",
-  "timelineRowsHintEnd": "fin"
+  "timelineRowsHintEnd": "fin",
+  "sortableTree": "Actions pour {label}",
+  "sortableTreeMoving": "En mouvement : {label}…",
+  "sortableTreeHintInto": "dans la ligne au-dessus",
+  "sortableTreeEmpty": "Rien pour l’instant."
 }

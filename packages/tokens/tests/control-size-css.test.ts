@@ -221,6 +221,32 @@ describe('control size CSS', () => {
         ]);
     });
 
+    it('reaches the sortable tree by its row, its buttons and its kebab', () => {
+        const T = "[data-brix-control-size='touch'] ";
+        expect(
+            rules
+                .filter((rule) => rule.prelude.includes('sortable-tree'))
+                .map((rule) => ({
+                    selectors: rule.selectors,
+                    declarations: rule.declarations.map(
+                        ({ property, value }) => `${property}: ${value}`,
+                    ),
+                })),
+        ).toEqual([
+            {
+                selectors: [`${T}[data-slot='sortable-tree-row']`],
+                declarations: ['min-height: 2.75rem'],
+            },
+            {
+                selectors: [
+                    `${T}[data-slot='sortable-tree-action']`,
+                    `${T}[data-slot='sortable-tree-more']`,
+                ],
+                declarations: ['min-width: 2.25rem', 'min-height: 2.25rem'],
+            },
+        ]);
+    });
+
     it('changes one colour only: the resting toggle chip edge, to a field edge role', () => {
         const coloured = rules.flatMap((rule) =>
             rule.declarations

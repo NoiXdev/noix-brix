@@ -167,6 +167,7 @@ import {
     SortableGroup,
     SortableHead,
     SortableList,
+    SortableTree,
     Sparkline,
     Spinner,
     SplitButton,
@@ -1000,6 +1001,10 @@ function noop(): void {}
     <SortableList v-bind="need(SortableList)" title="x" />
     <SortableList v-bind="need(SortableList)" @click="noop" />
     <SortableList v-bind="need(SortableList)" @focus="noop" />
+    <SortableTree v-bind="need(SortableTree)" id="x" />
+    <SortableTree v-bind="need(SortableTree)" title="x" />
+    <SortableTree v-bind="need(SortableTree)" @click="noop" />
+    <SortableTree v-bind="need(SortableTree)" @focus="noop" />
     <Sparkline v-bind="need(Sparkline)" id="x" />
     <Sparkline v-bind="need(Sparkline)" title="x" />
     <Sparkline v-bind="need(Sparkline)" @click="noop" />

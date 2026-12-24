@@ -1,0 +1,22 @@
+{
+  "sortableListRemoved": "Eliminat: {label}.",
+  "sortableListHintDrop": "plasare",
+  "sortableListKeySpace": "Spațiu",
+  "treeNavMove": "Mutați",
+  "treeNavPickedUpIn": "Ridicat: {label}, în {folder}, {position} din {count}.",
+  "treeNavPickedUpTop": "Ridicat: {label}, la nivelul superior, {position} din {count}.",
+  "treeNavMovedIn": "În {folder}, {position} din {count}.",
+  "treeNavMovedTop": "La nivelul superior, {position} din {count}.",
+  "treeNavDroppedIn": "Plasat: {label}, în {folder}, {position} din {count}.",
+  "treeNavDroppedTop": "Plasat: {label}, la nivelul superior, {position} din {count}.",
+  "treeNavCancelledIn": "Anulat. {label} este din nou în {folder}, {position} din {count}.",
+  "treeNavCancelledTop": "Anulat. {label} este din nou la nivelul superior, {position} din {count}.",
+  "treeNavRefused": "Nu s-a mutat {label}: {reason}",
+  "treeNavHintPlace": "plasare",
+  "treeNavHintOut": "afară",
+  "treeNavHintCancel": "punere la loc",
+  "sortableTree": "Acțiuni pentru {label}",
+  "sortableTreeMoving": "Se mută {label}…",
+  "sortableTreeHintInto": "în rândul de deasupra",
+  "sortableTreeEmpty": "Încă nu este nimic aici."
+}

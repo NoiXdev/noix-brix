@@ -90,6 +90,7 @@ import { TIME_PICKER_LABELS } from './labels/time-picker';
 import { TIME_ZONE_SELECT_LABELS } from './labels/time-zone-select';
 import { TIMELINE_LABELS } from './labels/timeline';
 import { TIMELINE_ROWS_LABELS } from './labels/timeline-rows';
+import { SORTABLE_TREE_LABELS } from './labels/sortable-tree';
 import { TIMER_CHIP_LABELS } from './labels/timer-chip';
 import { TOAST_LABELS } from './labels/toast';
 import { UPDATE_NOTICE_LABELS } from './labels/update-notice';
@@ -2330,6 +2331,14 @@ export interface UiLabels {
     timelineRowsHintRow: string;
     /** The carry hint's word for Shift with the left and right arrows: the block's end. */
     timelineRowsHintEnd: string;
+    /** The name of a sortable tree row's menu of actions; takes `{label}`. */
+    sortableTree: string;
+    /** Describes a sortable tree row drawn at its new place while the answer waits; takes `{label}`. */
+    sortableTreeMoving: string;
+    /** The sortable tree's carry hint word for the inward arrow: into the row above, a leaf too. */
+    sortableTreeHintInto: string;
+    /** The one line an empty sortable tree draws. */
+    sortableTreeEmpty: string;
 }
 
 /**
@@ -2432,6 +2441,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...AVAILABILITY_GRID_LABELS,
     ...CHAT_LABELS,
     ...TIMELINE_ROWS_LABELS,
+    ...SORTABLE_TREE_LABELS,
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the

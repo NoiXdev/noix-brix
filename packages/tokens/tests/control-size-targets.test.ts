@@ -350,6 +350,21 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
         declares: { 'min-height': '2.75rem' },
         why: "the navigation's 44px nested row, a step below its parent's 48",
     },
+    // A sortable tree's row and its buttons (stage 20's page, decision S1-11): the row is the
+    // target a finger presses, its handle and chevron keep their box, and the buttons and the
+    // kebab that folds them are 36 x 36 inside it. 36 clears WCAG 2.5.8's 24px.
+    "[data-slot='sortable-tree-row']": {
+        declares: { 'min-height': '2.75rem' },
+        why: "the approved 44px row (stage 20, decision S1-11), the nested navigation row's height",
+    },
+    "[data-slot='sortable-tree-action']": {
+        declares: { 'min-width': '2.25rem', 'min-height': '2.25rem' },
+        why: '36 x 36, the approved row button (stage 20, decision S1-11), inside the 44px row',
+    },
+    "[data-slot='sortable-tree-more']": {
+        declares: { 'min-width': '2.25rem', 'min-height': '2.25rem' },
+        why: '36 x 36, the kebab that folds the row buttons (stage 20, decision S1-11)',
+    },
     // The calendar view's events (stage 4's page): 32px, kept under 48 on purpose, because three
     // 48px events would need a 170px week and a month of six weeks would no longer fit a screen.
     // 32 clears WCAG 2.5.8's 24px. A month row and the "+n more" panel's rows are `timed`.

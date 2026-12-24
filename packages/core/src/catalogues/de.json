@@ -1123,5 +1123,9 @@
   "timelineRowsRemoved": "{title} wurde entfernt.",
   "timelineRowsRefused": "{title} wurde nicht verschoben: {reason}",
   "timelineRowsHintRow": "Zeile",
-  "timelineRowsHintEnd": "Ende"
+  "timelineRowsHintEnd": "Ende",
+  "sortableTree": "Aktionen für {label}",
+  "sortableTreeMoving": "{label} wird verschoben…",
+  "sortableTreeHintInto": "in die Zeile darüber",
+  "sortableTreeEmpty": "Noch nichts hier."
 }

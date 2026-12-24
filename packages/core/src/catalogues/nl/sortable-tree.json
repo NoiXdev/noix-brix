@@ -1,0 +1,22 @@
+{
+  "sortableListRemoved": "{label} is verwijderd.",
+  "sortableListHintDrop": "neerzetten",
+  "sortableListKeySpace": "Spatie",
+  "treeNavMove": "Verplaatsen",
+  "treeNavPickedUpIn": "{label} opgepakt, in {folder}, {position} van {count}.",
+  "treeNavPickedUpTop": "{label} opgepakt, op het hoogste niveau, {position} van {count}.",
+  "treeNavMovedIn": "In {folder}, {position} van {count}.",
+  "treeNavMovedTop": "Op het hoogste niveau, {position} van {count}.",
+  "treeNavDroppedIn": "{label} neergezet in {folder}, {position} van {count}.",
+  "treeNavDroppedTop": "{label} neergezet op het hoogste niveau, {position} van {count}.",
+  "treeNavCancelledIn": "Geannuleerd. {label} staat weer in {folder}, {position} van {count}.",
+  "treeNavCancelledTop": "Geannuleerd. {label} staat weer op het hoogste niveau, {position} van {count}.",
+  "treeNavRefused": "{label} is niet verplaatst: {reason}",
+  "treeNavHintPlace": "plaatsen",
+  "treeNavHintOut": "eruit",
+  "treeNavHintCancel": "terugzetten",
+  "sortableTree": "Acties voor {label}",
+  "sortableTreeMoving": "{label} verplaatsen…",
+  "sortableTreeHintInto": "in de rij erboven",
+  "sortableTreeEmpty": "Hier staat nog niets."
+}

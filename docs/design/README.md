@@ -10289,8 +10289,8 @@ reached by Tab only, because a script's focus sets no `:focus-visible`.
 
 ## Stage 20: a sortable tree for page content (`stage-20-sortable-tree.html`, 2026-12-24)
 
-**Status: approved by the owner on 2026-12-24, with every recommendation the page prints. Nothing
-on the page is built yet.** One piece of work, S1
+**Status: approved by the owner on 2026-12-24, with every recommendation the page prints. Built
+as S1 (below, "as built").** One piece of work, S1
 (issue 208), with its choices numbered on the page and the recommended one first in each.
 
 - **S1-1, the home.** A new family, `SortableTree` (`sortable-tree/`, in the barrel), on page
@@ -10355,3 +10355,74 @@ sentences shared with `TreeNav` through `labels/common.ts`; the tree as a new ki
 ring in the control-state recipe (the row, `ring-2 ring-inset ring-ring`, for the navigation row's
 reason: rows sit edge to edge with a 1px gap); and the family named in the carried-item paragraph
 of "Keyboard ends".
+
+### Stage 20, S1: the sortable tree, as built (issue 208, 2026-12-24)
+
+**Status: built in both packages**, with every recommendation the page prints. `SortableTree` is in
+the barrel of both packages with the types `SortableTreeNode`, `SortableTreeAction`,
+`SortableTreeMoveRequest`, `SortableTreeMoveAnswer` and `SortableTreeRowEndProps`. Core holds the
+move logic in `treeMove.ts` (`moveTreeRow`, `treeCarryHome`, `treeCarryResolve`, `treeCarryKey`,
+`treeCarryWords`, `treePointerPlace`, `treeSubtree`, the types and a `TreeMoveNode`), and
+`treeNavMove.ts` re-exports every one under its shipped `treeNav` name, the same functions. The
+carry's sentences moved to `labels/common.ts` with their keys and words unchanged; the four new
+keys are in all six catalogues.
+
+**The contract.** The two new indicators are the hundred-and-forty-fifth and hundred-and-forty-sixth
+of `indicators` (144 when the family was rebased onto stage 19's tab bar and point map, 138 when the
+build began, not the page's 136), and `pairs` stays at 110 (not the page's 114): the page counted a
+contract with stage 19's pending entries in it. Every reused entry
+the page names, found by its spelling rather than its ordinal, names the family as a site.
+
+**Deviations from the page's class strings.**
+
+- **The indent is written inline, not through `--sortable-tree-depth`.** A row's
+  `ps-[calc(4px+var(--sortable-tree-depth)*20px)]` and the drop line's
+  `start-[calc(8px+var(--sortable-tree-depth)*20px)]` name a custom property the token contract
+  does not define, which `portability.test.ts` refuses in both packages. So the row carries
+  `padding-inline-start` and the line `inset-inline-start` in its `style`, from
+  `sortableTreeIndent(depth)` and `sortableTreeLineStart(depth)` (the same figures: 4px and 8px
+  plus 20px a level), and the line takes the depth of the row it is placed against, also where an
+  `after` edge is drawn under that row's last drawn descendant. The data table writes its tree
+  indent inline the same way.
+- `SORTABLE_TREE_DROP` writes `end-1` where `SORTABLE_DROP` writes `inset-x-1`, because the start
+  is the inline one above and `inset-x-1` would set it too.
+- `SORTABLE_TREE_FIXED` is 20px wide (`w-5`), where `SORTABLE_FIXED` is 24px, so that a locked
+  row's label lines up with a movable row's under the 20px handle the page draws.
+- `SORTABLE_TREE_TOGGLE` is `TREE_NAV_TOGGLE` at `size-4` without its `-me-1`, which tightens the
+  navigation row's wider gap and is not wanted on the tree's `gap-1.5`.
+- The page names the fold and the kebab and writes no string for them. As built the actions are
+  folded by `SORTABLE_TREE_ACTIONS_FOLD` (`max-sm:hidden [@media(hover:none)]:hidden`), and the
+  kebab is `SORTABLE_TREE_MORE`, the action's look behind `hidden … max-sm:grid
+[@media(hover:none)]:grid`. An action button carries `disabled:opacity-50` as well, for
+  `disabled`, and the action's `label` as its `title`.
+- The Spinner sits in a `SORTABLE_TREE_SPIN` box (`grid size-7 shrink-0 place-items-center`), the
+  action's box, so a busy row's end keeps its width.
+
+**Behaviour the page leaves open, as built.**
+
+- **Opening on a carry.** A keyboard carry into a shut row or a leaf opens it through the `open`
+  model, so the carried row stays in sight, and a held key never opens one. A cancel or a refusal
+  shuts every row the carry opened. A kept drop shuts the ones the row does not end in: its new
+  parent and that parent's ancestors stay open.
+- **The indent cap.** `indentLimit` counts levels drawn with an indent: a row's depth is
+  `min(level - 1, indentLimit - 1)`, so the default 8 indents up to seven steps (144px past the 4px
+  start), and a deeper row is drawn at that depth.
+- **Without `onMove`.** Nothing is movable whatever `movable` says: no handle, no lock, no Space
+  lift and no "Move", because nothing could keep a move.
+- **An empty tree.** Its line, or the caller's `empty`, is drawn after the `role="tree"` element
+  rather than in it, because a tree holds treeitems only.
+- **An action button.** A press on it does not take the focus (`pointerdown` is prevented), and the
+  row is focused before the action's `onSelect` runs, so the row is the opener a dialog gives the
+  focus back to.
+
+The row menu is named "Actions for {label}" (`sortableTree`).
+The hint bar's Space key is the sortable list's word (`sortableListKeySpace`). At the touch size
+(`control-size.css`) the row is 44px and the buttons and the kebab 36px; the handle and the chevron
+keep their box. The usage examples draw no actions, because neither package exports a glyph for
+them.
+
+**Playgrounds.** Both family pages draw the page's scenes that can be drawn live: the tree on the
+page with its buttons and the locked Tools, in a card, right to left, a caller that refuses a move
+into Brakes with its reason, a caller that answers after 1.5 seconds, an empty tree, the storage
+areas at 360px and the touch size, and a tree in a form. A carry, a drag and the "into" mark are
+the live trees' own.

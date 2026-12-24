@@ -244,6 +244,14 @@ export {
     type SortableMoveAnswer,
 } from './components/sortable-list';
 export {
+    SortableTree,
+    type SortableTreeAction,
+    type SortableTreeMoveAnswer,
+    type SortableTreeMoveRequest,
+    type SortableTreeNode,
+    type SortableTreeRowEndProps,
+} from './components/sortable-tree';
+export {
     Select,
     SelectContent,
     SelectField,

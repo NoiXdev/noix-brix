@@ -1123,5 +1123,9 @@
   "timelineRowsRemoved": "{title} is verwijderd.",
   "timelineRowsRefused": "{title} is niet verplaatst: {reason}",
   "timelineRowsHintRow": "rij",
-  "timelineRowsHintEnd": "einde"
+  "timelineRowsHintEnd": "einde",
+  "sortableTree": "Acties voor {label}",
+  "sortableTreeMoving": "{label} verplaatsen…",
+  "sortableTreeHintInto": "in de rij erboven",
+  "sortableTreeEmpty": "Hier staat nog niets."
 }

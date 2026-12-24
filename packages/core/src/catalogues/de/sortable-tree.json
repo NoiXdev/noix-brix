@@ -1,0 +1,22 @@
+{
+  "sortableListRemoved": "{label} wurde entfernt.",
+  "sortableListHintDrop": "ablegen",
+  "sortableListKeySpace": "Leertaste",
+  "treeNavMove": "Verschieben",
+  "treeNavPickedUpIn": "{label} aufgenommen, in {folder}, Position {position} von {count}.",
+  "treeNavPickedUpTop": "{label} aufgenommen, oberste Ebene, Position {position} von {count}.",
+  "treeNavMovedIn": "In {folder}, Position {position} von {count}.",
+  "treeNavMovedTop": "Oberste Ebene, Position {position} von {count}.",
+  "treeNavDroppedIn": "{label} abgelegt in {folder}, Position {position} von {count}.",
+  "treeNavDroppedTop": "{label} abgelegt auf der obersten Ebene, Position {position} von {count}.",
+  "treeNavCancelledIn": "Abgebrochen. {label} ist zurück in {folder}, Position {position} von {count}.",
+  "treeNavCancelledTop": "Abgebrochen. {label} ist zurück auf der obersten Ebene, Position {position} von {count}.",
+  "treeNavRefused": "{label} wurde nicht verschoben: {reason}",
+  "treeNavHintPlace": "Platz",
+  "treeNavHintOut": "heraus",
+  "treeNavHintCancel": "zurücklegen",
+  "sortableTree": "Aktionen für {label}",
+  "sortableTreeMoving": "{label} wird verschoben…",
+  "sortableTreeHintInto": "in die Zeile darüber",
+  "sortableTreeEmpty": "Noch nichts hier."
+}

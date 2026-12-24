@@ -68,6 +68,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/drop-area', family: 'drop-area' },
     { path: '/filter-menu', family: 'filter-check-menu' },
     { path: '/sortable-list', family: 'sortable-list' },
+    { path: '/sortable-tree', family: 'sortable-tree' },
     { path: '/board', family: 'board' },
     { path: '/dashboard-grid', family: 'dashboard-grid' },
     { path: '/repeatable-rows', family: 'repeatable-rows' },

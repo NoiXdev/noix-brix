@@ -424,6 +424,17 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   content. On a handle Space or Enter picks an item up, the arrow keys, Home and End move it,
   Space or Enter drops it and Escape puts it back without closing a dialog or panel around it.
   `moveButtons` adds a move-up and a move-down button per row. A pointer drags a row by its handle.
+- `SortableTree`, with the types `SortableTreeNode`, `SortableTreeAction`, `SortableTreeMoveRequest`,
+  `SortableTreeMoveAnswer` and `SortableTreeRowEndProps`: a tree on a page or in a card whose rows
+  a person reorders and moves under any other row, a row with no children yet included. `rows`
+  are given flat, each naming its parent by `parentKey`; `open` and `selected` follow the prop
+  translation (`onOpenChange`, `defaultOpen`, `onSelectedChange`, `defaultSelected`). Space on a
+  row lifts it, the arrow keys carry it through the places and into the row above, Space or Enter
+  drops it and Escape puts it back; a pointer drags it by its handle, the middle half of a row
+  taking it in. Every drop that moves asks `onMove`, whose answer keeps (`true` or nothing), puts
+  back (`false`), refuses with a reason drawn under the tree (a string) or is waited for (a
+  promise). `actions(row)` draws a row's buttons and its menu; `empty` and `rowEnd` replace the
+  empty line and add to a row's end. It is in the barrel.
 - `Board`, with the types `BoardColumn`, `BoardCard`, `BoardMove` and `BoardMoveAnswer`: columns of
   cards a person moves. `columns` and `cards` in; every drop that changes a card's place asks
   `onMove`, which moves the card in the caller's data or returns a reason that refuses it.

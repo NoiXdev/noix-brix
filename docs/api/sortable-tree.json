@@ -1,0 +1,316 @@
+{
+  "schema": 1,
+  "family": "sortable-tree",
+  "title": "Sortable tree",
+  "group": "Data",
+  "summary": "A tree on a page or in a card whose rows a person reorders and moves under any other row, by a handle or by keyboard, with one selected row and buttons of their own.",
+  "playground": {
+    "vue": "/sortable-tree",
+    "react": "/sortable-tree"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "SortableTree",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A tree on a page or in a card whose rows a person reorders among their siblings and moves under any other row at any depth, a row with no children yet included. Rows are given flat, each naming its parent by `parentKey`; the open rows and the one selected row are the caller's models.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "rows",
+            "type": "SortableTreeNode[]",
+            "required": true,
+            "default": null,
+            "description": "The rows, flat: a row names its parent by `parentKey`; siblings keep this order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The tree's name, as a screen reader hears it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "(row: SortableTreeNode) => SortableTreeAction[]",
+            "required": false,
+            "default": "undefined",
+            "description": "A row's actions: buttons at its end and rows of its menu.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "movable",
+            "type": "boolean | ((row: SortableTreeNode) => boolean)",
+            "required": false,
+            "default": "true",
+            "description": "Whether rows can be moved, by the handle, Space and the menu's \"Move\": all, or by a predicate. Nothing is movable without `onMove`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onMove",
+            "type": "(move: SortableTreeMoveRequest) => SortableTreeMoveAnswer",
+            "required": false,
+            "default": "undefined",
+            "description": "A row was moved (written `@move`): its key, its new parent (`null` for the top), its index there, the row and where it was. `false` puts it back; a string puts it back and is said and drawn as the reason; a promise is waited for.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "surface",
+            "type": "'page' | 'card' | 'popover'",
+            "required": false,
+            "default": "'page'",
+            "description": "The ground the tree sits on, which the dragged row's copy takes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "indentLimit",
+            "type": "number",
+            "required": false,
+            "default": "8",
+            "description": "The deepest level that is still indented further; below it rows keep that indent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "string[]",
+            "required": false,
+            "default": "[]",
+            "description": "The keys of the open rows.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selected",
+            "type": "string | null",
+            "required": false,
+            "default": "null",
+            "description": "The key of the selected row, or `null`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:open", "v-model:selected"],
+        "events": [
+          {
+            "name": "update:open",
+            "payload": "value: string[]",
+            "description": "Emitted with the new value when `open` changes.",
+            "source": "brix"
+          },
+          {
+            "name": "update:selected",
+            "payload": "value: string | null",
+            "description": "Emitted with the new value when `selected` changes.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "empty",
+            "props": "",
+            "description": "What an empty tree draws, in place of its line."
+          },
+          {
+            "name": "row-end",
+            "props": "SortableTreeRowEndProps",
+            "description": "The caller's content at a row's end, before its buttons. It must hold nothing that can be pressed."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [
+      "SortableTreeAction",
+      "SortableTreeMoveAnswer",
+      "SortableTreeMoveRequest",
+      "SortableTreeNode",
+      "SortableTreeRowEndProps"
+    ],
+    "example": "<script setup lang=\"ts\">\nimport { moveTreeRow } from '@noix-dev/brix-core';\nimport {\n    SortableTree,\n    type SortableTreeMoveRequest,\n    type SortableTreeNode,\n} from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst rows = ref<SortableTreeNode[]>([\n    { key: 'drivetrain', label: 'Drivetrain', meta: '48 parts' },\n    { key: 'chains', parentKey: 'drivetrain', label: 'Chains', meta: '12' },\n    { key: 'cassettes', parentKey: 'drivetrain', label: 'Cassettes', meta: '9' },\n    { key: 'brakes', label: 'Brakes', meta: '28 parts' },\n    { key: 'pads', parentKey: 'brakes', label: 'Pads', meta: '22' },\n]);\nconst open = ref(['drivetrain']);\nconst selected = ref<string | null>(null);\n\nfunction move(request: SortableTreeMoveRequest) {\n    rows.value = moveTreeRow(rows.value, request);\n}\n</script>\n\n<template>\n    <SortableTree\n        v-model:open=\"open\"\n        v-model:selected=\"selected\"\n        label=\"Part categories\"\n        :rows=\"rows\"\n        @move=\"move\"\n    />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "SortableTree",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A tree on a page or in a card whose rows a person reorders among their siblings and moves under any other row at any depth, a row with no children yet included. The Vue `SortableTree`, in the fixed translation: `open`, `onOpenChange` and `defaultOpen`, and `selected`, `onSelectedChange` and `defaultSelected`, for its two models, and `empty` and `rowEnd` for its slots.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "ref",
+            "type": "Ref<HTMLDivElement>",
+            "required": false,
+            "default": null,
+            "description": "The tree's root, the element with the `tree` role.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rows",
+            "type": "SortableTreeNode[]",
+            "required": true,
+            "default": null,
+            "description": "The rows, flat: a row names its parent by `parentKey`; siblings keep this order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The tree's name, as a screen reader hears it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "(row: SortableTreeNode) => SortableTreeAction[]",
+            "required": false,
+            "default": null,
+            "description": "A row's actions: buttons at its end and rows of its menu.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "movable",
+            "type": "boolean | ((row: SortableTreeNode) => boolean)",
+            "required": false,
+            "default": "true",
+            "description": "Whether rows can be moved, by the handle, Space and the menu's \"Move\": all, or by a predicate. Nothing is movable without `onMove`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onMove",
+            "type": "(move: SortableTreeMoveRequest) => SortableTreeMoveAnswer",
+            "required": false,
+            "default": null,
+            "description": "A row was moved: its key, its new parent (`null` for the top), its index there, the row and where it was. `false` puts it back; a string puts it back and is said and drawn as the reason; a promise is waited for.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "surface",
+            "type": "'page' | 'card' | 'popover'",
+            "required": false,
+            "default": "'page'",
+            "description": "The ground the tree sits on, which the dragged row's copy takes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "indentLimit",
+            "type": "number",
+            "required": false,
+            "default": "8",
+            "description": "The deepest level that is still indented further; below it rows keep that indent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The keys of the open rows (the Vue `v-model:open`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the keys of the open rows on every change.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The open rows while the parent gives no `open`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selected",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "The key of the selected row, or `null` (the Vue `v-model:selected`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSelectedChange",
+            "type": "(selected: string | null) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the key of the selected row when it changes.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultSelected",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "The selected row while the parent gives no `selected`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "empty",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What an empty tree draws, in place of its line (the Vue `#empty` slot).",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "rowEnd",
+            "type": "(props: SortableTreeRowEndProps) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The caller's content at a row's end, after its second value, before its buttons (the Vue `#row-end` slot). It must hold nothing that can be pressed.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [
+      "SortableTreeAction",
+      "SortableTreeMoveAnswer",
+      "SortableTreeMoveRequest",
+      "SortableTreeNode",
+      "SortableTreeRowEndProps"
+    ],
+    "example": "import { moveTreeRow } from '@noix-dev/brix-core';\nimport { SortableTree, type SortableTreeNode } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst CATEGORIES: SortableTreeNode[] = [\n    { key: 'drivetrain', label: 'Drivetrain', meta: '48 parts' },\n    { key: 'chains', parentKey: 'drivetrain', label: 'Chains', meta: '12' },\n    { key: 'cassettes', parentKey: 'drivetrain', label: 'Cassettes', meta: '9' },\n    { key: 'brakes', label: 'Brakes', meta: '28 parts' },\n    { key: 'pads', parentKey: 'brakes', label: 'Pads', meta: '22' },\n];\n\nexport function Example() {\n    const [rows, setRows] = useState(CATEGORIES);\n    const [open, setOpen] = useState(['drivetrain']);\n    const [selected, setSelected] = useState<string | null>(null);\n    return (\n        <SortableTree\n            label=\"Part categories\"\n            rows={rows}\n            open={open}\n            onOpenChange={setOpen}\n            selected={selected}\n            onSelectedChange={setSelected}\n            onMove={(request) => setRows((now) => moveTreeRow(now, request))}\n        />\n    );\n}\n"
+  }
+}

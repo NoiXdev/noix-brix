@@ -627,6 +627,50 @@ describe('package exports', () => {
         ]);
     });
 
+    it("offers the neutral tree move and the sortable tree's labels from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'moveTreeRow',
+            'treeCarryHome',
+            'treeCarryKey',
+            'treeCarryResolve',
+            'treeCarryWords',
+            'treePointerPlace',
+            'treeSubtree',
+        ] as const) {
+            expect(typeof barrel[name], name).toBe('function');
+        }
+        // The tree navigation's shipped names are the same functions.
+        expect(barrel.moveTreeNavRow).toBe(barrel.moveTreeRow);
+        expect(barrel.treeNavCarryKey).toBe(barrel.treeCarryKey);
+        expect(Object.keys(barrel.SORTABLE_TREE_LABELS)).toEqual([
+            'sortableTree',
+            'sortableTreeMoving',
+            'sortableTreeHintInto',
+            'sortableTreeEmpty',
+            'treeNavMove',
+            'treeNavPickedUpIn',
+            'treeNavPickedUpTop',
+            'treeNavMovedIn',
+            'treeNavMovedTop',
+            'treeNavDroppedIn',
+            'treeNavDroppedTop',
+            'treeNavCancelledIn',
+            'treeNavCancelledTop',
+            'treeNavRefused',
+            'treeNavHintPlace',
+            'treeNavHintOut',
+            'treeNavHintCancel',
+            'sortableListHintDrop',
+            'sortableListKeySpace',
+            'sortableListRemoved',
+        ]);
+        // The carry's words are the tree navigation's, one value each.
+        expect(barrel.SORTABLE_TREE_LABELS.treeNavPickedUpIn).toBe(
+            barrel.TREE_NAV_LABELS.treeNavPickedUpIn,
+        );
+    });
+
     it("offers the numeric keypad's forwarded-key rules, its claim and its labels from the barrel", async () => {
         const barrel = await import('./index');
         expect(typeof barrel.keypadKeyOf).toBe('function');

@@ -1123,5 +1123,9 @@
   "timelineRowsRemoved": "Usunięto: {title}.",
   "timelineRowsRefused": "Nie przeniesiono: {title}. {reason}",
   "timelineRowsHintRow": "wiersz",
-  "timelineRowsHintEnd": "koniec"
+  "timelineRowsHintEnd": "koniec",
+  "sortableTree": "Działania: {label}",
+  "sortableTreeMoving": "Przenoszenie: {label}…",
+  "sortableTreeHintInto": "do wiersza wyżej",
+  "sortableTreeEmpty": "Jeszcze nic tu nie ma."
 }

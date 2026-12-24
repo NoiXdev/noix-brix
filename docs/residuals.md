@@ -8106,3 +8106,41 @@ resize are pinned by the code and not by a paint.
   the current entry's 3px bar inherits it.
 - **Three to five entries is not enforced.** More entries share the width and their labels are cut
   sooner; a `section` or a group in `items` is not drawn.
+
+## Sortable tree: what no browser has seen, and what is left
+
+- **Nothing of the family has been seen in a browser.** The rows, the selection, the "into" mark,
+  the drop line, the copy a drag draws, the busy row and the refusal line are read from the class
+  strings and the suites, and the pointer paths are driven in jsdom with a mocked layout. A touch
+  drag by the handle, and a finger that moves on the label to scroll the page, are the pointer
+  engine's and `touch-action: manipulation`'s, and are not exercised here.
+- **A screen reader on a touch screen has no way to a row's menu.** The row's buttons and the kebab
+  are `aria-hidden` pointer targets with no tab stop, mirrored in the row's menu, which Shift+F10
+  and the ContextMenu key open; a touch screen reader has neither key. The tree navigation has the
+  same gap. A way to it would be a visible control in the row's accessible tree, which the ARIA
+  tree pattern does not recommend inside a treeitem.
+- **A name cut short has no tooltip.** The label is truncated (`SORTABLE_TREE_LABEL`), and its full
+  text is the row's accessible name, but a sighted person sees no tooltip of it, where the tree
+  navigation draws one. A long name is the caller's to keep short, or to repeat in `row-end`.
+- **The focus ring on a row under the "into" mark is under 3:1 in noix light** (2.85, the data
+  table's recorded drop-mark entries), and travels with the owner's ring bundle (CLAUDE.md,
+  invariant 3). It is drawn only while a pointer drags over the row that holds the focus.
+- **The hint bar names its keys in English glyphs** (`←`, `→`, `↑`, `↓`, `Esc`), as the sortable
+  list's does; only the word for Space comes from the label contract.
+- **Space on a row while an answer is pending does nothing and says nothing**, as on the tree
+  navigation and the timeline rows; a word for it would be a new label.
+- **A disabled row fades whole, its focus ring with it.** `SORTABLE_TREE_ROW_DISABLED` is
+  `opacity-50` on the row, which halves the inset ring the row draws while it holds the focus, as
+  the tree navigation's disabled row does. The recipe's rule for a focusable control disabled with
+  a reason (fade the parts, never the ring) would need the fade put on the row's children instead.
+- **The touch size keeps the row at 44px and its buttons at 36 x 36, under the 48px the other
+  touch targets declare.** That is the approved page's decision S1-11, and the hit-target test lists
+  the three under its exceptions with that reason; whether they should be 48 is the owner's, as for
+  the dashboard grid's 44px strip.
+- **A busy row's menu still offers "Move".** While a promise waits no row can be lifted, but the
+  row's menu still lists "Move" first, and choosing it does nothing and says nothing.
+- **A keyboard carry into a leaf opens it through the caller's `open` model**, so a caller that
+  ignores the model's update draws the carried row nowhere until the drop; a cancel or a refusal
+  shuts it again. Core's keys take a carried row into a leaf for the tree navigation too, which
+  opens only a shut folder on the way (`step.open`); whether its carried row stays drawn under a
+  leaf has not been checked here.

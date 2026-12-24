@@ -141,6 +141,7 @@ describe('familyFacts, over the real tree', () => {
             'settings',
             'slider',
             'sortable-list',
+            'sortable-tree',
             'sparkline',
             'spinner',
             'split-button',

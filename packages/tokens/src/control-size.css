@@ -1386,6 +1386,19 @@
     padding-inline-start: 3.25rem;
 }
 
+/* ---- The sortable tree: a 44px row and 36px buttons -----------------------------
+   Stage 20's decision S1-11: a row is 44px high at the touch size, and its buttons and the kebab
+   that folds them 36 x 36. The handle and the chevron keep their box: neither is a tab stop, and
+   the row itself is the target a finger presses. */
+[data-brix-control-size='touch'] [data-slot='sortable-tree-row'] {
+    min-height: 2.75rem;
+}
+[data-brix-control-size='touch'] [data-slot='sortable-tree-action'],
+[data-brix-control-size='touch'] [data-slot='sortable-tree-more'] {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+}
+
 /* ---- Beside a page density: touch wins the size ------------------------------
    Under the touch size no control's height, type or hit area is reduced by either density
    axis; density keeps what it does to the spacing between things (section padding, gaps, the

@@ -1,0 +1,22 @@
+{
+  "sortableListRemoved": "Supprimé : {label}.",
+  "sortableListHintDrop": "déposer",
+  "sortableListKeySpace": "Espace",
+  "treeNavMove": "Déplacer",
+  "treeNavPickedUpIn": "Soulevé : {label}, dans {folder}, {position} sur {count}.",
+  "treeNavPickedUpTop": "Soulevé : {label}, au premier niveau, {position} sur {count}.",
+  "treeNavMovedIn": "Dans {folder}, {position} sur {count}.",
+  "treeNavMovedTop": "Au premier niveau, {position} sur {count}.",
+  "treeNavDroppedIn": "Déposé : {label}, dans {folder}, {position} sur {count}.",
+  "treeNavDroppedTop": "Déposé : {label}, au premier niveau, {position} sur {count}.",
+  "treeNavCancelledIn": "Annulé. {label} revient dans {folder}, {position} sur {count}.",
+  "treeNavCancelledTop": "Annulé. {label} revient au premier niveau, {position} sur {count}.",
+  "treeNavRefused": "Impossible de déplacer {label} : {reason}",
+  "treeNavHintPlace": "placer",
+  "treeNavHintOut": "sortir",
+  "treeNavHintCancel": "remettre en place",
+  "sortableTree": "Actions pour {label}",
+  "sortableTreeMoving": "En mouvement : {label}…",
+  "sortableTreeHintInto": "dans la ligne au-dessus",
+  "sortableTreeEmpty": "Rien pour l’instant."
+}

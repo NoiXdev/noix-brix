@@ -65,6 +65,14 @@ export type {
 export { Slider } from './components/slider';
 export { SortableGroup, SortableList } from './components/sortable-list';
 export type { SortableItem, SortableMove, SortableMoveAnswer } from './components/sortable-list';
+export { SortableTree } from './components/sortable-tree';
+export type {
+    SortableTreeAction,
+    SortableTreeMoveAnswer,
+    SortableTreeMoveRequest,
+    SortableTreeNode,
+    SortableTreeRowEndProps,
+} from './components/sortable-tree';
 export type { RadioOption } from './components/radio-group';
 export type { SegmentedOption } from './components/segmented-choice';
 export { Rating } from './components/rating';

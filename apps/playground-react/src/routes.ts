@@ -51,6 +51,7 @@ import { FileUploadView } from './views/FileUploadView';
 import { DropAreaView } from './views/DropAreaView';
 import { FilterMenuView } from './views/FilterMenuView';
 import { SortableListView } from './views/SortableListView';
+import { SortableTreeView } from './views/SortableTreeView';
 import { BoardView } from './views/BoardView';
 import { DashboardGridView } from './views/DashboardGridView';
 import { RepeatableRowsView } from './views/RepeatableRowsView';
@@ -205,6 +206,7 @@ export const routes: FamilyRoute[] = [
     { path: '/drop-area', family: 'drop-area', view: DropAreaView },
     { path: '/filter-menu', family: 'filter-check-menu', view: FilterMenuView },
     { path: '/sortable-list', family: 'sortable-list', view: SortableListView },
+    { path: '/sortable-tree', family: 'sortable-tree', view: SortableTreeView },
     { path: '/board', family: 'board', view: BoardView },
     { path: '/dashboard-grid', family: 'dashboard-grid', view: DashboardGridView },
     { path: '/repeatable-rows', family: 'repeatable-rows', view: RepeatableRowsView },

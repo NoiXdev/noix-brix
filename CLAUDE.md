@@ -114,7 +114,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **110**
-`pairs`, ink on a ground at 4.5:1, **144** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **146** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -1255,6 +1255,24 @@ names it as a site: the resting and current inks (the fourteenth and tenth of `p
 (3.12 at worst, noix light), the pill against the bar (recorded, 1.04-1.18), the top edge against
 the page (recorded, 1.26-1.57), and the count fills and More's dot against the column.
 
+**Two indicators arrived with the sortable tree**, the hundred-and-forty-fifth and
+hundred-and-forty-sixth of `indicators`, both enforced at 3:1: the handle, the chevron and the
+action glyphs of a row that carries the "into" mark (`SORTABLE_TREE_ROW_DROP`, the tree
+navigation's drop mark restated), `--muted-foreground` against the 10% `--primary` wash, spelled
+the wash as the ink and the glyph as the ground, as the tree navigation's hundred-and-thirty-sixth
+is. Over the page they read 4.00 6.47 4.76 6.72 4.81 7.18 in house order, and over a card 4.00 5.59
+4.76 6.13 4.81 6.44, kingfisher light the thinnest in both. Everything else the tree reads by was an
+entry already and names the family as a site: the label, the second value and the hint bar's words
+on the page, a card and a hovered row's 50% `--muted` wash; a selected row's inks, a hovered
+action's glyph and the keycaps, `--foreground` on `--muted` (the second value turns `--foreground`
+there, because in `--muted-foreground` it would read 4.34); a selected row's bar and its glyphs
+against `--muted`; a danger action's `--destructive` glyph, drawn only on its own hovered `--muted`
+fill (4.50 at worst, kingfisher light); the inset focus ring against the page, a card, the hover
+wash and the selected row (3.01 at worst, noix light); the lifted edge and the drop line; the
+"into" mark's edges, wash and inks; the refusal line; and the empty tree's recorded `--border`
+edge. A focused row under the "into" mark draws its ring at 2.85 in noix light, the data table's
+recorded drop-mark ring, which travels with the owner's ring bundle.
+
 #### Five pairings this system draws that nothing measures
 
 The rung half of the rule is broken in exactly one place. Its **purpose** — never draw text
@@ -2226,9 +2244,9 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 `--background` and `--card` are the same colour in all three themes (1.00), and in dark they
 are **1.08–1.10** apart.
 
-**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Nineteen kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **sixty-one declarations**, out of
-the **one hundred and thirty-eight** lines that grep prints. Three more are declarations but not of a
+**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Twenty kinds of
+site keep `ring-2 ring-inset`, with no offset and no gap — **sixty-two declarations**, out of
+the **one hundred and thirty-nine** lines that grep prints. Three more are declarations but not of a
 focus ring: the board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`,
 `BOARD_COLUMN_OVER`), an edge, the calendar view's tentative dot
 (`calendar-view/calendarClasses.ts`, `CALENDAR_DOT_TENTATIVE`), a 1.5px ring that draws the dot
@@ -2487,13 +2505,21 @@ fall off the screen. The ring is drawn on the cell's edge, outside the current e
 ground is always the bar's `--sidebar`: the navigation row's entry against the column (3.12 at
 worst, noix light), never the pill's `--sidebar-accent`, where it would read 2.90.
 
+**The twentieth kind is one declaration in one family**: a sortable tree's row
+(`SORTABLE_TREE_ROW`, `sortable-tree/sortableTreeClasses.ts`). The rows sit edge to edge with a
+1px gap and the tree is one tab stop with a roving `tabindex`, so an outset ring and its gap would
+land on the next row. Its ink is `--ring` over the page and a card at rest (3.28 at worst, noix
+light), a hovered row's 50% `--muted` wash (the ninetieth and eighty-seventh of `indicators`), a
+selected row's opaque `--muted` (3.01 at worst, noix light, enforced), and the "into" mark's wash,
+the recorded 2.85 in noix light, which is in the owner's ring bundle.
+
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and thirty-seven** lines: **sixty-one**
+`grep -rn ring-inset packages/react/src` prints **one hundred and thirty-eight** lines: **sixty-two**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's nineteen, one each of the fourth to the eighth, the ninth's
-two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two, the sixteenth's three, the seventeenth's one, the eighteenth's one and the nineteenth's one), the board tray's over-limit edge, the calendar view's tentative dot and a muted conversation's outlined count, which are not focus rings, **three**
+two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two, the sixteenth's three, the seventeenth's one, the eighteenth's one, the nineteenth's one and the twentieth's one), the board tray's over-limit edge, the calendar view's tentative dot and a muted conversation's outlined count, which are not focus rings, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
 docblock in `AutoFillDialog.tsx`) and **seventy** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in
@@ -2733,7 +2759,7 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   the panel calls the chain's `closeAll` from there.
 
 - **A tree view clamps on its vertical axis, and its horizontal axis opens, enters, shuts or
-  climbs.** `TreeNav` is the first, in both packages. The tree is one tab stop (the current row,
+  climbs.** `TreeNav` is the first and `SortableTree` the second, in both packages. The tree is one tab stop (the current row,
   else the row focused last, else the first) with a roving `tabindex`, not
   `aria-activedescendant`. ArrowUp and ArrowDown walk the drawn rows and clamp by the listbox
   rule; Home and End go to the first and the last drawn row. ArrowRight in the reading direction
@@ -2755,13 +2781,15 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   `treeNavRefocus`), and only while the tree held it. It is not the flyout chain above (no panel,
   nothing to close) and not the in-place `NavGroup`, whose arrows are the browser's. All of this
   holds outside a carry: while a `movable` tree's row is carried, its keys are the carried item's
-  below.
+  below. `SortableTree` takes the same keys over its rows, with no link rows: Enter selects the row
+  (the `selected` model), `*` opens every shut sibling, and with `onMove` Space outside a running
+  type-ahead prefix lifts the row, where the tree navigation lifts only from its row menu.
 
 **A carried item is not a fifth pattern but the listbox rule with a lift around it**, and every
 family that moves an item by keyboard copies it: `SortableList`, `Board`, the reorder handle of
 `RepeatableRows`, the column menu's handle with `reorder` (whose Tab drops and then closes the
 panel, as Tab always does there), `DashboardGrid`'s move handle and an editable block of
-`CalendarView`'s hours views, a `TreeNav` row with `movable`, and a block of `TimelineRows`, in both packages. The grid's second axis is a second dimension: the
+`CalendarView`'s hours views, a `TreeNav` row with `movable`, a block of `TimelineRows`, and a `SortableTree` row, in both packages. The grid's second axis is a second dimension: the
 four arrows move one cell (ArrowLeft and ArrowRight in the reading direction), Home and End go to
 the first and the last column the widget fits, ArrowDown stops one row below the lowest other
 widget, and what the widget would overlap is pushed down; its resize handle is a second carry whose
@@ -2793,6 +2821,11 @@ nor a pointer go into) and ArrowLeft one level out, Home goes to the first place
 last place of the top level; type-ahead, `*` and the menu key do nothing while it is carried, a
 right press opens no row menu (on another row it moves the focus there, which puts the row back),
 and only a drop that moved says `move`.
+The sortable tree's carry is the tree's, with three differences: Space on the row lifts it, outside
+a running type-ahead prefix, and so does "Move", first in the row's menu, while Enter selects the
+row; ArrowRight puts the row into the row above, a leaf included, and opens it (a held key never
+opens one, and a cancel or a refusal shuts what the carry opened); and a pointer drags by the
+handle only.
 The timeline's carry has no handle: Space on the block lifts it and Enter still opens it;
 ArrowLeft and ArrowRight move it by `step` in the reading direction; ArrowUp and ArrowDown move it
 to the nearest row that way whose window holds its length, skipping those that cannot; Shift with
