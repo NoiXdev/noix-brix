@@ -671,6 +671,44 @@ describe('AddressField, an extra line and a default country', () => {
         ]);
     });
 
+    it('summarises an address holding only its addition without the default country', async () => {
+        const { wrapper } = await mountField({
+            modelValue: {
+                street: '',
+                houseNumber: '',
+                addition: 'c/o Riverside Cycles',
+                postalCode: '',
+                city: '',
+                country: 'Germany',
+            },
+            withAddition: true,
+            defaultCountry: 'Germany',
+        });
+        expect(lines(wrapper)).toEqual(['c/o Riverside Cycles']);
+    });
+
+    it('keeps a default country beside other parts and a different country beside an addition', async () => {
+        const first = await mountField({
+            modelValue: riverside,
+            withAddition: true,
+            defaultCountry: 'Germany',
+        });
+        expect(lines(first.wrapper).at(-1)).toBe('Germany');
+        const second = await mountField({
+            modelValue: {
+                ...riverside,
+                street: '',
+                houseNumber: '',
+                postalCode: '',
+                city: '',
+                country: 'Austria',
+            },
+            withAddition: true,
+            defaultCountry: 'Germany',
+        });
+        expect(lines(second.wrapper).at(-1)).toBe('Austria');
+    });
+
     it('names the addition in the error summary', async () => {
         const { wrapper } = await mountField({
             modelValue: riverside,
