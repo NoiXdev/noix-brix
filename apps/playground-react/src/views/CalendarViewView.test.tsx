@@ -39,6 +39,7 @@ describe('the calendar view page', () => {
             'Beside a date field',
             'Colour tones',
             'Day header and details',
+            'A day header that grows',
             'Editing',
             'An agenda over a month',
             'A press on a day starts a job',
@@ -64,6 +65,7 @@ describe('the calendar view page', () => {
             'month',
             'month',
             'week',
+            'month',
             'month',
             'workweek',
             'agenda',
@@ -165,6 +167,29 @@ describe('the calendar view page', () => {
         expect(wheel.textContent).toContain('· Bench 2');
         fireEvent.click(container.querySelector('[data-testid="calendar-lines-1"]')!);
         expect(block.hasAttribute('data-lines')).toBe(false);
+    });
+
+    it('grows the day header in the month, the work week and the agenda', async () => {
+        const { container } = render(<CalendarViewView />);
+        const block = container.querySelector<HTMLElement>('[data-testid="calendar-grow"]')!;
+        // The month: Wednesday's header, its cell a subgrid of the week row that sizes its head.
+        const wednesday = block.querySelector('[data-day="2026-12-09"]')!;
+        expect(wednesday.querySelector('[data-slot="calendar-view-day-header"]')!.textContent).toBe(
+            'Workshop closed from 15:00 for the stock count',
+        );
+        expect(wednesday.classList).toContain('grid-rows-subgrid');
+        expect(wednesday.parentElement!.getAttribute('data-slot')).toBe('calendar-view-week');
+        // The work week: the heads read the measured height, 52px at the least.
+        fireEvent.click(block.querySelector('[data-testid="calendar-view-switch-workweek"]')!);
+        expect(block.style.getPropertyValue('--brix-calendar-head')).toBe('52px');
+        expect(block.querySelector('[data-kind="column"]')!.classList).toContain('wrap-anywhere');
+        // The agenda: a line of its own beneath the day's heading, which it describes.
+        fireEvent.click(block.querySelector('[data-testid="calendar-view-switch-agenda"]')!);
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+        const note = [...block.querySelectorAll('[data-slot="calendar-view-day-header"]')].find(
+            (box) => box.textContent === 'Open 10:00 to 14:00 only',
+        )!;
+        expect(note.previousElementSibling!.getAttribute('aria-describedby')).toBe(note.id);
     });
 
     it('lists every day of December that has a booking in the month agenda', () => {

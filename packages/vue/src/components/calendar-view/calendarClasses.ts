@@ -20,6 +20,7 @@ import {
     warnRejectedPair,
     warnUnknownTone,
 } from '../../lib/toneColour';
+import { cn } from '../../lib/cn';
 
 /** The root: the toolbar above the view. */
 export const CALENDAR_ROOT = 'flex flex-col gap-3';
@@ -47,46 +48,70 @@ export const CALENDAR_COLUMNS_WEEKS = 'grid grid-cols-[30px_repeat(7,minmax(0,1f
 export const CALENDAR_HEAD = 'border-b border-border';
 export const CALENDAR_HEAD_CELL = 'px-2 py-[7px] text-[11.5px] font-semibold text-muted-foreground';
 
-/** One week of the month. */
-export const CALENDAR_WEEK = 'min-h-[108px] border-b border-border last:border-b-0';
-
-/** The ISO week number at the start of a week. */
-export const CALENDAR_WEEK_NUMBER =
-    'px-1.5 pt-[7px] text-[10.5px] text-muted-foreground tabular-nums';
+/**
+ * One week of the month. The row carries the tracks its seven cells share as a subgrid
+ * (`CALENDAR_DAY`): the head, at least 28px (the cell's 4px above a 24px row) and as tall as the
+ * tallest day header of the week, the three 20px lanes, and a filler of at least 4px (the cell's
+ * foot) that keeps the cells' borders to the row's 108px foot. A subgrid takes no padding of its
+ * cells, so the 4px the cell kept above and below are the edge tracks' own. So a header that wraps
+ * moves every lane of the week down with it, and a bar's pieces stay in line.
+ */
+export const CALENDAR_WEEK =
+    'grid-rows-[minmax(28px,auto)_repeat(3,20px)_minmax(4px,1fr)] min-h-[108px] border-b border-border last:border-b-0';
 
 /**
- * A day cell of the month. The cells touch, so focus is the inset ring: an outset ring would land
- * on the neighbours.
+ * The ISO week number at the start of a week. It spans the row's tracks like a cell, so the cells,
+ * which are placed on their rows first, leave it its first column.
+ */
+export const CALENDAR_WEEK_NUMBER =
+    'row-span-full px-1.5 pt-[7px] text-[10.5px] text-muted-foreground tabular-nums';
+
+/**
+ * A day cell of the month, a subgrid of its week's tracks (`CALENDAR_WEEK`). The cells touch, so
+ * focus is the inset ring: an outset ring would land on the neighbours.
  */
 export const CALENDAR_DAY =
-    'grid min-w-0 grid-rows-[24px_repeat(3,20px)] content-start border-s border-border px-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+    'grid min-w-0 row-span-full grid-rows-subgrid content-start border-s border-border px-1 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
 /**
- * The number and the day header side by side in the cell's 24px first row; drawn only when the
- * `day-header` slot is given, so a cell without it keeps today's markup.
+ * The number and the day header side by side in the cell's first row, the head track; drawn only
+ * when the `day-header` slot is given, so a cell without it keeps today's markup.
  */
-export const CALENDAR_DAY_HEAD = 'flex min-w-0 items-center gap-1';
+export const CALENDAR_DAY_HEAD = 'flex min-w-0 items-start gap-1';
 
-/** The day header's box beside the number: the default look, the caller's content inside. */
+/**
+ * The day header's box beside the number: the default look, the caller's content inside. It wraps
+ * with no cap on its lines, its first line on the number's middle (4px down as the number is, then
+ * 3px, a 16px line and 3px are the number's 22px), and the week's head track grows to the tallest
+ * of the seven.
+ */
 export const CALENDAR_DAY_HEADER =
-    'min-w-0 flex-1 truncate text-[10.5px] leading-[22px] font-semibold text-muted-foreground';
+    'min-w-0 flex-1 mt-1 py-[3px] text-[10.5px] leading-4 font-semibold text-muted-foreground wrap-anywhere';
 
-/** A month day of `eventLines` 2: six 20px lanes under the number. */
-export const CALENDAR_DAY_SIX = 'grid-rows-[24px_repeat(6,20px)]';
+/** A month week of `eventLines` 2: six 20px lanes under the head, after CALENDAR_WEEK. */
+export const CALENDAR_WEEK_SIX = 'grid-rows-[minmax(28px,auto)_repeat(6,20px)_minmax(4px,1fr)]';
 
 /** The first day of a week when no week number stands before it. */
 export const CALENDAR_DAY_FIRST = 'border-s-0';
 
 /**
- * A day with `showAllEvents`, which may draw more rows than its three. Every row past them is
- * 20px like the three: an `auto` row would collapse to nothing where this day leaves a lane empty
- * that a bar holds in a neighbour, and the bar's pieces would stop lining up across the week.
+ * The tracks of a month week with `showAllEvents` or `eventLines` 3, written on the row as its
+ * `grid-template-rows`: the head, one lane per lane of the week's fullest day (never under three)
+ * and the filler. A subgrid has no implicit rows, so every lane is an explicit track, and every lane
+ * is the 20px of the three, never an `auto` that would collapse where a day leaves a lane empty that
+ * a bar holds in a neighbour. The lanes are written through `--brix-calendar-lane`, which the touch
+ * size sets on the month (`control-size.css`), because an inline style outranks its rule.
  */
-export const CALENDAR_DAY_ALL = 'auto-rows-[20px]';
+export function monthWeekTracks(lanes: number): string {
+    return `minmax(28px, auto) repeat(${Math.max(3, lanes)}, ${CALENDAR_LANE}) minmax(4px, 1fr)`;
+}
 
-/** The day number. */
+/**
+ * The day number, 4px below the cell's top (`mt-1`: a padding would move its figure off the
+ * circle's middle), so the head track's 28px are the 4px and a 24px row.
+ */
 export const CALENDAR_DAY_NUMBER =
-    'ms-0.5 inline-grid h-[22px] min-w-[22px] place-items-center justify-self-start rounded-full px-1 text-xs font-semibold tabular-nums';
+    'ms-0.5 mt-1 inline-grid h-[22px] min-w-[22px] place-items-center justify-self-start rounded-full px-1 text-xs font-semibold tabular-nums';
 
 /** A day of another month. */
 export const CALENDAR_DAY_NUMBER_OUTSIDE = 'font-medium text-muted-foreground';
@@ -226,9 +251,15 @@ export const CALENDAR_LANE = 'var(--brix-calendar-lane, 20px)';
 
 /**
  * The week's day head: 36px, unless the `day-header` slot is given, which sets
- * `--brix-calendar-head` to 52px on the week. The hour column's head and the run-on titles read it.
+ * `--brix-calendar-head` on the root to the tallest column head, measured after mount, after every
+ * render and on a resize of the header boxes, and never under 52px (`CALENDAR_HEAD_FLOOR`), which a
+ * server and the first frame draw. The column heads, the hour column's head and the run-on titles
+ * read it.
  */
 export const CALENDAR_HEAD_HEIGHT = 'var(--brix-calendar-head, 36px)';
+
+/** The least the week's day head is while the `day-header` slot is given: one line of header. */
+export const CALENDAR_HEAD_FLOOR = 52;
 
 /**
  * Where a run-on title of the week stands, in the layer over the seven columns: from its first
@@ -317,12 +348,18 @@ export const CALENDAR_COLUMN =
 export const CALENDAR_COLUMN_HEAD = 'sticky top-0 z-10 bg-card';
 export const CALENDAR_COLUMN_DAY =
     'h-9 border-b border-border px-2 py-[7px] text-[11.5px] font-semibold text-muted-foreground truncate';
-/** Every column head while the `day-header` slot is given: 52px, the header under the weekday. */
-export const CALENDAR_COLUMN_DAY_TWO = 'h-13';
+/**
+ * Every column head while the `day-header` slot is given: the measured head height, the header
+ * under the weekday (`CALENDAR_HEAD_HEIGHT`).
+ */
+export const CALENDAR_COLUMN_DAY_TWO = 'h-(--brix-calendar-head)';
 
-/** The day header under a column's weekday. */
+/**
+ * The day header under a column's weekday, wrapping with no cap on its lines. The head keeps its
+ * `truncate` for the weekday's line, so the header takes its wrapping back (`whitespace-normal`).
+ */
 export const CALENDAR_COLUMN_HEADER =
-    'block truncate text-[10.5px] leading-4 font-semibold text-muted-foreground';
+    'block whitespace-normal text-[10.5px] leading-4 font-semibold text-muted-foreground wrap-anywhere';
 
 export const CALENDAR_COLUMN_NUMBER =
     'ms-1 inline-grid h-[22px] min-w-[22px] place-items-center rounded-full text-xs text-foreground tabular-nums';
@@ -441,14 +478,22 @@ export const CALENDAR_AGENDA_DOT = 'size-2 rounded-full';
 export const CALENDAR_AGENDA_DETAIL = 'col-start-3 truncate text-xs text-muted-foreground';
 
 /**
- * The day header in a heading (the agenda's, the "+n more" panel's and the compact day list's),
- * after the day's name.
+ * The day header of a heading (the agenda's, the "+n more" panel's and the compact day list's): a
+ * line of its own beneath the heading, wrapping with no cap on its lines, still its description.
  */
 export const CALENDAR_HEADING_HEADER =
-    'min-w-0 truncate text-[11.5px] font-semibold text-muted-foreground';
+    'mb-1.5 block text-[11.5px] leading-4 font-semibold text-muted-foreground wrap-anywhere';
 
-/** The "+n more" panel's heading while the `day-header` slot is given (after CALENDAR_MORE_HEADING). */
-export const CALENDAR_MORE_HEADING_ROW = 'flex items-center gap-2';
+/** The agenda's and the day list's heading while its header drew something, after CALENDAR_AGENDA_DAY. */
+export const CALENDAR_AGENDA_DAY_HEADED = 'mb-0.5';
+
+/** An agenda day's heading, closer to its header once the header drew something. */
+export function agendaDayClass(headed: boolean): string {
+    return headed ? cn(CALENDAR_AGENDA_DAY, CALENDAR_AGENDA_DAY_HEADED) : CALENDAR_AGENDA_DAY;
+}
+
+/** The "+n more" panel's header, after CALENDAR_HEADING_HEADER: in line with the heading's text. */
+export const CALENDAR_MORE_HEADER = 'px-1.5';
 
 /** The compact presentation's week strip: seven days over the day list, the rule between them. */
 export const CALENDAR_STRIP = 'grid grid-cols-7 border-b border-border p-1';

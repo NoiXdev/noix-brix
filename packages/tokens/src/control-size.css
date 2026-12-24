@@ -924,42 +924,47 @@
 }
 
 /* ---- The calendar view: 32px events, kept under 48 on purpose -------------------
-   Stage 4's approved page. A month's event row and an all-day bar, and "+n more", are at least
-   32px with 15px type: at 48 three events would need a 170px week and a month of six weeks would no
+   Stage 4's approved page. A month's event row and an all-day bar, and "+n more", are at least 32px
+   with 15px type: at 48 three events would need a 170px week and a month of six weeks would no
    longer fit a screen, and 32 clears WCAG 2.5.8's 24px (`tests/control-size-targets.test.ts`,
-   `UNDER`). A month's day cell keeps its 24px number row and its three event slots grow from 20 to
-   34px (the row and its 1px margins), so a week is at least 134px; the cell is a grid whose explicit
-   rows are sized whether or not an event fills them. With `showAllEvents` a day may draw more rows
-   than its three; they take the same 2.125rem. The "+n more" panel's rows are `timed` rows and
-   take the same size; the panel is portalled, so they are reached from the document root. A week's
-   hour block keeps the height its time computes, with a 32px floor and its own type: a short block
-   that grows overlaps what follows it in its column. The week's all-day bars are the month's 32px
-   too: the component writes every length its lanes decide (the lanes, the row's height, the hour
-   column's head and the run-on titles' tops) through `--brix-calendar-lane`, 20px when unset, and
-   the week sets it to the month's 34px slot. A run-on title, read and not pressed, takes the bar's
-   type and drops 6px to the middle of its 32px bar. The agenda's rows, which the page does not
-   draw, keep theirs. The rings stay inset. Stage 12's compact presentation: a strip day is 68px
-   high and a seventh of the box wide (47.9px at 375, 45.7 at 360, under 48 by the width as the
-   phone sheet's days are); its number grows to 34px; a day row is a 48px target with 15px type.
-   Stage 13: a month with `eventLines` 2 (`data-lines` on the root) grows its six lanes to the same
-   2.125rem, and a two-line row (`data-lines` on the row, the "+n more" panel's included) keeps no
-   gap between its lines and draws the second at 13px; a three-line row (`eventLines` 3) keeps no
-   gap either and draws its second and third at 13px in the month's 2.125rem auto rows, and a
-   three-line block keeps the block's own type. The work week, the day and a span of days are the
-   week's hours over fewer columns and take its lane. An editable block's resize grip is the class
-   string's `pointer-coarse:` half restated for the touch size, which a fine pointer can be set to:
-   an inactive block shows none, and the active block's grip is a 24px zone centred on its foot,
-   reaching 12px below it, with a 20 x 4 bar. */
+   `UNDER`). A month's week row carries the tracks its seven day cells take as a subgrid (stage 22,
+   H-1 A): its head keeps its 28px floor (the cell's 4px above a 24px row, since a subgrid takes no
+   padding of its cells) and grows to the tallest day header of the week, its three event slots
+   grow from 20 to 34px (the row and its 1px margins), and its filler keeps the cell's 4px foot, so
+   a week is at least 134px; the tracks are explicit and sized whether or not an event fills them, and a filler takes
+   what the week's height leaves. With `showAllEvents` (or `eventLines` 3) the component writes the
+   week's tracks inline, one per lane of its fullest day, through `--brix-calendar-lane`, which an
+   inline style reads and a rule cannot outrank, so the month sets that lane to the same 2.125rem.
+   The "+n more" panel's rows are `timed` rows and take the same size; the panel is portalled, so
+   they are reached from the document root. A week's hour block keeps the height its time computes,
+   with a 32px floor and its own type: a short block that grows overlaps what follows it in its
+   column. The week's all-day bars are the month's 32px too: the component writes every length its
+   lanes decide (the lanes, the row's height, the hour column's head and the run-on titles' tops)
+   through `--brix-calendar-lane`, 20px when unset, and the week sets it to the month's 34px slot. A
+   run-on title, read and not pressed, takes the bar's type and drops 6px to the middle of its 32px
+   bar. The agenda's rows, which the page does not draw, keep theirs. The rings stay inset. Stage
+   12's compact presentation: a strip day is 68px high and a seventh of the box wide (47.9px at 375,
+   45.7 at 360, under 48 by the width as the phone sheet's days are); its number grows to 34px; a
+   day row is a 48px target with 15px type. Stage 13: a month with `eventLines` 2 (`data-lines` on
+   the root) grows its six lanes to the same 2.125rem on the week row, and a two-line row
+   (`data-lines` on the row, the "+n more" panel's included) keeps no gap between its lines and
+   draws the second at 13px; a three-line row (`eventLines` 3) keeps no gap either and draws its
+   second and third at 13px in the month's 2.125rem lanes, and a three-line block keeps the block's
+   own type. The work week, the day and a span of days are the week's hours over fewer columns and
+   take its lane. An editable block's resize grip is the class string's `pointer-coarse:` half
+   restated for the touch size, which a fine pointer can be set to: an inactive block shows none,
+   and the active block's grip is a 24px zone centred on its foot, reaching 12px below it, with a 20
+   x 4 bar. */
 [data-brix-control-size='touch']
     [data-slot='calendar-view'][data-view='month']
-    [data-slot='calendar-view-day'] {
-    grid-template-rows: 1.5rem repeat(3, 2.125rem);
-    grid-auto-rows: 2.125rem;
+    [data-slot='calendar-view-week'] {
+    grid-template-rows: minmax(1.75rem, auto) repeat(3, 2.125rem) minmax(0.25rem, 1fr);
+    --brix-calendar-lane: 2.125rem;
 }
 [data-brix-control-size='touch']
     [data-slot='calendar-view'][data-view='month'][data-lines='2']
-    [data-slot='calendar-view-day'] {
-    grid-template-rows: 1.5rem repeat(6, 2.125rem);
+    [data-slot='calendar-view-week'] {
+    grid-template-rows: minmax(1.75rem, auto) repeat(6, 2.125rem) minmax(0.25rem, 1fr);
 }
 [data-brix-control-size='touch'] [data-slot='calendar-view'][data-view='week'],
 [data-brix-control-size='touch'] [data-slot='calendar-view'][data-view='workweek'],

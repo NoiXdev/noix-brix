@@ -87,7 +87,7 @@ import type {
 } from './calendarEvent';
 import {
     CALENDAR_AGENDA,
-    CALENDAR_AGENDA_DAY,
+    agendaDayClass,
     CALENDAR_AGENDA_DETAIL,
     CALENDAR_AGENDA_DOT,
     CALENDAR_AGENDA_LIST,
@@ -123,13 +123,11 @@ import {
     CALENDAR_COPY,
     CALENDAR_COPY_BLOCK,
     CALENDAR_DAY,
-    CALENDAR_DAY_ALL,
     CALENDAR_DAY_FIRST,
     CALENDAR_DAY_HEAD,
     CALENDAR_DAY_HEADER,
     CALENDAR_DAY_NUMBER,
     CALENDAR_DAY_NUMBER_OUTSIDE,
-    CALENDAR_DAY_SIX,
     CALENDAR_DOT,
     CALENDAR_DOT_TENTATIVE,
     CALENDAR_EDGE,
@@ -147,7 +145,7 @@ import {
     CALENDAR_LIFTED,
     CALENDAR_MORE,
     CALENDAR_MORE_HEADING,
-    CALENDAR_MORE_HEADING_ROW,
+    CALENDAR_MORE_HEADER,
     CALENDAR_MORE_LIST,
     CALENDAR_MORE_PANEL,
     CALENDAR_NOW,
@@ -169,6 +167,9 @@ import {
     CALENDAR_TODAY_RING,
     CALENDAR_TOOLBAR,
     CALENDAR_WEEK,
+    CALENDAR_WEEK_SIX,
+    CALENDAR_HEAD_FLOOR,
+    monthWeekTracks,
     CALENDAR_WEEK_GRID,
     CALENDAR_WEEK_NUMBER,
     CALENDAR_WEEK_SCROLL,
@@ -306,11 +307,15 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     /**
      * Read-only content for a day: a node, or a function of the day, the view, where it is drawn
      * (`kind`), and whether it is today or outside the month. Drawn beside a month cell's number
-     * (`cell`), under a week column's weekday (`column`, every head then 52px) and after the day's
-     * name in the agenda's, the "+n more" panel's and the compact day list's headings (`heading`),
-     * in the family's default look. Its box is hidden from assistive technology, and the day, the
-     * column or the heading is described by it once it has drawn something, read after mount; put
-     * nothing focusable in it.
+     * (`cell`), under a week column's weekday (`column`) and as a line of its own beneath the day's
+     * heading in the agenda, the "+n more" panel and the compact day list (`heading`), in the
+     * family's default look. It wraps, with no cap on its lines: a month week's head grows to the
+     * tallest header of its seven days, moving every lane of the week down with it, and the week's
+     * column heads grow to the tallest, measured after mount, after every render and on a resize,
+     * never under 52px, which a server and the first frame draw. A caller who wants one line draws
+     * one (a `truncate` class on its own content). Its box is hidden from assistive technology,
+     * and the day, the column or the heading is described by it once it has drawn something, read
+     * after mount; put nothing focusable in it.
      */
     dayHeader?: ReactNode | ((scope: CalendarDayScope) => ReactNode);
 };
@@ -814,6 +819,21 @@ interface Proposal {
 }
 
 /** The views drawn as hour columns. */
+/**
+ * The lanes a month week's fullest day takes, for its tracks (`monthWeekTracks`): every row's last
+ * lane, and the lane "+n more" stands in.
+ */
+function weekLanes(row: {
+    days: readonly { rows: readonly { row: number; lanes: number }[]; moreRow: number | null }[];
+}): number {
+    let lanes = 0;
+    for (const day of row.days) {
+        for (const item of day.rows) lanes = Math.max(lanes, item.row + item.lanes);
+        if (day.moreRow !== null) lanes = Math.max(lanes, day.moreRow + 1);
+    }
+    return lanes;
+}
+
 const HOURS_VIEWS: ReadonlySet<CalendarViewName> = new Set(['week', 'workweek', 'day', 'days']);
 /** The order the view switch draws its options in, whatever order `views` gives them. */
 const VIEW_ORDER: readonly CalendarViewName[] = [
@@ -1239,6 +1259,72 @@ export function CalendarView({
     const activeDay = inRange(activeOwn) ? activeOwn : startDay();
 
     const gridRef = useRef<HTMLDivElement>(null);
+
+    /**
+     * The week's day head while the header is given: the tallest column head, measured from the
+     * bottom of its header box (a head can then shrink too, which its own `scrollHeight` would
+     * not), never under CALENDAR_HEAD_FLOOR, which a server and the first frame draw. Read after
+     * every commit and on a resize of a header box (a font arriving, a narrower box); the state
+     * changes only when the height does, so a commit it causes measures the same and stops.
+     */
+    const [headHeight, setHeadHeight] = useState(CALENDAR_HEAD_FLOOR);
+    const headObserver = useRef<ResizeObserver | null>(null);
+    const headWatched = useRef(new Set<Element>());
+    const measureHead = useRef<() => void>(() => undefined);
+    const measure = () => {
+        const grid = gridRef.current;
+        if (!grid || !hasHeader || !hoursView) {
+            // Nothing to measure any more: let go of every box the last measure watched.
+            headObserver.current?.disconnect();
+            headObserver.current = null;
+            headWatched.current.clear();
+            return;
+        }
+        const boxes = [
+            ...grid.querySelectorAll<HTMLElement>(
+                '[data-slot="calendar-view-day-header"][data-kind="column"]',
+            ),
+        ];
+        let tallest = CALENDAR_HEAD_FLOOR;
+        for (const box of boxes) {
+            const head = box.parentElement;
+            if (!head) continue;
+            const computed = getComputedStyle(head);
+            const foot =
+                (parseFloat(computed.paddingBottom) || 0) +
+                (parseFloat(computed.borderBottomWidth) || 0);
+            const needed =
+                box.getBoundingClientRect().bottom - head.getBoundingClientRect().top + foot;
+            tallest = Math.max(tallest, Math.ceil(needed));
+        }
+        setHeadHeight((last) => (last === tallest ? last : tallest));
+        if (typeof ResizeObserver === 'undefined') return;
+        headObserver.current ??= new ResizeObserver(() => measureHead.current());
+        const watched = headWatched.current;
+        for (const box of watched) {
+            if (!boxes.includes(box as HTMLElement)) {
+                headObserver.current.unobserve(box);
+                watched.delete(box);
+            }
+        }
+        for (const box of boxes) {
+            if (watched.has(box)) continue;
+            headObserver.current.observe(box);
+            watched.add(box);
+        }
+    };
+    useLayoutEffect(() => {
+        measureHead.current = measure;
+        measure();
+    });
+    useEffect(
+        () => () => {
+            headObserver.current?.disconnect();
+            headObserver.current = null;
+            headWatched.current.clear();
+        },
+        [],
+    );
     /** The carry's key handler, which is drawn after the grid's own (`carryKeyDown`). */
     const carryKeyDownRef = useRef<(event: KeyboardEvent<HTMLElement>) => boolean>(() => false);
     /** The keyboard's carry, as the window's listeners and the pointer read it between renders. */
@@ -2329,7 +2415,9 @@ export function CalendarView({
             data-lines={threeLines ? '3' : twoLines ? '2' : undefined}
             className={cn(CALENDAR_ROOT, className)}
             style={
-                hasHeader ? ({ ...style, '--brix-calendar-head': '52px' } as CSSProperties) : style
+                hasHeader
+                    ? ({ ...style, '--brix-calendar-head': `${headHeight}px` } as CSSProperties)
+                    : style
             }
         >
             <div
@@ -2453,10 +2541,17 @@ export function CalendarView({
                         <div
                             key={row.days[0]!.day}
                             role="row"
+                            data-slot="calendar-view-week"
                             className={cn(
                                 weekNumbers ? CALENDAR_COLUMNS_WEEKS : CALENDAR_COLUMNS,
                                 CALENDAR_WEEK,
+                                twoLines && CALENDAR_WEEK_SIX,
                             )}
+                            style={
+                                showAllEvents || threeLines
+                                    ? { gridTemplateRows: monthWeekTracks(weekLanes(row)) }
+                                    : undefined
+                            }
                         >
                             {weekNumbers ? (
                                 <span
@@ -2497,8 +2592,6 @@ export function CalendarView({
                                         tabIndex={isActive ? 0 : -1}
                                         className={cn(
                                             CALENDAR_DAY,
-                                            twoLines && CALENDAR_DAY_SIX,
-                                            (showAllEvents || threeLines) && CALENDAR_DAY_ALL,
                                             col === 0 && !weekNumbers && CALENDAR_DAY_FIRST,
                                         )}
                                         aria-describedby={describedBy(cell.day, 'cell')}
@@ -2606,35 +2699,32 @@ export function CalendarView({
                                                 panel={
                                                     <>
                                                         <p
-                                                            className={cn(
-                                                                CALENDAR_MORE_HEADING,
-                                                                hasHeader &&
-                                                                    CALENDAR_MORE_HEADING_ROW,
-                                                            )}
+                                                            className={CALENDAR_MORE_HEADING}
                                                             aria-describedby={describedBy(
                                                                 cell.day,
                                                                 'heading',
                                                             )}
                                                         >
                                                             {text.dayName(cell.day)}
-                                                            {hasHeader ? (
-                                                                <span
-                                                                    id={headId(cell.day, 'heading')}
-                                                                    data-slot="calendar-view-day-header"
-                                                                    data-kind="heading"
-                                                                    aria-hidden="true"
-                                                                    className={
-                                                                        CALENDAR_HEADING_HEADER
-                                                                    }
-                                                                >
-                                                                    {headerOf(
-                                                                        cell.day,
-                                                                        'heading',
-                                                                        cell.outside,
-                                                                    )}
-                                                                </span>
-                                                            ) : null}
                                                         </p>
+                                                        {hasHeader ? (
+                                                            <div
+                                                                id={headId(cell.day, 'heading')}
+                                                                data-slot="calendar-view-day-header"
+                                                                data-kind="heading"
+                                                                aria-hidden="true"
+                                                                className={cn(
+                                                                    CALENDAR_HEADING_HEADER,
+                                                                    CALENDAR_MORE_HEADER,
+                                                                )}
+                                                            >
+                                                                {headerOf(
+                                                                    cell.day,
+                                                                    'heading',
+                                                                    cell.outside,
+                                                                )}
+                                                            </div>
+                                                        ) : null}
                                                         <ul className={CALENDAR_MORE_LIST}>
                                                             {cell.all.map((item) => (
                                                                 <li key={String(item.id)}>
@@ -2970,25 +3060,27 @@ export function CalendarView({
                             data-day={entry.day}
                         >
                             <SubHeading
-                                className={CALENDAR_AGENDA_DAY}
+                                className={agendaDayClass(
+                                    describedBy(entry.day, 'heading') !== undefined,
+                                )}
                                 aria-describedby={describedBy(entry.day, 'heading')}
                             >
                                 {text.dayName(entry.day)}
                                 {entry.day === today ? (
                                     <Badge tone="neutral">{labels.calendarViewTodayLabel}</Badge>
                                 ) : null}
-                                {hasHeader ? (
-                                    <span
-                                        id={headId(entry.day, 'heading')}
-                                        data-slot="calendar-view-day-header"
-                                        data-kind="heading"
-                                        aria-hidden="true"
-                                        className={CALENDAR_HEADING_HEADER}
-                                    >
-                                        {headerOf(entry.day, 'heading')}
-                                    </span>
-                                ) : null}
                             </SubHeading>
+                            {hasHeader ? (
+                                <div
+                                    id={headId(entry.day, 'heading')}
+                                    data-slot="calendar-view-day-header"
+                                    data-kind="heading"
+                                    aria-hidden="true"
+                                    className={CALENDAR_HEADING_HEADER}
+                                >
+                                    {headerOf(entry.day, 'heading')}
+                                </div>
+                            ) : null}
                             <ol className={CALENDAR_AGENDA_LIST}>
                                 {entry.pieces.map((piece) => {
                                     const { event } = piece;

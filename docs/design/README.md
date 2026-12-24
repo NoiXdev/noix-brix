@@ -7482,7 +7482,9 @@ badge in the header. **Open**: a description is read after the name and some rea
 it; a `dayLabel` resolver (3B) can follow if that proves too quiet.
 
 **What the shipped parts do differently from the page:** none yet; recorded here as the family
-lands.
+lands. **Superseded on 2026-12-24 by stage 22's H** ("Stage 22, H: the growing day head, as
+built"): 1A and 2B no longer hold; the header wraps with no cap, in a month head the week row sizes
+and in week heads measured to the tallest.
 
 ## Stage 13: calendar editing (`stage-13-calendar-edit.html`, 2026-12-18)
 
@@ -8903,7 +8905,8 @@ half, and no contract entry: the header and the detail are new sites of existing
   header "drew something" when its box holds a node with text or an element after the slot ran;
   only then is the day described by it. Vue draws the box through a private functional `DayHead`
   with vnode hooks to see the slot's result, which carries one `eslint-disable` for the hook names.
-  The head variable is set on the root, so every head of the week is 52px while the slot is given.
+  The head variable is set on the root, so every head of the week is 52px while the slot is given
+  (since stage 22, H, the tallest head measured, never under 52px).
 - **A two-line row carries `data-lines`**, the "+n more" panel's rows included, and draws its lines
   with `row-gap: 0` at the touch size, the second at 13px; those rules are pinned in
   `tokens/tests/control-size-targets.test.ts`.
@@ -10693,7 +10696,7 @@ at 360px, left to right and right to left.
 
 **Status: approved by the owner on 2026-12-24, with every recommendation the page prints and
 the three consequences it names (the theme check's role groups, the touch rules on the week row,
-the `calendarViewNow` label). Nothing is built yet.** Three pieces, each with its choices
+the `calendarViewNow` label). D and H are built ("Stage 22, D" and "Stage 22, H", below).** Three pieces, each with its choices
 numbered and the recommended one first; every pairing is measured in house order on the page, and
 no new contract entry is proposed.
 
@@ -10803,3 +10806,54 @@ D-1 A, D-2 A and D-3 A, in both packages, with the page's strings and figures:
 - **Docs.** ADR 0031's amendment of 2026-12-24, `docs/usage.md` ("The solid destructive ink"),
   the tokens README, and `docs/residuals.md` ("The solid destructive ink: what the optional role
   costs and leaves open").
+
+### Stage 22, H: the growing day head, as built (issue 223, 2026-12-24)
+
+**Status: built in both packages**, with every H choice the page recommends (H-1 A, H-2 A, H-3 A,
+H-4 A); stage 13's 1A and 2B are superseded. A month's week row (`data-slot="calendar-view-week"`,
+new) carries `grid-rows-[minmax(28px,auto)_repeat(3,20px)_minmax(4px,1fr)]` and every day cell is
+`row-span-full grid-rows-subgrid` of it, so the tallest header of the seven sets one head for the
+week and every bar's pieces stay in line. The header wraps beside the number (`items-start`, the
+page's `py-[3px] leading-4 wrap-anywhere`). The week's `--brix-calendar-head` is the tallest column
+head, measured after mount, after every render and on a `ResizeObserver` of the header boxes, never
+under 52px, which a server and the first frame draw. The agenda's, the "+n more" panel's and the
+compact day list's header is a `div` of its own after the heading, which keeps `aria-describedby`.
+The touch rules of `control-size.css` moved from the day cell to the week row.
+
+**What the shipped parts do differently from the page.**
+
+- **The head is measured from the header box's bottom**, less the head's top, plus the head's
+  bottom padding and border, not from the head's `scrollHeight`: the head has the measured height,
+  so its `scrollHeight` never falls below it and a header that grows shorter would keep the old
+  height.
+- **`CALENDAR_COLUMN_HEADER` adds `whitespace-normal`.** The column head keeps `truncate` for the
+  weekday's line, whose `white-space: nowrap` the header inherits, so the header takes its wrapping
+  back; without it the page's string would not wrap.
+- **The week number spans the row** (`row-span-full` on `CALENDAR_WEEK_NUMBER`). The cells are
+  placed on their rows first, so a week number placed after them would land after the seventh day;
+  spanning the rows like a cell, it keeps its first column.
+- **`showAllEvents` and `eventLines` 3 write the tracks inline** (`monthWeekTracks`, which replaces
+  `CALENDAR_DAY_ALL`): the head, one lane per lane of the week's fullest day, never under three, and
+  the filler, the lanes through `--brix-calendar-lane`. An inline style outranks the touch rule, so
+  the touch size sets that lane to 2.125rem on the month's week row as it does on the hours views.
+  `CALENDAR_DAY_SIX` is `CALENDAR_WEEK_SIX`, on the row.
+- **The panel's header takes the heading's `px-1.5`** (`CALENDAR_MORE_HEADER`), so it stands in
+  line with the day's name; the panel's heading keeps its `pb-1`. The agenda's and the day list's
+  heading drop to `mb-0.5` (`CALENDAR_AGENDA_DAY_HEADED`) once the header drew something, read
+  after mount as the description is; `CALENDAR_MORE_HEADING_ROW` is gone.
+- **The cell's 4px above and below are the edge tracks' own.** A subgrid takes no padding of its
+  cells into its tracks, so the cell's `py-1` moved the first lane up 2px and lost its foot; the
+  cell drops it, the head track is `minmax(28px,auto)`, the number and the header take `mt-1` (a
+  padding would move the number's figure off its circle's middle), and the filler is
+  `minmax(4px,1fr)`, so every pixel is today's: a 108px week, and a touch week of 134px.
+- **The touch rules** are `minmax(1.75rem, auto) repeat(3, 2.125rem) minmax(0.25rem, 1fr)`, and
+  `repeat(6, …)` with `eventLines` 2, on `[data-slot='calendar-view-week']`; `grid-auto-rows` is
+  gone, because a subgrid has no implicit rows.
+
+**Contract.** No new entry: the header is the twenty-sixth and forty-first of `pairs` on more
+lines, the number the twenty-ninth, a taller cell's ring the eighty-third of `indicators`, and the
+rules the fifth, all of which name the family already.
+
+**Playgrounds.** Both family pages draw the page's scene, "A day header that grows": Wednesday's
+three lines in the month with the course bar across it, the work week's heads and the agenda's
+line beneath its heading.

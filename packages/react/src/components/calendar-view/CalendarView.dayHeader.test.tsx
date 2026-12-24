@@ -1,15 +1,23 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CalendarView, type CalendarViewProps } from './CalendarView';
 import {
+    CALENDAR_AGENDA_DAY_HEADED,
     CALENDAR_COLUMN_DAY_TWO,
+    CALENDAR_COLUMN_HEADER,
     CALENDAR_DAY_HEAD,
     CALENDAR_DAY_HEADER,
     CALENDAR_HEADING_HEADER,
+    CALENDAR_MORE_HEADER,
+    CALENDAR_WEEK,
 } from './calendarClasses';
+import { cn } from '../../lib/cn';
 import type { CalendarDayScope, CalendarEvent } from './calendarEvent';
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+});
 
 const NOW = '2026-12-09T10:40:00Z';
 
@@ -74,6 +82,83 @@ describe('day header', () => {
         expect(cell('2026-12-11').hasAttribute('aria-describedby')).toBe(false);
     });
 
+    it('lets a month header wrap in a head the week row sizes, its cells a subgrid', () => {
+        draw({ dayHeader: header });
+        const box = cell('2026-12-09').querySelector<HTMLElement>(
+            '[data-slot="calendar-view-day-header"]',
+        )!;
+        expect(box.className).not.toContain('truncate');
+        expect(box.className).toContain('wrap-anywhere');
+        expect(CALENDAR_DAY_HEAD.split(' ')).toContain('items-start');
+        const week = cell('2026-12-09').parentElement!;
+        expect(week.getAttribute('data-slot')).toBe('calendar-view-week');
+        expect(week.className).toContain(CALENDAR_WEEK.split(' ')[0]!);
+        expect(CALENDAR_WEEK.split(' ')[0]).toBe(
+            'grid-rows-[minmax(28px,auto)_repeat(3,20px)_minmax(4px,1fr)]',
+        );
+        for (const day of week.querySelectorAll('[data-slot="calendar-view-day"]'))
+            expect(day.className).toContain('row-span-full grid-rows-subgrid');
+    });
+
+    it('grows the week heads to the tallest header, never under 52px', () => {
+        // jsdom lays nothing out: a header box that says "Bench closed" reaches 90px down its head.
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+            this: Element,
+        ) {
+            const tall =
+                this.getAttribute('data-slot') === 'calendar-view-day-header' &&
+                this.textContent === 'Bench closed';
+            const bottom = tall ? 90 : this.getAttribute('data-slot') ? 30 : 0;
+            return {
+                top: 0,
+                bottom,
+                left: 0,
+                right: 0,
+                width: 0,
+                height: bottom,
+                x: 0,
+                y: 0,
+                toJSON() {},
+            } as DOMRect;
+        });
+        const { unmount } = draw({ view: 'week', dayHeader: header });
+        const root = document.querySelector<HTMLElement>('[data-slot="calendar-view"]')!;
+        expect(root.style.getPropertyValue('--brix-calendar-head')).toBe('90px');
+        const box = headers('column').find((b) => b.textContent === 'Bench closed')!;
+        expect(box.className).toBe(CALENDAR_COLUMN_HEADER);
+        // Shorter headers measure under the floor, which holds.
+        unmount();
+        draw({ view: 'week', dayHeader: () => 'Parts' });
+        const again = document.querySelector<HTMLElement>('[data-slot="calendar-view"]')!;
+        expect(again.style.getPropertyValue('--brix-calendar-head')).toBe('52px');
+    });
+
+    it('lets go of the header boxes it watched once the view has none to measure', () => {
+        const made: { observe: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> }[] =
+            [];
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe = vi.fn();
+                unobserve = vi.fn();
+                disconnect = vi.fn();
+                constructor() {
+                    made.push(this);
+                }
+            },
+        );
+        const { rerender } = draw({ view: 'week', dayHeader: header });
+        expect(made).toHaveLength(1);
+        expect(made[0]!.observe).toHaveBeenCalledTimes(7);
+        rerender(<CalendarView {...base} view="month" dayHeader={header} />);
+        expect(made[0]!.disconnect).toHaveBeenCalled();
+        // Back in the week, a new observer watches all seven again: none is kept as watched.
+        rerender(<CalendarView {...base} view="week" dayHeader={header} />);
+        expect(made).toHaveLength(2);
+        expect(made[1]!.observe).toHaveBeenCalledTimes(7);
+        vi.unstubAllGlobals();
+    });
+
     it('grows every week head to 52px', () => {
         draw({ view: 'week', dayHeader: header });
         const heads = [...document.querySelectorAll('[data-slot="calendar-view-day"]')].map(
@@ -133,20 +218,26 @@ describe('day header', () => {
         const panelBox = panel.querySelector<HTMLElement>(
             '[data-slot="calendar-view-day-header"][data-kind="heading"]',
         )!;
-        expect(panelBox.className).toBe(CALENDAR_HEADING_HEADER);
+        expect(panelBox.className).toBe(cn(CALENDAR_HEADING_HEADER, CALENDAR_MORE_HEADER));
         expect(panelBox.textContent).toBe('Bench closed');
-        expect(panelBox.parentElement!.getAttribute('aria-describedby')).toBe(panelBox.id);
+        // A line of its own beneath the heading, which it still describes.
+        expect(panelBox.tagName).toBe('DIV');
+        expect(panelBox.previousElementSibling!.getAttribute('aria-describedby')).toBe(panelBox.id);
 
         rerender(<CalendarView {...base} view="agenda" dayHeader={header} />);
         const agendaBox = headers('heading').find((b) => b.textContent === 'Parts day')!;
-        expect(agendaBox.parentElement!.tagName).toBe('H3');
-        expect(agendaBox.parentElement!.getAttribute('aria-describedby')).toBe(agendaBox.id);
+        const agendaHeading = agendaBox.previousElementSibling!;
+        expect(agendaHeading.tagName).toBe('H3');
+        expect(agendaHeading.getAttribute('aria-describedby')).toBe(agendaBox.id);
+        expect(agendaHeading.className.split(' ')).toContain(CALENDAR_AGENDA_DAY_HEADED);
+        expect(agendaBox.className).toBe(CALENDAR_HEADING_HEADER);
 
         rerender(<CalendarView {...base} layout="compact" date="2026-12-10" dayHeader={header} />);
         const list = document.querySelector('[data-slot="calendar-view-day-list"]')!;
         const listBox = list.querySelector<HTMLElement>('[data-slot="calendar-view-day-header"]')!;
         expect(listBox.textContent).toBe('Parts day');
         expect(listBox.getAttribute('aria-hidden')).toBe('true');
-        expect(listBox.parentElement!.getAttribute('aria-describedby')).toBe(listBox.id);
+        expect(listBox.previousElementSibling!.getAttribute('aria-describedby')).toBe(listBox.id);
+        expect(listBox.previousElementSibling!.tagName).toBe('H3');
     });
 });

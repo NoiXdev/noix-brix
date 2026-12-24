@@ -5708,6 +5708,10 @@ never read as saying anything about the scripts.
 - **Three lines are not seen in a browser**: a row's three lanes, a block's clipped lines and the
   touch size's 13px lines are read from the class strings and the suites. A caller's third line that
   draws something taller than a line is cut by the row's lanes and the block's height, not measured.
+- **The month's subgrid is not seen in a browser** (stage 22, H): the week row's tracks, the cells
+  as a subgrid of them, the 4px the edge tracks keep in place of the cell's padding, the week
+  number's span and the measured column head are read from the class strings, the compiled
+  utilities and jsdom, which lays nothing out; no browser painted a header that wraps.
 - **A month cell's day press is not seen in a browser**: `calendarCellGround` decides from the press's
   target in jsdom, where a press on the cell's border, on the 1px rule between cells or on a
   touch's drag that ends elsewhere was not tried.

@@ -5,7 +5,7 @@ import {
     CALENDAR_AGENDA_DETAIL,
     CALENDAR_BLOCK_DETAIL,
     CALENDAR_BLOCK_TIME,
-    CALENDAR_DAY_SIX,
+    CALENDAR_WEEK_SIX,
     CALENDAR_ROW_DETAIL,
 } from './calendarClasses';
 import type { CalendarEvent } from './calendarEvent';
@@ -69,7 +69,11 @@ describe('detail and eventLines', () => {
 
     it('draws a two-line month row in two lanes', () => {
         draw({ eventLines: 2, events: events.filter((event) => event.id !== 'pick') });
-        expect(cell('2026-12-09').className).toContain(CALENDAR_DAY_SIX);
+        // The week row carries the six lanes; its cells take them as a subgrid.
+        expect(
+            cell('2026-12-09').closest<HTMLElement>('[data-slot="calendar-view-week"]')!.className,
+        ).toContain(CALENDAR_WEEK_SIX);
+        expect(cell('2026-12-09').className).toContain('grid-rows-subgrid');
         const [bleed] = eventsOf('bleed');
         expect(bleed!.className).toContain('row-span-2');
         expect(bleed!.className).toContain('grid');

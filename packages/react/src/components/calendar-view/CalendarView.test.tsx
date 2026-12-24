@@ -7,7 +7,7 @@ import { CalendarView, type CalendarViewProps } from './CalendarView';
 import {
     CALENDAR_AGENDA_DOT,
     CALENDAR_BLOCK_TITLE,
-    CALENDAR_DAY_ALL,
+    monthWeekTracks,
     CALENDAR_DOT,
     CALENDAR_EDGE,
     CALENDAR_LABEL,
@@ -931,7 +931,6 @@ describe('toneParts', () => {
 });
 
 describe('CalendarView, every event of a day', () => {
-    const tokens = CALENDAR_DAY_ALL.split(' ');
     const rack: CalendarEvent = {
         id: 'rack',
         title: 'Rack rebuild',
@@ -950,7 +949,13 @@ describe('CalendarView, every event of a day', () => {
             ),
         ).toEqual(['service', 'wheel', 'fitting', 'pick-up']);
         expect(document.querySelector('[data-slot="calendar-view-more"]')).toBeNull();
-        expect(classesOf(day)).toEqual(expect.arrayContaining(tokens));
+        // The week row holds a lane for every row of its fullest day, as its own tracks.
+        expect(
+            day.closest<HTMLElement>('[data-slot="calendar-view-week"]')!.style.gridTemplateRows,
+        ).toBe(monthWeekTracks(4));
+        expect(classesOf(day)).toEqual(
+            expect.arrayContaining(['row-span-full', 'grid-rows-subgrid']),
+        );
     });
 
     it('walks every event of the active day with Tab when all are shown', () => {
@@ -990,8 +995,13 @@ describe('CalendarView, every event of a day', () => {
         const rows = rowsOf();
         expect(rows).toHaveLength(2);
         expect(rows[1]).toBe(rows[0]);
-        // The day number is row 1 and three rows follow; lane 3 is the first implicit row.
+        // The day number is row 1 and three rows follow; lane 3 is a fourth lane the week row
+        // holds as an explicit track, so both pieces stand in it.
         expect(rows[0]).toBe('5');
+        expect(
+            eventsOf('stand')[0]!.closest<HTMLElement>('[data-slot="calendar-view-week"]')!.style
+                .gridTemplateRows,
+        ).toBe(monthWeekTracks(4));
         all.unmount();
         draw({ events: stacked });
         const folded = rowsOf();
@@ -1003,7 +1013,9 @@ describe('CalendarView, every event of a day', () => {
         draw();
         const day = cell('2026-12-09');
         expect(day.querySelector('[data-slot="calendar-view-more"]')).not.toBeNull();
-        for (const token of tokens) expect(classesOf(day)).not.toContain(token);
+        expect(
+            day.closest<HTMLElement>('[data-slot="calendar-view-week"]')!.style.gridTemplateRows,
+        ).toBe('');
     });
 });
 

@@ -12,6 +12,7 @@ import type {
 } from './calendarEvent';
 import {
     CALENDAR_AGENDA_DAY,
+    CALENDAR_AGENDA_DAY_HEADED,
     CALENDAR_AGENDA_DOT,
     CALENDAR_AGENDA_LIST,
     CALENDAR_AGENDA_TIME,
@@ -95,8 +96,9 @@ export function CalendarDayList({
     /** The end of a row, inside its button: a node, or a function of the event. */
     eventStatus?: ReactNode | ((scope: { event: CalendarEvent }) => ReactNode);
     /**
-     * The calendar's day header after the heading's name: its box's id, what it draws, and whether
-     * it drew something (the heading is then described by it). Drawn only when it is given.
+     * The calendar's day header, a line of its own beneath the heading: its box's id, what it
+     * draws, and whether it drew something (the heading is then described by it). Drawn only when
+     * it is given.
      */
     header?: { id: string; content: ReactNode; described: boolean };
     /** A row was pressed, or Enter or Space on it: the caller's own event. */
@@ -106,23 +108,27 @@ export function CalendarDayList({
     return (
         <div data-slot="calendar-view-day-list" data-day={day} className={CALENDAR_DAY_LIST}>
             <HeadingTag
-                className={cn(CALENDAR_AGENDA_DAY, CALENDAR_DAY_LIST_HEADING)}
+                className={cn(
+                    CALENDAR_AGENDA_DAY,
+                    CALENDAR_DAY_LIST_HEADING,
+                    header?.described && CALENDAR_AGENDA_DAY_HEADED,
+                )}
                 aria-describedby={header?.described ? header.id : undefined}
             >
                 {heading}
                 {today ? <Badge tone="neutral">{todayLabel}</Badge> : null}
-                {header === undefined ? null : (
-                    <span
-                        id={header.id}
-                        data-slot="calendar-view-day-header"
-                        data-kind="heading"
-                        aria-hidden="true"
-                        className={CALENDAR_HEADING_HEADER}
-                    >
-                        {header.content}
-                    </span>
-                )}
             </HeadingTag>
+            {header === undefined ? null : (
+                <div
+                    id={header.id}
+                    data-slot="calendar-view-day-header"
+                    data-kind="heading"
+                    aria-hidden="true"
+                    className={cn(CALENDAR_HEADING_HEADER, CALENDAR_DAY_LIST_HEADING)}
+                >
+                    {header.content}
+                </div>
+            )}
             {rows.length === 0 ? (
                 <EmptyState title={emptyTitle} titleAs={emptyTitleAs} description={emptyText} />
             ) : (

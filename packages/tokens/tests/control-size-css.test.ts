@@ -637,6 +637,7 @@ describe('control size CSS beside a page density', () => {
                 'calendar-view',
                 'calendar-view-grid',
                 'calendar-view-day',
+                'calendar-view-week',
                 'calendar-view-event',
                 'calendar-view-more',
                 'calendar-view-run-on',

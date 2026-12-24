@@ -17,6 +17,7 @@ import {
     benchCalendarEditing,
     benchCalendarPhone,
     benchDayHeaders,
+    benchLongDayHeaders,
     benchNotes,
     benchNow,
 } from '../fixtures/benchCalendar';
@@ -45,6 +46,9 @@ const detailLines = ref<'1' | '2'>('2');
 const notesDate = ref('2026-12-09');
 const notesView = ref<CalendarViewName>('month');
 const notesViews: CalendarViewName[] = ['week', 'month'];
+const growDate = ref('2026-12-09');
+const growView = ref<CalendarViewName>('month');
+const growViews: CalendarViewName[] = ['workweek', 'month', 'agenda'];
 const monthAgendaDate = ref('2026-12-09');
 const newJobDate = ref('2026-12-09');
 const spanDate = ref('2026-12-09');
@@ -285,8 +289,8 @@ const linkedHref = (event: CalendarEvent) =>
             <DemoBlock
                 title="Day header and details"
                 note="A `day-header` slot writes above two days, beside the month's number, under
-                      the week's weekday and after the agenda's and the '+n more' panel's day name;
-                      the day is described by it. Four bookings carry their bench as `detail`,
+                      the week's weekday and on a line beneath the agenda's and the '+n more' panel's
+                      day name; the day is described by it. Four bookings carry their bench as `detail`,
                       read in the name and drawn under the title with `event-lines` 2, in a tall
                       enough week block and in the agenda."
             >
@@ -311,6 +315,29 @@ const linkedHref = (event: CalendarEvent) =>
                         <template #day-header="{ day }">{{ benchDayHeaders[day] }}</template>
                     </CalendarView>
                 </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="A day header that grows"
+                note="A header longer than a line wraps with no cap. In the month the week row
+                      carries the tracks and its cells take them as a subgrid, so Wednesday's three
+                      lines set the week's head and every lane of the week moves down with it; the
+                      course bar stays one bar. The work week's heads grow to the tallest, never
+                      under 52px, and in the agenda the header is a line of its own beneath the
+                      day's heading."
+            >
+                <CalendarView
+                    v-model:date="growDate"
+                    v-model:view="growView"
+                    :views="growViews"
+                    :events="benchCalendar"
+                    :now="benchNow"
+                    :time-zone="zone"
+                    locale="en-GB"
+                    data-testid="calendar-grow"
+                >
+                    <template #day-header="{ day }">{{ benchLongDayHeaders[day] }}</template>
+                </CalendarView>
             </DemoBlock>
 
             <DemoBlock

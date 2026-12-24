@@ -4,7 +4,7 @@ import { CalendarView, type CalendarViewProps } from './CalendarView';
 import {
     CALENDAR_BLOCK_NOTE,
     CALENDAR_BLOCK_TIME,
-    CALENDAR_DAY_ALL,
+    monthWeekTracks,
     CALENDAR_ROW_DETAIL,
 } from './calendarClasses';
 import type { CalendarEvent, CalendarEventScope } from './calendarEvent';
@@ -94,7 +94,13 @@ describe('eventLines 3', () => {
 
     it('grows the month cell to every row, with no "+n more"', () => {
         draw({ eventLines: 3 });
-        expect(cell('2026-12-09').className).toContain(CALENDAR_DAY_ALL);
+        // Every lane of the fullest day is an explicit track of the week row: a subgrid has none
+        // of its own. Pick-up stands in lanes 11 to 13 (rows 10 to 12 under the head).
+        expect(
+            cell('2026-12-09').closest<HTMLElement>('[data-slot="calendar-view-week"]')!.style
+                .gridTemplateRows,
+        ).toBe(monthWeekTracks(12));
+        expect(cell('2026-12-09').className).toContain('row-span-full grid-rows-subgrid');
         expect(cell('2026-12-09').querySelector('[data-slot="calendar-view-more"]')).toBeNull();
         expect(eventOf('pick').style.gridRow).toBe('11 / span 3');
         expect(

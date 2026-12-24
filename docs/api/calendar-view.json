@@ -287,7 +287,7 @@
           {
             "name": "day-header",
             "props": "CalendarDayScope",
-            "description": "Read-only content for a day: beside a month cell's number (`kind` `cell`), under a week column's weekday (`column`) and after the day's name in a heading (`heading`). The day is described by it once it has drawn something; nothing in it may take focus."
+            "description": "Read-only content for a day: beside a month cell's number (`kind` `cell`), under a week column's weekday (`column`) and on a line of its own beneath a heading (`heading`), wrapping. The day is described by it once it has drawn something; nothing in it may take focus."
           }
         ],
         "exposed": []
@@ -640,7 +640,7 @@
             "type": "ReactNode | ((scope: CalendarDayScope) => ReactNode)",
             "required": false,
             "default": null,
-            "description": "Read-only content for a day: a node, or a function of the day, the view, where it is drawn (`kind`), and whether it is today or outside the month. Drawn beside a month cell's number (`cell`), under a week column's weekday (`column`, every head then 52px) and after the day's name in the agenda's, the \"+n more\" panel's and the compact day list's headings (`heading`), in the family's default look. Its box is hidden from assistive technology, and the day, the column or the heading is described by it once it has drawn something, read after mount; put nothing focusable in it.",
+            "description": "Read-only content for a day: a node, or a function of the day, the view, where it is drawn (`kind`), and whether it is today or outside the month. Drawn beside a month cell's number (`cell`), under a week column's weekday (`column`) and as a line of its own beneath the day's heading in the agenda, the \"+n more\" panel and the compact day list (`heading`), in the family's default look. It wraps, with no cap on its lines: a month week's head grows to the tallest header of its seven days, moving every lane of the week down with it, and the week's column heads grow to the tallest, measured after mount, after every render and on a resize, never under 52px, which a server and the first frame draw. A caller who wants one line draws one (a `truncate` class on its own content). Its box is hidden from assistive technology, and the day, the column or the heading is described by it once it has drawn something, read after mount; put nothing focusable in it.",
             "kind": "render",
             "source": "brix"
           }
