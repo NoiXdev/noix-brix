@@ -1223,9 +1223,15 @@ to spare). A colour tone is measured by hand only: for the page's violet (`#7c3a
 4.91 at worst on its wash (light) and the ring 2.83 in noix light (`docs/residuals.md`). A block's
 tone edge on its wash has no spelling, as the calendar's bar edge has none. In house order the
 warning ink reads 6.94 8.89 6.96 8.25 6.96 8.54, the danger ink 4.63 5.49 5.58 5.09 4.87 5.88, the
-success ink 6.70 9.84 6.70 9.09 6.70 9.33 and the info ink 7.89 9.80 8.21 5.50 5.03 6.36. Figures
-are the gate's own, pair path for the inks and indicator path for the rest, in all three themes
-and both dark preludes.
+success ink 6.70 9.84 6.70 9.09 6.70 9.33 and the info ink 7.89 9.80 8.21 5.50 5.03 6.36. Over
+several days (stage 21, T) the rows draw the availability grid's box, and its readings are the
+grid's entries, whose sites name the family: a day's name in the head on the twenty-ninth of
+`pairs`, the zone line on the page on the twenty-fifth, and the hour lines and the 2px day rule on
+the recorded `--border` entries against the card and against `--muted`. A block sits on an opaque
+`--card` plate there, without which the danger ink reads 3.69 (kingfisher light) and the info ink
+4.03 (noix light) where a line crosses its wash, by hand and by no entry. Figures are the gate's
+own, pair path for the inks and indicator path for the rest, in all three themes and both dark
+preludes.
 
 **Five indicators arrived with the line chart's range band**, the hundred-and-thirty-ninth to
 the hundred-and-forty-third of `indicators`, all recorded and none enforced: each series' 14%
@@ -2229,6 +2235,9 @@ negative margin would only move the cut to the box's edge. It takes `py-1` and g
 timeline keeps 18px at each end (`AVAILABILITY_CELL`, `px-[18px]`): a 28px touch thumb's radius and
 its 4px ring, so a handle at the first or last hour keeps its ring whole. Its
 `scroll-padding-inline` brings a focused handle to rest clear of the sticky name column.
+The timeline rows over several days restate that scroller (`TIMELINE_ROWS_DAYS_SCROLL`,
+`timeline-rows/timelineRowsClasses.ts`) with the 160px name column's padding, and its 18px ends
+(`TIMELINE_ROWS_CELL`).
 
 Where focus lands on an inner element, the same recipe behind `focus-within:` is the same
 recipe (`Combobox`). `MultiSelect`, the tag input and the recipient field spell it
