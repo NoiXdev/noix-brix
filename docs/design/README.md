@@ -50,6 +50,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-19-note-tab-bar-range-band-map.html`                          | a dialog's note, a phone tab bar, a chart's range band, many map points: approved 2026-12-23     | —    |
 | `stage-20-sortable-tree.html`                                        | a sortable tree for page content, rows moved at any depth: approved 2026-12-24                   | —    |
 | `stage-21-recurrence-timeline.html`                                  | a weekday's place in the recurrence builder, timeline days: approved 2026-12-24                  | —    |
+| `stage-22-wall-calendar-destructive-ink.html`                        | a wall calendar, a growing day head, a solid destructive ink: approved 2026-12-24                | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                         | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                        | —    |
 
@@ -10687,3 +10688,77 @@ card); the twenty-sixth named the hour labels already. The plate's 3.69 and 4.03
 **Playgrounds.** Both family pages draw the page's scenes: the night across midnight (movable,
 written back as instants), the night the clocks go back, the night they go forward, and the night
 at 360px, left to right and right to left.
+
+## Stage 22: a wall calendar, a growing day head and a solid destructive ink (`stage-22-wall-calendar-destructive-ink.html`, 2026-12-24)
+
+**Status: approved by the owner on 2026-12-24, with every recommendation the page prints and
+the three consequences it names (the theme check's role groups, the touch rules on the week row,
+the `calendarViewNow` label). Nothing is built yet.** Three pieces, each with its choices
+numbered and the recommended one first; every pairing is measured in house order on the page, and
+no new contract entry is proposed.
+
+**W, the wall (#222).** A read-only presentation of `CalendarView` for a display across a room.
+
+- **W-1 A**, `layout="wall"` beside `auto`, `full` and `compact`, reported by `range-change`; B a
+  `readonly` and a `toolbar` prop on today's views; C a new family behind a door of its own.
+- **W-2 A**, the view decides the columns (the week's seven, the work week's `workDays`, the
+  `days` view's count, the day's one; a month or an agenda the week of `date`); B always the week.
+- **W-3 A**, an entry is its time over its title (two lines at most), its detail on one line and
+  its tone a 4px start edge, in the agenda's order and parts of the day; B one line.
+- **W-4 A**, nothing focusable: no grid, no tab stop, no button and no link, whatever listens, and
+  `event-open`, `day-open`, `eventHref`, `editable` and `selectable` said once in development; B
+  the agenda's buttons when something listens; C plain events in every view when nothing listens,
+  which the month's and the week's cell names and Tab walk rule out.
+- **W-5 A**, the range's title kept as the `titleAs` heading; B none.
+- **W-6 A**, every size an em of the inherited font size, so a class around the calendar scales
+  the wall; neither a density nor the control size; B a fixed scale.
+- **W-7 A**, today's column a 3px `--primary` bar and its heading in `--primary-on-wash` with the
+  neutral "Today" badge, an ended event's title muted, the running one a neutral "Now" badge (a
+  new label, `calendarViewNow`); B the badge alone; C a 10% `--primary` wash on today's column,
+  under which the muted ink reads 4.00 in kingfisher light, on no entry.
+- **W-8 A**, an omitted `date` follows today in the wall, across midnight and into the next week;
+  B the day it mounted on, as the other layouts keep.
+- **W-9 A**, every event listed; B a limit and a plain "+n more" line.
+- **W-10 A**, a container query stacks the days under 42rem of the wall's own width; B
+  `compactBelow`'s viewport rule.
+- The day's notes are the `day-header` slot, kind `'heading'`, a line of its own beneath the
+  column's heading (H-3 A).
+
+**H, the growing day head (#223).** The issue places the month's header in a 52px head; that head
+is the week's (`--brix-calendar-head`, `CALENDAR_COLUMN_DAY_TWO`), and the month's is the 24px
+first track of `CALENDAR_DAY`. Each month cell is its own grid and a bar is joined across cells, so
+the seven cells of a week must share one head height.
+
+- **H-1 A**, the week row carries the tracks (`minmax(24px,auto)`, the lanes, a `1fr` filler) and
+  every cell is a `subgrid` of them; the header wraps beside the number; the touch rules of
+  `control-size.css` move to the week row. B a head measured per week after mount; C a 40px head
+  clamped to two lines.
+- **H-2 A**, the week's tallest column head measured after mount, after every render and on a
+  resize into `--brix-calendar-head`, never under 52px; B 52px and one line, as today; C 68px.
+- **H-3 A**, in every heading (the agenda, the "+n more" panel, the phone day list and the wall)
+  the header is a wrapping line of its own beneath the heading, still its description; B
+  `CalendarDayList` only; C the span kept in the heading and wrapping.
+- **H-4 A**, no cap on the lines; B `line-clamp-3`.
+
+**D, the solid destructive ink (#224).** No `--destructive-foreground` exists; every solid
+destructive fill draws `--background` (the forty-third and hundred-and-tenth of `pairs`). White
+reads 2.87 on graphite dark's fill (the issue's figure, re-derived), 2.87 on kingfisher dark's and
+2.50 on noix dark's, and no `--destructive` can carry white in dark and still read as an ink on a
+dark card, so the dark ink is dark.
+
+- **D-1 A**, an optional role `--destructive-foreground` falling back to `--background`, with its
+  alias and utility. The optional roles take a `group`, and `partialOptionalRoles` holds per group,
+  under all three selectors, because one all-or-nothing rule across every optional role would fail
+  each consumer theme that binds the info three and not this one. `roles` stays 71 and `pairs` 110;
+  the two pairs are respelled with the same figures. B a required role (72), a breaking change for
+  every consumer theme and the counted sentences of the maintenance guide; C `--background`
+  documented; D an alias no theme can rebind; E a darker solid fill under white.
+- **D-2 A**, the fallback `--background`, so nothing moves; B `--primary-foreground` (4.96 in
+  kingfisher dark, and it follows an accent set); C white, which fails in every dark mode.
+- **D-3 A**, all eight class strings in each package take the utility (both button variants, the
+  faded reason, the navigation's two counts, the task list's failure count, the presence badge and
+  the availability grid's danger block); B the button only.
+
+**Contract.** No new entry. W and H draw on existing entries named on the page; D respells the
+forty-third and hundred-and-tenth of `pairs` with the optional ink, their figures unchanged, and
+adds a `group` to `optionalRoles`, with an amendment to ADR 0031 or a new ADR.

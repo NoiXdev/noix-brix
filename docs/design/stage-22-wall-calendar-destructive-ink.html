@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 22, a wall calendar, a growing day head and a solid destructive ink</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 22 mockups, drawn for the owner's approval before any code is written:
+   W (#222) a wall presentation of CalendarView: no toolbar, no input, a week
+   as seven lists side by side, sized for distance, each list headed by its
+   weekday with that day's notes under it
+   heading; H (#223) the day header growing to its content, in the month's
+   cells, the week's column heads and every day heading, where today it is cut
+   to one line; D (#224) a named ink for a solid destructive fill, an optional
+   role that falls back to the --background the shipped sites draw today.
+   Nothing here is built.
+
+   Every colour is a role. The shipped parts are restated from their class
+   strings: calendar-view/calendarClasses.ts (CALENDAR_BOX, CALENDAR_HEAD,
+   CALENDAR_HEAD_CELL, CALENDAR_WEEK, CALENDAR_DAY, CALENDAR_DAY_HEAD,
+   CALENDAR_DAY_HEADER, CALENDAR_DAY_NUMBER, CALENDAR_TODAY_RING, CALENDAR_ROW,
+   CALENDAR_DOT, CALENDAR_TIME, CALENDAR_BAR, CALENDAR_EDGE, CALENDAR_COLUMN_DAY,
+   CALENDAR_COLUMN_DAY_TWO, CALENDAR_COLUMN_HEADER, CALENDAR_COLUMN_NUMBER,
+   CALENDAR_ALL_DAY, CALENDAR_AGENDA_DAY, CALENDAR_HEADING_HEADER, CALENDAR_STRIP,
+   CALENDAR_STRIP_DAY, CALENDAR_DAY_LIST, CALENDAR_DAY_ROW), CalendarDayList.vue,
+   badge/index.ts (BADGE_SHAPE, stateToneClasses, stateToneDotClasses),
+   button/index.ts (the destructive and destructive-solid variants), nav/navClasses.ts
+   (the danger count), task-list/taskListClasses.ts (the failure count) and
+   presence/presenceClasses.ts (AVATAR_BADGE_DANGER).
+
+   The shipped themes bind no info role, so `--info` is read through the
+   wiring's fallback, `var(--info, var(--primary))`, as the application does,
+   and the proposed `--destructive-foreground` the same way, through
+   `var(--destructive-foreground, var(--background))`.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.ns code,table.ch code,.lede code,.st code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.under{color:var(--destructive);font-weight:700}
+.under::after{content:" \25BC";font-size:.8em}
+.soft{color:var(--warning-on-wash);font-weight:700}
+.soft::after{content:" \25B3";font-size:.8em}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;max-width:100%}
+.api{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:0 24px}
+.api>div>p{margin-top:var(--s4);font-size:12px;font-weight:700}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:24px 28px;align-items:start}
+.cols.wide{grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr))}
+.vr{display:grid;gap:8px;align-content:start;justify-items:start;min-width:0}
+.vr.full{justify-items:stretch}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground)}
+.phone{width:min(100%,360px);padding:12px 10px;border-radius:24px;background:var(--background);box-shadow:0 0 0 1px var(--border),0 0 0 8px color-mix(in oklab,var(--foreground) 8%,transparent)}
+
+/* shipped bits, restated */
+.bdg{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700;white-space:nowrap;line-height:1.4}
+.bdg.neutral{background:var(--muted);color:var(--foreground)}
+.box{overflow:hidden;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:12px}
+.dot{width:7px;height:7px;border-radius:50%;flex:none}
+.t-info{--edge:var(--info,var(--primary))}.t-success{--edge:var(--success)}.t-warning{--edge:var(--warning)}.t-danger{--edge:var(--destructive)}.t-neutral{--edge:var(--muted-foreground)}
+.dot{background:var(--edge)}
+
+/* ======================= W: the wall presentation =========================
+   Every size is an em of the inherited font size, so a class around the calendar scales the whole
+   wall; the pane below sets 18px, a wall page would set more. */
+.wall{display:grid;gap:.75em;container-type:inline-size;width:100%}
+.wall-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25em .6em}
+.wall-title h2{font-size:1.5em;font-weight:700;letter-spacing:-.01em}
+.wall-title span{font-size:.875em;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.wall-days{display:grid;grid-template-columns:repeat(var(--days,7),minmax(0,1fr));overflow:hidden;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.wall-day{position:relative;display:grid;align-content:start;gap:.6em;min-width:0;padding:.75em .7em 1em;border-inline-start:1px solid var(--border)}
+.wall-day:first-child{border-inline-start:0}
+.wall-day.today::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--primary)}
+.wall-head{display:grid;gap:.15em}
+.wall-head h3{display:flex;flex-wrap:wrap;align-items:center;gap:.2em .45em;font-size:1.25em;font-weight:700;line-height:1.2}
+.wall-head h3 .dt{font-size:.7em;font-weight:600;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.wall-day.today h3{color:var(--primary-on-wash)}
+.wall-day.today h3 .dt{color:var(--primary-on-wash)}
+.wall-head .bdg{font-size:.55em}
+.wall-note{font-size:.8em;font-weight:600;line-height:1.3;color:var(--muted-foreground);overflow-wrap:anywhere}
+.wall-list{display:grid;gap:.7em;margin:0;padding:0;list-style:none}
+.wall-item{display:grid;gap:.1em;min-width:0;padding-inline-start:.5em;border-inline-start:4px solid var(--edge)}
+.wall-item.tentative{border-inline-start-style:dashed}
+.wall-time{display:flex;flex-wrap:wrap;align-items:center;gap:.4em;font-size:.8em;font-weight:600;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.wall-time .bdg{font-size:.8em}
+.wall-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:1.05em;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.wall-item.past .wall-name{color:var(--muted-foreground)}
+.wall-item.cancelled .wall-name{text-decoration:line-through}
+.wall-detail{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.8em;color:var(--muted-foreground)}
+.wall-empty{font-size:.8em;color:var(--muted-foreground)}
+@container (max-width:42rem){
+  .wall-days{grid-template-columns:minmax(0,1fr)}
+  .wall-day{border-inline-start:0;border-top:1px solid var(--border)}
+  .wall-day:first-child{border-top:0}
+}
+.wall-size{font-size:18px}
+/* W-7 C, rejected: today's column washed */
+.wall-day.washed{background:color-mix(in srgb,var(--primary) 10%,var(--card))}
+
+/* ======================= H: the month cell, the week head, the headings =====
+   The month: the week row carries the tracks and every cell takes them as a subgrid (H-1 A), so the
+   tallest header of the seven sets one head height and the lanes stay in line across the week. */
+.mo-head{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--border)}
+.mo-head span{padding:7px 8px;font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.mo-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:minmax(24px,auto) repeat(3,20px) 1fr;min-height:108px;border-bottom:1px solid var(--border)}
+.mo-week:last-child{border-bottom:0}
+.mo-week.fixed{grid-template-rows:24px repeat(3,20px) 1fr}
+.mo-week.clamp{grid-template-rows:40px repeat(3,20px) 1fr}
+.mo-day{display:grid;grid-row:1 / -1;grid-template-rows:subgrid;align-content:start;min-width:0;padding:4px;border-inline-start:1px solid var(--border)}
+.mo-day:first-child{border-inline-start:0}
+.mo-dh{display:flex;align-items:flex-start;gap:4px;min-width:0}
+.mo-num{display:inline-grid;place-items:center;height:22px;min-width:22px;margin-inline-start:2px;padding:0 4px;border-radius:99px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;flex:none}
+.mo-num.out{font-weight:500;color:var(--muted-foreground)}
+.mo-num.today{box-shadow:inset 0 0 0 1.5px var(--brand-alt)}
+.dark .mo-num.today{box-shadow:inset 0 0 0 1.5px var(--brand-alt-light)}
+.mo-hdr{min-width:0;flex:1;padding-block:3px;font-size:10.5px;line-height:16px;font-weight:600;color:var(--muted-foreground);overflow-wrap:anywhere}
+.mo-week.fixed .mo-hdr{padding:0;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mo-week.clamp .mo-hdr{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.mo-row{display:flex;align-items:center;gap:5px;min-width:0;margin:1px 0;padding:0 6px;border-radius:4px;font-size:11.5px;line-height:18px;white-space:nowrap;color:var(--foreground)}
+.mo-row .tm{flex:none;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.mo-row .lb{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis}
+.mo-bar{position:relative;display:flex;align-items:center;min-width:0;min-height:18px;margin:1px 0;padding:0 6px;border-radius:4px;font-size:11.5px;line-height:18px;font-weight:600;white-space:nowrap;background:color-mix(in srgb,var(--edge) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash))}
+.mo-bar.start{border-inline-start:3px solid var(--edge);padding-inline-start:3px}
+.mo-bar.on{border-start-end-radius:0;border-end-end-radius:0;margin-inline-end:-4px}
+.mo-bar.from{border-start-start-radius:0;border-end-start-radius:0;margin-inline-start:-5px}
+/* the week's column heads (H-2 A): the tallest head's height written to --brix-calendar-head */
+.wk{display:grid;grid-template-columns:52px repeat(5,minmax(0,1fr))}
+.wk-hours{display:flex;align-items:flex-end;justify-content:flex-end;padding:0 6px 6px;border-bottom:1px solid var(--border);font-size:10.5px;color:var(--muted-foreground);height:var(--head)}
+.wk-col{min-width:0;border-inline-start:1px solid var(--border)}
+.wk-day{height:var(--head);padding:7px 8px;border-bottom:1px solid var(--border);font-size:11.5px;font-weight:600;color:var(--muted-foreground);overflow:hidden}
+.wk-day b{display:inline-grid;place-items:center;height:22px;min-width:22px;margin-inline-start:4px;border-radius:99px;font-size:12px;color:var(--foreground);font-variant-numeric:tabular-nums}
+.wk-hdr{display:block;font-size:10.5px;line-height:16px;font-weight:600;color:var(--muted-foreground);overflow-wrap:anywhere}
+.wk-hdr.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk-all{height:26px;border-bottom:1px solid var(--border)}
+.wk-body{height:120px;background:repeating-linear-gradient(to bottom,transparent 0 39px,var(--border) 39px 40px)}
+.wk-hrs{height:120px}
+/* the headings (H-3 A): the header as a separate line beneath the heading */
+.dl{padding:2px 8px 10px}
+.dl-h{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:12px 8px 6px;font-size:12.5px;font-weight:700}
+.dl-h.with{margin-bottom:2px}
+.dl-hdr{margin:0 8px 6px;font-size:11.5px;line-height:16px;font-weight:600;color:var(--muted-foreground);overflow-wrap:anywhere}
+.dl-h .cut{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.dl ol{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+.dl-row{display:grid;grid-template-columns:8px minmax(0,1fr);align-items:center;column-gap:10px;padding:6px 8px;border-radius:6px;font-size:13px;color:var(--foreground)}
+.dl-row .dot{grid-row:span 2;width:8px;height:8px}
+.dl-row b{font-weight:500;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dl-row small{grid-column:2;font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:4px;border-bottom:1px solid var(--border)}
+.strip span{display:grid;justify-items:center;gap:2px;height:64px;padding-top:6px;border-radius:8px}
+.strip i{font-style:normal;font-size:11.5px;line-height:15px;font-weight:600;color:var(--muted-foreground)}
+.strip em{font-style:normal;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:15px;font-weight:600}
+.strip .on em{background:var(--primary);color:var(--primary-foreground);font-weight:700}
+
+/* ======================= D: the solid destructive ink ====================== */
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border:1px solid transparent;border-radius:calc(var(--radius) - 2px);font-size:.875rem;font-weight:500;line-height:1;white-space:nowrap;cursor:pointer;background:transparent;color:var(--foreground)}
+.b.solid{background:var(--destructive);color:var(--destructive-foreground,var(--background))}
+.b.solid.hov{background:color-mix(in srgb,var(--destructive) 90%,var(--foreground))}
+.b.wash{background:color-mix(in srgb,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.b.wash.hov{background:var(--destructive);color:var(--destructive-foreground,var(--background))}
+.b.out{border-color:var(--border);background:var(--background)}
+.dark .b.out{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.b.white{background:var(--destructive);color:#fff}
+.b.white.hov{background:color-mix(in srgb,var(--destructive) 90%,var(--foreground))}
+.b.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.choice{display:inline-flex;gap:4px;padding:3px;border:1px solid var(--muted-foreground);border-radius:10px}
+.choice span{padding:6px 12px;border-radius:7px;font-size:13px;font-weight:600;color:var(--muted-foreground)}
+.choice .p{background:var(--primary);color:var(--primary-foreground)}
+.choice .w{background:var(--warning);color:var(--warning-foreground)}
+.choice .d{background:var(--destructive);color:var(--destructive-foreground,var(--background))}
+.navrow{display:flex;align-items:center;gap:10px;width:240px;padding:8px 10px;border-radius:8px;background:var(--sidebar);color:var(--sidebar-foreground);font-size:13.5px;font-weight:500}
+.navrow .ct{margin-inline-start:auto;min-width:20px;padding:1px 6px;border-radius:99px;font-size:11px;font-weight:700;text-align:center;background:var(--destructive);color:var(--destructive-foreground,var(--background))}
+.fail{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700;background:var(--destructive);color:var(--destructive-foreground,var(--background))}
+.ava{position:relative;display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);font-size:13px;font-weight:700}
+.ava i{position:absolute;inset-inline-end:-2px;bottom:-2px;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--destructive);color:var(--destructive-foreground,var(--background));box-shadow:0 0 0 2px var(--background);font-style:normal;font-size:10px;font-weight:900;line-height:1}
+.swatch{display:inline-grid;place-items:center;min-width:150px;height:48px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:600}
+</style>
+</head>
+<body class="mark">
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 22 — a wall calendar, a growing day head and a solid destructive ink</h1>
+<p class="lede"><b>APPROVED by the owner on 2026-12-24, with every recommendation and the three consequences it names.</b> Three pieces of work, each with its choices numbered and the recommended one first. <b>W</b> (#222) gives <code>CalendarView</code> a presentation for a wall display: no toolbar and nothing to press, the week drawn as seven lists side by side (time over title) sized for reading from afar, every list headed by its weekday with that day's notes beneath. <b>H</b> (#223) lets the <code>day-header</code> slot grow to its content where today it is cut to one line: in a month's cells, row by row, without moving an event out of its lane; in the week's column heads; and, as a line of its own spanning the width below the heading, in the phone's list of a day's events and the other headings. <b>D</b> (#224) names the ink of a solid destructive fill, <code>--destructive-foreground</code>, as an optional role that falls back to the <code>--background</code> every shipped site draws today.</p>
+<p class="lede">The examples come from the bicycle workshop: the week of 7 to 13 December 2026 on the workshop's wall, today Thursday 10 December at 10:30, the stock count and the short Saturday as the days' notes. Every figure was measured with <code>packages/tokens/src/contrast.ts</code> over the roles read with <code>css.ts</code>, in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark), under the light selector and both dark preludes (which agree for every reading here), pair path for inks and indicator path for edges, bars, rules and rings. Entries are named by their spelling first and by their place in <code>contract.json</code> today (110 <code>pairs</code>, 146 <code>indicators</code>, 71 <code>roles</code>) second. Readings under their floor are marked <span class="under">like this</span>, and an indicator under 4.5 that clears its 3:1 <span class="soft">like this</span>.</p>
+<p class="toc"><a class="lk" href="#w">W The wall</a><a class="lk" href="#h">H The growing day head</a><a class="lk" href="#d">D The solid destructive ink</a><a class="lk" href="#decisions">Open choices</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= W ======================= -->
+<section class="sec" id="w">
+  <header>
+    <p class="n">Stage 22 · CalendarView · W (#222)</p>
+    <h2>W — the week on a wall</h2>
+    <p><b>The problem.</b> A screen hung in the workshop is read from across the room and nobody touches it. <code>CalendarView</code> draws its toolbar (back, forward, the jump to today) whatever the caller needs; each event is a focusable button even when no <code>event-open</code> listener exists; and the week is laid out on hours, where such a screen is better served by one list per weekday, each entry its start and end above its name, at a size legible from afar, the notes for that date shown under its weekday. A wall also stays mounted for days, and the calendar's own <code>date</code>, when the caller gives none, is the day it mounted on and never moves.</p>
+    <p><b>The proposal.</b> A fourth value of <code>layout</code>, <b><code>wall</code></b>, beside <code>auto</code>, <code>full</code> and <code>compact</code>, which already chooses how the same events are drawn (W-1 A). The view's days become columns: the week's seven, the work week's <code>workDays</code>, the <code>days</code> view's count from <code>date</code>, the day's one; a month or an agenda draws the week of <code>date</code> (W-2 A). Each column is a heading (the weekday, the date, "Today"), the day's <code>day-header</code> as a separate line beneath it, and a list of its events in the agenda's order and with the agenda's parts of the day, each entry its time over its title, its tone a 4px edge at the start (W-3 A). Nothing in it can be pressed or focused: no toolbar, no grid, no tab stop, whatever listens (W-4 A). The range's title stays as a heading (W-5 A). Every size is an em of the inherited font size, so a class around the calendar scales the whole wall (W-6 A). Today's column carries a 3px <code>--primary</code> bar and its heading in <code>--primary-on-wash</code>; an event that has ended today greys, and the one under way carries "Now" (W-7 A). An omitted <code>date</code> follows today in the wall, across midnight and into the next week (W-8 A). Every event is listed and the box is as tall as its fullest day (W-9 A). A box narrower than 42rem stacks the days (W-10 A).</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="vr full">
+      <p class="st">Recommended: <code>layout="wall"</code>, <code>view="week"</code>, at 18px inherited, the week of today; Thursday is today, 10:30, the wheel truing course under way, the bench check ended</p>
+      <div class="wall-size" data-wall="week"></div>
+    </div>
+    <div class="vr full" style="margin-top:20px;gap:20px">
+      <div class="vr full">
+        <p class="st">The work week (<code>view="workweek"</code>), at 15px inherited: the same parts, five columns</p>
+        <div style="font-size:15px;width:100%" data-wall="work"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">W-7 C, not recommended: today's column washed with 10% <code>--primary</code>; its times and notes in <code>--muted-foreground</code> fall to <span class="under">4.00</span> in kingfisher light</p>
+        <div style="font-size:15px;width:100%" data-wall="washed"></div>
+      </div>
+    </div>
+    <p class="st" style="margin-top:20px">A box under 42rem stacks the days, each its heading, its note and its list (W-10 A): at 360px, and right to left</p>
+    <div class="cols" style="margin-top:8px">
+      <div class="vr"><div class="phone" style="font-size:15px" data-wall="phone"></div></div>
+      <div class="vr"><div class="phone" style="font-size:15px" dir="rtl" data-wall="phone-rtl"></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The proposed API</h3>
+  <div class="api">
+    <div><p>Vue</p><pre class="code">&lt;CalendarView
+  :events="jobs"
+  view="week"
+  layout="wall"
+  time-zone="Europe/Berlin"
+  class="text-2xl"
+&gt;
+  &lt;template #day-header="{ day }"&gt;{{ notes[day] }}&lt;/template&gt;
+&lt;/CalendarView&gt;</pre></div>
+    <div><p>React</p><pre class="code">&lt;CalendarView
+  events={jobs}
+  view="week"
+  layout="wall"
+  timeZone="Europe/Berlin"
+  className="text-2xl"
+  dayHeader={({ day }) =&gt; notes[day]}
+/&gt;</pre></div>
+  </div>
+  <pre class="code">// layout?: 'auto' | 'full' | 'compact' | 'wall'      (CalendarLayout; CalendarLayoutName gains 'wall')
+//   'wall': no toolbar; the range's title as the `titleAs` heading; the view's days as columns
+//   (week 7 from the week start, workweek its workDays, days its count from `date`, day one; a month
+//   or an agenda the week of `date`); range-change reports them with layout: 'wall'
+//   Nothing is pressed or focused: event-open, day-open, eventHref, editable and selectable are not
+//   drawn in it (said once in development when one is given), and update:view and update:date are
+//   never emitted. Without `date` the shown range follows today (the minute clock, or `now`).
+//   Slots: day-header (kind 'heading', a row under the column's heading, H-3 A), event-content in
+//   the title's place (kind 'wall'), event-status after the time. A server renders it.
+//
+// class strings (sizes in em, so a class around the calendar scales them):
+//   CALENDAR_WALL         '@container grid gap-[0.75em]'
+//   CALENDAR_WALL_TITLE   'text-[1.5em] font-bold tracking-[-0.01em]'   (+ CALENDAR_TITLE_WEEK)
+//   CALENDAR_WALL_DAYS    'grid grid-cols-[repeat(var(--brix-calendar-days,7),minmax(0,1fr))]
+//                          overflow-hidden rounded-xl bg-card text-card-foreground ring-1
+//                          ring-foreground/10 @max-2xl:grid-cols-1'
+//   CALENDAR_WALL_DAY     'relative grid min-w-0 content-start gap-[0.6em] border-s border-border
+//                          px-[0.7em] pt-[0.75em] pb-[1em] first:border-s-0 @max-2xl:border-s-0
+//                          @max-2xl:border-t @max-2xl:first:border-t-0'
+//   CALENDAR_WALL_TODAY   'before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-primary'
+//   CALENDAR_WALL_HEADING 'flex flex-wrap items-center gap-x-[0.45em] gap-y-[0.2em] text-[1.25em]
+//                          leading-[1.2] font-bold'   (today: + 'text-primary-on-wash')
+//   CALENDAR_WALL_DATE    'text-[0.7em] font-semibold text-muted-foreground tabular-nums'
+//   CALENDAR_WALL_HEADER  'text-[0.8em] leading-[1.3] font-semibold text-muted-foreground wrap-anywhere'
+//   CALENDAR_WALL_LIST    'grid gap-[0.7em]'
+//   CALENDAR_WALL_ITEM    'grid min-w-0 gap-[0.1em] border-s-4 border-s-(color:--brix-tone-edge)
+//                          dark:border-s-(color:--brix-tone-edge-dark) ps-[0.5em]'
+//                          (tentative: + '[border-inline-start-style:dashed]')
+//   CALENDAR_WALL_TIME    'flex flex-wrap items-center gap-[0.4em] text-[0.8em] font-semibold
+//                          text-muted-foreground tabular-nums'
+//   CALENDAR_WALL_NAME    'line-clamp-2 text-[1.05em] leading-[1.25] font-semibold wrap-anywhere'
+//                          (ended: + 'text-muted-foreground'; cancelled: + CALENDAR_CANCELLED)
+//   CALENDAR_WALL_DETAIL  'truncate text-[0.8em] text-muted-foreground'
+//   CALENDAR_WALL_EMPTY   'text-[0.8em] text-muted-foreground'
+// labels (new): calendarViewNow 'Now'; the empty day reuses calendarViewEmptyTitle, "Today"
+//   calendarViewTodayLabel, an all-day entry calendarViewAllDay</pre>
+
+  <h3 class="dh">Reading the wall</h3>
+  <ul class="kb">
+    <li><b>No input, so no grid.</b> The wall is a heading per range, a <code>section</code> per day named by its heading, and an <code>ol</code> of <code>li</code> per day: what a reader walks with a screen reader's heading and list keys. No <code>role="grid"</code>, no roving tab stop, no button, no link and no live line; the polite status line the other layouts keep is not drawn, because nothing moves the range but the clock. Each entry reads in order: its time (a <code>&lt;time datetime&gt;</code>), "Now" when under way, its title, its detail, its <code>status</code> as hidden words when given.</li>
+    <li><b>Unpressable events belong to the wall only.</b> The month and the week are one grid whose cells are named by their day and event count, and whose events are reached by Tab from the active day; an event drawn as plain text inside such a cell is hidden by the cell's own name, and dropping the buttons when nothing listens would take the events out of the keyboard's reach (W-4 B and C weigh it).</li>
+    <li><b>The clock.</b> The wall reads the clock as the calendar does today (every minute while mounted, or <code>now</code>), and the minute that crosses midnight moves "Today", the bar and the greyed entries; without <code>date</code>, the Monday that starts a new week moves the shown week and <code>range-change</code> says so. Nothing is read before mount on a server, which draws the week of <code>date</code> or, without it, nothing marked as today.</li>
+    <li><b>Sizes.</b> At a 16px inherited size a title is 16.8px semibold and a day's heading 20px bold; at <code>text-2xl</code> (24px) 25.2px and 30px. No density reads the wall, and the control size has nothing to size in it, because it holds no control.</li>
+  </ul>
+  <div data-figs='["w heading","w date","w title","w time","w detail","w note","w empty","w today word","w badge","w today bar","w edge info","w edge success","w edge warning","w edge danger","w edge neutral","w rule","w title page","w muted page","w wash fg","w wash muted"]'></div>
+  <p class="ns"><b>No new entry.</b> Every ink sits on the box's <code>--card</code>: a heading and a title <code>--foreground</code> (the twenty-ninth of <code>pairs</code>, 14.11 at worst, graphite dark), a date, a time, a detail, a note, an ended title and the empty line <code>--muted-foreground</code> (the twenty-sixth, 4.73, kingfisher light), today's heading <code>--primary-on-wash</code> plain (the thirty-third, 5.79, noix light), "Today" and "Now" the neutral badge (the twenty-fourth). Today's bar is <code>--primary</code> against <code>--card</code> (the thirty-third of <code>indicators</code>, 5.79), the five tone edges the status dot's fills against a card (the sixty-second, thirty-eighth, thirty-fifth, thirty-sixth and thirty-ninth, <span class="soft">4.74</span> at worst, the neutral edge in kingfisher light), and the rules between the days the recorded <code>--border</code> (the fifth, 1.26-1.43), decoration beside the headings that carry the days. The stacked days at 360px are the same entries; a caller who puts the wall on the bare page reads the twenty-eighth and twenty-fifth of <code>pairs</code>. <b>Rejected, W-7 C:</b> a 10% <code>--primary</code> wash on today's column keeps its titles on the month navigator's entry (the eighty-ninth, 12.02), but its muted times and note read <span class="under">4.00</span> in kingfisher light, on no entry.</p>
+</section>
+
+<!-- ======================= H ======================= -->
+<section class="sec" id="h">
+  <header>
+    <p class="n">Stage 22 · CalendarView · H (#223)</p>
+    <h2>H — a day header as tall as what it says</h2>
+    <p><b>The problem, and a correction to it.</b> The issue places the month's header in a fixed 52px head read from <code>--brix-calendar-head</code>. In the code there are two heads. <code>--brix-calendar-head</code> is the <b>week's</b>: it is set to 52px while the slot is given (<code>CALENDAR_COLUMN_DAY_TWO</code>, <code>h-13</code>), and the hour column's head (<code>hoursHeadHeight</code>) and the run-on titles (<code>runOnBox</code>) read it. The <b>month</b> cell's head is the first track of <code>CALENDAR_DAY</code>, <code>grid-rows-[24px_repeat(3,20px)]</code>, with <code>CALENDAR_DAY_HEADER</code> next to the number, <code>truncate</code> at <code>leading-[22px]</code>. Both cut a sentence to one line, as stage 13 approved (1A, 2B), and content that is not one line of text (two stacked notes) spills out of the 24px track over the cell's edge. In the agenda's, the "+n more" panel's and <code>CalendarDayList</code>'s headings the header is a span inside the heading, following the date, cut where the line ends.</p>
+    <p><b>The constraint.</b> Each month cell is a grid of its own, and an event's place in it is a track number (<code>gridRow</code>, from <code>calendarMonth</code>'s lanes). A bar over several days is a piece in each cell, joined across the borders (<code>-ms-[5px]</code>, <code>-me-1</code>) and lined up because every cell's tracks have the same heights. A head that grows in one cell alone moves that cell's lanes down and breaks every bar through it. So the seven cells of a week have to share one head height.</p>
+    <p><b>The proposal.</b> The week row carries the tracks, <code>minmax(24px,auto)</code> for the head, the lanes, and a <code>1fr</code> filler, and every cell takes them as a <code>subgrid</code> (H-1 A): the tallest header of the seven sets the head, the other six cells' lanes move down with it, and every bar stays whole. The header wraps beside the number, its first line on the number's middle. In the week the tallest column head is measured after mount and written to <code>--brix-calendar-head</code>, never under 52px, so the hour column's head and the run-on titles follow it (H-2 A). In every heading the header leaves the heading and is drawn as a separate line beneath it, wrapping (H-3 A). No cap on the lines (H-4 A).</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr full">
+        <p class="st">Recommended (H-1 A): Wednesday's header wraps over several lines and sets the week's head, the course bar from Tuesday to Thursday stays one bar, Friday's row keeps its lane</p>
+        <div class="box" data-month="grow"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">Today, for comparison: the 24px track, each header cut to one line with an ellipsis</p>
+        <div class="box" data-month="fixed"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">H-1 C, not recommended: every head 40px while the slot is given, the header clamped to two lines</p>
+        <div class="box" data-month="clamp"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">Recommended (H-2 A): the work week's column heads at Wednesday's measured height; the hour column's head follows</p>
+        <div class="box" data-week="grow"></div>
+        <p class="st">Today: 52px, the header cut</p>
+        <div class="box" data-week="fixed"></div>
+      </div>
+    </div>
+    <p class="st" style="margin-top:20px">Recommended (H-3 A): the phone day list, the header a separate line beneath the heading, at 360px; today's inline header beside it; right to left</p>
+    <div class="cols" style="margin-top:8px">
+      <div class="vr"><div class="phone"><div class="box" data-list="row"></div></div></div>
+      <div class="vr"><div class="phone"><div class="box" data-list="inline"></div></div></div>
+      <div class="vr"><div class="phone" dir="rtl"><div class="box" data-list="row"></div></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The proposed strings</h3>
+  <pre class="code">// H-1 A, the month: the week row owns the tracks, the cells are subgrids
+//   CALENDAR_WEEK       + 'grid-rows-[minmax(24px,auto)_repeat(3,20px)_1fr]'
+//                         eventLines 2: repeat(6,20px); showAllEvents and eventLines 3: the week's
+//                         fullest day's lanes, written as gridTemplateRows on the row (inline, as the
+//                         all-day row's tracks are), so no lane is an `auto` that collapses
+//   CALENDAR_DAY        'grid-rows-[24px_repeat(3,20px)]' becomes 'row-span-full grid-rows-subgrid'
+//                         (CALENDAR_DAY_SIX and CALENDAR_DAY_ALL move onto the row); the 1fr filler
+//                         keeps the cells' borders to the row's 108px foot
+//   CALENDAR_DAY_HEAD   'flex min-w-0 items-start gap-1'                       (was items-center)
+//   CALENDAR_DAY_HEADER 'min-w-0 flex-1 py-[3px] text-[10.5px] leading-4 font-semibold
+//                        text-muted-foreground wrap-anywhere'                  (was truncate, 22px)
+//   control-size.css    the touch rules' grid-template-rows move from [data-slot='calendar-view-day']
+//                        to the week row ([data-slot='calendar-view-week'], a new data-slot):
+//                        minmax(1.5rem,auto) repeat(3,2.125rem) 1fr
+// H-2 A, the week: --brix-calendar-head written on the root from the tallest column head's
+//   content height (scrollHeight), read where readHeads reads, after mount and after every render,
+//   and on a ResizeObserver of the header boxes (a font arriving, a narrower box); never under
+//   52px, which a server and the first frame draw
+//   CALENDAR_COLUMN_DAY_TWO 'h-(--brix-calendar-head)'                         (was h-13)
+//   CALENDAR_COLUMN_HEADER  'block text-[10.5px] leading-4 font-semibold text-muted-foreground
+//                            wrap-anywhere'                                     (was truncate)
+// H-3 A, every heading (agenda, "+n more", phone day list, and W's columns):
+//   the header box moves out of the heading to the element after it; the heading keeps
+//   aria-describedby naming it; CALENDAR_AGENDA_DAY drops to mb-0.5 while a header is drawn
+//   CALENDAR_HEADING_HEADER 'mb-1.5 block text-[11.5px] leading-4 font-semibold text-muted-foreground
+//                            wrap-anywhere'     (the day list: + CALENDAR_DAY_LIST_HEADING's mx-2)</pre>
+
+  <h3 class="dh">Keyboard and reading</h3>
+  <ul class="kb">
+    <li><b>Nothing changes for the keyboard.</b> The grid, its active day and its Tab walk are today's; a taller head moves no event's track number. A press on the header is a press on the cell's empty area, as today (<code>day-open</code> when something listens).</li>
+    <li><b>The header is still read once.</b> Its box stays <code>aria-hidden</code> and the day, the column or the heading is described by it once it has drawn something, as stage 13 decided (3A); moving the box out of the heading changes no name.</li>
+    <li><b>What moves.</b> A week whose header wraps is taller by its extra lines (16px each); the other weeks keep 108px. A one-line header draws as today: 3px, a 16px line and 3px is the 22px the number takes, inside the 24px minimum. A caller who wants one line keeps it by drawing one line (a <code>truncate</code> class on its own content). The week's head is 52px for one line, as today.</li>
+  </ul>
+  <div data-figs='["h header card","h header popover","h number","h ring cell","h rule"]'></div>
+  <p class="ns"><b>No new entry; the same inks as today, on more lines.</b> The header is <code>--muted-foreground</code> on <code>--card</code> in the month, the week and the day list (the twenty-sixth of <code>pairs</code>, 4.73, kingfisher light) and on <code>--popover</code> in the "+n more" panel (the forty-first). The day number is <code>--foreground</code> on <code>--card</code> (the twenty-ninth). A cell's inset focus ring now spans a taller cell, <code>--ring</code> against <code>--card</code> (the eighty-third of <code>indicators</code>, <span class="soft">3.28</span>, noix light); the rules are the recorded <code>--border</code> (the fifth). Not measured, as today: a caller's own ink or badge in the header.</p>
+</section>
+
+<!-- ======================= D ======================= -->
+<section class="sec" id="d">
+  <header>
+    <p class="n">Stage 22 · tokens · D (#224)</p>
+    <h2>D — an ink for a solid destructive fill</h2>
+    <p><b>The problem.</b> <code>wiring.css</code> aliases <code>--primary-foreground</code>, <code>--success-foreground</code> and <code>--warning-foreground</code>, and no destructive counterpart. Every solid destructive fill the system ships draws <code>--background</code> on it, a gated pair (the forty-third of <code>pairs</code>, 4.90 at worst, kingfisher light), and its hover (the hundred-and-tenth, 5.81): eight class strings in each package (<code>destructive-solid</code> and the wash variant's hover in <code>button/index.ts</code>, the faded reason in <code>button/busy.ts</code>, the navigation's danger count and its rail count in <code>nav/navClasses.ts</code>, the task list's failure count, the presence badge's busy glyph, the availability grid's danger block). A consumer has no name to reach for and reaches for white, which reads <span class="under">2.87</span> on graphite dark's <code>#f27163</code> (the issue's figure, re-derived), <span class="under">2.87</span> on kingfisher dark's and <span class="under">2.50</span> on noix dark's.</p>
+    <p><b>Why the ink cannot be white in dark.</b> One <code>--destructive</code> serves as a fill and as an ink on the page (the thirtieth, thirty-first and forty-eighth of <code>pairs</code>). As an ink on a dark card at 4.5:1 its luminance has to be at least 0.214 (kingfisher), 0.232 (graphite) and 0.225 (noix); under white at 4.5:1 it has to be at most 0.183. No colour is both, so in dark the fill's ink is dark, which is what <code>--background</code> is there. What the issue asks for, an ink clearing 4.5:1 on that fill in all six theme and mode pairs, <code>--background</code> already gives; what is missing is a name, and a way for a theme to choose another.</p>
+    <p><b>The proposal.</b> An <b>optional role</b>, <code>--destructive-foreground</code>, that a theme may leave unbound and that then reads as <code>--background</code>, as the info roles fall back to the primary ones (ADR 0031), with the alias <code>--color-destructive-foreground: var(--destructive-foreground, var(--background))</code> and the utility <code>text-destructive-foreground</code> (D-1 A, D-2 A). <b>One change to the theme check comes with it</b>: today a theme that binds any optional role must bind every one (<code>partialOptionalRoles</code>), so a fourth optional role would fail every consumer theme that binds the info three and not this one. The optional roles take a <code>group</code> (<code>info</code>, <code>destructive</code>) and the all-or-nothing rule holds per group, still under all three selectors, so the trap of invariant 1 (a role bound in light and forgotten in dark keeping its light value) stays closed. The shipped themes bind none. The eight strings name the new utility (D-3 A), and the forty-third and hundred-and-tenth of <code>pairs</code> are spelled with the new ink, their figures unchanged.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr">
+        <p class="st">Recommended: the solid button at rest, under the pointer and focused by keyboard, beside Cancel</p>
+        <div class="row"><button type="button" class="b out">Cancel</button><button type="button" class="b solid" data-new>Scrap the frame</button><button type="button" class="b solid hov" data-new>Scrap the frame</button><button type="button" class="b solid foc" data-new>Scrap the frame</button></div>
+        <p class="st">The wash variant at rest and under the pointer, where it turns solid</p>
+        <div class="row"><button type="button" class="b wash">Remove part</button><button type="button" class="b wash hov" data-new>Remove part</button></div>
+      </div>
+      <div class="vr">
+        <p class="st">The other solid sites, on the new name: the urgent navigation count, the failure count, the busy badge</p>
+        <div class="navrow">Repair jobs<span class="ct" data-new>3</span></div>
+        <div class="row"><span class="fail" data-new>2 failed</span><span class="ava">MK<i aria-hidden="true" data-new>–</i></span></div>
+        <p class="st">A consumer's solid choice beside the sibling solid fills, each on its role's own ink</p>
+        <div class="choice" role="radiogroup" aria-label="Frame"><span class="p">Repair</span><span class="w">Wait</span><span class="d" data-new>Scrap</span></div>
+      </div>
+      <div class="vr">
+        <p class="st">Avoided: white on the fill, the consumer's ink today (read it in the dark pane)</p>
+        <div class="row"><span class="swatch b white">Scrap the frame</span><span class="swatch b white hov">Scrap the frame</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The proposed change</h3>
+  <pre class="code">// contract.json
+//   optionalRoles  [{ token: '--info', fallback: '--primary', group: 'info' }, … (the other two info roles, group 'info'),
+//                   { token: '--destructive-foreground', fallback: '--background', group: 'destructive' }]
+//   pairs 43       { text: '--destructive-foreground', over: '--destructive' }          (was --background)
+//   pairs 110      { text: '--destructive-foreground', on: '--foreground', over: '--destructive', mix: 0.1 }
+//   roles stays 71, pairs stays 110, indicators stays 146
+// themeCheck.ts    partialOptionalRoles per group: a theme that binds one role of a group binds every
+//                  role of that group under all three selectors; a theme may bind the info group and
+//                  not the destructive one, or the other way round
+// wiring.css       --color-destructive-foreground: var(--destructive-foreground, var(--background));
+// portability.test the fallback spelling var(--destructive-foreground, var(--background)) counts as
+//                  written, as the info roles' does
+// class strings    text-background becomes text-destructive-foreground on a solid --destructive:
+//                  button/index.ts destructive (hover:) and destructive-solid, button/busy.ts
+//                  destructive-solid (/50), nav/navClasses.ts danger count and rail count,
+//                  task-list/taskListClasses.ts failure count, presence/presenceClasses.ts
+//                  AVATAR_BADGE_DANGER, availability-grid/availabilityGridClasses.ts danger; both packages
+// docs             ADR 0031 amended (optional roles in groups) or a new ADR; the README's theme section</pre>
+  <div data-figs='["d bg solid","d bg hover","d fill page","d fill card","d fill popover","d hover page","d hover popover","d ring gap","d pfg solid","d pfg hover","d white solid","d white hover","d pfg on primary","d wfg on warning","d sfg on success"]'></div>
+  <p class="ns"><b>No new pairing; two respelled.</b> With no theme binding the role, <code>--destructive-foreground</code> is <code>--background</code>, so the solid fill's ink reads 4.90 to 7.50 (the forty-third of <code>pairs</code>, kingfisher light the thinnest) and its hover 5.81 to 8.04 (the hundred-and-tenth). The fill is <code>--destructive</code> against the page, a card and a popover (the forty-second, thirty-sixth and twenty-eighth of <code>indicators</code>), the hover fill against the page and a popover (the hundred-and-thirty-seventh and hundred-and-thirty-eighth), the focus ring on its gap (the eighty-sixth, <span class="soft">3.28</span>, noix light); none of them changes. <b>Weighed and not chosen as the fallback (D-2 B):</b> <code>--primary-foreground</code> also clears 4.5 everywhere, but at 4.96 in kingfisher dark against <code>--background</code>'s 6.89, and an accent set rebinds it. <b>Avoided:</b> white, <span class="under">2.87 2.87 2.50</span> in the three dark modes. The last three rows are the sibling solid fills a choice row like the one above draws (the second, fifth and seventh of <code>pairs</code>), for comparison.</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 22 · Open choices</p>
+    <h2>What the owner decides</h2>
+    <p>Each with the recommendation first.</p>
+  </header>
+  <p class="dh">W — the wall</p>
+  <ol class="dec">
+    <li><b>W-1, the home.</b> <span class="prop rec">recommended</span> A, <code>layout="wall"</code> on <code>CalendarView</code>: <code>layout</code> already chooses how the same events are drawn (the compact presentation is a strip and a list, reported as <code>layout: 'compact'</code>), and the wall reuses everything the family owns (the zone, the language, the week start, <code>workDays</code>, the tones, the agenda's parts of the day, the label contract, the clock, the slots). The other ways are B, a <code>readonly</code> boolean and a <code>toolbar</code> prop on today's views, which keeps the hour grid the issue does not want and still draws a grid with nothing to press in it, and C, a new family, <code>WallCalendar</code>, which would be a door on the date library as <code>calendar-view</code> is, with its own docs, examples, proof and copies of the zone and language handling.</li>
+    <li><b>W-2, the days.</b> <span class="prop rec">recommended</span> A, the view decides: <code>week</code> the seven days from the week start, <code>workweek</code> its <code>workDays</code>, <code>days</code> its count from <code>date</code>, <code>day</code> one column, and <code>month</code> and <code>agenda</code> the week of <code>date</code>. The other way is B, always the week, with <code>workDays</code> alone choosing the columns.</li>
+    <li><b>W-3, an entry.</b> <span class="prop rec">recommended</span> A, the time over the title: the agenda's part of the day (an all-day event and a middle day "All day", a first day "18:00–24:00"), the title on up to two lines, the <code>detail</code> on one, the tone a 4px start edge (dashed when tentative, the title struck through when cancelled); all-day entries first, then by the minute the part starts, as the agenda orders them. The other way is B, one line, "10:00 Wheel truing course", which fits more and reads less well from afar.</li>
+    <li><b>W-4, input.</b> <span class="prop rec">recommended</span> A, none: no grid, no tab stop, no button, no link, whatever listens; <code>event-open</code>, <code>day-open</code>, <code>eventHref</code>, <code>editable</code> and <code>selectable</code> are said once in development and ignored. The other ways are B, an entry is the agenda's button (the outset ring) when <code>event-open</code> has a listener or <code>eventHref</code> gives a link, detected as <code>day-open</code> is today (<code>listened</code>, the vnode's own props), for a kiosk that is touched; and C, the issue's rule in every view, events drawn plain when nothing listens, which the grid's cell names and Tab walk rule out (above).</li>
+    <li><b>W-5, the title.</b> <span class="prop rec">recommended</span> A, the range's title kept as the <code>titleAs</code> heading at 1.5em, with "Week 50" when <code>weekNumbers</code>, no buttons and no switch, so the day headings below it keep their level. The other way is B, no title, the caller's own heading above.</li>
+    <li><b>W-6, the size.</b> <span class="prop rec">recommended</span> A, every size an em of the inherited font size, so a class around the calendar (<code>text-2xl</code>) or a wall page's root size scales the whole wall; not a density, which is a reader's preference, and not the control size, which sizes controls. The other way is B, a fixed scale (a 20px title), which the caller can only zoom.</li>
+    <li><b>W-7, today and now.</b> <span class="prop rec">recommended</span> A, today's column takes a 3px <code>--primary</code> bar across its top and its heading in <code>--primary-on-wash</code> with the neutral "Today" badge; an event of today that has ended draws its title in <code>--muted-foreground</code>, and the one under way carries the neutral "Now" badge after its time (<code>calendarViewNow</code>). The other ways are B, nothing marked but the "Today" badge, and C, today's column washed with 10% <code>--primary</code>, under which the muted times and note read <span class="under">4.00</span> in kingfisher light on no entry.</li>
+    <li><b>W-8, the clock.</b> <span class="prop rec">recommended</span> A, in the wall an omitted <code>date</code> follows today: the day that the clock or <code>now</code> falls on decides the range at every minute, so a wall left on moves to the next week on its first day, and <code>range-change</code> says so; a given <code>date</code> is the caller's. The other way is B, as the other layouts do, the day the calendar mounted on, which a wall left on all weekend keeps.</li>
+    <li><b>W-9, a full day.</b> <span class="prop rec">recommended</span> A, every event listed, the box as tall as its fullest day; the caller's screen decides what fits. The other way is B, a <code>wallLimit</code> per column and a plain "+3 more" line under it, which hides events on the one screen nobody can scroll.</li>
+    <li><b>W-10, a narrow box.</b> <span class="prop rec">recommended</span> A, a container query on the wall: under 42rem of its own width the days stack, each its heading, its note and its list, so a wall drawn in half a screen stacks too and a server draws the same markup. The other way is B, <code>compactBelow</code>'s viewport rule, which a server cannot read.</li>
+  </ol>
+  <p class="dh">H — the growing day head</p>
+  <ol class="dec">
+    <li><b>H-1, the month.</b> <span class="prop rec">recommended</span> A, the week row carries the tracks, <code>minmax(24px,auto)</code>, the lanes and a <code>1fr</code> filler, and every cell is a <code>subgrid</code> of them: the tallest header sets one head for the week, in CSS alone, on a server too, with no measuring. The other ways are B, the tallest header measured per week after mount and written as a custom property on the row, which a server draws at 24px and the first frame then moves, and C, every head 40px while the slot is given and the header clamped to two lines, fixed like the week's 52px, which still cuts the third line and two stacked notes.</li>
+    <li><b>H-2, the week's column heads.</b> <span class="prop rec">recommended</span> A, measured: the tallest column head's content height written to <code>--brix-calendar-head</code>, never under 52px, read after mount, after every render and on a resize of the header boxes, so the seven heads, the hour column's head and the run-on titles move together. A subgrid would mean taking the heads out of the columns that are the grid's cells. The other ways are B, the 52px head with the header cut, as today, and C, 68px for two lines.</li>
+    <li><b>H-3, the headings.</b> <span class="prop rec">recommended</span> A, in every heading (the agenda's, the "+n more" panel's, the phone day list's and the wall's) the header is a separate line beneath the heading, wrapping, so one <code>kind: 'heading'</code> is drawn one way everywhere. The other ways are B, the phone day list only, as the issue asks, the agenda and the panel keeping the cut span, and C, the span kept in the heading and allowed to wrap, which pushes the day's name and the Today badge apart.</li>
+    <li><b>H-4, a cap.</b> <span class="prop rec">recommended</span> A, none: the header is as tall as the caller's content, which is the caller's to keep short. The other way is B, three lines at most (<code>line-clamp-3</code>) in the month and the week, which bounds a week's height and cuts again.</li>
+  </ol>
+  <p class="dh">D — the solid destructive ink</p>
+  <ol class="dec">
+    <li><b>D-1, the role.</b> <span class="prop rec">recommended</span> A, an optional role, <code>--destructive-foreground</code>, in a group of its own, with the theme check's all-or-nothing rule held per group, the alias and the utility; <code>roles</code> stays 71 and no consumer theme changes. The other ways are B, a required role (<code>roles</code> 72), which every consumer theme must then bind in light and both dark preludes or fail <code>theme:check</code> with a missing role on upgrading, a breaking change in a minor release, and which moves the counted "71 roles" sentences <code>numbers:check</code> guards in the owner's maintenance guide; C, <code>--background</code> documented as the ink, no code, which leaves a ground's name on an ink and a theme no way to choose; D, the alias alone, <code>--color-destructive-foreground: var(--background)</code>, a utility no theme can rebind; and E, a second fill, <code>--destructive-solid</code>, dark enough for white in dark (between 0.126 and 0.183 of luminance against kingfisher's dark card, 0.138 to 0.183 against graphite's), which is possible but adds two roles and moves every solid site's fill.</li>
+    <li><b>D-2, the fallback.</b> <span class="prop rec">recommended</span> A, <code>--background</code>, the ink every shipped site draws today, so nothing moves by a pixel. The other ways are B, <code>--primary-foreground</code>, which clears 4.5 everywhere but at 4.96 in kingfisher dark and follows an accent set, and C, white, which fails in every dark mode.</li>
+    <li><b>D-3, the sites.</b> <span class="prop rec">recommended</span> A, all eight strings in each package name the new utility, so a theme that binds the role moves every solid destructive fill at once. The other way is B, the button only, which leaves the counts and the badge on <code>--background</code> under a theme that binds another ink.</li>
+  </ol>
+  <p class="ns"><b>What the build would add beyond the page.</b> W: a label key in all six catalogues (<code>calendarViewNow</code>); the family's docblock, its usage example and the docs page's notes on the wall; nothing in the control-state recipe, because the wall holds no control. H: the touch rules of <code>control-size.css</code> moved onto the week row with a <code>data-slot</code> of its own, the stage 13 record's 1A and 2B superseded. D: the contract's <code>group</code> and its schema test, the theme check's per-group rule and its suite, the ADR, invariant 3's sites of the two respelled pairs. No new entry anywhere in the stage.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  var n=0;function uid(){n+=1;return 'x-'+n}
+
+  // Measured with packages/tokens/src/contrast.ts over the roles read with css.ts, under the
+  // light selector and both dark preludes (which agree for every reading here), in house order
+  // (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark),
+  // rounded to two places; pair path for inks, indicator path for edges, bars, rules and rings.
+  // The proposed --destructive-foreground is read through its fallback, --background.
+  var F={
+    "w heading":[19.79,17.17,17.80,14.11,17.39,14.59],
+    "w date":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "w title":[19.79,17.17,17.80,14.11,17.39,14.59],
+    "w time":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "w detail":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "w note":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "w empty":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "w today word":[9.34,12.12,9.65,6.46,5.79,7.51],
+    "w badge":[18.16,14.49,16.31,12.18,15.96,12.58],
+    "w today bar":[9.34,12.11,9.65,6.46,5.79,7.51],
+    "w edge info":[9.34,12.11,9.65,6.46,5.79,7.51],
+    "w edge success":[5.48,9.32,5.48,8.71,5.48,8.93],
+    "w edge warning":[5.02,9.61,5.02,8.98,5.02,9.21],
+    "w edge danger":[4.90,6.24,6.57,5.83,5.69,6.86],
+    "w edge neutral":[4.74,6.93,5.60,7.20,5.54,7.61],
+    "w rule":[1.26,1.32,1.28,1.33,1.26,1.43],
+    "w title page":[19.79,18.96,17.80,15.29,17.39,15.95],
+    "w muted page":[4.73,7.63,5.60,7.80,5.54,8.32],
+    "w wash fg":[16.72,13.88,15.15,12.02,15.10,12.35],
+    "w wash muted":[4.00,5.59,4.76,6.13,4.81,6.44],
+    "h header card":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "h header popover":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "h number":[19.79,17.17,17.80,14.11,17.39,14.59],
+    "h ring cell":[9.34,12.11,9.65,6.46,3.28,7.51],
+    "h rule":[1.26,1.32,1.28,1.33,1.26,1.43],
+    "d bg solid":[4.90,6.89,6.57,6.32,5.69,7.50],
+    "d bg hover":[5.81,7.52,7.45,6.83,6.54,8.04],
+    "d fill page":[4.90,6.89,6.57,6.32,5.69,7.50],
+    "d fill card":[4.90,6.24,6.57,5.83,5.69,6.86],
+    "d fill popover":[4.90,6.24,6.57,5.83,5.69,6.86],
+    "d hover page":[5.81,7.52,7.45,6.83,6.54,8.04],
+    "d hover popover":[5.81,6.81,7.45,6.31,6.54,7.35],
+    "d ring gap":[9.34,13.38,9.65,7.00,3.28,8.21],
+    "d pfg solid":[4.90,4.96,6.57,5.63,5.69,5.53],
+    "d pfg hover":[5.81,5.41,7.45,6.08,6.54,5.93],
+    "d white solid":[4.90,2.87,6.57,2.87,5.69,2.50],
+    "d white hover":[5.81,2.63,7.45,2.65,6.54,2.33],
+    "d pfg on primary":[9.34,9.63,9.65,6.23,5.79,6.05],
+    "d wfg on warning":[5.02,9.95,5.02,9.95,5.02,9.95],
+    "d sfg on success":[5.48,7.71,5.48,7.71,5.48,7.71]
+  };
+  var LABEL={
+    "w heading":"W-3, a day's heading · --foreground on --card (the twenty-ninth of pairs)",
+    "w date":"its date · --muted-foreground on --card (the twenty-sixth of pairs)",
+    "w title":"an entry's title · --foreground on --card (the twenty-ninth of pairs)",
+    "w time":"an entry's time · --muted-foreground on --card (the twenty-sixth of pairs)",
+    "w detail":"an entry's detail · --muted-foreground on --card (the twenty-sixth of pairs)",
+    "w note":"the day's note under its heading (H-3 A) · --muted-foreground on --card (the twenty-sixth of pairs)",
+    "w empty":"W-7 A, an ended title, and the empty day · --muted-foreground on --card (the twenty-sixth of pairs)",
+    "w today word":"W-7 A, today's heading · --primary-on-wash plain on --card (the thirty-third of pairs)",
+    "w badge":"“Today” and “Now” · --foreground on --muted (the twenty-fourth of pairs)",
+    "w today bar":"W-7 A, today's 3px bar · --primary against --card (the thirty-third of indicators, 3:1)",
+    "w edge info":"an info entry's edge · --info against --card (the sixty-second of indicators, 3:1)",
+    "w edge success":"a success edge · --success against --card (the thirty-eighth of indicators, 3:1)",
+    "w edge warning":"a warning edge · --warning against --card (the thirty-fifth of indicators, 3:1)",
+    "w edge danger":"a danger edge · --destructive against --card (the thirty-sixth of indicators, 3:1)",
+    "w edge neutral":"a neutral edge · --muted-foreground against --card (the thirty-ninth of indicators, 3:1)",
+    "w rule":"the rule between days · --border against --card (recorded, the fifth of indicators)",
+    "w title page":"on the bare page, a title · --foreground on --background (the twenty-eighth of pairs)",
+    "w muted page":"on the bare page, a time · --muted-foreground on --background (the twenty-fifth of pairs)",
+    "w wash fg":"W-7 C, rejected: a title on today's 10% --primary wash · --foreground (the eighty-ninth of pairs)",
+    "w wash muted":"W-7 C, rejected: a time or a note on that wash · --muted-foreground (no entry)",
+    "h header card":"the header in a month cell, a week head, a day list · --muted-foreground on --card (the twenty-sixth of pairs)",
+    "h header popover":"the header in the “+n more” panel · --muted-foreground on --popover (the forty-first of pairs)",
+    "h number":"a day number · --foreground on --card (the twenty-ninth of pairs)",
+    "h ring cell":"a taller cell's inset focus ring · --ring against --card (the eighty-third of indicators, 3:1)",
+    "h rule":"the cells' and weeks' rules · --border against --card (recorded, the fifth of indicators)",
+    "d bg solid":"D-1 A, the solid fill's ink · --destructive-foreground (→ --background) on --destructive (the forty-third of pairs, respelled)",
+    "d bg hover":"its hover · on 10% --foreground over --destructive (the hundred-and-tenth of pairs, respelled)",
+    "d fill page":"the fill · --destructive against --background (the forty-second of indicators, 3:1)",
+    "d fill card":"the fill on a card · --destructive against --card (the thirty-sixth of indicators, 3:1)",
+    "d fill popover":"the fill in a panel · --destructive against --popover (the twenty-eighth of indicators, 3:1)",
+    "d hover page":"the hover fill · 10% --foreground over --destructive against --background (the hundred-and-thirty-seventh of indicators, 3:1)",
+    "d hover popover":"the hover fill in a panel · against --popover (the hundred-and-thirty-eighth of indicators, 3:1)",
+    "d ring gap":"the focus ring · --ring against its --background gap (the eighty-sixth of indicators, 3:1)",
+    "d pfg solid":"D-2 B, not chosen: --primary-foreground on --destructive (by hand, no entry)",
+    "d pfg hover":"D-2 B, its hover (by hand, no entry)",
+    "d white solid":"avoided, the consumer's ink: #ffffff on --destructive (by hand, no entry)",
+    "d white hover":"avoided: #ffffff on the hover fill (by hand, no entry)",
+    "d pfg on primary":"a sibling solid fill · --primary-foreground on --primary (the second of pairs)",
+    "d wfg on warning":"a sibling solid fill · --warning-foreground on --warning (the fifth of pairs)",
+    "d sfg on success":"a sibling solid fill · --success-foreground on --success (the seventh of pairs)"
+  };
+  var FLOOR={"w today bar":3,"w edge info":3,"w edge success":3,"w edge warning":3,"w edge danger":3,"w edge neutral":3,"w rule":3,"h ring cell":3,"h rule":3,"d fill page":3,"d fill card":3,"d fill popover":3,"d hover page":3,"d hover popover":3,"d ring gap":3};
+  var HEAD=['kingfisher light','kingfisher dark','graphite light','graphite dark','noix light','noix dark'];
+  function cell(v,floor){return v<floor?'<span class="under">'+v.toFixed(2)+'</span>':(v<4.5?'<span class="soft" title="under 4.5, clears its 3:1 floor">'+v.toFixed(2)+'</span>':v.toFixed(2))}
+  document.querySelectorAll('[data-figs]').forEach(function(el){
+    var keys=JSON.parse(el.getAttribute('data-figs'));
+    var h='<table class="ch"><thead><tr><th>Pairing</th>'+HEAD.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>';
+    keys.forEach(function(k){
+      if(!F[k]||!LABEL[k])throw new Error('no figure or label for '+k);
+      var fl=FLOOR[k]||4.5;h+='<tr><td>'+esc(LABEL[k])+'</td>'+F[k].map(function(v){return '<td class="fig">'+cell(v,fl)+'</td>'}).join('')+'</tr>';
+    });
+    el.outerHTML=h+'</tbody></table>';
+  });
+
+  // ---- W: the wall ---------------------------------------------------------------------------
+  var WEEK=[
+    {day:'Monday',date:'7 Dec',iso:'2026-12-07',items:[
+      {t:'08:00–09:00',n:'Bench check',tone:'neutral'},
+      {t:'10:00–12:00',n:'Wheel truing course, part one',d:'Bench 2',tone:'info'},
+      {t:'14:00–15:30',n:'Parts delivery',tone:'success'}]},
+    {day:'Tuesday',date:'8 Dec',iso:'2026-12-08',items:[
+      {t:'All day',n:'Fitting day',d:'Two riders booked',tone:'info'},
+      {t:'16:00–17:00',n:'Brake bleed, cargo bike',tone:'warning'}]},
+    {day:'Wednesday',date:'9 Dec',iso:'2026-12-09',note:'Workshop closed from 15:00 for the stock count',items:[
+      {t:'09:00–10:00',n:'Supplier call',tone:'neutral',tent:true},
+      {t:'10:30–14:30',n:'Frame repair',d:'Steel tourer',tone:'danger'}]},
+    {day:'Thursday',date:'10 Dec',iso:'2026-12-10',today:true,items:[
+      {t:'08:00–09:00',n:'Bench check',tone:'neutral',past:true},
+      {t:'10:00–12:00',n:'Wheel truing course, part two',d:'Bench 2',tone:'info',now:true},
+      {t:'13:00–14:00',n:'Pick-up: commuter service',tone:'success'},
+      {t:'15:00–17:30',n:'E-bike motor diagnosis',tone:'warning'}]},
+    {day:'Friday',date:'11 Dec',iso:'2026-12-11',items:[
+      {t:'09:00–11:00',n:'Tyre swap afternoon',tone:'info',cancel:true},
+      {t:'11:00–12:00',n:'Team breakfast',tone:'neutral'}]},
+    {day:'Saturday',date:'12 Dec',iso:'2026-12-12',note:'Open 10:00 to 14:00 only',items:[
+      {t:'10:00–14:00',n:'Open workshop',tone:'success'}]},
+    {day:'Sunday',date:'13 Dec',iso:'2026-12-13',items:[]}
+  ];
+  function wallItem(it){
+    var cls='wall-item t-'+it.tone+(it.past?' past':'')+(it.cancel?' cancelled':'')+(it.tent?' tentative':'');
+    return '<li class="'+cls+'"><span class="wall-time"><time><bdi dir="ltr">'+esc(it.t)+'</bdi></time>'+(it.now?'<span class="bdg neutral" data-new>Now</span>':'')+'</span>'
+      +'<span class="wall-name">'+esc(it.n)+'</span>'+(it.d?'<span class="wall-detail">'+esc(it.d)+'</span>':'')+'</li>';
+  }
+  function wall(days,o){
+    o=o||{};
+    var t=uid();
+    var cols=days.map(function(d){
+      var h=uid(),nt=uid();
+      return '<section class="wall-day'+(d.today?' today':'')+(d.today&&o.washed?' washed':'')+'" aria-labelledby="'+h+'" data-new>'
+        +'<div class="wall-head"><h3 id="'+h+'"'+(d.note?' aria-describedby="'+nt+'"':'')+'>'+esc(d.day)+'<span class="dt">'+esc(d.date)+'</span>'+(d.today?'<span class="bdg neutral">Today</span>':'')+'</h3>'
+        +(d.note?'<p class="wall-note" id="'+nt+'" aria-hidden="true">'+esc(d.note)+'</p>':'')+'</div>'
+        +(d.items.length?'<ol class="wall-list">'+d.items.map(wallItem).join('')+'</ol>':'<p class="wall-empty">Nothing planned</p>')+'</section>';
+    }).join('');
+    return '<div class="wall" data-new><div class="wall-title"><h2 id="'+t+'">7 – 13 December 2026</h2><span>Week 50</span></div>'
+      +'<div class="wall-days" style="--days:'+days.length+'">'+cols+'</div></div>';
+  }
+  document.querySelectorAll('[data-wall]').forEach(function(el){
+    var k=el.dataset.wall;
+    if(k==='week')el.innerHTML=wall(WEEK);
+    else if(k==='work')el.innerHTML=wall(WEEK.slice(0,5));
+    else if(k==='washed')el.innerHTML=wall(WEEK.slice(1,5),{washed:true});
+    else el.innerHTML=wall(WEEK.slice(2,5));
+  });
+
+  // ---- H: the month ----------------------------------------------------------------------------
+  // Two weeks of December; the course bar from Tuesday to Thursday in lane 1.
+  var M1=[
+    {n:30,out:true},{n:1},{n:2},{n:3},{n:4,rows:[['09:00','Supplier call','neutral']]},{n:5},{n:6}];
+  var M2=[
+    {n:7,rows:[['08:00','Bench check','neutral']]},
+    {n:8,bar:'start',rows:[['16:00','Brake bleed','warning']]},
+    {n:9,bar:'mid',hdr:'Closed from 15:00 for the stock count',rows:[['10:30','Frame repair','danger']]},
+    {n:10,bar:'end',today:true,rows:[['13:00','Pick-up','success']]},
+    {n:11,rows:[['11:00','Team breakfast','neutral']]},
+    {n:12,hdr:'Open 10:00 to 14:00 only'},
+    {n:13}];
+  function monthWeek(days,mode){
+    return '<div class="mo-week'+(mode==='fixed'?' fixed':mode==='clamp'?' clamp':'')+'" role="row">'+days.map(function(d){
+      var id=uid();
+      var head='<div class="mo-dh"><span class="mo-num'+(d.out?' out':'')+(d.today?' today':'')+'" aria-hidden="true">'+d.n+'</span>'
+        +(d.hdr?'<span class="mo-hdr" id="'+id+'" aria-hidden="true"'+(mode==='grow'?' data-new':'')+'>'+esc(d.hdr)+'</span>':'')+'</div>';
+      var lanes='';
+      if(d.bar){
+        var cls=d.bar==='start'?'start on':d.bar==='mid'?'from on':'from';
+        lanes+='<span class="mo-bar t-info '+cls+'" style="grid-row:2">'+(d.bar==='start'?'Wheel truing course':'&nbsp;')+'</span>';
+      }
+      (d.rows||[]).forEach(function(r,i){
+        lanes+='<span class="mo-row" style="grid-row:'+(d.bar?3+i:2+i)+'"><span class="dot t-'+r[2]+'"></span><span class="tm"><bdi dir="ltr">'+esc(r[0])+'</bdi></span><span class="lb">'+esc(r[1])+'</span></span>';
+      });
+      return '<div class="mo-day" role="gridcell"'+(d.hdr?' aria-describedby="'+id+'"':'')+'>'+head+lanes+'</div>';
+    }).join('')+'</div>';
+  }
+  function month(mode){
+    var heads=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(x){return '<span role="columnheader">'+x+'</span>'}).join('');
+    return '<div role="grid" aria-label="December 2026"><div class="mo-head" role="row">'+heads+'</div>'+monthWeek(M1,mode)+monthWeek(M2,mode)+'</div>';
+  }
+  document.querySelectorAll('[data-month]').forEach(function(el){el.innerHTML=month(el.dataset.month)});
+
+  // ---- H: the week's column heads ----------------------------------------------------------------
+  var WK=[['Mon',7],['Tue',8],['Wed',9,'Workshop closed from 15:00 for the stock count'],['Thu',10],['Fri',11]];
+  function week(mode){
+    var head=mode==='grow'?'84px':'52px';
+    var cols=WK.map(function(d){
+      return '<div class="wk-col"><div class="wk-day">'+d[0]+'<b>'+d[1]+'</b>'+(d[2]?'<span class="wk-hdr'+(mode==='grow'?'':' cut')+'" aria-hidden="true"'+(mode==='grow'?' data-new':'')+'>'+esc(d[2])+'</span>':'')+'</div><div class="wk-all"></div><div class="wk-body"></div></div>';
+    }).join('');
+    return '<div class="wk" style="--head:'+head+'"><div><div class="wk-hours">'+(mode==='grow'?'<span>&nbsp;</span>':'')+'</div><div class="wk-all"></div><div class="wk-hrs"></div></div>'+cols+'</div>';
+  }
+  document.querySelectorAll('[data-week]').forEach(function(el){el.innerHTML=week(el.dataset.week)});
+
+  // ---- H: the phone day list --------------------------------------------------------------------
+  function list(mode){
+    var h=uid(),nt=uid();
+    var strip='<div class="strip" aria-hidden="true">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(x,i){return '<span'+(i===2?' class="on"':'')+'><i>'+x+'</i><em>'+(7+i)+'</em></span>'}).join('')+'</div>';
+    var note='Workshop closed from 15:00 for the stock count, so bring the bikes in by 14:00';
+    var heading=mode==='row'
+      ?'<h3 class="dl-h with" id="'+h+'" aria-describedby="'+nt+'">Wednesday 9 December</h3><p class="dl-hdr" id="'+nt+'" aria-hidden="true" data-new>'+esc(note)+'</p>'
+      :'<h3 class="dl-h" id="'+h+'" aria-describedby="'+nt+'">Wednesday 9 December<span class="cut" id="'+nt+'" aria-hidden="true">'+esc(note)+'</span></h3>';
+    var rows=[['Supplier call','09:00–10:00','neutral'],['Frame repair','10:30–14:30 · Steel tourer','danger']].map(function(r){
+      return '<li><button type="button" class="dl-row" style="border:0;background:none;width:100%;text-align:start;font:inherit;color:inherit"><span class="dot t-'+r[2]+'"></span><b>'+esc(r[0])+'</b><small><bdi dir="ltr">'+esc(r[1])+'</bdi></small></button></li>';
+    }).join('');
+    return strip+'<div class="dl">'+heading+'<ol>'+rows+'</ol></div>';
+  }
+  document.querySelectorAll('[data-list]').forEach(function(el){el.innerHTML=list(el.dataset.list)});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML.replace(/(id|aria-labelledby|aria-describedby)="x-/g,'$1="dx-');
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String((x.dataset.mark==='on')===on))});
+      return;
+    }
+    var v=e.target.closest('[data-bar-v]');if(!v)return;
+    state.theme=v.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(state.theme===x.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
