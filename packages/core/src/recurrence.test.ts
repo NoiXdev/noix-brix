@@ -88,6 +88,37 @@ describe('parseRecurrence', () => {
         }
     });
 
+    it("reads any weekday's place and the working day's at any place, whatever the start", () => {
+        // START is the third Monday: none of these is one of its own choices.
+        expect(ruleOf('FREQ=MONTHLY;BYDAY=-1FR').monthly).toEqual({
+            kind: 'position',
+            position: -1,
+            weekday: 5,
+        });
+        expect(ruleOf('FREQ=MONTHLY;BYDAY=2MO').monthly).toEqual({
+            kind: 'position',
+            position: 2,
+            weekday: 1,
+        });
+        for (const [setPos, position] of [
+            ['1', 1],
+            ['+2', 2],
+            ['4', 4],
+            ['-1', -1],
+        ] as const) {
+            expect(ruleOf(`FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=${setPos}`).monthly).toEqual({
+                kind: 'position',
+                position,
+                weekday: 'workday',
+            });
+        }
+        expect(ruleOf('FREQ=YEARLY;BYMONTH=11;BYDAY=4TH').yearly).toEqual({
+            month: 11,
+            position: 4,
+            weekday: 4,
+        });
+    });
+
     it('reads a leading RRULE: and names in any case', () => {
         expect(ruleOf('RRULE:freq=weekly;byday=mo')).toEqual(ruleOf('FREQ=WEEKLY;BYDAY=MO'));
     });
@@ -152,7 +183,10 @@ describe('parseRecurrence', () => {
         'FREQ=MONTHLY;BYDAY=5MO',
         'FREQ=MONTHLY;BYDAY=MO;BYSETPOS=2',
         'FREQ=MONTHLY;BYMONTHDAY=20',
-        'FREQ=MONTHLY;BYDAY=2MO',
+        'FREQ=MONTHLY;BYDAY=1MO,3MO',
+        'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=5',
+        'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-2',
+        'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=1,3',
         'FREQ=WEEKLY;X-WORKSHOP=1',
         'FREQ=DAILY;COUNT=3;UNTIL=20270630',
         'FREQ=DAILY;INTERVAL=0',
@@ -230,6 +264,24 @@ describe('formatRecurrence', () => {
         expect(monthly({ kind: 'position', position: -1, weekday: 'workday' })).toBe(
             'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1',
         );
+    });
+
+    it("writes the working day's place as its BYSETPOS", () => {
+        const rule: RecurrenceRule = {
+            frequency: 'monthly',
+            interval: 1,
+            monthly: { kind: 'position', position: 2, weekday: 'workday' },
+            end: { kind: 'never' },
+        };
+        expect(formatRecurrence(rule)).toBe('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=2');
+        expect(
+            formatRecurrence({
+                frequency: 'yearly',
+                interval: 1,
+                yearly: { month: 11, position: 1, weekday: 'workday' },
+                end: { kind: 'never' },
+            }),
+        ).toBe('FREQ=YEARLY;BYMONTH=11;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=1');
     });
 
     it('writes a week start only where it changes which weeks are hit', () => {
@@ -525,6 +577,27 @@ describe('the start', () => {
         expect(recurrenceOffStart(ruleOf('FREQ=WEEKLY;BYDAY=MO,TH'), START)).toBe(false);
         expect(recurrenceOffStart(ruleOf('FREQ=MONTHLY;BYDAY=3MO'), START)).toBe(false);
     });
+
+    it('warns when the start is not on a monthly or yearly place', () => {
+        // Tuesday 26 January 2027 is both the fourth and the last Tuesday of its month.
+        const tuesday = '2027-01-26';
+        const off = (text: string) => recurrenceOffStart(ruleOf(text, tuesday), tuesday);
+        expect(off('FREQ=MONTHLY;BYDAY=-1FR')).toBe(true);
+        expect(off('FREQ=MONTHLY;BYDAY=-1TU')).toBe(false);
+        expect(off('FREQ=MONTHLY;BYDAY=4TU')).toBe(false);
+        expect(off('FREQ=MONTHLY;BYDAY=3TU')).toBe(true);
+        expect(off('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1')).toBe(true);
+        expect(off('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=4')).toBe(true);
+        // Wednesday 6 January 2027 is the fourth working day of its month.
+        const fourth = ruleOf('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=4', '2027-01-06');
+        expect(recurrenceOffStart(fourth, '2027-01-06')).toBe(false);
+        expect(off('FREQ=MONTHLY;BYMONTHDAY=26')).toBe(false);
+        expect(off('FREQ=YEARLY;BYMONTH=11;BYDAY=4TH')).toBe(true);
+        expect(off('FREQ=YEARLY;BYMONTH=1;BYDAY=-1TU')).toBe(false);
+        expect(off('FREQ=YEARLY;BYMONTH=2;BYDAY=-1TU')).toBe(true);
+        expect(off('FREQ=YEARLY')).toBe(false);
+        expect(recurrenceOffStart(ruleOf('FREQ=MONTHLY;BYDAY=-1FR'), 'soon')).toBe(false);
+    });
 });
 
 describe('followStart', () => {
@@ -550,6 +623,23 @@ describe('followStart', () => {
         expect(
             followStart('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1', LAST_FRIDAY, TUESDAY),
         ).toBe('FREQ=MONTHLY;BYDAY=-1TU');
+    });
+
+    it("moves a place only when it was the old start's own", () => {
+        // A place the start was not on is the person's choice, and stays.
+        expect(followStart('FREQ=MONTHLY;BYDAY=-1FR', START, TUESDAY)).toBe(
+            'FREQ=MONTHLY;BYDAY=-1FR',
+        );
+        expect(followStart('FREQ=YEARLY;BYMONTH=11;BYDAY=4TH', START, TUESDAY)).toBe(
+            'FREQ=YEARLY;BYMONTH=11;BYDAY=4TH',
+        );
+        // Tuesday 2 February 2027 is the second working day of its month, Wednesday the 3rd the third.
+        expect(
+            followStart('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=2', '2027-02-02', '2027-02-03'),
+        ).toBe('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=3');
+        expect(
+            followStart('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=2', START, '2027-02-03'),
+        ).toBe('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=2');
     });
 
     it('leaves what the person chose, a kept rule and no repeat as the same string', () => {
@@ -638,12 +728,24 @@ describe('a yearly rule on a place in a month', () => {
         'FREQ=YEARLY;BYMONTH=13;BYDAY=-1SA',
         'FREQ=YEARLY;BYMONTH=3;BYDAY=SA;BYSETPOS=-1',
         'FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA;BYMONTHDAY=27',
-        'FREQ=YEARLY;BYMONTH=4;BYDAY=-1SA',
-        'FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU',
-        'FREQ=YEARLY;BYMONTH=3;BYDAY=4SA',
+        'FREQ=YEARLY;BYMONTH=3,4;BYDAY=-1SA',
+        'FREQ=YEARLY;BYMONTH=3;BYDAY=1SA,3SA',
         'FREQ=MONTHLY;BYMONTH=3;BYDAY=-1SA',
-    ])('keeps %s, which is not one of the start choices', (text) => {
+    ])('keeps %s, which is no single place in one month', (text) => {
         expect(parseRecurrence(text, { start: SEASON }).kind).toBe('kept');
+    });
+
+    it('reads a place in any month, whatever the start', () => {
+        expect(ruleOf('FREQ=YEARLY;BYMONTH=4;BYDAY=-1SA', SEASON).yearly).toEqual({
+            month: 4,
+            position: -1,
+            weekday: 6,
+        });
+        expect(ruleOf('FREQ=YEARLY;BYMONTH=3;BYDAY=4SU', SEASON).yearly).toEqual({
+            month: 3,
+            position: 4,
+            weekday: 0,
+        });
     });
 
     it('writes the month before the place, as the monthly rule writes its place', () => {
@@ -684,5 +786,28 @@ describe('a yearly rule on a place in a month', () => {
         expect(followStart('FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA', SEASON, '2028-03-25')).toBe(
             'FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA',
         );
+    });
+});
+
+describe('a place in the month, read and written back', () => {
+    const POSITIONS = ['1', '2', '3', '4', '-1'];
+    const DAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+    const places = POSITIONS.flatMap((position) => [
+        ...DAYS.map((day) => `BYDAY=${position}${day}`),
+        `BYDAY=MO,TU,WE,TH,FR;BYSETPOS=${position}`,
+    ]);
+    const texts = places.flatMap((place) => [
+        `FREQ=MONTHLY;${place}`,
+        `FREQ=YEARLY;BYMONTH=1;${place}`,
+        `FREQ=YEARLY;BYMONTH=11;${place}`,
+    ]);
+
+    // Every place at every weekday and the working day, whatever the start (stage 21, R-1 to R-3).
+    it.each(texts)('reads %s as a rule and writes it back unchanged', (text) => {
+        for (const start of ['2027-01-26', '2027-02-28', undefined]) {
+            const reading = parseRecurrence(text, { start });
+            expect(reading.kind).toBe('rule');
+            if (reading.kind === 'rule') expect(formatRecurrence(reading.rule)).toBe(text);
+        }
     });
 });

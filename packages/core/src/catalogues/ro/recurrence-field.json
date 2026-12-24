@@ -57,5 +57,13 @@
   "recurrenceDates": "Date",
   "recurrenceDatesKept": "Păstrate: {kept} din {count}",
   "recurrenceDatesLimit": "Sunt afișate doar primele date (număr: {count}).",
-  "recurrenceDatesShowMore": "Afișați încă {count}"
+  "recurrenceDatesShowMore": "Afișați încă {count}",
+  "recurrencePlace": "Poziția în lună",
+  "recurrenceWeekday": "Ziua săptămânii",
+  "recurrenceMonth": "Luna",
+  "recurrenceMonthOf": "din",
+  "recurrenceWorkdayChoice": "Zi lucrătoare (de luni până vineri)",
+  "recurrenceDatesUpdating": "Se actualizează datele…",
+  "recurrenceDatesFailed": "Datele nu au putut fi afișate.",
+  "recurrenceDatesRetry": "Încercați din nou"
 }

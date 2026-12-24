@@ -928,12 +928,12 @@
       "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2554, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 7,
+    "files": 8,
     "fixed": 0,
-    "lines": 1892,
-    "roles": 12,
+    "lines": 2555,
+    "roles": 15,
     "source": "brix",
-    "tests": 3
+    "tests": 4
   },
   "relative-time": {
     "composes": {},

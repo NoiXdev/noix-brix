@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { mergeUiLabels } from '@noix-dev/brix-core';
 import de from '@noix-dev/brix-core/catalogues/de.json';
-import { Button, FormField, provideUiLabels } from '@noix-dev/brix-vue';
+import { Button, Card, FormField, provideUiLabels } from '@noix-dev/brix-vue';
 import { RecurrenceField } from '@noix-dev/brix-vue/recurrence-field';
 import type { RecurrenceOccurrence } from '@noix-dev/brix-core';
+import type { RecurrenceListedDate } from '@noix-dev/brix-vue/recurrence-field';
 import { defineComponent, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -40,6 +41,33 @@ const slot = ref('FREQ=WEEKLY;BYDAY=SA');
 // The season opens on the last Saturday of March, 27 March in 2027.
 const season = ref('FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA');
 
+// The stock count starts on Tuesday 26 January 2027 and falls on the last Friday of each month,
+// a weekday the start is not on.
+const STOCK_START = '2027-01-26';
+const stockCount = ref('FREQ=MONTHLY;BYDAY=-1FR');
+// The trade fair: the fourth Thursday of November, a month the start is not in.
+const fair = ref('FREQ=YEARLY;BYMONTH=11;BYDAY=4TH');
+
+// The dates the workshop's own calendar lists for the stock count, with its own days off.
+const STOCK_DATES: RecurrenceListedDate[] = [
+    { value: '2027-01-29', date: '2027-01-29' },
+    { value: '2027-02-26', date: '2027-02-26' },
+    {
+        value: '2027-03-25',
+        date: '2027-03-25',
+        badge: { label: 'Moved before the holiday', tone: 'info' },
+    },
+    { value: '2027-04-30', date: '2027-04-30', badge: { label: 'Bank holiday', tone: 'warning' } },
+    { value: '2027-05-28', date: '2027-05-28' },
+];
+const listedRule = ref('FREQ=MONTHLY;BYDAY=-1FR');
+const listedOff = ref(['2027-02-26']);
+const pendingRule = ref('FREQ=MONTHLY;BYDAY=-1FR');
+const failedRule = ref('FREQ=MONTHLY;BYDAY=-1FR');
+const keptListed = ref('FREQ=MONTHLY;BYDAY=1MO,3MO');
+const rtlRule = ref('FREQ=MONTHLY;BYDAY=-1FR');
+const retried = ref(0);
+
 const inspection = ref('FREQ=YEARLY');
 const saved = ref('none yet');
 
@@ -57,6 +85,7 @@ const GermanWording = defineComponent({
  *
  * - **A weekly rule**: the builder open on two weekdays and a last date.
  * - **A monthly rule**: the builder open on the monthly choices.
+ * - **A place the start is not on**: the builder open on the place's selects and the off-start note.
  *
  * Each opens as a pointer does, a press on the field's trigger and a release on "Custom…", and
  * closes through the dialog's cross. A dialog that does not appear throws, naming it.
@@ -70,6 +99,11 @@ const openStates: OpenState[] = [
     {
         name: 'the builder open on a monthly rule',
         open: () => openRecurrenceBuilder('Check the compressor'),
+        close: () => closeRecurrenceBuilder(),
+    },
+    {
+        name: 'the builder open on a place the start is not on',
+        open: () => openRecurrenceBuilder('Count the stock'),
         close: () => closeRecurrenceBuilder(),
     },
 ];
@@ -197,9 +231,138 @@ function moveStart(): void {
                     </FormField>
                 </div>
             </DemoBlock>
+            <DemoBlock
+                title="A monthly place the start is not on"
+                note="The last Friday, from a Tuesday start. The builder draws the place and the
+                      weekday as two selects under the option, and the note that the start is not
+                      on the pattern."
+            >
+                <div class="grid max-w-md">
+                    <FormField v-slot="{ attrs }" label="Count the stock">
+                        <RecurrenceField
+                            v-bind="attrs"
+                            v-model="stockCount"
+                            :start="STOCK_START"
+                            locale="en-GB"
+                        />
+                    </FormField>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A yearly place in another month"
+                note="The fourth Thursday of November. The yearly place has a third select, the
+                      month."
+            >
+                <div class="grid max-w-md">
+                    <FormField v-slot="{ attrs }" label="Visit the trade fair">
+                        <RecurrenceField
+                            v-bind="attrs"
+                            v-model="fair"
+                            :start="STOCK_START"
+                            locale="en-GB"
+                        />
+                    </FormField>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="The caller's dates"
+                note="The workshop's calendar lists the dates and their badges; the field expands
+                      nothing. Unticking one writes it into the excluded dates."
+            >
+                <div class="grid max-w-md gap-2">
+                    <FormField v-slot="{ attrs }" label="Stock count, listed">
+                        <RecurrenceField
+                            v-bind="attrs"
+                            v-model="listedRule"
+                            v-model:exdates="listedOff"
+                            :start="STOCK_START"
+                            time-zone="Europe/Berlin"
+                            locale="en-GB"
+                            preview
+                            :occurrences="STOCK_DATES"
+                        />
+                    </FormField>
+                    <span class="text-muted-foreground text-xs">
+                        Excluded: {{ listedOff.join(', ') || 'none' }}
+                    </span>
+                </div>
+            </DemoBlock>
         </template>
 
         <template #states>
+            <DemoBlock
+                title="The caller fetching"
+                note="The old dates stay with their boxes disabled; the count's place says the
+                      dates are updating, and the group is busy."
+            >
+                <div class="grid max-w-md">
+                    <FormField v-slot="{ attrs }" label="Stock count, fetching">
+                        <RecurrenceField
+                            v-bind="attrs"
+                            v-model="pendingRule"
+                            :start="STOCK_START"
+                            locale="en-GB"
+                            preview
+                            :occurrences="STOCK_DATES"
+                            occurrences-pending
+                        />
+                    </FormField>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="The caller could not list the dates"
+                note="On a card, with Try again, which asks the caller to fetch them again."
+            >
+                <Card class="grid max-w-md gap-2 p-4">
+                    <FormField v-slot="{ attrs }" label="Stock count, failed">
+                        <RecurrenceField
+                            v-bind="attrs"
+                            v-model="failedRule"
+                            :start="STOCK_START"
+                            locale="en-GB"
+                            preview
+                            :occurrences="[]"
+                            occurrences-error
+                            @occurrences-retry="retried += 1"
+                        />
+                    </FormField>
+                    <span class="text-muted-foreground text-xs">Asked again: {{ retried }}</span>
+                </Card>
+            </DemoBlock>
+            <DemoBlock
+                title="A kept rule with the caller's dates"
+                note="Two places in one rule, which the field cannot edit: it still lists the dates
+                      the caller hands in."
+            >
+                <div class="grid max-w-md">
+                    <FormField v-slot="{ attrs }" label="Oil the chains">
+                        <RecurrenceField
+                            v-bind="attrs"
+                            v-model="keptListed"
+                            :start="STOCK_START"
+                            locale="en-GB"
+                            preview
+                            :occurrences="STOCK_DATES"
+                        />
+                    </FormField>
+                </div>
+            </DemoBlock>
+            <DemoBlock title="Right to left" note="The caller's dates on a card, right to left.">
+                <div dir="rtl">
+                    <Card class="grid max-w-md p-4">
+                        <FormField v-slot="{ attrs }" label="Stock count, right to left">
+                            <RecurrenceField
+                                v-bind="attrs"
+                                v-model="rtlRule"
+                                :start="STOCK_START"
+                                locale="en-GB"
+                                preview
+                                :occurrences="STOCK_DATES"
+                            />
+                        </FormField>
+                    </Card>
+                </div>
+            </DemoBlock>
             <DemoBlock
                 title="A rule the field cannot edit"
                 note="Two days of the month in one rule. It is shown as written, with a note, and

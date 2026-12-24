@@ -1965,7 +1965,7 @@
             "kind": "function",
             "signature": "(text: string, from: string, to: string, options?: { timeZone?: string; weekStart?: Weekday; }) => string",
             "value": null,
-            "description": "The rule rewritten for a start moved from `from` to `to` (decision 7 of the approved page): a weekly rule whose only day is `from`'s weekday takes `to`'s; a monthly rule on `from`'s day takes `to`'s day, on `from`'s place in the month takes `to`'s, and on the last working day keeps it when `to` is one and takes `to`'s place otherwise; a yearly rule on a place in a month takes `to`'s month and place by the same rule. A yearly rule on the start's date, and a rule that leaves its day to the start, follow by themselves. A last date is rewritten in the new start's kind when the start gains or loses a time. Anything else, a kept rule and `''` come back as given, the same string."
+            "description": "The rule rewritten for a start moved from `from` to `to` (decision 7 of the approved page): a weekly rule whose only day is `from`'s weekday takes `to`'s; a monthly rule on `from`'s day takes `to`'s day; a monthly place that was `from`'s own (the place `from` is on) takes `to`'s, and a working day's place keeps the working day at `to`'s place among them when `to` is one; a yearly place that was `from`'s own, in `from`'s month, takes `to`'s month and place by the same rule. A place the person chose, which `from` is not on, stays where it is. A yearly rule on the start's date, and a rule that leaves its day to the start, follow by themselves. A last date is rewritten in the new start's kind when the start gains or loses a time. Anything else, a kept rule and `''` come back as given, the same string."
           },
           {
             "name": "formatRecurrence",
@@ -1993,7 +1993,7 @@
             "kind": "function",
             "signature": "(text: string, options?: RecurrenceStartOptions) => RecurrenceReading",
             "value": null,
-            "description": "Reads a rule's text: `{ kind: 'none' }` for `''`, `{ kind: 'rule', rule }` for a rule the field can edit, and `{ kind: 'kept', text }` for any other text, never an error. A leading `RRULE:` is read. With `start`, a rule that leaves its day to the start (`FREQ=WEEKLY` with no `BYDAY`) is filled from it, and a monthly rule whose day is not one of the start's choices is kept; without it, nothing is filled and nothing is checked against a start."
+            "description": "Reads a rule's text: `{ kind: 'none' }` for `''`, `{ kind: 'rule', rule }` for a rule the field can edit, and `{ kind: 'kept', text }` for any other text, never an error. A leading `RRULE:` is read. A monthly or yearly place is read whatever the start's: any weekday or the working day, at the first to the fourth or the last place, and for a yearly rule in any month. With `start`, a rule that leaves its day to the start (`FREQ=WEEKLY` with no `BYDAY`) is filled from it, and a monthly rule on a day of the month other than the start's is kept; without it, nothing is filled and nothing is checked against a start. Still kept: several places (`BYDAY=1MO,3MO`), several months, a negative or listed `BYMONTHDAY`, and every part the field does not know (`BYWEEKNO`)."
           },
           {
             "name": "RECURRENCE_COUNT_MAX",
@@ -2035,7 +2035,7 @@
             "kind": "function",
             "signature": "(rule: RecurrenceRule, start: string, options?: { timeZone?: string; }) => boolean",
             "value": null,
-            "description": "Whether the start is off the rule's pattern: a weekly rule whose weekdays do not hold the start's. RFC 5545 still counts the start as the first time. A monthly or yearly rule the field edits always holds its start, so this is `false` for them, and for a start that cannot be read."
+            "description": "Whether the start is off the rule's pattern: a weekly rule whose weekdays do not hold the start's, a monthly rule on another day of the month or on a place the start is not on (the last Friday for a Tuesday start), and a yearly rule on a place, in its month, the start is not on. RFC 5545 still counts the start as the first time. `false` for a rule that leaves its day to the start, a yearly rule on the start's date, and a start that cannot be read."
           },
           {
             "name": "recurrencePositionWord",

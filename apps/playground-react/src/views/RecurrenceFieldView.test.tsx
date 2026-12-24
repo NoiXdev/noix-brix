@@ -36,4 +36,32 @@ describe('the recurrence field page', () => {
         await settle();
         expect(container.textContent).toContain('Start 2027-01-26, rule FREQ=WEEKLY;BYDAY=TU');
     });
+
+    it('draws a place the start is not on, and the yearly place in another month', async () => {
+        const { container } = render(<RecurrenceFieldView />);
+        await settle();
+        const text = container.textContent ?? '';
+        expect(text).toContain('Every month on the last Friday');
+        expect(text).toContain('Every year on the fourth Thursday of November');
+    });
+
+    it("lists the caller's dates, while fetching, failed and for a kept rule", async () => {
+        const { container, getByText } = render(<RecurrenceFieldView />);
+        await settle();
+        const text = container.textContent ?? '';
+        expect(text).toContain('Bank holiday');
+        expect(text).toContain('Excluded: 2027-02-26');
+        expect(text).toContain('Updating the dates…');
+        expect(
+            container.querySelector('[data-slot="recurrence-field-dates"][aria-busy="true"]'),
+        ).not.toBeNull();
+        expect(text).toContain('The dates could not be listed.');
+        expect(text).toContain('FREQ=MONTHLY;BYDAY=1MO,3MO');
+        expect(
+            container.querySelector('[dir="rtl"] [data-slot="recurrence-field-dates"]'),
+        ).not.toBeNull();
+        fireEvent.click(getByText('Try again'));
+        await settle();
+        expect(container.textContent).toContain('Asked again: 1');
+    });
 });

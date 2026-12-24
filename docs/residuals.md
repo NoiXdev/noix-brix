@@ -7552,9 +7552,11 @@ nothing out. Nothing below was run in a browser or heard with a screen reader.
   start and reads a rule written for either, but a calendar that wrote the fourth for a start the
   field would call the last still reads back as the fourth.
 
-- **A yearly rule's place keeps the same choice limit.** A start on the 27th of March is offered
-  the last Saturday, never the fourth, as for a monthly rule; a calendar that wrote
-  `BYMONTH=3;BYDAY=4SA` for it reads back as kept.
+- **A yearly rule's place no longer keeps the choice limit** (stage 21, R-2 A). A calendar that
+  wrote `BYMONTH=3;BYDAY=4SA` reads back as an editable rule, in any month, as a monthly place
+  does; only the builder's first values are the start's own.
+- **A day of the month other than the start's is still kept** (R-6): `BYMONTHDAY=12` with a start
+  on the 26th reads back as kept, as before.
 
 ## Recurrence field: the list of dates, and the limits (issue 162)
 
@@ -7576,8 +7578,9 @@ nothing out. Nothing below was run in a browser or heard with a screen reader.
   no zone; but an instant start with no `timeZone` words its rows in the runtime's zone, so a server
   in UTC and a browser in Berlin would list different times, as the trigger's sentence already
   does. Give `timeZone` with an instant start.
-- **"Show more" is never put back.** Once the rest is shown it stays shown when the rule, the start
-  or the excluded dates change.
+- **"Show more" is never put back for the field's own list.** Once the rest is shown it stays shown
+  when the rule, the start or the excluded dates change; a new `occurrences` array from a caller
+  shows the first five again (issue 219).
 - **A stale exclusion can come back to life.** An entry left in `exdates` after the rule or the start
   moved names no listed date; if the start moves back, it names one again and that date is listed
   excluded. A later option to prune entries that name no listed date would close it.
@@ -7589,6 +7592,22 @@ nothing out. Nothing below was run in a browser or heard with a screen reader.
 - **Limited to one frequency, the builder's focus goes where the dialog puts it**, since there is no
   checked frequency to start on; that has been read from the code, not tried with a keyboard in a
   browser.
+
+## Recurrence field: the free place and the caller's dates (issue 219)
+
+- **No browser has drawn the place's selects.** The wrap under the option at 360px, the sheet
+  below `md` and right to left are read from the class strings in jsdom, not seen.
+- **The month's "of" is a word between two selects and `aria-hidden`.** The group's name carries the
+  sentence, so a reader hears it once; a language whose sentence puts the month before the place
+  still draws the selects in the English order.
+- **The caller's list is not capped.** The field shows the first five and the rest on "Show more",
+  whatever the length; the 100-date cap is the field's own expansion's, and a caller that stops
+  earlier says so with `occurrencesLimited`.
+- **The caller's dates are not checked against the rule.** A list for an older rule is drawn as
+  given until the caller sends a new one or sets `occurrencesPending`; the field never compares
+  them.
+- **Neither the waiting words nor the error line is live**, as the page decides: the caller's own
+  status says the change. A reader who is not in the group hears nothing when the list fails.
 
 ## Location field: what no browser has seen, and what is held
 

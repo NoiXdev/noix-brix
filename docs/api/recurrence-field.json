@@ -120,6 +120,42 @@
             "source": "brix"
           },
           {
+            "name": "occurrences",
+            "type": "readonly RecurrenceListedDate[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The dates to list, in order, from the caller's own service: given, the field expands nothing. A date is excluded when `exdates` names it. Pass `[]` with `occurrencesPending` while the first list is fetched. A new array shows the first five again.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "occurrencesLimited",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The caller stopped listing before the rule did: draws the limit line.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "occurrencesPending",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The caller is fetching new dates: the old ones stay, their boxes disabled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "occurrencesError",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The caller could not list the dates: the error line, with \"Try again\", whose press moves the focus to the dates' group.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "disabled",
             "type": "boolean",
             "required": false,
@@ -142,13 +178,19 @@
             "payload": "value: string[]",
             "description": "Called with the excluded dates when a date of the list is unticked or ticked again.",
             "source": "brix"
+          },
+          {
+            "name": "occurrences-retry",
+            "payload": "",
+            "description": "Called when \"Try again\" is pressed beside the line that says the dates could not be listed.",
+            "source": "brix"
           }
         ],
         "slots": [],
         "exposed": []
       }
     ],
-    "types": ["RecurrenceBadge"],
+    "types": ["RecurrenceBadge", "RecurrenceListedDate"],
     "example": "<script setup lang=\"ts\">\nimport { FormField } from '@noix-dev/brix-vue';\nimport { RecurrenceField } from '@noix-dev/brix-vue/recurrence-field';\nimport { ref } from 'vue';\n\n// The bench clean starts on Monday 18 January 2027 and repeats every week.\nconst rule = ref('FREQ=WEEKLY;BYDAY=MO');\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Clean the workbench\">\n        <RecurrenceField v-bind=\"attrs\" v-model=\"rule\" start=\"2027-01-18\" />\n    </FormField>\n</template>\n"
   },
   "react": {
@@ -299,6 +341,51 @@
             "source": "brix"
           },
           {
+            "name": "occurrences",
+            "type": "readonly RecurrenceListedDate[]",
+            "required": false,
+            "default": null,
+            "description": "The dates to list, in order, from the caller's own service: given, the field expands nothing. A date is excluded when `exdates` names it. Pass `[]` with `occurrencesPending` while the first list is fetched. A new array shows the first five again.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "occurrencesLimited",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The caller stopped listing before the rule did: draws the limit line.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "occurrencesPending",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The caller is fetching new dates: the old ones stay, their boxes disabled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "occurrencesError",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The caller could not list the dates: the error line, with \"Try again\", whose press moves the focus to the dates' group.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOccurrencesRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "Called when \"Try again\" is pressed beside the line that says the dates could not be listed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
             "name": "disabled",
             "type": "boolean",
             "required": false,
@@ -314,7 +401,7 @@
         "exposed": []
       }
     ],
-    "types": ["RecurrenceBadge"],
+    "types": ["RecurrenceBadge", "RecurrenceListedDate"],
     "example": "import { FormField } from '@noix-dev/brix-react';\nimport { RecurrenceField } from '@noix-dev/brix-react/recurrence-field';\nimport { useState } from 'react';\n\n// The bench clean starts on Monday 18 January 2027 and repeats every week.\nexport function Example() {\n    const [rule, setRule] = useState('FREQ=WEEKLY;BYDAY=MO');\n    return (\n        <FormField label=\"Clean the workbench\">\n            {(field) => (\n                <RecurrenceField\n                    {...field.attrs}\n                    value={rule}\n                    onValueChange={setRule}\n                    start=\"2027-01-18\"\n                />\n            )}\n        </FormField>\n    );\n}\n"
   }
 }

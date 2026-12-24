@@ -24,6 +24,13 @@ export const RECURRENCE_KEPT = 'font-mono text-[12.5px]';
 /** A row of the builder: a word, then its controls (the cron builder's row). */
 export const RECURRENCE_ROW = 'flex flex-wrap items-center gap-2 text-sm';
 
+/**
+ * The place, weekday and month selects under the monthly or yearly row's place option, while it
+ * is chosen: a group indented to the option's label (its 20px circle and 10px gap), the cron
+ * builder's "At" row.
+ */
+export const RECURRENCE_PLACE = 'ms-[30px] mt-1.5 flex flex-wrap items-center gap-2 text-sm';
+
 /** The word that starts a row. */
 export const RECURRENCE_ROW_WORD = 'min-w-[3.2em] font-medium';
 
@@ -38,6 +45,15 @@ export const RECURRENCE_DATES_HEADING = 'text-foreground text-sm font-medium';
 
 /** The count of dates kept: the note ink and size. */
 export const RECURRENCE_DATES_COUNT = 'text-muted-foreground text-xs';
+
+/** The waiting words in the count's place, beside the spinner, while the caller fetches. */
+export const RECURRENCE_DATES_PENDING = 'inline-flex items-center gap-1.5';
+
+/** The line that says the caller could not list the dates, with its "Try again". */
+export const RECURRENCE_DATES_ERROR = 'flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-xs';
+
+/** That line's words: `FormField`'s error ink, at the line's size. */
+export const RECURRENCE_DATES_ERROR_TEXT = 'text-destructive';
 
 /** The dates. */
 export const RECURRENCE_DATES_LIST = 'grid gap-1';

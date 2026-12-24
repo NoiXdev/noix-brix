@@ -1791,6 +1791,22 @@ export interface UiLabels {
     recurrenceDatesLimit: string;
     /** The button that shows the rest of the dates; `{count}` is how many more. */
     recurrenceDatesShowMore: string;
+    /** The name of the builder's select of a weekday's place in its month (first to last). */
+    recurrencePlace: string;
+    /** The name of the builder's select of the weekday a monthly or yearly place falls on. */
+    recurrenceWeekday: string;
+    /** The name of the builder's select of a yearly place's month. */
+    recurrenceMonth: string;
+    /** The word between a yearly place's weekday select and its month select ("of"). */
+    recurrenceMonthOf: string;
+    /** The weekday select's last entry, the working day: Monday to Friday. */
+    recurrenceWorkdayChoice: string;
+    /** What the list of dates says in its count's place while the caller fetches new dates. */
+    recurrenceDatesUpdating: string;
+    /** What the list of dates says when the caller could not list them. */
+    recurrenceDatesFailed: string;
+    /** The button beside that line that asks the caller for the dates again. */
+    recurrenceDatesRetry: string;
     /** The visually hidden sentence a `QrCode` carries while its code is not drawn yet. */
     qrCodeLoading: string;
     /** What a `QrCode` shows when its value is too long to draw as a code at its size. */

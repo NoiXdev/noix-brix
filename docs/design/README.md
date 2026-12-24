@@ -10569,3 +10569,58 @@ line above the box on the twenty-fifth, the grid's hour lines and day rule on th
 fifth and fourth of `indicators`), and the blocks' tones and rings as today, the rings on a tone's
 wash recorded at **2.81 to 2.87** in noix light. Every figure on the page is the gate's maths in
 all three themes and both dark preludes, in house order.
+
+### Stage 21, R: the recurrence builder, as built (issue 219, 2026-12-24)
+
+**Status: built in both packages**, with every recommendation the page prints. Core's
+`parseRecurrence` reads a monthly or yearly place at any weekday and month, and the working day at
+any place (`BYDAY=MO,TU,WE,TH,FR;BYSETPOS=n`, n in 1 to 4 or -1), and still keeps several places,
+several months and every part it does not know. `recurrenceOffStart` says a monthly or yearly
+pattern the start is not on, and `followStart` moves a place only when it was the old start's own;
+a working-day place follows to the new start's own working day where that is the first to fourth.
+`RecurrenceListedDate` is a new type of both packages. The eight new label keys are in all six
+catalogues.
+
+**The contract.** No new entry: `pairs` stays at 110 and `indicators` at 146. Every entry the page
+names, found by its spelling, names the family as a site; the danger badge on the page (the eighth
+of `pairs`) had no site at all and now has this one.
+
+**Deviations from the page.**
+
+- **The place's group is named by `aria-label`, not `aria-labelledby`.** The radio group's label
+  ids are its own and not reachable from outside, so the group carries the option's sentence as its
+  name, the same words.
+- **The weekday select is composed from the select's parts**, because `SelectField` draws no
+  separator; the place and the month are `SelectField`s at `w-auto`, the weekday's trigger
+  `w-auto` too.
+- **An eighth key beyond the page's seven, `recurrenceMonthOf` ("of")**, is the word between the weekday and the month
+  in the yearly place, drawn `aria-hidden`, because the group's name already says the sentence.
+- **The error line's words take a constant of their own**, `RECURRENCE_DATES_ERROR_TEXT`
+  (`text-destructive`), inside the page's `RECURRENCE_DATES_ERROR` line, so "Try again" keeps the
+  Show more look (`RECURRENCE_DATES_MORE`).
+- **A spinner without words.** The page's spinner sits beside the waiting words, so it is drawn
+  without its slot (`aria-hidden`, not a live region); the words are the count's, which the group's
+  description names.
+
+**Behaviour the page leaves open, as built.**
+
+- **Pending wins over the error**, so a retry shows the waiting look; a failed list draws no
+  dates, no count and no Show more, and the group then has no description.
+- **The group is drawn while pending or failed** even with no dates to keep. The caller's dates are
+  listed for a rule the field keeps as text, never for no repeat, and only under `preview`.
+- **"Try again" hands the focus to the group.** The button goes once the caller sets
+  `occurrencesPending`, so its press moves the focus to the dates' group, which takes
+  `tabindex="-1"` (after `nextTick` in Vue, in a layout effect in React), as Show more moves it to
+  the first date it shows. The group is then `aria-busy` with the waiting words as its description.
+- **A new `occurrences` array shows the first five again**, as a new list; the field's own list
+  keeps "Show more" shown as before. A caller fetching its first list passes `[]` with
+  `occurrencesPending` for the waiting look, and each `value` is unique in the list.
+- **A caller's badge wins**, `null` included; `occurrenceBadge` is asked only for a date whose
+  `badge` is `undefined`.
+- **R-6:** a stored `BYMONTHDAY` other than the start's day stays kept.
+
+**Playgrounds.** Both family pages draw the page's scenes: the last Friday from a Tuesday start,
+the fourth Thursday of November, the caller's dates with their badges and one excluded, the waiting
+list, the failed list on a card with "Try again", a kept rule with the caller's dates, and the
+caller's dates on a card right to left. A third declared open state opens the builder on the place
+the start is not on.
