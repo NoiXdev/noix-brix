@@ -455,6 +455,10 @@ describe('package exports', () => {
             'availabilityDayColumns',
             'availabilityDays',
             'availabilityCellMove',
+            'availabilityRunAxis',
+            'availabilityDayAt',
+            'availabilityRepeats',
+            'availabilityZoneShortName',
         ]) {
             expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
         }
@@ -474,11 +478,15 @@ describe('package exports', () => {
             'timelineFits',
             'timelineFocusKey',
             'timelineFocusMove',
+            'timelineForm',
             'timelineFreeLane',
             'timelineHourMarks',
             'timelineLanes',
+            'timelineMixed',
             'timelineMinutes',
             'timelineRowPlace',
+            'timelineRunAxis',
+            'timelineRunSpan',
             'timelineShare',
             'timelineSnap',
             'timelineSpan',
@@ -488,7 +496,7 @@ describe('package exports', () => {
             expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
         }
         expect(barrel.TIMELINE_ROWS_STEP).toBe(15);
-        expect(Object.keys(barrel.TIMELINE_ROWS_LABELS)).toHaveLength(15);
+        expect(Object.keys(barrel.TIMELINE_ROWS_LABELS)).toHaveLength(19);
         expect(barrel.TIMELINE_ROWS_LABELS.timelineRowsHintRow).toBe('row');
     });
 

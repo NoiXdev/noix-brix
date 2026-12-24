@@ -5004,6 +5004,13 @@
             "description": "What `draft` overlaps that makes its row busy, in row order and within a row the blocks before the closures: a `busy` or `out-of-office` block (the grid rings it) and a closure (the grid rings only the range), as `availabilitySummary` counts them. A tentative block, time outside the working hours and a row that does not show its calendar are none, and a span that only touches the range does not overlap it."
           },
           {
+            "name": "availabilityDayAt",
+            "kind": "function",
+            "signature": "(axis: AvailabilityAxis, position: number, side?: \"start\" | \"end\") => number",
+            "value": null,
+            "description": "The shown day a position on the axis falls in: a `start` (the default) in the day it begins, an `end` on a day's boundary in the day before. Clamped to the first and the last day."
+          },
+          {
             "name": "availabilityDayColumns",
             "kind": "function",
             "signature": "(date: string, count: \"month\" | number) => string[]",
@@ -5029,14 +5036,14 @@
             "kind": "function",
             "signature": "(axis: AvailabilityAxis) => AvailabilityHourMark[]",
             "value": null,
-            "description": "The hour labels of the axis: one for each wall hour of each shown day, at the real minute that hour starts. An hour the clocks skip has none; on a day an hour comes twice, the label stands at its first, and an hour past the day's last drawn minute has none."
+            "description": "The hour labels of the axis: one for each wall hour of each shown day, at the real minute that hour starts. An hour the clocks skip has none; an hour that comes twice has one at each of its starts, which carry `repeat` (1, then 2), so a family can tell the two apart."
           },
           {
             "name": "availabilityInstant",
             "kind": "function",
             "signature": "(axis: AvailabilityAxis, position: number, side: \"start\" | \"end\") => string",
             "value": null,
-            "description": "The instant at a position on the axis, as an ISO string with the zone's offset then: that many real minutes after its day's first shown hour, and no later than the day's real end. A `start` on a day's boundary is the next day's first hour; an `end` there is the day before's last."
+            "description": "The instant at a position on the axis, as an ISO string with the zone's offset then: that many real minutes after its day's first shown hour. A `start` on a day's boundary is the next day's first hour; an `end` there is the day before's last."
           },
           {
             "name": "availabilityKeyMove",
@@ -5067,11 +5074,25 @@
             "description": "A range on the axis: `null` when there is none, when it cannot be read, when it lies outside the shown hours in part or whole, and, unless the axis is continuous, when it runs over two days."
           },
           {
+            "name": "availabilityRepeats",
+            "kind": "function",
+            "signature": "(instant: string | number, timeZone?: string) => boolean",
+            "value": null,
+            "description": "Whether the wall time `timeZone` shows at an instant comes twice that day: an instant in the hour the clocks go back, at its first or its second start. A time printed there needs the zone's short name to be told apart (`availabilityZoneShortName`)."
+          },
+          {
             "name": "availabilityRowEntries",
             "kind": "function",
             "signature": "(row: AvailabilityRowLike, axis?: AvailabilityAxis) => AvailabilityEntry[]",
             "value": null,
             "description": "What a row's cell says, in time order: its blocks, its closures (a closure's `label` as its `title`) and its working hours, a block before a closure and a closure before the hours that start with it. Nothing for a row that does not show its calendar, or for a span that cannot be read. Given the `axis`, only what it draws, each with the shown day it is first drawn on (`day`)."
+          },
+          {
+            "name": "availabilityRunAxis",
+            "kind": "function",
+            "signature": "(start: string | number, end: string | number, timeZone?: string) => AvailabilityAxis",
+            "value": null,
+            "description": "A run of hours from `start` to `end` (ISO strings with an offset, or epoch ms), out to whole hours in `timeZone` (the runtime's own when none is given): one continuous run of real minutes, with the days it touches, its first day from the run's start and its last to the run's end. A run that cannot be read, or that ends before it starts, is the hour from `start` (from 08:00 to 18:00 today when `start` cannot be read either)."
           },
           {
             "name": "availabilityShift",
@@ -5107,6 +5128,13 @@
             "signature": "(locale: string, timeZone: string | undefined, at: string | number) => string",
             "value": null,
             "description": "The long name of `timeZone` in `locale` at an instant (\"Central European Time\"), the zone's id when `Intl` gives no name, and `''` with no zone (a server cannot know the reader's)."
+          },
+          {
+            "name": "availabilityZoneShortName",
+            "kind": "function",
+            "signature": "(locale: string, timeZone: string | undefined, at: string | number) => string",
+            "value": null,
+            "description": "The short name of `timeZone` in `locale` at an instant (\"GMT+2\" in English for Berlin in summer time), as `Intl` gives it with `timeZoneName: 'short'`; `''` when it gives none. With no zone, the runtime's own."
           }
         ],
         "types": [
@@ -6763,6 +6791,13 @@
             "description": "The block the focus moves to from `id`, clamped: `previous` and `next` the block before or after it in its row (by start, then in the order given), `first` and `last` its row's first and last, and `up` and `down` the nearest row that way holding a block, at the block whose start is closest to this one's (the earlier on a tie). `id` itself at an end, and `null` when `id` is no block. `rowIds` is the rows' order."
           },
           {
+            "name": "timelineForm",
+            "kind": "function",
+            "signature": "(first: unknown) => TimelineForm",
+            "value": null,
+            "description": "The form a time is in, as the first time a component is given decides it for all of them: an `'HH:MM'` (or nothing that reads) is `'clock'`, a number or a string `Date` reads is `'instant'`."
+          },
+          {
             "name": "timelineFreeLane",
             "kind": "function",
             "signature": "(placed: readonly { start: number; end: number; lane: number; }[], span: { start: number; end: number; }) => number",
@@ -6791,11 +6826,32 @@
             "description": "Minutes from midnight of an `'HH:MM'` time, or `null` for anything else. `'24:00'` is read as 1440, the end of the day; any other hour past 23 and a minute past 59 are refused."
           },
           {
+            "name": "timelineMixed",
+            "kind": "function",
+            "signature": "(form: TimelineForm, times: readonly unknown[]) => boolean",
+            "value": null,
+            "description": "Whether any of `times` is in the other form than `form`: an instant among `'HH:MM'` times, or an `'HH:MM'` among instants. Such a time does not read, so a component warns of it in development."
+          },
+          {
             "name": "timelineRowPlace",
             "kind": "function",
             "signature": "(rows: readonly TimelineRowWindow[], place: TimelinePlace, targetRowId: string | null) => TimelinePlace",
             "value": null,
             "description": "Where a block lands when a pointer carries it over `targetRowId`: in that row when its window can hold the block's length, else in the row it is in now (`place.rowId`), clamped to that row's window either way. A row it does not know is no target."
+          },
+          {
+            "name": "timelineRunAxis",
+            "kind": "function",
+            "signature": "(windows: readonly { start: unknown; end: unknown; }[], given: { start: unknown; end: unknown; } | null | undefined, timeZone?: string) => AvailabilityAxis",
+            "value": null,
+            "description": "The run of hours the rows show over several days: `given` when both its ends read as instants and it ends after it starts, else from the earliest window's start to the latest window's end, out to whole hours in `timeZone` (core's `availabilityRunAxis`). A window that does not read takes no part; with none that reads, the run is from 08:00 to 18:00 today."
+          },
+          {
+            "name": "timelineRunSpan",
+            "kind": "function",
+            "signature": "(axis: AvailabilityAxis, start: unknown, end: unknown) => TimelineSpan | null",
+            "value": null,
+            "description": "A span read from two instants as real minutes from the run's start, or `null` when either does not read or the end is not after the start. A span outside the run keeps its minutes (before the run they are negative)."
           },
           {
             "name": "timelineShare",
@@ -6838,9 +6894,11 @@
           "TimelineDragKind",
           "TimelineFocusBlock",
           "TimelineFocusKey",
+          "TimelineForm",
           "TimelinePlace",
           "TimelineRowWindow",
           "TimelineSpan",
+          "TimelineTime",
           "TimelineWords"
         ]
       },

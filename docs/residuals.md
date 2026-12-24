@@ -7872,18 +7872,18 @@ boxes.
   reader and was stable across runs here; the files were committed as written.
 - **The docs site is behind**: `npm run brix:sync` in the docs repository has not been run for this
   family, so its "Docs" link answers 404 until it is.
-- **A day the clocks fall back on is cut at its last drawn minute.** The axis keeps every day the
-  length of its shown hours, so the 25 real hours of such a day shown from 0 to 24 are drawn as 24:
-  the last real hour (23:00 to midnight by the wall clock) is not drawn and has no label, and a
-  block in it is left out of the row's words. A short spring day ends an hour early and is drawn
-  with an empty hour at its end. A range is placed as the blocks are, each end through its own
-  day, so the two agree on both days; with several days shown from 0 to 24 a key, a drag or a
-  press works in real minutes, so a range keeps its real length across the change and never lands
-  in the short day's empty hour. A range that would start or end in the long day's undrawn hour
-  steps over it whole, in the direction it moves (an end moved on alone lands one step past it,
-  because the next day's first minute reads back as the hour's first), and a range a caller gives that starts there is
-  drawn from the next day's first minute and written back from there once it is moved; one that ends in it is drawn to the hour's first minute, and is moved at that shorter length. An axis whose last day is the long one ends at its last drawn minute. None of it
-  has been seen in a browser.
+- **A day the clocks change on is drawn as long as it really is** (stage 21, T-2). A day shown
+  from 0 to 24 that falls back is 25 real hours wide, its hour from 02:00 labelled at both of its
+  starts with the zone's short name, and a day that springs forward is 23, with no 02:00. Every
+  later day moves by the difference, and a place, a range, a key and a drag work on that one
+  continuous axis, so nothing is cut or left empty any more. A day whose shown hours miss the
+  change (07:00 to 19:00 in Europe) is drawn as before. None of it has been seen in a browser.
+- **After a change of half an hour the hour lines drift from the labels.** The lines are a
+  gradient every 60 real minutes from the axis's start, so after Lord Howe Island's 30-minute change
+  they fall half an hour from the wall hours, where the labels stand (`availabilityHourMarks`
+  places them at the wall hours, and finds no hour twice there). The timeline rows draw the same
+  lines over several days. A change of an hour, the only kind in most zones, keeps them on the
+  hours.
 - **A draft given without a change listener behaves differently in the two packages.** Vue's
   `defineModel` holds it and the grid moves it (`v-model:draft` with no `update:draft` listener),
   while React's controlled `draft` with no `onDraftChange` stays where it is given, as every
@@ -8097,6 +8097,26 @@ resize are pinned by the code and not by a paint.
   `timelineSpan`, `timelineClock` and `timelineStep` share the `timeline` prefix with
   `timelineDays` and `timelineDayKey`. Nothing collides today and the family's name is the owner's;
   `TimelineRowsRow` and `TimelineRowsBlock` would read apart if a collision ever arrives.
+- **Over several days, the plate is what keeps the grid's lines off a block's ink, and no entry
+  measures the alternative.** A block's wash is translucent, so without its opaque `--card` plate
+  (`TIMELINE_ROWS_PLATE`) an hour line or the day rule would run through it: the danger ink would
+  read 3.69 (kingfisher light) and the info ink 4.03 (noix light) where a line crosses, by hand on
+  the approved page and by no entry. A block in the slot keeps the plate, but whatever a caller
+  draws over it is the caller's.
+- **The instant form has not been seen in a browser either.** The sticky name column, the head
+  at 56px with a day's name over its hours, the 40px hours, the gradient hour lines, the day rule
+  and the plate are read from the class strings and the suites. The pointer paths over several
+  days are the same maths on the run's minutes and are not driven separately.
+- **A server draws the server's zone** unless `timeZone` is given, as the grid does: the hours a
+  server-rendered page shows are then the server's until it hydrates, and the zone line is drawn
+  only once mounted.
+- **The zone's short name follows the locale.** In `en-GB` the hour that comes twice in Berlin is
+  labelled "02:00 CEST" and "02:00 CET", where the approved page, in a locale with no short name
+  for the zone, reads "GMT+2" and "GMT+1"; both are `Intl`'s `timeZoneName: 'short'`.
+- **A mixed form does not read.** The form is the first time given (the axis, else the first row's
+  window, else the first block); a row or a block in the other form is a time that does not read,
+  so such a row opens over the whole run (or the whole day) and the block is not drawn. In
+  development the rows warn of it once (`console.warn`); a production build says nothing.
 
 ## Select field's empty entry: what the React engine still holds
 

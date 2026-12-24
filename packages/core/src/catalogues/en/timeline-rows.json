@@ -13,5 +13,9 @@
   "timelineRowsRemoved": "{title} was removed.",
   "timelineRowsRefused": "{title} was not moved: {reason}",
   "timelineRowsHintRow": "row",
-  "timelineRowsHintEnd": "end"
+  "timelineRowsHintEnd": "end",
+  "timelineRowsZone": "Times in {zone}",
+  "timelineRowsBlockDays": "{title}, {row}, {startDay} {start} to {endDay} {end}",
+  "timelineRowsWindowDays": "{startDay} {start} – {endDay} {end}",
+  "timelineRowsDayTime": "{day} {time}"
 }

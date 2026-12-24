@@ -10463,7 +10463,7 @@ the live trees' own.
 ## Stage 21: the recurrence builder and timeline days (`stage-21-recurrence-timeline.html`, 2026-12-24)
 
 **Status: approved by the owner on 2026-12-24, with every recommendation the page prints.
-Nothing here is built yet.** Two pieces of work, R (issue 219)
+R and T are built ("Stage 21, R" and "Stage 21, T", below).** Two pieces of work, R (issue 219)
 and T (issue 220), each with its choices numbered on the page and the recommended one first.
 
 **R, the recurrence builder.** The builder's monthly and yearly rows offer only the start's own
@@ -10624,3 +10624,66 @@ the fourth Thursday of November, the caller's dates with their badges and one ex
 list, the failed list on a card with "Try again", a kept rule with the caller's dates, and the
 caller's dates on a card right to left. A third declared open state opens the builder on the place
 the start is not on.
+
+### Stage 21, T: timeline days, as built (issue 220, 2026-12-24)
+
+**Status: built in both packages**, with every recommendation the page prints. `TimelineRows`
+takes `timeZone` and `locale`; a row's window, a block's times and `axis` take an instant (an ISO
+string with an offset, or epoch ms) as well as `'HH:MM'`, typed `TimelineTime`. Core adds
+`timelineForm`, `timelineRunAxis` and `timelineRunSpan` to `timelineRows.ts`, and to
+`availabilityGrid.ts` the axis's `starts` and `bounds`, `availabilityRunAxis`,
+`availabilityDayAt`, `availabilityRepeats`, `availabilityZoneShortName` and the hour marks'
+`repeat`. `'HH:MM'` draws today's one day exactly as before: the family's suites pass unchanged.
+
+**The shared axis, for the grid.** Each day is as long as it really is, so a day whose shown
+hours hold the change is 60 minutes wider or narrower, every later day moves by that much, and the
+"cut" the grid drew at the long day's last drawn minute is gone; a place, a range and a key move
+now run on one continuous axis. Both grids label the hour that comes twice at both of its starts,
+each with the zone's short name on a second line, and a time inside it says the name too. A run
+axis's `span`, `first` and `last` are the run's minutes and the start's and end's wall minutes
+(`last` is 1440 at a midnight end), so a caller reading them as one day's hours reads a run.
+
+**Deviations and choices the page leaves open.**
+
+- **The form is the first time given**: the axis, else the first row's window, else the first
+  block. A time in the other form does not read, as a time that does not parse does today, and no
+  warning is drawn (`docs/residuals.md`).
+- **The run**, unset `axis`, is the earliest window's start to the latest window's end, out to
+  whole hours in the zone; a given `axis` that does not read falls back to it.
+- **Four label keys, not three.** The page names `timelineRowsZone`, `timelineRowsBlockDays` and
+  `timelineRowsWindowDays`; a window inside one day of a run reads "Fri 18:00–22:00" on the page,
+  and the announcements say each time with its day, so `timelineRowsDayTime` (`'{day} {time}'`)
+  is the fourth. It composes `timelineRowsWindow`'s start for the one-day window, and stands for
+  `{start}` and `{end}` in the carry's sentences, which keep their keys. A row's second line takes
+  the short weekday (`calendarText`'s `weekday`), a block's name the day's name (`dayName`).
+- **One day of a run** (the night the clocks go forward) keeps today's words: the block's name has
+  no days and the second line plain times.
+- **No caption.** The rows have none to name the zone in (T-7 says "and in the rows' caption"), so
+  the zone is said by the visible line above the box only; a caption would be a new label.
+- **Lanes after the first** are today's 40px, so the first lane is 48px (6px above a 36px block
+  and 6px under the last lane) and each further one adds 40px. A block keeps 1px from its
+  neighbours and the rules (`calc(pc + 1px)`, `calc(pc - 2px)`), the page's geometry.
+- **The grid's strings are restated** as `TIMELINE_ROWS_*` constants in both packages (the zone
+  line, the scroller, the head, the name column, the cell, the timeline, the day rule, the day
+  name and `top-[18px]`), with `TIMELINE_ROWS_PLATE` as the page writes it. A block's time is
+  drawn `dir="ltr"` in the run form, as the page draws it, because "02:30 CEST–02:30 CET" mixes
+  digits, a dash and letters that a right-to-left page would reorder; today's form keeps its
+  markup. The page's `<bdi>` round each hour label is not drawn: the labels are digits alone,
+  which a right-to-left page keeps in order.
+- **`TimelineBlock<T>` and `TimelineRow<T>`** take the time's form, `string` by default, so a
+  caller of today's form keeps `string` where it read a time; the props take either form.
+- **The pointer's copy** in the run form takes the block's own place, height and offset.
+- **The zone's short name is the locale's.** The playgrounds draw `en-GB`, which names Berlin's
+  "CEST" and "CET" where the page's figures read "GMT+2" and "GMT+1".
+- **The runtime's zone is named once mounted**, as in the grid, so a server draws no zone line
+  unless `timeZone` is given.
+
+**Contract.** No new entry. `timeline-rows` is a site of the twenty-fifth of `pairs` (the zone
+line on the page), the twenty-ninth (a day's name), and the fourth and fifth of `indicators` (the
+hour lines, the day rule and the name column's edge, against the closed time's `--muted` and the
+card); the twenty-sixth named the hour labels already. The plate's 3.69 and 4.03 are in
+`docs/residuals.md`.
+
+**Playgrounds.** Both family pages draw the page's scenes: the night across midnight (movable,
+written back as instants), the night the clocks go back, the night they go forward, and the night
+at 360px, left to right and right to left.

@@ -22,7 +22,7 @@
         "props": [
           {
             "name": "rows",
-            "type": "TimelineRow[]",
+            "type": "TimelineRow<T>[]",
             "required": true,
             "default": null,
             "description": "The rows, top to bottom.",
@@ -31,7 +31,7 @@
           },
           {
             "name": "blocks",
-            "type": "TimelineBlock[]",
+            "type": "TimelineBlock<T>[]",
             "required": true,
             "default": null,
             "description": "The blocks, each on a row by `rowId`.",
@@ -49,10 +49,28 @@
           },
           {
             "name": "axis",
-            "type": "{ start: string; end: string }",
+            "type": "{ start: TimelineTime; end: TimelineTime }",
             "required": false,
             "default": "undefined",
-            "description": "The shown time as `'HH:MM'`; unset, the whole hours round every row's window.",
+            "description": "The shown time as `'HH:MM'`, or as two instants over several days; unset, the whole hours round every row's window.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The IANA zone instants are drawn and read in; the runtime's when unset. Give it when the rows are drawn on a server, whose zone is not the reader's, or the two draw different hours.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The language days, times and the zone are written in; the page's when unset.",
             "kind": "prop",
             "source": "brix"
           },
@@ -67,7 +85,7 @@
           },
           {
             "name": "onChange",
-            "type": "(change: TimelineRowsChange) => TimelineRowsAnswer",
+            "type": "(change: TimelineRowsChange<TimelineBlock<T>>) => TimelineRowsAnswer",
             "required": false,
             "default": "undefined",
             "description": "A block was moved or resized (written `@change`): its id, its row, its new start and end, how, the block and where it was. `false` puts it back; a string puts it back and is said as the reason; a promise is waited for.",
@@ -88,7 +106,7 @@
         "events": [
           {
             "name": "open",
-            "payload": "block: TimelineBlock",
+            "payload": "block: TimelineBlock<T>",
             "description": "A block was opened: Enter on it at rest, or a double click.",
             "source": "brix"
           },
@@ -102,7 +120,7 @@
         "slots": [
           {
             "name": "block",
-            "props": "TimelineBlockScope",
+            "props": "TimelineBlockScope<TimelineBlock<T>, TimelineRow<T>>",
             "description": "A block's content, in place of its title and its time. It is inside the block's button: it must hold nothing that can be pressed or focused."
           }
         ],
@@ -133,7 +151,7 @@
         "props": [
           {
             "name": "rows",
-            "type": "TimelineRow[]",
+            "type": "TimelineRow<T>[]",
             "required": true,
             "default": null,
             "description": "The rows, top to bottom.",
@@ -142,7 +160,7 @@
           },
           {
             "name": "blocks",
-            "type": "TimelineBlock[]",
+            "type": "TimelineBlock<T>[]",
             "required": true,
             "default": null,
             "description": "The blocks, each on a row by `rowId`.",
@@ -160,10 +178,28 @@
           },
           {
             "name": "axis",
-            "type": "{ start: string; end: string }",
+            "type": "{ start: TimelineTime; end: TimelineTime }",
             "required": false,
             "default": null,
-            "description": "The shown time as `'HH:MM'`; unset, the whole hours round every row's window.",
+            "description": "The shown time as `'HH:MM'`, or as two instants over several days; unset, the whole hours round every row's window.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The IANA zone instants are drawn and read in; the runtime's when unset. Give it when the rows are drawn on a server, whose zone is not the reader's, or the two draw different hours.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The language days, times and the zone are written in; the page's when unset.",
             "kind": "prop",
             "source": "brix"
           },
@@ -178,7 +214,7 @@
           },
           {
             "name": "onChange",
-            "type": "(change: TimelineRowsChange) => TimelineRowsAnswer",
+            "type": "(change: TimelineRowsChange<TimelineBlock<T>>) => TimelineRowsAnswer",
             "required": false,
             "default": null,
             "description": "A block was moved or resized: its id, its row, its new start and end, how, the block and where it was. `false` puts it back; a string puts it back and is said as the reason; a promise is waited for.",
@@ -214,7 +250,7 @@
           },
           {
             "name": "onOpen",
-            "type": "(block: TimelineBlock) => void",
+            "type": "(block: TimelineBlock<T>) => void",
             "required": false,
             "default": null,
             "description": "A block was opened: Enter on it at rest, or a double click.",
@@ -223,7 +259,7 @@
           },
           {
             "name": "block",
-            "type": "ReactNode | ((scope: TimelineBlockScope) => ReactNode)",
+            "type": "ReactNode | ((scope: TimelineBlockScope<TimelineBlock<T>, TimelineRow<T>>) => ReactNode)",
             "required": false,
             "default": null,
             "description": "A block's content, in place of its title and its time: a node, or a function of the block, its row, its drawn start and end and whether it is carried. It is inside the block's button: it must hold nothing that can be pressed or focused.",

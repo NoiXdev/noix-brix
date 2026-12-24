@@ -3,6 +3,7 @@ import {
     availabilityAxis,
     availabilityCellMove,
     availabilityConflicts,
+    availabilityDayAt,
     availabilityDayColumns,
     availabilityDays,
     availabilitySlot,
@@ -13,11 +14,14 @@ import {
     availabilityPieces,
     availabilityPlace,
     availabilityRange,
+    availabilityRepeats,
     availabilityRowEntries,
+    availabilityRunAxis,
     availabilityShift,
     availabilitySnap,
     availabilitySummary,
     availabilityZoneName,
+    availabilityZoneShortName,
     type AvailabilityRowLike,
 } from './availabilityGrid';
 
@@ -436,18 +440,21 @@ describe('the days the clocks change on (Berlin)', () => {
         expect(availabilityInstant(autumn, back.start, 'start')).toBe(`${AUTUMN}T14:45:00+01:00`);
     });
 
-    it('ends a short day where it ends, and draws a long one to its last shown minute', () => {
+    it('draws a short day an hour shorter and a long one an hour longer', () => {
         // The spring day has 23 hours: its last place for an hour-long range starts at 22:00 real.
+        expect(spring.total).toBe(1380);
+        expect(autumn.total).toBe(1500);
         const last = availabilityKeyMove(spring, { start: 0, end: 60 }, 'time', 'last', 15);
         expect(last).toEqual({ start: 1320, end: 1380 });
         expect(availabilityInstant(spring, last.end, 'end')).toBe('2026-03-30T00:00:00+02:00');
-        // The autumn day has 25: the axis keeps its 24 drawn hours, and the last is cut.
+        // The autumn day has 25, all drawn: its last hour is no longer cut.
         expect(
             availabilityPieces(autumn, `${AUTUMN}T23:00:00+01:00`, '2026-10-26T00:00:00+01:00'),
-        ).toEqual([]);
+        ).toEqual([{ from: 1440, to: 1500 }]);
         expect(
             availabilityPieces(autumn, `${AUTUMN}T03:00:00+01:00`, `${AUTUMN}T04:00:00+01:00`),
         ).toEqual([{ from: 240, to: 300 }]);
+        expect(availabilityInstant(autumn, 1500, 'end')).toBe('2026-10-26T00:00:00+01:00');
     });
 
     it('places each hour label at the real minute its wall hour starts', () => {
@@ -460,13 +467,46 @@ describe('the days the clocks change on (Berlin)', () => {
         ]);
         expect(springMarks.at(-1)).toEqual({ day: 0, at: 1320, hour: 23 });
         const autumnMarks = availabilityHourMarks(autumn);
+        // The hour from 02:00 comes twice: a mark at each of its starts.
+        expect(autumnMarks.filter((mark) => mark.hour === 2)).toEqual([
+            { day: 0, at: 120, hour: 2, repeat: 1 },
+            { day: 0, at: 180, hour: 2, repeat: 2 },
+        ]);
         expect(autumnMarks.find((mark) => mark.hour === 3)).toEqual({ day: 0, at: 240, hour: 3 });
-        expect(autumnMarks.at(-1)).toEqual({ day: 0, at: 1380, hour: 22 });
+        expect(autumnMarks).toHaveLength(25);
+        expect(autumnMarks.at(-1)).toEqual({ day: 0, at: 1440, hour: 23 });
         // An ordinary day: one label an hour, on the hour.
         expect(availabilityHourMarks(axis).map((mark) => mark.at)).toEqual(
             Array.from({ length: 12 }, (_, i) => i * 60),
         );
         expect(availabilityHourMarks(axis)[0]).toEqual({ day: 0, at: 0, hour: 7 });
+    });
+
+    it('draws a day whose shown hours miss the change as it always has', () => {
+        const day = availabilityAxis(AUTUMN, 1, [7, 19], ZONE);
+        expect(day.total).toBe(720);
+        expect(day.starts).toEqual([0]);
+        expect(availabilityHourMarks(day).map((mark) => mark.at)).toEqual(
+            Array.from({ length: 12 }, (_, i) => i * 60),
+        );
+        const week = availabilityAxis('2026-10-24', 3, [7, 19], ZONE);
+        expect(week.starts).toEqual([0, 720, 1440]);
+        expect(week.total).toBe(2160);
+    });
+
+    it('lays a later day where the long day ends', () => {
+        const days = availabilityAxis('2026-10-25', 2, [0, 6], ZONE);
+        // Sunday from 00:00 to 06:00 is seven real hours; Monday follows them.
+        expect(days.starts).toEqual([0, 420]);
+        expect(days.total).toBe(780);
+        expect(
+            availabilityPieces(days, '2026-10-26T01:00:00+01:00', '2026-10-26T02:00:00+01:00'),
+        ).toEqual([{ from: 480, to: 540 }]);
+        expect(availabilityHourMarks(days).filter((mark) => mark.day === 1)[0]).toEqual({
+            day: 1,
+            at: 420,
+            hour: 0,
+        });
     });
 });
 
@@ -517,26 +557,32 @@ describe('several days shown from 0 to 24 across a clock change (Berlin)', () =>
         start: pieces[0]!.from,
         end: pieces.at(-1)!.to,
     });
+    const instants = (axis: typeof spring, on: { start: number; end: number }) => [
+        availabilityInstant(axis, on.start, 'start'),
+        availabilityInstant(axis, on.end, 'end'),
+    ];
+
+    it('lays each day where the day before really ends', () => {
+        expect(autumn.starts).toEqual([0, 1440, 2940]);
+        expect(autumn.total).toBe(4380);
+        expect(spring.starts).toEqual([0, 1440, 2820]);
+        expect(spring.total).toBe(4260);
+    });
 
     it('places a range where its pieces are drawn', () => {
-        // Autumn: from 22:30 on the long day, over its undrawn last hour, to 00:30 the next.
+        // Autumn: from 22:30 on the long day, over its last hour, to 00:30 the next.
         const late = { start: '2026-10-25T22:30:00+01:00', end: '2026-10-26T00:30:00+01:00' };
-        expect(availabilityRange(autumn, late)).toEqual({ start: 2850, end: 2910 });
+        expect(availabilityRange(autumn, late)).toEqual({ start: 2850, end: 2970 });
         expect(cover(availabilityPieces(autumn, late.start, late.end))).toEqual({
             start: 2850,
-            end: 2910,
+            end: 2970,
         });
-        // A range starting in the undrawn hour is drawn from the next day's first minute.
-        const hidden = { start: '2026-10-25T23:30:00+01:00', end: '2026-10-26T00:30:00+01:00' };
-        expect(availabilityRange(autumn, hidden)).toEqual(
-            cover(availabilityPieces(autumn, hidden.start, hidden.end)),
-        );
-        // Spring: from 23:30 on the short day to 00:30 the next, over the short day's empty tail.
+        // Spring: from 23:30 on the short day to 00:30 the next.
         const short = { start: '2026-03-29T23:30:00+02:00', end: '2026-03-30T00:30:00+02:00' };
-        expect(availabilityRange(spring, short)).toEqual({ start: 2790, end: 2910 });
+        expect(availabilityRange(spring, short)).toEqual({ start: 2790, end: 2850 });
         expect(cover(availabilityPieces(spring, short.start, short.end))).toEqual({
             start: 2790,
-            end: 2910,
+            end: 2850,
         });
     });
 
@@ -544,6 +590,7 @@ describe('several days shown from 0 to 24 across a clock change (Berlin)', () =>
         for (const [axis, range] of [
             [autumn, { start: '2026-10-25T22:30:00+01:00', end: '2026-10-26T00:30:00+01:00' }],
             [autumn, { start: '2026-10-25T01:30:00+02:00', end: '2026-10-25T02:30:00+01:00' }],
+            [autumn, { start: '2026-10-25T23:30:00+01:00', end: '2026-10-26T00:30:00+01:00' }],
             [spring, { start: '2026-03-29T23:30:00+02:00', end: '2026-03-30T00:30:00+02:00' }],
             [spring, { start: '2026-03-28T23:00:00+01:00', end: '2026-03-29T04:00:00+02:00' }],
         ] as const) {
@@ -553,11 +600,7 @@ describe('several days shown from 0 to 24 across a clock change (Berlin)', () =>
         }
     });
 
-    it('keeps the real length when a key steps a range across the change', () => {
-        const instants = (axis: typeof spring, on: { start: number; end: number }) => [
-            availabilityInstant(axis, on.start, 'start'),
-            availabilityInstant(axis, on.end, 'end'),
-        ];
+    it('keeps the real length when a key or the pointer moves a range across the change', () => {
         // Spring: 23:00 to midnight on the short day, one step on.
         const springRange = availabilityRange(spring, {
             start: '2026-03-29T23:00:00+02:00',
@@ -571,21 +614,15 @@ describe('several days shown from 0 to 24 across a clock change (Berlin)', () =>
         expect(
             instants(spring, availabilityKeyMove(spring, springOn, 'time', 'step-back', 15)),
         ).toEqual(['2026-03-29T23:00:00+02:00', '2026-03-30T00:00:00+02:00']);
-        // Autumn: 21:30 to 22:30 on the long day, a step on, then an hour on into the undrawn hour,
-        // which the range steps over whole.
+        // Autumn: an hour on from 01:45 summer time goes through the hour that comes twice.
         const autumnRange = availabilityRange(autumn, {
-            start: '2026-10-25T21:30:00+01:00',
-            end: '2026-10-25T22:30:00+01:00',
+            start: '2026-10-25T01:45:00+02:00',
+            end: '2026-10-25T02:45:00+02:00',
         })!;
-        const autumnOn = availabilityKeyMove(autumn, autumnRange, 'time', 'step-on', 15);
-        expect(instants(autumn, autumnOn)).toEqual([
-            '2026-10-25T21:45:00+01:00',
-            '2026-10-25T22:45:00+01:00',
-        ]);
-        const over = availabilityKeyMove(autumn, autumnOn, 'time', 'page-on', 15);
+        const over = availabilityKeyMove(autumn, autumnRange, 'time', 'page-on', 15);
         expect(instants(autumn, over)).toEqual([
-            '2026-10-26T00:00:00+01:00',
-            '2026-10-26T01:00:00+01:00',
+            '2026-10-25T02:45:00+02:00',
+            '2026-10-25T02:45:00+01:00',
         ]);
         // A drag and a place on the same axis keep the length too.
         const dragged = availabilityDrag(spring, springRange, 'move', 15, 15);
@@ -600,7 +637,7 @@ describe('several days shown from 0 to 24 across a clock change (Berlin)', () =>
     });
 });
 
-describe("a range at the long day's undrawn hour (Berlin, autumn)", () => {
+describe("a range at the long day's last hour (Berlin, autumn)", () => {
     const autumn = availabilityAxis('2026-10-24', 3, [0, 24], ZONE);
     const ending = availabilityAxis('2026-10-23', 3, [0, 24], ZONE);
     const instants = (axis: typeof autumn, on: { start: number; end: number }) => [
@@ -608,95 +645,154 @@ describe("a range at the long day's undrawn hour (Berlin, autumn)", () => {
         availabilityInstant(axis, on.end, 'end'),
     ];
 
-    it('steps an hour-long range over the hour whole, on and back', () => {
+    it('moves an hour-long range into the hour and out of it, on and back', () => {
         const before = availabilityRange(autumn, {
             start: '2026-10-25T22:00:00+01:00',
             end: '2026-10-25T23:00:00+01:00',
         })!;
         const on = availabilityKeyMove(autumn, before, 'time', 'page-on', 15);
-        expect(on.end).toBeGreaterThan(on.start);
         expect(instants(autumn, on)).toEqual([
+            '2026-10-25T23:00:00+01:00',
             '2026-10-26T00:00:00+01:00',
-            '2026-10-26T01:00:00+01:00',
         ]);
-        const after = availabilityRange(autumn, {
-            start: '2026-10-26T00:00:00+01:00',
-            end: '2026-10-26T01:00:00+01:00',
-        })!;
-        const back = availabilityKeyMove(autumn, after, 'time', 'page-back', 15);
-        expect(back.end).toBeGreaterThan(back.start);
+        const back = availabilityKeyMove(autumn, on, 'time', 'page-back', 15);
         expect(instants(autumn, back)).toEqual([
             '2026-10-25T22:00:00+01:00',
             '2026-10-25T23:00:00+01:00',
         ]);
     });
 
-    it('ends an axis that ends on the long day at its last drawn minute', () => {
+    it('ends an axis that ends on the long day at its real end', () => {
         const range = availabilityRange(ending, {
             start: '2026-10-25T10:00:00+01:00',
             end: '2026-10-25T11:00:00+01:00',
         })!;
         const last = availabilityKeyMove(ending, range, 'time', 'last', 15);
-        expect(last).toEqual({ start: 4260, end: 4320 });
+        expect(last).toEqual({ start: 4320, end: 4380 });
         expect(instants(ending, last)).toEqual([
-            '2026-10-25T22:00:00+01:00',
             '2026-10-25T23:00:00+01:00',
+            '2026-10-26T00:00:00+01:00',
         ]);
         const placed = availabilityPlace(ending, ending.total - 5, 60, 15);
-        expect(placed).toEqual({ start: 4260, end: 4320 });
-        expect(instants(ending, placed)).toEqual([
-            '2026-10-25T22:00:00+01:00',
-            '2026-10-25T23:00:00+01:00',
-        ]);
+        expect(placed).toEqual({ start: 4320, end: 4380 });
         // The length handle's last place is that minute too.
         const longest = availabilityKeyMove(ending, range, 'length', 'last', 15);
-        expect(availabilityInstant(ending, longest.end, 'end')).toBe('2026-10-25T23:00:00+01:00');
+        expect(availabilityInstant(ending, longest.end, 'end')).toBe('2026-10-26T00:00:00+01:00');
+    });
+
+    it('moves an end through the hour a step or an hour at a time', () => {
+        const end = (on: { start: number; end: number }) =>
+            availabilityInstant(autumn, on.end, 'end');
+        const at2300 = availabilityRange(autumn, {
+            start: '2026-10-25T21:00:00+01:00',
+            end: '2026-10-25T23:00:00+01:00',
+        })!;
+        expect(end(availabilityKeyMove(autumn, at2300, 'length', 'step-on', 15))).toBe(
+            '2026-10-25T23:15:00+01:00',
+        );
+        expect(end(availabilityKeyMove(autumn, at2300, 'length', 'page-on', 15))).toBe(
+            '2026-10-26T00:00:00+01:00',
+        );
+        const at0015 = availabilityRange(autumn, {
+            start: '2026-10-25T21:00:00+01:00',
+            end: '2026-10-26T00:15:00+01:00',
+        })!;
+        expect(end(availabilityKeyMove(autumn, at0015, 'length', 'step-back', 15))).toBe(
+            '2026-10-26T00:00:00+01:00',
+        );
+        expect(end(availabilityKeyMove(autumn, at0015, 'length', 'page-back', 15))).toBe(
+            '2026-10-25T23:15:00+01:00',
+        );
     });
 });
 
-describe("the length handle at the long day's undrawn hour (Berlin, autumn)", () => {
-    const autumn = availabilityAxis('2026-10-24', 3, [0, 24], ZONE);
-    const end = (on: { start: number; end: number }) => availabilityInstant(autumn, on.end, 'end');
-    const from = (start: string, finish: string) =>
-        availabilityRange(autumn, { start, end: finish })!;
-
-    it('moves an end on, over the hour, a step or an hour at a time', () => {
-        const at2300 = from('2026-10-25T21:00:00+01:00', '2026-10-25T23:00:00+01:00');
-        const stepped = availabilityKeyMove(autumn, at2300, 'length', 'step-on', 15);
-        expect(end(stepped)).toBe('2026-10-26T00:15:00+01:00');
-        expect(end(availabilityKeyMove(autumn, stepped, 'length', 'step-on', 15))).toBe(
-            '2026-10-26T00:30:00+01:00',
+describe('availabilityRunAxis', () => {
+    it('lays one run of real minutes across midnight, out to whole hours', () => {
+        const run = availabilityRunAxis(
+            '2027-10-22T18:20:00+02:00',
+            '2027-10-23T09:10:00+02:00',
+            ZONE,
         );
-        expect(end(availabilityKeyMove(autumn, at2300, 'length', 'page-on', 15))).toBe(
-            '2026-10-26T00:15:00+01:00',
-        );
-        const at2215 = from('2026-10-25T21:00:00+01:00', '2026-10-25T22:15:00+01:00');
-        expect(end(availabilityKeyMove(autumn, at2215, 'length', 'step-on', 15))).toBe(
-            '2026-10-25T22:30:00+01:00',
-        );
-        expect(end(availabilityKeyMove(autumn, at2215, 'length', 'page-on', 15))).toBe(
-            '2026-10-26T00:15:00+01:00',
-        );
+        expect(run.days).toEqual(['2027-10-22', '2027-10-23']);
+        expect(run.total).toBe(960);
+        expect(run.starts).toEqual([0, 360]);
+        expect(run.continuous).toBe(true);
+        expect(run.first).toBe(18 * 60);
+        expect(run.last).toBe(10 * 60);
+        expect(availabilityInstant(run, 0, 'start')).toBe('2027-10-22T18:00:00+02:00');
+        expect(availabilityInstant(run, 960, 'end')).toBe('2027-10-23T10:00:00+02:00');
+        expect(
+            availabilityPieces(run, '2027-10-22T20:00:00+02:00', '2027-10-23T06:00:00+02:00'),
+        ).toEqual([
+            { from: 120, to: 360 },
+            { from: 360, to: 720 },
+        ]);
+        const marks = availabilityHourMarks(run);
+        expect(marks).toHaveLength(16);
+        expect(marks[6]).toEqual({ day: 1, at: 360, hour: 0 });
     });
 
-    it('moves an end back, over the hour, a step or an hour at a time', () => {
-        const at0015 = from('2026-10-25T21:00:00+01:00', '2026-10-26T00:15:00+01:00');
-        const stepped = availabilityKeyMove(autumn, at0015, 'length', 'step-back', 15);
-        expect(end(stepped)).toBe('2026-10-25T23:00:00+01:00');
-        expect(end(availabilityKeyMove(autumn, stepped, 'length', 'step-back', 15))).toBe(
-            '2026-10-25T22:45:00+01:00',
+    it('draws the night the clocks go back eleven hours long, the hour twice', () => {
+        const run = availabilityRunAxis(
+            '2027-10-30T20:00:00+02:00',
+            '2027-10-31T06:00:00+01:00',
+            ZONE,
         );
-        expect(end(availabilityKeyMove(autumn, at0015, 'length', 'page-back', 15))).toBe(
-            '2026-10-25T23:00:00+01:00',
+        expect(run.total).toBe(660);
+        expect(run.starts).toEqual([0, 240]);
+        expect(availabilityHourMarks(run).filter((mark) => mark.hour === 2)).toEqual([
+            { day: 1, at: 360, hour: 2, repeat: 1 },
+            { day: 1, at: 420, hour: 2, repeat: 2 },
+        ]);
+        expect(availabilityInstant(run, 390, 'start')).toBe('2027-10-31T02:30:00+02:00');
+        expect(availabilityInstant(run, 450, 'start')).toBe('2027-10-31T02:30:00+01:00');
+    });
+
+    it('draws the night the clocks go forward without its 02:00', () => {
+        const run = availabilityRunAxis(
+            '2027-03-28T00:00:00+01:00',
+            '2027-03-28T06:00:00+02:00',
+            ZONE,
         );
-        const at0100 = from('2026-10-25T21:00:00+01:00', '2026-10-26T01:00:00+01:00');
-        // Midnight after the hour is the same place as its first minute: the end stands there.
-        expect(end(availabilityKeyMove(autumn, at0100, 'length', 'page-back', 15))).toBe(
-            '2026-10-25T23:00:00+01:00',
+        expect(run.days).toEqual(['2027-03-28']);
+        expect(run.total).toBe(300);
+        expect(availabilityHourMarks(run).map((mark) => mark.hour)).toEqual([0, 1, 3, 4, 5]);
+    });
+
+    it('takes epoch ms, and the hour from a start when the end cannot be read', () => {
+        const start = new Date('2027-10-22T18:00:00+02:00').getTime();
+        expect(availabilityRunAxis(start, start + 3 * 3_600_000, ZONE).total).toBe(180);
+        expect(availabilityRunAxis(start, 'later', ZONE).total).toBe(60);
+        expect(availabilityRunAxis(start, start - 1, ZONE).total).toBe(60);
+    });
+});
+
+describe('availabilityDayAt', () => {
+    it('reads the day a position falls in, an end on a boundary in the day before', () => {
+        const run = availabilityRunAxis(
+            '2027-10-22T18:00:00+02:00',
+            '2027-10-23T10:00:00+02:00',
+            ZONE,
         );
-        expect(end(availabilityKeyMove(autumn, at0100, 'length', 'step-back', 15))).toBe(
-            '2026-10-26T00:45:00+01:00',
-        );
+        expect(availabilityDayAt(run, 0)).toBe(0);
+        expect(availabilityDayAt(run, 359)).toBe(0);
+        expect(availabilityDayAt(run, 360)).toBe(1);
+        expect(availabilityDayAt(run, 360, 'end')).toBe(0);
+        expect(availabilityDayAt(run, 2000)).toBe(1);
+        expect(availabilityDayAt(run, -5)).toBe(0);
+    });
+});
+
+describe('availabilityRepeats and availabilityZoneShortName', () => {
+    it('tells the two 02:30s of the night the clocks go back apart', () => {
+        expect(availabilityRepeats('2027-10-31T02:30:00+02:00', ZONE)).toBe(true);
+        expect(availabilityRepeats('2027-10-31T02:30:00+01:00', ZONE)).toBe(true);
+        expect(availabilityRepeats('2027-10-31T03:00:00+01:00', ZONE)).toBe(false);
+        expect(availabilityRepeats('2027-10-31T01:59:00+02:00', ZONE)).toBe(false);
+        expect(availabilityRepeats('2027-10-22T20:00:00+02:00', ZONE)).toBe(false);
+        expect(availabilityRepeats('not a time', ZONE)).toBe(false);
+        expect(availabilityZoneShortName('en', ZONE, '2027-10-31T02:30:00+02:00')).toBe('GMT+2');
+        expect(availabilityZoneShortName('en', ZONE, '2027-10-31T02:30:00+01:00')).toBe('GMT+1');
     });
 });
 
@@ -949,5 +1045,40 @@ describe('availabilitySummary with closures', () => {
         expect(summary).toMatchObject({ free: 1, busy: 1 });
         expect(summary.states.a).toBe('busy');
         expect(availabilitySummary(rows, { start: at('09:00'), end: at('10:00') }).free).toBe(2);
+    });
+});
+
+describe('the clocks changing by half an hour, or not at all', () => {
+    const HOWE = 'Australia/Lord_Howe';
+    it('finds the half hour that comes twice on Lord Howe Island, and no hour twice', () => {
+        // 4 April 2027, 02:00 summer time (+11:00) goes back to 01:30 standard time (+10:30).
+        expect(availabilityRepeats('2027-04-04T01:45:00+11:00', HOWE)).toBe(true);
+        expect(availabilityRepeats('2027-04-04T01:45:00+10:30', HOWE)).toBe(true);
+        expect(availabilityRepeats('2027-04-04T01:15:00+11:00', HOWE)).toBe(false);
+        expect(availabilityRepeats('2027-04-04T02:15:00+10:30', HOWE)).toBe(false);
+        const axis = availabilityAxis('2027-04-04', 1, [0, 24], HOWE);
+        expect(axis.total).toBe(1470);
+        const marks = availabilityHourMarks(axis);
+        expect(marks).toHaveLength(24);
+        expect(marks.some((mark) => mark.repeat !== undefined)).toBe(false);
+        // 02:00 standard time is 150 real minutes after midnight.
+        expect(marks.find((mark) => mark.hour === 2)!.at).toBe(150);
+    });
+
+    it('draws a zone that never changes as plain days', () => {
+        const ZONE = 'Asia/Kolkata';
+        expect(availabilityRepeats('2027-10-31T02:30:00+05:30', ZONE)).toBe(false);
+        const run = availabilityRunAxis(
+            '2027-10-30T20:00:00+05:30',
+            '2027-10-31T06:00:00+05:30',
+            ZONE,
+        );
+        expect(run.total).toBe(600);
+        const marks = availabilityHourMarks(run);
+        expect(marks).toHaveLength(10);
+        expect(marks.every((mark) => mark.repeat === undefined)).toBe(true);
+        expect(marks.map((mark) => mark.at)).toEqual([
+            0, 60, 120, 180, 240, 300, 360, 420, 480, 540,
+        ]);
     });
 });

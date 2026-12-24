@@ -13,5 +13,9 @@
   "timelineRowsRemoved": "Supprimé : {title}.",
   "timelineRowsRefused": "Impossible de déplacer {title} : {reason}",
   "timelineRowsHintRow": "ligne",
-  "timelineRowsHintEnd": "fin"
+  "timelineRowsHintEnd": "fin",
+  "timelineRowsZone": "Heures de {zone}",
+  "timelineRowsBlockDays": "{title}, {row}, {startDay} {start} – {endDay} {end}",
+  "timelineRowsWindowDays": "{startDay} {start} – {endDay} {end}",
+  "timelineRowsDayTime": "{day} {time}"
 }

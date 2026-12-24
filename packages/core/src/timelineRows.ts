@@ -11,7 +11,20 @@
  *
  * The lane assignment (`timelineLanes`) knows nothing of rows or time strings: it takes anything
  * with a numeric start and end, so another family that stacks overlapping spans can share it.
+ *
+ * OVER SEVERAL DAYS a time is an instant instead (an ISO string with an offset, or epoch ms), read
+ * in a zone, as the availability grid reads one. The axis is then the grid's run of hours
+ * (`timelineRunAxis`, core's `availabilityRunAxis`), and a place is in real minutes from the run's
+ * start (`timelineRunSpan`), so every move, clamp and lane above works on it unchanged and a block
+ * is written back with `availabilityInstant`. A component draws one form (`timelineForm`).
  */
+import { availabilityRunAxis, type AvailabilityAxis } from './availabilityGrid';
+
+/** A time as a row or a block gives it: `'HH:MM'`, or an instant (ISO with an offset, epoch ms). */
+export type TimelineTime = string | number;
+
+/** The form a component's times are in: one unnamed day's `'HH:MM'`, or instants. */
+export type TimelineForm = 'clock' | 'instant';
 
 /** A span of minutes from midnight; `end` is after `start`. */
 export interface TimelineSpan {
@@ -444,4 +457,76 @@ export interface TimelineWords {
 /** The words of a block at a place, its times as `'HH:MM'`. */
 export function timelineWords(title: string, row: string, span: TimelineSpan): TimelineWords {
     return { title, row, start: timelineClock(span.start), end: timelineClock(span.end) };
+}
+
+const MINUTE = 60_000;
+
+/** An instant as epoch ms, or `NaN`: a number as it is, a string that is no `'HH:MM'` through `Date`. */
+function instantMs(value: unknown): number {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : Number.NaN;
+    if (typeof value !== 'string' || timelineMinutes(value) !== null) return Number.NaN;
+    return new Date(value).getTime();
+}
+
+/**
+ * The form a time is in, as the first time a component is given decides it for all of them: an
+ * `'HH:MM'` (or nothing that reads) is `'clock'`, a number or a string `Date` reads is `'instant'`.
+ */
+export function timelineForm(first: unknown): TimelineForm {
+    return Number.isFinite(instantMs(first)) ? 'instant' : 'clock';
+}
+
+/**
+ * Whether any of `times` is in the other form than `form`: an instant among `'HH:MM'` times, or an
+ * `'HH:MM'` among instants. Such a time does not read, so a component warns of it in development.
+ */
+export function timelineMixed(form: TimelineForm, times: readonly unknown[]): boolean {
+    return times.some((time) =>
+        form === 'clock' ? timelineForm(time) === 'instant' : timelineMinutes(time) !== null,
+    );
+}
+
+/**
+ * The run of hours the rows show over several days: `given` when both its ends read as instants
+ * and it ends after it starts, else from the earliest window's start to the latest window's end,
+ * out to whole hours in `timeZone` (core's `availabilityRunAxis`). A window that does not read
+ * takes no part; with none that reads, the run is from 08:00 to 18:00 today.
+ */
+export function timelineRunAxis(
+    windows: readonly { start: unknown; end: unknown }[],
+    given: { start: unknown; end: unknown } | null | undefined,
+    timeZone?: string,
+): AvailabilityAxis {
+    const from = instantMs(given?.start);
+    const to = instantMs(given?.end);
+    if (Number.isFinite(from) && Number.isFinite(to) && to > from) {
+        return availabilityRunAxis(from, to, timeZone);
+    }
+    let start = Number.POSITIVE_INFINITY;
+    let end = Number.NEGATIVE_INFINITY;
+    for (const window of windows) {
+        const a = instantMs(window.start);
+        const b = instantMs(window.end);
+        if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) continue;
+        start = Math.min(start, a);
+        end = Math.max(end, b);
+    }
+    return availabilityRunAxis(start, end, timeZone);
+}
+
+/**
+ * A span read from two instants as real minutes from the run's start, or `null` when either does
+ * not read or the end is not after the start. A span outside the run keeps its minutes (before the
+ * run they are negative).
+ */
+export function timelineRunSpan(
+    axis: AvailabilityAxis,
+    start: unknown,
+    end: unknown,
+): TimelineSpan | null {
+    const a = instantMs(start);
+    const b = instantMs(end);
+    const origin = axis.bounds[0]?.[0];
+    if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a || origin === undefined) return null;
+    return { start: (a - origin) / MINUTE, end: (b - origin) / MINUTE };
 }

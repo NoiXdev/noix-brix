@@ -5,6 +5,7 @@ import {
     availabilityAxis,
     availabilityCellMove,
     availabilityConflicts,
+    availabilityDayAt,
     availabilityDayColumns,
     availabilityDays,
     availabilityDrag,
@@ -14,12 +15,14 @@ import {
     availabilityPieces,
     availabilityPlace,
     availabilityRange,
+    availabilityRepeats,
     availabilityRowEntries,
     availabilityShift,
     availabilitySlot,
     availabilitySnap,
     availabilitySummary,
     availabilityZoneName,
+    availabilityZoneShortName,
     addDays,
     addMonths,
     calendarDate,
@@ -511,7 +514,12 @@ function write(next: AvailabilityAxisRange): void {
 const summary = computed(() =>
     availabilitySummary(props.rows, dragged.value ? instants(dragged.value) : draft.value),
 );
-const time = (instant: string | number) => text.value.time(instant);
+/** A time as the grid prints it; one in the hour the clocks go back carries the zone's short name. */
+const time = (instant: string | number) => {
+    const printed = text.value.time(instant);
+    if (!printed || !availabilityRepeats(instant, zone.value)) return printed;
+    return `${printed} ${availabilityZoneShortName(locale.value, zone.value, instant)}`.trim();
+};
 
 /** The busy blocks the range overlaps, as the range is drawn (during a drag too). */
 const conflicts = computed(() =>
@@ -584,10 +592,7 @@ const timeHandle = useTemplateRef<HTMLElement>('timeHandle');
 const timeValue = computed(() => {
     const shown = range.value;
     if (!shown || !rangeText.value) return '';
-    const day =
-        axis.value.days[
-            Math.min(axis.value.days.length - 1, Math.floor(shown.start / axis.value.span))
-        ]!;
+    const day = axis.value.days[availabilityDayAt(axis.value, shown.start)]!;
     return formatLabel(labels.value.availabilityGridTimeValue, {
         ...rangeText.value,
         day: text.value.dayName(day),
@@ -830,12 +835,23 @@ const suggestionLine = computed(() => {
 
 // --- what is drawn ---------------------------------------------------------------------------------
 
-/** Each hour's label at the real minute its wall hour starts (a day the clocks change keeps it). */
+/**
+ * Each hour's label at the real minute its wall hour starts; an hour that comes twice is labelled at
+ * both of its starts, each with the zone's short name on a second line.
+ */
 const hourMarks = computed(() =>
     availabilityHourMarks(axis.value).map((mark) => ({
-        key: `${mark.day}-${mark.hour}`,
+        key: `${mark.day}-${mark.hour}-${mark.repeat ?? 0}`,
         at: mark.at,
         label: text.value.hour(mark.hour),
+        zone:
+            mark.repeat === undefined
+                ? ''
+                : availabilityZoneShortName(
+                      locale.value,
+                      zone.value,
+                      availabilityInstant(axis.value, mark.at, 'start'),
+                  ),
     })),
 );
 const several = computed(() => axis.value.days.length > 1);
@@ -844,12 +860,12 @@ const dayMarks = computed(() =>
     several.value
         ? axis.value.days.map((day, index) => ({
               key: day,
-              at: index * axis.value.span,
+              at: axis.value.starts[index]!,
               label: text.value.dayName(day),
           }))
         : [],
 );
-const dayRules = computed(() => axis.value.days.slice(1).map((_, i) => (i + 1) * axis.value.span));
+const dayRules = computed(() => axis.value.starts.slice(1));
 
 const nowAt = computed(() => {
     if (props.now === undefined && !mounted.value) return null;
@@ -936,7 +952,7 @@ function blockWords(
     conflict: boolean,
 ): string {
     const days = axis.value.days;
-    const day = days[Math.min(days.length - 1, Math.floor(from / axis.value.span))]!;
+    const day = days[availabilityDayAt(axis.value, from)]!;
     const words = entryWords({
         kind: block.kind ?? 'busy',
         start: block.start,
@@ -1383,7 +1399,8 @@ const lengthText = computed(() =>
                         :key="mark.key"
                         :class="AVAILABILITY_HOUR_LABEL"
                         :style="{ insetInlineStart: percent(mark.at) }"
-                        >{{ mark.label }}</span
+                        >{{ mark.label
+                        }}<template v-if="mark.zone"><br />{{ mark.zone }}</template></span
                     >
                     <span
                         v-if="range"
@@ -1590,7 +1607,10 @@ const lengthText = computed(() =>
                                                 )
                                             "
                                             :style="{ insetInlineStart: percent(mark.at) }"
-                                            >{{ mark.label }}</span
+                                            >{{ mark.label
+                                            }}<template v-if="mark.zone"
+                                                ><br />{{ mark.zone }}</template
+                                            ></span
                                         >
                                         <span
                                             v-if="suggestionBox"

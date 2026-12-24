@@ -22,6 +22,9 @@ const romanian: Record<string, string> = ro;
  */
 const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
+    timelineRowsWindowDays:
+        "A row's window over two days is each day and time and an en dash, in every language.",
+    timelineRowsDayTime: 'A time with its day is the day and the time, in every language.',
     pointMapMarker:
         "A marker's name is the point's label, a comma and its status, in every language.",
     treeNavLoadFailedReason:
@@ -82,6 +85,9 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
  */
 const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
     timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
+    timelineRowsWindowDays:
+        "A row's window over two days is each day and time and an en dash, in every language.",
+    timelineRowsDayTime: 'A time with its day is the day and the time, in every language.',
     pointMapMarker:
         "A marker's name is the point's label, a comma and its status, in every language.",
     treeNavLoadFailedReason:
@@ -142,6 +148,9 @@ const SAME_IN_POLISH_AND_GERMAN: Record<string, string> = {
  */
 const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
     timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
+    timelineRowsWindowDays:
+        "A row's window over two days is each day and time and an en dash, in every language.",
+    timelineRowsDayTime: 'A time with its day is the day and the time, in every language.',
     pointMapMarker:
         "A marker's name is the point's label, a comma and its status, in every language.",
     idleTimerMinutes: 'The unit abbreviation "min" is the same in French and English.',
@@ -203,6 +212,9 @@ const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
  */
 const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
     timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
+    timelineRowsWindowDays:
+        "A row's window over two days is each day and time and an en dash, in every language.",
+    timelineRowsDayTime: 'A time with its day is the day and the time, in every language.',
     pointMapMarker:
         "A marker's name is the point's label, a comma and its status, in every language.",
     idleTimerMinutes: 'The unit abbreviation "min" is the same in Dutch and English.',
@@ -267,6 +279,9 @@ const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
  */
 const SAME_IN_ROMANIAN_AND_ENGLISH: Record<string, string> = {
     timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
+    timelineRowsWindowDays:
+        "A row's window over two days is each day and time and an en dash, in every language.",
+    timelineRowsDayTime: 'A time with its day is the day and the time, in every language.',
     pointMapMarker:
         "A marker's name is the point's label, a comma and its status, in every language.",
     idleTimerMinutes: 'The unit abbreviation "min" is the same in Romanian and English.',

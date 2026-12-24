@@ -1,8 +1,16 @@
 import {
     TIMELINE_ROWS_LABELS,
+    availabilityHourMarks,
+    availabilityInstant,
+    availabilityRepeats,
+    availabilityZoneName,
+    availabilityZoneShortName,
+    calendarLocale,
+    calendarText,
     carryEscapeGuard,
     formatLabel,
     isHeldCarryKey,
+    isTimeZone,
     timelineAxis,
     timelineCarryKey,
     timelineCarryStep,
@@ -10,20 +18,28 @@ import {
     timelineDrag,
     timelineFocusKey,
     timelineFocusMove,
+    timelineForm,
     timelineFreeLane,
     timelineHourMarks,
     timelineLanes,
+    timelineMixed,
     timelineRowPlace,
+    timelineRunAxis,
+    timelineRunSpan,
     timelineShare,
     timelineSpan,
     timelineStep,
     timelineWords,
+    zonedDay,
+    type AvailabilityAxis,
     type CarryEscapeGuard,
     type DragState,
     type TimelineDragKind,
     type TimelinePlace,
     type TimelineRowWindow,
     type TimelineSpan,
+    type TimelineTime,
+    type TimelineWords,
 } from '@noix-dev/brix-core';
 import {
     useEffect,
@@ -32,12 +48,14 @@ import {
     useMemo,
     useRef,
     useState,
+    useSyncExternalStore,
     type ComponentPropsWithRef,
     type CSSProperties,
     type KeyboardEvent as ReactKeyboardEvent,
     type PointerEvent as ReactPointerEvent,
     type ReactNode,
 } from 'react';
+import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useControllableState } from '../../lib/useControllableState';
@@ -52,12 +70,19 @@ import {
     TIMELINE_ROWS_BLOCK_TIME,
     TIMELINE_ROWS_BLOCK_TITLE,
     TIMELINE_ROWS_BOX,
+    TIMELINE_ROWS_CELL,
     TIMELINE_ROWS_CLOSED,
     TIMELINE_ROWS_CLOSED_AFTER,
     TIMELINE_ROWS_CLOSED_BEFORE,
     TIMELINE_ROWS_CONTENT,
     TIMELINE_ROWS_COPY,
     TIMELINE_ROWS_COPY_BLOCK,
+    TIMELINE_ROWS_DAY_LABEL,
+    TIMELINE_ROWS_DAY_RULE,
+    TIMELINE_ROWS_DAYS_CONTENT,
+    TIMELINE_ROWS_DAYS_HEAD,
+    TIMELINE_ROWS_DAYS_PAD,
+    TIMELINE_ROWS_DAYS_SCROLL,
     TIMELINE_ROWS_EDGE,
     TIMELINE_ROWS_HANDLE,
     TIMELINE_ROWS_HANDLE_BAR,
@@ -66,20 +91,29 @@ import {
     TIMELINE_ROWS_HEAD,
     TIMELINE_ROWS_HEAD_AXIS,
     TIMELINE_ROWS_HEAD_LABEL,
+    TIMELINE_ROWS_HEAD_NAME,
+    TIMELINE_ROWS_HEAD_TIMELINE,
     TIMELINE_ROWS_HINT,
     TIMELINE_ROWS_HINT_GROUP,
+    TIMELINE_ROWS_HOUR_DAY,
+    TIMELINE_ROWS_HOUR_DAYS,
     TIMELINE_ROWS_HOUR_LABEL,
+    TIMELINE_ROWS_HOUR_LABEL_UNDER_DAY,
     TIMELINE_ROWS_HOUR_LINE,
     TIMELINE_ROWS_LABEL,
     TIMELINE_ROWS_LABEL_SECONDARY,
     TIMELINE_ROWS_LABEL_TEXT,
     TIMELINE_ROWS_LANE,
     TIMELINE_ROWS_LIFTED,
+    TIMELINE_ROWS_NAME,
     TIMELINE_ROWS_PAD,
+    TIMELINE_ROWS_PLATE,
     TIMELINE_ROWS_ROOT,
     TIMELINE_ROWS_ROW,
     TIMELINE_ROWS_SCROLL,
     TIMELINE_ROWS_STATUS,
+    TIMELINE_ROWS_TIMELINE,
+    TIMELINE_ROWS_ZONE,
     blockTone,
 } from './timelineRowsClasses';
 import type {
@@ -90,15 +124,28 @@ import type {
     TimelineRowsChange,
 } from './types';
 
-export type TimelineRowsProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'onChange'> & {
+export type TimelineRowsProps<T extends TimelineTime = string> = Omit<
+    ComponentPropsWithRef<'div'>,
+    'children' | 'onChange'
+> & {
     /** The rows, top to bottom. */
-    rows: TimelineRow[];
+    rows: TimelineRow<T>[];
     /** The blocks, each on a row by `rowId`. */
-    blocks: TimelineBlock[];
+    blocks: TimelineBlock<T>[];
     /** The minutes a move snaps to: a whole number from 1 to 1440. */
     step?: number;
-    /** The shown time as `'HH:MM'`; unset, the whole hours round every row's window. */
-    axis?: { start: string; end: string };
+    /**
+     * The shown time as `'HH:MM'`, or as two instants over several days; unset, the whole hours
+     * round every row's window.
+     */
+    axis?: { start: TimelineTime; end: TimelineTime };
+    /**
+     * The IANA zone instants are drawn and read in; the runtime's when unset. Give it when the rows
+     * are drawn on a server, whose zone is not the reader's, or the two draw different hours.
+     */
+    timeZone?: string;
+    /** The language days, times and the zone are written in; the page's when unset. */
+    locale?: string;
     /** Whether nothing can be moved; a block still selects and opens. */
     readonly?: boolean;
     /**
@@ -106,7 +153,7 @@ export type TimelineRowsProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 
      * where it was. `false` puts it back; a string puts it back and is said as the reason; a
      * promise is waited for.
      */
-    onChange?: (change: TimelineRowsChange) => TimelineRowsAnswer;
+    onChange?: (change: TimelineRowsChange<TimelineBlock<T>>) => TimelineRowsAnswer;
     /** The selected block's id, which shows its edge handles (controlled). */
     selected?: string | null;
     /** The selected block's id to start with (uncontrolled). */
@@ -114,13 +161,14 @@ export type TimelineRowsProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 
     /** A press or the focus selected a block. */
     onSelectedChange?: (id: string | null) => void;
     /** A block was opened: Enter on it at rest, or a double click. */
-    onOpen?: (block: TimelineBlock) => void;
+    onOpen?: (block: TimelineBlock<T>) => void;
     /**
      * A block's content, in place of its title and its time: a node, or a function of the block,
      * its row, its drawn start and end and whether it is carried. It is inside the block's button:
      * it must hold nothing that can be pressed or focused.
      */
-    block?: ReactNode | ((scope: TimelineBlockScope) => ReactNode);
+    block?:
+        ReactNode | ((scope: TimelineBlockScope<TimelineBlock<T>, TimelineRow<T>>) => ReactNode);
 };
 
 interface Carry {
@@ -147,6 +195,22 @@ function isThenable(value: unknown): value is PromiseLike<boolean | string | voi
 
 /** The reading direction, from the nearest `dir`, as the calendar reads it. */
 const isRtl = (element: Element) => element.closest('[dir]')?.getAttribute('dir') === 'rtl';
+
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
+const noSubscription = () => () => {};
+const onClient = () => true;
+const onServer = () => false;
+
+function runtimeZone(): string | undefined {
+    try {
+        return new Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+        return undefined;
+    }
+}
 
 /**
  * Rows of one day's time, each open in a window of its own, with blocks to move and resize. One
@@ -182,6 +246,23 @@ const isRtl = (element: Element) => element.closest('[dir]')?.getAttribute('dir'
  * expression gives, so `onChange={(change) => setLast(change.id)}` returns nothing and keeps,
  * while `onChange={(change) => change.id}` refuses every change with the id as the reason.
  *
+ * OVER SEVERAL DAYS, the times are instants (ISO strings with an offset, or epoch ms) read in
+ * `timeZone`, as `AvailabilityGrid` takes them (an ISO string with no offset is read in the
+ * runtime's zone, as `Date` reads it, and `timeZone` is best given on a server), and the rows are drawn in the grid's box: its
+ * scroller, its sticky 160px name column, its head (44px, and 56px with a day's name on a line of
+ * its own over the hours), 40px an hour with several days and 56px with one, its hour lines, its 2px
+ * day rule at each midnight and its "Times in {zone}" line above the box. The axis is the grid's
+ * run of hours (core's `availabilityRunAxis`), so a night the clocks go back is an hour longer and
+ * its hour from 02:00 is drawn twice, each label and each time in it with the zone's short name,
+ * and a night they go forward has no 02:00. A block over midnight is one block, its time plain,
+ * and moves, resizes and carries as one; it sits on an opaque plate (`TIMELINE_ROWS_PLATE`), so
+ * the hour lines and the day rule never run through its wash. When the run reaches a second day,
+ * a block's name and the announcements say each time's day and a row's second line its weekdays.
+ * The form is the first time given (the axis, else the first row's window, else the first
+ * block): `'HH:MM'` draws today's one day, an instant the days; a time in the other form does not
+ * read. A change is written back as ISO strings with the zone's offset then (core's
+ * `availabilityInstant`).
+ *
  * READ AS a group per row, named by its label and its second line (two references, so a reader
  * hears a pause between them), holding one button per block whose name is its title, its row and
  * its two times. The blocks are one tab stop with a roving `tabIndex`: ArrowLeft and ArrowRight go
@@ -192,11 +273,13 @@ const isRtl = (element: Element) => element.closest('[dir]')?.getAttribute('dir'
  * rather than by cells. The hour labels, the hour lines and the closed time are hidden from
  * assistive technology; the row's second line says its window.
  */
-export function TimelineRows({
+export function TimelineRows<T extends TimelineTime = string>({
     rows,
     blocks,
     step: stepProp,
     axis: axisProp,
+    timeZone,
+    locale: localeProp,
     readonly = false,
     onChange,
     selected: selectedProp,
@@ -207,7 +290,7 @@ export function TimelineRows({
     className,
     ref,
     ...rest
-}: TimelineRowsProps) {
+}: TimelineRowsProps<T>) {
     const labels = useFamilyLabels(TIMELINE_ROWS_LABELS);
     const rootId = useId();
     const instructionsId = `${rootId}-instructions`;
@@ -224,32 +307,152 @@ export function TimelineRows({
 
     const step = timelineStep(stepProp);
 
-    /** The rows as the maths reads them; a window that does not read is the whole day. */
+    // --- the form: one day's 'HH:MM', or instants over several days ---------------------------------
+
+    /** The form every time is read in, as the first one given is. */
+    const instant =
+        timelineForm(axisProp?.start ?? rows[0]?.window?.start ?? blocks[0]?.start) === 'instant';
+    const zone = timeZone !== undefined && isTimeZone(timeZone) ? timeZone : undefined;
+    const provided = useUiLanguage();
+    const locale = calendarLocale(
+        localeProp ??
+            (provided ||
+                (typeof document !== 'undefined' ? document.documentElement.lang : undefined)),
+    );
+    const text = useMemo(() => calendarText(locale, zone), [locale, zone]);
+    // False on the server and while hydrating: the runtime's zone is the reader's.
+    const mounted = useSyncExternalStore(noSubscription, onClient, onServer);
+
+    // A time in the other form does not read; said once, in development, so the caller can find it.
+    const warnedMixed = useRef(false);
+    useEffect(() => {
+        if (warnedMixed.current || process.env.NODE_ENV === 'production') return;
+        const times = [
+            axisProp?.start,
+            axisProp?.end,
+            ...rows.flatMap((row) => [row.window?.start, row.window?.end]),
+            ...blocks.flatMap((block) => [block.start, block.end]),
+        ];
+        if (!timelineMixed(instant ? 'instant' : 'clock', times)) return;
+        warnedMixed.current = true;
+        console.warn(
+            '[brix] TimelineRows: some times are in the other form. The first time given decides ' +
+                "between 'HH:MM' and instants; a time in the other form does not read, so its row " +
+                'is open over the whole day or run and its block is not drawn.',
+        );
+    });
+
+    /** The grid's run of hours, in the instant form: minutes on it are real minutes from its start. */
+    const run = useMemo<AvailabilityAxis | null>(
+        () =>
+            instant
+                ? timelineRunAxis(
+                      rows.map((row) => ({ start: row.window?.start, end: row.window?.end })),
+                      axisProp,
+                      zone,
+                  )
+                : null,
+        [instant, rows, axisProp, zone],
+    );
+    /** Whether the run reaches a second day: the head names each day and the words say them. */
+    const several = (run?.days.length ?? 0) > 1;
+
+    /** A span in minutes on the axis, read in the form the rows take. */
+    const spanOf = (start: unknown, end: unknown): TimelineSpan | null =>
+        run ? timelineRunSpan(run, start, end) : timelineSpan(start, end);
+    /** The instant (epoch ms) at minutes on the run. */
+    const msAt = (minutes: number) => (run?.bounds[0]?.[0] ?? 0) + minutes * 60_000;
+    /** A time as it is printed: `'HH:MM'`, or the run's wall time, with the zone's short name in an hour that comes twice. */
+    const printed = (minutes: number): string => {
+        if (!run) return timelineClock(minutes);
+        const ms = msAt(minutes);
+        const time = text.time(ms);
+        if (!availabilityRepeats(ms, zone)) return time;
+        return `${time} ${availabilityZoneShortName(locale, zone, ms)}`.trim();
+    };
+    /** A time as it is written back: `'HH:MM'`, or an ISO string with the zone's offset then. */
+    const written = (minutes: number, side: 'start' | 'end'): string =>
+        run ? availabilityInstant(run, minutes, side) : timelineClock(minutes);
+    /** The day a time on the run falls on, 'YYYY-MM-DD'. */
+    const dayOf = (minutes: number) => zonedDay(msAt(minutes), zone);
+    /** A time with its day's name, for the announcements over several days. */
+    const withDay = (minutes: number) =>
+        formatLabel(labels.timelineRowsDayTime, {
+            day: text.dayName(dayOf(minutes)),
+            time: printed(minutes),
+        });
+
+    /** The rows as the maths reads them; a window that does not read is the whole day, or the run. */
     const rowWindows = useMemo<TimelineRowWindow[]>(
         () =>
             rows.map((row) => ({
                 id: row.id,
-                window: timelineSpan(row.window?.start, row.window?.end) ?? {
+                window: (run
+                    ? timelineRunSpan(run, row.window?.start, row.window?.end)
+                    : timelineSpan(row.window?.start, row.window?.end)) ?? {
                     start: 0,
-                    end: 24 * 60,
+                    end: run ? run.total : 24 * 60,
                 },
             })),
-        [rows],
+        [rows, run],
     );
     const windowOf = (rowId: string) => rowWindows.find((row) => row.id === rowId)?.window;
     const rowOf = (rowId: string) => rows.find((row) => row.id === rowId);
 
     // A given axis that does not read falls back to the windows'.
-    const givenAxis = axisProp ? timelineSpan(axisProp.start, axisProp.end) : null;
-    const axis = timelineAxis(rowWindows, givenAxis);
+    const givenAxis = axisProp && !run ? timelineSpan(axisProp.start, axisProp.end) : null;
+    const axis = run ? { start: 0, end: run.total } : timelineAxis(rowWindows, givenAxis);
     const share = (minutes: number) => `${timelineShare(minutes, axis) * 100}%`;
-    const hourMarks = timelineHourMarks(axis)
-        .filter((at) => at < axis.end)
-        .map((at) => ({ at, text: timelineClock(at), share: share(at) }));
+    /**
+     * The hour labels: every whole hour of the day, or the grid's marks over the run, an hour that
+     * comes twice labelled at both of its starts with the zone's short name.
+     */
+    const hourMarks = run
+        ? availabilityHourMarks(run).map((mark) => ({
+              key: `${mark.day}-${mark.hour}-${mark.repeat ?? 0}`,
+              text: text.hour(mark.hour),
+              zone:
+                  mark.repeat === undefined
+                      ? ''
+                      : availabilityZoneShortName(locale, zone, msAt(mark.at)),
+              share: share(mark.at),
+          }))
+        : timelineHourMarks(axis)
+              .filter((at) => at < axis.end)
+              .map((at) => ({
+                  key: String(at),
+                  text: timelineClock(at),
+                  zone: '',
+                  share: share(at),
+              }));
+    /** Over several days, each day's name at its start in the head. */
+    const dayMarks =
+        several && run
+            ? run.days.map((day, index) => ({
+                  key: day,
+                  share: share(run.starts[index]!),
+                  label: text.dayName(day),
+              }))
+            : [];
+    /** The grid's day rule at each midnight on the run. */
+    const dayRules = run ? run.starts.slice(1).map(share) : [];
+    /** The timeline's width over the run: 40px an hour with several days, 56px with one. */
+    const timelineWidth = run
+        ? `${(run.total / 60) * (several ? TIMELINE_ROWS_HOUR_DAYS : TIMELINE_ROWS_HOUR_DAY)}px`
+        : undefined;
+    /** Over several days a row's timeline sits in the grid's cell; today's form takes none. */
+    const wrapCell = (node: ReactNode) =>
+        run ? <div className={TIMELINE_ROWS_CELL}>{node}</div> : node;
+    const hourShare = run ? `calc(100% * 60 / ${run.total})` : undefined;
+    // The runtime's zone is the reader's, which a server cannot know: named only once mounted.
+    const zoneName = run
+        ? availabilityZoneName(locale, zone ?? (mounted ? runtimeZone() : undefined), msAt(0))
+        : '';
+    const zoneLine = zoneName ? formatLabel(labels.timelineRowsZone, { zone: zoneName }) : '';
 
     /** A block's place in its data, or `null` when its times or its row do not read. */
-    const dataPlace = (block: TimelineBlock): TimelinePlace | null => {
-        const span = timelineSpan(block.start, block.end);
+    const dataPlace = (block: TimelineBlock<T>): TimelinePlace | null => {
+        const span = spanOf(block.start, block.end);
         if (span === null || !windowOf(block.rowId)) return null;
         return { rowId: block.rowId, ...span };
     };
@@ -319,7 +522,7 @@ export function TimelineRows({
                 place: shownPlaces.get(String(block.id)),
             }))
             .filter(
-                (entry): entry is { block: TimelineBlock; id: string; place: TimelinePlace } =>
+                (entry): entry is { block: TimelineBlock<T>; id: string; place: TimelinePlace } =>
                     entry.place !== undefined && entry.place.rowId === row.id,
             );
         const rest = restLanes.get(row.id);
@@ -341,7 +544,10 @@ export function TimelineRows({
         return {
             row,
             window: windowOf(row.id)!,
-            height: count * TIMELINE_ROWS_LANE + TIMELINE_ROWS_PAD,
+            // Over several days the first lane is the grid's 48px row.
+            height: run
+                ? count * TIMELINE_ROWS_LANE + 2 * TIMELINE_ROWS_DAYS_PAD - TIMELINE_ROWS_PAD
+                : count * TIMELINE_ROWS_LANE + TIMELINE_ROWS_PAD,
             blocks: drawn,
         };
     });
@@ -357,32 +563,73 @@ export function TimelineRows({
     const tabStop =
         selected !== null && focusIds.includes(selected) ? selected : (focusIds[0] ?? null);
 
-    const movable = (block: TimelineBlock) => !readonly && !block.locked;
+    const movable = (block: TimelineBlock<T>) => !readonly && !block.locked;
 
-    const words = (block: TimelineBlock, place: TimelinePlace) =>
-        timelineWords(block.title, rowOf(place.rowId)?.label ?? '', place);
-    const nameOf = (block: TimelineBlock, place: TimelinePlace) =>
-        formatLabel(labels.timelineRowsBlock, { ...words(block, place) });
-    const secondLine = (row: TimelineRow) => {
-        if (row.secondary !== undefined) return row.secondary;
-        const window = windowOf(row.id)!;
-        return formatLabel(labels.timelineRowsWindow, {
-            start: timelineClock(window.start),
-            end: timelineClock(window.end),
+    /** The words a block is named and announced by; over several days each time with its day. */
+    const words = (block: TimelineBlock<T>, place: TimelinePlace): TimelineWords => {
+        const row = rowOf(place.rowId)?.label ?? '';
+        if (!run) return timelineWords(block.title, row, place);
+        const at = several ? withDay : printed;
+        return { title: block.title, row, start: at(place.start), end: at(place.end) };
+    };
+    const nameOf = (block: TimelineBlock<T>, place: TimelinePlace) => {
+        if (!several) return formatLabel(labels.timelineRowsBlock, { ...words(block, place) });
+        return formatLabel(labels.timelineRowsBlockDays, {
+            title: block.title,
+            row: rowOf(place.rowId)?.label ?? '',
+            startDay: text.dayName(dayOf(place.start)),
+            start: printed(place.start),
+            endDay: text.dayName(dayOf(place.end)),
+            end: printed(place.end),
         });
     };
     const timeLine = (place: TimelineSpan) =>
         formatLabel(labels.timelineRowsWindow, {
-            start: timelineClock(place.start),
-            end: timelineClock(place.end),
+            start: printed(place.start),
+            end: printed(place.end),
         });
+    const secondLine = (row: TimelineRow<T>) => {
+        if (row.secondary !== undefined) return row.secondary;
+        const window = windowOf(row.id)!;
+        if (!several) return timeLine(window);
+        const startDay = text.weekday(dayOf(window.start));
+        const endDay = text.weekday(dayOf(window.end));
+        // A window inside one day says its weekday once, before the two times.
+        if (dayOf(window.start) === dayOf(window.end)) {
+            return formatLabel(labels.timelineRowsWindow, {
+                start: formatLabel(labels.timelineRowsDayTime, {
+                    day: startDay,
+                    time: printed(window.start),
+                }),
+                end: printed(window.end),
+            });
+        }
+        return formatLabel(labels.timelineRowsWindowDays, {
+            startDay,
+            start: printed(window.start),
+            endDay,
+            end: printed(window.end),
+        });
+    };
 
-    const blockStyle = (place: TimelineSpan, lane: number) => ({
-        insetInlineStart: share(place.start),
-        width: `${(timelineShare(place.end, axis) - timelineShare(place.start, axis)) * 100}%`,
-        top: `${TIMELINE_ROWS_PAD + lane * TIMELINE_ROWS_LANE}px`,
-        height: `${TIMELINE_ROWS_LANE - TIMELINE_ROWS_PAD}px`,
-    });
+    const blockStyle = (place: TimelineSpan, lane: number) => {
+        const width = (timelineShare(place.end, axis) - timelineShare(place.start, axis)) * 100;
+        if (run) {
+            // Over several days a block keeps 1px from its neighbours and the rules, on its plate.
+            return {
+                insetInlineStart: `calc(${share(place.start)} + 1px)`,
+                width: `calc(${width}% - 2px)`,
+                top: `${TIMELINE_ROWS_DAYS_PAD + lane * TIMELINE_ROWS_LANE}px`,
+                height: `${TIMELINE_ROWS_LANE - TIMELINE_ROWS_PAD}px`,
+            };
+        }
+        return {
+            insetInlineStart: share(place.start),
+            width: `${width}%`,
+            top: `${TIMELINE_ROWS_PAD + lane * TIMELINE_ROWS_LANE}px`,
+            height: `${TIMELINE_ROWS_LANE - TIMELINE_ROWS_PAD}px`,
+        };
+    };
 
     // --- the live regions -------------------------------------------------------------------------
 
@@ -423,7 +670,7 @@ export function TimelineRows({
 
     /** Asks the caller about a drop that changed a block's place, and says the outcome. */
     const ask = (
-        block: TimelineBlock,
+        block: TimelineBlock<T>,
         home: TimelinePlace,
         place: TimelinePlace,
         by: 'pointer' | 'key',
@@ -457,14 +704,14 @@ export function TimelineRows({
             answer = onChange?.({
                 id,
                 rowId: place.rowId,
-                start: timelineClock(place.start),
-                end: timelineClock(place.end),
+                start: written(place.start, 'start'),
+                end: written(place.end, 'end'),
                 by,
                 block,
                 from: {
                     rowId: home.rowId,
-                    start: timelineClock(home.start),
-                    end: timelineClock(home.end),
+                    start: written(home.start, 'start'),
+                    end: written(home.end, 'end'),
                 },
             });
         } catch {
@@ -481,7 +728,7 @@ export function TimelineRows({
 
     // --- the keyboard carry -----------------------------------------------------------------------
 
-    const lift = (block: TimelineBlock) => {
+    const lift = (block: TimelineBlock<T>) => {
         const home = dataPlace(block);
         if (home === null) return;
         setCarry({ id: String(block.id), place: home, home, title: block.title });
@@ -531,7 +778,7 @@ export function TimelineRows({
         if (next.rowId !== current.place.rowId) refocus(current.id);
     };
 
-    const onBlockKeyDown = (event: ReactKeyboardEvent<HTMLElement>, block: TimelineBlock) => {
+    const onBlockKeyDown = (event: ReactKeyboardEvent<HTMLElement>, block: TimelineBlock<T>) => {
         const id = String(block.id);
         const current = carryRef.current;
         if (isHeldCarryKey(event.nativeEvent) && (event.key === ' ' || current !== null)) {
@@ -728,7 +975,7 @@ export function TimelineRows({
         },
     });
 
-    const onBlockPointerDown = (event: ReactPointerEvent<HTMLElement>, block: TimelineBlock) => {
+    const onBlockPointerDown = (event: ReactPointerEvent<HTMLElement>, block: TimelineBlock<T>) => {
         const id = String(block.id);
         if (!movable(block) || pendingRef.current !== null || carryRef.current !== null) return;
         const home = dataPlace(block);
@@ -763,7 +1010,7 @@ export function TimelineRows({
     };
 
     /** A press selects; core's pointer engine swallows the click a drag's release makes. */
-    const onBlockClick = (block: TimelineBlock) => {
+    const onBlockClick = (block: TimelineBlock<T>) => {
         setSelected(String(block.id));
     };
 
@@ -774,7 +1021,10 @@ export function TimelineRows({
             ? { block: copyBlock, place: dragged.place }
             : null;
 
-    const content = (scope: TimelineBlockScope, fallback: ReactNode) => {
+    const content = (
+        scope: TimelineBlockScope<TimelineBlock<T>, TimelineRow<T>>,
+        fallback: ReactNode,
+    ) => {
         if (blockContent === undefined || blockContent === null) return fallback;
         return typeof blockContent === 'function' ? blockContent(scope) : blockContent;
     };
@@ -788,29 +1038,82 @@ export function TimelineRows({
                 else if (ref) ref.current = element;
             }}
             data-slot="timeline-rows"
+            data-days={run ? (several ? 'several' : 'one') : undefined}
             className={cn(TIMELINE_ROWS_ROOT, className)}
         >
+            {zoneLine ? (
+                <p data-slot="timeline-rows-zone" className={TIMELINE_ROWS_ZONE}>
+                    {zoneLine}
+                </p>
+            ) : null}
             <div ref={boxRef} className={TIMELINE_ROWS_BOX}>
-                <div className={TIMELINE_ROWS_SCROLL}>
-                    <div className={TIMELINE_ROWS_CONTENT}>
-                        <div
-                            aria-hidden="true"
-                            data-slot="timeline-rows-head"
-                            className={TIMELINE_ROWS_HEAD}
-                        >
-                            <div className={TIMELINE_ROWS_HEAD_LABEL} />
-                            <div className={TIMELINE_ROWS_HEAD_AXIS}>
-                                {hourMarks.map((mark) => (
-                                    <span
-                                        key={mark.at}
-                                        className={TIMELINE_ROWS_HOUR_LABEL}
-                                        style={{ insetInlineStart: mark.share }}
+                <div className={run ? TIMELINE_ROWS_DAYS_SCROLL : TIMELINE_ROWS_SCROLL}>
+                    <div className={run ? TIMELINE_ROWS_DAYS_CONTENT : TIMELINE_ROWS_CONTENT}>
+                        {run ? (
+                            <div
+                                aria-hidden="true"
+                                data-slot="timeline-rows-head"
+                                data-days={several ? 'several' : undefined}
+                                className={TIMELINE_ROWS_DAYS_HEAD}
+                            >
+                                <div className={TIMELINE_ROWS_HEAD_NAME} />
+                                <div className={TIMELINE_ROWS_CELL}>
+                                    <div
+                                        className={TIMELINE_ROWS_HEAD_TIMELINE}
+                                        style={{ width: timelineWidth }}
                                     >
-                                        {mark.text}
-                                    </span>
-                                ))}
+                                        {dayMarks.map((mark) => (
+                                            <span
+                                                key={mark.key}
+                                                data-slot="timeline-rows-day"
+                                                className={TIMELINE_ROWS_DAY_LABEL}
+                                                style={{ insetInlineStart: mark.share }}
+                                            >
+                                                {mark.label}
+                                            </span>
+                                        ))}
+                                        {hourMarks.map((mark) => (
+                                            <span
+                                                key={mark.key}
+                                                data-slot="timeline-rows-hour"
+                                                className={cn(
+                                                    TIMELINE_ROWS_HOUR_LABEL,
+                                                    several && TIMELINE_ROWS_HOUR_LABEL_UNDER_DAY,
+                                                )}
+                                                style={{ insetInlineStart: mark.share }}
+                                            >
+                                                {mark.text}
+                                                {mark.zone ? (
+                                                    <>
+                                                        <br />
+                                                        {mark.zone}
+                                                    </>
+                                                ) : null}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
                             </div>
-                        </div>
+                        ) : (
+                            <div
+                                aria-hidden="true"
+                                data-slot="timeline-rows-head"
+                                className={TIMELINE_ROWS_HEAD}
+                            >
+                                <div className={TIMELINE_ROWS_HEAD_LABEL} />
+                                <div className={TIMELINE_ROWS_HEAD_AXIS}>
+                                    {hourMarks.map((mark) => (
+                                        <span
+                                            key={mark.key}
+                                            className={TIMELINE_ROWS_HOUR_LABEL}
+                                            style={{ insetInlineStart: mark.share }}
+                                        >
+                                            {mark.text}
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                         {layout.map((entry, rowIndex) => {
                             const second = secondLine(entry.row);
                             const nameId = `${rootId}-row-${rowIndex}`;
@@ -828,7 +1131,7 @@ export function TimelineRows({
                                 >
                                     <div
                                         data-slot="timeline-rows-label"
-                                        className={TIMELINE_ROWS_LABEL}
+                                        className={run ? TIMELINE_ROWS_NAME : TIMELINE_ROWS_LABEL}
                                     >
                                         <span id={nameId} className={TIMELINE_ROWS_LABEL_TEXT}>
                                             {entry.row.label}
@@ -842,221 +1145,277 @@ export function TimelineRows({
                                             </span>
                                         ) : null}
                                     </div>
-                                    <div
-                                        ref={(element) => {
-                                            if (element) {
-                                                axisElements.current.set(entry.row.id, element);
-                                            } else axisElements.current.delete(entry.row.id);
-                                        }}
-                                        data-slot="timeline-rows-axis"
-                                        className={TIMELINE_ROWS_AXIS}
-                                        style={{ height: `${entry.height}px` }}
-                                    >
-                                        {hourMarks.map((mark) => (
-                                            <span
-                                                key={mark.at}
-                                                aria-hidden="true"
-                                                className={TIMELINE_ROWS_HOUR_LINE}
-                                                style={{ insetInlineStart: mark.share }}
-                                            />
-                                        ))}
-                                        {entry.window.start > axis.start ? (
-                                            <span
-                                                aria-hidden="true"
-                                                data-slot="timeline-rows-closed"
-                                                className={cn(
-                                                    TIMELINE_ROWS_CLOSED,
-                                                    TIMELINE_ROWS_CLOSED_BEFORE,
-                                                )}
-                                                style={{
-                                                    insetInlineStart: 0,
-                                                    width: share(entry.window.start),
-                                                }}
-                                            />
-                                        ) : null}
-                                        {entry.window.end < axis.end ? (
-                                            <span
-                                                aria-hidden="true"
-                                                data-slot="timeline-rows-closed"
-                                                className={cn(
-                                                    TIMELINE_ROWS_CLOSED,
-                                                    TIMELINE_ROWS_CLOSED_AFTER,
-                                                )}
-                                                style={{
-                                                    insetInlineStart: share(entry.window.end),
-                                                    insetInlineEnd: 0,
-                                                }}
-                                            />
-                                        ) : null}
-                                        {entry.blocks.map((item) => {
-                                            const tone = blockTone(item.block.tone);
-                                            const isSelected = selected === item.id;
-                                            const isCarried = carry?.id === item.id;
-                                            return (
-                                                <button
-                                                    key={item.id}
-                                                    type="button"
-                                                    data-slot="timeline-rows-block"
-                                                    data-block={item.id}
-                                                    data-selected={isSelected ? '' : undefined}
-                                                    data-carried={isCarried ? '' : undefined}
-                                                    tabIndex={tabStop === item.id ? 0 : -1}
-                                                    aria-label={nameOf(item.block, item.place)}
-                                                    aria-describedby={
-                                                        movable(item.block)
-                                                            ? instructionsId
-                                                            : undefined
-                                                    }
-                                                    aria-busy={
-                                                        pending?.id === item.id ? true : undefined
-                                                    }
+                                    {wrapCell(
+                                        <div
+                                            ref={(element) => {
+                                                if (element) {
+                                                    axisElements.current.set(entry.row.id, element);
+                                                } else axisElements.current.delete(entry.row.id);
+                                            }}
+                                            data-slot="timeline-rows-axis"
+                                            className={
+                                                run ? TIMELINE_ROWS_TIMELINE : TIMELINE_ROWS_AXIS
+                                            }
+                                            style={
+                                                {
+                                                    height: `${entry.height}px`,
+                                                    width: timelineWidth,
+                                                    '--brix-availability-hour': hourShare,
+                                                } as CSSProperties
+                                            }
+                                        >
+                                            {run
+                                                ? null
+                                                : hourMarks.map((mark) => (
+                                                      <span
+                                                          key={mark.key}
+                                                          aria-hidden="true"
+                                                          className={TIMELINE_ROWS_HOUR_LINE}
+                                                          style={{ insetInlineStart: mark.share }}
+                                                      />
+                                                  ))}
+                                            {entry.window.start > axis.start ? (
+                                                <span
+                                                    aria-hidden="true"
+                                                    data-slot="timeline-rows-closed"
                                                     className={cn(
-                                                        TIMELINE_ROWS_BLOCK,
-                                                        tone.wash,
-                                                        TIMELINE_ROWS_EDGE,
-                                                        movable(item.block) &&
-                                                            TIMELINE_ROWS_BLOCK_MOVABLE,
-                                                        isSelected &&
-                                                            movable(item.block) &&
-                                                            carry === null &&
-                                                            TIMELINE_ROWS_BLOCK_OPEN,
-                                                        isCarried && TIMELINE_ROWS_LIFTED,
-                                                        copy?.block === item.block &&
-                                                            TIMELINE_ROWS_BLOCK_GHOST,
+                                                        TIMELINE_ROWS_CLOSED,
+                                                        TIMELINE_ROWS_CLOSED_BEFORE,
                                                     )}
-                                                    style={
-                                                        {
-                                                            ...tone.style,
-                                                            ...blockStyle(item.place, item.lane),
-                                                        } as CSSProperties
-                                                    }
-                                                    onKeyDown={(event) =>
-                                                        onBlockKeyDown(event, item.block)
-                                                    }
-                                                    onFocus={() => {
-                                                        // As the Vue model does, an unchanged id is not reported.
-                                                        if (selected !== item.id)
-                                                            setSelected(item.id);
+                                                    style={{
+                                                        insetInlineStart: 0,
+                                                        width: share(entry.window.start),
                                                     }}
-                                                    onBlur={onBlockBlur}
-                                                    onPointerDown={(event) =>
-                                                        onBlockPointerDown(event, item.block)
-                                                    }
-                                                    onClick={() => onBlockClick(item.block)}
-                                                    onDoubleClick={() => onOpen?.(item.block)}
-                                                >
-                                                    {content(
-                                                        {
-                                                            block: item.block,
-                                                            row: entry.row,
-                                                            start: timelineClock(item.place.start),
-                                                            end: timelineClock(item.place.end),
-                                                            moving: isCarried,
-                                                        },
-                                                        <>
-                                                            <span
-                                                                className={
-                                                                    TIMELINE_ROWS_BLOCK_TITLE
-                                                                }
-                                                            >
-                                                                {item.block.title}
-                                                            </span>
-                                                            <span
-                                                                className={TIMELINE_ROWS_BLOCK_TIME}
-                                                            >
-                                                                {timeLine(item.place)}
-                                                            </span>
-                                                        </>,
-                                                    )}
-                                                    {isSelected &&
-                                                    movable(item.block) &&
-                                                    carry === null ? (
-                                                        <>
-                                                            <span
-                                                                aria-hidden="true"
-                                                                data-slot="timeline-rows-handle"
-                                                                data-edge="start"
-                                                                className={cn(
-                                                                    TIMELINE_ROWS_HANDLE,
-                                                                    TIMELINE_ROWS_HANDLE_START,
-                                                                )}
-                                                            >
-                                                                <span
-                                                                    className={
-                                                                        TIMELINE_ROWS_HANDLE_BAR
-                                                                    }
-                                                                />
-                                                            </span>
-                                                            <span
-                                                                aria-hidden="true"
-                                                                data-slot="timeline-rows-handle"
-                                                                data-edge="end"
-                                                                className={cn(
-                                                                    TIMELINE_ROWS_HANDLE,
-                                                                    TIMELINE_ROWS_HANDLE_END,
-                                                                )}
-                                                            >
-                                                                <span
-                                                                    className={
-                                                                        TIMELINE_ROWS_HANDLE_BAR
-                                                                    }
-                                                                />
-                                                            </span>
-                                                        </>
-                                                    ) : null}
-                                                </button>
-                                            );
-                                        })}
-                                        {copy !== null && copy.place.rowId === entry.row.id ? (
-                                            <div
-                                                aria-hidden="true"
-                                                data-slot="timeline-rows-copy"
-                                                className={TIMELINE_ROWS_COPY}
-                                                style={{
-                                                    insetInlineStart: share(copy.place.start),
-                                                    width: blockStyle(copy.place, 0).width,
-                                                }}
-                                            >
-                                                <div
+                                                />
+                                            ) : null}
+                                            {entry.window.end < axis.end ? (
+                                                <span
+                                                    aria-hidden="true"
+                                                    data-slot="timeline-rows-closed"
                                                     className={cn(
-                                                        TIMELINE_ROWS_BLOCK,
-                                                        blockTone(copy.block.tone).wash,
-                                                        TIMELINE_ROWS_EDGE,
-                                                        TIMELINE_ROWS_COPY_BLOCK,
-                                                        TIMELINE_ROWS_LIFTED,
+                                                        TIMELINE_ROWS_CLOSED,
+                                                        TIMELINE_ROWS_CLOSED_AFTER,
                                                     )}
+                                                    style={{
+                                                        insetInlineStart: share(entry.window.end),
+                                                        insetInlineEnd: 0,
+                                                    }}
+                                                />
+                                            ) : null}
+                                            {dayRules.map((at) => (
+                                                <span
+                                                    key={`day-${at}`}
+                                                    aria-hidden="true"
+                                                    data-slot="timeline-rows-day-rule"
+                                                    className={TIMELINE_ROWS_DAY_RULE}
+                                                    style={{ insetInlineStart: at }}
+                                                />
+                                            ))}
+                                            {run
+                                                ? entry.blocks.map((item) => (
+                                                      <span
+                                                          key={`plate-${item.id}`}
+                                                          aria-hidden="true"
+                                                          data-slot="timeline-rows-plate"
+                                                          className={TIMELINE_ROWS_PLATE}
+                                                          style={blockStyle(item.place, item.lane)}
+                                                      />
+                                                  ))
+                                                : null}
+                                            {entry.blocks.map((item) => {
+                                                const tone = blockTone(item.block.tone);
+                                                const isSelected = selected === item.id;
+                                                const isCarried = carry?.id === item.id;
+                                                return (
+                                                    <button
+                                                        key={item.id}
+                                                        type="button"
+                                                        data-slot="timeline-rows-block"
+                                                        data-block={item.id}
+                                                        data-selected={isSelected ? '' : undefined}
+                                                        data-carried={isCarried ? '' : undefined}
+                                                        tabIndex={tabStop === item.id ? 0 : -1}
+                                                        aria-label={nameOf(item.block, item.place)}
+                                                        aria-describedby={
+                                                            movable(item.block)
+                                                                ? instructionsId
+                                                                : undefined
+                                                        }
+                                                        aria-busy={
+                                                            pending?.id === item.id
+                                                                ? true
+                                                                : undefined
+                                                        }
+                                                        className={cn(
+                                                            TIMELINE_ROWS_BLOCK,
+                                                            tone.wash,
+                                                            TIMELINE_ROWS_EDGE,
+                                                            movable(item.block) &&
+                                                                TIMELINE_ROWS_BLOCK_MOVABLE,
+                                                            isSelected &&
+                                                                movable(item.block) &&
+                                                                carry === null &&
+                                                                TIMELINE_ROWS_BLOCK_OPEN,
+                                                            isCarried && TIMELINE_ROWS_LIFTED,
+                                                            copy?.block === item.block &&
+                                                                TIMELINE_ROWS_BLOCK_GHOST,
+                                                        )}
+                                                        style={
+                                                            {
+                                                                ...tone.style,
+                                                                ...blockStyle(
+                                                                    item.place,
+                                                                    item.lane,
+                                                                ),
+                                                            } as CSSProperties
+                                                        }
+                                                        onKeyDown={(event) =>
+                                                            onBlockKeyDown(event, item.block)
+                                                        }
+                                                        onFocus={() => {
+                                                            // As the Vue model does, an unchanged id is not reported.
+                                                            if (selected !== item.id)
+                                                                setSelected(item.id);
+                                                        }}
+                                                        onBlur={onBlockBlur}
+                                                        onPointerDown={(event) =>
+                                                            onBlockPointerDown(event, item.block)
+                                                        }
+                                                        onClick={() => onBlockClick(item.block)}
+                                                        onDoubleClick={() => onOpen?.(item.block)}
+                                                    >
+                                                        {content(
+                                                            {
+                                                                block: item.block,
+                                                                row: entry.row,
+                                                                start: written(
+                                                                    item.place.start,
+                                                                    'start',
+                                                                ),
+                                                                end: written(item.place.end, 'end'),
+                                                                moving: isCarried,
+                                                            },
+                                                            <>
+                                                                <span
+                                                                    className={
+                                                                        TIMELINE_ROWS_BLOCK_TITLE
+                                                                    }
+                                                                >
+                                                                    {item.block.title}
+                                                                </span>
+                                                                <span
+                                                                    dir={run ? 'ltr' : undefined}
+                                                                    className={
+                                                                        TIMELINE_ROWS_BLOCK_TIME
+                                                                    }
+                                                                >
+                                                                    {timeLine(item.place)}
+                                                                </span>
+                                                            </>,
+                                                        )}
+                                                        {isSelected &&
+                                                        movable(item.block) &&
+                                                        carry === null ? (
+                                                            <>
+                                                                <span
+                                                                    aria-hidden="true"
+                                                                    data-slot="timeline-rows-handle"
+                                                                    data-edge="start"
+                                                                    className={cn(
+                                                                        TIMELINE_ROWS_HANDLE,
+                                                                        TIMELINE_ROWS_HANDLE_START,
+                                                                    )}
+                                                                >
+                                                                    <span
+                                                                        className={
+                                                                            TIMELINE_ROWS_HANDLE_BAR
+                                                                        }
+                                                                    />
+                                                                </span>
+                                                                <span
+                                                                    aria-hidden="true"
+                                                                    data-slot="timeline-rows-handle"
+                                                                    data-edge="end"
+                                                                    className={cn(
+                                                                        TIMELINE_ROWS_HANDLE,
+                                                                        TIMELINE_ROWS_HANDLE_END,
+                                                                    )}
+                                                                >
+                                                                    <span
+                                                                        className={
+                                                                            TIMELINE_ROWS_HANDLE_BAR
+                                                                        }
+                                                                    />
+                                                                </span>
+                                                            </>
+                                                        ) : null}
+                                                    </button>
+                                                );
+                                            })}
+                                            {copy !== null && copy.place.rowId === entry.row.id ? (
+                                                <div
+                                                    aria-hidden="true"
+                                                    data-slot="timeline-rows-copy"
+                                                    className={TIMELINE_ROWS_COPY}
                                                     style={
-                                                        blockTone(copy.block.tone)
-                                                            .style as CSSProperties
+                                                        run
+                                                            ? blockStyle(copy.place, 0)
+                                                            : {
+                                                                  insetInlineStart: share(
+                                                                      copy.place.start,
+                                                                  ),
+                                                                  width: blockStyle(copy.place, 0)
+                                                                      .width,
+                                                              }
                                                     }
                                                 >
-                                                    {content(
-                                                        {
-                                                            block: copy.block,
-                                                            row: entry.row,
-                                                            start: timelineClock(copy.place.start),
-                                                            end: timelineClock(copy.place.end),
-                                                            moving: true,
-                                                        },
-                                                        <>
-                                                            <span
-                                                                className={
-                                                                    TIMELINE_ROWS_BLOCK_TITLE
-                                                                }
-                                                            >
-                                                                {copy.block.title}
-                                                            </span>
-                                                            <span
-                                                                className={TIMELINE_ROWS_BLOCK_TIME}
-                                                            >
-                                                                {timeLine(copy.place)}
-                                                            </span>
-                                                        </>,
-                                                    )}
+                                                    <div
+                                                        className={cn(
+                                                            TIMELINE_ROWS_BLOCK,
+                                                            blockTone(copy.block.tone).wash,
+                                                            TIMELINE_ROWS_EDGE,
+                                                            TIMELINE_ROWS_COPY_BLOCK,
+                                                            TIMELINE_ROWS_LIFTED,
+                                                        )}
+                                                        style={
+                                                            blockTone(copy.block.tone)
+                                                                .style as CSSProperties
+                                                        }
+                                                    >
+                                                        {content(
+                                                            {
+                                                                block: copy.block,
+                                                                row: entry.row,
+                                                                start: written(
+                                                                    copy.place.start,
+                                                                    'start',
+                                                                ),
+                                                                end: written(copy.place.end, 'end'),
+                                                                moving: true,
+                                                            },
+                                                            <>
+                                                                <span
+                                                                    className={
+                                                                        TIMELINE_ROWS_BLOCK_TITLE
+                                                                    }
+                                                                >
+                                                                    {copy.block.title}
+                                                                </span>
+                                                                <span
+                                                                    dir={run ? 'ltr' : undefined}
+                                                                    className={
+                                                                        TIMELINE_ROWS_BLOCK_TIME
+                                                                    }
+                                                                >
+                                                                    {timeLine(copy.place)}
+                                                                </span>
+                                                            </>,
+                                                        )}
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        ) : null}
-                                    </div>
+                                            ) : null}
+                                        </div>,
+                                    )}
                                 </div>
                             );
                         })}

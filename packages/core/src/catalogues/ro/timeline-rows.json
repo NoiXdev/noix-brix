@@ -13,5 +13,9 @@
   "timelineRowsRemoved": "Eliminat: {title}.",
   "timelineRowsRefused": "Nu s-a mutat {title}: {reason}",
   "timelineRowsHintRow": "rând",
-  "timelineRowsHintEnd": "sfârșit"
+  "timelineRowsHintEnd": "sfârșit",
+  "timelineRowsZone": "Ore în {zone}",
+  "timelineRowsBlockDays": "{title}, {row}, {startDay} {start} – {endDay} {end}",
+  "timelineRowsWindowDays": "{startDay} {start} – {endDay} {end}",
+  "timelineRowsDayTime": "{day} {time}"
 }

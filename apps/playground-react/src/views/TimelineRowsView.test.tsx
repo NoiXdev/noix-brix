@@ -38,6 +38,10 @@ describe('the timeline rows page', () => {
             'Read only',
             'A locked job',
             'Beside a step select',
+            'A night across midnight',
+            'The night the clocks go back',
+            'The night the clocks go forward',
+            'At 360px',
         ]) {
             expect(text).toContain(title);
         }
@@ -80,5 +84,60 @@ describe('the timeline rows page', () => {
             vi.advanceTimersByTime(400);
         });
         expect(job('chain').getAttribute('aria-label')).toBe('Chain swap, Bench 2, 13:00 to 14:00');
+    });
+
+    it('draws the night over two days, the endurance test one block over midnight', () => {
+        render(<TimelineRowsView />);
+        const night = document.querySelector('[data-testid="timeline-rows-night"]')!;
+        expect(night.getAttribute('data-days')).toBe('several');
+        expect(
+            [...night.querySelectorAll('[data-slot="timeline-rows-day"]')].map(
+                (day) => day.textContent,
+            ),
+        ).toEqual(['Friday 22 October', 'Saturday 23 October']);
+        expect(night.querySelectorAll('[data-block="endurance"]')).toHaveLength(1);
+        expect(night.querySelector('[data-block="endurance"]')!.textContent).toContain(
+            '20:00–06:00',
+        );
+    });
+
+    it('writes a carried job back as instants', async () => {
+        render(<TimelineRowsView />);
+        const night = document.querySelector('[data-testid="timeline-rows-night"]')!;
+        const check = () => night.querySelector<HTMLElement>('[data-block="check"]')!;
+        for (const key of [' ', 'ArrowRight', ' ']) {
+            act(() => check().focus());
+            fireEvent.keyDown(check(), { key });
+            await act(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 5));
+            });
+        }
+        expect(
+            document.querySelector('[data-testid="timeline-rows-night-answer"]')!.textContent,
+        ).toBe('Night check: 2027-10-22T23:45:00+02:00 to 2027-10-23T00:45:00+02:00.');
+    });
+
+    it('labels the hour that comes twice, and skips the one that never comes', () => {
+        render(<TimelineRowsView />);
+        const hours = (id: string) =>
+            [
+                ...document.querySelectorAll(
+                    `[data-testid="${id}"] [data-slot="timeline-rows-hour"]`,
+                ),
+            ].map((hour) => hour.textContent ?? '');
+        expect(hours('timeline-rows-back')).toHaveLength(11);
+        expect(hours('timeline-rows-back').filter((hour) => hour.startsWith('02:00'))).toHaveLength(
+            2,
+        );
+        expect(hours('timeline-rows-forward')).toEqual([
+            '00:00',
+            '01:00',
+            '03:00',
+            '04:00',
+            '05:00',
+        ]);
+        expect(
+            document.querySelector('[data-testid="timeline-rows-phone-rtl"]')!.getAttribute('dir'),
+        ).toBe('rtl');
     });
 });

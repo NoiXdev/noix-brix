@@ -1,9 +1,16 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi, type MockInstance } from 'vitest';
 import { defineComponent, h, ref, type PropType } from 'vue';
 import Dialog from '../dialog/Dialog.vue';
 import TimelineRows from './TimelineRows.vue';
-import type { TimelineBlock, TimelineRow, TimelineRowsAnswer, TimelineRowsChange } from './types';
+import type { TimelineTime } from '@noix-dev/brix-core';
+import type {
+    TimelineBlock,
+    TimelineBlockScope,
+    TimelineRow,
+    TimelineRowsAnswer,
+    TimelineRowsChange,
+} from './types';
 
 const ROWS: TimelineRow[] = [
     { id: 'bench-1', label: 'Bench 1', window: { start: '09:00', end: '15:00' } },
@@ -61,7 +68,7 @@ const Host = defineComponent({
         const blocks = ref(props.initial.slice());
         const selected = ref<string | null>(null);
         return () =>
-            h(TimelineRows, {
+            h(TimelineRows<string>, {
                 rows: props.rows,
                 blocks: blocks.value.filter((one) => one.id !== props.hide),
                 readonly: props.readonly,
@@ -656,5 +663,416 @@ describe('TimelineRows', () => {
             await press('Escape');
             expect(open.value).toBe(false);
         });
+    });
+});
+
+describe("TimelineRows in today's form", () => {
+    it('types its times as strings unless a caller says otherwise', () => {
+        expectTypeOf<TimelineBlock['start']>().toEqualTypeOf<string>();
+        expectTypeOf<TimelineRow['window']['end']>().toEqualTypeOf<string>();
+        expectTypeOf<TimelineRowsChange['block']['start']>().toEqualTypeOf<string>();
+        expectTypeOf<TimelineBlockScope['row']['window']['start']>().toEqualTypeOf<string>();
+        expectTypeOf<TimelineBlock<number>['start']>().toEqualTypeOf<number>();
+        expectTypeOf<TimelineBlock<TimelineTime>['end']>().toEqualTypeOf<string | number>();
+    });
+
+    it('draws the markup it drew before the days', () => {
+        const wrapper = mount(TimelineRows<string>, {
+            props: { rows: ROWS, blocks: BLOCKS.slice(0, 2), readonly: true },
+        });
+        mounted.push(wrapper);
+        // Vue's placeholder comments for the parts only the days draw are not markup.
+        const html = wrapper
+            .html()
+            .replace(/v-\d+/g, 'v-id')
+            .replace(/\s*<!--v-if-->/g, '');
+        expect(html).toMatchInlineSnapshot(`
+          "<div data-slot="timeline-rows" class="flex flex-col">
+            <div class="overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 text-xs">
+              <div class="overflow-x-auto">
+                <div class="min-w-[640px]">
+                  <div aria-hidden="true" data-slot="timeline-rows-head" class="flex h-7 border-b border-border">
+                    <div class="w-40 shrink-0 border-e border-border"></div>
+                    <div class="relative flex-1"><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 0%;">09:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 12.5%;">10:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 25%;">11:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 37.5%;">12:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 50%;">13:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 62.5%;">14:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 75%;">15:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 87.5%;">16:00</span></div>
+                  </div>
+                  <div role="group" aria-labelledby="v-id-row-0 v-id-window-0" data-slot="timeline-rows-row" data-row="bench-1" class="flex border-b border-border last:border-b-0">
+                    <div data-slot="timeline-rows-label" class="grid w-40 shrink-0 content-center border-e border-border px-3 py-2"><span id="v-id-row-0" class="truncate text-[13px] font-semibold text-foreground">Bench 1</span><span id="v-id-window-0" class="truncate text-[11.5px] text-muted-foreground tabular-nums">09:00–15:00</span></div>
+                    <div data-slot="timeline-rows-axis" class="relative flex-1" style="height: 84px;"><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 0%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 12.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 25%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 37.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 50%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 62.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 75%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 87.5%;"></span><span aria-hidden="true" data-slot="timeline-rows-closed" class="pointer-events-none absolute inset-y-0 bg-muted border-s border-muted-foreground" style="inset-inline-start: 75%; inset-inline-end: 0;"></span><button type="button" data-slot="timeline-rows-block" data-block="truing" tabindex="0" aria-label="Wheel truing, Bench 1, 09:00 to 10:30" class="absolute grid content-start gap-px overflow-hidden rounded-[5px] px-1.5 py-[3px] text-start text-[11.5px] leading-[15px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring bg-muted text-foreground border-s-3 border-s-(color:--brix-tone-edge) dark:border-s-(color:--brix-tone-edge-dark) ps-[3px]" style="--brix-tone-edge: var(--muted-foreground); --brix-tone-edge-dark: var(--muted-foreground); inset-inline-start: 0%; width: 18.75%; top: 4px; height: 36px;"><span class="truncate font-bold">Wheel truing</span><span class="truncate tabular-nums">09:00–10:30</span>
+                      </button><button type="button" data-slot="timeline-rows-block" data-block="brakes" tabindex="-1" aria-label="Brake bleed, Bench 1, 10:00 to 11:00" class="absolute grid content-start gap-px overflow-hidden rounded-[5px] px-1.5 py-[3px] text-start text-[11.5px] leading-[15px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring bg-warning/10 text-warning-on-wash border-s-3 border-s-(color:--brix-tone-edge) dark:border-s-(color:--brix-tone-edge-dark) ps-[3px]" style="--brix-tone-edge: var(--warning); --brix-tone-edge-dark: var(--warning); inset-inline-start: 12.5%; width: 12.5%; top: 44px; height: 36px;"><span class="truncate font-bold">Brake bleed</span><span class="truncate tabular-nums">10:00–11:00</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div role="group" aria-labelledby="v-id-row-1 v-id-window-1" data-slot="timeline-rows-row" data-row="bench-2" class="flex border-b border-border last:border-b-0">
+                    <div data-slot="timeline-rows-label" class="grid w-40 shrink-0 content-center border-e border-border px-3 py-2"><span id="v-id-row-1" class="truncate text-[13px] font-semibold text-foreground">Bench 2</span><span id="v-id-window-1" class="truncate text-[11.5px] text-muted-foreground tabular-nums">13:00–17:00</span></div>
+                    <div data-slot="timeline-rows-axis" class="relative flex-1" style="height: 44px;"><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 0%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 12.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 25%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 37.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 50%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 62.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 75%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 87.5%;"></span><span aria-hidden="true" data-slot="timeline-rows-closed" class="pointer-events-none absolute inset-y-0 bg-muted border-e border-muted-foreground" style="inset-inline-start: 0; width: 50%;"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div><span id="v-id-instructions" hidden="">Press Space to pick up. Left and Right move, Up and Down change the row, Shift with Left or Right changes the end. Space drops. Escape cancels. Enter opens.</span><span data-slot="timeline-rows-live" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></span><span data-slot="timeline-rows-alert" role="alert" aria-atomic="true" class="sr-only"></span>
+          </div>"
+        `);
+    });
+});
+
+describe('TimelineRows over several days', () => {
+    const ZONE = 'Europe/Berlin';
+    /** Friday 22 October 18:00 to Saturday 10:00, the night the page draws. */
+    const NIGHT_ROWS: TimelineRow[] = [
+        {
+            id: 'rig',
+            label: 'Test rig',
+            window: { start: '2027-10-22T18:00:00+02:00', end: '2027-10-23T08:00:00+02:00' },
+        },
+        {
+            id: 'bay',
+            label: 'Front bay',
+            window: { start: '2027-10-22T18:00:00+02:00', end: '2027-10-22T22:00:00+02:00' },
+        },
+        {
+            id: 'desk',
+            label: 'Night desk',
+            window: { start: '2027-10-22T22:00:00+02:00', end: '2027-10-23T06:00:00+02:00' },
+        },
+    ];
+    const NIGHT_BLOCKS: TimelineBlock[] = [
+        {
+            id: 'test',
+            rowId: 'rig',
+            title: 'Brake endurance test',
+            start: '2027-10-22T20:00:00+02:00',
+            end: '2027-10-23T06:00:00+02:00',
+            tone: 'info',
+        },
+        {
+            id: 'check',
+            rowId: 'desk',
+            title: 'Night check',
+            start: '2027-10-22T23:30:00+02:00',
+            end: '2027-10-23T00:30:00+02:00',
+            tone: 'warning',
+        },
+    ];
+    const NIGHT_AXIS = { start: '2027-10-22T18:00:00+02:00', end: '2027-10-23T10:00:00+02:00' };
+    /** Saturday 30 October 20:00 to Sunday 06:00, the night the clocks go back. */
+    const BACK_ROWS: TimelineRow[] = [
+        {
+            id: 'desk',
+            label: 'Night desk',
+            window: { start: '2027-10-30T20:00:00+02:00', end: '2027-10-31T06:00:00+01:00' },
+        },
+    ];
+    const ALARM: TimelineBlock = {
+        id: 'alarm',
+        rowId: 'desk',
+        title: 'Alarm check',
+        start: '2027-10-31T02:30:00+02:00',
+        end: '2027-10-31T02:30:00+01:00',
+        tone: 'warning',
+    };
+
+    function days(rows: TimelineRow[], blocks: TimelineBlock[], props = {}) {
+        changes.length = 0;
+        const wrapper = mount(TimelineRows<string>, {
+            props: {
+                rows,
+                blocks,
+                timeZone: ZONE,
+                locale: 'en-GB',
+                onChange: (change: TimelineRowsChange) => {
+                    changes.push(change);
+                },
+                ...props,
+            },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        return wrapper;
+    }
+    const texts = (wrapper: VueWrapper, slot: string) =>
+        wrapper.findAll(`[data-slot="${slot}"]`).map((part) => part.text());
+
+    it("draws a night across midnight in the grid's box, with each day's name and rule", () => {
+        const wrapper = days(NIGHT_ROWS, NIGHT_BLOCKS, { axis: NIGHT_AXIS });
+        expect(wrapper.attributes('data-days')).toBe('several');
+        expect(wrapper.find('[data-slot="timeline-rows-zone"]').text()).toBe(
+            'Times in Central European Time',
+        );
+        const head = wrapper.find('[data-slot="timeline-rows-head"]');
+        expect(head.attributes('data-days')).toBe('several');
+        expect(texts(wrapper, 'timeline-rows-day')).toEqual([
+            'Friday 22 October',
+            'Saturday 23 October',
+        ]);
+        const hours = wrapper.findAll('[data-slot="timeline-rows-hour"]');
+        expect(hours).toHaveLength(16);
+        expect(hours[6]!.text()).toBe('00:00');
+        expect(hours[6]!.classes()).toContain('top-[18px]');
+        const axis = wrapper.find('[data-slot="timeline-rows-axis"]');
+        // Sixteen hours at 40px, an hour line every 60 of the 960 minutes.
+        expect(axis.attributes('style')).toContain('width: 640px');
+        expect(axis.attributes('style')).toContain(
+            '--brix-availability-hour: calc(100% * 60 / 960)',
+        );
+        expect(axis.attributes('style')).toContain('height: 48px');
+        const rules = wrapper.findAll('[data-slot="timeline-rows-day-rule"]');
+        expect(rules).toHaveLength(3);
+        expect(rules[0]!.attributes('style')).toContain('inset-inline-start: 37.5%');
+        expect(wrapper.find('[data-slot="timeline-rows-label"]').classes()).toContain('sticky');
+    });
+
+    it('draws a block over midnight once, on its plate, its name saying both days', () => {
+        const wrapper = days(NIGHT_ROWS, NIGHT_BLOCKS, { axis: NIGHT_AXIS });
+        const test = block(wrapper, 'test');
+        expect(wrapper.findAll('[data-block="test"]')).toHaveLength(1);
+        expect(test.attributes('aria-label')).toBe(
+            'Brake endurance test, Test rig, Friday 22 October 20:00 to Saturday 23 October 06:00',
+        );
+        expect(test.text()).toContain('20:00–06:00');
+        expect(test.attributes('style')).toContain('inset-inline-start: calc(12.5% + 1px)');
+        expect(test.attributes('style')).toContain('width: calc(62.5% - 2px)');
+        expect(test.attributes('style')).toContain('top: 6px');
+        const plates = wrapper.findAll('[data-slot="timeline-rows-plate"]');
+        expect(plates).toHaveLength(2);
+        expect(test.attributes('style')).toContain(plates[0]!.attributes('style'));
+        expect(plates[0]!.attributes('aria-hidden')).toBe('true');
+    });
+
+    it("says a row's window with its weekdays", () => {
+        const wrapper = days(NIGHT_ROWS, NIGHT_BLOCKS);
+        const second = wrapper
+            .findAll('[data-slot="timeline-rows-label"]')
+            .map((label) => label.findAll('span')[1]!.text());
+        expect(second).toEqual([
+            'Fri 18:00 – Sat 08:00',
+            'Fri 18:00–22:00',
+            'Fri 22:00 – Sat 06:00',
+        ]);
+    });
+
+    it('carries a block across midnight and writes the instants back', async () => {
+        const wrapper = days(NIGHT_ROWS, NIGHT_BLOCKS);
+        await key(wrapper, 'check', ' ');
+        expect(live(wrapper)).toBe(
+            'Night check picked up, Night desk, Friday 22 October 23:30 to Saturday 23 October 00:30.',
+        );
+        await key(wrapper, 'check', 'ArrowRight');
+        expect(live(wrapper)).toBe(
+            'Night desk, Friday 22 October 23:45 to Saturday 23 October 00:45.',
+        );
+        await key(wrapper, 'check', ' ');
+        expect(changes).toEqual([
+            expect.objectContaining({
+                id: 'check',
+                rowId: 'desk',
+                start: '2027-10-22T23:45:00+02:00',
+                end: '2027-10-23T00:45:00+02:00',
+                by: 'key',
+                from: {
+                    rowId: 'desk',
+                    start: '2027-10-22T23:30:00+02:00',
+                    end: '2027-10-23T00:30:00+02:00',
+                },
+            }),
+        ]);
+    });
+
+    it('draws the night the clocks go back eleven hours long, 02:00 twice', () => {
+        const wrapper = days(BACK_ROWS, [ALARM]);
+        const hours = wrapper.findAll('[data-slot="timeline-rows-hour"]');
+        expect(hours.map((hour) => hour.text())).toEqual([
+            '20:00',
+            '21:00',
+            '22:00',
+            '23:00',
+            '00:00',
+            '01:00',
+            '02:00CEST',
+            '02:00CET',
+            '03:00',
+            '04:00',
+            '05:00',
+        ]);
+        expect(hours[6]!.find('br').exists()).toBe(true);
+        expect(wrapper.find('[data-slot="timeline-rows-axis"]').attributes('style')).toContain(
+            'width: 440px',
+        );
+        const alarm = block(wrapper, 'alarm');
+        expect(alarm.text()).toContain('02:30 CEST–02:30 CET');
+        expect(alarm.attributes('aria-label')).toBe(
+            'Alarm check, Night desk, Sunday 31 October 02:30 CEST to Sunday 31 October 02:30 CET',
+        );
+    });
+
+    it('moves a carried block through the hour that comes twice, a step at a time', async () => {
+        const wrapper = days(BACK_ROWS, [ALARM]);
+        await key(wrapper, 'alarm', ' ');
+        for (let i = 0; i < 4; i += 1) await key(wrapper, 'alarm', 'ArrowRight');
+        await key(wrapper, 'alarm', 'Enter');
+        expect(changes[0]).toEqual(
+            expect.objectContaining({
+                start: '2027-10-31T02:30:00+01:00',
+                end: '2027-10-31T03:30:00+01:00',
+            }),
+        );
+    });
+
+    it("draws one day in the grid's one-day head, the hour the clocks skip left out", () => {
+        const wrapper = days(
+            [
+                {
+                    id: 'rig',
+                    label: 'Test rig',
+                    window: {
+                        start: '2027-03-28T00:00:00+01:00',
+                        end: '2027-03-28T06:00:00+02:00',
+                    },
+                },
+            ],
+            [
+                {
+                    id: 'soak',
+                    rowId: 'rig',
+                    title: 'Battery soak',
+                    start: '2027-03-28T01:00:00+01:00',
+                    end: '2027-03-28T04:00:00+02:00',
+                    tone: 'success',
+                },
+            ],
+        );
+        expect(wrapper.attributes('data-days')).toBe('one');
+        expect(wrapper.find('[data-slot="timeline-rows-head"]').attributes('data-days')).toBe(
+            undefined,
+        );
+        expect(texts(wrapper, 'timeline-rows-day')).toEqual([]);
+        expect(texts(wrapper, 'timeline-rows-hour')).toEqual([
+            '00:00',
+            '01:00',
+            '03:00',
+            '04:00',
+            '05:00',
+        ]);
+        expect(wrapper.find('[data-slot="timeline-rows-axis"]').attributes('style')).toContain(
+            'width: 280px',
+        );
+        expect(wrapper.findAll('[data-slot="timeline-rows-day-rule"]')).toHaveLength(0);
+        // One day: the names keep today's words, and the second line its plain times.
+        expect(block(wrapper, 'soak').attributes('aria-label')).toBe(
+            'Battery soak, Test rig, 01:00 to 04:00',
+        );
+        expect(wrapper.find('[data-slot="timeline-rows-label"]').text()).toContain('00:00–06:00');
+    });
+
+    it('takes the axis it is given, and epoch ms', () => {
+        const start = new Date('2027-10-22T20:00:00+02:00').getTime();
+        const wrapper = days(NIGHT_ROWS, NIGHT_BLOCKS, {
+            axis: { start, end: start + 10 * 3_600_000 },
+        });
+        expect(wrapper.findAll('[data-slot="timeline-rows-hour"]')).toHaveLength(10);
+        expect(block(wrapper, 'test').attributes('style')).toContain(
+            'inset-inline-start: calc(0% + 1px)',
+        );
+    });
+
+    it('keeps a time left to right in a right-to-left page, in the days only', () => {
+        const host = document.createElement('div');
+        host.dir = 'rtl';
+        document.body.append(host);
+        const wrapper = mount(TimelineRows<string>, {
+            props: { rows: BACK_ROWS, blocks: [ALARM], timeZone: ZONE, locale: 'en-GB' },
+            attachTo: host,
+        });
+        mounted.push(wrapper);
+        const time = block(wrapper, 'alarm').find('.tabular-nums');
+        expect(time.text()).toBe('02:30 CEST–02:30 CET');
+        expect(time.attributes('dir')).toBe('ltr');
+        const today = render();
+        expect(block(today, 'truing').find('.tabular-nums').attributes('dir')).toBe(undefined);
+    });
+
+    it('warns once, in development, of a time in the other form', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const wrapper = days(NIGHT_ROWS, [
+            ...NIGHT_BLOCKS,
+            { ...ALARM, start: '02:30', end: '03:00' },
+        ]);
+        await flushPromises();
+        await wrapper.setProps({
+            blocks: [...NIGHT_BLOCKS, { ...ALARM, start: '02:00', end: '03:00' }],
+        });
+        await flushPromises();
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0]![0]).toContain('TimelineRows');
+        warn.mockRestore();
+        const quiet = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        days(NIGHT_ROWS, NIGHT_BLOCKS);
+        await flushPromises();
+        expect(quiet).not.toHaveBeenCalled();
+        quiet.mockRestore();
+    });
+
+    it("draws a pointer drag's copy at the block's height and place", async () => {
+        const wrapper = days(NIGHT_ROWS, NIGHT_BLOCKS, { axis: NIGHT_AXIS });
+        // Each timeline is 640px from x = 160: 960 minutes, a minute in two thirds of a pixel.
+        layout = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+            this: Element,
+        ) {
+            const axes = [...document.querySelectorAll('[data-slot="timeline-rows-axis"]')];
+            const at = axes.indexOf(this);
+            const box = { left: 160, top: at * 100, width: 640, height: 48 };
+            const rect = at >= 0 ? box : { left: 0, top: 0, width: 0, height: 0 };
+            return {
+                ...rect,
+                x: rect.left,
+                y: rect.top,
+                right: rect.left + rect.width,
+                bottom: rect.top + rect.height,
+                toJSON: () => rect,
+            } as DOMRect;
+        });
+        const pointer = (type: string, x: number) =>
+            new PointerEvent(type, {
+                bubbles: true,
+                cancelable: true,
+                pointerId: 1,
+                pointerType: 'mouse',
+                isPrimary: true,
+                button: 0,
+                buttons: type === 'pointerup' ? 0 : 1,
+                clientX: x,
+                clientY: 220,
+            });
+        await wait();
+        // The night check, 23:30 to 00:30, is pressed at 00:00 (360 minutes, x = 400), and moved
+        // an hour on (40px).
+        block(wrapper, 'check').element.dispatchEvent(pointer('pointerdown', 400));
+        await flushPromises();
+        window.dispatchEvent(pointer('pointermove', 410));
+        await flushPromises();
+        window.dispatchEvent(pointer('pointermove', 440));
+        await flushPromises();
+        const copy = wrapper.find('[data-slot="timeline-rows-copy"]');
+        expect(copy.attributes('style')).toContain('top: 6px');
+        expect(copy.attributes('style')).toContain('height: 36px');
+        expect(copy.attributes('style')).toContain('inset-inline-start: calc(40.625% + 1px)');
+        window.dispatchEvent(pointer('pointerup', 440));
+        await flushPromises();
+        await wait();
+        expect(changes).toEqual([
+            expect.objectContaining({
+                id: 'check',
+                start: '2027-10-23T00:30:00+02:00',
+                end: '2027-10-23T01:30:00+02:00',
+                by: 'pointer',
+            }),
+        ]);
+    });
+
+    it("draws today's form with no zone line, no plate and no day rule", () => {
+        const wrapper = render();
+        expect(wrapper.find('[data-slot="timeline-rows"]').attributes('data-days')).toBe(undefined);
+        expect(wrapper.find('[data-slot="timeline-rows-zone"]').exists()).toBe(false);
+        expect(wrapper.find('[data-slot="timeline-rows-plate"]').exists()).toBe(false);
+        expect(wrapper.find('[data-slot="timeline-rows-day-rule"]').exists()).toBe(false);
     });
 });

@@ -6,6 +6,7 @@ import {
     availabilityAxis,
     availabilityCellMove,
     availabilityConflicts,
+    availabilityDayAt,
     availabilityDayColumns,
     availabilityDays,
     availabilityDrag,
@@ -15,12 +16,14 @@ import {
     availabilityPieces,
     availabilityPlace,
     availabilityRange,
+    availabilityRepeats,
     availabilityRowEntries,
     availabilityShift,
     availabilitySlot,
     availabilitySnap,
     availabilitySummary,
     availabilityZoneName,
+    availabilityZoneShortName,
     calendarDate,
     calendarLocale,
     calendarText,
@@ -595,7 +598,12 @@ export function AvailabilityGrid({
             ),
         [rows, countedStart, countedEnd],
     );
-    const time = (instant: string | number) => text.time(instant);
+    /** A time as the grid prints it; one in the hour the clocks go back carries the zone's short name. */
+    const time = (instant: string | number) => {
+        const printed = text.time(instant);
+        if (!printed || !availabilityRepeats(instant, zone)) return printed;
+        return `${printed} ${availabilityZoneShortName(locale, zone, instant)}`.trim();
+    };
 
     /** The busy blocks the range overlaps, as the range is drawn (during a drag too). */
     const conflicts = useMemo(
@@ -640,7 +648,7 @@ export function AvailabilityGrid({
         length: { min: number; max: number; now: number };
     } | null = null;
     if (range && rangeText) {
-        const day = axis.days[Math.min(axis.days.length - 1, Math.floor(range.start / axis.span))]!;
+        const day = axis.days[availabilityDayAt(axis, range.start)]!;
         timeValue = formatLabel(labels.availabilityGridTimeValue, {
             ...rangeText,
             day: text.dayName(day),
@@ -843,22 +851,33 @@ export function AvailabilityGrid({
         : '';
 
     // --- what is drawn ---------------------------------------------------------------------------------
-    /** Each hour's label at the real minute its wall hour starts (a day the clocks change keeps it). */
+    /**
+     * Each hour's label at the real minute its wall hour starts; an hour that comes twice is labelled
+     * at both of its starts, each with the zone's short name on a second line.
+     */
     const hourMarks = availabilityHourMarks(axis).map((mark) => ({
-        key: `${mark.day}-${mark.hour}`,
+        key: `${mark.day}-${mark.hour}-${mark.repeat ?? 0}`,
         at: mark.at,
         label: text.hour(mark.hour),
+        zone:
+            mark.repeat === undefined
+                ? ''
+                : availabilityZoneShortName(
+                      locale,
+                      zone,
+                      availabilityInstant(axis, mark.at, 'start'),
+                  ),
     }));
     const several = axis.days.length > 1;
     /** With several days, each day's name on its own line above its hours. */
     const dayMarks = several
         ? axis.days.map((day, index) => ({
               key: day,
-              at: index * axis.span,
+              at: axis.starts[index]!,
               label: text.dayName(day),
           }))
         : [];
-    const dayRules = axis.days.slice(1).map((_, i) => (i + 1) * axis.span);
+    const dayRules = axis.starts.slice(1);
 
     let nowAt: number | null = null;
     if (now !== undefined || mounted) {
@@ -941,7 +960,7 @@ export function AvailabilityGrid({
         from: number,
         conflict: boolean,
     ): string => {
-        const day = axis.days[Math.min(axis.days.length - 1, Math.floor(from / axis.span))]!;
+        const day = axis.days[availabilityDayAt(axis, from)]!;
         const words = entryWords({
             kind: block.kind ?? 'busy',
             start: block.start,
@@ -1409,6 +1428,12 @@ export function AvailabilityGrid({
                                         style={{ insetInlineStart: percent(mark.at) }}
                                     >
                                         {mark.label}
+                                        {mark.zone ? (
+                                            <>
+                                                <br />
+                                                {mark.zone}
+                                            </>
+                                        ) : null}
                                     </span>
                                 ))}
                             {range ? (
@@ -1673,6 +1698,12 @@ export function AvailabilityGrid({
                                                             }}
                                                         >
                                                             {mark.label}
+                                                            {mark.zone ? (
+                                                                <>
+                                                                    <br />
+                                                                    {mark.zone}
+                                                                </>
+                                                            ) : null}
                                                         </span>
                                                     ))}
                                                     {suggestionBox ? (

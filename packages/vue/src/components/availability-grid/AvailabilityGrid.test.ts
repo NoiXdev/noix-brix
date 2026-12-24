@@ -613,12 +613,43 @@ describe('AvailabilityGrid, the head', () => {
         const labels = [...$('[data-slot="availability-grid-axis"]')!.querySelectorAll('span')]
             .filter((s) => !s.dataset.slot)
             .map((s) => [s.textContent, s.style.insetInlineStart]);
+        // The day is 23 hours long, so it is drawn an hour narrower and has no empty hour.
         expect(labels.slice(1, 4)).toEqual([
-            ['01:00', `${(60 / 1440) * 100}%`],
-            ['03:00', `${(120 / 1440) * 100}%`],
-            ['04:00', `${(180 / 1440) * 100}%`],
+            ['01:00', `${(60 / 1380) * 100}%`],
+            ['03:00', `${(120 / 1380) * 100}%`],
+            ['04:00', `${(180 / 1380) * 100}%`],
         ]);
+        expect(labels).toContainEqual(['23:00', `${(1320 / 1380) * 100}%`]);
         expect(handle('time').getAttribute('aria-valuetext')).toContain('15:00 to 16:00');
+    });
+
+    it('draws the day the clocks go back an hour wider, its hour from 02:00 labelled twice', () => {
+        draw({
+            date: '2026-10-25',
+            days: 2,
+            hours: [0, 24],
+            now: undefined,
+            draft: { start: '2026-10-25T02:30:00+02:00', end: '2026-10-25T02:30:00+01:00' },
+        });
+        const axis = $('[data-slot="availability-grid-axis"]')!;
+        // 25 hours and 24, at 40px an hour with several days.
+        expect(axis.style.width).toBe(`${49 * 40}px`);
+        const hours = [...axis.querySelectorAll('span')].filter((s) => has(s, 'top-[18px]'));
+        expect(hours).toHaveLength(49);
+        expect(hours.slice(2, 5).map((s) => [s.textContent, s.style.insetInlineStart])).toEqual([
+            ['02:00CEST', `${(120 / 2940) * 100}%`],
+            ['02:00CET', `${(180 / 2940) * 100}%`],
+            ['03:00', `${(240 / 2940) * 100}%`],
+        ]);
+        expect(hours[2]!.querySelector('br')).not.toBeNull();
+        // Monday's name and the day rule stand where Sunday really ends.
+        const names = [...axis.querySelectorAll('span')].filter((s) => has(s, 'pt-[3px]'));
+        expect(names[1]!.style.insetInlineStart).toBe(`${(1500 / 2940) * 100}%`);
+        const rule = $('[data-slot="availability-grid-timeline"] .w-0\\.5')!;
+        expect(rule.style.insetInlineStart).toBe(`${(1500 / 2940) * 100}%`);
+        // A range in the hour that comes twice says which of its two starts each end is (the
+        // zone's short name in British English).
+        expect(handle('time').getAttribute('aria-valuetext')).toContain('02:30 CEST to 02:30 CET');
     });
 });
 

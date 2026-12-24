@@ -2347,6 +2347,20 @@ export interface UiLabels {
     timelineRowsHintRow: string;
     /** The carry hint's word for Shift with the left and right arrows: the block's end. */
     timelineRowsHintEnd: string;
+    /** The timeline rows' zone line over several days, above the box; takes `{zone}`. */
+    timelineRowsZone: string;
+    /**
+     * The name of a timeline block when the rows show several days; takes `{title}`, `{row}`,
+     * `{startDay}`, `{start}`, `{endDay}` and `{end}`.
+     */
+    timelineRowsBlockDays: string;
+    /**
+     * A timeline row's window over two days, as its second line shows it; takes `{startDay}`,
+     * `{start}`, `{endDay}` and `{end}`.
+     */
+    timelineRowsWindowDays: string;
+    /** A time with its day, in a timeline's announcements over several days; takes `{day}` and `{time}`. */
+    timelineRowsDayTime: string;
     /** The name of a sortable tree row's menu of actions; takes `{label}`. */
     sortableTree: string;
     /** Describes a sortable tree row drawn at its new place while the answer waits; takes `{label}`. */

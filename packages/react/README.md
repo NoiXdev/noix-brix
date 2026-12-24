@@ -676,8 +676,13 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   calls `onChange`, whose answer keeps (`true` or nothing), puts back (`false`), refuses with a
   reason (a string) or is waited for (a promise). `selected` follows the prop translation
   (`onSelectedChange`, `defaultSelected`), `onOpen` reports Enter or a double click, `readonly`
-  and a block's `locked` hold it still, and `block` replaces a block's content. It is in the
-  barrel.
+  and a block's `locked` hold it still, and `block` replaces a block's content. Over several
+  days the times are instants instead (ISO strings with an offset, or epoch ms; `TimelineBlock<T>`
+  and `TimelineRow<T>` take the form, `string` by default), drawn on the availability grid's axis:
+  a day the clocks change on keeps its real length, and a time in the hour that comes twice carries
+  the zone's short name. `timeZone` (the runtime's when unset; give it when the rows are drawn on a
+  server) and `locale` read them, an optional `axis` sets the run, and a change is written back as
+  an instant in the form given. It is in the barrel.
 - `MonthNavigator`, from `@noix-dev/brix-react/month-navigator` (see "Families behind their own
   path" above): a small month of six weeks that moves a larger view. `date` ('YYYY-MM-DD') and
   `month` ('YYYY-MM') follow the prop translation (`onDateChange`, `onMonthChange`, `defaultDate`,
