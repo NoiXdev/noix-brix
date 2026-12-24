@@ -1,3 +1,47 @@
+# [1.8.0](https://github.com/NoiXdev/noix-brix/compare/v1.7.0...v1.8.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **address-field:** summarise an addition-only address without the default country ([6a3e7a6](https://github.com/NoiXdev/noix-brix/commit/6a3e7a690947a2df3de917adff1a95228c1200ca)), closes [#213](https://github.com/NoiXdev/noix-brix/issues/213)
+* **catalogues:** word the German catalogue impersonally, fix the English PIN line ([ce6435d](https://github.com/NoiXdev/noix-brix/commit/ce6435d1b8ba76491c55e934037c57381b3d955f)), closes [#192](https://github.com/NoiXdev/noix-brix/issues/192)
+* **core:** hold the point map's marker name and the French moving line to the catalogue rules ([58191da](https://github.com/NoiXdev/noix-brix/commit/58191da23ae78d991de6030e4fa16ef2483ab784))
+* **date-picker:** cap the calendar popover at the room beside its field ([59e790b](https://github.com/NoiXdev/noix-brix/commit/59e790baf693b20bddb3bb5a2bd867f14c678170)), closes [#211](https://github.com/NoiXdev/noix-brix/issues/211)
+* **dialog:** let an open picker take a press on the scrim alone ([2ecd5f3](https://github.com/NoiXdev/noix-brix/commit/2ecd5f32c4a358f589f564bbd57771c6961908ef)), closes [#212](https://github.com/NoiXdev/noix-brix/issues/212)
+* **link-door:** keep the part's aria-current and match a section by prefix ([80f1a84](https://github.com/NoiXdev/noix-brix/commit/80f1a84b0aec293642c92a959baad7950edcfe5e)), closes [#202](https://github.com/NoiXdev/noix-brix/issues/202)
+* **playground:** return the own row menu's focus without scrolling the page ([1412c0f](https://github.com/NoiXdev/noix-brix/commit/1412c0fd41058455ce9ef7e1b79344aadac46f32))
+* **rich-editor:** report an emptied document as an empty string ([f20f3bb](https://github.com/NoiXdev/noix-brix/commit/f20f3bb353c0a269cd0b1e8491554917e0b5be2a)), closes [#215](https://github.com/NoiXdev/noix-brix/issues/215)
+* **tree-nav:** open a shut leaf a keyboard carry moves into ([ae3c9aa](https://github.com/NoiXdev/noix-brix/commit/ae3c9aa65a60ce662b4ad59c79f131e63fc2224e)), closes [#221](https://github.com/NoiXdev/noix-brix/issues/221)
+
+
+### Features
+
+* **availability-grid:** press and open a busy block ([4631182](https://github.com/NoiXdev/noix-brix/commit/4631182adb0ff0c9ef3b77c1d6cb8336d2711c81)), closes [#218](https://github.com/NoiXdev/noix-brix/issues/218)
+* **button:** add a solid destructive variant and turn the wash hovers solid ([1738b3d](https://github.com/NoiXdev/noix-brix/commit/1738b3dbf0eb83d0f7e544cfbb27f36c737c42a1)), closes [#198](https://github.com/NoiXdev/noix-brix/issues/198)
+* **calendar-view:** add a wall layout for a screen read from across a room ([89e4f46](https://github.com/NoiXdev/noix-brix/commit/89e4f46b36ca09dc8751f72a7d429e3dab58581b)), closes [#222](https://github.com/NoiXdev/noix-brix/issues/222)
+* **calendar-view:** grow the day head to its header ([a8495ea](https://github.com/NoiXdev/noix-brix/commit/a8495eadb2203a4ab09e7236aa3a6a48556349fe)), closes [#223](https://github.com/NoiXdev/noix-brix/issues/223)
+* **card:** add flush, a card a table or a list runs to the edges of ([107d7f3](https://github.com/NoiXdev/noix-brix/commit/107d7f379e0d4a6df497418bf1782f8ac666afac)), closes [#197](https://github.com/NoiXdev/noix-brix/issues/197)
+* **chart:** draw a range band between a low and a high on a line series ([356250d](https://github.com/NoiXdev/noix-brix/commit/356250d96bce7cd70250985c647d53157cca06a0)), closes [#205](https://github.com/NoiXdev/noix-brix/issues/205)
+* **confirm-dialog:** add a neutral note beside the warning ([7efc6b5](https://github.com/NoiXdev/noix-brix/commit/7efc6b546078f963f7caabd2d02c35225aabdbec)), closes [#203](https://github.com/NoiXdev/noix-brix/issues/203)
+* **data-table:** hand a row's right-click to a menu the caller draws ([2948c88](https://github.com/NoiXdev/noix-brix/commit/2948c88981901374156621cd1a9a25880fa0c341)), closes [#207](https://github.com/NoiXdev/noix-brix/issues/207)
+* **icon-picker:** offer a typed emoji with allowCustom ([75ecc17](https://github.com/NoiXdev/noix-brix/commit/75ecc176ef3e120eccc85e89048b21b5057c5c26)), closes [#200](https://github.com/NoiXdev/noix-brix/issues/200)
+* **input:** add a compact sm size to the field and the search select trigger ([0eb8e4f](https://github.com/NoiXdev/noix-brix/commit/0eb8e4fe5fc3d533aa461c6188816396fe608d32)), closes [#194](https://github.com/NoiXdev/noix-brix/issues/194) [#199](https://github.com/NoiXdev/noix-brix/issues/199)
+* **nav:** add a tab bar for phones ([e1259d4](https://github.com/NoiXdev/noix-brix/commit/e1259d4f2ab92b11ed22a07bad9eee4db86a0504)), closes [#204](https://github.com/NoiXdev/noix-brix/issues/204)
+* **point-map:** add the map of many points behind its own door ([cdb50c3](https://github.com/NoiXdev/noix-brix/commit/cdb50c3bdc2773ca7296fe42ff0e3517899db652)), closes [#206](https://github.com/NoiXdev/noix-brix/issues/206)
+* **recurrence-field:** build any weekday's place and the caller's dates ([ba24835](https://github.com/NoiXdev/noix-brix/commit/ba2483517dad5476d7f379b6e2d522ee02d0c3fd)), closes [#219](https://github.com/NoiXdev/noix-brix/issues/219)
+* **rich-editor:** bind the value as the library's JSON document with format="json" ([c753fd7](https://github.com/NoiXdev/noix-brix/commit/c753fd7e22adcd72f4099eadbcff6e0a6f4751d8)), closes [#193](https://github.com/NoiXdev/noix-brix/issues/193)
+* **rich-editor:** keep marks and nodes beside the feature list with preserve ([4d35a92](https://github.com/NoiXdev/noix-brix/commit/4d35a92db3253d50ee59baee109f7012f4764cd1)), closes [#217](https://github.com/NoiXdev/noix-brix/issues/217)
+* **search-select:** add an optional none row that chooses no value ([7adc670](https://github.com/NoiXdev/noix-brix/commit/7adc670455a81171f76786b80fb39ee77d5232f2)), closes [#195](https://github.com/NoiXdev/noix-brix/issues/195)
+* **search-select:** offer create for an empty term, keep it on a match, word it per list ([4cbea8c](https://github.com/NoiXdev/noix-brix/commit/4cbea8c7adf5aa289ef361194b6ba2543624e27d)), closes [#196](https://github.com/NoiXdev/noix-brix/issues/196)
+* **session:** draw an error line in the warning ([a77ab15](https://github.com/NoiXdev/noix-brix/commit/a77ab158d93634f0f0d2fe0403f4145ac3b4c054)), closes [#214](https://github.com/NoiXdev/noix-brix/issues/214)
+* **sortable-tree:** add a sortable tree for page content ([c7f676e](https://github.com/NoiXdev/noix-brix/commit/c7f676e01d7a9207ac78d92f5601f21b859390cf)), closes [#208](https://github.com/NoiXdev/noix-brix/issues/208)
+* **tabs:** find a link bar's current item from the path ([33b136b](https://github.com/NoiXdev/noix-brix/commit/33b136b5eb6f1ca9be0b5c27f1a508ea47420787)), closes [#201](https://github.com/NoiXdev/noix-brix/issues/201)
+* **timeline-rows:** draw rows over several days on the availability grid's axis ([d306ee6](https://github.com/NoiXdev/noix-brix/commit/d306ee63a0dc506677ae825f0d09dfb407dbed5e)), closes [#220](https://github.com/NoiXdev/noix-brix/issues/220)
+* **tokens:** name the solid destructive ink as an optional role ([1bcf8b7](https://github.com/NoiXdev/noix-brix/commit/1bcf8b76e06fd641be9c4e04f85c325cb127b175)), closes [#224](https://github.com/NoiXdev/noix-brix/issues/224)
+* **user-menu:** mark an action row that opens a dialog or a menu ([61e309b](https://github.com/NoiXdev/noix-brix/commit/61e309b050254f1f0fc6308c5c6ac66e3bf7cd3d)), closes [#209](https://github.com/NoiXdev/noix-brix/issues/209)
+
+
+
 # [1.7.0](https://github.com/NoiXdev/noix-brix/compare/v1.6.0...v1.7.0) (2026-12-23)
 
 
@@ -605,100 +649,6 @@
 ### Performance Improvements
 
 * **tokens:** give the accent its slice of the contract, not the whole contract ([ba341c5](https://github.com/NoiXdev/noix-brix/commit/ba341c5c8d81ab013adcf26207395ab3072c97fb))
-
-
-
-# [1.3.0](https://github.com/NoiXdev/noix-brix/compare/v1.2.0...v1.3.0) (2026-12-14)
-
-
-### Bug Fixes
-
-* **appearance-picker:** draw the table density as two rows in the panel ([c2c4646](https://github.com/NoiXdev/noix-brix/commit/c2c46463fdbc9f7a882bb8264840d0b79b3a66f6)), closes [#83](https://github.com/NoiXdev/noix-brix/issues/83)
-* **button:** hide the reason's copy from the page's text ([77d6071](https://github.com/NoiXdev/noix-brix/commit/77d60717422f627cc9fe1fcc3bc8d0bff176653e))
-* **button:** keep the button mounted when a reason arrives ([5b47c99](https://github.com/NoiXdev/noix-brix/commit/5b47c99c908e79eb949ad51d3af2ea4a7d6db818))
-* **copy:** copy the plain value on a triple-click selection too ([db83971](https://github.com/NoiXdev/noix-brix/commit/db839719203a5d047465f6853c551ca3ab422b8e))
-* **core:** accept the labels the date and cron helpers accepted before ([47f0b55](https://github.com/NoiXdev/noix-brix/commit/47f0b55d59c59d432ef47d8d27d8a8259fe4a7c7))
-* **data-table:** keep focus in the table when a refused row leaves or stops opening ([609793c](https://github.com/NoiXdev/noix-brix/commit/609793cbd70f7b2bd26a379f3c5800b7b4649e98))
-* **data-table:** never leave focus on the document when a row's menu button is gone ([5b47d1a](https://github.com/NoiXdev/noix-brix/commit/5b47d1aeab7dd84b38cc4820d72337d03a2265aa))
-* **data-table:** return focus to the menu button when its row stopped being a stop ([615f07b](https://github.com/NoiXdev/noix-brix/commit/615f07b2ac48aeee775e5d57bef77cc97979a0d2))
-* **date-range-picker:** draw one month at the touch size ([327d848](https://github.com/NoiXdev/noix-brix/commit/327d8486bf724f0b885280dbb0811f22f0848b15))
-* **dialog:** keep the discard question shut and in the dialog's portal target ([319dd4f](https://github.com/NoiXdev/noix-brix/commit/319dd4f67b9f323358cce430ee1ed2eb641568f5))
-* fall back when a provided language tag is refused ([ef2631a](https://github.com/NoiXdev/noix-brix/commit/ef2631a81265f87fe09977a79b223963c7b2fdfa))
-* **file-upload:** hide the required word from browse mode ([b99b716](https://github.com/NoiXdev/noix-brix/commit/b99b716b938ac391a451e15ee103005f28e254dd))
-* **notification-list:** keep focus in the panel after a retry ([6aa3c2b](https://github.com/NoiXdev/noix-brix/commit/6aa3c2ba106b1aa877084ffaeecfacd8aadb0880)), closes [#82](https://github.com/NoiXdev/noix-brix/issues/82)
-* **pin-field:** keep the test id and the slot off the repeat row ([a9b987f](https://github.com/NoiXdev/noix-brix/commit/a9b987fdbbf60b68e8ddf7bcc17dd7340e801aa3))
-* **proof:** read the whole listing when checking the catalogue slices ([cb0073e](https://github.com/NoiXdev/noix-brix/commit/cb0073ed5f7ed5418b72d53406a1d5c3e9f1b81e))
-* **qr-code:** hold raw colours to the family and ink its hidden sentence ([dfc7469](https://github.com/NoiXdev/noix-brix/commit/dfc746919a0654bf22725b51223a7e4d98f4f921))
-* **qr-code:** warn about an empty label and pin the value out of every state ([efadb02](https://github.com/NoiXdev/noix-brix/commit/efadb02f6f9674983b4f195507ab38fb696c4048))
-* **result-window:** leave Enter alone when nobody listens for a search ([cacd716](https://github.com/NoiXdev/noix-brix/commit/cacd716d196519c256f49aa2c1352b91a9792bd0))
-* **switch:** forward a press on the row to the switch once ([6a83a15](https://github.com/NoiXdev/noix-brix/commit/6a83a15afa1ceae5e98cceeaf03063a1cb5dd257)), closes [#86](https://github.com/NoiXdev/noix-brix/issues/86)
-* **table:** put a table's name on the table element ([2df95c5](https://github.com/NoiXdev/noix-brix/commit/2df95c56ca95fcd8fa04ac1fd1d7d8e983aab90d))
-* **tokens:** fit the rail's cell and clear the search select's trail at the touch size ([ecfb5c9](https://github.com/NoiXdev/noix-brix/commit/ecfb5c91b7e7bcafe0dbcb2ae24a11e23b386b74))
-* **tokens:** make a calendar day a full touch target ([9fcb86f](https://github.com/NoiXdev/noix-brix/commit/9fcb86f298a0f188d44bd3276236b173240d84c0))
-* **tokens:** tidy the touch rules' edges ([1ee789a](https://github.com/NoiXdev/noix-brix/commit/1ee789a335f55cb858da6f8a28e05cc3f7577912))
-
-
-### Features
-
-* **appearance-picker:** offer the fourth table density ([1674a3a](https://github.com/NoiXdev/noix-brix/commit/1674a3aa417be0998971513f63f5a903610b36db)), closes [#83](https://github.com/NoiXdev/noix-brix/issues/83)
-* **button:** say why a button is disabled ([4228048](https://github.com/NoiXdev/noix-brix/commit/422804859302569ebc1a34361b9f5adbc1909855))
-* **calendar-view:** give events a touch size of their own ([ffe9718](https://github.com/NoiXdev/noix-brix/commit/ffe9718e7dcbefd38b7523631a4e8ea36188ba09))
-* **calendar-view:** reach the week's all-day bars at the touch size ([2613399](https://github.com/NoiXdev/noix-brix/commit/26133990c02b4d05f55e625d0fcfd282aff4d348))
-* **comments:** send with the keyboard and lock a disabled composer ([71cb932](https://github.com/NoiXdev/noix-brix/commit/71cb9324f67f2c4dd1e145ccd55470a96838f512))
-* **copy:** draw a grouped value and copy the plain one ([ad36ef4](https://github.com/NoiXdev/noix-brix/commit/ad36ef4f083fedd59caa38fd3f4b57a718c7ab4d))
-* **core:** add the discard question to the label contract ([9828960](https://github.com/NoiXdev/noix-brix/commit/9828960627c400e2ea37e01c021f0069e460448e))
-* **core:** add the notification panel's error words to the label contract ([c02c837](https://github.com/NoiXdev/noix-brix/commit/c02c83777e56c5d6482a971f024d19563348ebe8)), closes [#82](https://github.com/NoiXdev/noix-brix/issues/82)
-* **core:** add the notification row's new words to the label contract ([36ff14c](https://github.com/NoiXdev/noix-brix/commit/36ff14c3daab40451107320d3ca52c11a3120e08))
-* **core:** add the upload's required word to the label contract ([474d0e5](https://github.com/NoiXdev/noix-brix/commit/474d0e58278d53057be27a0a714bf408325dbf8b))
-* **core:** add the warning and the neutral toast ([c3bb7bf](https://github.com/NoiXdev/noix-brix/commit/c3bb7bfe2d5d99245e8522502f8e774bcad33905))
-* **core:** carry label overrides and merge them per family ([414c9e5](https://github.com/NoiXdev/noix-brix/commit/414c9e54489908ded4abb24a24a89b750f34e0df))
-* **core:** fold accents out of option search ([cebcacf](https://github.com/NoiXdev/noix-brix/commit/cebcacf17f39a9e97cde5b27dfc53c3444bb89c1))
-* **core:** read the control size from the document ([0b15500](https://github.com/NoiXdev/noix-brix/commit/0b15500293476e935124b78b94c5c33f99962975))
-* **core:** ship a catalogue slice per family ([754a35d](https://github.com/NoiXdev/noix-brix/commit/754a35dcb46c7181042e856e07acdcbb6f7e8227))
-* **core:** take comfortable as a table density ([d9be929](https://github.com/NoiXdev/noix-brix/commit/d9be92953ea8039b20ac1ecc4193e8de9d4f37c6)), closes [#83](https://github.com/NoiXdev/noix-brix/issues/83)
-* **data-table:** decide per row whether a row opens ([e3f1d48](https://github.com/NoiXdev/noix-brix/commit/e3f1d48a1897225c7fa392d66ab3662a2c0540e7))
-* **data-table:** reach the row kebab and the sort head at the touch size ([c243e8c](https://github.com/NoiXdev/noix-brix/commit/c243e8c6289f8c8f7653d2a3aa187b37f63c487e))
-* **date-picker:** name the calendar's parts and the until picker's by slot ([20f3a62](https://github.com/NoiXdev/noix-brix/commit/20f3a62d498d7ff973083cd458eae636279d7721))
-* **date-picker:** take the time zone that decides today ([2560842](https://github.com/NoiXdev/noix-brix/commit/25608422bd87575894146a8e11c755d340132e86))
-* **dialog:** ask before discarding unsaved input ([658059d](https://github.com/NoiXdev/noix-brix/commit/658059d5609f357dc8341cd50acc3d3967f161ce))
-* **dialog:** let a sheet drop its handle ([a52e638](https://github.com/NoiXdev/noix-brix/commit/a52e63848f6c5bf03b4e75328ab60c0cb3b6d29e))
-* **empty-state:** draw a state without a title ([3faf06a](https://github.com/NoiXdev/noix-brix/commit/3faf06ac34284d5680a18809b92d156e39f8112e))
-* **file-upload:** draw a stored file with a larger thumbnail ([15c2e2e](https://github.com/NoiXdev/noix-brix/commit/15c2e2e6b535e9ae5199e0bc8396caed4266610a))
-* **file-upload:** let a stored file's remove button be left out ([0f41119](https://github.com/NoiXdev/noix-brix/commit/0f41119cc2b647ce5a4194bbb9b9c3288369cfcb))
-* **file-upload:** take required and a field's label ([4a63913](https://github.com/NoiXdev/noix-brix/commit/4a63913c40c632c9ecdc3e3985535263d8f5d6e2))
-* **nav:** reach the navigation and the user menu at the touch size ([d935863](https://github.com/NoiXdev/noix-brix/commit/d9358636ed99e2ad18a2b7c62a0307aaeed1260f))
-* **notification-list:** mark a row unread and dismiss it ([7a37f4c](https://github.com/NoiXdev/noix-brix/commit/7a37f4c12214373f3201237f2aab1ad4fe687cb7))
-* **notification-list:** mark the bell for something unread elsewhere ([03be0fd](https://github.com/NoiXdev/noix-brix/commit/03be0fd09cda0609be604e3901383b42a814b3ea)), closes [#82](https://github.com/NoiXdev/noix-brix/issues/82)
-* **notification-list:** show an error, open a row in place, take a section and a head action ([690e447](https://github.com/NoiXdev/noix-brix/commit/690e44796cc5e6100837ee40dde12da0c4efb32b)), closes [#82](https://github.com/NoiXdev/noix-brix/issues/82)
-* **pin-field:** add a focus handle and native validation ([7622b26](https://github.com/NoiXdev/noix-brix/commit/7622b26787252ac59e88fb2ba80ced6a1d29630c)), closes [#85](https://github.com/NoiXdev/noix-brix/issues/85)
-* **pin-field:** pass data attributes to the repeat row ([59ace77](https://github.com/NoiXdev/noix-brix/commit/59ace77aa005ee15420b7109b16268d646a5dd34)), closes [#85](https://github.com/NoiXdev/noix-brix/issues/85)
-* **playground:** show the warning and the neutral toast ([8c1b466](https://github.com/NoiXdev/noix-brix/commit/8c1b4662443b22419d216876a7a1282384dfbff6))
-* **qr-code:** draw a QR code behind its own door ([4a0cb11](https://github.com/NoiXdev/noix-brix/commit/4a0cb11b7595aee94c742965f803cf4a50f0c25c))
-* **react:** add a language provider ([5f59fe3](https://github.com/NoiXdev/noix-brix/commit/5f59fe3d1ed4d65bbcd818e7d8aefe1cba159984))
-* **react:** read the provided language in every family that formats ([5c9f0e6](https://github.com/NoiXdev/noix-brix/commit/5c9f0e6d3ab818a3c9be7117f7e96d8caa22b985))
-* **result-window:** emit a debounced search ([962bcef](https://github.com/NoiXdev/noix-brix/commit/962bcef8b0a7a4061fef26adcc22c98749dc788e))
-* **result-window:** pass the chosen row to select ([4c06899](https://github.com/NoiXdev/noix-brix/commit/4c0689994906a7e69cae057b36b787beb2cd8600))
-* **rich-editor:** add a placeholder and a read-only state ([1edee34](https://github.com/NoiXdev/noix-brix/commit/1edee349ab59e95514e2629127a9129c550fc60d))
-* **rich-editor:** emit escape and submit ([40ed772](https://github.com/NoiXdev/noix-brix/commit/40ed772ee8980a5e4699b3c9a0979d70a03a8d94))
-* search menus and dialogs without accents ([8e051c2](https://github.com/NoiXdev/noix-brix/commit/8e051c2fb72e08fb6269c776300fa212626a0bd5))
-* **search-select:** reach the clear button at the touch size ([f7e8f15](https://github.com/NoiXdev/noix-brix/commit/f7e8f1515d4819f5522213baa9a3552ca2e569b0))
-* **settings:** add lists and free blocks to a settings card ([13bc3e9](https://github.com/NoiXdev/noix-brix/commit/13bc3e93d7c7531f12d809f00b6d6094457a0a04))
-* **settings:** give a row a label aside and a figure in its hint ([0a1aa43](https://github.com/NoiXdev/noix-brix/commit/0a1aa43b9d52d352a44077c92954219a29f47b21))
-* **settings:** put a badge beside a card's title ([6a733d0](https://github.com/NoiXdev/noix-brix/commit/6a733d0ce5c87b73d98efe6f39d67fecbd156040))
-* **split-button:** take a disabled reason ([e2d5e83](https://github.com/NoiXdev/noix-brix/commit/e2d5e8365ba3fd32f63e5fc5b829336a682867a8))
-* **time-picker:** name the option rows and the clock button by slot ([75de50f](https://github.com/NoiXdev/noix-brix/commit/75de50f375ca5fad128322a8f9db471f32b6ba4c))
-* **toast:** draw the two new kinds ([4099fc5](https://github.com/NoiXdev/noix-brix/commit/4099fc545109bb884215b721d9cd14698d11b2a8))
-* **tokens:** hold the warning toast's edge and bar ([7d2f0ad](https://github.com/NoiXdev/noix-brix/commit/7d2f0ad6a4f2b3dd16bd1c80a1706bcd5c96eb9f))
-* **tokens:** order the table density steps and add a roomier one ([b1d0836](https://github.com/NoiXdev/noix-brix/commit/b1d08369b89c4276cd19b36f326d120667b8dcda)), closes [#83](https://github.com/NoiXdev/noix-brix/issues/83)
-* **tokens:** reach the calendar and the until picker at the touch size ([6fc2ae7](https://github.com/NoiXdev/noix-brix/commit/6fc2ae7b02244021959b2fd81e2ea21e79cf02ba))
-* **tokens:** reach the legend, Reset, the mix well and the range presets at the touch size ([60a4861](https://github.com/NoiXdev/noix-brix/commit/60a48616a3ddfcda63493385b675c994f705d207))
-* **tokens:** reach the list fields, the search field and the fold at the touch size ([d46a1f3](https://github.com/NoiXdev/noix-brix/commit/d46a1f3178a8d8708a9e66d0b526ef3aa8f6aab4))
-* **tokens:** reach the time picker's rows and clock at the touch size ([38a4d03](https://github.com/NoiXdev/noix-brix/commit/38a4d03c99eb60afc26b5a1ca9f31759f40229e6))
-
-
-### Performance Improvements
-
-* **labels:** merge the whole table once per provider value ([f93ffd1](https://github.com/NoiXdev/noix-brix/commit/f93ffd17954599ba3dd9f2a91babfed97a5512e3))
 
 
 
