@@ -46,8 +46,36 @@ describe('the confirm dialog page', () => {
         const text = container.textContent ?? '';
         expect(text).toContain('Destructive and neutral');
         expect(text).toContain('Running, and refused');
+        expect(text).toContain('A note beside the warning');
         expect(text).toContain("Beside a form's own buttons");
         expect(text).toContain('Nothing confirmed yet.');
+    });
+
+    it('draws a note as one paragraph, and a list as one per string, after the description', async () => {
+        render(<ConfirmDialogView />);
+        await press(buttonReading('End the session'));
+        const note = document.querySelector('[data-slot="confirm-dialog-note"]')!;
+        expect(note.querySelectorAll('p')).toHaveLength(1);
+        expect(note.textContent).toContain('change your password');
+        await press(at('confirm-dialog-confirm')!);
+        expect(document.querySelector('[data-slot="confirm-dialog-note"]')).toBeNull();
+
+        await press(buttonReading('Require a second factor'));
+        const list = document.querySelector('[data-slot="confirm-dialog-note"]')!;
+        expect([...list.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
+            'The setting itself is saved.',
+            'If you have no second factor yet, set one up before you sign out.',
+        ]);
+    });
+
+    it('shows the note in the measured open state, after the warning', async () => {
+        render(<ConfirmDialogView />);
+        await act(async () => {
+            await (declared.current ?? [])[0]!.open();
+        });
+        const warning = at('confirm-dialog-warning')!;
+        const note = document.querySelector('[data-slot="confirm-dialog-note"]')!;
+        expect(warning.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     it('confirms a deletion by closing it and saying so', async () => {

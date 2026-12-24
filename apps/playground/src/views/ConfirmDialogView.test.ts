@@ -1,0 +1,47 @@
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import FamilyPage from '../components/FamilyPage.vue';
+import type { OpenState } from '../lib/measureContrast';
+import ConfirmDialogView from './ConfirmDialogView.vue';
+
+enableAutoUnmount(afterEach);
+
+const button = (text: string): HTMLButtonElement =>
+    [...document.querySelectorAll<HTMLButtonElement>('button')].find(
+        (b) => b.textContent?.trim() === text,
+    )!;
+const note = () => document.querySelector('[data-slot="confirm-dialog-note"]');
+
+describe('the confirm dialog page', () => {
+    it('shows the note block', async () => {
+        const page = mount(ConfirmDialogView, { attachTo: document.body });
+        await flushPromises();
+        expect(page.text()).toContain('A note beside the warning');
+    });
+
+    it('opens a dialog with one paragraph in its note, and one with two', async () => {
+        mount(ConfirmDialogView, { attachTo: document.body });
+        await flushPromises();
+
+        button('End the session').click();
+        await flushPromises();
+        expect(note()!.querySelectorAll('p')).toHaveLength(1);
+        (document.querySelector('[data-testid="confirm-dialog-confirm"]') as HTMLElement).click();
+        await flushPromises();
+        expect(note()).toBeNull();
+
+        button('Require a second factor').click();
+        await flushPromises();
+        expect(note()!.querySelectorAll('p')).toHaveLength(2);
+    });
+
+    it('puts the note after the warning in the measured refused dialog', async () => {
+        const page = mount(ConfirmDialogView, { attachTo: document.body });
+        await flushPromises();
+        const states = page.findComponent(FamilyPage).props('openStates') as OpenState[];
+        await states[0]!.open();
+        const warning = document.querySelector('[data-testid="confirm-dialog-warning"]')!;
+        expect(warning.compareDocumentPosition(note()!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        await states[0]!.close();
+    });
+});

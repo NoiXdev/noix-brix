@@ -260,12 +260,14 @@
     "tests": 8
   },
   "confirm-dialog": {
-    "composes": {},
+    "composes": {
+      "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2747, "roles": 0, "tests": 1 }
+    },
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 685,
-    "roles": 11,
+    "lines": 813,
+    "roles": 12,
     "source": "brix",
     "tests": 1
   },

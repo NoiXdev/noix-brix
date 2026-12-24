@@ -10069,8 +10069,8 @@ var(--destructive))`, as built it is `color-mix(in_srgb,var(--destructive)_90%,v
 
 ## Stage 19: a dialog's note, a phone tab bar, a range band, a map of many points (`stage-19-note-tab-bar-range-band-map.html`, 2026-12-23)
 
-**Status: approved by the owner on 2026-12-23, with every recommendation the page prints. Nothing
-on the page is built yet.** Four pieces of work, each with its choices numbered on the page and the
+**Status: approved by the owner on 2026-12-23, with every recommendation the page prints. T1 is
+built (below); the rest of the page is not built yet.** Four pieces of work, each with its choices numbered on the page and the
 approved one first in each.
 
 - **T1, a note on the confirm dialog** (issue 203). `note: string | readonly string[]` on
@@ -10078,7 +10078,7 @@ approved one first in each.
   warning and before the error, in the description's `--muted-foreground` at 12px behind a 14px
   info glyph in the same ink. It takes no tone. The dialog's sr-only description becomes the
   description, the warning and the note, in the order drawn (T1-4 D2), which also describes the
-  warning for the first time. No new pairing: the forty-third of `pairs` and the forty-sixth of
+  warning for the first time. No new pairing: the forty-first of `pairs` and the forty-sixth of
   `indicators`, 4.73 and 4.74 at worst (kingfisher light).
 - **T2, a tab bar for phones** (issue 204). `NavTabBar`, a part of the `nav` family: `items`, three
   to five `NavNode` rows, and `more`, the rest of the nodes, sections included, which a last "More"
@@ -10115,8 +10115,8 @@ approved one first in each.
 
 The approved choices, numbered on the page: T1-1 to T1-4, T2-1 to T2-6, T3-1 to T3-4 and T4-1 to
 T4-6. When the page was approved no contract entry, label, class string or component existed for
-any of them; the entries, labels and residuals named above are what the build adds. T3 is built,
-and its as-built note follows this section's list.
+any of them; the entries, labels and residuals named above are what the build adds. T1 and T3 are
+built, and their as-built notes follow this section's list.
 
 ### Stage 19, T3: the range band on the line chart, as built (issue 205, 2026-12-24)
 
@@ -10166,6 +10166,33 @@ area's: the front bay alone, the two bays overlapping with the warning band abov
 same chart with the back bay hidden. The back bay's bucket at 16:00 is a gap, so the scenes show
 the band's break. The view suites pin the swatches, the hidden series and the summary's clause. The
 usage examples are unchanged: `range` is optional and the family is not meaningless without it.
+
+### Stage 19, T1: the confirm dialog's note, as built (issue 203, 2026-12-24)
+
+**Status: built in both packages on 2026-12-24**, issue 203, with the owner's approved choices T1-1 A,
+T1-2 P3, T1-3 B and T1-4 D2. `ConfirmDialog` takes `note: string | readonly string[]`: one
+paragraph per string in `data-slot="confirm-dialog-note"`, after the warning and before the refusal,
+in `text-muted-foreground grid grid-cols-[14px_minmax(0,1fr)] gap-x-2 gap-y-1 text-xs
+leading-[1.45]` behind the info glyph (`row-span-full mt-0.5 size-3.5`, `aria-hidden`), each line
+`col-start-2`. It takes no tone. The dialog's screen-reader description is the description, the
+warning and the note joined with a space in the order drawn, else the title.
+
+**The contract.** No new entry: the note's ink is the secondary ink on a popover (the forty-first of
+`pairs`, 4.73 at worst, kingfisher light) and its glyph that ink against `--popover` (the
+forty-sixth of `indicators`, 4.74), and both sites now name `confirm-dialog/ConfirmDialog.vue`.
+
+**Deviations from the page.**
+
+- An empty string inside a list draws no paragraph either, and a note whose every string is empty
+  draws no block at all; the page names only the empty string and the empty list.
+- The page names the note's pair the forty-third of `pairs`. It is the forty-first
+  (`--muted-foreground` on `--popover`); the forty-third is `--background` on a solid `--destructive`.
+- The page's glyph is a lucide `Info`; as built it is the family's own `InfoIcon` from `icon/`.
+- The page's slot variant of T1-1 B (a link in the note) was not chosen and is not built.
+- The playground draws the page's first two scenes (the session with one note, the second factor
+  with a list of two) in a block of the states section, and the measured open state, the danger
+  dialog with a refusal, carries a note too, so the contrast instrument reads it on its panel.
+  The page's look and position alternatives are not drawn.
 
 ## Stage 20: a sortable tree for page content (`stage-20-sortable-tree.html`, 2026-12-24)
 

@@ -627,4 +627,86 @@ describe('ConfirmDialog', () => {
             );
         });
     });
+    describe('note', () => {
+        const noteEl = () =>
+            document.querySelector('[data-slot="confirm-dialog-note"]') as HTMLElement | null;
+        const described = () =>
+            document.getElementById(
+                document
+                    .querySelector('[role="alertdialog"], [role="dialog"]')!
+                    .getAttribute('aria-describedby') as string,
+            )?.textContent;
+
+        it('draws a string as one paragraph behind a hidden info glyph', async () => {
+            await open({ note: 'Change your password.' });
+            const note = noteEl()!;
+            expect(note.querySelectorAll('p')).toHaveLength(1);
+            expect(note.querySelector('p')!.textContent?.trim()).toBe('Change your password.');
+            const glyph = note.querySelector('svg')!;
+            expect(glyph.getAttribute('aria-hidden')).toBe('true');
+            expect(glyph.getAttribute('class')).toContain('size-3.5');
+            expect(note.className).toContain('text-muted-foreground');
+            expect(note.className).toContain('text-xs');
+            cleanup();
+        });
+
+        it('draws a list as one paragraph per string', async () => {
+            await open({ note: ['First.', 'Second.'] });
+            const lines = [...noteEl()!.querySelectorAll('p')].map((p) => p.textContent?.trim());
+            expect(lines).toEqual(['First.', 'Second.']);
+            cleanup();
+        });
+
+        it('draws nothing for an empty string or an empty list', async () => {
+            await open({ note: '' });
+            expect(noteEl()).toBeNull();
+            cleanup();
+            document.body.innerHTML = '';
+            await open({ note: [] });
+            expect(noteEl()).toBeNull();
+            cleanup();
+        });
+
+        it('sits after the warning and before the refusal, and is neutral in every tone', async () => {
+            await open({
+                tone: 'danger',
+                warning: 'Parts are cancelled.',
+                note: 'Tell the customer.',
+                error: 'Refused.',
+            });
+            const order = [
+                'confirm-dialog-warning',
+                'confirm-dialog-note',
+                'confirm-dialog-error',
+            ].map((id) => document.querySelector(`[data-testid="${id}"], [data-slot="${id}"]`)!);
+            expect(order[0]!.compareDocumentPosition(order[1]!)).toBe(
+                Node.DOCUMENT_POSITION_FOLLOWING,
+            );
+            expect(order[1]!.compareDocumentPosition(order[2]!)).toBe(
+                Node.DOCUMENT_POSITION_FOLLOWING,
+            );
+            expect(noteEl()!.className).not.toContain('destructive');
+            cleanup();
+        });
+
+        it('is part of the dialog description, with the warning, in the order drawn', async () => {
+            await open({
+                description: 'Signs the tablet out.',
+                warning: 'Parts are cancelled.',
+                note: ['Tell the customer.', 'Check the bench.'],
+            });
+            expect(described()).toBe(
+                'Signs the tablet out. Parts are cancelled. Tell the customer. Check the bench.',
+            );
+            cleanup();
+            document.body.innerHTML = '';
+            await open({ note: 'Only a note.' });
+            expect(described()).toBe('Only a note.');
+            cleanup();
+            document.body.innerHTML = '';
+            await open({ note: '' });
+            expect(described()).toBe('Delete the repair job?');
+            cleanup();
+        });
+    });
 });
