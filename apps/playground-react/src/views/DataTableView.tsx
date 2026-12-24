@@ -1187,7 +1187,7 @@ export function DataTableView() {
                                     className="min-w-36"
                                     onCloseAutoFocus={(event) => {
                                         event.preventDefault();
-                                        ownMenuRow.current?.focus();
+                                        ownMenuRow.current?.focus({ preventScroll: true });
                                     }}
                                 >
                                     <MenuLabel>{ownMenuJob?.id}</MenuLabel>

@@ -194,7 +194,7 @@ function openOwnMenu(job: RepairJob, event: MouseEvent | KeyboardEvent): void {
 }
 function ownMenuBack(event: Event): void {
     event.preventDefault();
-    ownMenuRow?.focus();
+    ownMenuRow?.focus({ preventScroll: true });
 }
 
 function confirmCancel(): void {
