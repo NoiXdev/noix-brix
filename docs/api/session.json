@@ -167,6 +167,15 @@
             "description": "Draws no sign-out button, in the warning or beside a body.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A sentence for a request the warning started that failed, such as the sign-out: drawn under the countdown as an alert while the warning is open. Blank or absent draws nothing.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -402,6 +411,15 @@
             "required": false,
             "default": null,
             "description": "Draws no sign-out button, in the warning or beside a body.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A sentence for a request the warning started that failed, such as the sign-out: drawn under the countdown as an alert while the warning is open. Blank or absent draws nothing.",
             "kind": "prop",
             "source": "brix"
           },

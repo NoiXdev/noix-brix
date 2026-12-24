@@ -68,6 +68,11 @@ export interface SessionDialogsProps extends EndedAttributes {
     checking?: boolean;
     /** Draws no sign-out button, in the warning or beside a body. */
     hideLogout?: boolean;
+    /**
+     * A sentence for a request the warning started that failed, such as the sign-out: drawn
+     * under the countdown as an alert while the warning is open. Blank or absent draws nothing.
+     */
+    error?: string;
     /** The reader closed the success state after signing in again. */
     onAcknowledge?: () => void;
 }
@@ -119,6 +124,13 @@ export interface SessionDialogsProps extends EndedAttributes {
  * kept while the warning is open, so its words arrive into a region that was already there.
  * `hideLogout` draws the warning with "Stay signed in" alone (a kiosk's short warning).
  *
+ * ERROR. `error` is the application's own sentence for a request the warning started that
+ * failed (the sign-out above all, which has no other place to say so). While the warning is open
+ * and the string is not blank it is drawn under the countdown as `role="alert"` in
+ * `--destructive`, the failed check's line, and is announced as it appears. The caller clears it
+ * (an empty or absent `error`) with the next attempt; it is not drawn in the ended dialog. It
+ * changes no label, description, focus or button.
+ *
  * SAID ALOUD. The success state's title and text are also said through a status region in the
  * ended dialog, mounted empty while the dialog holds a body, because a moved focus inside one
  * dialog does not read its changed name again.
@@ -166,6 +178,7 @@ export function SessionDialogs({
     signedInAgain,
     checking,
     hideLogout,
+    error,
     onAcknowledge,
     ...rest
 }: SessionDialogsProps) {
@@ -343,6 +356,15 @@ export function SessionDialogs({
                                 className="text-destructive text-sm"
                             >
                                 {labels.warningCheckFailed}
+                            </p>
+                        ) : null}
+                        {error?.trim() ? (
+                            <p
+                                role="alert"
+                                data-testid="session-error"
+                                className="text-destructive text-sm"
+                            >
+                                {error}
                             </p>
                         ) : null}
                         {checkedOnce ? (

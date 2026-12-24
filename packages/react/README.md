@@ -721,8 +721,9 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   effect and stop it in the effect's cleanup. `IdleTimer` draws `remainingMs` as a chip that
   turns to the warning tone from five minutes; `SessionDialogs` takes `phase`, `remainingMs`,
   `reason` and `busy`, opens the warning two minutes before the end and the notice once it has
-  ended, and calls `onStay`, `onLogout` and `onSignIn`. Neither dialog closes on Escape or a press
-  outside, and the warning's focus starts on staying signed in.
+  ended, and calls `onStay`, `onLogout` and `onSignIn`. `error` draws the application's sentence for a
+  failed sign-out under the warning's countdown, as an alert. Neither dialog closes on Escape or a
+  press outside, and the warning's focus starts on staying signed in.
 - `Toast`: `ToastHost`, the one toast stack of an app, top-right, newest on top, drawn in `body` above an
   open dialog. Mount it once; the queue is `toast` from `@noix-dev/brix-core`. A plain success
   closes after `duration` milliseconds (`null` keeps it); an error, and a success that carries a

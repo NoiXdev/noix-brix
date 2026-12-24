@@ -137,6 +137,12 @@ const props = defineProps<
         checking?: boolean;
         /** Draws no sign-out button, in the warning or beside a body. */
         hideLogout?: boolean;
+        /**
+         * A sentence for a request the warning started that failed, such as the sign-out: drawn
+         * under the countdown as an alert while the warning is open. Blank or absent draws
+         * nothing.
+         */
+        error?: string;
     } & /* @vue-ignore */ Omit<ElementPassThrough, 'role' | 'title'>
 >();
 
@@ -264,6 +270,8 @@ function pressEndedLogout(): void {
  * not use them renders no placeholder and keeps the markup it had.
  */
 const failedLine = computed<string[]>(() => (checkFailed.value ? ['failed'] : []));
+// A `v-for`, not a `v-if`: a `v-if` leaves a comment node in the markup `again.test.ts` pins.
+const errorLine = computed<string[]>(() => (props.error?.trim() ? ['error'] : []));
 const checkRegion = computed<string[]>(() => (checkedOnce.value ? ['region'] : []));
 const againRegion = computed<string[]>(() =>
     slots.default !== undefined || again.value ? ['region'] : [],
@@ -350,6 +358,15 @@ const endedText = computed(() => {
                     class="text-destructive text-sm"
                 >
                     {{ labels.warningCheckFailed }}
+                </p>
+                <p
+                    v-for="part in errorLine"
+                    :key="part"
+                    role="alert"
+                    data-testid="session-error"
+                    class="text-destructive text-sm"
+                >
+                    {{ props.error }}
                 </p>
                 <p v-for="part in checkRegion" :key="part" role="status" class="sr-only">
                     {{ checkFailed ? labels.warningCheckFailed : '' }}

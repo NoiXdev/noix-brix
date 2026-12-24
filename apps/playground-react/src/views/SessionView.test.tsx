@@ -97,6 +97,21 @@ describe('the session page', () => {
         expect(document.body.textContent).toContain('the application would redirect');
     });
 
+    it('keeps the warning open with an alert when the sign-out fails', async () => {
+        // Reddened by: dropping `error` from the dialogs or the failing sign-out from the page.
+        render(<SessionView />);
+        await press(buttonsReading('Warning, sign-out fails')[0]!);
+        expect(at('session-error')).toBeNull();
+        await press(at('session-logout')!);
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 450)));
+        expect(at('session-warning')).not.toBeNull();
+        expect(at('session-ended')).toBeNull();
+        expect(at('session-error')?.getAttribute('role')).toBe('alert');
+        expect(at('session-error')?.textContent).toContain('Signing out failed');
+        await press(buttonsReading('Show the warning')[0]!);
+        expect(at('session-error')).toBeNull();
+    });
+
     it.each([
         ['Ended: expired', 'Your session has expired.'],
         ['Ended: elsewhere', 'You were signed out in another window.'],

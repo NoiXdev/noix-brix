@@ -60,6 +60,9 @@ export function SessionView() {
     const [chipMs, setChipMs] = useState(RESTING_MS);
     const [note, setNote] = useState('Chain waxed');
     const [lastAnswer, setLastAnswer] = useState('Nothing answered yet.');
+    // The next sign-out from the warning fails, and the warning says so under its countdown.
+    const [signOutFails, setSignOutFails] = useState(false);
+    const [signOutError, setSignOutError] = useState<string | undefined>(undefined);
 
     // Signing in again in place: Pavel Idris was signed out after 30 minutes and signs in again
     // in the ended dialog's body. The password is checked by the page; "spokes" is the right one.
@@ -109,6 +112,8 @@ export function SessionView() {
 
     function showWarning(): void {
         setRemainingMs(90_000);
+        setSignOutError(undefined);
+        setSignOutFails(false);
         setPhase('warning');
     }
 
@@ -120,6 +125,7 @@ export function SessionView() {
 
     /** Stands in for the keep-alive round trip, so the locked buttons can be watched. */
     function stay(): void {
+        setSignOutError(undefined);
         setBusy(true);
         setLastAnswer('Stay signed in: request sent.');
         clearTimeout(pending.current);
@@ -131,6 +137,15 @@ export function SessionView() {
     }
 
     function logout(): void {
+        if (signOutFails) {
+            setSignOutError(undefined);
+            setLastAnswer('Sign out now: the request failed.');
+            clearTimeout(pending.current);
+            pending.current = setTimeout(() => {
+                setSignOutError('Signing out failed. Check the connection and try again.');
+            }, 400);
+            return;
+        }
         setLastAnswer('Sign out now: the application would log out.');
         showEnded('idle');
     }
@@ -234,11 +249,23 @@ export function SessionView() {
                         note="Neither closes on Escape or a press outside: the phase is the application's,
                           so the only way out is an answer. The warning's focus opens on staying
                           signed in, not on signing out. A stay request in flight locks both buttons
-                          without closing anything."
+                          without closing anything. When the sign-out request fails, the page hands
+                          the warning an `error`, drawn under the countdown as an alert; the
+                          second button shows it."
                     >
                         <div className="flex flex-wrap items-center gap-3">
                             <Button variant="outline" onClick={showWarning}>
                                 Show the warning
+                            </Button>
+                            <Button
+                                variant="outline"
+                                data-testid="warning-fails"
+                                onClick={() => {
+                                    showWarning();
+                                    setSignOutFails(true);
+                                }}
+                            >
+                                Warning, sign-out fails
                             </Button>
                             <Button variant="outline" onClick={() => showEnded('idle')}>
                                 Ended: inactivity
@@ -358,6 +385,7 @@ export function SessionView() {
                         reason={reason}
                         busy={busy}
                         endedText={endedText}
+                        error={signOutError}
                         onStay={stay}
                         onLogout={logout}
                         onSignIn={signIn}
