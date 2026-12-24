@@ -2,6 +2,7 @@
 export { default as AvailabilityGrid } from './AvailabilityGrid.vue';
 export type {
     AvailabilityBlock,
+    AvailabilityBlockPress,
     AvailabilityClosure,
     AvailabilityDraft,
     AvailabilityRow,

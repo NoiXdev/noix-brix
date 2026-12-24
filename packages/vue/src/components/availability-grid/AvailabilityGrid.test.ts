@@ -832,6 +832,173 @@ describe('AvailabilityGrid, create on a press', () => {
     });
 });
 
+const jobs: AvailabilityRow[] = [
+    {
+        id: 'jonas',
+        name: 'Jonas Weber',
+        blocks: [
+            { id: 'job-1045', start: at('15:00'), end: at('15:30'), title: 'Brake bleed #1045' },
+            { start: at('09:00'), end: at('10:30') },
+        ],
+    },
+    { id: 'nils', name: 'Nils Berg', access: 'no-permission' },
+    {
+        id: 'mara',
+        name: 'Mara Linden',
+        blocks: [
+            {
+                id: 'job-1046',
+                start: at('11:00'),
+                end: at('12:00'),
+                kind: 'tentative',
+                title: 'Spoke check',
+            },
+            { id: 'job-1047', start: at('16:00'), end: at('17:00'), title: 'Wheel truing' },
+        ],
+    },
+];
+
+const blocks = () => $$('[data-slot="availability-grid-block"]');
+const keyOn = (element: HTMLElement, key: string, repeat = false) =>
+    element.dispatchEvent(
+        new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true }),
+    );
+/** The name `aria-labelledby` gives an element. */
+const labelOf = (element: HTMLElement) =>
+    (element.getAttribute('aria-labelledby') ?? '')
+        .split(' ')
+        .map((id) => document.getElementById(id)?.textContent ?? '')
+        .join(' ')
+        .trim();
+
+describe('AvailabilityGrid, pressing a block', () => {
+    // A focused block opens its tooltip, which places itself with an observer jsdom does not have.
+    beforeEach(() =>
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe(): void {}
+                unobserve(): void {}
+                disconnect(): void {}
+            },
+        ),
+    );
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('draws blocks as before without a listener: hidden, no button and no tab stop', () => {
+        draw({ rows: jobs });
+        expect(blocks()).toHaveLength(4);
+        for (const block of blocks()) {
+            expect(block.tagName).toBe('SPAN');
+            expect(block.getAttribute('aria-hidden')).toBe('true');
+            expect(block.hasAttribute('tabindex')).toBe(false);
+        }
+    });
+
+    it('draws each block as a named button with a listener, one of them the tab stop', () => {
+        draw({ rows: jobs, onBlockPress: vi.fn() });
+        const drawn = blocks();
+        expect(drawn).toHaveLength(4);
+        for (const block of drawn) {
+            expect(block.tagName).toBe('BUTTON');
+            expect(block.getAttribute('type')).toBe('button');
+            expect(block.hasAttribute('aria-hidden')).toBe(false);
+        }
+        // In time order, each named as the row's cell would say it, the overlap included.
+        expect(labelOf(drawn[0]!)).toBe('Jonas Weber, Busy 09:00 to 10:30');
+        expect(labelOf(drawn[1]!)).toBe(
+            'Jonas Weber, Busy 15:00 to 15:30, Brake bleed #1045. Overlaps Brake bleed #1045 (Jonas Weber)',
+        );
+        // A titled tentative block keeps its kind.
+        expect(labelOf(drawn[2]!)).toBe('Mara Linden, Tentative 11:00 to 12:00, Spoke check');
+        expect(labelOf(drawn[3]!)).toBe('Mara Linden, Busy 16:00 to 17:00, Wheel truing');
+        // The earliest block of the first row that has one holds the stop.
+        expect(drawn.filter((block) => block.tabIndex === 0)).toEqual([drawn[0]]);
+    });
+
+    it('calls the listener with the row and the block, its id included, and no slot press', () => {
+        const onBlockPress = vi.fn();
+        const onSlotPress = vi.fn();
+        const w = draw({ rows: jobs, onBlockPress, onSlotPress });
+        blocks()[1]!.click();
+        expect(onBlockPress).toHaveBeenCalledTimes(1);
+        expect(onBlockPress).toHaveBeenCalledWith({ row: jobs[0], block: jobs[0]!.blocks![0] });
+        expect(onBlockPress.mock.calls[0]![0].block.id).toBe('job-1045');
+        expect(onSlotPress).not.toHaveBeenCalled();
+        expect(w.emitted('update:draft')).toBeUndefined();
+    });
+
+    it('moves the stop with the arrows, Home and End, and clamps at the ends', () => {
+        draw({ rows: jobs, onBlockPress: vi.fn() });
+        const [early, late, tentative, truing] = blocks();
+        early!.focus();
+        keyOn(early!, 'ArrowRight');
+        expect(document.activeElement).toBe(late);
+        keyOn(late!, 'ArrowRight');
+        expect(document.activeElement).toBe(late);
+        keyOn(late!, 'Home');
+        expect(document.activeElement).toBe(early);
+        // Down skips the row that shows nothing, to the block closest in time.
+        keyOn(early!, 'ArrowDown');
+        expect(document.activeElement).toBe(tentative);
+        keyOn(tentative!, 'End');
+        expect(document.activeElement).toBe(truing);
+        keyOn(truing!, 'ArrowDown');
+        expect(document.activeElement).toBe(truing);
+        keyOn(truing!, 'ArrowUp');
+        expect(document.activeElement).toBe(late);
+    });
+
+    it('presses once on Enter however long it is held', () => {
+        const onBlockPress = vi.fn();
+        draw({ rows: jobs, onBlockPress });
+        const block = blocks()[3]!;
+        block.focus();
+        keyOn(block, 'Enter');
+        keyOn(block, 'Enter', true);
+        keyOn(block, 'Enter', true);
+        expect(onBlockPress).toHaveBeenCalledTimes(1);
+        expect(onBlockPress).toHaveBeenCalledWith({ row: jobs[2], block: jobs[2]!.blocks![1] });
+    });
+
+    it('keeps the stop on a disabled grid and presses nothing', () => {
+        const onBlockPress = vi.fn();
+        draw({ rows: jobs, onBlockPress, disabled: true });
+        const block = blocks()[0]!;
+        expect(block.getAttribute('aria-disabled')).toBe('true');
+        expect(block.tabIndex).toBe(0);
+        block.click();
+        keyOn(block, 'Enter');
+        expect(onBlockPress).not.toHaveBeenCalled();
+    });
+
+    it('leaves the blocks out of the cell words, keeping the closures and the range line', () => {
+        draw({
+            rows: [{ ...jobs[0]!, closures: [{ start: at('12:00'), end: at('13:00') }] }],
+            onBlockPress: vi.fn(),
+        });
+        const words = $('[data-slot="availability-grid-timeline"]')!.lastElementChild!.textContent;
+        expect(words).toBe('Closed 12:00 to 13:00. Busy during the proposed meeting.');
+    });
+
+    it('keeps the stop on a block by its id when the blocks change order', async () => {
+        const w = draw({ rows: jobs, onBlockPress: vi.fn() });
+        blocks()[1]!.focus();
+        const reversed = [
+            { ...jobs[0]!, blocks: [...jobs[0]!.blocks!].reverse() },
+            ...jobs.slice(1),
+        ];
+        await w.setProps({ rows: reversed } as never);
+        const stops = blocks().filter((block) => block.tabIndex === 0);
+        expect(stops.map((block) => block.dataset.block)).toEqual(['jonas#id:job-1045-0']);
+    });
+
+    it('keeps the bars of a phone as they are', () => {
+        draw({ rows: jobs, onBlockPress: vi.fn(), layout: 'compact' });
+        for (const block of blocks()) expect(block.tagName).toBe('SPAN');
+    });
+});
+
 describe('AvailabilityGrid, closures', () => {
     it('draws a closure as a hatched band with no words, under the blocks, and says it', () => {
         draw({ rows: benches });

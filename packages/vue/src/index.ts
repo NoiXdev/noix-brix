@@ -311,6 +311,7 @@ export {
 export {
     AvailabilityGrid,
     type AvailabilityBlock,
+    type AvailabilityBlockPress,
     type AvailabilityClosure,
     type AvailabilityDraft,
     type AvailabilityRow,

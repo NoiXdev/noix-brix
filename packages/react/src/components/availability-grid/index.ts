@@ -2,6 +2,7 @@
 export { AvailabilityGrid } from './AvailabilityGrid';
 export type {
     AvailabilityBlock,
+    AvailabilityBlockPress,
     AvailabilityClosure,
     AvailabilityDraft,
     AvailabilityRow,

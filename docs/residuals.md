@@ -7904,6 +7904,19 @@ boxes.
   confirm.
 - **The four additions ship as one commit**, which the brief allowed; a split per addition was not
   made.
+- **Pressing a block (2026-12-24) is settled in jsdom only.** Four things are left:
+  - **The range's layer is drawn over a focused block's ring.** The edges, the suggestion's outline
+    and the now line lie in a layer after the table, so they cross the ring where they meet it. The
+    focused block is lifted to layer 10 inside its isolated cell, which keeps a neighbouring block
+    off the ring, but the layer is outside the cell and is not lifted over.
+  - **The focus ring covers an overlapped block's overlap ring** while the block holds focus: both
+    are box shadows, and the ring and its gap reach 4px, past the overlap ring's 3px. The block's
+    name and the summary still say the overlap.
+  - **The phone's bars and the day columns draw no block buttons.** A bar is `aria-hidden` and 22px
+    tall, and the day columns draw no blocks, so a block there cannot be pressed at all.
+  - **A short block is under the 24px target size.** A block is 32px tall, but its width is its
+    length: 15 minutes is 14px at one day's 56px an hour and 10px at several days' 40px. Nothing
+    enlarges its target, and a keyboard reaches it all the same.
 
 ## Tabs: where the active tab is placed, and where it is not
 

@@ -79,8 +79,11 @@ export const AVAILABILITY_RESOURCE_FACE = 'size-7 rounded-md text-[11px]';
 /** The head's timeline: the hour labels and the two bands, which the pointer's maths reads. */
 export const AVAILABILITY_HEAD_TIMELINE = 'relative h-full';
 
-/** The cell that holds a row's timeline, with the room at each end. */
-export const AVAILABILITY_CELL = 'relative shrink-0 px-[18px]';
+/**
+ * The cell that holds a row's timeline, with the room at each end. It is `isolate`, so a focused
+ * block lifted to layer 10 stays inside it, under the sticky name column at the same layer.
+ */
+export const AVAILABILITY_CELL = 'relative isolate shrink-0 px-[18px]';
 
 /** The timeline: an hour line every hour (`--brix-availability-hour` is one hour's share). */
 export const AVAILABILITY_TIMELINE =
@@ -96,6 +99,25 @@ export const AVAILABILITY_OFF_HOURS = 'pointer-events-none absolute inset-y-0 bg
 /** A block: the busy time itself, its fill and ink follow it. */
 export const AVAILABILITY_BLOCK =
     'absolute inset-y-2 flex min-w-0 items-center gap-[5px] overflow-hidden rounded-[5px] px-1.5 text-[11.5px] leading-[15px] font-semibold whitespace-nowrap';
+
+/**
+ * A block the caller listens for (`onBlockPress`): a button, with the focus recipe's outset ring
+ * and its gap. It is not inset: on the block's own fill `--ring` is `--primary` over the info fill
+ * (its primary while unbound), 1.00 in five theme and mode pairs of six, and over the other fills a
+ * ground no contract entry holds. Outset, it is read beyond its `--background` gap against the
+ * card or the off-hours `--muted` (3.28 and 3.01 at worst, noix light). The block sits 8px inside
+ * its row and the cell keeps 18px at each end, so the ring is whole; while it is drawn it covers an
+ * overlapped block's `AVAILABILITY_CONFLICT` ring, whose words the block's name and the summary
+ * still say. A focused block is lifted to layer 10 (ADR 0018, as the split button's focused part
+ * is), so a neighbouring block does not paint over its ring; the cell is `isolate`, so the lifted
+ * block stays under the sticky name column. A disabled grid does not fade a block: fading halves
+ * its title's ink, and `--card` on the neutral fill reads 4.74 at worst (kingfisher light).
+ */
+export const AVAILABILITY_BLOCK_BUTTON =
+    'outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+
+/** A block button that takes a press: the grid is not disabled. No hover fill, as on a day. */
+export const AVAILABILITY_BLOCK_PRESSABLE = 'cursor-pointer';
 
 /** A block's title, where it fits. */
 export const AVAILABILITY_BLOCK_TITLE = 'min-w-0 truncate';

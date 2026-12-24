@@ -2685,7 +2685,7 @@ const DOCUMENT_LEVEL: Record<string, string> = {
 /** No own handler on any element a consumer's listener reaches (measured below). */
 const NO_OWN_HANDLER: Record<string, string> = {
     'availability-grid':
-        "The root is a bare div: a consumer listener lands there alone. The toolbar's buttons, the handles' keydown and pointerdown, the band's and the edges' pointerdown, a row's click (which calls the `onSlotPress` prop, written `@slot-press`, where it is given), the day columns' grid keydown and their cells' click and focus, and the retry button's click are on internal elements no consumer listener reaches; a drag's own listeners are the pointer engine's, on the window.",
+        "The root is a bare div: a consumer listener lands there alone. The toolbar's buttons, the handles' keydown and pointerdown, the band's and the edges' pointerdown, a row's click (which calls the `onSlotPress` prop, written `@slot-press`, where it is given), a block button's click, keydown and focus (which call the `onBlockPress` prop, written `@block-press`, where it is given), the day columns' grid keydown and their cells' click and focus, and the retry button's click are on internal elements no consumer listener reaches; a drag's own listeners are the pointer engine's, on the window.",
     badge: 'One span with no listener; a consumer listener is its only one.',
     'blocking-screen':
         "The page form's root has no listener of its own. The overlay's hold (core's blockDocument) listens on window, and on the layer only after the consumer's listeners are bound.",

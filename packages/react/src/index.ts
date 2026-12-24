@@ -132,6 +132,7 @@ export type {
 export { AvailabilityGrid } from './components/availability-grid';
 export type {
     AvailabilityBlock,
+    AvailabilityBlockPress,
     AvailabilityClosure,
     AvailabilityDraft,
     AvailabilityRow,

@@ -3,6 +3,8 @@ import type { AvailabilityTone } from './availabilityGridClasses';
 
 /** A span of busy time in a row; the caller's data, read and never changed. */
 export interface AvailabilityBlock {
+    /** The caller's own key for the block, handed back with a press; the grid draws nothing of it. */
+    id?: string;
     /** An instant: an ISO string with an offset, or epoch ms. */
     start: string | number;
     /** An instant, exclusive. */
@@ -73,4 +75,10 @@ export interface AvailabilitySuggestion extends AvailabilityDraft {
 /** What the `row` slot is given. */
 export interface AvailabilityRowScope {
     row: AvailabilityRow;
+}
+
+/** What a press on a block says: the row it is in and the block, both as the caller gave them. */
+export interface AvailabilityBlockPress {
+    row: AvailabilityRow;
+    block: AvailabilityBlock;
 }

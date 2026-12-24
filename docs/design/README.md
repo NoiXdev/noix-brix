@@ -9365,6 +9365,38 @@ layout; a phone keeps its hours. Decided in code:
 **Not built**: an Enter on an hour slot; a ring on a phone's bar, which its `overflow-hidden` would
 clip (the words carry the overlap there). Both are in `docs/residuals.md`.
 
+## Availability grid: pressing a block, as built (no page, 2026-12-24)
+
+A block may carry the caller's `id`, and given `onBlockPress` (`@block-press` in Vue) a press on a
+block says `{ row, block }`, both as given. Without the listener nothing changes. No new look: the
+shapes are the recipe's.
+
+- **Every block of the hours on the full layout is a button**, named by its row and then the words
+  the row's cell would say for it: its kind, times and title, its day with several days, and the
+  overlap where the range overlaps it. The tooltip shows those words and is the name's second
+  half (`as="label"`), and the cell leaves its blocks out, so a screen reader hears each block once.
+  The buttons are drawn in time order. A press is a click that does not end a drag, or Enter, once
+  however long it is held; Space is the button's own. It moves no range and is no slot press.
+- **A disabled grid's blocks keep their stop and press nothing**: `aria-disabled`, and not faded,
+  because fading halves a title's ink, and `--card` on the neutral fill reads 4.74 at worst
+  (kingfisher light).
+- **The blocks are one tab stop with a roving `tabindex`**, with the timeline rows' keys (core's
+  `timelineFocusKey` and `timelineFocusMove`): the arrows clamp, Home and End go to the row's ends.
+  The stop sits before the range's handles, so the Tab sequence grows by one, not by a block each.
+  A block drawn on several days is one stop per day, and the stop is remembered by the block's `id`
+  where it has one, else by its index.
+- **The focus ring is the recipe's outset one** (`AVAILABILITY_BLOCK_BUTTON`), read beyond its
+  `--background` gap against the card or the off-hours `--muted` (3.28 and 3.01 at worst, noix
+  light). An inset ring was rejected: on the info fill it is `--ring` on `--primary`, 1.00 in five
+  theme and mode pairs of six, and on the other fills a ground no entry holds. A focused block is
+  lifted to layer 10 (ADR 0018, the split button's precedent) inside a cell that is `isolate`, so a
+  neighbouring block does not paint over its ring and the block stays under the sticky names.
+- **While the range can be moved, its edges' grips take a press** within about 5px of an edge, over
+  a block there.
+- **Left over** (`docs/residuals.md`): the range's layer over a focused ring, the ring over the
+  overlap ring, no block buttons on a phone's bar or in the day columns, and a short block under
+  the 24px target size.
+
 ## Stage 13: chat, as built (`stage-13-chat.html`, 2026-12-19)
 
 **Status: the first slice built in both packages on 2026-12-19** (decision 9): a new family, `chat`,
