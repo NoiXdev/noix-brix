@@ -532,7 +532,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 15,
     "fixed": 0,
-    "lines": 4491,
+    "lines": 4532,
     "roles": 31,
     "source": "brix",
     "tests": 6
@@ -744,12 +744,12 @@
       "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2747, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "@vueuse/core", "reka-ui"],
-    "files": 23,
+    "files": 25,
     "fixed": 0,
-    "lines": 6092,
-    "roles": 31,
+    "lines": 6784,
+    "roles": 42,
     "source": "brix",
-    "tests": 10
+    "tests": 11
   },
   "notification-list": {
     "composes": {

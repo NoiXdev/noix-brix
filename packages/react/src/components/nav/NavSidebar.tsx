@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps, ReactNode, Ref } from 'react';
 import { NAV_LABELS, navCountTotal, type LinkMatch, type LinkTarget } from '@noix-dev/brix-core';
 import type { BreakpointName } from '@noix-dev/brix-core';
@@ -349,7 +349,10 @@ export function NavSidebar({
         reported.current = total;
         reportWaiting.current?.(total);
     });
-    const followed = drawer && open && closeOnNavigate ? () => onOpenChange?.(false) : undefined;
+    // A column that is not a drawer closing on navigation passes on what encloses it: the sheet of
+    // a tab bar's More entry holds a column and closes when one of its rows is followed.
+    const enclosing = use(NAV_FOLLOWED);
+    const followed = drawer && open && closeOnNavigate ? () => onOpenChange?.(false) : enclosing;
 
     const rows = (
         <>

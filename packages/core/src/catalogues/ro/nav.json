@@ -1,5 +1,6 @@
 {
   "navMenu": "Meniu",
   "navMenuWaiting": "În așteptare: {count}",
-  "navCloseMenu": "Închideți meniul"
+  "navCloseMenu": "Închideți meniul",
+  "navTabBarMore": "Mai mult"
 }

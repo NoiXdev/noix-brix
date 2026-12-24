@@ -3729,7 +3729,7 @@
           {
             "name": "NAV_LABELS",
             "kind": "constant",
-            "signature": "Readonly<{ navMenu: string; navMenuWaiting: string; navCloseMenu: string; }>",
+            "signature": "Readonly<{ navMenu: string; navMenuWaiting: string; navCloseMenu: string; navTabBarMore: string; }>",
             "value": null,
             "description": "The labels the navigation family reads, with their English defaults."
           },
@@ -5180,6 +5180,13 @@
             "signature": "(count: number | undefined) => count is number",
             "value": null,
             "description": "Whether a count is one a row draws: a finite number above 0."
+          },
+          {
+            "name": "navCountTone",
+            "kind": "function",
+            "signature": "(nodes: readonly NavCountNode[]) => \"neutral\" | \"danger\" | undefined",
+            "value": null,
+            "description": "The tone of what waits in a whole menu: `danger` when any count a row draws is in the danger tone, `neutral` when counts are drawn and none of them is, and `undefined` when none is drawn. It reaches into sections and groups as `navCountTotal` does and reads only what a row draws. A tab bar's More entry draws its dot in this tone while its sheet holds a count."
           },
           {
             "name": "navCountTotal",

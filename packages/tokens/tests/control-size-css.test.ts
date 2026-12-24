@@ -53,8 +53,25 @@ describe('control size CSS', () => {
         expect(rules.length).toBeGreaterThan(10);
     });
 
-    it('starts every selector at the touch value and a descendant step', () => {
-        const stray = selectors.filter((s) => !s.startsWith("[data-brix-control-size='touch'] "));
+    /**
+     * The tab bar's height is read on the document root by a caller who leaves room under the
+     * content for a bar outside a frame, so its touch value is set where the attribute is, and
+     * that rule is the one without a descendant step and a slot: it declares that property alone.
+     */
+    const ROOT = "[data-brix-control-size='touch']";
+    const rooted = rules.filter((rule) => rule.selectors.includes(ROOT));
+    const stepped = selectors.filter((s) => s !== ROOT);
+
+    it('sets only the tab bar height where the attribute is', () => {
+        expect(rooted.map((rule) => [rule.selectors, rule.declarations])).toEqual([
+            [[ROOT], [{ property: '--brix-nav-tab-bar-height', value: '4rem' }]],
+        ]);
+        // The normal height is the wiring's, weightless, so this rule wins on the root.
+        expect(wiring).toContain(':where(:root, :host) { --brix-nav-tab-bar-height: 3.5rem; }');
+    });
+
+    it('starts every other selector at the touch value and a descendant step', () => {
+        const stray = stepped.filter((s) => !s.startsWith("[data-brix-control-size='touch'] "));
         expect(stray).toEqual([]);
     });
 
@@ -68,7 +85,7 @@ describe('control size CSS', () => {
     });
 
     it('reaches every subject through a slot', () => {
-        const unslotted = selectors.filter((s) => !s.includes('[data-slot='));
+        const unslotted = stepped.filter((s) => !s.includes('[data-slot='));
         expect(unslotted).toEqual([]);
     });
 

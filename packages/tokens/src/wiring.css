@@ -39,6 +39,17 @@
     color-scheme: dark;
 }
 
+/* The height of a phone's tab bar (`NavTabBar`), on the document root so that a caller who places
+   the bar outside a frame, where it is `fixed`, can leave room for it under the content:
+   `calc(var(--brix-nav-tab-bar-height,3.5rem) + env(safe-area-inset-bottom))`. 3.5rem, and 4rem at the
+   touch size (`control-size.css`). In `:where()`, so it weighs nothing and the touch size's
+   attribute rule wins on the root whatever the order. Here and not in the page rules for the
+   reason `color-scheme` is: every consumer imports this file. The bar's class names 3.5rem as its
+   fallback too, so a bar outside this wiring keeps its normal height. */
+:where(:root, :host) {
+    --brix-nav-tab-bar-height: 3.5rem;
+}
+
 /* A descendant variant, like shadcn's: `dark:bg-card` fires on anything *under* the
    element carrying `class="dark"`, never on that element itself. Harmless in practice,
    because the class goes on the document root and the markup is below it — but it is the

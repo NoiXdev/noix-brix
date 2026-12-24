@@ -367,6 +367,7 @@
   "navMenu": "Menu",
   "navMenuWaiting": "{count} en attente",
   "navCloseMenu": "Fermer le menu",
+  "navTabBarMore": "Plus",
   "menuLinkNewTab": "s’ouvre dans un nouvel onglet",
   "stepperDone": "Terminé : ",
   "stepperCurrent": "En cours : ",

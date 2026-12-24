@@ -284,6 +284,8 @@ export interface UiLabels {
     navMenuWaiting: string;
     /** The accessible name of the close button in a navigation drawer's header. */
     navCloseMenu: string;
+    /** The name of a phone tab bar's last entry, and of the sheet it opens, holding the rest of the navigation. */
+    navTabBarMore: string;
     /** The hidden suffix of a menu link row that opens in a new tab. */
     menuLinkNewTab: string;
     /** The hidden prefix of a done step's label in a stepper. Keep the trailing space. */

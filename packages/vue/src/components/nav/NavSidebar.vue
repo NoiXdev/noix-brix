@@ -6,9 +6,11 @@ import type { HTMLAttributes, Ref, StyleValue } from 'vue';
 import {
     computed,
     effectScope,
+    inject,
     onMounted,
     provide,
     reactive,
+    ref,
     shallowRef,
     useAttrs,
     useSlots,
@@ -273,12 +275,15 @@ provide(
     NAV_DRAWER,
     computed(() => !!props.drawer),
 );
+// A column that is not a drawer closing on navigation passes on what encloses it: the sheet of
+// a tab bar's More entry holds a column and closes when one of its rows is followed.
+const enclosing = inject(NAV_FOLLOWED, ref(null));
 provide(
     NAV_FOLLOWED,
     computed(() =>
         props.drawer && props.open && props.closeOnNavigate
             ? () => emit('update:open', false)
-            : null,
+            : enclosing.value,
     ),
 );
 // The focus the drawer opened from, and whether focus was inside it when `closeAbove` closed it.

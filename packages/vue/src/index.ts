@@ -165,6 +165,7 @@ export {
     NavMenuButton,
     NavSection,
     NavSidebar,
+    NavTabBar,
     type NavCountTone,
     type NavNode,
 } from './components/nav';

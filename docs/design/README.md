@@ -10115,8 +10115,8 @@ approved one first in each.
 
 The approved choices, numbered on the page: T1-1 to T1-4, T2-1 to T2-6, T3-1 to T3-4 and T4-1 to
 T4-6. When the page was approved no contract entry, label, class string or component existed for
-any of them; the entries, labels and residuals named above are what the build adds. T1 and T3 are
-built, and their as-built notes follow this section's list.
+any of them; the entries, labels and residuals named above are what the build adds. T1, T2 and
+T3 are built, and their as-built notes follow this section's list.
 
 ### Stage 19, T3: the range band on the line chart, as built (issue 205, 2026-12-24)
 
@@ -10193,6 +10193,44 @@ forty-sixth of `indicators`, 4.74), and both sites now name `confirm-dialog/Conf
   with a list of two) in a block of the states section, and the measured open state, the danger
   dialog with a refusal, carries a note too, so the contrast instrument reads it on its panel.
   The page's look and position alternatives are not drawn.
+
+### Stage 19, T2: the phone tab bar, as built (issue 204, 2026-12-24)
+
+**Status: built in both packages on 2026-12-24**, issue 204, with every approved choice T2-1 to
+T2-6. `NavTabBar` in both packages, `FrameSidebar`'s `tab-bar` slot (React
+`tabBar`) and `--brix-nav-tab-bar-height`, with the page's class strings and figures. Where the build
+differs from the page, or adds what the page does not say:
+
+- **Three strings the page does not list.** The entries sit in a list (`NAV_TAB_LIST`, a `<ul>`, and
+  `NAV_TAB_ITEM`, each `<li>`), because the page's markup is a landmark holding a list; and
+  `NAV_TAB` carries `cursor-pointer`, since an entry without `to` is a `<button>`.
+- **The resting glyph is faded, not the pill.** `NAV_TAB_PILL_REST` is `[&>svg]:opacity-[0.72]`
+  rather than the column's rest class on the pill, so the count pill inside it keeps its full ink
+  and its gated pairing.
+- **More is described, not renamed.** Its waiting words (`navMenuWaiting` with the sheet's total)
+  are an `aria-describedby` span, as the page says, where `NavMenuButton` puts them in its name.
+  More's dot takes the danger tone when any count in the sheet is danger (core's new
+  `navCountTone`), and More takes the current look and `data-current`, never `aria-current`, when
+  the current page is in its sheet: the sheet's row carries it.
+- **Where it sits.** The bar knows it is in the frame's slot through a private provider round the
+  slot; anywhere else it is `fixed` on layer 30. The slot's row is the frame's last, after the
+  footer, and in `scroll="document"` it is `sticky bottom-0 z-30`.
+- **A followed row closes the sheet.** `NavSidebar` now passes an enclosing follow handler on when
+  it is not itself a closing drawer, so the sheet's column closes the sheet as a drawer closes
+  itself; a modified press does not.
+- **The touch size.** `--brix-nav-tab-bar-height` is 3.5rem in the wiring, in `:where(:root,
+:host)`, and 4rem under `[data-brix-control-size='touch']` set where the attribute is: the one
+  rule in `control-size.css` without a descendant step and a slot, pinned by name. The entries
+  declare the 48px floor there; their labels are 12px and the pill 64 x 32 with a 24px glyph. The
+  sheet's rows are 44px at the normal size and the navigation rows' 48px at the touch size.
+- **The height carries a fallback.** `NAV_TAB_BAR` reads
+  `var(--brix-nav-tab-bar-height,3.5rem)`, where the page writes no fallback, so a bar drawn
+  without the tokens wiring keeps its normal height (and the packages' role check, which reads a
+  bare `var()` as a role, passes it as it passes the frame's bar height).
+- **The touch scene marks Parts current rather than focused.** The page's touch scene focuses
+  Parts; a static playground scene cannot hold a focus, so it makes Parts the current entry.
+- **Not enforced.** Three to five entries is documented, not checked; a `section` or a group in
+  `items` is not drawn in the bar.
 
 ## Stage 20: a sortable tree for page content (`stage-20-sortable-tree.html`, 2026-12-24)
 

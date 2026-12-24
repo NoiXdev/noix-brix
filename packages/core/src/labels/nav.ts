@@ -7,6 +7,7 @@ const nav = {
     navMenu: 'Menu',
     navMenuWaiting: '{count} waiting',
     navCloseMenu: 'Close menu',
+    navTabBarMore: 'More',
 } satisfies Partial<UiLabels>;
 
 /** The labels the navigation family reads, with their English defaults. */

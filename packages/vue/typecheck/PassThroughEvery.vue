@@ -109,6 +109,7 @@ import {
     NavMenuButton,
     NavSection,
     NavSidebar,
+    NavTabBar,
     NotificationList,
     NumericKeypad,
     PageHeader,
@@ -758,6 +759,10 @@ function noop(): void {}
     <NavSidebar v-bind="need(NavSidebar)" title="x" />
     <NavSidebar v-bind="need(NavSidebar)" @click="noop" />
     <NavSidebar v-bind="need(NavSidebar)" @focus="noop" />
+    <NavTabBar v-bind="need(NavTabBar)" id="x" />
+    <NavTabBar v-bind="need(NavTabBar)" title="x" />
+    <NavTabBar v-bind="need(NavTabBar)" @click="noop" />
+    <NavTabBar v-bind="need(NavTabBar)" @focus="noop" />
     <NotificationList v-bind="need(NotificationList)" id="x" />
     <NotificationList v-bind="need(NotificationList)" title="x" />
     <NotificationList v-bind="need(NotificationList)" @click="noop" />

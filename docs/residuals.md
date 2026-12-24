@@ -8056,3 +8056,19 @@ resize are pinned by the code and not by a paint.
   person's press on a reset button runs the reset event's microtasks before the browser resets the
   controls), in both packages. Neither field resets its value to the one it started on, and without
   `emptyLabel` the engines' own hidden selects follow the engines, which do not listen for a reset.
+
+## Phone tab bar: what no browser has seen, and what is left
+
+- **Seen in jsdom only.** The bar's height, the 3px bar's place at the cell's top edge, the count
+  pill at the glyph's top end, the sheet's grab handle on `--sidebar` and the safe area under the
+  cells were read from the class strings and the approved page, and the playground walk has not
+  been taken over the new scenes in a browser. The touch rules' win over the utilities beside them
+  is the stylesheet's promise, as for every touch rule.
+- **A sheet left open while the viewport widens stays open.** The bar is hidden from `md` up by a
+  class, and nothing closes its sheet when the bar is hidden: a sheet opened on a phone and kept
+  open across a rotation into a wider layout stays over the page until it is dismissed.
+- **The accent sets are not measured against the bar**, as they are not against the column:
+  kingfisher's amber `--accent-base` reads 2.91 against `--sidebar` in light (invariant 3), and
+  the current entry's 3px bar inherits it.
+- **Three to five entries is not enforced.** More entries share the width and their labels are cut
+  sooner; a `section` or a group in `items` is not drawn.

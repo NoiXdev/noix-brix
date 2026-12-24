@@ -409,7 +409,7 @@
       "on": "--sidebar-accent",
       "over": "--sidebar-accent",
       "min": 4.5,
-      "site": "nav/navClasses.ts — the active navigation row's label (navRowCurrentClass): --primary-on-wash on its --sidebar-accent fill; tree-nav/ — the current tree row's name on its --sidebar-accent fill; tree-nav/ — \"Try again\" on a failed row under the pointer (TREE_NAV_FAILED_RETRY), stage 15"
+      "site": "nav/navClasses.ts — the active navigation row's label (navRowCurrentClass): --primary-on-wash on its --sidebar-accent fill; tree-nav/ — the current tree row's name on its --sidebar-accent fill; tree-nav/ — \"Try again\" on a failed row under the pointer (TREE_NAV_FAILED_RETRY), stage 15; nav/NavTabBar — the phone tab bar's current entry (NAV_TAB_CURRENT): --primary-on-wash on its --sidebar-accent pill (NAV_TAB_PILL_CURRENT), 5.11 at worst (noix light), stage 19"
     },
     {
       "text": "--destructive-on-wash",
@@ -441,7 +441,7 @@
       "on": "--sidebar",
       "over": "--sidebar",
       "min": 4.5,
-      "site": "nav/navClasses.ts — a resting navigation row's label on the column; tree-nav/ — a resting tree row's name; tree-nav/ — a failed row's words on the column (TREE_NAV_FAILED_WORDS), stage 15"
+      "site": "nav/navClasses.ts — a resting navigation row's label on the column; tree-nav/ — a resting tree row's name; tree-nav/ — a failed row's words on the column (TREE_NAV_FAILED_WORDS), stage 15; nav/NavTabBar — a resting tab bar entry's label and glyph on the bar's --sidebar ground (NAV_TAB), and the sheet's rows its More entry opens, stage 19"
     },
     {
       "text": "--primary-on-wash",
@@ -517,7 +517,7 @@
       "on": "--muted",
       "over": "--muted",
       "min": 4.5,
-      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face; month-navigator/ — a day's number inside the shown range's --muted band; recipient-field/ — a known and a group chip's label, glyph and count on the chip's opaque --muted fill, and a hovered suggestion row's second line; tree-nav/ — a tree row's neutral count, and its kebab under the pointer; meter/ — the leading badge, the neutral tone; numeric-keypad/ — a hovered key's digit in light, on the outline button's --muted hover; message-list/messageListClasses.ts — the active row's every ink, the preview, the date, the markers and the thread count included, on its opaque --muted; dashboard-grid/ — a keycap's key in the hint bar; prose/contentRules.ts — a merge field chip's label on its --muted fill, drawn by rich-editor/ and by Prose; prose/Prose.vue — the raw {{token}} chip with `mergeFields: true`; repeatable-rows/ — a move button's chevron under the pointer in light: the ghost button's --foreground on its opaque --muted fill; message-reader/messageReaderClasses.ts — the body's neutral banner's words and its two link-styled buttons, --foreground on the Callout's --muted, and a hovered or open action button's label in light, on the outline and ghost buttons' --muted hover; chat/chatClasses.ts — every ink of the active conversation row on its opaque --muted, and a room tile's glyph at rest; tree-nav/ — a keycap's key in the move's hint bar; location-map/ — the loading and failed lines over the map's box, --foreground on its --muted, and a hovered zoom button's glyph in light; recurrence-field/recurrenceFieldClasses.ts — a date's badge in the neutral tone (occurrenceBadge); timeline-rows/timelineRowsClasses.ts — a neutral block's title and time on its opaque --muted; blocking-screen/ — the notice (data-slot=\"blocking-screen-notice\"), an operator's note drawn in the reason note's look: --foreground on its opaque --muted, in the page form and on the overlay's panel"
+      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face; month-navigator/ — a day's number inside the shown range's --muted band; recipient-field/ — a known and a group chip's label, glyph and count on the chip's opaque --muted fill, and a hovered suggestion row's second line; tree-nav/ — a tree row's neutral count, and its kebab under the pointer; meter/ — the leading badge, the neutral tone; numeric-keypad/ — a hovered key's digit in light, on the outline button's --muted hover; message-list/messageListClasses.ts — the active row's every ink, the preview, the date, the markers and the thread count included, on its opaque --muted; dashboard-grid/ — a keycap's key in the hint bar; prose/contentRules.ts — a merge field chip's label on its --muted fill, drawn by rich-editor/ and by Prose; prose/Prose.vue — the raw {{token}} chip with `mergeFields: true`; repeatable-rows/ — a move button's chevron under the pointer in light: the ghost button's --foreground on its opaque --muted fill; message-reader/messageReaderClasses.ts — the body's neutral banner's words and its two link-styled buttons, --foreground on the Callout's --muted, and a hovered or open action button's label in light, on the outline and ghost buttons' --muted hover; chat/chatClasses.ts — every ink of the active conversation row on its opaque --muted, and a room tile's glyph at rest; tree-nav/ — a keycap's key in the move's hint bar; location-map/ — the loading and failed lines over the map's box, --foreground on its --muted, and a hovered zoom button's glyph in light; recurrence-field/recurrenceFieldClasses.ts — a date's badge in the neutral tone (occurrenceBadge); timeline-rows/timelineRowsClasses.ts — a neutral block's title and time on its opaque --muted; blocking-screen/ — the notice (data-slot=\"blocking-screen-notice\"), an operator's note drawn in the reason note's look: --foreground on its opaque --muted, in the page form and on the overlay's panel; nav/NavTabBar — a tab bar entry's neutral count (navCountClass in NAV_TAB_COUNT), stage 19"
     },
     {
       "text": "--muted-foreground",
@@ -654,7 +654,7 @@
       "on": "--destructive",
       "over": "--destructive",
       "min": 4.5,
-      "site": "nav/ — an urgent count on a row and the rail's number: --background ink on a solid --destructive fill, the first solid destructive fill that carries text (the system has no --destructive-foreground); presence/ — the centre dot of an Avatar's in a meeting badge and the bar of its do not disturb badge, --background on the solid --destructive fill; tree-nav/ — a tree row's urgent count and its rail number; task-list/TaskTray.vue — the failure count, the solid badge on the trigger; availability-grid/availabilityGridClasses.ts — a danger-toned block's title on its fill; button/index.ts — the destructive-solid variant at rest, and the destructive variant under the pointer, which turns into that rest (stage 18, F3-5 option A): 4.90 at worst (kingfisher light); confirm-dialog/ — the confirm button with tone=\"danger\", the solid variant"
+      "site": "nav/ — an urgent count on a row and the rail's number: --background ink on a solid --destructive fill, the first solid destructive fill that carries text (the system has no --destructive-foreground); presence/ — the centre dot of an Avatar's in a meeting badge and the bar of its do not disturb badge, --background on the solid --destructive fill; tree-nav/ — a tree row's urgent count and its rail number; task-list/TaskTray.vue — the failure count, the solid badge on the trigger; availability-grid/availabilityGridClasses.ts — a danger-toned block's title on its fill; button/index.ts — the destructive-solid variant at rest, and the destructive variant under the pointer, which turns into that rest (stage 18, F3-5 option A): 4.90 at worst (kingfisher light); confirm-dialog/ — the confirm button with tone=\"danger\", the solid variant; nav/NavTabBar — a tab bar entry's urgent count, stage 19"
     },
     {
       "text": "--primary",
@@ -1397,7 +1397,7 @@
       "ink": "--ring",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav/navClasses.ts — the inset focus-visible ring of a navigation row (NavItem and the group's trigger), read against the UNFILLED row, which is the column itself (`--sidebar`). The same ring on a row that is filled (hovered, or current) is read against `--sidebar-accent`: that is the entry below, recorded and not enforced. Nine readings here, three themes by the gate's three selectors (light, the dark mode class above, the dark same-element spelling): 3.12 at worst (noix light) to 12.11 (kingfisher dark). It is `--ring` and not `--sidebar-ring` on purpose: `--sidebar-ring` reads 2.44 in graphite light and 2.47 in kingfisher light (indicator path; the pair path reads 2.48) against the same column, under this floor; month-navigator/ — the inset focus ring of a day, a week number and a chevron in a navigation column; tree-nav/ — the same ring on a tree row (it draws navRowClass) and on a collapsible tree section's heading (TREE_NAV_SECTION_BUTTON); tree-nav/ — the same ring on a loading folder and on a failed row, stage 15"
+      "site": "nav/navClasses.ts — the inset focus-visible ring of a navigation row (NavItem and the group's trigger), read against the UNFILLED row, which is the column itself (`--sidebar`). The same ring on a row that is filled (hovered, or current) is read against `--sidebar-accent`: that is the entry below, recorded and not enforced. Nine readings here, three themes by the gate's three selectors (light, the dark mode class above, the dark same-element spelling): 3.12 at worst (noix light) to 12.11 (kingfisher dark). It is `--ring` and not `--sidebar-ring` on purpose: `--sidebar-ring` reads 2.44 in graphite light and 2.47 in kingfisher light (indicator path; the pair path reads 2.48) against the same column, under this floor; month-navigator/ — the inset focus ring of a day, a week number and a chevron in a navigation column; tree-nav/ — the same ring on a tree row (it draws navRowClass) and on a collapsible tree section's heading (TREE_NAV_SECTION_BUTTON); tree-nav/ — the same ring on a loading folder and on a failed row, stage 15; nav/NavTabBar — a tab bar entry's inset focus ring, on the whole cell and so against the bar's --sidebar, never against the pill, stage 19"
     },
     {
       "ink": "--ring",
@@ -1412,7 +1412,7 @@
       "ink": "--accent-base",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav-sidebar, which slice D ships — the bar beside the active row and the dot a section heading carries. Nothing draws it yet: the site names the component the entry is written for, so the commit that first draws it is measured rather than the one after it. The floor below holds for every theme-level binding of this role; the accent sets rebind it and the gate walks theme-and-mode selectors only, so one of kingfisher's six is under it unmeasured — CLAUDE.md carries that figure. WHAT THE GAP COSTS, which naming it does not say: that unmeasured binding reads 2.91 against the column, under this entry's own floor, on the very mark this site names — and nothing in the rest of the contract covers for it, because the fill a hovered or active row takes and the nesting guide line are both recorded below as under 3:1 against the same column. So in that one theme, mode and accent set the current row is marked by a bar that misses the floor and by a change of ink, and by nothing else. The bar is load-bearing there rather than decoration, and the slice that first draws it must not ship it as the current row's only cue; tree-nav/ — the bar beside the current tree row"
+      "site": "nav-sidebar, which slice D ships — the bar beside the active row and the dot a section heading carries. Nothing draws it yet: the site names the component the entry is written for, so the commit that first draws it is measured rather than the one after it. The floor below holds for every theme-level binding of this role; the accent sets rebind it and the gate walks theme-and-mode selectors only, so one of kingfisher's six is under it unmeasured — CLAUDE.md carries that figure. WHAT THE GAP COSTS, which naming it does not say: that unmeasured binding reads 2.91 against the column, under this entry's own floor, on the very mark this site names — and nothing in the rest of the contract covers for it, because the fill a hovered or active row takes and the nesting guide line are both recorded below as under 3:1 against the same column. So in that one theme, mode and accent set the current row is marked by a bar that misses the floor and by a change of ink, and by nothing else. The bar is load-bearing there rather than decoration, and the slice that first draws it must not ship it as the current row's only cue; tree-nav/ — the bar beside the current tree row; nav/NavTabBar — the current tab bar entry's 3px bar at the cell's top edge (NAV_TAB_CURRENT, T2-3 B), 3.12 at worst (noix light), stage 19"
     },
     {
       "ink": "--sidebar-border",
@@ -1427,7 +1427,7 @@
       "ink": "--sidebar-border",
       "against": "--background",
       "min": 3,
-      "site": "nav/navClasses.ts — the column's own outer edge against the page beside it (`border-e border-sidebar-border` on `navSidebarClass`, so the 216px column and the 56px rail both draw it). The other side of the same role is the guide-line entry above, read against the column",
+      "site": "nav/navClasses.ts — the column's own outer edge against the page beside it (`border-e border-sidebar-border` on `navSidebarClass`, so the 216px column and the 56px rail both draw it). The other side of the same role is the guide-line entry above, read against the column; nav/NavTabBar — the tab bar's top edge (border-t border-sidebar-border on NAV_TAB_BAR) against the page above it, stage 19",
       "enforced": false,
       "why": "The outer edge of the navigation column, read against the page it is drawn against rather than the column it is drawn in. `--sidebar-border` reads 1.26 to 1.57 there — 1.26 at worst in noix light, under 3:1 in all three themes and both modes, as the guide-line side is. The two sides are separate entries because `--sidebar` and `--background` are different colours in every theme and both modes, so one figure would be wrong on one of them. It is recorded rather than enforced for the guide line's reason and is the same open palette decision: the edge separates two surfaces that are themselves distinguishable, and nothing is read on it or from it. Worth knowing before a theme is changed on the strength of this: every shipped theme binds `--sidebar-border` and `--border` to the same value today, which is why this range equals the `--border` against `--background` entry's; they are two roles all the same, and a theme is free to part them.",
       "recorded": [1.26, 1.57]
@@ -1436,7 +1436,7 @@
       "ink": "--sidebar-accent",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav-sidebar, which slice D ships — the fill of a hovered row and of the active one, read against the column it sits in; tree-nav/ — the fill of a hovered, current or menu-holding tree row",
+      "site": "nav-sidebar, which slice D ships — the fill of a hovered row and of the active one, read against the column it sits in; tree-nav/ — the fill of a hovered, current or menu-holding tree row; nav/NavTabBar — the current tab bar entry's --sidebar-accent pill against the bar, which carries nothing alone (the bar beside it does), stage 19",
       "enforced": false,
       "why": "The ground a hovered or active navigation row is drawn on (nav-sidebar, slice D), read against the column itself. Every theme binds it as a deliberately faint tint of the column — 1.04 to 1.18 across the three themes and both modes, under 3:1 everywhere — because a row that announced itself at 3:1 would read as a filled block in a list of them. What carries the cue is the enforced `--accent-base` entry above: the bar beside the active row and its section dot, 3.12 at worst against the same column among the theme-level bindings the gate walks. The fill is measured all the same, and this is the reason it is here rather than left out: a theme that bound `--sidebar-accent` to the column's own value would read 1.00, fall out of the range below and be named by the gate, where nothing else in the contract would notice an active row whose ground had gone flat.",
       "recorded": [1.04, 1.18]
@@ -1553,7 +1553,7 @@
       "ink": "--destructive",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav/ — the rail's urgent dot and the solid urgent count's fill, read against the --sidebar column; status-dot/StatusDot.vue — the down dot, in the build stamp's line at the foot of a navigation column, and a bare dot on the column; 4.70 at worst, kingfisher light; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a navigation column; month-navigator/ — a mark's dot in a navigation column; tree-nav/ — a tree row's urgent count's fill and its rail number; tree-nav/ — a failed row's glyph on the column (TREE_NAV_FAILED_GLYPH), stage 15"
+      "site": "nav/ — the rail's urgent dot and the solid urgent count's fill, read against the --sidebar column; status-dot/StatusDot.vue — the down dot, in the build stamp's line at the foot of a navigation column, and a bare dot on the column; 4.70 at worst, kingfisher light; presence/ — an Avatar's busy, in a meeting and do not disturb badges, read through the cut-out round it on a navigation column; month-navigator/ — a mark's dot in a navigation column; tree-nav/ — a tree row's urgent count's fill and its rail number; tree-nav/ — a failed row's glyph on the column (TREE_NAV_FAILED_GLYPH), stage 15; nav/NavTabBar — a tab bar entry's urgent count's fill, and More's dot in the danger tone (NAV_TAB_MORE_DOT), against the bar, stage 19"
     },
     {
       "ink": "--destructive",
@@ -1565,7 +1565,7 @@
       "ink": "--muted-foreground",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav/ — the rail's plain count dot, read against the --sidebar column; status-dot/StatusDot.vue — the hollow ring of the unknown state, in the build stamp's line at the foot of a navigation column, and a bare one on the column; 4.54 at worst, kingfisher light; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on a navigation column; month-navigator/ — a mark's dot in a navigation column; tree-nav/ — a tree row's chevron and kebab, and its rail dot; tree-nav/ — the spinner a folder that waits for its children draws in the chevron's place (TREE_NAV_TOGGLE_SPINNER), stage 15"
+      "site": "nav/ — the rail's plain count dot, read against the --sidebar column; status-dot/StatusDot.vue — the hollow ring of the unknown state, in the build stamp's line at the foot of a navigation column, and a bare one on the column; 4.54 at worst, kingfisher light; presence/ — an Avatar's unknown badge, a hollow ring, read through the cut-out round it on a navigation column; month-navigator/ — a mark's dot in a navigation column; tree-nav/ — a tree row's chevron and kebab, and its rail dot; tree-nav/ — the spinner a folder that waits for its children draws in the chevron's place (TREE_NAV_TOGGLE_SPINNER), stage 15; nav/NavTabBar — More's dot in the neutral tone (NAV_TAB_MORE_DOT) against the bar, stage 19"
     },
     {
       "ink": "--muted-foreground",
@@ -1598,7 +1598,7 @@
       "ink": "--muted",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav/ — the neutral count's fill, read against the --sidebar column; month-navigator/ — the shown range's opaque --muted band in a navigation column; tree-nav/ — a tree row's neutral count's fill",
+      "site": "nav/ — the neutral count's fill, read against the --sidebar column; month-navigator/ — the shown range's opaque --muted band in a navigation column; tree-nav/ — a tree row's neutral count's fill; nav/NavTabBar — a tab bar entry's neutral count's fill against the bar, stage 19",
       "enforced": false,
       "why": "The fill of a neutral navigation count, `--muted` on the `--sidebar` column. It reads 1.03 to 1.18 across the three themes and both modes, under 3:1 everywhere, and that is what the fill is for: a faint opaque tint that gives the number a ground which is the same on the column, on a hovered row and on the current row. The number is what carries the count, and its ink is the gated `--foreground` on `--muted` pair, so the fill is measured only to catch a theme that bound `--muted` to the column's own value (1.00, a count with no ground) instead of shipping it unnoticed.",
       "recorded": [1.03, 1.18]
@@ -2433,6 +2433,15 @@
       "why": "A range band is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the band only says how far the values spread. Recorded so that a theme that moves the card until a band vanishes, or turns into a colour of its own, is named.",
       "site": "chart/LineChart.vue — a series' range band (`range`), its 14% wash of --series-5 between the low and the high over the card, read against the card",
       "recorded": [1.15, 1.48]
+    },
+    {
+      "ink": "--border",
+      "against": "--sidebar",
+      "min": 3,
+      "enforced": false,
+      "site": "nav/NavTabBar — the grab handle of the sheet a tab bar's More entry opens (the dialog's DIALOG_HANDLE in --border), on the sheet's --sidebar ground (NAV_TAB_SHEET, T2-6 A); 1.21 1.32 1.20 1.33 1.20 1.43 in house order, stage 19",
+      "why": "The handle is decoration, as on the dialog's own sheet: the sheet's name and its rows carry it, and Escape and the scrim close it. A faint edge on its ground is what it is; the entry is there to catch a theme that binds the two to one value.",
+      "recorded": [1.2, 1.43]
     }
   ]
 }

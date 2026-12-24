@@ -465,6 +465,11 @@
             "name": "footer",
             "props": "",
             "description": "The footer, under the body and across the whole frame, or under the content column with `barOver=\"content\"`. Absent, no footer is drawn."
+          },
+          {
+            "name": "tab-bar",
+            "props": "",
+            "description": "A phone's tab bar (`NavTabBar`), drawn in the frame's flow at its foot, below the body and the footer, so it never lies over the content region. Absent, no row is drawn."
           }
         ],
         "exposed": [
@@ -1043,6 +1048,15 @@
             "required": false,
             "default": null,
             "description": "The footer, under the body and across the whole frame, or under the content column with `barOver=\"content\"`. Absent, no footer is drawn.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "tabBar",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A phone's tab bar (`NavTabBar`), drawn in the frame's flow at its foot, below the body and the footer, so it never lies over the content region (the Vue `#tab-bar` slot). Absent, no row is drawn.",
             "kind": "render",
             "source": "brix"
           },

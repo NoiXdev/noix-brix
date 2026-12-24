@@ -114,7 +114,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **110**
-`pairs`, ink on a ground at 4.5:1, **143** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **144** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -1235,6 +1235,15 @@ sixty-eighth; their sites name the band. Not measured: a band over a threshold's
 bands overlapping, washes over washes (`docs/residuals.md`), and a band in a caller's `role`.
 Figures are the gate's own, indicator path, in all three themes and both dark preludes.
 
+**One indicator arrived with the phone tab bar**, the hundred-and-forty-fourth of `indicators`,
+recorded and not enforced: the grab handle of the sheet a tab bar's More entry opens, `--border`
+against the sheet's `--sidebar` ground, 1.21 1.32 1.20 1.33 1.20 1.43 in house order. The handle is
+decoration, as on the dialog's own sheet. Everything else the bar reads by was an entry already and
+names it as a site: the resting and current inks (the fourteenth and tenth of `pairs`), the counts
+(the twenty-fourth and forty-third), the `--accent-base` bar and the inset ring against the column
+(3.12 at worst, noix light), the pill against the bar (recorded, 1.04-1.18), the top edge against
+the page (recorded, 1.26-1.57), and the count fills and More's dot against the column.
+
 #### Five pairings this system draws that nothing measures
 
 The rung half of the rule is broken in exactly one place. Its **purpose** — never draw text
@@ -2199,9 +2208,9 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 `--background` and `--card` are the same colour in all three themes (1.00), and in dark they
 are **1.08–1.10** apart.
 
-**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Eighteen kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **sixty declarations**, out of
-the **one hundred and thirty-seven** lines that grep prints. Three more are declarations but not of a
+**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Nineteen kinds of
+site keep `ring-2 ring-inset`, with no offset and no gap — **sixty-one declarations**, out of
+the **one hundred and thirty-eight** lines that grep prints. Three more are declarations but not of a
 focus ring: the board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`,
 `BOARD_COLUMN_OVER`), an edge, the calendar view's tentative dot
 (`calendar-view/calendarClasses.ts`, `CALENDAR_DOT_TENTATIVE`), a 1.5px ring that draws the dot
@@ -2453,13 +2462,20 @@ neighbour. Its ink is `--ring` over the block's own ground: a tone's 10% wash ov
 the calendar's recorded entries read it (2.81 to 2.87 in noix light, under 3:1, the owner's ring
 bundle), or the neutral block's opaque `--muted` (3.01 at worst, noix light, enforced).
 
+**The nineteenth kind is one declaration in one family**: an entry of the phone tab bar
+(`NAV_TAB`, `nav/navClasses.ts`). The entries fill the bar's cells edge to edge, and the bar sits
+flush on the screen's bottom edge, so an outset ring and its gap would land on the next entry or
+fall off the screen. The ring is drawn on the cell's edge, outside the current entry's pill, so its
+ground is always the bar's `--sidebar`: the navigation row's entry against the column (3.12 at
+worst, noix light), never the pill's `--sidebar-accent`, where it would read 2.90.
+
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and thirty-six** lines: **sixty**
+`grep -rn ring-inset packages/react/src` prints **one hundred and thirty-seven** lines: **sixty-one**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's nineteen, one each of the fourth to the eighth, the ninth's
-two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two, the sixteenth's three, the seventeenth's one and the eighteenth's one), the board tray's over-limit edge, the calendar view's tentative dot and a muted conversation's outlined count, which are not focus rings, **three**
+two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two, the sixteenth's three, the seventeenth's one, the eighteenth's one and the nineteenth's one), the board tray's over-limit edge, the calendar view's tentative dot and a muted conversation's outlined count, which are not focus rings, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
 docblock in `AutoFillDialog.tsx`) and **seventy** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in
@@ -3123,7 +3139,7 @@ code:
   anchor. With no door the Vue families draw the registered `RouterLink` as before, and the
   React ones a plain anchor. `NavSidebar` (and a lone `NavItem`), `Breadcrumbs`, `StatTile`,
   `TimerChip`, `UserMenu`, `PageHeader` (its back link, `backTo`), `FrameListDetail` (its back
-  control, `backTo`), `TreeNav`, `ToastHost` and `Card` (for a string `to`, never for `href`) also
+  control, `backTo`), `TreeNav`, `NavTabBar`, `ToastHost` and `Card` (for a string `to`, never for `href`) also
   take
   `onNavigate(to, event)` in React, an override of the door for a string `to`: called for a
   primary press without modifier keys on a link with `to` and no `target` other than `_self`,

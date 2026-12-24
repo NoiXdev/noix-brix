@@ -831,6 +831,32 @@
     inset-inline-start: -0.34375rem;
 }
 
+/* ---- The phone tab bar: a 64px bar, 24px glyphs on a 64 x 32 pill, 12px labels -----------
+   Stage 19's approved page (T2). The bar's height is `--brix-nav-tab-bar-height`, which a caller
+   outside a frame reads on the document root to leave room under the content, so its touch value
+   is set where the attribute is, the root or a subtree, and not on a part: the one rule in this
+   file without a descendant step and a slot, pinned by name in `tests/control-size-css.test.ts`.
+   An entry is the whole cell, 63px high in the 64px bar less its 1px top edge (the rule names the
+   48px floor) and at least 64px wide on a 320px phone with five; the sheet's rows are the navigation rows above, 48px. The count pill is read, not pressed, and
+   keeps its size. */
+[data-brix-control-size='touch'] {
+    --brix-nav-tab-bar-height: 4rem;
+}
+[data-brix-control-size='touch'] [data-slot='nav-tab'],
+[data-brix-control-size='touch'] [data-slot='nav-tab-more'] {
+    min-height: 3rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+}
+[data-brix-control-size='touch'] [data-slot='nav-tab-pill'] {
+    width: 4rem;
+    height: 2rem;
+}
+[data-brix-control-size='touch'] [data-slot='nav-tab-pill'] > svg {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
 /* ---- The tree navigation: the navigation's rows, by the tree's own slots ---------
    Stage 11's approved page names them and draws none. A tree row (`tree-nav-row`) takes the
    navigation row's 48px, 18px type, 12px gap and 10px of inline padding; a row inside an open

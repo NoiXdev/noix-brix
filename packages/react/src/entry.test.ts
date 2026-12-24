@@ -118,6 +118,7 @@ describe('the root barrel', () => {
             'NavMenuButton',
             'NavSection',
             'NavSidebar',
+            'NavTabBar',
             'NotificationList',
             'NumericKeypad',
             'PINNED_CELL',

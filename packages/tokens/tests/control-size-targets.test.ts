@@ -32,6 +32,9 @@ for (const [, prelude, body] of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
     for (const raw of splitTopLevel(prelude!.trim())) {
         // The formatter breaks a long `:is()` over lines; its inner edges are read without the space.
         const selector = raw.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')');
+        // The tab bar's height, set where the attribute is: a length, not a part
+        // (`control-size-css.test.ts` pins it). The bar's entries below declare their floor.
+        if (selector === PREFIX.trim()) continue;
         expect(selector.startsWith(PREFIX), selector).toBe(true);
         const key = selector.slice(PREFIX.length);
         const into = declared.get(key) ?? new Map<string, string>();
@@ -167,6 +170,10 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='nav-item']": {},
     "[data-slot='nav-group-trigger']": {},
     "[data-rail] [data-slot='nav-item']": { from: "[data-slot='nav-item']", width: true },
+    // A phone tab bar's entry and its More entry: the whole cell, 63px high in the 64px bar less
+    // its 1px top edge, at least 64px wide on a 320px phone with five; the rule names the floor.
+    "[data-slot='nav-tab']": {},
+    "[data-slot='nav-tab-more']": {},
     "[data-rail] [data-slot='nav-group-trigger']": {
         from: "[data-slot='nav-group-trigger']",
         width: true,
@@ -499,6 +506,9 @@ const NOT_A_TARGET = new Set([
     "[data-slot='nav-sidebar-column'][data-rail] > [data-slot='nav-sidebar']",
     "[data-rail] [data-slot='nav-item']::before",
     "[data-rail] [data-slot='nav-group-trigger']::before",
+    // The tab bar's pill and its glyph, inside the entry that is the target.
+    "[data-slot='nav-tab-pill']",
+    "[data-slot='nav-tab-pill'] > svg",
     // The tree navigation's glyphs, the current row's bar and a section's heading and title.
     "[data-slot='tree-nav-row']::before",
     "[data-slot='tree-nav-icon']",

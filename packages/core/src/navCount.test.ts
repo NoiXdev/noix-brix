@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { navCountTotal } from './navCount';
+import { navCountTone, navCountTotal } from './navCount';
 
 describe('navCountTotal', () => {
     it('sums the positive counts of the rows', () => {
@@ -34,5 +34,33 @@ describe('navCountTotal', () => {
 
     it('is 0 for no rows', () => {
         expect(navCountTotal([])).toBe(0);
+    });
+});
+
+describe('navCountTone', () => {
+    it('is danger when any drawn count is, reaching into sections and groups', () => {
+        expect(
+            navCountTone([
+                { count: 2 },
+                { children: [{ children: [{ count: 1, countTone: 'danger' }] }] },
+            ]),
+        ).toBe('danger');
+    });
+
+    it('is neutral when counts are drawn and none is danger', () => {
+        expect(navCountTone([{}, { count: 3, countTone: 'neutral' }, { count: 1 }])).toBe(
+            'neutral',
+        );
+    });
+
+    // Fails if: a count that draws nothing, or a group's own count, gives the menu a tone.
+    it('is undefined when nothing is drawn', () => {
+        expect(
+            navCountTone([
+                { count: 0, countTone: 'danger' },
+                { count: 4, countTone: 'danger', children: [{}] },
+            ]),
+        ).toBeUndefined();
+        expect(navCountTone([])).toBeUndefined();
     });
 });

@@ -1,5 +1,6 @@
 {
   "navMenu": "Menu",
   "navMenuWaiting": "Wachtend: {count}",
-  "navCloseMenu": "Menu sluiten"
+  "navCloseMenu": "Menu sluiten",
+  "navTabBarMore": "Meer"
 }

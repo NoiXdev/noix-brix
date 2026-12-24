@@ -367,6 +367,7 @@
   "navMenu": "Menu",
   "navMenuWaiting": "Wachtend: {count}",
   "navCloseMenu": "Menu sluiten",
+  "navTabBarMore": "Meer",
   "menuLinkNewTab": "opent in een nieuw tabblad",
   "stepperDone": "Voltooid: ",
   "stepperCurrent": "Huidig: ",
