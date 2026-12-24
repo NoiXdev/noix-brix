@@ -528,9 +528,13 @@ const EVENT_BAR = new Set(['min-height', 'font-size', 'line-height']);
 function expectCalendarView(root: ParentNode, view: 'month' | 'week' | 'agenda'): void {
     const days = root.querySelectorAll('[data-slot="calendar-view-day"]');
     if (view !== 'agenda') expect(days.length).toBeGreaterThanOrEqual(7);
-    for (const day of days)
-        expect(declared(day)).toEqual(
-            new Set(view === 'month' ? ['grid-template-rows', 'grid-auto-rows'] : []),
+    for (const day of days) expect(declared(day).size).toBe(0);
+    // The month's day cells are subgrids of their week row, which takes the touch lanes.
+    const weeks = root.querySelectorAll('[data-slot="calendar-view-week"]');
+    if (view === 'month') expect(weeks.length).toBeGreaterThanOrEqual(4);
+    for (const week of weeks)
+        expect(declared(week)).toEqual(
+            new Set(view === 'month' ? ['grid-template-rows', '--brix-calendar-lane'] : []),
         );
     const kinds = (kind: string) =>
         root.querySelectorAll(`[data-slot="calendar-view-event"][data-kind="${kind}"]`);
@@ -1809,8 +1813,11 @@ describe('the touch size reaches', () => {
         expect(one(root, '[data-slot="calendar-view"]').getAttribute('data-lines')).toBe('2');
         const days = root.querySelectorAll('[data-slot="calendar-view-day"]');
         expect(days.length).toBeGreaterThanOrEqual(28);
-        for (const day of days)
-            expect(declared(day)).toEqual(new Set(['grid-template-rows', 'grid-auto-rows']));
+        for (const day of days) expect(declared(day).size).toBe(0);
+        const weeks = root.querySelectorAll('[data-slot="calendar-view-week"]');
+        expect(weeks.length).toBeGreaterThanOrEqual(4);
+        for (const week of weeks)
+            expect(declared(week)).toEqual(new Set(['grid-template-rows', '--brix-calendar-lane']));
         const rows = root.querySelectorAll(
             '[data-slot="calendar-view-event"][data-kind="timed"][data-lines="2"]',
         );
