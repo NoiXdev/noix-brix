@@ -91,6 +91,22 @@ function assign(ref: Ref<HTMLInputElement> | undefined, node: HTMLInputElement |
 const iconButton =
     'text-muted-foreground hover:bg-primary/10 hover:text-primary grid size-7 shrink-0 place-items-center rounded-md transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none';
 
+// The popover is capped at the height the engine leaves it beside the field and scrolls past it,
+// as a menu panel is (`menu/menuClasses.ts`): flip and shift only move a panel, so in a short
+// window the calendar would otherwise run off the screen on either side. Every control inside
+// draws an inset ring, so the scroller's clip costs no focus ring its room.
+const popoverClass =
+    'border-border bg-popover z-50 max-h-(--reka-popover-content-available-height) overflow-x-hidden overflow-y-auto rounded-xl border p-2.5 shadow-lg outline-none';
+
+/**
+ * The class reads the engine's available height under the name the Vue engine publishes; the
+ * React engine publishes it under its own prefix, so the popover aliases the one onto the other
+ * (ADR 0023), on the element that declares both.
+ */
+const popoverStyle = {
+    '--reka-popover-content-available-height': 'var(--radix-popover-content-available-height)',
+} as CSSProperties;
+
 /**
  * The shell every date picker shares: the text input with its clear and open-calendar
  * buttons, the layer the calendar sits in (a popover, or a bottom sheet when `narrow`), and
@@ -298,7 +314,8 @@ export function DateField({
             align="start"
             sideOffset={4}
             collisionPadding={8}
-            className="border-border bg-popover z-50 rounded-xl border p-2.5 shadow-lg outline-none"
+            className={popoverClass}
+            style={popoverStyle}
             onOpenAutoFocus={onOpenAutoFocus}
             onCloseAutoFocus={onCloseAutoFocus}
             onInteractOutside={onInteractOutside}
