@@ -83,7 +83,10 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
     defineProps<
         {
-            /** The message as HTML. */
+            /**
+             * The message as HTML: `''` while it is empty, as the editor reports it (and a
+             * caller clearing it writes `''`).
+             */
             modelValue: string;
             /** The editor's name and placeholder: "Message Workshop team". */
             label: string;

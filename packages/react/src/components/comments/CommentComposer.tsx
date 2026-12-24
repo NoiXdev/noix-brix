@@ -23,9 +23,10 @@ type CommentComposerProps = Omit<
     'children' | 'defaultValue' | 'onSubmit'
 > & {
     /**
-     * The body as HTML. Give it and the caller owns it; leave it out and the composer keeps its
-     * own. A parent that stops giving it leaves the draft as it is. A composer that keeps its own
-     * draft is cleared by remounting it with a `key`.
+     * The body as HTML: `''` while it is empty, as the editor reports it (and a caller clearing it
+     * writes `''`). Give it and the caller owns it; leave it out and the composer keeps its own. A
+     * parent that stops giving it leaves the draft as it is. A composer that keeps its own draft is
+     * cleared by remounting it with a `key`.
      */
     value?: string;
     /** The body as HTML, on every edit of the editor's own. */

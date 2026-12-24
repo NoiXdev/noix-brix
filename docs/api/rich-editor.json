@@ -43,7 +43,7 @@
             "type": "RichEditorValue<F>",
             "required": true,
             "default": null,
-            "description": "The document: HTML, or with `format=\"json\"` the library's JSON (`null` for the empty document).",
+            "description": "The document: HTML (`''` for the empty document, which is also what an emptied editor reports), or with `format=\"json\"` the library's JSON (`null` for the empty document).",
             "kind": "prop",
             "source": "brix"
           },
@@ -308,7 +308,7 @@
             "type": "RichEditorValue<F>",
             "required": false,
             "default": null,
-            "description": "The document: HTML, or with `format=\"json\"` the library's JSON (`null` for the empty document). Give it and the caller owns it; leave it out and the editor keeps its own. A parent that stops giving it leaves the document as it is.",
+            "description": "The document: HTML (`''` for the empty document, which is also what an emptied editor reports), or with `format=\"json\"` the library's JSON (`null` for the empty document). Give it and the caller owns it; leave it out and the editor keeps its own. A parent that stops giving it leaves the document as it is.",
             "kind": "prop",
             "source": "brix"
           },

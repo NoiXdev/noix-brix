@@ -5,9 +5,9 @@ const blank = (html: string | null | undefined) => isBlankBody(html);
 
 describe('isBlankBody', () => {
     // Fails if: the check goes back to `trim()`, which is what one of the two source
-    // implementations uses and which lets an untouched editor post an empty comment: a rich
-    // editor holds `<p></p>` before anything is typed, and that string is truthy.
-    it('reads an untouched editor as blank', () => {
+    // implementations uses and which lets an empty body be posted: a stored body or another
+    // editor's can be `<p></p>` with nothing in it, and that string is truthy.
+    it('reads an empty body as blank', () => {
         for (const html of [
             '',
             '   ',

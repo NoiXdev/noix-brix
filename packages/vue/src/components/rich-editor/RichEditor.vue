@@ -53,7 +53,10 @@ import {
     type JsonEditor,
     type RichEditorJson,
     type RichEditorValue,
+    htmlOf,
+    isBlank,
     readsJson,
+    sameHtml,
     sameJson,
 } from './value';
 
@@ -159,6 +162,16 @@ type PresetRuntime = typeof import('./presetRuntime');
  * nothing is emitted, until a value the schema reads arrives. `format` is read once, as the
  * schema is.
  *
+ * **AN EMPTY DOCUMENT IS `''` IN HTML.** While the document is one empty text block (the
+ * placeholder's state), the HTML form reports `''`, so an editor typed in and cleared reports what
+ * an untouched empty one is given; `'<p></p>'` given back is the same document and re-seeds
+ * nothing. An emptied heading or code block is two blocks, because the editor keeps a paragraph
+ * after it, and reports its markup (`<h2></h2><p></p>`), so a check for a blank value reads it with
+ * `isBlankBody` rather than comparing it with `''`. The JSON form always reports a document, never
+ * `null`, because what it reports is typed as one: an emptied editor reports its one empty block
+ * (`{ type: 'doc', content: [{ type: 'paragraph' }] }` for a paragraph), and `null` given back
+ * equals that.
+ *
  * **`update:modelValue` is the editor's own edits only.** A value arriving from outside re-seeds
  * the document with `emitUpdate: false`, so a parent that resets the field is not told what it
  * just wrote. `editor` is exposed for a consumer that needs a command this toolbar does not
@@ -175,8 +188,8 @@ type PresetRuntime = typeof import('./presetRuntime');
 const props = defineProps<
     {
         /**
-         * The document: HTML, or with `format="json"` the library's JSON (`null` for the empty
-         * document).
+         * The document: HTML (`''` for the empty document, which is also what an emptied editor
+         * reports), or with `format="json"` the library's JSON (`null` for the empty document).
          */
         modelValue: RichEditorValue<F>;
         /**
@@ -425,19 +438,6 @@ function placeholderText(): string | undefined {
         : props.placeholder;
 }
 
-/** Whether a document is one empty text block, the state the placeholder is drawn in. */
-function isBlank(doc: {
-    childCount: number;
-    firstChild: { isTextblock: boolean; content: { size: number } } | null;
-}): boolean {
-    return (
-        doc.childCount === 1 &&
-        doc.firstChild !== null &&
-        doc.firstChild.isTextblock &&
-        doc.firstChild.content.size === 0
-    );
-}
-
 /**
  * What the editable area is handed, whole: `setOptions` replaces `editorProps` rather than merging
  * it, so every call hands both the attributes and the key handler. The attributes are read again
@@ -562,9 +562,9 @@ const kitOptions = richEditorKitOptions(features);
 // Read once, as the schema is: a running editor bound in one form is not handed the other.
 const json = props.format === 'json';
 
-/** The document as the bound form writes it. */
+/** The document as the bound form writes it: `''` for an empty one in HTML (`htmlOf`). */
 function written(current: JsonEditor): RichEditorEmitted<F> {
-    return (json ? current.getJSON() : current.getHTML()) as RichEditorEmitted<F>;
+    return (json ? current.getJSON() : htmlOf(current)) as RichEditorEmitted<F>;
 }
 
 /**
@@ -577,9 +577,14 @@ function seed(value: RichEditorValue<F>, readable: boolean): string | RichEditor
     return readable ? (value as RichEditorJson | null) : null;
 }
 
-/** Whether a value is the document already: the same HTML, or the same JSON structure. */
+/**
+ * Whether a value is the document already: the same HTML (`''` or the library's own for an empty
+ * one, `sameHtml`), or the same JSON structure.
+ */
 function holds(value: RichEditorValue<F>, current: JsonEditor): boolean {
-    return json ? sameJson(value as RichEditorJson | null, current) : value === current.getHTML();
+    return json
+        ? sameJson(value as RichEditorJson | null, current)
+        : sameHtml(value as string, current);
 }
 
 /**

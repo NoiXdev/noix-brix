@@ -17,13 +17,13 @@ const comments = ref<CommentNode[]>([
         answers: [{ id: 2, author: 'Tom Lind', body: '<p>Trued, ready for pickup.</p>' }],
     },
 ]);
-// The draft as an editor reports it: `<p></p>` is what an untouched one holds.
+// The draft as an editor reports it: `''` is what an empty one holds.
 const draft = ref('<p>Brake pads ordered.</p>');
 
 function post(): void {
     if (isBlankBody(draft.value)) return;
     comments.value.push({ id: comments.value.length + 1, author: 'Ines Roos', body: draft.value });
-    draft.value = '<p></p>';
+    draft.value = '';
 }
 </script>
 

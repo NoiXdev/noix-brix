@@ -365,6 +365,68 @@ describe('RichEditor', () => {
             expect(setContent).not.toHaveBeenCalled();
         });
 
+        it('reports an empty string for a document typed in and cleared, as an untouched one holds', () => {
+            const onValueChange = vi.fn();
+            const { handle } = mountEditor({ value: '', onValueChange });
+            const editor = editorOf(handle);
+
+            act(() => {
+                editor.commands.insertContent('Spoke');
+            });
+            act(() => {
+                editor.commands.selectAll();
+                editor.commands.deleteSelection();
+            });
+
+            expect(onValueChange.mock.calls.at(-2)?.[0]).toBe('<p>Spoke</p>');
+            expect(onValueChange.mock.calls.at(-1)?.[0]).toBe('');
+        });
+
+        it('re-seeds nothing when an emptied document is written back, so undo still brings it back', () => {
+            const handle: { current: Handle | null } = { current: null };
+            const heard: string[] = [];
+            function Parent() {
+                const [value, setValue] = useState('<p>Brake pads</p>');
+                return (
+                    <RichEditor
+                        ref={handle}
+                        value={value}
+                        onValueChange={(html) => {
+                            heard.push(html);
+                            setValue(html);
+                        }}
+                    />
+                );
+            }
+            render(<Parent />);
+            const editor = editorOf(handle);
+
+            act(() => {
+                editor.commands.selectAll();
+                editor.commands.deleteSelection();
+            });
+            expect(heard).toEqual(['']);
+            act(() => {
+                editor.commands.undo();
+            });
+
+            expect(editor.getHTML()).toBe('<p>Brake pads</p>');
+        });
+
+        it('takes the library’s own empty HTML as the empty document, and re-seeds nothing', () => {
+            const { handle, rerender } = mountEditor({ value: '<p>Valve</p>' });
+            const editor = editorOf(handle);
+            act(() => {
+                editor.commands.selectAll();
+                editor.commands.deleteSelection();
+            });
+            const before = editor.state.doc;
+
+            act(() => rerender({ value: '<p></p>' }));
+
+            expect(editor.state.doc).toBe(before);
+        });
+
         it('syncs when the parent resets the value, without reporting it back', () => {
             const onValueChange = vi.fn();
             const { handle, rerender } = mountEditor({

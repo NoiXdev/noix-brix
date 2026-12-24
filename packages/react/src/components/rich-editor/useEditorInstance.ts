@@ -10,7 +10,7 @@ import {
     useState,
 } from 'react';
 import { editorKit, roundTrips } from './kit';
-import { type RichEditorJson, readsJson, sameJson } from './value';
+import { htmlOf, isBlank, type RichEditorJson, readsJson, sameHtml, sameJson } from './value';
 
 /** A document as the family hands it over: HTML, or the library's JSON (`null` is empty). */
 export type EditorValue = string | RichEditorJson | null;
@@ -47,7 +47,10 @@ export interface EditorInputs {
     onUnreadable?: (unreadable: boolean) => void;
     /** The attributes of the editable area, already merged with the content styles. */
     attributes: Record<string, string>;
-    /** Called with the document (HTML, or its JSON) after every edit of the editor's own. */
+    /**
+     * Called with the document (HTML, `''` while it is one empty text block, or its JSON) after
+     * every edit of the editor's own.
+     */
     onUpdate: (value: string | RichEditorJson) => void;
     /** What the feature list keeps of the kit, and whether the link is added. Read at the build. */
     kitOptions: RichEditorKitOptions;
@@ -82,19 +85,6 @@ export interface EditorInputs {
      * Read when a key arrives. The library hands no key to an area that is not editable.
      */
     onKeyDown: (view: KeyView, event: KeyboardEvent) => boolean;
-}
-
-/** Whether a document is one empty text block, the state the placeholder is drawn in. */
-function isBlank(doc: {
-    childCount: number;
-    firstChild: { isTextblock: boolean; content: { size: number } } | null;
-}): boolean {
-    return (
-        doc.childCount === 1 &&
-        doc.firstChild !== null &&
-        doc.firstChild.isTextblock &&
-        doc.firstChild.content.size === 0
-    );
 }
 
 /** What a load of the presets hands the build. */
@@ -252,7 +242,7 @@ export function useEditorInstance(inputs: EditorInputs): {
                 // An editor held read-only is never reported, whatever ran a command on it.
                 onUpdate: ({ editor: changed }) => {
                     if (changed.isEditable)
-                        latestRef.current.onUpdate(json ? changed.getJSON() : changed.getHTML());
+                        latestRef.current.onUpdate(json ? changed.getJSON() : htmlOf(changed));
                 },
                 onTransaction: () => bump(),
             });
@@ -325,7 +315,7 @@ export function useEditorInstance(inputs: EditorInputs): {
             heldUnread(current, !readable);
             return;
         }
-        if (value === current.getHTML()) return;
+        if (sameHtml(value as string, current)) return;
         current.commands.setContent(prepareRef.current(value as string), {
             emitUpdate: false,
         });

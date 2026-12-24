@@ -28,6 +28,43 @@ export type RichEditorEmitted<F extends RichEditorFormat> = F extends 'json'
  */
 export type JsonEditor = Pick<Editor, 'schema' | 'state' | 'getJSON' | 'getHTML'>;
 
+/** What `isBlank` reads of a document. */
+export interface BlankDoc {
+    childCount: number;
+    firstChild: { isTextblock: boolean; content: { size: number } } | null;
+}
+
+/**
+ * Whether a document is one empty text block: the state the placeholder is drawn in, and the one
+ * the HTML form reports as `''`. A heading or a code block is followed by the paragraph the
+ * editor keeps at the end, so an emptied one is two blocks, and not this.
+ */
+export function isBlank(doc: BlankDoc): boolean {
+    return (
+        doc.childCount === 1 &&
+        doc.firstChild !== null &&
+        doc.firstChild.isTextblock &&
+        doc.firstChild.content.size === 0
+    );
+}
+
+/**
+ * The document as HTML, as the editor reports it: `''` while it is one empty text block, so that
+ * an editor typed in and cleared says what an untouched empty one says, and the library's own
+ * HTML otherwise.
+ */
+export function htmlOf(editor: Pick<Editor, 'state' | 'getHTML'>): string {
+    return isBlank(editor.state.doc) ? '' : editor.getHTML();
+}
+
+/**
+ * Whether an HTML value is the document already: the HTML the editor reports, or the library's
+ * own HTML of it (`'<p></p>'` for an empty paragraph), so that neither echo re-seeds it.
+ */
+export function sameHtml(value: string, editor: Pick<Editor, 'state' | 'getHTML'>): boolean {
+    return value === htmlOf(editor) || value === editor.getHTML();
+}
+
 /**
  * Whether a schema reads a JSON value: every node and mark in it is one the schema holds. It is
  * a read, not a validation: an attribute the schema does not define is dropped as it is read, and

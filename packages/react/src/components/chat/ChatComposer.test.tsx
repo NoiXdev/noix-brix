@@ -35,6 +35,17 @@ type Props = Partial<ComponentProps<typeof ChatComposer>>;
 
 const BODY = '<p>Is the truing stand free?</p>';
 
+/** What the clearing case drives of the editor the library hangs on its editable area. */
+type Clearable = HTMLElement & {
+    editor: {
+        commands: {
+            insertContent(text: string): boolean;
+            selectAll(): boolean;
+            deleteSelection(): boolean;
+        };
+    };
+};
+
 async function at(props: Props = {}) {
     const onSubmit = vi.fn();
     const onCancel = vi.fn();
@@ -82,6 +93,20 @@ const EDITED: ChatMessageItem = {
 };
 
 describe('ChatComposer', () => {
+    it('reports a typed message cleared again as an empty string', async () => {
+        const onValueChange = vi.fn();
+        const host = await at({ value: '', onValueChange });
+        const { editor } = host.area() as Clearable;
+        act(() => {
+            editor.commands.insertContent('Spoke');
+        });
+        act(() => {
+            editor.commands.selectAll();
+            editor.commands.deleteSelection();
+        });
+        expect(onValueChange.mock.calls.at(-1)).toEqual(['']);
+    });
+
     it('names the editor by its label and draws Send, the hint and no bar', async () => {
         const host = await at();
         expect(host.area().getAttribute('aria-label')).toBe('Message Workshop team');

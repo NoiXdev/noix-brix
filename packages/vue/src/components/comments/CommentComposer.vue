@@ -58,7 +58,10 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  */
 const props = defineProps<
     {
-        /** The body as HTML. */
+        /**
+         * The body as HTML: `''` while it is empty, as the editor reports it (and a caller
+         * clearing it writes `''`).
+         */
         modelValue: string;
         /** The levels a comment can be posted at; a choice is drawn when there are two or more. */
         levels?: readonly CommentLevel[];

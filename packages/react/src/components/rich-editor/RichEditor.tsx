@@ -137,9 +137,10 @@ export type RichEditorProps<F extends RichEditorFormat = 'html'> = Omit<
     'children' | 'defaultValue' | 'ref' | 'onSubmit'
 > & {
     /**
-     * The document: HTML, or with `format="json"` the library's JSON (`null` for the empty
-     * document). Give it and the caller owns it; leave it out and the editor keeps its own. A
-     * parent that stops giving it leaves the document as it is.
+     * The document: HTML (`''` for the empty document, which is also what an emptied editor
+     * reports), or with `format="json"` the library's JSON (`null` for the empty document). Give it
+     * and the caller owns it; leave it out and the editor keeps its own. A parent that stops giving
+     * it leaves the document as it is.
      */
     value?: RichEditorValue<F>;
     /**
@@ -508,6 +509,16 @@ function selectionInCode(editor: Editor): boolean {
  * schema is. No signature takes the union of the two forms, so a wrapper that forwards a format
  * it does not know draws them in two branches:
  * `format === 'json' ? <RichEditor format="json" …/> : <RichEditor …/>`.
+ *
+ * **AN EMPTY DOCUMENT IS `''` IN HTML.** While the document is one empty text block (the
+ * placeholder's state), the HTML form reports `''`, so an editor typed in and cleared reports what
+ * an untouched empty one is given; `'<p></p>'` given back is the same document and re-seeds
+ * nothing. An emptied heading or code block is two blocks, because the editor keeps a paragraph
+ * after it, and reports its markup (`<h2></h2><p></p>`), so a check for a blank value reads it with
+ * `isBlankBody` rather than comparing it with `''`. The JSON form always reports a document, never
+ * `null`, because what it reports is typed as one: an emptied editor reports its one empty block
+ * (`{ type: 'doc', content: [{ type: 'paragraph' }] }` for a paragraph), and `null` given back
+ * equals that.
  *
  * **`onValueChange` is the editor's own edits only.** A value arriving from outside re-seeds the
  * document without being reported, so a parent that resets the field is not told what it just

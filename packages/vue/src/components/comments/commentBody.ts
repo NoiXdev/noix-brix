@@ -156,10 +156,11 @@ function decodeSpaces(text: string): string {
 /**
  * Whether a comment body holds nothing a reader would see.
  *
- * **Why this is not `trim()`.** A rich editor's document is `<p></p>` before anything is typed,
- * and that string is truthy — so a composer guarding with `body.trim()` posts an empty comment
- * the moment somebody presses the button, which is what one of the two implementations this
- * family replaces does today. The check has to read the markup.
+ * **Why this is not `trim()`.** An empty document is often still markup, `<p></p>` or `<p><br></p>`
+ * (a stored body, or another editor's; `RichEditor` reports `''` while it is empty), and that
+ * string is truthy — so a composer guarding with `body.trim()` posts an empty comment the moment
+ * somebody presses the button, which is what one of the two implementations this family replaces
+ * does today. The check has to read the markup.
  *
  * **Why it is not "has no text" either.** A comment whose whole content is one image carries no
  * text and is not blank. So the rule is: no text in the element flow, AND no embedded element.

@@ -284,6 +284,21 @@ describe('RichEditor with format="json"', () => {
         expect(editor.isEditable).toBe(true);
     });
 
+    it('emits the empty document, never null, for a document typed in and cleared', async () => {
+        const { wrapper, editor } = await mountJson({ modelValue: null });
+        editor.commands.insertContent('Spoke');
+        await settle();
+        editor.commands.selectAll();
+        editor.commands.deleteSelection();
+        await settle();
+
+        expect(lastEmitted(wrapper)).toEqual({ type: 'doc', content: [{ type: 'paragraph' }] });
+        const before = editor.state.doc;
+        await wrapper.setProps({ modelValue: null });
+        await settle();
+        expect(editor.state.doc).toBe(before);
+    });
+
     it('clears two blank paragraphs and an empty list on null', async () => {
         const { wrapper, editor } = await mountJson({ modelValue: doc(paragraph(), paragraph()) });
         expect(editor.state.doc.childCount).toBe(2);

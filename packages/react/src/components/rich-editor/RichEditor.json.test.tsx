@@ -76,6 +76,26 @@ function reordered(value: unknown): unknown {
 }
 
 describe('RichEditor with format="json"', () => {
+    it('reports the empty document, never null, for a document typed in and cleared', async () => {
+        const onValueChange = vi.fn();
+        const { editor, rerender } = await mountJson({ value: null, onValueChange });
+        act(() => {
+            editor.commands.insertContent('Spoke');
+        });
+        act(() => {
+            editor.commands.selectAll();
+            editor.commands.deleteSelection();
+        });
+
+        expect(onValueChange.mock.lastCall?.[0]).toEqual({
+            type: 'doc',
+            content: [{ type: 'paragraph' }],
+        });
+        const before = editor.state.doc;
+        rerender({ value: null, onValueChange });
+        expect(editor.state.doc).toBe(before);
+    });
+
     it('seeds the document from JSON and reports getJSON() after an edit', async () => {
         const onValueChange = vi.fn();
         const value = doc(paragraph(text('Rim '), text('tape', [{ type: 'bold' }])));

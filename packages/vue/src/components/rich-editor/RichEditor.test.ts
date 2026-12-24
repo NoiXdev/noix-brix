@@ -352,6 +352,54 @@ describe('RichEditor', () => {
             expect(editor.state.selection.from).toBe(2);
         });
 
+        it('emits an empty string for a document typed in and cleared, as an untouched one holds', async () => {
+            const wrapper = await mountEditor({ modelValue: '' });
+            const editor = editorOf(wrapper);
+
+            editor.commands.insertContent('Spoke');
+            await settle();
+            editor.commands.selectAll();
+            editor.commands.deleteSelection();
+            await settle();
+
+            expect(wrapper.emitted('update:modelValue')?.at(-2)?.[0]).toBe('<p>Spoke</p>');
+            expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toBe('');
+        });
+
+        it('re-seeds nothing when an emptied document is echoed back, so undo still brings it back', async () => {
+            const parent: { wrapper?: VueWrapper } = {};
+            parent.wrapper = await mountEditor({
+                modelValue: '<p>Brake pads</p>',
+                'onUpdate:modelValue': (html: string) => {
+                    void parent.wrapper?.setProps({ modelValue: html });
+                },
+            });
+            const editor = editorOf(parent.wrapper);
+
+            editor.commands.selectAll();
+            editor.commands.deleteSelection();
+            await settle();
+            expect(parent.wrapper.emitted('update:modelValue')).toEqual([['']]);
+            editor.commands.undo();
+            await settle();
+
+            expect(editor.getHTML()).toBe('<p>Brake pads</p>');
+        });
+
+        it('takes the library’s own empty HTML as the empty document, and re-seeds nothing', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Valve</p>' });
+            const editor = editorOf(wrapper);
+            editor.commands.selectAll();
+            editor.commands.deleteSelection();
+            await settle();
+            const before = editor.state.doc;
+
+            await wrapper.setProps({ modelValue: '<p></p>' });
+            await settle();
+
+            expect(editor.state.doc).toBe(before);
+        });
+
         it('syncs when the parent resets modelValue without re-emitting', async () => {
             const wrapper = await mountEditor({ modelValue: '<p>Rear wheel truing</p>' });
 
