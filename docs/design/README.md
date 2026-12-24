@@ -49,6 +49,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-18-compact-fields-flush-card-solid-destructive-link-bar.html` | compact fields, a flush card, a solid destructive button, horizontal links: approved 2026-12-23  | —    |
 | `stage-19-note-tab-bar-range-band-map.html`                          | a dialog's note, a phone tab bar, a chart's range band, many map points: approved 2026-12-23     | —    |
 | `stage-20-sortable-tree.html`                                        | a sortable tree for page content, rows moved at any depth: approved 2026-12-24                   | —    |
+| `stage-21-recurrence-timeline.html`                                  | a weekday's place in the recurrence builder, timeline days: approved 2026-12-24                  | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                         | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                        | —    |
 
@@ -10458,3 +10459,113 @@ page with its buttons and the locked Tools, in a card, right to left, a caller t
 into Brakes with its reason, a caller that answers after 1.5 seconds, an empty tree, the storage
 areas at 360px and the touch size, and a tree in a form. A carry, a drag and the "into" mark are
 the live trees' own.
+
+## Stage 21: the recurrence builder and timeline days (`stage-21-recurrence-timeline.html`, 2026-12-24)
+
+**Status: approved by the owner on 2026-12-24, with every recommendation the page prints.
+Nothing here is built yet.** Two pieces of work, R (issue 219)
+and T (issue 220), each with its choices numbered on the page and the recommended one first.
+
+**R, the recurrence builder.** The builder's monthly and yearly rows offer only the start's own
+choices today, so a rule on another weekday (the last Friday with a Tuesday start) cannot be built
+and a stored one is kept as text. And `preview` lists the dates the browser expands, which a
+caller whose own service computes them can disagree with.
+
+- **R-1 A, the monthly row.** Two options, as the rule has two kinds: "On day 26" and "On the
+  [place] [weekday]", the two selects drawn under the option while it is chosen, a `role="group"`
+  named by the option's label and each select by `aria-label`, the cron builder's "At" row. They
+  open on the start's own place and weekday. A pattern the start is not on draws the weekly row's
+  off-start note. B adds a fourth option, "On another weekday"; C puts a segmented choice of the
+  kind before the selects.
+- **R-2 A, the yearly row.** The same row with a third select, the month. This reverses the
+  2026-12-22 note that left the month to the start: `parseRecurrence`, `recurrenceOffStart` and
+  `followStart` drop the assumption that a monthly or yearly rule holds its start. `followStart`
+  then moves only a place that was the old start's own. B frees the place and weekday only.
+- **R-3 A, the working day.** "Weekday (Monday to Friday)" ends the weekday select after a
+  separator, at any place, read and written as `BYDAY=MO,TU,WE,TH,FR;BYSETPOS=n` (1 to 4, or -1).
+  B keeps it to "last", as today.
+- **R-4 A, the caller's dates.** A prop, `occurrences`: the dates to list, in the shape the field
+  already lists, each with an optional `badge`. Given, the field expands nothing; a date is
+  excluded when `exdates` names it, as today, so the caller lists its excluded dates too.
+  `occurrencesLimited` draws the limit line. A kept rule lists the caller's dates too. B is an
+  `expand` function the field awaits, C a slot for the whole list.
+- **R-5 A, while the caller fetches.** `occurrencesPending` keeps the old dates at full ink with
+  their boxes disabled (`opacity-50`, the control alone), "Updating the dates…" beside a spinner
+  in the count's place and `aria-busy` on the group; `occurrencesError` draws "The dates could not
+  be listed." with "Try again" (`occurrences-retry`, React `onOccurrencesRetry`). B replaces the
+  list with the waiting line.
+- **R-6, the day of the month**, stays the start's day in this stage.
+
+**T, timeline days, on the availability grid's terms.** A row's window and a block's times are
+`'HH:MM'` on one unnamed day, so a window from 18:00 to 08:00, a test through the night and the
+night the clocks go back cannot be said. The page's first draft drew its own axis and head; on the
+owner's word ("match the mockup to the grid") it now takes the availability grid's wherever the
+timeline can.
+
+- **T-1 A, the time.** The grid's: instants (ISO with an offset, or epoch ms) read in
+  `timeZone`, written back by core's `availabilityInstant` with the zone's offset then. `'HH:MM'`
+  stays today's one-day form on today's own axis. B reads an end before its start as the next
+  day; C takes zone-less wall date-times.
+- **T-2 A, the axis.** The grid's core axis, with one shared change. `AvailabilityAxis` carries
+  each day's position and drawn instants (`starts`, `bounds`), so each day is as long as it really
+  is, and a second constructor, `availabilityRunAxis(start, end, timeZone)`, builds one run of hours
+  across days on the same type. The pieces, hour marks, instants and ranges are then the grid's
+  functions; no `timelineInstantAxis`. **What it changes for the grid:** only a day the clocks change
+  inside its shown hours (in Europe, hours that include 02:00 to 03:00). That day is drawn 60 minutes
+  wider or narrower instead of being cut at its last drawn minute or left with an empty hour, and
+  every later day moves by that much. A block or the range in the repeated hour is drawn where today
+  it is cut, and the day rules and day names follow `starts`. A grid with 07:00 to 19:00 draws
+  nothing differently, and its hour lines stay right because every real hour is 60 minutes. B is the
+  grid's axis as it ships, which cuts the long night and cannot draw a run from Friday 18:00 to
+  Saturday 10:00. C is a timeline-only axis (the first draft's).
+- **T-3 A, the day's boundary.** The grid's several-day head: 56px, with the day's name on its own
+  line (`AVAILABILITY_DAY_LABEL`, the grid's `dayName`) and the hours under it at 40px an hour. It
+  takes the grid's hour lines (`AVAILABILITY_TIMELINE`), its 2px day rule and its 18px of room at
+  each end. One day keeps the grid's 44px head at 56px an hour. B draws no day line, only the rule
+  and 00:00 in bold.
+- **T-4 A, the name column.** The grid's sticky name column (`AVAILABILITY_NAME`, at 160px) over
+  the timeline, and the grid's scroller with its `scroll-padding-inline`. The day's name stands at
+  its day's start, as in the grid. B also sticks the day's name (the first draft's).
+- **T-5 A, a block over midnight.** The grid's pieces joined where they meet at a midnight: one
+  block over the rule, its time plain, its name saying both days. B draws the pieces as the grid
+  does.
+- **T-6 A, the hours the clocks change.** The grid's rule for the skipped hour (no label, no
+  width). With the shared axis drawing the repeated hour, both its labels and a time inside it
+  carry the zone's short name ("02:00 GMT+2", "02:00 GMT+1"), in both families, which
+  `availabilityHourMarks` supports with a `repeat` on the hour's two marks. B is the grid's rule as
+  it ships: one label, plain times, "02:30–02:30".
+- **T-7 A, the zone.** The grid's "Times in {zone}" line (`AVAILABILITY_ZONE`,
+  `availabilityZoneName`) above the box, and in the rows' caption.
+
+**Where the timeline differs from the grid**, one line each:
+
+- **Lanes:** a row grows a lane for each overlapping block (its first lane the grid's 48px),
+  because a timeline row holds several blocks.
+- **Blocks:** a block keeps a title and a time in a tone's 10% wash, because it is read and edited,
+  where the grid's busy fill is a mark.
+- **The plate:** a block sits on an opaque `--card` plate (`TIMELINE_ROWS_PLATE`), because the
+  grid's hour lines and day rule would otherwise run through a translucent wash. Where one crosses
+  it, the danger ink reads **3.69** (kingfisher light) and the info ink **4.03** (noix light), by hand
+  and by no entry.
+- **One block:** a block is joined across midnight, because it is moved, resized and carried as one
+  thing.
+- **The name column:** it is 160px, because a row holds no face. It stays beside a scroller on a
+  phone, because the grid's phone bar has no titles and nothing to carry.
+- **The window:** a row's window keeps the timeline's closed time and edges, because a grid row's
+  working hours are a band inside one day.
+
+**Contract.** No new entry for either piece. In the builder: the option's and a select's
+`--foreground` on `--popover` (the eighty-seventh of `pairs`) and, in dark, on a 30% `--input`
+wash over it (the hundred-and-fifth); the circle and a select's edge `--muted-foreground` against
+`--popover` (the forty-sixth of `indicators`), the chosen circle `--primary` against it (the
+twenty-fifth), a select's ring against its `--background` gap (the eighty-sixth, 3.28 at worst,
+noix light); the list's rows (the sixty-eighth and forty-second of `pairs`) and the highlighted
+row's ring, `--ring` against `--accent`, recorded at **2.90** in noix light (the forty-ninth of
+`indicators`, the owner's ring bundle); the note (the forty-first of `pairs`) and its `--warning`
+glyph (the sixty-sixth of `indicators`). Under the field, the readings the list has drawn since
+issue 162, with the waiting words on the count's entries and the spinner on the box's. In the
+timeline: the day's name on the twenty-ninth of `pairs`, the hours on the twenty-sixth, the zone
+line above the box on the twenty-fifth, the grid's hour lines and day rule on the recorded `--border` entries against `--card` and `--muted` (the
+fifth and fourth of `indicators`), and the blocks' tones and rings as today, the rings on a tone's
+wash recorded at **2.81 to 2.87** in noix light. Every figure on the page is the gate's maths in
+all three themes and both dark preludes, in house order.

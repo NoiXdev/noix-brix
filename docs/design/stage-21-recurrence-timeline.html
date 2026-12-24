@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 21, the recurrence builder and timeline days</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 21 mockups, drawn for the owner's approval before any code is written:
+   R (#219) a free weekday and place in the recurrence builder's monthly and
+   yearly rows, and a list of dates the caller hands in instead of the field's
+   own expansion; T (#220) timeline rows on instants in a zone, so a window or a
+   block can run past midnight and over several days, and a day the clocks
+   change on is drawn as long as it is. Nothing here is built.
+
+   Every colour is a role. The shipped parts are restated from their class
+   strings: recurrence-field/recurrenceFieldClasses.ts (RECURRENCE_ROW,
+   RECURRENCE_ROW_WORD, RECURRENCE_NOTE, RECURRENCE_SUMMARY, RECURRENCE_KEPT,
+   RECURRENCE_DATES, RECURRENCE_DATES_HEAD, RECURRENCE_DATES_HEADING,
+   RECURRENCE_DATES_COUNT, RECURRENCE_DATE_ROW, RECURRENCE_DATE,
+   RECURRENCE_DATE_EXCLUDED, RECURRENCE_DATES_MORE), cron-field/CronField.vue
+   (the builder's "At" row: a group of two SelectFields named by aria-label),
+   select/SelectTrigger.vue and SelectContent, radio-group/radioClasses.ts
+   (RADIO_OPTION, RADIO_INDICATOR, RADIO_DOT, RADIO_LABEL), SegmentedChoice,
+   checkbox/Checkbox.vue, badge/index.ts (BADGE_SHAPE, stateToneClasses),
+   dialog/Dialog.vue and DialogSurface.vue; timeline-rows/timelineRowsClasses.ts
+   (TIMELINE_ROWS_BOX, _HEAD, _ROW, _HEAD_LABEL, _LABEL, _LABEL_TEXT,
+   _LABEL_SECONDARY, _HOUR_LABEL, _HOUR_LINE, _CLOSED, _CLOSED_BEFORE,
+   _CLOSED_AFTER, _BLOCK, _BLOCK_TITLE, _BLOCK_TIME, _EDGE, _COPY) and
+   availability-grid/availabilityGridClasses.ts (AVAILABILITY_DAY_RULE,
+   AVAILABILITY_DAY_LABEL, AVAILABILITY_HOUR_LABEL_UNDER_DAY, AVAILABILITY_ZONE).
+
+   The shipped themes bind no info role, so `--info` is read through the
+   wiring's fallback, `var(--info, var(--primary))`, as the application does.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.ns code,table.ch code,.lede code,.st code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.under{color:var(--destructive);font-weight:700}
+.under::after{content:" \25BC";font-size:.8em}
+.soft{color:var(--warning-on-wash);font-weight:700}
+.soft::after{content:" \25B3";font-size:.8em}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;max-width:100%}
+.api{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:0 24px}
+.api>div>p{margin-top:var(--s4);font-size:12px;font-weight:700}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:24px 28px;align-items:start}
+.cols.wide{grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr))}
+.vr{display:grid;gap:8px;align-content:start;justify-items:start;min-width:0}
+.vr.full{justify-items:stretch}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground)}
+.onCard{width:100%;padding:16px;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+
+/* ======================= shipped controls, restated ========================= */
+.b{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border:1px solid transparent;background:transparent;background-clip:padding-box;border-radius:calc(var(--radius) - 2px);font-size:.875rem;font-weight:500;line-height:1;white-space:nowrap;cursor:pointer;outline:none;color:var(--foreground)}
+.b.def{background:var(--primary);color:var(--primary-foreground)}
+.b.out{border-color:var(--border);background:var(--background)}
+.dark .b.out{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+/* SegmentedChoice */
+.sc{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;border:1px solid var(--muted-foreground);border-radius:8px}
+.sc button{padding:4px 10px;border:1px solid transparent;border-radius:6px;background:none;color:var(--muted-foreground);font-size:11.5px;font-weight:600;cursor:pointer}
+.sc button[aria-checked=true]{border-color:var(--primary);background:var(--accent-tint);color:var(--primary-on-wash)}
+/* SelectTrigger, the field ground: transparent in light, a 30% --input wash in dark */
+.sel{display:inline-flex;align-items:center;justify-content:space-between;gap:6px;height:32px;padding:0 8px 0 10px;border:1px solid var(--muted-foreground);border-radius:8px;background:transparent;color:var(--foreground);font-size:14px;white-space:nowrap;cursor:pointer;outline:none}
+.dark .sel{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.sel .cv{display:inline-flex;color:var(--muted-foreground)}
+.sel .cv svg{width:16px;height:16px}
+.sel.foc{border-color:var(--ring);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.sel.full{width:100%}
+.sel .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+/* Input, w-20 */
+.in{display:inline-flex;align-items:center;height:32px;width:80px;padding:0 10px;border:1px solid var(--muted-foreground);border-radius:8px;font-size:14px;font-variant-numeric:tabular-nums}
+.dark .in{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.fl{display:grid;gap:6px}
+.fl>span{font-size:14px;font-weight:500}
+/* SelectContent */
+.lst{display:grid;width:max-content;min-width:200px;padding:4px;border-radius:10px;background:var(--popover);color:var(--popover-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 8px 20px rgb(0 0 0 / .12)}
+.lst .it{display:flex;align-items:center;gap:8px;padding:6px 28px 6px 8px;border-radius:6px;position:relative}
+.lst .it.hl{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+.lst .it .ck{position:absolute;inset-inline-end:8px;width:16px;height:16px}
+.lst hr{height:1px;margin:4px -4px;border:0;background:var(--border)}
+/* RadioGroup */
+.rg{display:grid;gap:10px}
+.ro{padding:0;border:0;background:none;color:inherit;font:inherit;display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;column-gap:10px;row-gap:1px;font-size:13.5px;text-align:start;cursor:pointer}
+.ro .ci{display:grid;place-items:center;width:20px;height:20px;border:1px solid var(--muted-foreground);border-radius:50%}
+.ro[aria-checked=true] .ci{border-color:var(--primary);background:var(--primary)}
+.ro[aria-checked=true] .ci::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--primary-foreground)}
+.ro .lb{font-weight:500;line-height:20px;color:var(--foreground)}
+/* NEW: the free place under its option (R-1 A): the cron builder's row, indented to the label */
+.place{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;margin-inline-start:30px;font-size:14px}
+/* the recurrence field's own strings */
+.rrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px}
+.rrow.top{align-items:flex-start}
+.rword{min-width:3.2em;font-weight:500}
+.rnote{display:flex;align-items:flex-start;gap:6px;color:var(--muted-foreground);font-size:12px}
+.rnote svg{margin-top:1px;width:14px;height:14px;flex:none}
+.rnote .w{color:var(--warning)}
+.rsum{padding:6px 10px;border-radius:8px;background:color-mix(in oklab,var(--muted) 40%,transparent);color:var(--foreground);font-size:14px}
+.rerr{color:var(--destructive);font-size:12px}
+/* the dialog, and the sheet below md */
+.dlg-stage{position:relative;width:100%;padding:24px 14px;border-radius:12px;background:rgb(0 0 0 / .4);display:grid;place-items:center}
+.dlg{display:grid;gap:16px;width:min(100%,480px);padding:24px;border-radius:16px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 20px 25px -5px rgb(0 0 0 / .1)}
+.dlg h3{font-size:18px;font-weight:700;letter-spacing:-.01em;color:var(--primary)}
+.dlg .body{display:grid;gap:16px}
+.dlg .foot{display:flex;justify-content:flex-end;gap:8px;padding-top:16px;border-top:1px solid var(--border)}
+.phone{position:relative;display:flex;flex-direction:column;justify-content:flex-end;width:min(100%,360px);height:720px;border-radius:28px;overflow:hidden;background:rgb(0 0 0 / .4);box-shadow:0 0 0 1px var(--border),0 0 0 8px color-mix(in oklab,var(--foreground) 8%,transparent)}
+.phone .dlg{width:100%;border-radius:18px 18px 0 0;padding:8px 16px 28px;gap:14px}
+.handle{display:grid;place-items:center;padding:2px 0}
+.handle span{width:40px;height:4px;border-radius:99px;background:var(--border)}
+/* the dates under the field */
+.dates{display:grid;gap:6px;padding-top:4px;width:100%}
+.dhd{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px}
+.dhd b{font-size:14px;font-weight:500;color:var(--foreground)}
+.dhd small{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted-foreground)}
+.dl{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.dr{display:flex;align-items:center;gap:8px;min-height:28px;font-size:14px}
+.dr .tx{color:var(--foreground);font-variant-numeric:tabular-nums}
+.dr.ex .tx{color:var(--muted-foreground);text-decoration:line-through}
+.cb{display:grid;place-items:center;width:20px;height:20px;flex:none;border:1px solid var(--muted-foreground);border-radius:6px}
+.cb.on{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground)}
+.cb svg{width:14px;height:14px;stroke-width:3}
+.cb.off{opacity:.5}
+.bdg{display:inline-flex;align-items:center;gap:6px;margin-inline-start:auto;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.bdg.info{background:color-mix(in srgb,var(--info,var(--primary)) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash))}
+.bdg.warning{background:color-mix(in srgb,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+.bdg.danger{background:color-mix(in srgb,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.more{justify-self:start;padding:0;border:0;background:none;border-radius:3px;font-size:12px;font-weight:600;color:var(--primary-on-wash);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted-foreground);border-top-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+.dfail{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:12px}
+.dfail .e{color:var(--destructive)}
+
+/* ======================= T: TIMELINE ROWS on the availability grid's axis ===
+   The box, the scroller, the sticky name column, the head, the hour lines, the day rule, the day
+   and hour labels and the zone line are availability-grid/availabilityGridClasses.ts restated
+   (AVAILABILITY_BOX, _SCROLL, _CONTENT, _HEAD, _HEAD_NAME, _NAME, _NAME_LINES, _NAME_TEXT,
+   _NAME_SECONDARY, _HEAD_TIMELINE, _CELL, _TIMELINE, _DAY_RULE, _OFF_HOURS, _HOUR_LABEL,
+   _HOUR_LABEL_UNDER_DAY, _DAY_LABEL, _ZONE), at its 40px an hour for several days and 56px for
+   one. The rows' lanes, blocks, window edges and the plate stay the timeline's own. */
+.tlr{display:grid;gap:12px;width:100%}
+.tzone{font-size:12px;color:var(--muted-foreground)}
+.tbox{overflow:hidden;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:12px}
+.tscr{overflow-x:auto;padding-block:4px;scroll-padding-inline:calc(160px + 18px) 18px}
+.tcon{position:relative;width:max-content;min-width:100%}
+.thead{display:flex;height:44px;border-bottom:1px solid var(--border)}
+.thead.days{height:56px}
+.trow{display:flex;border-bottom:1px solid var(--border)}
+.trow:last-child{border-bottom:0}
+.thn{position:sticky;inset-inline-start:0;z-index:10;display:flex;align-items:flex-end;width:160px;flex:none;padding:0 12px 6px;border-inline-end:1px solid var(--border);background:var(--card);font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.tlab{position:sticky;inset-inline-start:0;z-index:10;display:grid;align-content:center;width:160px;flex:none;padding:0 12px;border-inline-end:1px solid var(--border);background:var(--card)}
+.tlab b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;font-weight:600;color:var(--foreground)}
+.tlab small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11.5px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.tcell{position:relative;flex:none;padding:0 18px}
+.tax{position:relative;height:100%}
+.trow .tax{background:repeating-linear-gradient(to right,var(--border) 0 1px,transparent 1px var(--hour))}
+.thl{position:absolute;top:4px;padding-inline-start:4px;font-size:10.5px;line-height:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+.days .thl{top:18px}
+.thl.mid{font-weight:700;color:var(--foreground)}
+.tday{position:absolute;top:0;padding:3px 6px 0;font-size:11.5px;line-height:14px;font-weight:700;color:var(--foreground);white-space:nowrap;pointer-events:none}
+.trule{position:absolute;inset-block:0;width:2px;margin-inline-start:-1px;background:var(--border);pointer-events:none}
+.tclosed{position:absolute;inset-block:0;background:var(--muted);pointer-events:none}
+.tclosed.before{border-inline-end:1px solid var(--muted-foreground)}
+.tclosed.after{border-inline-start:1px solid var(--muted-foreground)}
+.tplate{position:absolute;height:36px;border-radius:5px;background:var(--card)}
+.tblk{border-top:0;border-bottom:0;border-inline-end:0;font-family:inherit;cursor:pointer;position:absolute;display:grid;align-content:start;gap:1px;height:36px;overflow:hidden;padding:3px 6px 3px 3px;border-radius:5px;border-inline-start:3px solid var(--edge);font-size:11.5px;line-height:15px;text-align:start}
+.tblk b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700}
+.tblk span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.tblk.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+.tblk.neutral{background:var(--muted);color:var(--foreground);--edge:var(--muted-foreground)}
+.tblk.info{background:color-mix(in srgb,var(--info,var(--primary)) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash));--edge:var(--info,var(--primary))}
+.tblk.success{background:color-mix(in srgb,var(--success) 10%,transparent);color:var(--success-on-wash);--edge:var(--success)}
+.tblk.warning{background:color-mix(in srgb,var(--warning) 10%,transparent);color:var(--warning-on-wash);--edge:var(--warning)}
+.tblk.danger{background:color-mix(in srgb,var(--destructive) 10%,transparent);color:var(--destructive-on-wash);--edge:var(--destructive)}
+.tphone{width:min(100%,360px);padding:12px 10px;border-radius:24px;background:var(--background);box-shadow:0 0 0 1px var(--border),0 0 0 8px color-mix(in oklab,var(--foreground) 8%,transparent)}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 21 — the recurrence builder and timeline days</h1>
+<p class="lede"><b>APPROVED by the owner on 2026-12-24, with every recommendation.</b> Two pieces of work, each with its choices numbered and the recommended one first. <b>R</b> (#219) lets the recurrence builder name any weekday's place in its month, the first to the fourth or the last, for a monthly and a yearly rule, where today it offers only the start's own; and lets the caller hand the field the list of dates its own service computes, badges included, instead of the field's expansion. <b>T</b> (#220) moves <code>TimelineRows</code> from one day's <code>'HH:MM'</code> onto instants in a zone and onto the availability grid's axis and look, as the owner asked ("match the mockup to the grid"), so a window or a block can run past midnight and over several days, and a day the clocks change on is drawn as long as it really is.</p>
+<p class="lede">The examples come from the bicycle workshop: the stock count on the last Friday of each month, the open evening in November, and the test rig, the front bay and the night desk over two nights, one of them the night the clocks go back. Every figure was measured with <code>packages/tokens/src/contrast.ts</code> over the roles read with <code>css.ts</code>, in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark), under the light selector and both dark preludes (which agree for every reading here), pair path for inks and indicator path for edges, rules, marks and rings. Entries are named by their spelling first and by their place in <code>contract.json</code> today (110 <code>pairs</code>, 146 <code>indicators</code>) second. Readings under their floor are marked <span class="under">like this</span>, and an indicator under 4.5 that clears its 3:1 <span class="soft">like this</span>.</p>
+<p class="toc"><a class="lk" href="#r">R The recurrence builder</a><a class="lk" href="#t">T Timeline days, on the grid's terms</a><a class="lk" href="#decisions">Open choices</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= R ======================= -->
+<section class="sec" id="r">
+  <header>
+    <p class="n">Stage 21 · RecurrenceField · R (#219)</p>
+    <h2>R — any weekday's place, and the caller's own dates</h2>
+    <p><b>The problem, part one.</b> The builder's monthly row offers the choices that follow from the start (core's <code>recurrenceStartChoices</code>): its day, its weekday's place in the month, and the last working day when the start is one. A rule on another weekday, <code>FREQ=MONTHLY;BYDAY=-1FR</code> with a Tuesday start, cannot be built, and a stored one is kept: shown as its text in the monospace face, with the lock note, and not editable. The yearly row is the same, one month further out.</p>
+    <p><b>The problem, part two.</b> <code>preview</code> lists the dates with core's <code>expandRecurrence</code>, in the browser. A caller whose own service computes the dates (its holidays, its own month-end rule, its zone data) can disagree with that list, and then an unticked date names a day the service never generated.</p>
+    <p><b>The proposal.</b> As recommended, the monthly row keeps two options: <b>On day 26</b>, and <b>On the [place] [weekday]</b>, whose place and weekday are two selects drawn under the option while it is chosen, the start's own as their first values (R-1 A). The yearly row is the same with a third select, the month (R-2 A). The weekday select ends with <b>Weekday (Monday to Friday)</b>, at any place (R-3 A). A start the chosen pattern does not fall on draws the weekly row's off-start note. And a new prop, <code>occurrences</code>, hands the field the dates to list: with it the field expands nothing, marks a date excluded by <code>exdates</code> as it does today, and draws a waiting look while the caller fetches a new list (R-4 A, R-5 A).</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr full">
+        <p class="st">Recommended (R-1 A, R-3 A): a monthly rule on the last Friday, the start a Tuesday, the note under the place</p>
+        <div class="dlg-stage" data-dlg="monthly"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">The weekday select open, Friday chosen and highlighted; the working day after a separator</p>
+        <div class="dlg-stage" data-dlg="open"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">Recommended (R-2 A): a yearly rule on the fourth Thursday of November, the place focused by keyboard</p>
+        <div class="dlg-stage" data-dlg="yearly"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">The first option chosen: no selects are drawn, the second option says the start's own place</p>
+        <div class="dlg-stage" data-dlg="day"></div>
+      </div>
+    </div>
+    <p class="st" style="margin-top:20px">The other ways to draw the row (choice R-1), the same rule</p>
+    <div class="cols" style="margin-top:8px">
+      <div class="vr full"><p class="st">B — today's options, and a fourth, "On another weekday", that opens the selects</p><div class="onCard" data-row="b"></div></div>
+      <div class="vr full"><p class="st">C — a segmented choice of the kind, then the selects</p><div class="onCard" data-row="c"></div></div>
+    </div>
+    <p class="st" style="margin-top:20px">Below <code>md</code>, the builder is the dialog's sheet: the place wraps under its option at 360px, and right to left</p>
+    <div class="cols" style="margin-top:8px">
+      <div class="vr"><div class="phone" data-phone="ltr"></div></div>
+      <div class="vr"><div class="phone" dir="rtl" data-phone="rtl"></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The dates the caller hands in (R-4, R-5)</h3>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr full">
+        <p class="st">Recommended (R-4 A): the caller's dates, with its badges; one unticked, which writes <code>exdates</code></p>
+        <div data-dates="ready"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">Recommended (R-5 A): a new rule applied, the caller fetching; the old dates stay, their boxes faded and disabled, <code>aria-busy</code></p>
+        <div data-dates="pending"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">The caller could not list the dates, on a card, with "Try again"</p>
+        <div class="onCard" data-dates="error"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">A rule the field keeps as text still lists the caller's dates: new with <code>occurrences</code></p>
+        <div data-dates="kept"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">Right to left, the caller's dates on a card</p>
+        <div class="onCard" dir="rtl" data-dates="ready"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">R-5 B, not recommended: the list gives way to one line while the caller fetches</p>
+        <div data-dates="replaced"></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The proposed API</h3>
+  <div class="api">
+    <div><p>Vue</p><pre class="code">&lt;RecurrenceField
+  v-model="rule"
+  v-model:exdates="skipped"
+  start="2027-01-26"
+  time-zone="Europe/Berlin"
+  preview
+  :occurrences="dates"
+  :occurrences-pending="fetching"
+  :occurrences-error="failed"
+  @occurrences-retry="fetchDates"
+/&gt;
+// dates: { value: '2027-01-29', date: '2027-01-29',
+//          badge: { label: 'Bank holiday', tone: 'warning' } }[]</pre></div>
+    <div><p>React</p><pre class="code">&lt;RecurrenceField
+  value={rule}
+  onValueChange={setRule}
+  exdates={skipped}
+  onExdatesChange={setSkipped}
+  start="2027-01-26"
+  timeZone="Europe/Berlin"
+  preview
+  occurrences={dates}
+  occurrencesPending={fetching}
+  occurrencesError={failed}
+  onOccurrencesRetry={fetchDates}
+/&gt;</pre></div>
+  </div>
+  <pre class="code">// core, recurrence.ts (R-1 A, R-2 A, R-3 A)
+//   RecurrenceMonthly  { kind: 'position'; position: 1 | 2 | 3 | 4 | -1; weekday: Weekday | 'workday' }
+//                      any weekday at any place, no longer only the start's; 'workday' at any place:
+//                      BYDAY=MO,TU,WE,TH,FR;BYSETPOS=n, n in 1..4 or -1 (read and written)
+//   RecurrenceYearly   { month: 1..12; position; weekday }, any month
+//   parseRecurrence    a monthly or yearly place is editable whatever the start's; still kept: several
+//                      places (BYDAY=1MO,3MO), several months, a negative or listed BYMONTHDAY, BYWEEKNO,
+//                      and every part it does not know
+//   recurrenceOffStart now also says a monthly or yearly place the start is not on, as for weekdays
+//   followStart        moves a place only when it was the old start's own; a place the person chose
+//                      stays where it is (the 2026-12-22 note that "a yearly rule holds its start" goes)
+//
+// RecurrenceField, the dates (R-4 A, R-5 A)
+//   occurrences?: readonly RecurrenceListedDate[]   given: listed as given, in order; nothing is expanded
+//   RecurrenceListedDate = Pick&lt;RecurrenceOccurrence, 'value' | 'date' | 'time' | 'instant'&gt;
+//                          &amp; { badge?: RecurrenceBadge | null }   (the caller's list has no `excluded`:
+//                          a date is excluded when `exdates` names it, by recurrenceExcludes, as today)
+//   occurrencesLimited?: boolean       the caller stopped listing: the limit line, with the given count
+//   occurrencesPending?: boolean       the waiting look (R-5 A)
+//   occurrencesError?: boolean         the error line; `occurrences-retry` (React onOccurrencesRetry)
+//   occurrenceBadge                    still asked, for a date the caller gave no `badge` (undefined)
+//
+// class strings: RECURRENCE_PLACE  'ms-[30px] mt-1.5 flex flex-wrap items-center gap-2 text-sm'
+//                (a role="group" named by its option's label; SelectField at w-auto, as the cron builder)
+//                RECURRENCE_DATES_PENDING  'inline-flex items-center gap-1.5'  (the count's place)
+//                RECURRENCE_DATES_ERROR    'flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-xs'
+// labels (new): recurrencePlace 'Place in the month', recurrenceWeekday 'Day of the week',
+//               recurrenceMonth 'Month', recurrenceWorkdayChoice 'Weekday (Monday to Friday)',
+//               recurrenceDatesUpdating 'Updating the dates…', recurrenceDatesFailed
+//               'The dates could not be listed.', recurrenceDatesRetry 'Try again'</pre>
+
+  <h3 class="dh">Keyboard and accessibility</h3>
+  <ul class="kb">
+    <li><b>The option's name is the sentence.</b> The second radio is named by its label, which follows the selects ("On the last Friday"), so a reader moving through the group hears the rule, not "On the". The selects sit in a <code>role="group"</code> named by that label, each named by <code>aria-label</code> (<code>recurrencePlace</code>, <code>recurrenceWeekday</code>, <code>recurrenceMonth</code>), the cron builder's "At" row exactly.</li>
+    <li><b>Order and reach.</b> Tab goes from the radio group (one stop, arrows wrap, the radio pattern) to the place select, the weekday select and, for a yearly rule, the month select, then on to Ends. Choosing the first option takes the selects away and the focus stays on the radio. Choosing the second by keyboard leaves the focus on it, and the selects follow it in the order.</li>
+    <li><b>The off-start note</b> is joined to the group's description, so the weekday select is heard with it, as the weekly chips are today. It speaks no live words: the sentence below, said politely once the edits pause for 700 ms, carries the change.</li>
+    <li><b>The waiting list</b> carries <code>aria-busy="true"</code> on its group and its words "Updating the dates…" in the count's place, which the group's description already names, so a reader on a faded box hears why it cannot be ticked. The boxes are disabled natively: the dates are the old rule's, and ticking one would write an exclusion for a date the new rule may not have. The error line is not live either; the caller's own status says the failure.</li>
+  </ul>
+  <div data-figs='["r radio label","r radio rest","r radio chosen","r select text light","r select text dark","r select placeholder","r select edge","r ring gap","r list row","r list row hl","r list ring","r note","r warn glyph","r summary"]'></div>
+  <p class="ns"><b>No new pairing in the builder.</b> The option's label is <code>--foreground</code> on <code>--popover</code> (the eighty-seventh of <code>pairs</code>), the circle at rest <code>--muted-foreground</code> against <code>--popover</code> (the dialog's field-edge entry, the forty-sixth of <code>indicators</code>, 4.74 at worst) and chosen <code>--primary</code> against it (the toast's entry, the twenty-fifth, 5.79). A select's value is the field ground's: in light <code>--foreground</code> on <code>--popover</code>, in dark on a 30% <code>--input</code> wash over it (the numeric keypad's entry, the hundred-and-fifth of <code>pairs</code>, 12.67 at worst); its resting edge is the field-edge entry again, and its ring <code>--ring</code> against its <code>--background</code> gap (the eighty-sixth of <code>indicators</code>, <span class="soft">3.28</span>, noix light). The list is the select's own: rows <code>--popover-foreground</code> on <code>--popover</code> (the sixty-eighth), the highlighted row <code>--accent-foreground</code> on <code>--accent</code> (the forty-second), and its inset ring <code>--ring</code> against <code>--accent</code>, recorded at <span class="under">2.90</span> in noix light (the forty-ninth of <code>indicators</code>, in the owner's ring bundle). The note is the forty-first of <code>pairs</code> and its glyph <code>--warning</code> against <code>--popover</code> (the sixty-sixth of <code>indicators</code>); the sentence is the copy field's ground over a popover (the eighty-fourth of <code>pairs</code>). <b>Not measurable</b>, as at every <code>SegmentedChoice</code>: the chosen frequency on <code>--accent-tint</code> in kingfisher dark, a <code>color-mix()</code> the gate refuses.</p>
+  <div data-figs='["r date page","r date card","r muted page","r muted card","r box rest page","r box ticked page","r tick","r badge info page","r badge warning page","r badge danger page","r spinner page","r spinner card","r error page","r error card","r retry page","r retry card","r kept mono page"]'></div>
+  <p class="ns"><b>No new pairing under the field either.</b> Every reading is one the list has drawn since issue 162: the date <code>--foreground</code> on the page and a card (the twenty-eighth and twenty-ninth of <code>pairs</code>), the count, an excluded date and the new waiting words <code>--muted-foreground</code> on them (the twenty-fifth and twenty-sixth), the box at rest and ticked (the fortieth and thirty-fourth of <code>indicators</code>, and its tick, the eighty-second), the badges' tones over the page (the seventy-ninth, third and eighth of <code>pairs</code>; danger 4.63 at worst, kingfisher light). The spinner is the box's own reading, <code>--muted-foreground</code> against the page and a card (the fortieth and thirty-ninth of <code>indicators</code>), the error line plain <code>--destructive</code> on them (the thirtieth and thirty-first of <code>pairs</code>, 4.90 at worst) and "Try again" plain <code>--primary-on-wash</code> on them (the fortieth and thirty-third). A kept rule's text on the trigger is the field ground's <code>--foreground</code> (the ninety-ninth). A faded box is the recipe's disabled control, under every floor by design and no entry; the date beside it keeps its full ink.</p>
+</section>
+
+<!-- ======================= T ======================= -->
+<section class="sec" id="t">
+  <header>
+    <p class="n">Stage 21 · TimelineRows · T (#220)</p>
+    <h2>T — rows over several days, drawn as the availability grid draws them</h2>
+    <p><b>The problem.</b> A row's window and a block's times are <code>'HH:MM'</code> on one unnamed day (<code>'24:00'</code> its end), and every row shares one axis of whole hours. A window from 18:00 to 08:00, a test that runs through the night, two evenings side by side, and the night the clocks go back (whose hour from 02:00 to 03:00 comes twice) cannot be said: rows that belong to different days read as the same day, and a 25-hour day is drawn as 24.</p>
+    <p><b>The proposal, revised to the owner's word: take the availability grid's.</b> Every time is an instant read in <code>timeZone</code>, exactly as <code>AvailabilityGrid</code> takes it (T-1 A). The axis is the grid's own core axis, built from one run of hours by a second constructor, after one shared change that both families take: each day is drawn as long as it really is, so the long day is no longer cut (T-2 A). The rows are drawn in the grid's box: its scroller, its sticky name column, its head (44px, and 56px with a day's name on a line of its own over the hours), its 40px hours with their lines, its 2px day rule, its labels and its "Times in {zone}" line above the box (T-3 A, T-4 A, T-7 A). A block over midnight is the grid's pieces joined into one block (T-5 A). The hour the clocks skip has no label and no width, as in the grid; the hour that comes twice is now drawn in both, and its two labels carry the zone's short name (T-6 A). <code>'HH:MM'</code> stays what it is today.</p>
+    <p><b>Where the timeline must differ</b>, one line each:</p>
+    <ul class="kb">
+      <li><b>Lanes.</b> A row grows a lane for each block it overlaps, because a timeline row holds several blocks that may overlap, where a grid row is one person's busy time at one fixed 48px height; its first lane is the grid's 48px.</li>
+      <li><b>Blocks.</b> A block keeps its title and its time on two lines in a tone's 10% wash with a 3px edge, because a block is a thing to read and edit, where the grid's busy fill is a mark at full strength.</li>
+      <li><b>The plate.</b> A block sits on an opaque <code>--card</code> plate, because its wash is translucent and the grid's hour lines and day rule would run through its ink, which the grid's opaque fills never let them do.</li>
+      <li><b>One block over midnight.</b> The grid's pieces of one block are joined into one, because a timeline block is moved, resized and carried as one thing.</li>
+      <li><b>The name column</b> is the grid's at the timeline's 160px, because a row holds no face, and it stays beside a scroller on a phone, because the grid's phone bar has no titles and nothing to carry.</li>
+      <li><b>The window.</b> A row's closed time outside its window and the window's edges stay the timeline's, because a grid row's working hours are a band inside one day.</li>
+    </ul>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="vr full">
+      <p class="st">Recommended: a night across midnight, Friday 22 October 18:00 to Saturday 10:00, Europe/Berlin; the test crosses the day rule as one block; the night check is focused by keyboard</p>
+      <div class="tlr" data-tl="night"></div>
+    </div>
+    <div class="cols wide" style="margin-top:20px">
+      <div class="vr full">
+        <p class="st">The night the clocks go back, Saturday 30 October 20:00 to Sunday 06:00: eleven real hours, 02:00 twice, each with the zone's short name (T-6 A); the ride test is nine hours long</p>
+        <div class="tlr" data-tl="back"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">The night the clocks go forward, Sunday 28 March 00:00 to 06:00: one day, so the grid's one-day head (44px, 56px an hour); five real hours, no 02:00</p>
+        <div class="tlr" data-tl="forward"></div>
+      </div>
+    </div>
+    <p class="st" style="margin-top:20px">At 360px, scrolled to midnight: the name column holds at the start, as in the grid; the day's name stands at its day's start (T-4 A); right to left, the rows mirror</p>
+    <div class="cols" style="margin-top:8px">
+      <div class="vr"><div class="tphone"><div class="tlr" data-tl="phone"></div></div></div>
+      <div class="vr"><div class="tphone" dir="rtl"><div class="tlr" data-tl="phone-rtl"></div></div></div>
+    </div>
+    <p class="st" style="margin-top:20px">The other ways (T-3 B, T-5 B), and the block without its plate</p>
+    <div class="cols wide" style="margin-top:8px">
+      <div class="vr full"><p class="st">T-3 B — no day line: 00:00 in bold, and the rule</p><div class="tlr" data-tl="bold"></div></div>
+      <div class="vr full"><p class="st">T-5 B — the grid's pieces as they come, the test cut at midnight into two</p><div class="tlr" data-tl="split"></div></div>
+      <div class="vr full"><p class="st">Avoided: no plate, so the grid's hour lines and day rule run through each wash</p><div class="tlr" data-tl="noplate"></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The proposed API</h3>
+  <div class="api">
+    <div><p>Vue</p><pre class="code">&lt;TimelineRows
+  :rows="[{ id: 'rig', label: 'Test rig',
+            window: { start: '2027-10-22T18:00+02:00',
+                      end: '2027-10-23T08:00+02:00' } }]"
+  :blocks="[{ id: 't7', rowId: 'rig', title: 'Brake endurance test',
+              start: '2027-10-22T20:00+02:00',
+              end: '2027-10-23T06:00+02:00', tone: 'info' }]"
+  time-zone="Europe/Berlin"
+  @change="keep"
+/&gt;</pre></div>
+    <div><p>React</p><pre class="code">&lt;TimelineRows
+  rows={rows}
+  blocks={blocks}
+  timeZone="Europe/Berlin"
+  axis={{ start: '2027-10-30T22:00+02:00',
+          end: '2027-10-31T06:00+01:00' }}
+  onChange={keep}
+/&gt;</pre></div>
+  </div>
+  <pre class="code">// a time: 'HH:MM' (today's form, one unnamed day, today's own axis) | an instant (an ISO string with
+//   an offset, or epoch ms), as AvailabilitySpan takes it. One component draws one form.
+// timeZone?: string   the IANA zone, as on AvailabilityGrid; the runtime's when unset
+// axis unset: from the earliest window's start to the latest window's end, out to whole hours
+// TimelineRowsChange / TimelineBlockScope: an instant is written back by availabilityInstant, an ISO
+//   string with the zone's offset then, to the minute; 'HH:MM' as today
+//
+// core, availabilityGrid.ts, the one shared change (both families):
+//   AvailabilityAxis gains  starts: readonly number[]   each shown day's position on the axis
+//                           bounds: readonly [number, number][]   each day's drawn instants (epoch ms)
+//   availabilityAxis(date, days, hours, timeZone)  fills them as today, but each day is as long as it
+//     really is: a day an hour comes twice in its shown hours is an hour longer (no longer cut at its
+//     last drawn minute), and a day an hour is skipped is an hour shorter (no empty hour at its end).
+//     dayBounds, dayLength, availabilityPieces, availabilityHourMarks, availabilityInstant and
+//     positionAt read starts and bounds instead of index * span.
+//   availabilityRunAxis(start, end, timeZone)  new: one run of real minutes, out to whole hours, the
+//     days it touches; the first day from start, the last to end; continuous. The timeline's axis.
+//   availabilityHourMarks  a mark of an hour that comes twice carries repeat: 1 | 2, and the second
+//     has its own mark (T-6 A), so a family can label both
+//
+// What the shared change does to the grid: only on a day the clocks change inside its shown hours
+//   (in Europe, hours that include 02:00 to 03:00, so continuous 0 to 24): that day is 60 minutes
+//   wider or narrower, every later day moves by that much, a block or the range in the repeated hour
+//   is drawn where today it is cut, the day rules and the day names follow starts, and the repeated
+//   hour's second start is labelled "02:00 GMT+1" beside "02:00 GMT+2". A grid with 07:00 to 19:00
+//   draws nothing differently. Its hour lines stay right, because every real hour is 60 minutes.
+//
+// class strings: the grid's, restated (AVAILABILITY_SCROLL at calc(160px+18px), AVAILABILITY_HEAD
+//   with --brix-availability-head 44px and 56px with several days, AVAILABILITY_HEAD_NAME,
+//   AVAILABILITY_NAME at w-40, AVAILABILITY_CELL, AVAILABILITY_TIMELINE, AVAILABILITY_DAY_RULE,
+//   AVAILABILITY_DAY_LABEL, AVAILABILITY_HOUR_LABEL, AVAILABILITY_HOUR_LABEL_UNDER_DAY,
+//   AVAILABILITY_ZONE), 40px an hour with several days and 56px with one; the timeline's own:
+//   TIMELINE_ROWS_PLATE  'pointer-events-none absolute h-9 rounded-[5px] bg-card'
+// labels (new): timelineRowsZone 'Times in {zone}' (availabilityGridZone's wording),
+//   timelineRowsBlockDays '{title}, {row}, {startDay} {start} to {endDay} {end}',
+//   timelineRowsWindowDays '{startDay} {start} – {endDay} {end}'</pre>
+
+  <h3 class="dh">Reading the days</h3>
+  <ul class="kb">
+    <li><b>Names carry the day</b>, as the grid's do ("{day}: {span}"): when the axis reaches a second day a block's name says both days ("Brake endurance test, Test rig, Friday 22 October 20:00 to Saturday 23 October 06:00", <code>timelineRowsBlockDays</code>, the grid's <code>dayName</code>), and so do a carry's announcements; a row's default second line says the weekdays ("Fri 18:00 – Sat 08:00"). On one day nothing changes.</li>
+    <li><b>A time that comes twice</b> carries the zone's short name (<code>timeZoneName: 'short'</code> in <code>locale</code>, "GMT+2" and "GMT+1" in English for Berlin), on the two hour labels, on a block's time and in its name, and nowhere else, so an ordinary night reads as the grid reads it today.</li>
+    <li><b>The keyboard is today's.</b> ArrowLeft and ArrowRight move a carried block by <code>step</code> real minutes, so a block moved across the repeated hour on 31 October moves through it, never skips it; Shift moves its end; ArrowUp and ArrowDown move it to the nearest row whose window holds its length. A move across the rule is a move like any other, clamped to the window. The scroller's <code>scroll-padding-inline</code> is the grid's, so a focused block comes to rest clear of the sticky name column.</li>
+    <li><b>The zone</b> is the grid's line, "Times in Central European Time" (core's <code>availabilityZoneName</code>), above the box in <code>--muted-foreground</code> on the page, and in the rows' caption; the runtime's own zone is named only once mounted, because a server cannot know it.</li>
+  </ul>
+  <div data-figs='["t day label","t hour label","t zone line","t day rule card","t day rule muted","t hour line card","t window edge card","t window edge muted","t closed vs card","t label","t label secondary","t block info","t block success","t block warning","t block danger","t block neutral","t ring info wash","t ring warning wash","t ring neutral","t info ink over rule","t success ink over rule","t warning ink over rule","t danger ink over rule"]'></div>
+  <p class="ns"><b>No new entry; every reading is one the grid or the timeline already makes.</b> The day's name and the bold 00:00 are <code>--foreground</code> on <code>--card</code> (the twenty-ninth of <code>pairs</code>, 14.11 at worst), the hour labels <code>--muted-foreground</code> on it (the twenty-sixth, 4.73), and the zone line, above the box as in the grid, <code>--muted-foreground</code> on the page (the twenty-fifth, 4.73). The hour lines and the day rule are the grid's <code>--border</code>, against <code>--card</code> recorded at 1.26-1.43 (the fifth of <code>indicators</code>) and against closed time's <code>--muted</code> at 1.15-1.37 (the fourth): decoration, as in the grid, where the day's name carries the day. The window's edge, the closed time, the labels, the blocks' tones and the rings are today's, on today's entries: the tone inks over the card (the eightieth, twentieth, fourth and eleventh of <code>pairs</code>, danger 4.63 at worst), the neutral block's <code>--foreground</code> on <code>--muted</code> (the twenty-fourth), and the inset ring on a tone's wash, recorded at <span class="under">2.85</span> and <span class="under">2.87</span> in noix light (the sixty-fifth and fifty-ninth of <code>indicators</code>, the owner's ring bundle), or on the neutral <code>--muted</code> (the eighty-fifth, <span class="soft">3.01</span>). <b>The plate is what makes the grid's lines safe here</b>: without it, where a line crosses a translucent wash, the danger ink reads <span class="under">3.69</span> (kingfisher light) and the info ink <span class="under">4.03</span> (noix light), by hand and by no entry.</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 21 · Open choices</p>
+    <h2>What the owner decides</h2>
+    <p>Each with the recommendation first.</p>
+  </header>
+  <p class="dh">R — the recurrence builder</p>
+  <ol class="dec">
+    <li><b>R-1, the monthly row.</b> <span class="prop rec">recommended</span> A, two options as the rule has two kinds: "On day 26" and "On the [place] [weekday]", whose two selects are drawn under the option while it is chosen, a group named by the option's label, as the cron builder draws its "At" row; the selects start on the start's own place and weekday, so the builder opens on today's choice. A choice the start does not fall on draws the weekly row's off-start note ("The start, {date}, is not on this pattern. It still counts as the first time.", <code>recurrenceOffStart</code>), RFC 5545's rule that the start is always the first date. The other ways are B, today's options with a fourth, "On another weekday", that opens the selects (four options where the rule has two kinds, and the start's place said twice), and C, a segmented choice of the kind with the selects or a day under it (a second control type in a row that is a radio group today).</li>
+    <li><b>R-2, the yearly row.</b> <span class="prop rec">recommended</span> A, the same row with a third select, the month: "On the [fourth] [Thursday] of [November]", the start's date as the first option as today, with its note. This reverses the 2026-12-22 note that left the month to the start: that note held because <code>parseRecurrence</code>, <code>recurrenceOffStart</code> and <code>followStart</code> assumed a yearly rule holds its start, and R-1 A drops that assumption for the monthly place anyway, so the month costs nothing more. The other way is B, a free place and weekday in the start's month only, which leaves a stored rule in another month kept.</li>
+    <li><b>R-3, the working day.</b> <span class="prop rec">recommended</span> A, "Weekday (Monday to Friday)" as the last entry of the weekday select, after a separator, at any place, written <code>BYDAY=MO,TU,WE,TH,FR;BYSETPOS=n</code> (n from 1 to 4, or -1) and read the same way, a valid RFC 5545 rule ("the second working day of the month"). The other way is B, the working day only with "last", as today, the entry disabled beside another place.</li>
+    <li><b>R-4, the caller's dates.</b> <span class="prop rec">recommended</span> A, a prop, <code>occurrences</code>, the dates to list in order, each in the shape the field already lists (<code>value</code>, <code>date</code>, <code>time</code>, <code>instant</code>) with an optional <code>badge</code>. Given, the field expands nothing; a date is excluded when <code>exdates</code> names it (core's <code>recurrenceExcludes</code>), so ticking marks a date at once, before the caller answers, and the caller lists its excluded dates too, as <code>expandRecurrence</code> does. <code>occurrencesLimited</code> draws the limit line, with the given count. A kept rule lists the caller's dates too. The other ways are B, an <code>expand(rule, { start, timeZone, exdates })</code> function the field calls and waits for, which puts the field in charge of a request, its races and its errors, and C, a slot for the whole list, which loses the boxes, the count and the exclusions the field writes.</li>
+    <li><b>R-5, while the caller fetches.</b> <span class="prop rec">recommended</span> A, <code>occurrencesPending</code>: the old dates stay drawn at full ink, their boxes disabled (the recipe's <code>opacity-50</code>, the control alone), the count's place says "Updating the dates…" beside the spinner, and the group carries <code>aria-busy</code>; nothing jumps, and no exclusion is written against the old rule. <code>occurrencesError</code> draws "The dates could not be listed." in <code>--destructive</code> with "Try again" (<code>occurrences-retry</code>). The other way is B, the list replaced by the waiting line until the new dates come, which empties and refills the list on every Apply.</li>
+    <li><b>R-6, the day of the month.</b> <span class="prop rec">recommended</span> not in this stage: "On day 26" stays the start's day, because the issue asks for the weekday's place, and a free day (1 to 31, and the last) is its own question about short months. The other way is a day select beside the place, drawn the same way.</li>
+  </ol>
+  <p class="dh">T — timeline days, on the availability grid's terms</p>
+  <ol class="dec">
+    <li><b>T-1, the time.</b> <span class="prop rec">recommended</span> A, the grid's: instants (an ISO string with an offset, or epoch ms) read in <code>timeZone</code>, written back by core's <code>availabilityInstant</code> with the zone's offset then; <code>'HH:MM'</code> kept as today's one-day form on today's own axis, so no 1.x caller changes. The other ways are B, <code>'HH:MM'</code> with an end before its start read as the next day, which names no day and cannot tell the two 02:30s of 31 October apart, and C, zone-less wall date-times, which names the day and still cannot.</li>
+    <li><b>T-2, the axis.</b> <span class="prop rec">recommended</span> A, the grid's core axis with one shared change: <code>AvailabilityAxis</code> carries each day's position and drawn instants (<code>starts</code>, <code>bounds</code>), so each day is as long as it really is, and a second constructor, <code>availabilityRunAxis(start, end, timeZone)</code>, builds one run of hours across days on the same type, for the timeline. Pieces, hour marks, instants and ranges are then the grid's functions. For the grid it changes only a day the clocks change inside its shown hours, which is drawn an hour wider or narrower instead of cut or left with an empty hour (the API above says what moves). The other ways are B, the grid's axis as it ships, which cuts the night of 31 October an hour short and shows every day from the same wall hour, so a run from Friday 18:00 to Saturday 10:00 cannot be drawn at all, and C, a timeline-only axis beside the grid's (the first draft's), which duplicates the zone logic.</li>
+    <li><b>T-3, the day's boundary.</b> <span class="prop rec">recommended</span> A, the grid's several-day head: 56px, the day's name on a line of its own at the top (<code>AVAILABILITY_DAY_LABEL</code>, the grid's <code>dayName</code>), the hours under it (<code>top-[18px]</code>) at 40px an hour, its hour lines (<code>AVAILABILITY_TIMELINE</code>), its 2px day rule at each midnight in the zone, and its 18px of room at each end; one day keeps the grid's 44px head at 56px an hour. With it every block sits on the opaque plate. The other way is B, no day line: the rule and 00:00 in bold, which names no day.</li>
+    <li><b>T-4, the name column and the day's name while scrolling.</b> <span class="prop rec">recommended</span> A, the grid's: the name column sticky at the start over the timeline that passes under it (<code>AVAILABILITY_NAME</code>, at 160px), and the day's name standing at its day's start; scrolled into a day, the row's second line and the blocks' names still say the day. The other way is B, the day's name also sticky at the scroller's start (the first draft's), a part the grid does not have.</li>
+    <li><b>T-5, a block over midnight.</b> <span class="prop rec">recommended</span> A, the grid's pieces (<code>availabilityPieces</code>, one per day) joined where they meet at a midnight, so the block is drawn once over the rule, as long as it lasts, its time plain ("20:00–06:00") and its name saying both days; it moves, resizes and carries as one thing. The other way is B, the pieces as the grid draws them, which a reader takes for two blocks and a pointer drags by either half.</li>
+    <li><b>T-6, the hours the clocks change.</b> <span class="prop rec">recommended</span> A, the grid's rule for the skipped hour (no label, no width), and, with the shared axis drawing the repeated hour, both its labels with the zone's short name ("02:00 GMT+2", "02:00 GMT+1"), and a time inside it the same ("02:30 GMT+2–02:30 GMT+1"), in both families. The other way is B, the grid's rule as it ships: the repeated hour labelled at its first start only and its times plain, which draws "02:30–02:30" for the alarm check.</li>
+    <li><b>T-7, the zone.</b> <span class="prop rec">recommended</span> A, the grid's: "Times in {zone}" (<code>AVAILABILITY_ZONE</code>, core's <code>availabilityZoneName</code>) above the box, the timeline having no toolbar to put it in, and in the rows' caption, named once mounted when it is the runtime's. The other way is B, not printed, the caller naming it beside the rows.</li>
+  </ol>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function ic(n){return '<svg class="i" aria-hidden="true"><use href="#i-'+n+'"/></svg>'}
+  var n=0;function uid(){n+=1;return 'x-'+n}
+
+  // Measured with packages/tokens/src/contrast.ts over the roles read with css.ts, under the
+  // light selector and both dark preludes (which agree for every reading here), in house order
+  // (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark),
+  // rounded to two places; pair path for inks, indicator path for edges, rules, marks and rings.
+  var F={
+    "r radio label":[19.79,17.17,17.80,14.11,17.39,14.59],
+    "r radio rest":[4.74,6.93,5.60,7.20,5.54,7.61],
+    "r radio chosen":[9.34,12.11,9.65,6.46,5.79,7.51],
+    "r select text light":[19.79,17.17,17.80,14.11,17.39,14.59],
+    "r select text dark":[19.79,15.24,17.80,12.67,17.39,12.75],
+    "r select placeholder":[4.73,6.14,5.60,6.46,5.54,6.65],
+    "r select edge":[4.74,6.93,5.60,7.20,5.54,7.61],
+    "r ring gap":[9.34,13.38,9.65,7.00,3.28,8.21],
+    "r list row":[19.79,17.17,17.80,14.11,17.39,14.59],
+    "r list row hl":[16.43,14.49,12.80,11.22,12.75,11.50],
+    "r list ring":[8.56,10.22,8.44,5.14,2.90,5.92],
+    "r note":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "r warn glyph":[5.02,9.61,5.02,8.98,5.02,9.21],
+    "r summary":[19.13,16.15,17.20,13.34,16.76,13.82],
+    "r date page":[19.79,18.96,17.80,15.29,17.39,15.95],
+    "r date card":[19.79,17.17,17.80,14.11,17.39,14.59],
+    "r muted page":[4.73,7.63,5.60,7.80,5.54,8.32],
+    "r muted card":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "r box rest page":[4.74,7.66,5.60,7.80,5.54,8.32],
+    "r box ticked page":[9.34,13.38,9.65,7.00,5.79,8.21],
+    "r tick":[9.34,9.63,9.65,6.23,5.79,6.05],
+    "r badge info page":[7.89,11.35,8.21,6.04,5.03,7.08],
+    "r badge warning page":[6.94,10.25,6.96,9.05,6.96,9.52],
+    "r badge danger page":[4.63,6.23,5.58,5.56,4.87,6.53],
+    "r spinner page":[4.74,7.66,5.60,7.80,5.54,8.32],
+    "r spinner card":[4.74,6.93,5.60,7.20,5.54,7.61],
+    "r error page":[4.90,6.89,6.57,6.32,5.69,7.50],
+    "r error card":[4.90,6.24,6.57,5.83,5.69,6.86],
+    "r retry page":[9.34,13.38,9.65,7.00,5.79,8.21],
+    "r retry card":[9.34,12.12,9.65,6.46,5.79,7.51],
+    "r kept mono page":[19.79,17.49,17.80,13.62,17.39,13.85],
+    "t day label":[19.79,17.17,17.80,14.11,17.39,14.59],
+    "t hour label":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "t zone line":[4.73,7.63,5.60,7.80,5.54,8.32],
+    "t day rule card":[1.26,1.32,1.28,1.33,1.26,1.43],
+    "t day rule muted":[1.15,1.37,1.17,1.15,1.15,1.24],
+    "t hour line card":[1.26,1.32,1.28,1.33,1.26,1.43],
+    "t window edge card":[4.74,6.93,5.60,7.20,5.54,7.61],
+    "t window edge muted":[4.35,5.85,5.13,6.21,5.09,6.56],
+    "t closed vs card":[1.09,1.18,1.09,1.16,1.09,1.16],
+    "t label":[19.79,17.17,17.80,14.11,17.39,14.59],
+    "t label secondary":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "t block info":[7.89,9.80,8.21,5.50,5.03,6.36],
+    "t block success":[6.70,9.84,6.70,9.09,6.70,9.33],
+    "t block warning":[6.94,8.89,6.96,8.25,6.96,8.54],
+    "t block danger":[4.63,5.49,5.58,5.09,4.87,5.88],
+    "t block neutral":[18.16,14.49,16.31,12.18,15.96,12.58],
+    "t ring info wash":[7.89,9.80,8.21,5.50,2.85,6.36],
+    "t ring warning wash":[8.15,10.03,8.44,5.32,2.87,6.23],
+    "t ring neutral":[8.56,10.22,8.84,5.58,3.01,6.47],
+    "t info ink over rule":[6.33,7.21,6.47,4.11,4.03,4.43],
+    "t success ink over rule":[5.36,7.29,5.29,6.77,5.37,6.46],
+    "t warning ink over rule":[5.57,6.66,5.53,6.16,5.58,5.95],
+    "t danger ink over rule":[3.69,4.11,4.41,3.83,3.89,4.12]
+  };
+  var LABEL={
+    "r radio label":"R-1, an option's label · --foreground on --popover (the eighty-seventh of pairs)",
+    "r radio rest":"R-1, a circle at rest · --muted-foreground against --popover (the forty-sixth of indicators, 3:1)",
+    "r radio chosen":"R-1, the chosen circle · --primary against --popover (the twenty-fifth of indicators, 3:1)",
+    "r select text light":"R-1, a select's value in light · --foreground on --popover (the eighty-seventh of pairs)",
+    "r select text dark":"R-1, a select's value in dark · --foreground on a 30% --input over --popover (the hundred-and-fifth of pairs)",
+    "r select placeholder":"a select's chevron and placeholder · --muted-foreground on the field ground over --popover (the hundred-and-sixth of pairs)",
+    "r select edge":"a select's resting edge · --muted-foreground against --popover (the forty-sixth of indicators, 3:1)",
+    "r ring gap":"a select's outset ring · --ring against its --background gap (the eighty-sixth of indicators, 3:1)",
+    "r list row":"the list's rows · --popover-foreground on --popover (the sixty-eighth of pairs)",
+    "r list row hl":"the highlighted row · --accent-foreground on --accent (the forty-second of pairs)",
+    "r list ring":"the highlighted row's inset ring · --ring against --accent (recorded, the forty-ninth of indicators)",
+    "r note":"the off-start note · --muted-foreground on --popover (the forty-first of pairs)",
+    "r warn glyph":"its glyph · --warning against --popover (the sixty-sixth of indicators, 3:1)",
+    "r summary":"the sentence · --foreground on a 40% --muted over --popover (the eighty-fourth of pairs)",
+    "r date page":"a date · --foreground on --background (the twenty-eighth of pairs)",
+    "r date card":"a date on a card · --foreground on --card (the twenty-ninth of pairs)",
+    "r muted page":"the count, an excluded date, “Updating the dates…” · --muted-foreground on --background (the twenty-fifth of pairs)",
+    "r muted card":"the same on a card · --muted-foreground on --card (the twenty-sixth of pairs)",
+    "r box rest page":"a box at rest · --muted-foreground against --background (the fortieth of indicators, 3:1)",
+    "r box ticked page":"a ticked box · --primary against --background (the thirty-fourth of indicators, 3:1)",
+    "r tick":"its tick · --primary-foreground against --primary (the eighty-second of indicators, 3:1)",
+    "r badge info page":"an info badge · --info-on-wash on a 10% --info over --background (the seventy-ninth of pairs)",
+    "r badge warning page":"a warning badge · --warning-on-wash on a 10% --warning over --background (the third of pairs)",
+    "r badge danger page":"a danger badge · --destructive-on-wash on a 10% --destructive over --background (the eighth of pairs)",
+    "r spinner page":"R-5 A, the spinner · --muted-foreground against --background (the fortieth of indicators, 3:1)",
+    "r spinner card":"R-5 A, the spinner on a card · --muted-foreground against --card (the thirty-ninth of indicators, 3:1)",
+    "r error page":"R-5, the error line · --destructive on --background (the thirtieth of pairs)",
+    "r error card":"R-5, the error line on a card · --destructive on --card (the thirty-first of pairs)",
+    "r retry page":"R-5, Try again · --primary-on-wash plain on --background (the fortieth of pairs)",
+    "r retry card":"R-5, Try again on a card · --primary-on-wash plain on --card (the thirty-third of pairs)",
+    "r kept mono page":"a kept rule on the trigger · --foreground on the field ground over --background (the ninety-ninth of pairs)",
+    "t day label":"T-3 A, the grid's day name (and 00:00 in bold, T-3 B) · --foreground on --card (the twenty-ninth of pairs)",
+    "t hour label":"an hour's label · --muted-foreground on --card (the twenty-sixth of pairs)",
+    "t zone line":"T-7 A, the grid's zone line above the box · --muted-foreground on --background (the twenty-fifth of pairs)",
+    "t day rule card":"T-3 A, the grid's 2px day rule · --border against --card (recorded, the fifth of indicators)",
+    "t day rule muted":"the day rule through closed time · --border against --muted (recorded, the fourth of indicators)",
+    "t hour line card":"the grid's hour lines · --border against --card (recorded, the fifth of indicators)",
+    "t window edge card":"a window's edge, as today · --muted-foreground against --card (the thirty-ninth of indicators, 3:1)",
+    "t window edge muted":"the same edge against the closed time · --muted-foreground against --muted (the forty-fifth of indicators, 3:1)",
+    "t closed vs card":"closed time · --muted against --card (recorded, the thirty-second of indicators)",
+    "t label":"a row's name · --foreground on --card (the twenty-ninth of pairs)",
+    "t label secondary":"its second line · --muted-foreground on --card (the twenty-sixth of pairs)",
+    "t block info":"an info block · --info-on-wash on a 10% --info over --card (the eightieth of pairs)",
+    "t block success":"a success block · --success-on-wash on a 10% --success over --card (the twentieth of pairs)",
+    "t block warning":"a warning block · --warning-on-wash on a 10% --warning over --card (the fourth of pairs)",
+    "t block danger":"a danger block · --destructive-on-wash on a 10% --destructive over --card (the eleventh of pairs)",
+    "t block neutral":"a neutral block · --foreground on --muted (the twenty-fourth of pairs)",
+    "t ring info wash":"a block's inset ring on the info wash · a 10% --info over --card against --ring (recorded, the sixty-fifth of indicators)",
+    "t ring warning wash":"a block's inset ring on the warning wash · a 10% --warning over --card against --ring (recorded, the fifty-ninth of indicators)",
+    "t ring neutral":"a neutral block's inset ring · --ring against --muted (the eighty-fifth of indicators, 3:1)",
+    "t info ink over rule":"avoided, no plate: the info ink where a rule crosses it · on a 10% --info over --border over --card (by hand, no entry)",
+    "t success ink over rule":"avoided, no plate: the success ink over a rule (by hand, no entry)",
+    "t warning ink over rule":"avoided, no plate: the warning ink over a rule (by hand, no entry)",
+    "t danger ink over rule":"avoided, no plate: the danger ink over a rule (by hand, no entry)"
+  };
+  var FLOOR={"r radio rest":3,"r radio chosen":3,"r select edge":3,"r ring gap":3,"r list ring":3,"r warn glyph":3,"r box rest page":3,"r box ticked page":3,"r tick":3,"r spinner page":3,"r spinner card":3,"t day rule card":3,"t day rule muted":3,"t hour line card":3,"t window edge card":3,"t window edge muted":3,"t closed vs card":3,"t ring info wash":3,"t ring warning wash":3,"t ring neutral":3};
+  var HEAD=['kingfisher light','kingfisher dark','graphite light','graphite dark','noix light','noix dark'];
+  function cell(v,floor){return v<floor?'<span class="under">'+v.toFixed(2)+'</span>':(v<4.5?'<span class="soft" title="under 4.5, clears its 3:1 floor">'+v.toFixed(2)+'</span>':v.toFixed(2))}
+  document.querySelectorAll('[data-figs]').forEach(function(el){
+    var keys=JSON.parse(el.getAttribute('data-figs'));
+    var h='<table class="ch"><thead><tr><th>Pairing</th>'+HEAD.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>';
+    keys.forEach(function(k){
+      if(!F[k]||!LABEL[k])throw new Error('no figure or label for '+k);
+      var fl=FLOOR[k]||4.5;h+='<tr><td>'+esc(LABEL[k])+'</td>'+F[k].map(function(v){return '<td class="fig">'+cell(v,fl)+'</td>'}).join('')+'</tr>';
+    });
+    el.outerHTML=h+'</tbody></table>';
+  });
+
+  // ---- R: the builder ---------------------------------------------------------------------------
+  var DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  function sel(v,name,o){o=o||{};return '<button type="button" class="sel'+(o.foc?' foc':'')+'" aria-label="'+esc(name)+'"'+(o.nw?'':' data-new')+'>'+esc(v)+'<span class="cv">'+ic('chev')+'</span></button>'}
+  function radio(label,on,id){return '<button type="button" role="radio" class="ro" aria-checked="'+on+'"'+(id?' aria-labelledby="'+id+'"':'')+'><span class="ci"></span><span class="lb"'+(id?' id="'+id+'"':'')+'>'+esc(label)+'</span></button>'}
+  function seg(opts,on,label){return '<div class="sc" role="radiogroup" aria-label="'+esc(label)+'">'+opts.map(function(o){return '<button type="button" role="radio" aria-checked="'+(o===on)+'">'+esc(o)+'</button>'}).join('')+'</div>'}
+  function offNote(date){return '<p class="rnote" data-new>'+ic('warn').replace('class="i"','class="i w"')+'<span>The start, '+esc(date)+', is not on this pattern. It still counts as the first time.</span></p>'}
+  function onRow(kind,o){
+    var id=uid(),pid=uid();
+    var rows;
+    if(kind==='monthly'){
+      var second=o.day?'On the last Tuesday':'On the last Friday';
+      rows=radio('On day 26',!!o.day)+'<div>'+radio(second,!o.day,pid)
+        +(o.day?'':'<div class="place" role="group" aria-labelledby="'+pid+'" data-new>'+sel('last','Place in the month')+sel('Friday','Day of the week')+'</div>')+'</div>';
+    }else{
+      rows=radio('On 26 January',false)+'<div>'+radio('On the fourth Thursday of November',true,pid)
+        +'<div class="place" role="group" aria-labelledby="'+pid+'" data-new>'+sel('fourth','Place in the month',{foc:true})+sel('Thursday','Day of the week')+'<span>of</span>'+sel('November','Month')+'</div></div>';
+    }
+    return '<div class="rrow top"><span class="rword" id="'+id+'">On</span><div class="rg" role="radiogroup" aria-labelledby="'+id+'">'+rows+'</div></div>'
+      +(o.day?'':offNote(kind==='monthly'?'Tue 26 Jan 2027':'Tue 26 Jan 2027'));
+  }
+  function builder(kind,o){
+    o=o||{};
+    var freq=kind==='yearly'?'Yearly':'Monthly';
+    var sum=kind==='yearly'?'Every year on the fourth Thursday of November':(o.day?'Every month on day 26':'Every month on the last Friday');
+    var body='<div class="body">'+seg(['Daily','Weekly','Monthly','Yearly'],freq,'Repeats')
+      +'<label class="fl"><span>'+(kind==='yearly'?'Interval in years':'Interval in months')+'</span><span class="in">1</span></label>'
+      +onRow(kind,o)
+      +'<div class="rrow"><span class="rword">Ends</span>'+seg(['Never','After','On a date'],'Never','Ends')+'</div>'
+      +'<output class="rsum">'+esc(sum)+'</output></div>';
+    var t=uid();
+    return '<div class="dlg" role="dialog" aria-labelledby="'+t+'">'+(o.sheet?'<div class="handle" aria-hidden="true"><span></span></div>':'')+'<h3 id="'+t+'">Repeat</h3>'+body
+      +'<div class="foot"><button type="button" class="b out">Cancel</button><button type="button" class="b def">Apply</button></div></div>';
+  }
+  document.querySelectorAll('[data-dlg]').forEach(function(el){
+    var k=el.dataset.dlg;
+    if(k==='monthly')el.innerHTML=builder('monthly');
+    else if(k==='yearly')el.innerHTML=builder('yearly');
+    else if(k==='day')el.innerHTML=builder('monthly',{day:true});
+    else if(k==='open'){
+      var items=DAYS.map(function(d){return '<div class="it'+(d==='Friday'?' hl':'')+'" role="option" aria-selected="'+(d==='Friday')+'">'+esc(d)+(d==='Friday'?'<svg class="i ck" aria-hidden="true"><use href="#i-check"/></svg>':'')+'</div>'}).join('');
+      el.innerHTML='<div style="display:grid;gap:6px;justify-items:start;width:min(100%,480px);padding:16px;border-radius:16px;background:var(--popover);color:var(--popover-foreground)"><div class="place" style="margin-inline-start:30px">'+sel('last','Place in the month',{nw:true})+sel('Friday','Day of the week',{nw:true})+'</div>'
+        +'<div class="lst" role="listbox" aria-label="Day of the week" style="margin-inline-start:120px" data-new>'+items+'<hr><div class="it" role="option" aria-selected="false">Weekday (Monday to Friday)</div></div></div>';
+    }
+  });
+  document.querySelectorAll('[data-phone]').forEach(function(el){el.innerHTML=builder('monthly',{sheet:true})});
+  document.querySelectorAll('[data-row]').forEach(function(el){
+    var id=uid();
+    if(el.dataset.row==='b'){
+      el.innerHTML='<div class="rrow top"><span class="rword" id="'+id+'">On</span><div class="rg" role="radiogroup" aria-labelledby="'+id+'">'
+        +radio('On day 26',false)+radio('On the last Tuesday',false)+'<div>'+radio('On another weekday',true)
+        +'<div class="place" data-new>'+sel('last','Place in the month')+sel('Friday','Day of the week')+'</div></div></div></div>';
+    }else{
+      el.innerHTML='<div class="rrow"><span class="rword">On</span>'+seg(['Day of the month','Weekday'],'Weekday','On')+'</div>'
+        +'<div class="place" style="margin-inline-start:52px" data-new>'+sel('last','Place in the month')+sel('Friday','Day of the week')+'</div>';
+    }
+  });
+
+  // ---- R: the dates --------------------------------------------------------------------------
+  var LIST=[
+    {t:'Fri, 29 Jan 2027'},{t:'Fri, 26 Feb 2027'},{t:'Fri, 26 Mar 2027',b:['Bank holiday','warning'],ex:true},
+    {t:'Fri, 30 Apr 2027'},{t:'Fri, 28 May 2027',b:['Moved by the office','info']}
+  ];
+  function trigger(text,kept){return '<button type="button" class="sel full">'+(kept?'<span class="mono">'+esc(text)+'</span>':esc(text))+'<span class="cv">'+ic('chev')+'</span></button>'}
+  function rows(o){
+    return '<ul class="dl">'+LIST.map(function(r,i){
+      var box='<span class="cb'+(r.ex?'':' on')+(o.pending?' off':'')+'" role="checkbox" aria-checked="'+(!r.ex)+'"'+(o.pending?' aria-disabled="true"':'')+'>'+(r.ex?'':ic('check'))+'</span>';
+      return '<li class="dr'+(r.ex?' ex':'')+'">'+box+'<span class="tx">'+esc(r.t)+'</span>'+(r.b?'<span class="bdg '+r.b[1]+'">'+esc(r.b[0])+'</span>':'')+'</li>';
+    }).join('')+'</ul>';
+  }
+  function dates(kind){
+    var h=uid(),c=uid();
+    var count=kind==='pending'
+      ?'<small id="'+c+'" data-new><span class="spin" aria-hidden="true"></span>Updating the dates…</small>'
+      :'<small id="'+c+'">'+(kind==='kept'?'6 of 6 kept':'5 of 6 kept')+'</small>';
+    var head='<div class="dhd"><b id="'+h+'">Dates</b>'+count+'</div>';
+    if(kind==='error'){
+      return '<div style="display:grid;gap:6px">'+trigger('Every month on the last Friday')
+        +'<div class="dates" role="group" aria-labelledby="'+h+'"><div class="dhd"><b id="'+h+'">Dates</b></div><p class="dfail" data-new><span class="e">The dates could not be listed.</span><button type="button" class="more">Try again</button></p></div></div>';
+    }
+    if(kind==='replaced'){
+      return '<div style="display:grid;gap:6px">'+trigger('Every month on the last Friday')
+        +'<div class="dates" role="group" aria-labelledby="'+h+'" aria-busy="true"><div class="dhd"><b id="'+h+'">Dates</b></div><p class="dhd"><small><span class="spin" aria-hidden="true"></span>Updating the dates…</small></p></div></div>';
+    }
+    var top=kind==='kept'
+      ?trigger('FREQ=MONTHLY;BYDAY=1MO,3MO',true)+'<p class="rnote">'+ic('lock')+'<span>This rule cannot be changed here. It is kept as it is.</span></p>'
+      :trigger('Every month on the last Friday');
+    var list=kind==='kept'
+      ?'<ul class="dl"><li class="dr"><span class="cb on">'+ic('check')+'</span><span class="tx">Mon, 1 Feb 2027</span></li><li class="dr"><span class="cb on">'+ic('check')+'</span><span class="tx">Mon, 15 Feb 2027</span></li><li class="dr"><span class="cb on">'+ic('check')+'</span><span class="tx">Mon, 1 Mar 2027</span></li><li class="dr"><span class="cb on">'+ic('check')+'</span><span class="tx">Mon, 15 Mar 2027</span></li><li class="dr"><span class="cb on">'+ic('check')+'</span><span class="tx">Mon, 5 Apr 2027</span><span class="bdg info">Short day</span></li></ul>'
+      :rows({pending:kind==='pending'});
+    return '<div style="display:grid;gap:6px;width:100%">'+top
+      +'<div class="dates" role="group" aria-labelledby="'+h+'" aria-describedby="'+c+'"'+(kind==='pending'?' aria-busy="true"':'')+(kind==='kept'?' data-new':'')+'>'+head+list
+      +'<button type="button" class="more">Show 1 more</button></div></div>';
+  }
+  document.querySelectorAll('[data-dates]').forEach(function(el){el.innerHTML=dates(el.dataset.dates)});
+
+  // ---- T: the timeline, on the availability grid's axis ----------------------------------------
+  // Positions are real minutes from the axis's start; `total` is the axis's length in minutes.
+  // 40px an hour with several days and 56px with one, the grid's widths.
+  var NIGHT={
+    total:960,days:[[0,'Friday 22 October'],[360,'Saturday 23 October']],
+    hours:['18:00','19:00','20:00','21:00','22:00','23:00','00:00','01:00','02:00','03:00','04:00','05:00','06:00','07:00','08:00','09:00'].map(function(t,i){return [i*60,t]}),
+    rows:[
+      {label:'Test rig',sec:'Fri 18:00 – Sat 08:00',win:[0,840],blocks:[{a:120,b:720,title:'Brake endurance test',time:'20:00–06:00',tone:'info'}]},
+      {label:'Front bay',sec:'Fri 18:00–22:00',win:[0,240],blocks:[{a:30,b:180,title:'Wheel build',time:'18:30–21:00',tone:'success'}]},
+      {label:'Night desk',sec:'Fri 22:00 – Sat 06:00',win:[240,720],blocks:[{a:330,b:390,title:'Night check',time:'23:30–00:30',tone:'warning',foc:true},{a:660,b:690,title:'Courier',time:'05:00–05:30',tone:'neutral'}]}
+    ]
+  };
+  var BACK={
+    total:660,days:[[0,'Saturday 30 October'],[240,'Sunday 31 October']],
+    hours:[[0,'20:00'],[60,'21:00'],[120,'22:00'],[180,'23:00'],[240,'00:00'],[300,'01:00'],[360,'02:00','GMT+2'],[420,'02:00','GMT+1'],[480,'03:00'],[540,'04:00'],[600,'05:00']],
+    rows:[
+      {label:'Test rig',sec:'Sat 22:00 – Sun 06:00',win:[120,660],blocks:[{a:120,b:660,title:'Overnight ride test · 9 h',time:'22:00–06:00',tone:'info'}]},
+      {label:'Night desk',sec:'Sat 20:00 – Sun 06:00',win:[0,660],blocks:[{a:390,b:450,title:'Alarm check',time:'02:30 GMT+2–02:30 GMT+1',tone:'warning'}]}
+    ]
+  };
+  var FWD={
+    total:300,days:[[0,'Sunday 28 March']],hours:[[0,'00:00'],[60,'01:00'],[120,'03:00'],[180,'04:00'],[240,'05:00']],oneDay:true,
+    rows:[{label:'Test rig',sec:'00:00–06:00',win:[0,300],blocks:[{a:60,b:180,title:'Battery soak · 2 h',time:'01:00–04:00',tone:'success'}]}]
+  };
+  function pc(m,t){return (m/t*100).toFixed(3)+'%'}
+  function timeline(s,o){
+    o=o||{};
+    var T=s.total,days=!s.oneDay&&!o.noDays,hour=s.oneDay?56:40,width=T/60*hour;
+    var head='<div class="thead'+(days?' days':'')+'" aria-hidden="true"><div class="thn"></div><div class="tcell"><div class="tax" style="width:'+width+'px">';
+    if(days)s.days.forEach(function(d){head+='<span class="tday" style="inset-inline-start:'+pc(d[0],T)+'">'+esc(d[1])+'</span>'});
+    s.hours.forEach(function(h){var mid=h[1]==='00:00'&&o.bold;head+='<span class="thl'+(mid?' mid':'')+'" style="inset-inline-start:'+pc(h[0],T)+'"><bdi dir="ltr">'+esc(h[1])+'</bdi>'+(h[2]?'<br><bdi dir="ltr" data-new>'+esc(h[2])+'</bdi>':'')+'</span>'});
+    head+='</div></div></div>';
+    var rules=s.days.slice(1).map(function(d){return '<span class="trule" style="inset-inline-start:'+pc(d[0],T)+'"></span>'}).join('');
+    var body=s.rows.map(function(r){
+      var ax='';
+      if(r.win[0]>0)ax+='<span class="tclosed before" style="inset-inline-start:0;width:'+pc(r.win[0],T)+'"></span>';
+      if(r.win[1]<T)ax+='<span class="tclosed after" style="inset-inline-start:'+pc(r.win[1],T)+';width:'+pc(T-r.win[1],T)+'"></span>';
+      ax+=rules;
+      var bl=o.split?splitBlocks(r.blocks,s):r.blocks;
+      bl.forEach(function(b){
+        var pos='top:6px;inset-inline-start:calc('+pc(b.a,T)+' + 1px);width:calc('+pc(b.b-b.a,T)+' - 2px)';
+        if(!o.noPlate)ax+='<span class="tplate" style="'+pos+'"'+(o.nw?'':' data-new')+'></span>';
+        ax+='<button type="button" class="tblk '+b.tone+(b.foc&&!o.nofoc?' foc':'')+'" style="'+pos+'"><b>'+esc(b.title)+'</b><span><bdi dir="ltr">'+esc(b.time)+'</bdi></span></button>';
+      });
+      return '<div class="trow" role="group" aria-label="'+esc(r.label)+'"><div class="tlab"><b>'+esc(r.label)+'</b><small>'+esc(r.sec)+'</small></div><div class="tcell"><div class="tax" style="width:'+width+'px;height:48px;--hour:'+hour+'px">'+ax+'</div></div></div>';
+    }).join('');
+    return '<p class="tzone"'+(o.noZone?' hidden':'')+'>Times in Central European Time</p><div class="tbox"><div class="tscr"><div class="tcon">'+head+body+'</div></div></div>';
+  }
+  function splitBlocks(blocks,s){
+    var out=[];
+    blocks.forEach(function(b){
+      var cut=s.days.slice(1).map(function(d){return d[0]}).filter(function(m){return m>b.a&&m<b.b})[0];
+      if(cut===undefined){out.push(b);return}
+      out.push({a:b.a,b:cut,title:b.title,time:b.time.split('–')[0]+'–00:00',tone:b.tone});
+      out.push({a:cut,b:b.b,title:b.title,time:'00:00–'+b.time.split('–')[1],tone:b.tone});
+    });
+    return out;
+  }
+  function only(s,keep){var c=JSON.parse(JSON.stringify(s));c.rows=c.rows.slice(0,keep);return c}
+  document.querySelectorAll('[data-tl]').forEach(function(el){
+    var k=el.dataset.tl;
+    if(k==='night')el.innerHTML=timeline(NIGHT);
+    else if(k==='back')el.innerHTML=timeline(BACK);
+    else if(k==='forward')el.innerHTML=timeline(FWD);
+    else if(k==='phone'||k==='phone-rtl')el.innerHTML=timeline(NIGHT,{nofoc:true});
+    else if(k==='bold')el.innerHTML=timeline(only(NIGHT,1),{noDays:true,bold:true,nw:true});
+    else if(k==='split')el.innerHTML=timeline(only(NIGHT,1),{split:true,nw:true});
+    else if(k==='noplate')el.innerHTML=timeline(NIGHT,{noPlate:true,nofoc:true});
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML.replace(/(id|aria-labelledby)="x-/g,'$1="dx-').replace(/aria-describedby="([^"]*)"/g,function(_m,v){return 'aria-describedby="'+v.replace(/x-/g,'dx-')+'"'});
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  // The phones are scrolled past midnight, so Saturday's name holds at the scroller's start.
+  function scrollPhones(){
+    document.querySelectorAll('[data-tl=phone] .tscr,[data-tl=phone-rtl] .tscr').forEach(function(s){
+      s.scrollLeft=getComputedStyle(s).direction==='rtl'?-238:238;
+    });
+  }
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String((x.dataset.mark==='on')===on))});
+      return;
+    }
+    var v=e.target.closest('[data-bar-v]');if(!v)return;
+    state.theme=v.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(state.theme===x.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+  scrollPhones();
+})();
+</script>
+</body>
+</html>
