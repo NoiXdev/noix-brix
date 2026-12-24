@@ -29,8 +29,8 @@ const FACTS_PATH = 'apps/playground/src/facts.generated.json';
 describe('familyFacts, over the real tree', () => {
     it('counts what the button family actually holds', () => {
         const facts = familyFacts(repoRoot)['button'];
-        assert.equal(facts.files, 4);
-        assert.equal(facts.tests, 1);
+        assert.equal(facts.files, 5);
+        assert.equal(facts.tests, 2);
         assert.deepEqual(facts.deps, ['class-variance-authority', 'reka-ui']);
         assert.ok(facts.roles > 0);
     });
