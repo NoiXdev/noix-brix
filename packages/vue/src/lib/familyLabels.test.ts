@@ -88,7 +88,7 @@ describe('useFamilyLabels', () => {
             },
         });
         mount(under({ toastOpen: 'Show' }, Probe));
-        expect(Object.keys(seen ?? {})).toHaveLength(1116);
+        expect(Object.keys(seen ?? {})).toHaveLength(1129);
         expect(seen).toEqual({ ...DEFAULT_UI_LABELS, toastOpen: 'Show' });
     });
 });
