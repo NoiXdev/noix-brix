@@ -86,10 +86,12 @@ dark, and lists every way its three attributes can be arranged (four combination
 two in light), because a descendant-only rule gives no accent at all to an application that
 puts `data-brix-accent` on the root beside `data-brix-theme`.
 
-The three optional info roles are the same rule with an escape: a theme binds none of them, or
-all three under the light selector and both dark preludes, because one bound in light and left
-out of dark keeps its light value there just as silently. `theme:check` fails a partial binding
-(`partialOptionalRoles`); ADR 0031 records why.
+The optional roles are the same rule with an escape, one group at a time: the three info roles
+are one group and `--destructive-foreground`, the ink on a solid `--destructive`, is another. A
+theme binds no role of a group, or every role of it under the light selector and both dark
+preludes, because one bound in light and left out of dark keeps its light value there just as
+silently; it may bind one group and leave the other unbound. `theme:check` fails a partial
+binding (`partialOptionalRoles`); ADR 0031 and its amendment of 2026-12-24 record why.
 
 ### 2. A `var()` inside a custom property is substituted on the element that declares it
 
@@ -392,7 +394,8 @@ also serves the page and shell parts (below), whose sites it names.
 that draw them, the forty-third to the fiftieth of `pairs` and the forty-first to the
 forty-ninth of `indicators`. In house order (kingfisher light, kingfisher dark, graphite
 light, graphite dark, noix light, noix dark), all enforced at 4.5:1: an urgent navigation count,
-`--background` on a solid `--destructive`, 4.90 6.89 6.57 6.32 5.69 7.50, the first solid
+`--destructive-foreground` (an optional role that reads as `--background` where a theme leaves it
+unbound, as every shipped theme does) on a solid `--destructive`, 4.90 6.89 6.57 6.32 5.69 7.50, the first solid
 destructive fill that carries text; a link's `--primary` on the page, 9.34 13.38 9.65 7.00 5.79
 8.21, and on a card, 9.34 12.12 9.65 6.46 5.79 7.51; a target or chosen table row's
 `--muted-foreground` on a 50% `--muted` wash over the page, 4.53 6.85 5.37 7.03 5.33 7.52, and over
@@ -550,7 +553,9 @@ order on both, graphite dark the thinnest; and `--muted-foreground`, the row's t
 4.53 6.36 5.37 6.70 5.33 7.07, kingfisher light with 0.03 of headroom. The time over a card is the
 table row's entry, the forty-seventh, whose site names the calendar too, as do the date picker's
 today ring, the stepper's `--primary` against a card (the now line), the `--info` against a card
-entry (the info dot) and the state lines' dots. A bar's start edge, the tone role against the bar's own wash, has no spelling
+entry (the info dot) and the state lines' dots. The wall layout (stage 22) draws no new pairing:
+the entries it reads by (the badges, the muted text, the headings and titles, today's heading, the
+rules, the today bar and the tone edges, all on `--card`) name it as a site. A bar's start edge, the tone role against the bar's own wash, has no spelling
 (an indicator's ground is a bare role) and is in `docs/residuals.md`.
 
 **Two pairs arrived with the PIN field's confirmation row**, the seventy-seventh and seventy-eighth of
@@ -581,7 +586,9 @@ the sixty-sixth when they arrived: two entries before them have since gone, abov
 `roles` stays at 71: `--info`, `--info-foreground` and `--info-on-wash` are **optional** roles
 (`optionalRoles`), which a theme may leave unbound and which then read as `--primary`,
 `--primary-foreground` and `--primary-on-wash`; a theme that binds one binds all three under all
-three selectors, or `theme:check` fails. The shipped themes bind none, so every figure here is its
+three selectors, or `theme:check` fails (the rule is per group since stage 22:
+`--destructive-foreground` is an optional role in a group of its own, falling back to
+`--background`). The shipped themes bind none, so every figure here is its
 primary twin's. The pairs, all enforced at 4.5:1: `--info-on-wash` on a 10% wash of `--info` over
 the page (7.89 11.35 8.21 6.04 5.03 7.08 in house order), over a card and over a popover (7.89 9.80
 8.21 5.50 5.03 6.36 on both), and `--info-foreground` on `--info` (9.34 9.63 9.65 6.23 5.79 6.05).
@@ -680,7 +687,7 @@ house order `--success` (available) reads 5.03 7.86 4.71 7.52 4.84 7.70, `--warn
 ring on that fill is the rail count dot's `--muted-foreground` entry. Everything else the family
 reads by was an entry already and names it as a site: the badge against the page, a card, the
 column and a popover; the glyphs on their fills (`--success-foreground` on `--success`,
-`--warning-foreground` on `--warning`, `--background` on a solid `--destructive`); the chip's words
+`--warning-foreground` on `--warning`, `--destructive-foreground` on a solid `--destructive`); the chip's words
 on its 40% `--muted` wash over the page, a card and a popover; and the stack's counter,
 `--foreground` on `--muted`. The badge against the face's gradient or a picture, the chip's dot on
 its wash, and the chip over a sidebar have no spelling and are in `docs/residuals.md`. Figures are
@@ -887,7 +894,9 @@ as the location map's pin does, so each is drawn inside the pin's two-tone edge 
 any tile) and its body is read against that `--background` edge: the five state bodies are the
 status dot's entries against the page (4.74 at worst, the neutral body in kingfisher light), the
 untoned body the stepper's `--primary` against the page, and each glyph, `--background` on its
-body, the same reading the other way round. A colour tone's body is the derived mark core measures
+body, the same reading the other way round. The danger body's glyph stays on `--background` when
+a theme binds `--destructive-foreground`, because one glyph string serves every tone
+(`docs/residuals.md`, "The solid destructive ink"). A colour tone's body is the derived mark core measures
 at run time. The focus ring is the recipe's against its gap (3.28, noix light); the popup is the
 panel's look on `--popover`, its title, status words, link, ring and status dots all entries already;
 the empty plate is `--foreground` on `--background` (15.29, graphite dark). Every one names the
@@ -901,7 +910,7 @@ tone (`--warning`, 4.60 8.11 4.40 7.14 4.43 7.26) and once a task failed (`--des
 5.75 4.64 5.02 5.40), and a row action's glyph under the pointer on that fill (`--foreground`, 18.15
 14.48 15.58 11.22 15.35 11.50), graphite light and graphite dark the thinnest. Everything else the
 task list and the tray read by was an entry already and names them as a site: the inks on
-`--popover`, the failure count's `--background` on a solid `--destructive`, the trigger's
+`--popover`, the failure count's `--destructive-foreground` on a solid `--destructive`, the trigger's
 `--foreground` on `--accent`, `--primary` and `--muted-foreground` against `--accent`,
 `--muted-foreground` against `--popover`, `--ring` against the page and a popover, and the recorded
 `--ring` against `--accent` (2.90 in noix light, the owner's ring bundle). The summary bar's
@@ -1082,12 +1091,12 @@ variant. Figures are the gate's own, pair path, in all three themes and both dar
 
 **One pair and two indicators arrived with the solid destructive button**, the hundred-and-tenth of
 `pairs` and the hundred-and-thirty-seventh and hundred-and-thirty-eighth of `indicators`, all
-enforced. The pair is the hovered solid button's label, `--background` on a 10% `--foreground` wash
+enforced. The pair is the hovered solid button's label, `--destructive-foreground` on a 10% `--foreground` wash
 over `--destructive`, at 4.5:1: 5.81 7.52 7.45 6.83 6.54 8.04 in house order, kingfisher light the
 thinnest. The indicators are that hovered fill against the page (the same figures) and against a
 panel's `--popover` (5.81 6.81 7.45 6.31 6.54 7.35), at 3:1. The button draws the mix in sRGB with
 `--destructive` first, so a browser without `color-mix()` keeps the resting fill. Its rest is the
-urgent count's pair, `--background` on a solid `--destructive` (4.90 at worst, kingfisher light),
+urgent count's pair, `--destructive-foreground` on a solid `--destructive` (4.90 at worst, kingfisher light),
 whose site names it, and the wash variant's hover is that rest. Figures are the gate's own, pair
 path for the pair and indicator path for the indicators, in all three themes and both dark
 preludes.
@@ -1474,7 +1483,7 @@ theme and mode.
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with that ring, go to the human partner as **one** decision
 with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 110 pairings
-over twenty-three inks (`--primary-on-wash` eleven times — on its own 10% wash over `--background`, over
+over twenty-four inks (`--primary-on-wash` eleven times — on its own 10% wash over `--background`, over
 `--card`, over `--popover` and over `--sidebar`, where the current tree row is drop-marked, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
 change diff's Show more button sit, plain on the page, where that button also sits, and plain on
@@ -1494,7 +1503,7 @@ chip's time and the copy field's value on the same two 40% washes, the copy fiel
 marks a line, on an 8% band of itself, where a diff folds a run and a log draws a heading, and on
 a 20% and a 30% wash of `--syntax-attribute`, where a log marks a search hit and the current one, and on a 10% wash of itself, where the code editor's Tab hint draws a key chip,
 `--syntax-meta` once, a diff's hunk header on that band, `--code-surface` once, the log's Jump to
-latest pill on a fill of the code ink, `--accent-foreground` once, on `--accent`, `--background` three times, on `--foreground`, on a solid `--destructive` (a count, the solid destructive button and the wash button's hover) and on a 10% `--foreground` wash over `--destructive`, where the solid destructive button is hovered,
+latest pill on a fill of the code ink, `--accent-foreground` once, on `--accent`, `--background` once, on `--foreground`, `--destructive-foreground` twice, on a solid `--destructive` (a count, the solid destructive button and the wash button's hover) and on a 10% `--foreground` wash over `--destructive`, where the solid destructive button is hovered,
 `--primary` six times, a link on the page and on a card, the time picker's Done and the calendar's Today plain on `--popover` and on their 10% hover wash over it, and a month navigator's hovered chevron on that wash over a card and over a sidebar, `--popover-foreground` once, the overlay's
 title on its `--popover` panel,
 `--destructive` seven times, over the page, a card, a popover, the column and a board's tray, and on the field box's ground over the page and over a card, and
@@ -1648,7 +1657,7 @@ pairings, and the figures are not a near miss — they are an order of magnitude
 --border  against a card     1.26 1.32 1.28 1.33 1.26 1.43     (a row rule: the appearance
                                                                 picker's, a row-actions row)
 split-button join divider    2.54 1.93 2.63 1.80 1.98 1.74     (`primary-foreground/35`)
---foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (twenty-three declarations, below — a card's
+--foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (twenty-four declarations, below — a card's
 --foreground/10 vs the page  1.24 1.24 1.23 1.28 1.23 1.27      own edge is this, not --border)
 --foreground/25 vs the group 1.78 2.23 1.71 2.11 1.70 2.10     (the appearance swatch's ring,
                                                                 over the --muted behind it)
@@ -1675,9 +1684,10 @@ kingfisher's dark `--border` and `--input` are translucent white (`oklch(1 0 0 /
 `/ 15%`), so the gate refuses them outright and **all four** of their figures in that column are
 composited by hand over the ground named — the same refusal `--accent-tint` gets above.
 
-**`--foreground/10` is the edge of every panel and card in the catalogue, and twenty-three declarations
-in twenty files draw it** (re-derived on 2026-12-24, from the grep below, which prints 55 lines,
-after the point map's popup took the panel's hairline; on 2026-12-23 54 lines,
+**`--foreground/10` is the edge of every panel and card in the catalogue, and twenty-four declarations
+in twenty files draw it** (re-derived on 2026-12-24, from the grep below, which prints 57 lines,
+after the calendar view's wall took the card's hairline and the timeline rows' suite pinned it in
+a snapshot; earlier that day 55 lines, after the point map's popup took the panel's hairline; on 2026-12-23 54 lines,
 after the user menu's slot suite pinned the panel's hairline in a snapshot; on 2026-12-22 53 lines,
 after the timeline rows' box took the card's hairline; on 2026-12-19 twenty-one in eighteen files,
 after the chat family's message toolbar took the panel's hairline; earlier that day twenty in
@@ -1702,8 +1712,8 @@ dialog's `sheet` are drawn on, a `--popover` panel that reads on the same pair, 
 darker scrim (that ground is not one of the two rows), `board/boardClasses.ts`, a board card,
 `chart/chartClasses.ts`, the readout of every chart that draws one, a `--popover` panel, `file-upload/readout.ts`,
 the stored file's row at the small thumbnail and at the larger two, two declarations that are a
-card's edge, `calendar-view/calendarClasses.ts`, the grid's box and the agenda's, two
-declarations that are a card's edge, `data-table/cardClasses.ts`, a data table's card and the
+card's edge, `calendar-view/calendarClasses.ts`, the grid's box, the agenda's and the
+wall's, three declarations that are a card's edge, `data-table/cardClasses.ts`, a data table's card and the
 card that stands for an empty or a failed list, two declarations that are a card's edge,
 `dashboard-grid/dashboardGridClasses.ts`, a widget's edit strip, which is the panel's look on
 `--popover`, `drop-area/dropAreaClasses.ts`, the message panel while files are over the area, and
@@ -1715,22 +1725,22 @@ box, which is a card's edge, `timeline-rows/timelineRowsClasses.ts`, the rows' b
 panel's look on `--popover` too, and `qr-code/qrClasses.ts`, the QR code's plate, whose ground
 is the fixed white of ADR 0036 rather than a role, so of the block's two rows only the one against
 the page reads it. `grep -rn 'ring-foreground/10' packages/vue/src`
-is the whole list; it prints thirty-two more lines, a comment in `menuClasses.ts` and one in
-`data-table/cardClasses.ts`, and thirty in the suites: eleven snapshot lines in
+is the whole list; it prints thirty-three more lines, a comment in `menuClasses.ts` and one in
+`data-table/cardClasses.ts`, and thirty-one in the suites: eleven snapshot lines in
 `stat-tile/StatTile.test.ts`, four in
 `dialog/DialogBaseRender.test.ts`, two in `session/SessionDialogs.again.test.ts` and in
 `lib/linkDoor.pin.test.ts`, and one each in `card/Card.test.ts`,
 `dialog/Dialog.test.ts`, `dialog/DialogPhone.test.ts`, `blocking-screen/BlockingScreen.test.ts`,
 `board/Board.pointer.test.ts`, `nav/NavSidebar.counts.test.ts`, `file-upload/FileUpload.test.ts`,
-`row-actions/RowActions.test.ts`, `settings/Settings.test.ts`, `qr-code/QrCode.test.ts` and
-`user-menu/UserMenu.slots.test.ts`. It
+`row-actions/RowActions.test.ts`, `settings/Settings.test.ts`, `qr-code/QrCode.test.ts`,
+`timeline-rows/TimelineRows.test.ts` and `user-menu/UserMenu.slots.test.ts`. It
 has **two** rows because it is a `ring-1`, which Tailwind paints as a box-shadow _outside_ the
 border box: the translucent ink therefore composites over whatever is behind the panel rather
 than over the panel, and is then read on both of its sides. In light mode `--background`,
 `--card` and `--popover` are the same colour in all three themes, so the two rows agree; in
 dark the panel is lighter than the page and the edge reads **lower** against the panel it rings
 (1.13–1.18) than against the page beyond it. A single figure of 1.23–1.32 is what an _inset_
-ring would measure, which is not what any of the twenty-three declarations draws.
+ring would measure, which is not what any of the twenty-four declarations draws.
 
 **The appearance swatch's ring is the same shape, and the edit that added the row above got it
 wrong first.** `appearance-picker/AppearanceSegment.vue:181` is `ring-foreground/25 … ring-1` on
@@ -2255,14 +2265,14 @@ are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Twenty kinds of
 site keep `ring-2 ring-inset`, with no offset and no gap — **sixty-two declarations**, out of
-the **one hundred and thirty-nine** lines that grep prints. Three more are declarations but not of a
+the **one hundred and forty-one** lines that grep prints. Three more are declarations but not of a
 focus ring: the board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`,
 `BOARD_COLUMN_OVER`), an edge, the calendar view's tentative dot
 (`calendar-view/calendarClasses.ts`, `CALENDAR_DOT_TENTATIVE`), a 1.5px ring that draws the dot
 hollow, and a muted conversation's outlined count (`chat/chatClasses.ts`,
 `CONVERSATION_LIST_COUNT_MUTED`), the message list's thread count's 1px `--border` ring; none of
-them is this exception. The other seventy-four are not declarations:
-seventy-two assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+them is this exception. The other seventy-six are not declarations:
+seventy-four assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, `Combobox`, the inline snapshot that pins its markup without `creatable`, `DiffView` and `ResultWindow`, three in `JsonViewer`'s, the third the inline snapshot that pins its markup with the toolbar off, two in `TimePicker`'s, an assertion and
 an inline snapshot, three in its field suite's, `TimePicker.field.test.ts`, inline snapshot lines of
@@ -2279,7 +2289,8 @@ and five in `DateTimePicker.base.test.ts`, two snapshot lines in the link door's
 `lib/linkDoor.pin.test.ts`, one assertion on a highlighted action row's ring in
 `SearchSelect.actions.test.ts`, one on a flush card's inset ring in `DataTable.cards.test.ts`,
 one on the collapsible tree heading's ring in `TreeNavSection.test.ts`, two in
-`messageListCascade.test.ts`, on the message list's active row ring and on its listbox's own, and
+`messageListCascade.test.ts`, on the message list's active row ring and on its listbox's own, two
+snapshot lines in `TimelineRows.test.ts`, the pinned rows over several days, and
 one inline snapshot each in `SelectField.test.ts` and `UserMenu.slots.test.ts`, the pinned panels)
 and two comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
@@ -2525,18 +2536,18 @@ the recorded 2.85 in noix light, which is in the owner's ring bundle.
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and thirty-eight** lines: **sixty-two**
+`grep -rn ring-inset packages/react/src` prints **one hundred and thirty-nine** lines: **sixty-two**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's nineteen, one each of the fourth to the eighth, the ninth's
 two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two, the sixteenth's three, the seventeenth's one, the eighteenth's one, the nineteenth's one and the twentieth's one), the board tray's over-limit edge, the calendar view's tentative dot and a muted conversation's outlined count, which are not focus rings, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **seventy** lines in the suites, four of them in
+docblock in `AutoFillDialog.tsx`) and **seventy-one** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in
 `DataTable.test.tsx`, four in `DataTable.tree.test.tsx`, one each in `DataTable.menu.test.tsx` and `RowActions.test.tsx`, two
 in `ColumnMenuOrder.test.tsx`, two in `CalendarView.test.tsx`, one in `ResultWindow.test.tsx`, three in
 `TimePicker.field.test.tsx`, three in `JsonViewer.test.tsx` (the third the inline snapshot of its markup
 with the toolbar off), one in `NotificationList.panel.test.tsx` and eleven in
-the base suites of the colour picker, the search select and the date-time picker (three, three and five), one in `lib/linkDoor.pin.test.tsx`, one in `SearchSelect.actions.test.tsx`, one in `DataTable.cards.test.tsx`, one in `TreeNavSection.test.tsx`, two in `messageListCascade.test.tsx` and one inline snapshot each in `SelectField.test.tsx` and `UserMenu.slots.test.tsx`. The counts above are the
+the base suites of the colour picker, the search select and the date-time picker (three, three and five), one in `lib/linkDoor.pin.test.tsx`, one in `SearchSelect.actions.test.tsx`, one in `DataTable.cards.test.tsx`, one in `TreeNavSection.test.tsx`, two in `messageListCascade.test.tsx`, one in `TimelineRows.test.tsx` and one inline snapshot each in `SelectField.test.tsx` and `UserMenu.slots.test.tsx`. The counts above are the
 Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot
@@ -2710,6 +2721,8 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   move in the drawn grid and stop at its edges, whose Home and End go to the ends of the key's row,
   with Ctrl to `1` and to the last key, and which leaves an arrow, Home or End with Alt or Meta to
   the browser. The grid is drawn left to right in every reading direction.
+  The calendar view's wall layout (`layout="wall"`) has no keyboard at all: it draws nothing that
+  takes focus, so none of these patterns reaches it.
   A slider clamps too, and `AvailabilityGrid`'s two (`role="slider"`, a tab stop each) are the
   first beside `Slider`'s thumbs: the time handle moves the whole range and the length handle its
   end, one snap per arrow (ArrowLeft and ArrowRight in the reading direction), an hour onto the snap grid per
