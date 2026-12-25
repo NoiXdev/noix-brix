@@ -53,6 +53,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-22-wall-calendar-destructive-ink.html`                        | a wall calendar, a growing day head, a solid destructive ink: approved 2026-12-24                | —    |
 | `stage-23-gantt-tree-diagram.html`                                   | a Gantt chart and a tree diagram, two new families: approved 2026-12-25                          | —    |
 | `stage-24-workflow-builder.html`                                     | a workflow builder and a rule builder, two new families: approved 2026-12-25                     | —    |
+| `stage-25-charts-and-graphs.html`                                    | the remaining chart and diagram kinds, nine new families: proposal, awaiting the owner           | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                        | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                         | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                        | —    |
@@ -11226,6 +11227,58 @@ functions. Where the page left a choice open, or the build had to part from it:
   button is a 28 x 32 ghost glyph in `--muted-foreground`, `--foreground` under the pointer.
 - **No contract entry**, as the page measured. The figures were not re-measured in a browser
   (`docs/residuals.md`, "Rule builder").
+
+## Stage 25: the remaining chart and diagram kinds (`stage-25-charts-and-graphs.html`, 2026-12-25)
+
+**Status: proposal, awaiting the owner.** Every chart and diagram kind brix does not draw yet, as
+the owner asked: P pie and donut, H the calendar and the matrix heatmap, S scatter and bubble, F
+funnel, V waterfall, N a network graph, K sankey, T treemap and sunburst, Y radar and Q box plot and
+histogram, with X for what every kind shares. Each choice is numbered on the page, the recommended
+one first, and listed again at its foot. Every pairing is measured in house order with
+`contrast.ts` and `perceptual.ts`, ratios to two places and ΔEok distances to four.
+
+- **X-1 A, the home.** Every kind but the scatter is drawn by hand in SVG in the barrel, its layout
+  a pure, seeded function in core, so it renders on a server, gives every mark a focusable element
+  and follows a theme without re-reading colours. The scatter goes on chart.js in the `chart` door,
+  which stays client-only. The chart.js plugins and the graph and layout libraries were weighed by
+  their registry sizes; none is recommended.
+- **X-2 A, past five.** Five series colours and one "Other", the segmented bar's hatched neutral
+  part; `--muted-foreground` as a sixth colour sits 0.0159 ΔEok from a series.
+- **X-3 A, the sequential scale.** `--muted` for zero, then `--primary` at 30, 53, 77 and 100% over
+  `--card`, 0.0994 ΔEok apart at worst (graphite dark), drawn on a card box only (over the page it
+  falls to 0.0866). It needs a new kind of contract entry, `ramps`, read by the theme check.
+- **X-4 A.** No text in a cell; a matrix's `showValues` prints each on a card plate. No ink clears
+  the scale's second and third steps in all six theme and mode pairs.
+- **X-5 A.** The readout's and the legend's strings move from the door's `chart/chartClasses.ts` to
+  a private module of each package, `src/lib/chartReadout.ts`, which the door and the barrel
+  families import; `parity:check` does not compare `src/lib/`, so the chart suites pin them.
+- **X-6 A to X-12 A.** A hidden data table on every kind, with a Chart and Table choice behind
+  `table="toggle"`; one tab stop per chart with a roving `tabindex` and each kind's pattern from
+  "Keyboard ends"; focus on a mark as a 2px `--ring` outside a 1px gap of the chart's ground (4.09
+  at worst against the card), because an inset ring reads 1.00 on a `--primary` mark; `loading`,
+  `error` and `empty` on every kind; print rules; and no motion, as `LineChart` today.
+- **X-13 A, the order.** 25a the groundwork and the pie, 25b the heatmaps, 25c box plot, histogram,
+  funnel and waterfall, 25d radar and scatter, 25e treemap and sunburst, 25f sankey, 25g the network
+  graph read-only and 25h its editing, after stage 23's canvas lands, which it shares.
+- **Families.** Nine, all in the barrel: `pie-chart`, `heatmap`, `distribution-chart`,
+  `funnel-chart`, `waterfall-chart`, `radar-chart`, `treemap-chart`, `sankey-chart` and
+  `network-graph`, with `ScatterChart` added to the `chart` door and the shared
+  `lib/chartReadout.ts`, which holds no component: thirteen new components in both packages.
+- **The network graph** stores one `GraphDocument` JSON object (nodes, edges, positions, view),
+  written only by a change with a `GraphChange`; force and layered layouts in core move only nodes
+  without a stored or pinned position; arrows move to the nearest node within 45 degrees, clamping;
+  paths, the filter, zoom, Fit and the minimap follow stage 23; editing sits behind `editable`.
+- **The waterfall** draws rises in `--success` and falls in `--destructive` with a sign and a
+  glyph on each, because the two are 0.0481 ΔEok apart under deuteranopia; totals in
+  `--foreground`.
+
+**Labels.** One core `labels/` module per new family, the door's `labels/chart.ts` extended and
+shared words in `labels/common.ts`: 90 new keys, listed on the page.
+
+**Contract.** As recommended, `pairs` 119 to 124 (`--foreground` on each series' 10% wash over
+`--card`, 10.76 at worst), `indicators` plus 9, all recorded (each series against its own wash, the
+scale's first three steps, a resting sankey link), one `ramps` entry and one recorded `sets` entry
+(`rise-fall-total`); `roles` stays 71.
 
 ## The palette decisions (`palette-decisions.html`, 2026-12-25)
 

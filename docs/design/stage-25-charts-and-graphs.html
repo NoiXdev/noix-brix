@@ -1,0 +1,1372 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 25, the remaining chart and diagram kinds</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 25 mockups, drawn for the owner's approval before any code is written:
+   every chart and diagram kind brix does not draw yet. P pie and donut, H the
+   calendar heatmap and the matrix heatmap, S scatter and bubble, F funnel,
+   V waterfall, N a network graph, K sankey, T treemap and sunburst, Y radar,
+   Q box plot and histogram; X the rules every kind shares. Nothing here is built.
+
+   Every colour is a role. The shipped parts restated from their class strings:
+   chart/chartClasses.ts (READOUT, READOUT_ROW, READOUT_SWATCH), chart/LineChart.vue
+   (LEGEND_BUTTON), segmented-bar (the neutral part: a 35% --muted-foreground hatch
+   inside a 1.5px ring, STATUS_DOT_HOLLOW), card/Card.vue, segmented-choice,
+   location-map/locationMapClasses.ts (the zoom plate), and stage 23's canvas
+   (B-3 pill, B-6 zoom, B-14 minimap), which is approved and not yet built.
+
+   A wash is drawn as color-mix(in srgb, <role> n%, var(--card)), the gate's
+   own gamma-sRGB composite (wash() in contrast.ts).
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.ns code,table.ch code,.lede code,.st code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.under{color:var(--destructive);font-weight:700}
+.under::after{content:" \25BC";font-size:.8em}
+.soft{color:var(--warning-on-wash);font-weight:700}
+.soft::after{content:" \25B3";font-size:.8em}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;max-width:100%}
+.api{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:0 24px}
+.api>div>p{margin-top:var(--s4);font-size:12px;font-weight:700}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:24px 28px;align-items:start}
+.vr{display:grid;gap:8px;align-content:start;justify-items:start;min-width:0}
+.vr.full{justify-items:stretch}
+.cols.one{grid-template-columns:minmax(0,1fr)}
+.vr.full>*,.phone>*{min-width:0;max-width:100%}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground)}
+.box{border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:13px}
+.gseg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--muted-foreground);border-radius:8px;background:var(--card)}
+.gseg span{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600;color:var(--muted-foreground)}
+.gseg .on{background:var(--primary);color:var(--primary-foreground)}
+.gbtn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--border);border-radius:calc(var(--radius) - 2px);background:var(--background);color:var(--foreground);font:inherit;font-size:12.5px;font-weight:500}
+.dark .gbtn{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.gbtn svg{width:15px;height:15px}
+.kc{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;background:var(--muted);color:var(--foreground);font-size:11px;font-weight:600}
+.bdg{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700;white-space:nowrap;line-height:1.4;flex:none}
+.bdg.info{background:color-mix(in srgb,var(--info,var(--primary)) 10%,var(--card));color:var(--info-on-wash,var(--primary-on-wash))}
+
+/* ---- the chart box, its head, legend and readout (restated) ------------------------------ */
+.chart{position:relative;padding:12px 14px 12px;display:grid;gap:10px;min-width:0;max-width:100%}
+.ch-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}
+.ch-head b{display:block;font-size:13.5px}
+.ch-head small{display:block;font-size:12px;color:var(--muted-foreground)}
+.chart svg{display:block;max-width:100%;height:auto;overflow:visible}
+.chart svg .ax{font-size:11px;fill:var(--muted-foreground)}
+.chart svg .gl{stroke:var(--border);stroke-width:1;fill:none}
+.chart svg .spoke{stroke:var(--muted-foreground);stroke-width:1.5}
+.chart svg .lbl{font-size:12.5px;font-weight:600;fill:var(--foreground)}
+.chart svg .val{font-size:11.5px;fill:var(--muted-foreground)}
+.chart svg .val.b{font-size:12.5px;font-weight:700;fill:var(--foreground)}
+.chart svg .kpi{font-size:28px;font-weight:700;fill:var(--card-foreground);font-variant-numeric:tabular-nums}
+.chart svg .kpis{font-size:12px;fill:var(--muted-foreground)}
+.chart svg .kpis.b{font-size:13px;font-weight:700;fill:var(--foreground)}
+.chart svg .pv{font-size:11px;font-weight:600;fill:var(--foreground);font-variant-numeric:tabular-nums}
+.chart svg .tl{font-size:12.5px;font-weight:600;fill:var(--foreground)}
+.chart svg .tv{font-size:11.5px;fill:var(--foreground)}
+.chart svg .fbar,.chart svg .hbar{fill:var(--primary)}
+.chart svg .drop{fill:color-mix(in srgb,var(--primary) 10%,var(--card))}
+.chart svg .band{fill:color-mix(in srgb,var(--muted) 50%,var(--card))}
+.chart svg .vrise{fill:var(--success)}
+.chart svg .vfall{fill:var(--destructive)}
+.chart svg .vtot{fill:var(--foreground)}
+.chart svg .vcon{stroke:var(--muted-foreground);stroke-width:1;stroke-dasharray:3 3}
+.chart svg .klink{fill:color-mix(in srgb,var(--muted-foreground) 20%,var(--card))}
+.chart svg .klit{fill:color-mix(in srgb,var(--primary) 30%,var(--card))}
+.pie-row{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px}
+.lg{display:flex;flex-wrap:wrap;gap:2px 4px}
+.lg.list{display:grid;gap:2px;min-width:200px}
+.lb{display:inline-flex;align-items:center;gap:7px;border-radius:6px;padding:3px 8px;font-size:12.5px;color:var(--foreground)}
+.lg.list .lb{display:grid;grid-template-columns:12px minmax(0,1fr) auto;padding:3px 4px}
+.lb.off{color:var(--muted-foreground)}
+.lv{color:var(--muted-foreground);font-variant-numeric:tabular-nums;font-size:12px}
+.sw{display:block;width:10px;height:10px;border-radius:2px}
+.sw.other{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--muted-foreground) 35%,var(--card)) 0 2px,var(--card) 2px 4px)!important;box-shadow:inset 0 0 0 1.5px var(--muted-foreground)}
+.sw.ring{background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted-foreground);border-radius:99px}
+.shp{width:12px;height:12px}
+.ro{position:absolute;z-index:2;display:grid;gap:4px;min-width:170px;padding:8px 10px;border-radius:8px;background:var(--popover);color:var(--popover-foreground);font-size:12px;line-height:1.35;box-shadow:0 4px 12px color-mix(in oklab,var(--foreground) 14%,transparent),0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);pointer-events:none}
+.ro>b{margin-bottom:2px}
+.rr{display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;gap:8px}
+.rr .sw{margin-inline-start:2px}
+.rv{font-weight:600;font-variant-numeric:tabular-nums}
+.hkey{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:11.5px;color:var(--muted-foreground)}
+.hk{display:inline-block;width:12px;height:12px;border-radius:2px}
+.hk.nod{margin-inline-start:10px;background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--muted-foreground) 35%,var(--card)) 0 2px,var(--card) 2px 4px)}
+.hscroll{overflow-x:auto;padding:3px 0 6px}
+.hscroll svg{max-width:none}
+.chart>*{min-width:0;max-width:100%}
+.crumbs{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted-foreground)}
+.crumbs b{color:var(--foreground)}
+.lk2{color:var(--primary-on-wash);font-weight:600}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th,.tbl td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:start}
+.tbl th{font-weight:600;color:var(--muted-foreground)}
+.tbl td.n{text-align:end;font-variant-numeric:tabular-nums}
+.skel{border-radius:6px;background:var(--muted)}
+.err{font-size:12.5px;color:var(--destructive)}
+.err a{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px;margin-inline-start:6px}
+.empty{display:grid;justify-items:center;gap:4px;padding:28px 12px;text-align:center}
+.empty b{font-size:13px}
+.empty small{font-size:12px;color:var(--muted-foreground)}
+.phone{width:min(100%,360px);padding:12px 10px;border-radius:24px;background:var(--background);box-shadow:0 0 0 1px var(--border),0 0 0 8px color-mix(in oklab,var(--foreground) 8%,transparent)}
+.phone .chart{max-width:100%}
+.touch .lb{min-height:44px;padding-inline:10px}
+
+/* ---- N: the canvas (stage 23's, restated) ---------------------------------------------- */
+.cv-box{position:relative;overflow:auto;background:var(--background);border-block:1px solid var(--border)}
+.cv{position:relative;margin:12px 16px}
+.cv svg.lines{position:absolute;inset:0;overflow:visible;pointer-events:none}
+.cv svg .nedge{stroke:var(--muted-foreground);stroke-width:1.5;fill:none}
+.cv svg .npath{stroke:var(--primary);stroke-width:2.5;fill:none}
+.nd{position:absolute;display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:99px;background:var(--card);color:var(--card-foreground);font-size:12.5px;font-weight:600;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 1px 3px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.nd>span[dir]{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nd .hit{text-decoration:underline;text-decoration-color:var(--warning);text-decoration-thickness:2px;text-underline-offset:3px}
+.nd.sel{box-shadow:0 0 0 2px var(--primary)}
+.nd.onp{box-shadow:0 0 0 2px var(--primary)}
+.nd.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.nd.lift{box-shadow:0 0 0 2px var(--primary),0 6px 16px color-mix(in oklab,var(--foreground) 18%,transparent)}
+.nd .pin{display:grid;color:var(--muted-foreground)}
+.nd .pin svg{width:13px;height:13px}
+.gdot{width:10px;height:10px;border-radius:99px;flex:none}
+.ntool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 10px}
+.fbx{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;min-width:200px;border:1px solid var(--muted-foreground);border-radius:calc(var(--radius) - 2px);font-size:12.5px;color:var(--muted-foreground)}
+.dark .fbx{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.fbx svg{width:14px;height:14px}
+.zoom{position:absolute;inset-block-end:12px;inset-inline-end:12px;display:grid;overflow:hidden;border-radius:10px;background:var(--background);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 2px 6px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.zoom span{display:grid;place-items:center;width:32px;height:32px;color:var(--foreground)}
+.zoom span+span{border-top:1px solid var(--border)}
+.zoom svg{width:15px;height:15px}
+.zoom .pct{height:24px;font-size:10.5px;font-weight:700;color:var(--muted-foreground)}
+.mini{position:absolute;inset-block-end:12px;inset-inline-start:12px;width:110px;height:58px;border-radius:8px;background:var(--card);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.mini i{position:absolute;width:20px;height:5px;border-radius:3px}
+.mini b{position:absolute;box-shadow:inset 0 0 0 1.5px var(--primary);border-radius:3px}
+.hint{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;color:var(--muted-foreground);margin:8px 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.dark-note{font-size:12px;color:var(--muted-foreground)}
+</style>
+</head>
+<body class="mark">
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 25 — the remaining chart and diagram kinds</h1>
+<p class="lede"><b>PROPOSAL, awaiting the owner.</b> Every chart and diagram kind brix does not draw yet, as the owner asked ("all of them"): <b>P</b> pie and donut, <b>H</b> the calendar heatmap and the matrix heatmap, <b>S</b> scatter and bubble, <b>F</b> funnel, <b>V</b> waterfall, <b>N</b> a network graph, <b>K</b> sankey, <b>T</b> treemap and sunburst, <b>Y</b> radar, and <b>Q</b> box plot and histogram; <b>X</b> is what every kind shares. The letters avoid the ones earlier stages already use in this record (B, G, R and W), and the options inside each choice are A, B, C, with the recommended one first. Each choice is numbered, and every one is listed again at the foot of the page.</p>
+<p class="lede">The examples come from the bicycle workshop: repair jobs by type, jobs finished per day, bench check-ins by hour, bills against time on the bench, quotes that became paid jobs, one job's bill, where the parts went, the stock's value by category, a bench check before and after, and which parts fit which bikes. Every figure was measured with <code>packages/tokens/src/contrast.ts</code> and <code>perceptual.ts</code> over the roles read with <code>css.ts</code>, in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark), under the light selector and both dark preludes, which agree for every reading here; ratios to two places, ΔEok distances to four, never rounded before the minimum is taken. A figure under its floor is marked <span class="under">red</span>; a ratio between 3 and 4.5 on a 3:1 floor is <span class="soft">amber</span>. The contract today holds 119 <code>pairs</code>, 146 <code>indicators</code> (147 once stage 23's G-23 lands) and 71 <code>roles</code>.</p>
+<p class="toc"><a class="lk" href="#x">X Shared rules</a><a class="lk" href="#p">P Pie and donut</a><a class="lk" href="#h">H Heatmaps</a><a class="lk" href="#q">Q Box plot and histogram</a><a class="lk" href="#f">F Funnel</a><a class="lk" href="#v">V Waterfall</a><a class="lk" href="#y">Y Radar</a><a class="lk" href="#s">S Scatter and bubble</a><a class="lk" href="#t">T Treemap and sunburst</a><a class="lk" href="#k">K Sankey</a><a class="lk" href="#n">N Network graph</a><a class="lk" href="#cost">Contract, labels, stages</a><a class="lk" href="#decisions">Open choices</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= X ======================= -->
+<section class="sec" id="x">
+  <header>
+    <p class="n">Stage 25 · what every kind shares · X</p>
+    <h2>X — the shared rules</h2>
+    <p><b>The owner's requirement.</b> Every remaining kind, each with a family, a data shape in both packages, a readout and a legend, an accessible alternative, a keyboard path to every mark, empty, loading and error states, labels, server rendering, print and motion decided, and the cost in contract entries.</p>
+    <p><b>The proposal.</b> Draw by hand in SVG, in the barrel, every kind that does not need a canvas, and keep chart.js only where it earns its place: a scatter of thousands of points (X-1 A). The deciding facts are read from the source. The <code>chart</code> door is client-only today (<code>DOORS_CLIENT_ONLY</code>: hydrating throws in chart.js's Animator), so nothing on it renders on a server; a canvas has no element per mark, so a slice or a cell cannot take focus and is reached only through a status line; and a canvas re-reads every colour whenever the appearance changes, where SVG names the roles in CSS and follows a theme, a mode and an accent set by itself. A hand-drawn kind's layout is a pure function in core, so the server and the client draw the same marks, and both packages share it.</p>
+  </header>
+
+  <h3 class="dh">X-1, the home of each kind: the libraries weighed</h3>
+  <table class="ch" data-new>
+    <thead><tr><th>Kind</th><th>chart.js has it</th><th>Plugin, as the registry lists it today</th><th>Recommended (X-1 A)</th></tr></thead>
+    <tbody>
+      <tr><td>Pie, donut</td><td>yes (<code>pie</code>, <code>doughnut</code>)</td><td>none needed</td><td><code>pie-chart</code>, SVG, barrel</td></tr>
+      <tr><td>Radar</td><td>yes (<code>radar</code>)</td><td>none needed</td><td><code>radar-chart</code>, SVG, barrel</td></tr>
+      <tr><td>Scatter, bubble</td><td>yes (<code>scatter</code>, <code>bubble</code>)</td><td>none needed</td><td><code>ScatterChart</code> in the <code>chart</code> door, chart.js</td></tr>
+      <tr><td>Calendar and matrix heatmap</td><td>no</td><td><code>chartjs-chart-matrix</code> 3.1.1, MIT, 54,006 bytes unpacked</td><td><code>heatmap</code>, SVG, barrel</td></tr>
+      <tr><td>Funnel</td><td>no</td><td><code>chartjs-chart-funnel</code> 4.2.5, MIT, 738,742 bytes, with <code>chroma-js</code></td><td><code>funnel-chart</code>, SVG, barrel</td></tr>
+      <tr><td>Waterfall</td><td>no (a floating bar is possible by hand)</td><td>none</td><td><code>waterfall-chart</code>, SVG, barrel</td></tr>
+      <tr><td>Sankey</td><td>no</td><td><code>chartjs-chart-sankey</code> 0.25.2, MIT, 263,311 bytes; or <code>d3-sankey</code> 0.12.3, BSD-3-Clause, 46,205 bytes, with <code>d3-array</code> and <code>d3-shape</code></td><td><code>sankey-chart</code>, SVG, barrel, core <code>sankeyLayout</code></td></tr>
+      <tr><td>Treemap, sunburst</td><td>no</td><td><code>chartjs-chart-treemap</code> 5.0.3, MIT, 280,836 bytes (no sunburst); <code>d3-hierarchy</code> 3.1.3, ISC, 104,974 bytes</td><td><code>treemap-chart</code>, SVG, barrel, core <code>squarify</code></td></tr>
+      <tr><td>Box plot, histogram</td><td>histogram as a bar chart; no box plot</td><td><code>@sgratzl/chartjs-chart-boxplot</code> 4.4.5, MIT, 428,705 bytes, with <code>@sgratzl/boxplots</code></td><td><code>distribution-chart</code>, SVG, barrel</td></tr>
+      <tr><td>Network graph</td><td>no</td><td><code>chartjs-chart-graph</code> 4.3.5, MIT, 858,473 bytes, with <code>d3-force</code> and <code>d3-hierarchy</code>; <code>d3-force</code> 3.0.1, ISC, 54,610 bytes, with three d3 modules; <code>cytoscape</code> 3.35.1, MIT, 5,835,687 bytes; <code>elkjs</code> 0.12.2, EPL-2.0 or GPL-3.0, 8,246,066 bytes; <code>@dagrejs/dagre</code> 3.1.5, MIT, 1,448,010 bytes</td><td><code>network-graph</code>, SVG and HTML on stage 23's canvas, barrel, core <code>graphLayout</code></td></tr>
+    </tbody>
+  </table>
+  <p class="ns">Sizes are the registry's <code>dist.unpackedSize</code>, read on 2026-12-25 with <code>pnpm view</code>; nothing was installed. Every plugin is a canvas, so each would bring the door's two costs with it (no server rendering, no focusable mark), and each would be a new optional peer with its own decision under ADR 0014. A hand-drawn kind needs none: the seven layouts are small and pure (the squarified treemap, a layered sankey, a seeded force layout, quartiles), and core already holds the shares (<code>segmentShares</code>, <code>formatShare</code>) a pie and a treemap print.</p>
+
+  <h3 class="dh">X-2, the categorical palette, and what happens past five</h3>
+  <p class="ns">The five series roles are held by the contract's <code>series</code> entry: each at 3:1 against <code>--card</code>, and each pair at least 0.09 ΔEok apart in normal vision and under the three simulated dichromacies. They are a ladder from dark to light in light mode and from light to dark in dark mode, the same values in all three themes, so <code>--series-5</code> sits at 3.02 in every light mode. Past five, the line chart dashes its sixth series; a slice, a tile or a node cannot be dashed. <b>X-2 A: five colours and "Other".</b> A chart of parts draws its five largest categories in the series roles, in the caller's order, and folds the rest into one "Other" mark, always last, drawn as the segmented bar's neutral part: a 35% <code>--muted-foreground</code> hatch inside a 1.5px <code>--muted-foreground</code> ring. "Other" is never a sixth colour, because <code>--muted-foreground</code> sits 0.0159 to 0.1159 ΔEok from the nearest series (the rows marked avoided below). <code>maxCategories</code> (default 6, so five colours and Other) folds by core's <code>foldOther(items, max)</code>; the readout and the table list what Other holds. A caller's <code>role</code> on an item replaces its series role and is the caller's to measure, as on the line chart.</p>
+  <div data-figs='["s1 card","s2 card","s3 card","s4 card","s5 card","s1 page","s5 page"]'></div>
+  <div data-figs='["series dE normal","series dE deuteranopia","series dE protanopia","series dE tritanopia","other dE normal avoided","other dE deuteranopia avoided","other dE protanopia avoided","other dE tritanopia avoided","other ring","other hatch"]'></div>
+
+  <h3 class="dh">X-3, a sequential scale for heatmaps (and a treemap coloured by value)</h3>
+  <p class="ns">The contract has no ordered scale. <b>X-3 A: four steps of <code>--primary</code> over <code>--card</code>, with zero and no data apart.</b> Zero is <code>--muted</code>, the empty look (GitHub's, and the skeleton's); the four steps are <code>--primary</code> at 30%, 53%, 77% and 100% over <code>--card</code>; a day or a cell with no data is the closure hatch (35% <code>--muted-foreground</code>), which the contract records. The shares were searched for the largest smallest step: between zero and the first step and between each step and the next, the distance is at least <b>0.0994</b> ΔEok (graphite dark) in every vision, over the 0.09 the series entry asks. Over the page the same steps fall to 0.0866 in graphite dark, so <b>a heatmap always draws its own card box</b> (the timeline rows' box), and the scale is never read over the page. A single hue ordered by lightness survives every dichromacy by construction, which the four visions confirm. Because the accent sets rebind <code>--primary</code>, a heatmap inside an accent section takes the accent's scale; <code>tests/accent-sets.test.ts</code> walks the contract's entries over every set, so the new entry is walked there too. The cost is a schema change, not just an entry: <code>sets</code> holds tokens only, and a wash of a role cannot be spelled there, so the gate learns a new kind, <code>ramps</code>, of one entry: <code>{ name: 'sequential', role: '--primary', over: '--card', shares: [0.3, 0.53, 0.77, 1], zero: '--muted', minDistance: 0.09, visions }</code>, and three recorded indicators for the steps against the card (the fourth is the thirty-third of <code>indicators</code>). B is four new roles, <code>--scale-1</code> to <code>--scale-4</code>, bound by every theme in both modes (71 roles become 75), which buys a ramp a theme can tune by hand and costs every theme twelve declarations; C is washes of <code>--series-1</code>, which is dark in light and light in dark, so the ramp would run backwards in one mode.</p>
+  <div data-figs='["seq1 card","seq2 card","seq3 card","seq4 card","seq dE normal","seq dE deuteranopia","seq dE protanopia","seq dE tritanopia","seq dE page normal","seq dE page deuteranopia","seq dE page protanopia","seq dE page tritanopia","skeleton","other hatch"]'></div>
+  <p class="ns"><b>X-4, text on the scale.</b> <code>--foreground</code> clears 4.5 on the first step only, and <code>--primary-foreground</code> on the fourth only: at 53% <code>--foreground</code> reads 4.06 in kingfisher dark, and at 77% <code>--primary-foreground</code> reads 3.67 in noix light, so no ink clears the second and third steps in all six. <b>X-4 A: a cell carries no text by default;</b> the value is in the readout, the status line and the table. A matrix that asks for its values (<code>showValues</code>) prints each on a 18×16 <code>--card</code> plate with a 4px radius, <code>--foreground</code> on <code>--card</code> (the twenty-ninth of <code>pairs</code>), the threshold labels' precedent. B picks the ink per step, which fails the middle two; C prints a value only on the end steps, which hides the values a reader most wants.</p>
+  <div data-figs='["seq fg step1","seq fg step2 avoided","seq pfg step3 avoided","seq pfg step4","fg card"]'></div>
+
+  <h3 class="dh">X-5, the readout and the legend</h3>
+  <p class="ns">Every kind draws the line chart's readout (<code>READOUT</code>, <code>READOUT_HEADING</code>, <code>READOUT_ROW</code>, <code>READOUT_VALUE</code>, <code>READOUT_SWATCH</code>): the popover look drawn in place at layer 10 beside the mark it reads, never under the pointer, shown on hover and while the keyboard holds a mark, and hidden by Escape. Its legend is <code>LEGEND_BUTTON</code>'s toggle buttons where hiding makes sense (series of a scatter and a radar, groups of a network) and a plain list with each part's value and share where the parts are one whole (a pie, a sunburst, a waterfall), because hiding a slice would make the others' shares lie. <b>X-5 A:</b> those strings move from the door's <code>chart/chartClasses.ts</code> to a private module of each package, <code>src/lib/chartReadout.ts</code>, which the door and the barrel families import: a door may import a barrel module, never the other way round (invariant 9). It holds no component, so it is no family and needs no API data or suite of its own; the cost is that <code>parity:check</code> does not compare <code>src/lib/</code>, so each package pins the strings in its chart suites, as <code>lib/chipTone.ts</code> is held today. B restates them in every family, nine more copies for <code>parity:check</code> to hold equal.</p>
+  <div data-figs='["readout title","readout muted","fg card","muted card","fg muted","legend off hover avoided"]'></div>
+
+  <h3 class="dh">X-6, the accessible alternative, X-7 the keyboard and X-8 focus on a mark</h3>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="st">X-6 A · <code>table="toggle"</code>: the head's Chart and Table choice, the table drawn</p><div data-draw="pieTable"></div></div>
+      <div class="vr"><p class="st">X-8 A · the focused slice, lifted 4px, ringed outside a 1px gap of the chart's ground, and the readout in the hole</p><div data-draw="pie" data-o='{"focus":1}'></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb">
+    <li><b>X-6 A, a table for every kind, hidden by default and shown on request.</b> Each chart renders the shipped <code>Table</code> of what it draws (a pie's slices with value and share, a heatmap's days or cells, a sankey's links, a network's nodes with their links), visually hidden (<code>sr-only</code>) after the chart, so a screen reader can read it at any time; <code>table="toggle"</code> adds a Chart and Table <code>SegmentedChoice</code> to the head and draws the table in the chart's place; <code>table={false}</code> leaves it to the caller. The table follows the table density. B is the toggle on every chart, which a dashboard of twelve tiles does not want; C is the hidden table only, which leaves a sighted keyboard user without a way to read a value list.</li>
+    <li><b>X-7 A, one tab stop per chart, and the mark's own pattern from "Keyboard ends".</b> A chart is one tab stop, a <code>role="group"</code> named by its <code>label</code> and described by its summary; its marks are a roving <code>tabindex</code> (SVG elements take focus and <code>:focus-visible</code>), each named in words ("Brakes: 28 jobs, 21.5%"). A list of marks clamps (a pie's slices, a funnel's steps, a waterfall's steps, a radar's axes, box plot groups, histogram bins); a matrix clamps on both axes (the heatmaps); a hierarchy takes the tree view pattern (treemap, sunburst); the sankey's columns and the network's free positions clamp on both axes in the drawn plane (K-4, N-6). Alt, Ctrl and Meta with an arrow, Home or End are the browser's. Enter or Space calls the mark's press event once however long it is held, and only when it is listened to. Keys speak through a polite status line, as the line chart's crosshair does, and a pointer says nothing. The chart.js kind (the scatter) keeps the line chart's single plot stop with the arrows moving its active point. B makes every mark a tab stop, which puts 180 days of a heatmap in the tab order.</li>
+    <li><b>X-8 A, focus on a mark: a 2px <code>--ring</code> outside a 1px gap of the chart's ground</b>, drawn by the family as an SVG stroke round the mark's outline (<code>CHART_MARK_FOCUS</code>), read across its gap against <code>--card</code> (the eighty-third of <code>indicators</code>, 4.09 at worst, noix light). The marks sit 2 to 3px apart on the ground, so the ring overlaps its neighbours by at most 1px and is drawn last. It is the availability grid's conflict ring's shape, in <code>--ring</code>. B is the recipe's inset ring, which reads 1.00 on the darkest step and on any <code>--primary</code> bar and under 3:1 on the second and third steps; on a 10% series tint it clears (3.33 at worst, noix light) but needs five new entries. C is CSS <code>outline</code> on the SVG element, which browsers draw round the bounding box, not the slice. The chart's own box is never the focus target, so its ring is never clipped by a <code>Card</code>.</li>
+  </ul>
+  <div data-figs='["ring card","seq ring step1","seq ring step2","seq ring step3","seq ring step4","seq pfg ring step1","seq pfg ring step2","seq pfg ring step3"]'></div>
+
+  <h3 class="dh">X-9 states, X-10 server rendering, X-11 print, X-12 motion</h3>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="st">Loading: a skeleton of the kind's own shape, <code>aria-busy</code></p><div data-draw="loading"></div></div>
+      <div class="vr"><p class="st">Error: the line, and Try again when <code>retry</code> is listened to</p><div data-draw="error"></div></div>
+      <div class="vr"><p class="st">Empty: the <code>empty</code> slot, an <code>EmptyState</code> by default</p><div data-draw="empty"></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb">
+    <li><b>X-9 A, three states on every kind.</b> <code>loading</code> draws a skeleton of the kind's shape in <code>--muted</code> (a ring for a pie, a grid for a heatmap, bars for the rest) with <code>aria-busy="true"</code> and the box's size kept; <code>error</code> (a string) draws it in <code>--destructive</code> on the card with "Try again" in <code>--primary-on-wash</code> when <code>retry</code> is listened to (the stat tile's error); no data draws the <code>empty</code> slot, an <code>EmptyState</code> ("No data", <code>chartEmptyTitle</code>) by default, the line chart's precedent. B leaves all three to the caller.</li>
+    <li><b>X-10 A, the SVG kinds render on a server and hydrate without a warning</b> (ADR 0034): every layout is a pure function in core, deterministic (the force layout is seeded and runs a fixed number of steps), and no family reads <code>window</code> or <code>document</code> while it renders. A chart is laid out at its <code>width</code> (default 640) and height, in a <code>viewBox</code> that scales, and lays out again at its measured width after mounting; a label that must fit (a treemap tile) is fitted by core's estimate of its width in characters, never by measuring text, so server and client agree. Being in the barrel, they are held by the barrel's server and hydration suites, not by <code>DOORS_COVERED</code>; the scatter stays in the client-only <code>chart</code> door. B is client-only throughout.</li>
+    <li><b>X-11 A, print rules</b> (G-29 A's form): the readout, the status line, the focus ring, the zoom plate, the minimap and the toggle are hidden; a legend prints every entry; the marks keep their colours (<code>print-color-adjust: exact</code> on the chart's box); a chart does not break across pages (<code>break-inside: avoid</code>); a network fits its drawing to the page width; <code>printTable</code> prints the table under the chart. B always prints the table in place of the chart.</li>
+    <li><b>X-12 A, no motion at all</b>, which is the shipped precedent (<code>LineChart</code> sets <code>animation: false</code>): a drill, a toggled series, a new layout and a resize draw the end state at once, so reduced motion needs no branch. B is 150ms transitions, off under <code>prefers-reduced-motion</code>.</li>
+    <li><b>Right to left, phone, touch and density.</b> A kind with a time or an order along its width runs in the reading direction (a heatmap's weeks, a funnel's and a waterfall's steps, a histogram's bins, a sankey's columns), its value axis stays; a pie and a sunburst go clockwise from twelve in ltr and anticlockwise in rtl, so the first part reads first; a network's stored positions are offsets from the inline start, as stage 24's canvas. Every kind has a phone answer: the page draws P, H, F and T at 360px, and says the rest in words (V draws its steps as rows, Q turns horizontal, K keeps its columns and moves the values to the readout, S keeps the plot, N-12 shows the table first). Right to left is drawn for P, F, V and T. At <code>data-brix-control-size="touch"</code> legend buttons and marks a pointer presses are at least 44px high or 24px square with the target spacing WCAG 2.5.8 asks (H-4, F-3). The charts follow no density of their own; their table follows the table density.</li>
+  </ul>
+  <div data-figs='["skeleton","error card","retry card","muted card"]'></div>
+</section>
+
+<!-- ======================= P ======================= -->
+<section class="sec" id="p">
+  <header>
+    <p class="n">Stage 25 · pie and donut · P</p>
+    <h2>P — a pie and a donut, with a figure in the hole</h2>
+    <p><b>The proposal.</b> One family, <code>pie-chart</code>, one component, <code>PieChart</code>, in the barrel (P-1 A): a pie by default and a donut with <code>hole</code>, whose centre shows the total and its caption, or the caller's own figure through the <code>centre</code> slot, and the focused slice's share while the keyboard or the pointer holds one (P-3 A). Slices keep the caller's order, clockwise from twelve, "Other" last (P-2 A). No slice carries text: the legend beside the pie is a list of each slice's name, value and share (P-4 A), and the readout and the table say the rest. Slices are 2px apart on the ground (the segmented bar's gap), so every slice is read against the card, which is what the <code>series</code> entry measures.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="st">P-1 A · a donut at rest, the total in the hole, five colours and Other</p><div data-draw="pie"></div></div>
+      <div class="vr"><p class="st">a pie (<code>hole</code> off), at a phone's width</p><div class="phone"><div data-draw="pie" data-o='{"hole":false,"small":true}'></div></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <div class="pane" data-pane="light" dir="rtl">
+    <p class="pl">Right to left · light</p>
+    <div class="cols"><div class="vr"><p class="st">anticlockwise from twelve, the list at the inline end</p><div data-draw="pie" data-o='{"rtl":true,"focus":0}'></div></div></div>
+  </div>
+  <div class="api">
+    <div><p>Vue</p><pre class="code" data-new>&lt;PieChart
+  label="Repair jobs by type"
+  :slices="[{ id: 'tune', label: 'Tune-up', value: 42 }, …]"
+  hole
+  :max-categories="6"
+  :format-value="(n) =&gt; `${n} jobs`"
+  @slice-press="openType"
+&gt;
+  &lt;template #centre="{ total, active }"&gt;…&lt;/template&gt;
+&lt;/PieChart&gt;</pre></div>
+    <div><p>React</p><pre class="code" data-new>&lt;PieChart
+  label="Repair jobs by type"
+  slices={[{ id: 'tune', label: 'Tune-up', value: 42 }, …]}
+  hole
+  maxCategories={6}
+  formatValue={(n) =&gt; `${n} jobs`}
+  onSlicePress={openType}
+  centre={({ total, active }) =&gt; …}
+/&gt;</pre></div>
+  </div>
+  <ul class="kb">
+    <li><b>Data.</b> <code>PieSlice = { id, label, value, role? }</code>; a value under or at 0 is left out and said in the summary; shares by core's <code>segmentShares</code>, so the printed shares add up to 100%. <code>hole</code> is <code>true</code> (62% of the radius) or a share; <code>table</code>, <code>loading</code>, <code>error</code>, <code>summary</code>, <code>formatValue</code> and <code>locale</code> as every kind.</li>
+    <li><b>Keyboard</b> (the listbox rule): ArrowRight and ArrowDown go to the next slice, ArrowLeft and ArrowUp to the one before, clamping at the ends; Home and End to the first and Other; Escape lets go of the slice and the hole shows the total again; Enter calls <code>slice-press</code>. The status line says "Brakes: 28 jobs, 21.5%, 2 of 6".</li>
+    <li><b>Class strings.</b> <code>PIE_SLICE</code> <code>stroke-card [stroke-width:2] [stroke-linejoin:round]</code> with the fill by style; <code>PIE_OTHER</code> the hatch and <code>stroke-muted-foreground [stroke-width:1.5]</code>; <code>PIE_CENTRE_VALUE</code> <code>text-[28px] font-bold tabular-nums fill-card-foreground</code>; <code>PIE_CENTRE_CAPTION</code> <code>text-xs fill-muted-foreground</code>; <code>CHART_MARK_FOCUS</code> <code>pointer-events-none fill-none stroke-ring [stroke-width:2]</code> (X-8).</li>
+  </ul>
+  <div data-figs='["s5 card","kpi card","muted card","other ring","other hatch","ring card"]'></div>
+</section>
+
+<!-- ======================= H ======================= -->
+<section class="sec" id="h">
+  <header>
+    <p class="n">Stage 25 · heatmaps · H</p>
+    <h2>H — a calendar heatmap and a matrix heatmap</h2>
+    <p><b>The proposal.</b> One family, <code>heatmap</code>, with <code>CalendarHeatmap</code> (activity per day over a range: weeks as columns, weekdays as rows, months named above) and <code>MatrixHeatmap</code> (any two categories: weekday by hour, part by bench), in the barrel (H-1 A). Both draw the sequential scale on their own card box (X-3 A) and carry no text in a cell unless a matrix asks for its values (X-4 A). The calendar takes its week's first day as a number (<code>weekStart</code>, 0 to 6, default 1), so it reaches no date library and stays in the barrel (H-2 A); B is the month navigator's route, the locale's week start through <code>date-picker/CalendarPanel</code>, which makes it a door, as stage 23's G-13 weighed for the Gantt chart.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr full"><p class="st">H-2 A · 26 weeks, a focused day ringed across its gap, the readout beside it</p><div data-draw="calHeat" data-o='{"focus":[16,3],"roX":300,"roY":40}'></div></div>
+      <div class="vr full"><p class="st">a matrix at rest, and with <code>showValues</code>: each value on a card plate</p><div data-draw="matrix" data-o='{"focus":[1,3],"roX":200,"roY":60}'></div><div data-draw="matrix" data-o='{"values":true}'></div></div>
+      <div class="vr"><p class="st">H-4 A · touch: 24px days in a scroller, the newest week in view</p><div class="phone"><div data-draw="calHeat" data-o='{"weeks":26,"cell":24,"touch":true}'></div></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <div class="api">
+    <div><p>Vue</p><pre class="code" data-new>&lt;CalendarHeatmap
+  label="Repair jobs finished"
+  :days="{ '2026-12-01': 7, '2026-12-02': 4, … }"
+  start="2026-07-01" end="2026-12-22"
+  :week-start="1"
+  :thresholds="[2, 4, 6]"
+  @day-press="openDay"
+/&gt;
+&lt;MatrixHeatmap
+  label="Bench check-ins"
+  :rows="weekdays" :columns="hours"
+  :values="counts" show-values
+  @cell-press="openSlot"
+/&gt;</pre></div>
+    <div><p>React</p><pre class="code" data-new>&lt;CalendarHeatmap
+  label="Repair jobs finished"
+  days={{ '2026-12-01': 7, '2026-12-02': 4, … }}
+  start="2026-07-01" end="2026-12-22"
+  weekStart={1}
+  thresholds={[2, 4, 6]}
+  onDayPress={openDay}
+/&gt;
+&lt;MatrixHeatmap
+  label="Bench check-ins"
+  rows={weekdays} columns={hours}
+  values={counts} showValues
+  onCellPress={openSlot}
+/&gt;</pre></div>
+  </div>
+  <ul class="kb">
+    <li><b>Data.</b> <code>days</code> maps <code>'YYYY-MM-DD'</code> to a number or <code>null</code> (no data); a day in the range that is missing is zero. The matrix's <code>rows</code> and <code>columns</code> are <code>{ id, label }</code> and <code>values</code> a row-major array of numbers or <code>null</code>. H-3 A: the steps are equal ranges of the largest value (zero apart, then four), or the caller's three <code>thresholds</code>; B is quartiles, which hides how far apart the busiest days are. The key below reads "Less", the five swatches, "More" and "No data", and each step's range is in the readout ("Step: 5 to 6 of 9").</li>
+    <li><b>Keyboard</b> (a grid, clamping on both axes, as the availability grid's day columns): the calendar is <code>role="grid"</code>, one tab stop; ArrowUp and ArrowDown move a day, ArrowLeft and ArrowRight a week in the reading direction, PageUp and PageDown a month, Home and End the first and last day of the range, all clamping; Enter or Space calls <code>day-press</code> once. The matrix moves a cell with the arrows, Home and End to the row's ends, Ctrl with Home and End to the first and last cell (the numeric keypad's). Each cell is named in words: "Thursday 24 October 2026: 7 jobs".</li>
+    <li><b>H-4 A, touch.</b> A 12px day fails the 24px target WCAG 2.5.8 asks, so at the touch size days are 24px, the weeks scroll sideways with the newest in view and the weekday names stay put, and the matrix's cells are at least 44 by 36px; at the normal size the hidden table, whose rows are buttons when <code>day-press</code> is listened to, is the equivalent the criterion allows. B keeps 12px days at every size and leans on the table alone.</li>
+    <li><b>Class strings.</b> <code>HEATMAP_BOX</code> the card's (<code>rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10</code>); <code>HEATMAP_CELL</code> <code>outline-none [rx:2]</code> with the step's fill (<code>fill-muted</code>, <code>[fill:color-mix(in_srgb,var(--primary)_30%,var(--card))]</code>, …, <code>fill-primary</code>); <code>HEATMAP_NO_DATA</code> the hatch; <code>HEATMAP_PLATE</code> <code>fill-card [rx:4]</code>; <code>HEATMAP_VALUE</code> <code>text-[11px] font-semibold tabular-nums fill-foreground</code>; the axis names <code>text-[11px] fill-muted-foreground</code>.</li>
+  </ul>
+  <div data-figs='["seq1 card","seq4 card","ring card","muted card","fg card"]'></div>
+</section>
+
+<!-- ======================= Q ======================= -->
+<section class="sec" id="q">
+  <header>
+    <p class="n">Stage 25 · box plot and histogram · Q</p>
+    <h2>Q — a box plot and a histogram</h2>
+    <p><b>The proposal.</b> One family, <code>distribution-chart</code>, with <code>BoxPlot</code> and <code>Histogram</code>, in the barrel (Q-1 A), on one core module, <code>distribution</code>: quartiles by the inclusive method, whiskers at the furthest values within 1.5 times the middle half, outliers beyond them (<code>boxSummary</code>), and bins of a round width (<code>histogramBins</code>, Freedman and Diaconis's rule, rounded to 1, 2, 2.5 or 5 times a power of ten, or the caller's <code>bins</code>). B is the histogram as a <code>BarChart</code> sibling in the door, which keeps two homes for one question; C is the box plot plugin (428,705 bytes and a dependency).</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr full"><p class="st">Q-2 A · a box per group: the series tint, its edge, the median in <code>--foreground</code>, outliers hollow</p><div data-draw="boxplot" data-o='{"focus":3}'></div></div>
+      <div class="vr full"><p class="st">Q-3 A · bins 1px apart, the focused bin's column band and ring</p><div data-draw="histogram" data-o='{"focus":4}'></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb">
+    <li><b>Data.</b> <code>BoxPlot</code>'s <code>groups: { id, label, values?: number[], summary?: BoxSummary, role? }[]</code>, a summary given in place of the values when the caller has only that; <code>orientation</code> <code>vertical</code> (default) or <code>horizontal</code>, which a phone takes. <code>Histogram</code>'s <code>values: number[]</code>, <code>bins?: number | number[]</code> (a count or the edges), <code>formatBin</code>. Both take <code>formatValue</code>, a <code>unit</code> and the shared props.</li>
+    <li><b>Q-2 A, the box.</b> The 10% series tint over the card inside a 1.5px edge in its series role (read against the card outside it: the <code>series</code> entry; against its own tint, the new recorded entries T draws too), the median a 2.5px <code>--foreground</code> line across it (on the tint: the new tint pairs, 10.76 at worst), whiskers 1.5px in the series role, outliers 7px hollow circles. B fills the box with the series role, which loses the median under it.</li>
+    <li><b>Keyboard</b> (the listbox rule): ArrowLeft and ArrowRight in the reading direction, Home and End, clamping; a group's readout says the median, the middle half, the whiskers and the outliers, and a bin's says its range, count and share.</li>
+    <li><b>Class strings.</b> <code>BOX_BODY</code> <code>[stroke-width:1.5]</code> with fill and stroke by style; <code>BOX_MEDIAN</code> <code>stroke-foreground [stroke-width:2.5]</code>; <code>BOX_WHISKER</code> <code>[stroke-width:1.5] fill-none</code>; <code>BOX_OUTLIER</code> <code>fill-card [stroke-width:1.5]</code>; <code>HISTOGRAM_BAR</code> <code>fill-primary</code>; <code>HISTOGRAM_BAND</code> <code>[fill:color-mix(in_srgb,var(--muted)_50%,var(--card))]</code>, the bar chart's column band.</li>
+  </ul>
+  <div data-figs='["s1 card","tint fg s1","tint edge s1","primary card","grid card","ring card"]'></div>
+</section>
+
+<!-- ======================= F ======================= -->
+<section class="sec" id="f">
+  <header>
+    <p class="n">Stage 25 · funnel · F</p>
+    <h2>F — a funnel</h2>
+    <p><b>The proposal.</b> A family of its own, <code>funnel-chart</code>, <code>FunnelChart</code>, in the barrel. Each step is a row: its name in a column at the inline start, a centred bar in <code>--primary</code> as wide as its share of the first step, the band between two bars the 10% <code>--primary</code> drop (the recorded hundred-and-twentieth of <code>indicators</code>), and the value with the share of the step before at the inline end (F-1 A). No text on a bar. B left-aligns the bars, which reads as a bar chart; C draws one trapezoid, which needs ink on a fill of every width.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr full"><p class="st">F-1 A · five steps, one focused, the readout with both shares</p><div data-draw="funnel" data-o='{"focus":2}'></div></div>
+      <div class="vr"><p class="st">F-3 A · a phone: the name and value above each bar</p><div class="phone"><div data-draw="funnel" data-o='{"narrow":true}'></div></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <div class="pane" data-pane="light" dir="rtl"><p class="pl">Right to left · light</p><div class="cols"><div class="vr full"><div data-draw="funnel" data-o='{"rtl":true}'></div></div></div></div>
+  <ul class="kb">
+    <li><b>Data.</b> <code>steps: { id, label, value }[]</code> in order; a step larger than the one before is drawn as it is and said in the summary ("a step is larger than the one before"). F-2 A: the readout and the table give the share of the step before and of the first; the row prints the first. Core's <code>funnelRows</code>.</li>
+    <li><b>Keyboard</b>: ArrowUp and ArrowDown, Home and End, clamping; Enter calls <code>step-press</code>. <b>F-3 A, a phone</b> (under 480px, a container query) puts the name and value above a bar that spans the full width at the first step; the rows are 44px at the touch size.</li>
+    <li><b>Class strings.</b> <code>FUNNEL_BAR</code> <code>fill-primary [rx:3]</code>; <code>FUNNEL_DROP</code> <code>[fill:color-mix(in_srgb,var(--primary)_10%,var(--card))]</code>; <code>FUNNEL_NAME</code> <code>text-[12.5px] font-semibold fill-foreground</code>; <code>FUNNEL_VALUE</code> <code>text-[12.5px] font-bold tabular-nums fill-foreground</code>; <code>FUNNEL_SHARE</code> <code>text-[11.5px] fill-muted-foreground</code>.</li>
+  </ul>
+  <div data-figs='["primary card","drop wash","fg card","muted card","ring card"]'></div>
+</section>
+
+<!-- ======================= V ======================= -->
+<section class="sec" id="v">
+  <header>
+    <p class="n">Stage 25 · waterfall · V</p>
+    <h2>V — a waterfall</h2>
+    <p><b>The proposal.</b> A family of its own, <code>waterfall-chart</code>, <code>WaterfallChart</code>, in the barrel. A change floats from the running total: a rise in <code>--success</code>, a fall in <code>--destructive</code>, a total (or a subtotal) anchored at zero in <code>--foreground</code>, with a dashed 1px <code>--muted-foreground</code> line from each bar's level to the next (V-1 A). Hue is not enough: under deuteranopia <code>--success</code> and <code>--destructive</code> are 0.0481 to 0.1377 ΔEok apart, under 0.09 in five of six, so every change also prints its sign and a ▲ or ▼ above it, and the bar hangs from the level before, which is the shape a waterfall is read by. A total in <code>--foreground</code> stands 0.1419 at least from both in every vision; <code>--muted-foreground</code> (0.0229) and <code>--primary</code> (0.0126, noix light under tritanopia) were measured and rejected. B hatches the falls; C draws every change in one colour with its sign only.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr full"><p class="st">V-1 A · one job's bill: labour, parts, a discount, a subtotal, the deposit, the total due</p><div data-draw="waterfall" data-o='{"focus":2,"roX":150,"roY":205}'></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <div class="pane" data-pane="light" dir="rtl"><p class="pl">Right to left · light</p><div class="cols"><div class="vr full"><div data-draw="waterfall" data-o='{"rtl":true}'></div></div></div></div>
+  <ul class="kb">
+    <li><b>Data.</b> <code>steps: { id, label, value, kind?: 'change' | 'total' }[]</code>; a <code>total</code> step draws the running total at that point, so a subtotal and the end are the same kind (V-2 A); <code>start</code> gives an opening level. Core's <code>waterfallBars</code>. A phone (under 480px) draws the steps as rows, bars running in the reading direction.</li>
+    <li><b>Keyboard</b>: ArrowLeft and ArrowRight in the reading direction, Home and End, clamping; the readout says the change and the running total.</li>
+    <li><b>Contract.</b> A recorded set, <code>rise-fall-total</code> (<code>--success</code>, <code>--destructive</code>, <code>--foreground</code> against <code>--card</code>, 0.09 apart), unenforced with its reason, as <code>info-success</code> is: it names the deuteranopia collapse the sign and glyph answer.</li>
+    <li><b>Class strings.</b> <code>WATERFALL_RISE</code> <code>fill-success</code>, <code>WATERFALL_FALL</code> <code>fill-destructive</code>, <code>WATERFALL_TOTAL</code> <code>fill-foreground</code>, <code>WATERFALL_LINK</code> <code>stroke-muted-foreground [stroke-dasharray:3_3]</code>, <code>WATERFALL_VALUE</code> <code>text-[11.5px] tabular-nums fill-muted-foreground</code> (a total's <code>font-bold fill-foreground</code>).</li>
+  </ul>
+  <div data-figs='["rise card","fall card","total card","rise fall dE normal","rise fall dE deuteranopia","rise fall dE protanopia","rise fall dE tritanopia","fg total dE normal","fg total dE deuteranopia","fg total dE protanopia","fg total dE tritanopia","total muted dE deuteranopia avoided","total primary dE tritanopia avoided","tick mark card"]'></div>
+</section>
+
+<!-- ======================= Y ======================= -->
+<section class="sec" id="y">
+  <header>
+    <p class="n">Stage 25 · radar · Y</p>
+    <h2>Y — a radar</h2>
+    <p><b>The proposal.</b> A family of its own, <code>radar-chart</code>, <code>RadarChart</code>, in the barrel, SVG (Y-1 A): polygon rings and spokes in <code>--border</code> (recorded), the axis names in <code>--muted-foreground</code>, each series a 2px line in its role over the 10% tint the line chart's area uses (the hundred-and-twelfth to hundred-and-sixteenth of <code>indicators</code>), in the area's casing of the ground so every line keeps the ground the <code>series</code> entry measures, and a point of the series' scatter shape at every axis. At most five series (Y-2 A). B is chart.js's radar in the door, which would make it client-only for no gain.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols"><div class="vr"><p class="st">Y-2 A · before and after, the focused axis's spoke in <code>--muted-foreground</code></p><div data-draw="radar" data-o='{"focus":4}'></div></div></div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb">
+    <li><b>Data.</b> <code>axes: { id, label, max? }[]</code> and <code>series: { id, label, values: number[], role? }[]</code>; Y-4 A one shared scale from 0 to the largest <code>max</code>, with a per-axis <code>max</code> that the readout always reads in real values. <code>hiddenSeries</code> is a named model (<code>v-model:hidden-series</code>; <code>hiddenSeries</code>, <code>onHiddenSeriesChange</code>, <code>defaultHiddenSeries</code>).</li>
+    <li><b>Keyboard</b> (Y-3 A, the listbox rule over the axes, clockwise in ltr): ArrowRight and ArrowDown the next axis, ArrowLeft and ArrowUp the one before, Home and End, clamping; the readout lists every shown series at that axis, as the line chart's crosshair lists every line at a time.</li>
+    <li><b>Class strings.</b> <code>RADAR_RING</code> <code>stroke-border fill-none</code>; <code>RADAR_SPOKE_ACTIVE</code> <code>stroke-muted-foreground [stroke-width:1.5]</code>; <code>RADAR_CASING</code> <code>stroke-card [stroke-width:5] fill-none</code>; <code>RADAR_LINE</code> <code>[stroke-width:2] fill-none</code>.</li>
+  </ul>
+  <div data-figs='["grid card","tick mark card","muted card","tint wash s1","tint wash s2","s1 card","s2 card"]'></div>
+</section>
+
+<!-- ======================= S ======================= -->
+<section class="sec" id="s">
+  <header>
+    <p class="n">Stage 25 · scatter and bubble · S</p>
+    <h2>S — a scatter and a bubble chart</h2>
+    <p><b>The proposal.</b> <code>ScatterChart</code>, a sibling of <code>LineChart</code> and <code>BarChart</code> in the <code>chart</code> door on chart.js (S-1 A), because a scatter is where a canvas pays: thousands of points, decimation and a pointer's nearest point by chart.js's own index. A point with a <code>size</code> makes it a bubble chart. Each series takes a shape as well as a colour (circle, square, triangle, diamond, cross: chart.js's <code>pointStyle</code>), drawn in a 1px casing of the ground (S-2 A), so a series is told by shape under any vision and every point keeps the ground the <code>series</code> entry measures. A bubble is the 10% tint inside a 1.5px edge in its role, its area proportional to its size (S-3 A), with a size key. B is SVG, which slows past a couple of thousand points.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr full"><p class="st">S-2 A · three series, a shape each, the active point ringed</p><div data-draw="scatter" data-o='{"focus":true}'></div></div>
+      <div class="vr full"><p class="st">S-3 A · bubbles sized by the parts fitted</p><div data-draw="scatter" data-o='{"bubble":true,"focus":true}'></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb">
+    <li><b>Data.</b> <code>series: { id, label, points: { x, y, size?, label? }[], role? }[]</code>, with <code>xLabel</code>, <code>yLabel</code>, <code>xDomain</code>, <code>yDomain</code>, <code>formatX</code>, <code>formatY</code>, <code>sizeLabel</code>, <code>formatSize</code>, and <code>hiddenSeries</code> as the line chart's. Overlapping bubbles draw largest first; a bubble's edge over another's tint is in <code>docs/residuals.md</code>.</li>
+    <li><b>Keyboard</b> (S-4 A, the line chart's plot stop): the plot is one tab stop, <code>role="img"</code>; ArrowLeft and ArrowRight move to the point before or after in x within the active series, ArrowUp and ArrowDown to the nearest point in x of the next or previous shown series, Home and End to the series' ends, all clamping; Escape hides the readout. The status line says the point's label and values. The canvas cannot hold a focusable point, so this is the one kind that reads through the status line only; its hidden table lists every point.</li>
+    <li><b>Class strings.</b> The line chart's own: <code>READOUT</code>, <code>READOUT_HEADING</code>, <code>READOUT_ROW</code>, <code>READOUT_VALUE</code>, <code>READOUT_SWATCH</code> (from <code>lib/chartReadout.ts</code>, X-5 A), <code>LEGEND_BUTTON</code> and <code>BAR_PLOT</code>'s box; the points, shapes, casing and bubble edges are chart.js options (<code>pointStyle</code>, <code>borderColor</code>, <code>backgroundColor</code>, <code>borderWidth</code>) read from the roles at draw time, as the line chart reads its series against <code>ground</code>.</li>
+    <li><b>Server rendering.</b> The door stays client-only, as the line chart is: with no document the chart draws its box only.</li>
+  </ul>
+  <div data-figs='["s1 card","s3 card","tint wash s1","tint edge s1","tint edge s5","grid card","ring card"]'></div>
+</section>
+
+<!-- ======================= T ======================= -->
+<section class="sec" id="t">
+  <header>
+    <p class="n">Stage 25 · treemap and sunburst · T</p>
+    <h2>T — a treemap and a sunburst: shares of a hierarchy, drilled into and back</h2>
+    <p><b>The proposal.</b> One family, <code>treemap-chart</code>, with <code>TreemapChart</code> and <code>SunburstChart</code> over one tree of shares, in the barrel (T-1 A), on core's <code>squarify</code> (Bruls, Huizing and van Wijk's squarified layout) and <code>sunburstArcs</code>. A tile takes its top-level group's colour as a <b>tint</b>: the 10% series wash over the card, a 3px start edge in the series role, and its name and value in <code>--foreground</code> (T-2 A). The edge's outer side meets the 2px card gap, which the <code>series</code> entry holds; against its own tint it is recorded (2.74 for <code>--series-5</code> in light), and the name and value on the tint are five new pairs, 10.76 at worst. A tile's value is never <code>--muted-foreground</code>, which reads 4.44 on the first series' tint. The sunburst draws full series fills, 2px apart, with no text on an arc: the hole names the shown root, and the focused arc's name and share. B colours by value on the sequential scale (<code>colourBy="value"</code>), offered too; C fills tiles with the series role, which needs ink no series clears.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr full"><p class="st">T-2 A · six categories, Other hatched, one tile focused</p><div data-draw="treemap" data-o='{"focus":1}'></div></div>
+      <div class="vr full"><p class="st">T-3 A · Drivetrain drilled into, the trail back</p><div data-draw="treemap" data-o='{"drill":true,"H":200}'></div></div>
+      <div class="vr"><p class="st">the sunburst, two rings, an arc focused</p><div data-draw="sunburst" data-o='{"focus":10}'></div></div>
+      <div class="vr"><p class="st">a phone</p><div class="phone"><div data-draw="treemap" data-o='{"W":320,"H":240}'></div></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <div class="pane" data-pane="light" dir="rtl"><p class="pl">Right to left · light</p><div class="cols"><div class="vr full"><div data-draw="treemap" data-o='{"rtl":true,"H":220}'></div></div></div></div>
+  <ul class="kb">
+    <li><b>Data.</b> <code>root: ShareNode</code>, <code>{ id, label, value?, children?, role? }</code>, a branch's value the sum of its leaves'. <code>path</code> is a named model, the ids from the root to the shown node (<code>v-model:path</code>; <code>path</code>, <code>onPathChange</code>, <code>defaultPath</code>). <code>maxCategories</code> folds each level's smallest into Other (X-2 A).</li>
+    <li><b>T-3 A, drilling.</b> A treemap shows one level at a time (<code>depth</code> 1; 2 draws a branch's children inside it under a 20px head); pressing a tile with children shows them, a <code>Breadcrumbs</code> trail above leads back, and a sunburst's centre is a button that goes up a level (<code>sunburstCentreUp</code>). B draws every level at once, unreadable past two.</li>
+    <li><b>T-4 A, small tiles.</b> A tile under 56 by 34px draws no words (core's character estimate, X-10); one under 6px on either side is folded into Other at its level, so every tile stays a target.</li>
+    <li><b>Keyboard</b> (T-5 A, the tree view pattern over the shown level): ArrowUp and ArrowDown walk the tiles in size order (the drawing's reading order), clamping; ArrowRight in the reading direction goes into a tile with children, focusing its first child; ArrowLeft goes up a level, focusing the tile it left; Home and End; type-ahead over the names; Enter presses a leaf (<code>tile-press</code>) and goes into a branch. The sunburst takes the same keys over its arcs.</li>
+    <li><b>Class strings.</b> <code>TREEMAP_TILE</code> <code>[rx:3]</code>, the tint by style; <code>TREEMAP_EDGE</code> a 3px start rect in the role; <code>TREEMAP_NAME</code> <code>text-[12.5px] font-semibold fill-foreground</code>; <code>TREEMAP_VALUE</code> <code>text-[11.5px] tabular-nums fill-foreground</code>; <code>SUNBURST_ARC</code> <code>stroke-card [stroke-width:2]</code>; <code>SUNBURST_CENTRE</code> an outset-recipe button over the hole.</li>
+  </ul>
+  <div data-figs='["tint fg s1","tint fg s2","tint fg s3","tint fg s4","tint fg s5","tint edge s1","tint edge s2","tint edge s3","tint edge s4","tint edge s5","tint muted s1 avoided","tint ring s1 avoided","tint ring s5 avoided","s5 card","ring card"]'></div>
+</section>
+
+<!-- ======================= K ======================= -->
+<section class="sec" id="k">
+  <header>
+    <p class="n">Stage 25 · sankey · K</p>
+    <h2>K — a sankey</h2>
+    <p><b>The proposal.</b> A family of its own, <code>sankey-chart</code>, <code>SankeyChart</code>, in the barrel (K-1 A), on core's <code>sankeyLayout</code>: columns by the longest path from a source, nodes as tall as their flow, an order per column that lowers crossings by barycentres, links as bands of cubic curves. Node bars are 10px in their group's series role (five groups and Other, X-2 A), each with its name and value beside it on the card (K-3 A). Links are a 20% <code>--muted-foreground</code> wash over the card, recorded (1.31 to 1.47); a focused or hovered node lights its links in a 30% <code>--primary</code> wash, which is the sequential scale's first step and its entry (K-2 A). A node bar against a resting link reads 2.30 at worst, by hand, and is not an entry: its other three sides are on the card. B colours each link as its source, at 30%, five more recorded entries and colours that mix where links cross; C is <code>d3-sankey</code> behind a door, or the chart.js plugin.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr full"><p class="st">K-2 A · where the parts went, Fitted to a bike focused, its links lit</p><div data-draw="sankey" data-o='{"focus":[1,0]}'></div></div>
+      <div class="vr full"><p class="st">at rest</p><div data-draw="sankey"></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb">
+    <li><b>Data.</b> <code>nodes: { id, label, group? }[]</code>, <code>links: { from, to, value }[]</code>, <code>groups?: { id, label, role? }[]</code>. K-5 A: a link that would close a loop is left out and named in the summary ("A link that loops back is left out"), as stage 23's Gantt chart refuses a loop; B lays out cycles, which no reader can follow.</li>
+    <li><b>Keyboard</b> (K-4 A, the drawn grid, clamping on both axes): ArrowUp and ArrowDown move within a column; ArrowLeft and ArrowRight in the reading direction move to the nearest node of the column before or after; Home and End to the first and last node of the column. A focused node lights its links, and the status line says its flow in and out, each link by name ("Fitted to a bike: 150 in, from Wholesaler 100, Second-hand 30, Customer's own 20; 150 out, to Billed 128, Under warranty 22"). Links are not stops of their own (B), because every link is read from both its ends and the table lists each.</li>
+    <li><b>A phone</b> keeps the columns and drops the values beside the bars into the readout; under 360px the table is the chart.</li>
+    <li><b>Class strings.</b> <code>SANKEY_NODE</code> <code>[rx:2]</code>, the role by style; <code>SANKEY_LINK</code> <code>[fill:color-mix(in_srgb,var(--muted-foreground)_20%,var(--card))]</code>; <code>SANKEY_LINK_LIT</code> <code>[fill:color-mix(in_srgb,var(--primary)_30%,var(--card))]</code>; <code>SANKEY_NAME</code> and <code>SANKEY_VALUE</code> as the funnel's.</li>
+  </ul>
+  <div data-figs='["link rest","link lit","node on link","s1 card","fg card","muted card","ring card"]'></div>
+</section>
+
+<!-- ======================= N ======================= -->
+<section class="sec" id="n">
+  <header>
+    <p class="n">Stage 25 · network graph · N</p>
+    <h2>N — a network graph: free nodes and links, laid out, filtered, walked and edited</h2>
+    <p><b>The proposal.</b> A family of its own, <code>network-graph</code>, <code>NetworkGraph</code>, in the barrel (N-1 A), built on stage 23's tree diagram canvas (its pill and card templates, B-3; the canvas look, B-4; the continuous zoom and the plate, B-6; panning, B-9; the minimap, B-14; drawing in view, B-15) and stage 24's free positions (W-6 A): every node's position is stored, the canvas never moves a node on its own, and a layout runs only for nodes without one or when the reader asks ("Lay out again"). It is the one kind that is not a chart, and the one that waits for another family: it should be built after the tree diagram's canvas lands, sharing it as a private module rather than restating it. B extends <code>TreeDiagram</code> to graphs, which mixes two models under one name; C is <code>cytoscape</code> (5,835,687 bytes) behind a door, a whole renderer of its own looks.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols one">
+      <div class="vr full"><p class="st">N-4 A, N-5 A · pills with a group dot, straight links, the minimap on, a node focused</p><div data-draw="network" data-o='{"focus":"pads","minimap":true}'></div></div>
+      <div class="vr full"><p class="st">N-7 A · the path from Road bike to E-bike, both ends badged</p><div data-draw="network" data-o='{"path":true,"selected":"road"}'></div></div>
+      <div class="vr full"><p class="st">N-8 A · filtered to "tube": the hits and their neighbours, the rest hidden</p><div data-draw="network" data-o='{"filter":["tube","road","gravel","city","ebike"],"hits":["tube"]}'></div></div>
+      <div class="vr full"><p class="st">N-9 A · <code>editable</code>: a node lifted by Space and carried by the arrows, pinned where it drops</p><div data-draw="network" data-o='{"editable":true,"carry":"motor","focus":"motor"}'></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">The saved object (core <code>networkGraph.ts</code>, re-exported by both packages)</h3>
+  <pre class="code" data-new>// version 1. Every key the graph does not know is kept where it was found, as stage 24's object.
+interface GraphDocument {
+  version: 1;
+  nodes: { key: string; label: string; group?: string; note?: string; [own: string]: unknown }[];
+  edges: { key: string; from: string; to: string; label?: string; weight?: number; directed?: boolean }[];
+  positions?: Record&lt;string, { x: number; y: number; pinned?: boolean }&gt;;  // written with the first change
+  view?: { layout: 'free' | 'force' | 'layered'; zoom: number; x: number; y: number };   // with storeView
+}
+// One model, one change: Vue v-model (update:modelValue carries the change second) and `change`;
+// React value, onValueChange(next, change), defaultValue.
+type GraphChange =
+  | { kind: 'move'; keys: string[] } | { kind: 'layout'; keys: string[] }
+  | { kind: 'add'; keys: string[] }  | { kind: 'remove'; keys: string[] }
+  | { kind: 'link'; keys: string[] } | { kind: 'unlink'; keys: string[] }
+  | { kind: 'rename'; keys: string[] } | { kind: 'pin'; keys: string[] } | { kind: 'view'; keys: [] };</pre>
+  <ul class="kb">
+    <li><b>N-2 A, one JSON object</b> that loads and comes back unchanged, written only by a change, with a <code>GraphChange</code> on every update, and a <code>load-report</code> for an edge whose end is missing (kept, drawn nowhere, counted) and a duplicate key. B is props only, with positions the application keeps itself.</li>
+    <li><b>N-3 A, two layouts in core</b>, both pure and seeded: <code>graphForceLayout</code> (a fixed 300 steps of spring and charge with a cooling schedule, over at most 500 nodes, with no quadtree) and <code>graphLayeredLayout</code> (layers by the longest path, crossings lowered by barycentres, the down and across orientations of B-2). Pinned nodes never move. Above 500 nodes force is off and layered or the stored positions are used. B is <code>d3-force</code> (54,610 bytes, ISC, three more modules) behind a door; C is <code>elkjs</code> (8,246,066 bytes, EPL-2.0 or GPL-3.0).</li>
+    <li><b>N-4 A, the node</b> is stage 23's 150×32 pill (or the 200×64 card, or the <code>node</code> slot) with a 10px dot in its group's series role (five groups and Other); B coloured circles, which carry no name.</li>
+    <li><b>N-5 A, links</b> are straight 1.5px <code>--muted-foreground</code> lines (the fortieth of <code>indicators</code>), an arrowhead when <code>directed</code>, 1.5, 2.5 or 4px by <code>weight</code> in three bands, parallel links bowed apart, a label on a plate of the canvas's ground (<code>--muted-foreground</code> on <code>--background</code>). B curves every link.</li>
+    <li><b>N-6 A, the keyboard: the drawn plane, clamping.</b> The graph is one tab stop with a roving <code>tabindex</code> over its nodes. An arrow moves to the nearest node whose centre lies within 45° of that direction (in the reading direction for left and right), and does nothing when none does; Home and End go to the first and last node in reading order; type-ahead over the names; Enter selects (and calls <code>node-press</code>); Shift+F10 opens the node's menu, which holds "Go to a neighbour" (a submenu of its links), "Path from here…", "Show its neighbours" and, when editable, "Move", "Link to…", "Pin", "Rename" and "Remove". It is the numeric keypad's clamp on both axes, generalised from a grid to free positions, and so not a fifth pattern; the focus announcement names the node's group and every link ("Disc brake pads, Brakes, links: 3, to Gravel bike, E-bike, …"). B walks the nodes as a list in reading order, which loses the drawing; C walks a spanning tree, which hides every other link.</li>
+    <li><b>N-7 A, selection and paths.</b> <code>selection</code> <code>single</code>, <code>multiple</code> or <code>none</code> (stage 23's B-12), a named model <code>selected</code>; "Path from here…" asks for a second node (a carry over the nodes, Enter to choose), then draws the fewest-links path (or the lightest with <code>pathBy="weight"</code>, Dijkstra) in 2.5px <code>--primary</code> with the nodes on it ringed in <code>--primary</code> and the ends badged From and To in the info tone; "No path from Road bike to Hub motor" when there is none. <code>path</code> is a named model, <code>[from, to]</code>.</li>
+    <li><b>N-8 A, the filter hides the rest</b> (stage 23's B-10 A): the field matches names, the hits are underlined in 2px <code>--warning</code> and, with "And their neighbours" (default on), their neighbours stay; the legend's groups toggle groups off. B dims to 40%, under every floor.</li>
+    <li><b>N-9 A, editing behind <code>editable</code></b> (off by default). Add a node (the head's button, or a double press on the canvas), rename, remove (with its links); link by a drag from a node's 12px end dot to another, or by "Link to…", a carry over the other nodes that skips those already linked, Enter to link; remove a link from its menu (a link is pressable at 12px wide) or from the node's. Move by a drag or by Space, which lifts the node: the arrows move it 16px (with Shift 4px), Space or Enter drops and pins it, Escape puts it back, Tab drops (core's <code>carryEscapeGuard</code>, <code>isHeldCarryKey</code>, <code>placeCarried</code>). Undo keeps 50 changes (stage 24's W-14 A), <code>history</code> false to leave it to the application. B is read-only first.</li>
+    <li><b>N-10 A, zoom and the minimap</b>: stage 23's continuous zoom from 25% to 200%, Fit, and the minimap offered and off (B-14 A). <b>N-11 A, large graphs</b> are laid out whole and drawn in view (B-15 A). <b>N-12 A, a phone</b> (under <code>md</code>) draws the table, each node with its links as a list, and the canvas behind a Chart and Table switch, panned with one finger and zoomed with two. B is the canvas only.</li>
+    <li><b>Class strings.</b> <code>NETWORK_NODE</code> stage 23's pill (<code>h-8 rounded-full bg-card text-card-foreground ring-1 ring-foreground/10 shadow-xs</code>) with the outset recipe; <code>NETWORK_NODE_DOT</code> <code>size-2.5 rounded-full</code>, the role by style; <code>NETWORK_NODE_SELECTED</code> <code>ring-2 ring-primary</code>; <code>NETWORK_NODE_LIFTED</code> <code>ring-2 ring-primary shadow-lg</code>; <code>NETWORK_LINK</code> <code>stroke-muted-foreground [stroke-width:1.5] fill-none</code>; <code>NETWORK_PATH</code> <code>stroke-primary [stroke-width:2.5] fill-none</code>; <code>NETWORK_HIT</code> <code>underline decoration-warning decoration-2 underline-offset-3</code>; <code>NETWORK_LINK_LABEL</code> <code>text-[11px] fill-muted-foreground</code> on a <code>fill-background</code> plate; the canvas, zoom plate and minimap are stage 23's strings, shared.</li>
+    <li><b>Focus and reading.</b> A node takes the outset recipe (it stands apart on the canvas, as stage 23's cards do), against the page (the eighty-sixth of <code>indicators</code>); the selected and lifted ring is <code>--primary</code> against the page (the thirty-fourth). Rows of the table take the table's own focus.</li>
+  </ul>
+  <div data-figs='["node title","muted card","line page","primary page","ring page","warning card","info badge card","card on page","muted page","s1 card"]'></div>
+</section>
+
+<!-- ======================= cost ======================= -->
+<section class="sec" id="cost">
+  <header>
+    <p class="n">Stage 25 · the cost</p>
+    <h2>Families, contract entries, labels and the stages to build them in</h2>
+  </header>
+  <h3 class="dh">Families</h3>
+  <table class="ch" data-new>
+    <thead><tr><th>Family</th><th>Components</th><th>Home</th><th>Core</th><th>Server</th></tr></thead>
+    <tbody>
+      <tr><td><code>pie-chart</code></td><td><code>PieChart</code></td><td>barrel</td><td><code>foldOther</code>, <code>pieArcs</code>; <code>segmentShares</code> reused</td><td>renders, hydrates</td></tr>
+      <tr><td><code>heatmap</code></td><td><code>CalendarHeatmap</code>, <code>MatrixHeatmap</code></td><td>barrel</td><td><code>heatmapSteps</code>, <code>calendarHeatmapWeeks</code>, <code>heatmapKeyAction</code></td><td>renders, hydrates</td></tr>
+      <tr><td><code>distribution-chart</code></td><td><code>BoxPlot</code>, <code>Histogram</code></td><td>barrel</td><td><code>boxSummary</code>, <code>histogramBins</code></td><td>renders, hydrates</td></tr>
+      <tr><td><code>funnel-chart</code></td><td><code>FunnelChart</code></td><td>barrel</td><td><code>funnelRows</code></td><td>renders, hydrates</td></tr>
+      <tr><td><code>waterfall-chart</code></td><td><code>WaterfallChart</code></td><td>barrel</td><td><code>waterfallBars</code></td><td>renders, hydrates</td></tr>
+      <tr><td><code>radar-chart</code></td><td><code>RadarChart</code></td><td>barrel</td><td><code>radarPoints</code></td><td>renders, hydrates</td></tr>
+      <tr><td><code>chart</code></td><td><code>ScatterChart</code> beside the three</td><td>the <code>chart</code> door</td><td><code>nearestPoint</code></td><td>client-only, as today</td></tr>
+      <tr><td><code>treemap-chart</code></td><td><code>TreemapChart</code>, <code>SunburstChart</code></td><td>barrel</td><td><code>squarify</code>, <code>sunburstArcs</code>, <code>shareTree</code></td><td>renders, hydrates</td></tr>
+      <tr><td><code>sankey-chart</code></td><td><code>SankeyChart</code></td><td>barrel</td><td><code>sankeyLayout</code></td><td>renders, hydrates</td></tr>
+      <tr><td><code>network-graph</code></td><td><code>NetworkGraph</code></td><td>barrel</td><td><code>networkGraph</code>: the object, <code>graphForceLayout</code>, <code>graphLayeredLayout</code>, <code>graphPath</code>, <code>graphNearest</code></td><td>renders, hydrates</td></tr>
+      <tr><td><code>src/lib/chartReadout.ts</code></td><td>none: the readout's and the legend's strings, moved (a private module, not a family)</td><td>barrel</td><td>none</td><td>-</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">Nine new family directories and one private module, thirteen new components, in both packages, each with a usage example, an API data file and a page on docs.noix.dev. Every directory name is new in both packages; none collides with a door.</p>
+
+  <h3 class="dh">Contract entries</h3>
+  <table class="ch" data-new>
+    <thead><tr><th>Entry</th><th>Kind</th><th>Held to</th><th>Reading</th><th>For</th></tr></thead>
+    <tbody>
+      <tr><td><code>--foreground</code> on a 10% wash of <code>--series-1</code> … <code>--series-5</code> over <code>--card</code></td><td>5 <code>pairs</code></td><td>4.5, enforced</td><td>10.76 at worst (<code>--series-5</code>, graphite dark)</td><td>a tile's name and value, a box's median</td></tr>
+      <tr><td><code>--series-n</code> against its own 10% wash over <code>--card</code></td><td>5 <code>indicators</code></td><td>recorded</td><td>2.74 to 13.46</td><td>a tile's start edge, a box's and a bubble's edge, inner side</td></tr>
+      <tr><td><code>--primary</code> at 30%, 53% and 77% over <code>--card</code>, against <code>--card</code></td><td>3 <code>indicators</code></td><td>recorded</td><td>1.57 to 7.54</td><td>the scale's first three steps; the 30% is also a lit sankey link</td></tr>
+      <tr><td>20% <code>--muted-foreground</code> over <code>--card</code>, against <code>--card</code></td><td>1 <code>indicators</code></td><td>recorded</td><td>1.31 to 1.47</td><td>a resting sankey link</td></tr>
+      <tr><td><code>sequential</code>: <code>--muted</code> then <code>--primary</code> at the four shares over <code>--card</code></td><td>1 <code>ramps</code>, a new kind</td><td>0.09 ΔEok, enforced</td><td>0.0994 at worst</td><td>every heatmap, a treemap by value</td></tr>
+      <tr><td><code>rise-fall-total</code>: <code>--success</code>, <code>--destructive</code>, <code>--foreground</code> against <code>--card</code></td><td>1 <code>sets</code></td><td>recorded</td><td>0.0481 under deuteranopia</td><td>the waterfall</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">As recommended: <code>pairs</code> 119 to 124, <code>indicators</code> 146 (147 after G-23) plus 9, <code>sets</code> 1 to 2, one <code>ramps</code> entry and the gate's code to read it, <code>roles</code> stays 71. Every other reading is an entry already and is named in its section's table. Avoided and said so: <code>--muted-foreground</code> as a sixth colour, ink on the scale's middle steps, an inset ring on the scale, <code>--muted-foreground</code> on a tint, a muted or primary waterfall total. The across-gap focus ring (X-8 A) is a deviation from the recipe's gap (1px of the chart's ground rather than 2px of <code>--background</code>), and goes beside the two the recipe lists.</p>
+
+  <h3 class="dh">Labels (ADR 0035): a core <code>labels/</code> module per family</h3>
+  <table class="ch" data-new>
+    <thead><tr><th>Module</th><th>Keys</th><th>New</th></tr></thead>
+    <tbody>
+      <tr><td><code>labels/common.ts</code></td><td><code>chartOther</code> "Other", <code>chartShowChart</code> "Chart", <code>chartShowTable</code> "Table", <code>chartViewLabel</code> "Show as", <code>chartEmptyTitle</code> "No data", <code>chartLoading</code> "Loading the chart", <code>chartMarkPosition</code> "{index} of {count}", <code>chartTableCaption</code> "{label}: the data"; "Try again" and the zoom keys reused by name</td><td>8</td></tr>
+      <tr><td><code>labels/pie-chart.ts</code></td><td><code>pieChartSummary</code> "Parts: {count}, in all: {total}", <code>pieChartSlice</code> "{label}: {value}, {share}", <code>pieChartTotal</code> "Total", <code>pieChartOtherHolds</code> "Other: {labels}"</td><td>4</td></tr>
+      <tr><td><code>labels/heatmap.ts</code></td><td><code>heatmapLess</code> "Less", <code>heatmapMore</code> "More", <code>heatmapNoData</code> "No data", <code>heatmapDay</code> "{date}: {value}", <code>heatmapCell</code> "{row}, {column}: {value}", <code>heatmapStep</code> "Step: {from} to {to} of {max}", <code>heatmapSummary</code> "{start} to {end}, days with data: {count}"</td><td>7</td></tr>
+      <tr><td><code>labels/distribution-chart.ts</code></td><td><code>boxPlotMedian</code> "Median", <code>boxPlotMiddle</code> "Middle half", <code>boxPlotWhiskers</code> "Whiskers", <code>boxPlotOutliers</code> "Outliers", <code>boxPlotNone</code> "none", <code>boxPlotGroup</code> "{label}: median {median}, middle half {low} to {high}", <code>histogramBin</code> "{from} to {to}", <code>histogramCount</code> "Count", <code>histogramSummary</code> "Values: {count}, bins: {bins}"</td><td>9</td></tr>
+      <tr><td><code>labels/funnel-chart.ts</code></td><td><code>funnelOfPrevious</code> "Of the step before", <code>funnelOfFirst</code> "Of the first step", <code>funnelStep</code> "{label}: {value}, {share} of the step before", <code>funnelLarger</code> "A step is larger than the one before"</td><td>4</td></tr>
+      <tr><td><code>labels/waterfall-chart.ts</code></td><td><code>waterfallChange</code> "Change", <code>waterfallRunning</code> "Running total", <code>waterfallAdds</code> "Adds", <code>waterfallTakesOff</code> "Takes off", <code>waterfallTotal</code> "Total", <code>waterfallStep</code> "{label}: {change}, running total {total}"</td><td>6</td></tr>
+      <tr><td><code>labels/radar-chart.ts</code></td><td><code>radarChartAxis</code> "{axis}: {values}", <code>radarChartOf</code> "{value} of {max}", <code>radarChartSummary</code> "Axes: {axes}, series: {count}"</td><td>3</td></tr>
+      <tr><td><code>labels/chart.ts</code> (the door's, extended)</td><td><code>scatterChartSummary</code> "Points: {count}, series: {series}", <code>scatterChartPoint</code> "{label}: {x}, {y}", <code>scatterChartPointSize</code> "{label}: {x}, {y}, {size}", <code>scatterChartSize</code> "Size"</td><td>4</td></tr>
+      <tr><td><code>labels/treemap-chart.ts</code></td><td><code>treemapUp</code> "Up a level", <code>treemapPath</code> "Levels", <code>treemapTile</code> "{label}: {value}, {share}", <code>treemapHolds</code> "Inside: {count}", <code>sunburstCentreUp</code> "Go up to {label}", <code>treemapSummary</code> "Parts: {count}, in all: {total}"</td><td>6</td></tr>
+      <tr><td><code>labels/sankey-chart.ts</code></td><td><code>sankeyNode</code> "{label}: {in} in, {out} out", <code>sankeyFrom</code> "From {label}", <code>sankeyTo</code> "To {label}", <code>sankeyLoop</code> "A link that loops back is left out", <code>sankeySummary</code> "Nodes: {nodes}, links: {links}"</td><td>5</td></tr>
+      <tr><td><code>labels/network-graph.ts</code></td><td><code>networkFilter</code> "Filter the nodes", <code>networkFilterHits</code> "Matches: {count}", <code>networkNeighbours</code> "And their neighbours", <code>networkLayoutFree</code> "Free", <code>networkLayoutForce</code> "Force", <code>networkLayoutLayered</code> "Layered", <code>networkLayoutAgain</code> "Lay out again", <code>networkPathFrom</code> "Path from here…", <code>networkPathTo</code> "Path to {label}", <code>networkPathSteps</code> "Path from {from} to {to}, steps: {count}", <code>networkPathNone</code> "No path from {from} to {to}", <code>networkFrom</code> "From", <code>networkTo</code> "To", <code>networkNode</code> "{label}, {group}, links: {count}", <code>networkLinks</code> "Links", <code>networkGoToNeighbour</code> "Go to a neighbour", <code>networkShowNeighbours</code> "Show its neighbours", <code>networkMove</code> "Move", <code>networkPin</code> "Pin", <code>networkUnpin</code> "Unpin", <code>networkPinned</code> "Pinned", <code>networkLinkTo</code> "Link to…", <code>networkRemoveLink</code> "Remove the link", <code>networkAddNode</code> "Add a node", <code>networkRemoveNode</code> "Remove", <code>networkRename</code> "Rename", <code>networkMinimap</code> "Overview", <code>networkMoveHint</code> "Arrows move 16px, Space drops, Escape puts back", <code>networkLinkHint</code> "Arrows choose a node, Enter links, Escape cancels", <code>networkMoved</code> "Moved {label}", <code>networkLinked</code> "Linked {from} to {to}", <code>networkSummary</code> "Nodes: {nodes}, links: {links}", <code>networkUndo</code> "Undo", <code>networkRedo</code> "Redo"</td><td>34</td></tr>
+    </tbody>
+  </table>
+  <p class="ns">90 new keys, worded without plurals (<code>'Matches: {count}'</code>), each read through <code>useFamilyLabels</code>; the six catalogues and their slices follow with <code>pnpm labels</code>.</p>
+
+  <h3 class="dh">X-13, the order to build them in</h3>
+  <ol class="dec">
+    <li><b>25a, the groundwork and the pie.</b> The <code>ramps</code> kind in the gate, the tint and step entries, <code>foldOther</code>, the <code>lib/chartReadout.ts</code> module, <code>CHART_MARK_FOCUS</code>, the hidden table part and the common labels; then <code>pie-chart</code>, the smallest kind that exercises all of it.</li>
+    <li><b>25b, the heatmaps</b>, the first users of the scale.</li>
+    <li><b>25c, the bar-shaped kinds</b>: <code>distribution-chart</code>, <code>funnel-chart</code> and <code>waterfall-chart</code>, three small families on one axis model.</li>
+    <li><b>25d, the radar and the scatter</b>, the two series kinds.</li>
+    <li><b>25e, the treemap and the sunburst</b>, the first hierarchy, with the tree view keys.</li>
+    <li><b>25f, the sankey</b>, the first layout with crossings.</li>
+    <li><b>25g, the network graph, reading</b> (layouts, zoom, filter, selection, paths), once stage 23's canvas has landed.</li>
+    <li><b>25h, the network graph, editing</b> (N-9).</li>
+  </ol>
+</section>
+
+<!-- ======================= decisions ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 25 · the owner decides</p>
+    <h2>What the owner decides</h2>
+    <p>Every choice on this page, numbered, the recommended option first. A choice left open takes its A.</p>
+  </header>
+
+  <p class="dh">X, the shared rules</p>
+  <ol class="dec">
+    <li><b>X-1, the home.</b> <span class="prop rec">recommended</span> A, hand-drawn SVG in the barrel for every kind but the scatter, which goes on chart.js in the <code>chart</code> door. The other ways are B, every kind on chart.js in the door, client-only, with no focusable mark; and C, chart.js plugins for the kinds it lacks, six new optional peers.</li>
+    <li><b>X-2, past five.</b> <span class="prop rec">recommended</span> A, five series colours and one hatched Other (<code>maxCategories</code>, default 6). The other ways are B, cycling the colours with a second cue (a pattern per pass); and C, <code>--muted-foreground</code> as a sixth colour, which sits 0.0159 ΔEok from a series.</li>
+    <li><b>X-3, the sequential scale.</b> <span class="prop rec">recommended</span> A, <code>--muted</code> then four steps of <code>--primary</code> at 30, 53, 77 and 100% over the card, held by a new <code>ramps</code> kind of entry at 0.09 ΔEok (0.0994 at worst). The other ways are B, four new roles, <code>--scale-1</code> to <code>--scale-4</code>; and C, washes of <code>--series-1</code>, which run backwards in one mode.</li>
+    <li><b>X-4, text on the scale.</b> <span class="prop rec">recommended</span> A, no text in a cell, and values on a card plate with <code>showValues</code>. The other ways are B, an ink per step, which fails the middle two; and C, values on the end steps only.</li>
+    <li><b>X-5, the readout's strings.</b> <span class="prop rec">recommended</span> A, moved to a private module, <code>src/lib/chartReadout.ts</code>, which the door and the barrel families import, pinned by their suites. The other way is B, restated in every family.</li>
+    <li><b>X-6, the accessible alternative.</b> <span class="prop rec">recommended</span> A, a hidden data table on every kind, and a Chart and Table choice with <code>table="toggle"</code>. The other ways are B, the toggle always; and C, the hidden table only.</li>
+    <li><b>X-7, the keyboard.</b> <span class="prop rec">recommended</span> A, one tab stop per chart, a roving <code>tabindex</code> over its marks, each kind's pattern from "Keyboard ends", a polite status line for keys. The other way is B, every mark a tab stop.</li>
+    <li><b>X-8, focus on a mark.</b> <span class="prop rec">recommended</span> A, a 2px <code>--ring</code> outside a 1px gap of the chart's ground, an SVG stroke round the mark (4.09 at worst against the card). The other ways are B, the recipe's inset ring, which reads 1.00 on a <code>--primary</code> mark; and C, a CSS outline, drawn round the bounding box.</li>
+    <li><b>X-9, states.</b> <span class="prop rec">recommended</span> A, <code>loading</code>, <code>error</code> with Try again, and the <code>empty</code> slot on every kind. The other way is B, all three left to the caller.</li>
+    <li><b>X-10, server rendering.</b> <span class="prop rec">recommended</span> A, the SVG kinds render and hydrate (pure, seeded layouts in core); the scatter stays client-only with its door. The other way is B, client-only throughout.</li>
+    <li><b>X-11, print.</b> <span class="prop rec">recommended</span> A, the interactive parts hidden, every legend entry printed, colours kept, no page break inside a chart, <code>printTable</code> to add the table. The other way is B, the table in place of the chart.</li>
+    <li><b>X-12, motion.</b> <span class="prop rec">recommended</span> A, none, as <code>LineChart</code> today. The other way is B, 150ms transitions, off under reduced motion.</li>
+    <li><b>X-13, the order.</b> <span class="prop rec">recommended</span> A, the eight slices 25a to 25h in the order listed under "the cost", the network graph last and after stage 23's canvas. The other way is B, the network graph first, which waits on the canvas.</li>
+  </ol>
+
+  <p class="dh">P, pie and donut</p>
+  <ol class="dec">
+    <li><b>P-1, the family.</b> <span class="prop rec">recommended</span> A, <code>pie-chart</code>, one <code>PieChart</code> with <code>hole</code>. The other way is B, a <code>DonutChart</code> beside a <code>PieChart</code>.</li>
+    <li><b>P-2, the order.</b> <span class="prop rec">recommended</span> A, the caller's order, Other last. The other way is B, largest first.</li>
+    <li><b>P-3, the hole.</b> <span class="prop rec">recommended</span> A, the total and a caption, the focused slice's share while one is held, or the caller's <code>centre</code> slot. The other way is B, the caller's slot only.</li>
+    <li><b>P-4, labels.</b> <span class="prop rec">recommended</span> A, none on a slice, a list legend with value and share beside it. The other way is B, outside labels with leader lines, which collide past six.</li>
+  </ol>
+
+  <p class="dh">H, heatmaps</p>
+  <ol class="dec">
+    <li><b>H-1, the family.</b> <span class="prop rec">recommended</span> A, <code>heatmap</code> with <code>CalendarHeatmap</code> and <code>MatrixHeatmap</code>, in the barrel. The other way is B, two families.</li>
+    <li><b>H-2, the week start.</b> <span class="prop rec">recommended</span> A, a numeric <code>weekStart</code> (default 1), so the calendar stays in the barrel. The other way is B, the locale's week start through the date picker, which makes it a door.</li>
+    <li><b>H-3, the steps.</b> <span class="prop rec">recommended</span> A, equal ranges of the largest value, or the caller's three <code>thresholds</code>. The other way is B, quartiles.</li>
+    <li><b>H-4, touch.</b> <span class="prop rec">recommended</span> A, 24px days in a sideways scroller at the touch size, and the table as the equivalent at the normal size. The other way is B, 12px days at every size.</li>
+  </ol>
+
+  <p class="dh">Q, box plot and histogram</p>
+  <ol class="dec">
+    <li><b>Q-1, the family.</b> <span class="prop rec">recommended</span> A, <code>distribution-chart</code> with <code>BoxPlot</code> and <code>Histogram</code>, in the barrel. The other ways are B, the histogram as a bar chart in the door; and C, the box plot plugin.</li>
+    <li><b>Q-2, the box.</b> <span class="prop rec">recommended</span> A, the series tint inside its edge, the median in <code>--foreground</code>, outliers hollow. The other way is B, a filled box.</li>
+    <li><b>Q-3, the bins.</b> <span class="prop rec">recommended</span> A, Freedman and Diaconis's width rounded to a round number, or the caller's <code>bins</code>. The other way is B, a fixed ten bins.</li>
+  </ol>
+
+  <p class="dh">F, funnel</p>
+  <ol class="dec">
+    <li><b>F-1, the shape.</b> <span class="prop rec">recommended</span> A, centred <code>--primary</code> bars with a 10% drop band between them, the name and value beside each. The other ways are B, left-aligned bars; and C, one trapezoid.</li>
+    <li><b>F-2, the shares.</b> <span class="prop rec">recommended</span> A, the share of the step before on the row, both shares in the readout. The other way is B, the share of the first step on the row.</li>
+    <li><b>F-3, a phone.</b> <span class="prop rec">recommended</span> A, the name and value above a full-width bar. The other way is B, the table.</li>
+  </ol>
+
+  <p class="dh">V, waterfall</p>
+  <ol class="dec">
+    <li><b>V-1, the colours.</b> <span class="prop rec">recommended</span> A, <code>--success</code> rises and <code>--destructive</code> falls with a sign and a ▲ or ▼, totals in <code>--foreground</code>. The other ways are B, falls hatched; and C, one colour, the sign alone.</li>
+    <li><b>V-2, totals.</b> <span class="prop rec">recommended</span> A, a <code>total</code> step draws the running total, so a subtotal and the end are one kind. The other way is B, the end total drawn by the family only.</li>
+  </ol>
+
+  <p class="dh">Y, radar</p>
+  <ol class="dec">
+    <li><b>Y-1, the home.</b> <span class="prop rec">recommended</span> A, <code>radar-chart</code>, SVG, in the barrel. The other way is B, chart.js's radar in the door.</li>
+    <li><b>Y-2, series.</b> <span class="prop rec">recommended</span> A, at most five, each a 2px line over its 10% tint with a point shape. The other way is B, lines only.</li>
+    <li><b>Y-3, the keyboard.</b> <span class="prop rec">recommended</span> A, the listbox rule over the axes, the readout listing every series. The other way is B, a stop per point.</li>
+    <li><b>Y-4, scales.</b> <span class="prop rec">recommended</span> A, one shared scale, with a per-axis <code>max</code> read in real values. The other way is B, each axis on its own scale always.</li>
+  </ol>
+
+  <p class="dh">S, scatter and bubble</p>
+  <ol class="dec">
+    <li><b>S-1, the home.</b> <span class="prop rec">recommended</span> A, <code>ScatterChart</code> in the <code>chart</code> door, a bubble chart by a point's <code>size</code>. The other way is B, SVG in the barrel.</li>
+    <li><b>S-2, the second cue.</b> <span class="prop rec">recommended</span> A, a shape per series in a 1px casing of the ground. The other way is B, colour alone.</li>
+    <li><b>S-3, bubbles.</b> <span class="prop rec">recommended</span> A, the 10% tint inside a 1.5px edge, area by size, a size key. The other way is B, filled at 60%.</li>
+    <li><b>S-4, the keyboard.</b> <span class="prop rec">recommended</span> A, the line chart's single plot stop, points walked in x within a series and across series. The other way is B, the table only.</li>
+  </ol>
+
+  <p class="dh">T, treemap and sunburst</p>
+  <ol class="dec">
+    <li><b>T-1, the family.</b> <span class="prop rec">recommended</span> A, <code>treemap-chart</code> with <code>TreemapChart</code> and <code>SunburstChart</code>, in the barrel, on core's <code>squarify</code>. The other ways are B, the treemap plugin, which has no sunburst; and C, <code>d3-hierarchy</code> behind a door.</li>
+    <li><b>T-2, colour.</b> <span class="prop rec">recommended</span> A, the group's tint with a 3px edge and <code>--foreground</code> words (five new pairs, 10.76 at worst), and <code>colourBy="value"</code> for the scale. The other way is B, solid series fills, which no ink clears.</li>
+    <li><b>T-3, drilling.</b> <span class="prop rec">recommended</span> A, one level at a time, a trail back, the sunburst's centre to go up. The other way is B, every level at once.</li>
+    <li><b>T-4, small tiles.</b> <span class="prop rec">recommended</span> A, no words under 56 by 34px, folded into Other under 6px. The other way is B, words truncated with an ellipsis.</li>
+    <li><b>T-5, the keyboard.</b> <span class="prop rec">recommended</span> A, the tree view pattern over the shown level. The other way is B, the listbox rule with Enter to drill.</li>
+  </ol>
+
+  <p class="dh">K, sankey</p>
+  <ol class="dec">
+    <li><b>K-1, the home.</b> <span class="prop rec">recommended</span> A, <code>sankey-chart</code>, SVG, in the barrel, on core's <code>sankeyLayout</code>. The other way is B, <code>d3-sankey</code> or the chart.js plugin behind a door.</li>
+    <li><b>K-2, links.</b> <span class="prop rec">recommended</span> A, 20% <code>--muted-foreground</code> at rest, 30% <code>--primary</code> when lit. The other way is B, each link in its source's colour at 30%.</li>
+    <li><b>K-3, labels.</b> <span class="prop rec">recommended</span> A, each node's name and value beside its bar on the card. The other way is B, in the readout only.</li>
+    <li><b>K-4, the keyboard.</b> <span class="prop rec">recommended</span> A, nodes only, by column and within it, clamping. The other way is B, links as stops too.</li>
+    <li><b>K-5, loops.</b> <span class="prop rec">recommended</span> A, a link that closes a loop is left out and named. The other way is B, cycles laid out.</li>
+  </ol>
+
+  <p class="dh">N, network graph</p>
+  <ol class="dec">
+    <li><b>N-1, the home.</b> <span class="prop rec">recommended</span> A, <code>network-graph</code> in the barrel on stage 23's canvas, shared as a private module, built after it lands. The other ways are B, <code>TreeDiagram</code> extended to graphs; and C, <code>cytoscape</code> behind a door.</li>
+    <li><b>N-2, the model.</b> <span class="prop rec">recommended</span> A, one <code>GraphDocument</code> JSON object, positions written with the first change, a <code>GraphChange</code> on every update. The other way is B, props, with positions kept by the application.</li>
+    <li><b>N-3, layouts.</b> <span class="prop rec">recommended</span> A, seeded force and layered layouts in core, pinned nodes never moved. The other ways are B, <code>d3-force</code> behind a door; and C, <code>elkjs</code>.</li>
+    <li><b>N-4, the node.</b> <span class="prop rec">recommended</span> A, stage 23's pill with a group dot. The other way is B, coloured circles.</li>
+    <li><b>N-5, links.</b> <span class="prop rec">recommended</span> A, straight lines, arrowheads when directed, three weights. The other way is B, curves.</li>
+    <li><b>N-6, the keyboard.</b> <span class="prop rec">recommended</span> A, the nearest node within 45° of the arrow, clamping, and the node menu for neighbours and paths. The other ways are B, the nodes as a list; and C, a spanning tree.</li>
+    <li><b>N-7, selection and paths.</b> <span class="prop rec">recommended</span> A, single or multiple selection, the fewest-links (or lightest) path drawn in <code>--primary</code>. The other way is B, selection only.</li>
+    <li><b>N-8, the filter.</b> <span class="prop rec">recommended</span> A, the rest hidden, hits and their neighbours kept. The other way is B, the rest dimmed.</li>
+    <li><b>N-9, editing.</b> <span class="prop rec">recommended</span> A, behind <code>editable</code>: add, rename, remove, link by drag or "Link to…", move by drag or a carry, undo of 50. The other way is B, read-only first.</li>
+    <li><b>N-10, zoom and the minimap.</b> <span class="prop rec">recommended</span> A, stage 23's zoom and Fit, the minimap offered and off. The other way is B, the minimap on.</li>
+    <li><b>N-11, large graphs.</b> <span class="prop rec">recommended</span> A, laid out whole, drawn in view. The other way is B, a cap on the nodes.</li>
+    <li><b>N-12, a phone.</b> <span class="prop rec">recommended</span> A, the table first, the canvas behind a switch. The other way is B, the canvas only.</li>
+  </ol>
+</section>
+
+</main>
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[["kingfisher","Kingfisher"],["graphite","Graphite"],["noix","Noix"]];
+  var state={theme:"kingfisher"};
+  var q=new URLSearchParams(location.search);
+  if(q.get("theme"))state.theme=q.get("theme");
+  function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+
+  // Measured with packages/tokens/src/contrast.ts and perceptual.ts over the roles read with
+  // css.ts, under the light selector and both dark preludes (which agree for every reading here),
+  // in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light,
+  // noix dark). Ratios to two places; ΔEok distances (KIND dist) to four, the minimum taken first.
+  // KIND says which floor a reading is held to: pair 4.5, ind 3, dist 0.09, hand as its label says.
+  var M={"F":{"s1 card":[16.55,3.61,16.55,3.38,16.55,3.46],"s2 card":[10.92,5.67,10.92,5.3,10.92,5.43],"s3 card":[6.48,8.31,6.48,7.76,6.48,7.96],"s4 card":[4.19,11.21,4.19,10.47,4.19,10.74],"s5 card":[3.02,15.3,3.02,14.3,3.02,14.66],"s1 page":[16.55,3.99,16.55,3.66,16.55,3.79],"s5 page":[3.02,16.91,3.02,15.5,3.02,16.03],"series dE normal":[0.1497,0.1212,0.1497,0.1212,0.1497,0.1212],"series dE deuteranopia":[0.1123,0.0976,0.1123,0.0976,0.1123,0.0976],"series dE protanopia":[0.1151,0.0963,0.1151,0.0963,0.1151,0.0963],"series dE tritanopia":[0.1126,0.1144,0.1126,0.1144,0.1126,0.1144],"other dE normal avoided":[0.1159,0.082,0.1131,0.0624,0.1061,0.0491],"other dE deuteranopia avoided":[0.0586,0.0491,0.0631,0.0203,0.0625,0.0159],"other dE protanopia avoided":[0.0534,0.0709,0.0649,0.0365,0.063,0.0251],"other dE tritanopia avoided":[0.0951,0.0609,0.0776,0.0826,0.0711,0.0665],"other ring":[5.49,6.93,5.6,7.2,5.54,7.61],"other hatch":[1.64,1.93,1.63,2.03,1.64,2.06],"fg card":[19.79,17.17,17.8,14.11,17.39,14.59],"muted card":[5.51,6.91,5.6,7.2,5.54,7.61],"fg page":[19.79,18.96,17.8,15.29,17.39,15.95],"muted page":[5.51,7.63,5.6,7.8,5.54,8.32],"readout title":[19.79,17.17,17.8,14.11,17.39,14.59],"readout muted":[5.51,6.91,5.6,7.2,5.54,7.61],"fg muted":[18.16,14.49,16.31,12.18,15.96,12.58],"legend off hover avoided":[5.05,5.83,5.13,6.21,5.09,6.56],"error card":[4.9,6.24,6.57,5.83,5.69,6.86],"retry card":[9.34,12.12,9.65,6.46,5.79,7.51],"kpi card":[19.79,17.17,17.8,14.11,17.39,14.59],"ring card":[9.34,12.11,9.65,6.46,4.09,7.51],"ring page":[9.34,13.38,9.65,7,4.09,8.21],"ring popover":[9.34,12.11,9.65,6.46,4.09,7.51],"grid card":[1.26,1.32,1.28,1.33,1.26,1.43],"tick mark card":[5.49,6.93,5.6,7.2,5.54,7.61],"skeleton":[1.09,1.18,1.09,1.16,1.09,1.16],"primary card":[9.34,12.11,9.65,6.46,5.79,7.51],"primary page":[9.34,13.38,9.65,7,5.79,8.21],"line page":[5.49,7.66,5.6,7.8,5.54,8.32],"seq1 card":[1.71,2.18,1.69,1.74,1.57,1.81],"seq2 card":[2.77,4.22,2.76,2.79,2.34,3.02],"seq3 card":[5.05,7.54,5.02,4.39,3.67,4.94],"seq4 card":[9.34,12.11,9.65,6.46,5.79,7.51],"seq dE normal":[0.1387,0.1379,0.1385,0.0997,0.1096,0.1106],"seq dE deuteranopia":[0.1386,0.1353,0.139,0.0994,0.1102,0.1082],"seq dE protanopia":[0.1314,0.1438,0.1368,0.1011,0.109,0.116],"seq dE tritanopia":[0.1367,0.1398,0.1388,0.0996,0.1001,0.1136],"seq dE page normal":[0.1387,0.1285,0.1385,0.087,0.1096,0.097],"seq dE page deuteranopia":[0.1386,0.1176,0.139,0.0866,0.1102,0.0892],"seq dE page protanopia":[0.1314,0.1362,0.1368,0.0887,0.109,0.1032],"seq dE page tritanopia":[0.1367,0.1326,0.1388,0.0869,0.1001,0.1033],"seq fg step1":[11.58,7.88,10.54,8.11,11.05,8.04],"seq fg step2 avoided":[7.16,4.06,6.46,5.05,7.43,4.83],"seq pfg step3 avoided":[5.05,5.99,5.02,4.23,3.67,3.98],"seq pfg step4":[9.34,9.63,9.65,6.23,5.79,6.05],"seq ring step1":[5.47,5.56,5.71,3.71,2.6,4.14],"seq ring step2":[3.38,2.87,3.5,2.31,1.75,2.49],"seq ring step3":[1.85,1.61,1.92,1.47,1.11,1.52],"seq ring step4":[1,1,1,1,1.42,1],"seq pfg ring step1":[1.71,1.73,1.69,1.68,1.57,1.46],"seq pfg ring step2":[2.77,3.36,2.76,2.69,2.34,2.43],"seq pfg ring step3":[5.05,5.99,5.02,4.23,3.67,3.98],"seq pfg ring step4":[9.34,9.63,9.65,6.23,5.79,6.05],"tint fg s1":[15.96,15.66,14.47,12.85,14.14,13.35],"tint fg s2":[16.61,15.01,14.94,12.29,14.6,12.75],"tint fg s3":[17,14.38,15.29,11.72,14.94,12.15],"tint fg s4":[17.46,13.9,15.71,11.31,15.35,11.77],"tint fg s5":[17.92,13.28,16.12,10.76,15.75,11.22],"tint edge s1":[13.34,3.3,13.46,3.08,13.46,3.17],"tint edge s2":[9.17,4.96,9.17,4.62,9.17,4.75],"tint edge s3":[5.56,6.96,5.56,6.45,5.56,6.63],"tint edge s4":[3.7,9.08,3.7,8.4,3.7,8.66],"tint edge s5":[2.74,11.85,2.74,10.9,2.74,11.27],"tint wash s1":[1.24,1.1,1.23,1.1,1.23,1.09],"tint wash s2":[1.19,1.14,1.19,1.15,1.19,1.14],"tint wash s3":[1.16,1.19,1.16,1.2,1.16,1.2],"tint wash s4":[1.13,1.23,1.13,1.25,1.13,1.24],"tint wash s5":[1.1,1.29,1.1,1.31,1.1,1.3],"tint muted s1 avoided":[4.44,6.31,4.55,6.55,4.51,6.96],"tint ring s1 avoided":[7.53,11.05,7.84,5.89,3.33,6.87],"tint ring s5 avoided":[8.46,9.37,8.74,4.93,3.71,5.77],"rise card":[5.48,9.32,5.48,8.71,5.48,8.93],"fall card":[4.9,6.24,6.57,5.83,5.69,6.86],"total card":[19.8,17.16,17.8,14.11,17.39,14.59],"rise fall dE normal":[0.3279,0.3296,0.2679,0.3003,0.2739,0.2671],"rise fall dE deuteranopia":[0.1377,0.0751,0.0841,0.081,0.0977,0.0481],"rise fall dE protanopia":[0.1044,0.2055,0.1395,0.1933,0.109,0.1449],"rise fall dE tritanopia":[0.355,0.3702,0.2989,0.3461,0.3131,0.3063],"fg total dE normal":[0.378,0.2618,0.318,0.2271,0.3067,0.2259],"fg total dE deuteranopia":[0.3629,0.2155,0.3011,0.173,0.2945,0.1753],"fg total dE protanopia":[0.3113,0.1794,0.2086,0.1419,0.2287,0.1462],"fg total dE tritanopia":[0.3819,0.2471,0.3202,0.2089,0.3075,0.2062],"total muted dE deuteranopia avoided":[0.0229,0.0729,0.0343,0.0596,0.0327,0.0572],"total primary dE tritanopia avoided":[0.1229,0.0775,0.1433,0.1277,0.0126,0.036],"drop wash":[1.18,1.24,1.18,1.17,1.15,1.18],"link rest":[1.31,1.42,1.31,1.46,1.31,1.47],"link lit":[1.71,2.18,1.69,1.74,1.57,1.81],"node on link":[2.31,2.55,2.3,2.31,2.3,2.36],"node title":[19.79,17.17,17.8,14.11,17.39,14.59],"card on page":[1,1.1,1,1.08,1,1.09],"warning card":[5.02,9.61,5.02,8.98,5.02,9.21],"info badge card":[7.89,9.8,8.21,5.5,5.03,6.36]},"K":{"s1 card":"ind","s2 card":"ind","s3 card":"ind","s4 card":"ind","s5 card":"ind","s1 page":"hand","s5 page":"hand","series dE normal":"dist","series dE deuteranopia":"dist","series dE protanopia":"dist","series dE tritanopia":"dist","other dE normal avoided":"dist","other dE deuteranopia avoided":"dist","other dE protanopia avoided":"dist","other dE tritanopia avoided":"dist","other ring":"ind","other hatch":"ind","fg card":"pair","muted card":"pair","fg page":"pair","muted page":"pair","readout title":"pair","readout muted":"pair","fg muted":"pair","legend off hover avoided":"hand","error card":"pair","retry card":"pair","kpi card":"pair","ring card":"ind","ring page":"ind","ring popover":"ind","grid card":"ind","tick mark card":"ind","skeleton":"ind","primary card":"ind","primary page":"ind","line page":"ind","seq1 card":"ind","seq2 card":"ind","seq3 card":"ind","seq4 card":"ind","seq dE normal":"dist","seq dE deuteranopia":"dist","seq dE protanopia":"dist","seq dE tritanopia":"dist","seq dE page normal":"dist","seq dE page deuteranopia":"dist","seq dE page protanopia":"dist","seq dE page tritanopia":"dist","seq fg step1":"pair","seq fg step2 avoided":"pair","seq pfg step3 avoided":"pair","seq pfg step4":"pair","seq ring step1":"hand","seq ring step2":"hand","seq ring step3":"hand","seq ring step4":"hand","seq pfg ring step1":"hand","seq pfg ring step2":"hand","seq pfg ring step3":"hand","seq pfg ring step4":"hand","tint fg s1":"pair","tint fg s2":"pair","tint fg s3":"pair","tint fg s4":"pair","tint fg s5":"pair","tint edge s1":"ind","tint edge s2":"ind","tint edge s3":"ind","tint edge s4":"ind","tint edge s5":"ind","tint wash s1":"ind","tint wash s2":"ind","tint wash s3":"ind","tint wash s4":"ind","tint wash s5":"ind","tint muted s1 avoided":"pair","tint ring s1 avoided":"hand","tint ring s5 avoided":"hand","rise card":"ind","fall card":"ind","total card":"ind","rise fall dE normal":"dist","rise fall dE deuteranopia":"dist","rise fall dE protanopia":"dist","rise fall dE tritanopia":"dist","fg total dE normal":"dist","fg total dE deuteranopia":"dist","fg total dE protanopia":"dist","fg total dE tritanopia":"dist","total muted dE deuteranopia avoided":"dist","total primary dE tritanopia avoided":"dist","drop wash":"ind","link rest":"ind","link lit":"ind","node on link":"hand","node title":"pair","card on page":"hand","warning card":"ind","info badge card":"pair"}};
+  var F=M.F,KIND=M.K;
+  var LABEL={
+   "s1 card": "--series-1 against --card (the series entry, 3:1)",
+   "s2 card": "--series-2 against --card (the series entry, 3:1)",
+   "s3 card": "--series-3 against --card (the series entry, 3:1)",
+   "s4 card": "--series-4 against --card (the series entry, 3:1)",
+   "s5 card": "--series-5 against --card (the series entry, 3:1)",
+   "s1 page": "--series-1 against --background (by hand)",
+   "s5 page": "--series-5 against --background (by hand)",
+   "series dE normal": "the five series, smallest pairwise ΔEok, normal vision",
+   "series dE deuteranopia": "the five series, smallest pairwise ΔEok, deuteranopia",
+   "series dE protanopia": "the five series, smallest pairwise ΔEok, protanopia",
+   "series dE tritanopia": "the five series, smallest pairwise ΔEok, tritanopia",
+   "other dE normal avoided": "avoided: --muted-foreground as a sixth colour, ΔEok to the nearest series, normal",
+   "other dE deuteranopia avoided": "avoided: the same, deuteranopia",
+   "other dE protanopia avoided": "avoided: the same, protanopia",
+   "other dE tritanopia avoided": "avoided: the same, tritanopia",
+   "other ring": "Other's 1.5px ring, the heatmap's no-data edge, the radar's active spoke · --muted-foreground against --card (the thirty-ninth of indicators, 3:1)",
+   "other hatch": "Other's and no data's 35% hatch · 35% --muted-foreground over --card against --card (the hundred-and-thirtieth of indicators, recorded)",
+   "fg card": "names, values, labels on a plate · --foreground on --card (the twenty-ninth of pairs, 4.5)",
+   "muted card": "captions, axis names, shares · --muted-foreground on --card (the twenty-sixth of pairs, 4.5)",
+   "fg page": "--foreground on --background (the twenty-eighth of pairs, 4.5)",
+   "muted page": "--muted-foreground on --background (the twenty-fifth of pairs, 4.5)",
+   "readout title": "the readout's heading and values · --popover-foreground on --popover (the sixty-eighth of pairs, 4.5)",
+   "readout muted": "the readout's row names · --muted-foreground on --popover (the forty-first of pairs, 4.5)",
+   "fg muted": "a toggle's chosen segment, a keycap · --foreground on --muted (the twenty-fourth of pairs, 4.5)",
+   "legend off hover avoided": "avoided: a hidden legend entry under the pointer · --muted-foreground on --muted (by hand)",
+   "error card": "the error line · --destructive on --card (the thirty-first of pairs, 4.5)",
+   "retry card": "Try again · --primary-on-wash on --card (the thirty-third of pairs, 4.5)",
+   "kpi card": "the donut's figure · --card-foreground on --card (the thirty-second of pairs, 4.5)",
+   "ring card": "a mark's focus ring across its 1px gap · --ring against --card (the eighty-third of indicators, 3:1)",
+   "ring page": "a network node's outset ring · --ring against --background (the eighty-sixth of indicators, 3:1)",
+   "ring popover": "--ring against --popover (the eighty-fourth of indicators, 3:1)",
+   "grid card": "grid lines, radar rings · --border against --card (the fifth of indicators, recorded)",
+   "tick mark card": "the active spoke, a dashed waterfall link · --muted-foreground against --card (the thirty-ninth of indicators, 3:1)",
+   "skeleton": "the skeleton, the scale's zero · --muted against --card (the thirty-second of indicators, recorded)",
+   "primary card": "a funnel bar, a histogram bin · --primary against --card (the thirty-third of indicators, 3:1)",
+   "primary page": "a selected or lifted node, the path · --primary against --background (the thirty-fourth of indicators, 3:1)",
+   "line page": "a network link · --muted-foreground against --background (the fortieth of indicators, 3:1)",
+   "seq1 card": "the scale's first step, a lit sankey link · 30% --primary over --card against --card (new indicators entry, recorded)",
+   "seq2 card": "the second step · 53% --primary over --card against --card (new indicators entry, recorded)",
+   "seq3 card": "the third step · 77% --primary over --card against --card (new indicators entry, recorded)",
+   "seq4 card": "the fourth step · --primary against --card (the thirty-third of indicators, 3:1)",
+   "seq dE normal": "the scale, smallest step-to-step ΔEok from zero, over --card, normal",
+   "seq dE deuteranopia": "the same, deuteranopia",
+   "seq dE protanopia": "the same, protanopia",
+   "seq dE tritanopia": "the same, tritanopia",
+   "seq dE page normal": "the scale over the page instead, normal",
+   "seq dE page deuteranopia": "over the page, deuteranopia",
+   "seq dE page protanopia": "over the page, protanopia",
+   "seq dE page tritanopia": "over the page, tritanopia",
+   "seq fg step1": "--foreground on the first step (by hand, no entry)",
+   "seq fg step2 avoided": "avoided: --foreground on the second step (no entry)",
+   "seq pfg step3 avoided": "avoided: --primary-foreground on the third step (no entry)",
+   "seq pfg step4": "--primary-foreground on the fourth step, --primary (the second of pairs, 4.5)",
+   "seq ring step1": "X-8 B: an inset --ring on the first step (by hand)",
+   "seq ring step2": "an inset --ring on the second step (by hand)",
+   "seq ring step3": "an inset --ring on the third step (by hand)",
+   "seq ring step4": "an inset --ring on the fourth step (by hand)",
+   "seq pfg ring step1": "X-8 C: an inset --primary-foreground ring on the first step (by hand)",
+   "seq pfg ring step2": "the same on the second step (by hand)",
+   "seq pfg ring step3": "the same on the third step (by hand)",
+   "seq pfg ring step4": "the same on the fourth step (by hand)",
+   "tint fg s1": "a tile's name and value, a box's median · --foreground on 10% --series-1 over --card (new pairs entry, 4.5)",
+   "tint fg s2": "--foreground on 10% --series-2 over --card (new pairs entry, 4.5)",
+   "tint fg s3": "--foreground on 10% --series-3 over --card (new pairs entry, 4.5)",
+   "tint fg s4": "--foreground on 10% --series-4 over --card (new pairs entry, 4.5)",
+   "tint fg s5": "--foreground on 10% --series-5 over --card (new pairs entry, 4.5)",
+   "tint edge s1": "a tile's edge, inner side · 10% --series-1 over --card against --series-1 (new indicators entry, recorded)",
+   "tint edge s2": "10% --series-2 over --card against --series-2 (new indicators entry, recorded)",
+   "tint edge s3": "10% --series-3 over --card against --series-3 (new indicators entry, recorded)",
+   "tint edge s4": "10% --series-4 over --card against --series-4 (new indicators entry, recorded)",
+   "tint edge s5": "10% --series-5 over --card against --series-5 (new indicators entry, recorded)",
+   "tint wash s1": "a tint alone · 10% --series-1 over --card against --card (the hundred-and-twelfth of indicators, recorded)",
+   "tint wash s2": "10% --series-2 over --card against --card (the hundred-and-thirteenth of indicators, recorded)",
+   "tint wash s3": "10% --series-3 over --card (the hundred-and-fourteenth of indicators, recorded)",
+   "tint wash s4": "10% --series-4 over --card (the hundred-and-fifteenth of indicators, recorded)",
+   "tint wash s5": "10% --series-5 over --card (the hundred-and-sixteenth of indicators, recorded)",
+   "tint muted s1 avoided": "avoided: a tile's value in --muted-foreground on 10% --series-1 over --card (no entry)",
+   "tint ring s1 avoided": "X-8 B, not taken: an inset --ring on the --series-1 tint (by hand)",
+   "tint ring s5 avoided": "not taken: an inset --ring on the --series-5 tint (by hand)",
+   "rise card": "a rise · --success against --card (the thirty-eighth of indicators, 3:1)",
+   "fall card": "a fall · --destructive against --card (the thirty-sixth of indicators, 3:1)",
+   "total card": "a total, a pressed key's fill · --foreground against --card (the hundred-and-first of indicators, 3:1)",
+   "rise fall dE normal": "rise against fall, ΔEok, normal",
+   "rise fall dE deuteranopia": "rise against fall, deuteranopia",
+   "rise fall dE protanopia": "rise against fall, protanopia",
+   "rise fall dE tritanopia": "rise against fall, tritanopia",
+   "fg total dE normal": "a --foreground total against the nearer of rise and fall, normal",
+   "fg total dE deuteranopia": "the same, deuteranopia",
+   "fg total dE protanopia": "the same, protanopia",
+   "fg total dE tritanopia": "the same, tritanopia",
+   "total muted dE deuteranopia avoided": "avoided: a --muted-foreground total, deuteranopia",
+   "total primary dE tritanopia avoided": "avoided: a --primary total, tritanopia",
+   "drop wash": "the funnel's drop band · 10% --primary over --card against --card (the hundred-and-twentieth of indicators, recorded)",
+   "link rest": "a resting sankey link · 20% --muted-foreground over --card against --card (new indicators entry, recorded)",
+   "link lit": "a lit sankey link · 30% --primary over --card against --card (the first step's new entry, recorded)",
+   "node on link": "a node bar against a resting link, the lowest series (by hand)",
+   "node title": "a node's name · --card-foreground on --card (the twenty-ninth of pairs, 4.5)",
+   "card on page": "a node's --card against the page (by hand, stage 23's B-4)",
+   "warning card": "a filter hit's underline · --warning against --card (the thirty-fifth of indicators, 3:1)",
+   "info badge card": "From and To · --info-on-wash on 10% --info over --card (the eightieth of pairs, 4.5)"
+  };
+  var HEAD=["kingfisher light","kingfisher dark","graphite light","graphite dark","noix light","noix dark"];
+  function cell(v,floor,dist){
+    var t=dist?v.toFixed(4):v.toFixed(2);
+    if(v<floor)return "<span class=\"under\">"+t+"</span>";
+    if(!dist&&floor===3&&v<4.5)return "<span class=\"soft\" title=\"under 4.5, clears its 3:1 floor\">"+t+"</span>";
+    return t;
+  }
+  document.querySelectorAll("[data-figs]").forEach(function(el){
+    var keys=JSON.parse(el.getAttribute("data-figs"));
+    var h="<table class=\"ch\"><thead><tr><th>Pairing</th>"+HEAD.map(function(x){return "<th>"+x+"</th>"}).join("")+"</tr></thead><tbody>";
+    keys.forEach(function(k){
+      if(!F[k]||!LABEL[k])throw new Error("no figure or label for "+k);
+      var recorded=/recorded/.test(LABEL[k]),dist=KIND[k]==="dist";
+      var fl=dist?0.09:(KIND[k]==="ind"?3:(KIND[k]==="pair"?4.5:(/ring|against|node bar/.test(LABEL[k])?3:4.5)));
+      h+="<tr><td>"+esc(LABEL[k])+"</td>"+F[k].map(function(v){return "<td class=\"fig\">"+(recorded?v.toFixed(2):cell(v,fl,dist))+"</td>"}).join("")+"</tr>";
+    });
+    el.outerHTML=h+"</tbody></table>";
+  });
+
+  // ---- glyphs -----------------------------------------------------------------------------------
+  function svg(d,w){return "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\""+(w||2)+"\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"}
+  var G={
+    plus:svg("<path d=\"M12 5v14M5 12h14\"/>",2.2),
+    minus:svg("<path d=\"M5 12h14\"/>",2.2),
+    fit:svg("<path d=\"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5\"/>"),
+    search:svg("<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/>"),
+    pin:svg("<path d=\"M12 17v5M9 3h6l-1 6 3 4H7l3-4z\"/>"),
+    chart:svg("<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-4 3 3 5-6\"/>")
+  };
+  // ---- drawing helpers ----------------------------------------------------------------------
+  var UID=0;function uid(p){UID++;return 'x-'+p+UID}
+  function f1(n){return Math.round(n*10)/10}
+  var SER=function(i){return 'var(--series-'+(i%5+1)+')'};
+  function tint(i,a){return 'color-mix(in srgb,'+SER(i)+' '+(a||10)+'%,var(--card))'}
+  var RAMP=[30,53,77,100];
+  function stepFill(s){return s<0?'var(--muted)':(s===3?'var(--primary)':'color-mix(in srgb,var(--primary) '+RAMP[s]+'%,var(--card))')}
+  function hatch(id){return '<pattern id="'+id+'" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--card)"/><rect width="2.4" height="6" fill="var(--muted-foreground)" fill-opacity=".35"/></pattern>'}
+  function arcPath(cx,cy,r0,r1,a0,a1){
+    function p(r,a){return [f1(cx+r*Math.sin(a)),f1(cy-r*Math.cos(a))]}
+    var big=a1-a0>Math.PI?1:0,A=p(r1,a0),B=p(r1,a1);
+    if(r0<=0){return 'M'+cx+' '+cy+'L'+A+'A'+r1+' '+r1+' 0 '+big+' 1 '+B+'Z'}
+    var C=p(r0,a1),D=p(r0,a0);
+    return 'M'+A+'A'+r1+' '+r1+' 0 '+big+' 1 '+B+'L'+C+'A'+r0+' '+r0+' 0 '+big+' 0 '+D+'Z';
+  }
+  function head(title,sub,o){
+    o=o||{};
+    var tog=o.toggle?'<span class="gseg" data-new><span class="'+(o.table?'':'on')+'">Chart</span><span class="'+(o.table?'on':'')+'">Table</span></span>':'';
+    return '<div class="ch-head"><div><b dir="auto">'+esc(title)+'</b>'+(sub?'<small dir="auto">'+esc(sub)+'</small>':'')+'</div>'+tog+'</div>';
+  }
+  function legend(items,o){
+    o=o||{};
+    return '<div class="lg'+(o.list?' list':'')+'" role="group">'+items.map(function(it){
+      var sw=it.other?'<span class="sw other"></span>':(it.shape?'<svg class="shp" viewBox="0 0 12 12" aria-hidden="true">'+shape(it.shape,6,6,4.5,it.c)+'</svg>':'<span class="sw" style="background:'+it.c+'"></span>');
+      return '<span class="lb'+(it.off?' off':'')+'"'+(o.list?'':' aria-pressed="'+(!it.off)+'"')+'>'+(it.off?'<span class="sw ring"></span>':sw)+'<span dir="auto">'+esc(it.l)+'</span>'+(it.v?'<span class="lv">'+esc(it.v)+'</span>':'')+'</span>';
+    }).join('')+'</div>';
+  }
+  function readout(x,y,h,rows,extra){
+    return '<div class="ro" style="inset-inline-start:'+x+'px;top:'+y+'px">'+(h?'<b dir="auto">'+esc(h)+'</b>':'')+rows.map(function(r){
+      return '<span class="rr">'+(r.c?'<span class="sw'+(r.other?' other':'')+'" style="background:'+(r.other?'':r.c)+'"></span>':'<span></span>')+'<span dir="auto">'+esc(r.l)+'</span><span class="rv">'+esc(r.v)+'</span></span>';
+    }).join('')+(extra||'')+'</div>';
+  }
+  function shape(k,x,y,s,c,extra){
+    var st=' fill="'+c+'" stroke="var(--card)" stroke-width="1"'+(extra||'');
+    if(k==='square')return '<rect x="'+f1(x-s*.85)+'" y="'+f1(y-s*.85)+'" width="'+f1(s*1.7)+'" height="'+f1(s*1.7)+'"'+st+'/>';
+    if(k==='triangle')return '<path d="M'+x+' '+f1(y-s*1.1)+'L'+f1(x+s)+' '+f1(y+s*.75)+'L'+f1(x-s)+' '+f1(y+s*.75)+'Z"'+st+'/>';
+    if(k==='diamond')return '<path d="M'+x+' '+f1(y-s*1.15)+'L'+f1(x+s*1.15)+' '+y+'L'+x+' '+f1(y+s*1.15)+'L'+f1(x-s*1.15)+' '+y+'Z"'+st+'/>';
+    if(k==='cross')return '<path d="M'+f1(x-s)+' '+f1(y-s)+'L'+f1(x+s)+' '+f1(y+s)+'M'+f1(x+s)+' '+f1(y-s)+'L'+f1(x-s)+' '+f1(y+s)+'" stroke="'+c+'" stroke-width="2.2" fill="none"/>';
+    return '<circle cx="'+x+'" cy="'+y+'" r="'+s+'"'+st+'/>';
+  }
+  function boxWrap(inner,o){o=o||{};return '<div class="box chart'+(o.cls?' '+o.cls:'')+'"'+(o.w?' style="max-width:'+o.w+'px"':'')+'>'+inner+'</div>'}
+
+  // Right to left: the shapes are mirrored about the plot's middle, the words are moved to the
+  // mirrored place and anchored from the other side, so they still read left to right in place.
+  function rtlize(inner,W){
+    var shapes=[],texts=[];
+    inner.replace(/<text[^>]*>[^<]*<\/text>|<(?!text)[^<]*(?:<\/(?!text)[a-z]+>)?/g,function(m){(m.indexOf('<text')===0?texts:shapes).push(m);return m});
+    texts=texts.map(function(t){
+      t=t.replace(/ x="([\d.\-]+)"/,function(m,v){return ' x="'+f1(W-parseFloat(v))+'"'});
+      if(/text-anchor="start"/.test(t))return t.replace('text-anchor="start"','text-anchor="end"');
+      if(/text-anchor="end"/.test(t))return t.replace('text-anchor="end"','text-anchor="start"');
+      if(/text-anchor="middle"/.test(t))return t;
+      return t.replace('<text ','<text text-anchor="end" ');
+    });
+    return '<g transform="translate('+W+' 0) scale(-1 1)">'+shapes.join('')+'</g>'+texts.join('');
+  }
+  // ---- P: pie and donut ----------------------------------------------------------------------
+  var JOBS=[['Tune-up',42],['Brakes',28],['Wheels and tyres',23],['Drivetrain',17],['E-bike service',11],['Other',9]];
+  function pie(o){
+    o=o||{};var hid=uid('h');var R=o.small?72:92,cx=R+8,cy=R+8,r0=o.hole===false?0:Math.round(R*.62);
+    var data=o.data||JOBS,tot=0;data.forEach(function(d){if(!(o.hidden&&o.hidden.indexOf(d[0])>=0))tot+=d[1]});
+    var a=0,paths=[],ring='';
+    var dir=o.rtl?-1:1;
+    data.forEach(function(d,i){
+      if(o.hidden&&o.hidden.indexOf(d[0])>=0)return;
+      var span=d[1]/tot*Math.PI*2,a0=a,a1=a+span;a=a1;
+      var other=d[0]==='Other';
+      var lift=o.focus===i?4:0,mid=(a0+a1)/2;
+      var dx=f1(lift*Math.sin(mid)*dir),dy=f1(-lift*Math.cos(mid));
+      var p=arcPath(cx,cy,r0,R,a0,a1);
+      var fill=other?'url(#'+hid+')':SER(i);
+      var t=(dx||dy)?' transform="translate('+dx+' '+dy+')"':'';
+      if(o.focus===i)ring='<g'+t+'><path d="'+p+'" fill="none" stroke="var(--ring)" stroke-width="6" stroke-linejoin="round" data-new/></g>';
+      paths.push('<g'+t+(o.focus===i?' data-focus':'')+'><path d="'+p+'" fill="'+fill+'" stroke="var(--card)" stroke-width="2" stroke-linejoin="round"/>'+(other?'<path d="'+arcPath(cx,cy,r0+2.25,R-2.25,a0+0.02,a1-0.02)+'" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5"/>':'')+'</g>');
+    });
+    if(o.focus!=null){var fi=-1;paths.forEach(function(h,k){if(h.indexOf('data-focus')>=0)fi=k});if(fi>=0){var fp=paths.splice(fi,1)[0];paths.push(ring);paths.push(fp)}}
+    var cen='';
+    if(r0){
+      var big,sm;
+      if(o.focus!=null){var d=data[o.focus];big=Math.round(d[1]/tot*1000)/10+'%';sm=d[0]+' · '+d[1]+' jobs'}
+      else{big=String(tot);sm=o.hidden?'jobs shown, of 130':'repair jobs'}
+      cen='<text x="'+cx+'" y="'+(cy+3)+'" text-anchor="middle" class="kpi">'+esc(big)+'</text><text x="'+cx+'" y="'+(cy+21)+'" text-anchor="middle" class="kpis">'+esc(sm)+'</text>';
+    }
+    var flip=o.rtl?' transform="translate('+(2*cx)+' 0) scale(-1 1)"':'';
+    var svg='<svg class="pie" width="'+(2*cx)+'" height="'+(2*cy)+'" viewBox="0 0 '+(2*cx)+' '+(2*cy)+'" role="img" aria-label="Repair jobs by type"><defs>'+hatch(hid)+'</defs><g'+flip+'>'+paths.join('')+'</g>'+cen+'</svg>';
+    var items=data.map(function(d,i){return {l:d[0],v:d[1]+' · '+(Math.round(d[1]/130*1000)/10)+'%',c:SER(i),other:d[0]==='Other',off:o.hidden&&o.hidden.indexOf(d[0])>=0}});
+    var lg=legend(items,{list:!o.toggles});
+    return boxWrap(head(o.title||'Repair jobs by type','December · 130 jobs',{toggle:o.toggle})+'<div class="pie-row">'+svg+lg+'</div>',{w:o.w});
+  }
+
+  // ---- H: heatmaps ---------------------------------------------------------------------------
+  function rnd(seed){var s=seed;return function(){s=(s*9301+49297)%233280;return s/233280}}
+  function calHeat(o){
+    o=o||{};var weeks=o.weeks||26,cs=o.cell||12,g=3,top=18,left=o.touch?34:30;
+    var r=rnd(7),cells=[],mon=['Jul','Aug','Sep','Oct','Nov','Dec'];
+    var W=left+weeks*(cs+g),H=top+7*(cs+g);
+    var hid=uid('h');
+    for(var w=0;w<weeks;w++){
+      for(var d=0;d<7;d++){
+        var v=Math.floor(r()*10*(d>4?0.35:1));if(r()<.12)v=0;
+        var future=w===weeks-1&&d>3;
+        var nodata=(w===9&&d<5);
+        var s=v===0?-1:(v<=2?0:(v<=4?1:(v<=6?2:3)));
+        var x=left+w*(cs+g),y=top+d*(cs+g);
+        if(future)continue;
+        var fill=nodata?'url(#'+hid+')':stepFill(s);
+        var foc=o.focus&&o.focus[0]===w&&o.focus[1]===d;
+        if(foc)cells.push('<rect x="'+(x-2)+'" y="'+(y-2)+'" width="'+(cs+4)+'" height="'+(cs+4)+'" rx="3.5" fill="none" stroke="var(--ring)" stroke-width="2" data-new/>');
+        cells.push('<rect x="'+x+'" y="'+y+'" width="'+cs+'" height="'+cs+'" rx="2" fill="'+fill+'"/>');
+      }
+      if(w%4===1&&!o.touch||o.touch&&w%4===1)cells.push('<text x="'+(left+w*(cs+g))+'" y="11" class="ax">'+(mon[Math.floor(w/4.4)]||'')+'</text>');
+    }
+    ['Mon','','Wed','','Fri','',''].forEach(function(t,d){if(t)cells.push('<text x="0" y="'+(top+d*(cs+g)+cs-2)+'" class="ax">'+t+'</text>')});
+    var svg='<svg class="heat" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><defs>'+hatch(hid)+'</defs>'+cells.join('')+'</svg>';
+    var key='<div class="hkey"><span>Less</span>'+[-1,0,1,2,3].map(function(s){return '<span class="hk" style="background:'+stepFill(s)+'"></span>'}).join('')+'<span>More</span><span class="hk nod"></span><span>No data</span></div>';
+    var ro=o.focus?readout(o.roX||300,o.roY||70,'Thursday 24 October 2026',[{l:'Jobs finished',v:'7'},{l:'Step',v:'5 to 6 of 9'}]):'';
+    var scroller=o.touch?'<div class="hscroll">'+svg+'</div>':svg;
+    return boxWrap(head('Repair jobs finished','Per day · 1 Jul to 22 Dec 2026',{toggle:o.toggle})+'<div style="position:relative;padding:4px 0 0">'+scroller+ro+'</div>'+key,{w:o.w});
+  }
+  function matrix(o){
+    o=o||{};var rows=['Mon','Tue','Wed','Thu','Fri','Sat'],cols=[];for(var h=8;h<=18;h++)cols.push(String(h).padStart(2,'0'));
+    var cw=o.cw||34,chh=26,g=3,left=34,top=18,r=rnd(11),out=[];
+    var W=left+cols.length*(cw+g),H=top+rows.length*(chh+g);
+    cols.forEach(function(c,i){if(i%2===0)out.push('<text x="'+(left+i*(cw+g)+cw/2)+'" y="11" text-anchor="middle" class="ax">'+c+'</text>')});
+    rows.forEach(function(rw,ri){
+      out.push('<text x="0" y="'+(top+ri*(chh+g)+17)+'" class="ax">'+rw+'</text>');
+      cols.forEach(function(c,ci){
+        var v=Math.round(r()*8*(ci<2||ci>8?0.5:1)*(ri===5?(ci>5?0:0.7):1));
+        var s=v===0?-1:(v<=2?0:(v<=4?1:(v<=6?2:3)));
+        var x=left+ci*(cw+g),y=top+ri*(chh+g);
+        var foc=o.focus&&o.focus[0]===ri&&o.focus[1]===ci;
+        if(foc)out.push('<rect x="'+(x-2)+'" y="'+(y-2)+'" width="'+(cw+4)+'" height="'+(chh+4)+'" rx="4.5" fill="none" stroke="var(--ring)" stroke-width="2" data-new/>');
+        out.push('<rect x="'+x+'" y="'+y+'" width="'+cw+'" height="'+chh+'" rx="3" fill="'+stepFill(s)+'"/>');
+        if(o.values&&v>0){out.push('<rect x="'+(x+cw/2-9)+'" y="'+(y+chh/2-8)+'" width="18" height="16" rx="4" fill="var(--card)"/><text x="'+(x+cw/2)+'" y="'+(y+chh/2+4)+'" text-anchor="middle" class="pv">'+v+'</text>')}
+      });
+    });
+    var svg='<svg class="heat" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+out.join('')+'</svg>';
+    var ro=o.focus?readout(o.roX||250,o.roY||96,'Tuesday, 11:00 to 12:00',[{l:'Bikes checked in',v:'6'}]):'';
+    return boxWrap(head('Bench check-ins','By weekday and hour · last 8 weeks')+'<div style="position:relative">'+svg+ro+'</div>',{w:o.w});
+  }
+
+  // ---- S: scatter and bubble -----------------------------------------------------------------
+  function axes(W,H,L,B,xt,yt,xl,yl){
+    var o=[];
+    yt.forEach(function(t){var y=t[0];o.push('<path d="M'+L+' '+y+'H'+W+'" class="gl"/>','<text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end" class="ax">'+t[1]+'</text>')});
+    xt.forEach(function(t){var x=t[0];o.push('<text x="'+x+'" y="'+(H-B+16)+'" text-anchor="middle" class="ax">'+t[1]+'</text>')});
+    if(xl)o.push('<text x="'+((L+W)/2)+'" y="'+(H-2)+'" text-anchor="middle" class="ax">'+xl+'</text>');
+    if(yl)o.push('<text x="'+L+'" y="10" class="ax">'+yl+'</text>');
+    return o.join('');
+  }
+  function scatter(o){
+    o=o||{};var W=440,H=250,L=44,B=34,T=18;var r=rnd(o.bubble?5:3),out=[];
+    var px=function(v){return L+v/6*(W-L-10)},py=function(v){return H-B-v/400*(H-B-T)};
+    out.push(axes(W,H,L,B,[[px(0),'0 h'],[px(2),'2 h'],[px(4),'4 h'],[px(6),'6 h']],[[py(0),'0'],[py(100),'100'],[py(200),'200'],[py(300),'300'],[py(400),'400']],'Time on the bench','Bill, EUR'));
+    var shapes=['circle','square','triangle'],names=['Tune-up','Brakes','Wheels and tyres'];
+    var pts=[];
+    for(var si=0;si<3;si++)for(var k=0;k<(o.bubble?6:13);k++){var x=0.4+r()*5,y=40+x*45+(r()-.5)*90+si*15;pts.push([si,x,Math.max(10,Math.min(390,y)),1+Math.floor(r()*6)])}
+    pts.forEach(function(p,i){
+      var X=f1(px(p[1])),Y=f1(py(p[2]));
+      if(o.bubble){var rr=f1(5+Math.sqrt(p[3])*5);out.push('<circle cx="'+X+'" cy="'+Y+'" r="'+rr+'" fill="'+tint(p[0])+'" fill-opacity=".92" stroke="'+SER(p[0])+'" stroke-width="1.5"/>')}
+      else out.push(shape(shapes[p[0]],X,Y,3.6,SER(p[0])));
+    });
+    var f=pts[o.bubble?7:9];var FX=f1(px(f[1])),FY=f1(py(f[2]));
+    if(o.focus){var fr=o.bubble?f1(5+Math.sqrt(f[3])*5)+3:7.5;out.push('<circle cx="'+FX+'" cy="'+FY+'" r="'+fr+'" fill="none" stroke="var(--ring)" stroke-width="2" data-new/>')}
+    var svg='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" class="plot" aria-hidden="true">'+out.join('')+'</svg>';
+    var ro=o.focus?readout(+FX+16,+FY-40,'Job 2417 · Brakes',[{l:'Time on the bench',v:f[1].toFixed(1)+' h'},{l:'Bill',v:'EUR '+Math.round(f[2])}].concat(o.bubble?[{l:'Parts fitted',v:String(f[3])}]:[])):'';
+    var lg=legend(names.map(function(n,i){return {l:n,c:SER(i),shape:shapes[i]}}));
+    var sz=o.bubble?'<div class="hkey"><span>Parts fitted</span><svg width="64" height="26" aria-hidden="true"><circle cx="10" cy="15" r="7" fill="none" stroke="var(--muted-foreground)" stroke-width="1"/><circle cx="34" cy="13" r="10" fill="none" stroke="var(--muted-foreground)" stroke-width="1"/><circle cx="56" cy="12" r="7.5" fill="none" stroke="none"/></svg><span>1 · 4</span></div>':'';
+    return boxWrap(head(o.bubble?'Bills against time, sized by parts':'Bills against time on the bench','December · 39 jobs')+'<div style="position:relative">'+svg+ro+'</div>'+lg+sz,{w:o.w});
+  }
+
+  // ---- F: funnel -----------------------------------------------------------------------------
+  var FUN=[['Quotes sent',220],['Accepted',164],['Bike dropped off',151],['Repaired',147],['Paid',139]];
+  function funnel(o){
+    o=o||{};var W=o.narrow?300:540,lw=o.narrow?0:118,bw=W-lw-150,rh=o.narrow?46:34,out=[],y=0;
+    FUN.forEach(function(s,i){
+      var w=s[1]/220*bw,x=lw+(bw-w)/2;
+      if(i&&!o.narrow){var pw=FUN[i-1][1]/220*bw,px=lw+(bw-pw)/2;out.push('<path d="M'+f1(px)+' '+(y-8)+'H'+f1(px+pw)+'L'+f1(x+w)+' '+y+'H'+f1(x)+'Z" class="drop"/>')}
+      var foc=o.focus===i;
+      if(foc)out.push('<rect x="'+f1(x-3)+'" y="'+(y-3)+'" width="'+f1(w+6)+'" height="'+(rh-8+6)+'" rx="5.5" fill="none" stroke="var(--ring)" stroke-width="2" data-new/>');
+      var by=o.narrow?y+16:y;
+      if(o.narrow){out.push('<text x="0" y="'+(y+11)+'" class="lbl">'+esc(s[0])+'</text><text x="'+W+'" y="'+(y+11)+'" text-anchor="end" class="val">'+s[1]+(i?' · '+Math.round(s[1]/FUN[i-1][1]*100)+'%':'')+'</text>');
+        out.push('<rect x="'+f1(lw+(W-w*W/bw)/2*0)+'" y="'+by+'" width="'+f1(s[1]/220*W)+'" height="'+(rh-26)+'" rx="3" class="fbar"/>')}
+      else{out.push('<rect x="'+f1(x)+'" y="'+y+'" width="'+f1(w)+'" height="'+(rh-8)+'" rx="3" class="fbar"/>');
+        out.push('<text x="0" y="'+(y+17)+'" class="lbl">'+esc(s[0])+'</text><text x="'+(W)+'" y="'+(y+12)+'" text-anchor="end" class="val b">'+s[1]+'</text>'+(i?'<text x="'+W+'" y="'+(y+25)+'" text-anchor="end" class="val">'+Math.round(s[1]/FUN[i-1][1]*100)+'% of the step before</text>':''))}
+      y+=rh+(o.narrow?6:8);
+    });
+    var svg='<svg width="'+W+'" height="'+y+'" viewBox="0 0 '+W+' '+y+'" class="plot" aria-hidden="true"'+(o.rtl?' direction="ltr"':'')+'>'+(o.rtl?rtlize(out.join(''),W):out.join(''))+'</svg>';
+    var ro=o.focus!=null&&!o.narrow?readout(150,o.focus*42+40,'Bike dropped off',[{l:'Jobs',v:'151'},{l:'Of the step before',v:'92.1%'},{l:'Of quotes sent',v:'68.6%'}]):'';
+    return boxWrap(head('From quote to paid','December · 220 quotes')+'<div style="position:relative">'+svg+ro+'</div>',{w:o.w});
+  }
+
+  // ---- V: waterfall --------------------------------------------------------------------------
+  var WAT=[['Labour',180,'c'],['Parts',95,'c'],['Loyalty discount',-30,'c'],['Subtotal',245,'t'],['Deposit paid',-50,'c'],['Due on pick-up',195,'t']];
+  function waterfall(o){
+    o=o||{};var W=o.w0||470,H=250,L=40,B=40,T=24,n=WAT.length,slot=(W-L)/n,bw=slot*0.56,out=[];
+    var py=function(v){return H-B-v/300*(H-B-T)};
+    out.push(axes(W,H,L,B,[],[[py(0),'0'],[py(100),'100'],[py(200),'200'],[py(300),'300']],'',''));
+    var run=0,prev=null;
+    WAT.forEach(function(s,i){
+      var x=L+i*slot+(slot-bw)/2,y0,y1,cls,lab;
+      if(s[2]==='t'){y0=py(0);y1=py(s[1]);cls='vtot';run=s[1];lab=String(s[1])}
+      else{var a=run,b=run+s[1];y0=py(Math.min(a,b));y1=py(Math.max(a,b));cls=s[1]>=0?'vrise':'vfall';run=b;lab=(s[1]>=0?'▲ +':'▼ −')+Math.abs(s[1])}
+      if(prev!=null)out.push('<path d="M'+f1(prev)+' '+f1(py(s[2]==='t'?run:(run-s[1])))+'H'+f1(x)+'" class="vcon"/>');
+      var foc=o.focus===i;
+      if(foc)out.push('<rect x="'+f1(x-3)+'" y="'+f1(y1-3)+'" width="'+f1(bw+6)+'" height="'+f1(y0-y1+6)+'" rx="4.5" fill="none" stroke="var(--ring)" stroke-width="2" data-new/>');
+      out.push('<rect x="'+f1(x)+'" y="'+f1(y1)+'" width="'+f1(bw)+'" height="'+f1(Math.max(2,y0-y1))+'" rx="2" class="'+cls+'"/>');
+      out.push('<text x="'+f1(x+bw/2)+'" y="'+f1(y1-6)+'" text-anchor="middle" class="val'+(s[2]==='t'?' b':'')+'">'+lab+'</text>');
+      var words=s[0].split(' ');out.push('<text x="'+f1(x+bw/2)+'" y="'+(H-B+15)+'" text-anchor="middle" class="ax">'+esc(words[0])+'</text>'+(words[1]?'<text x="'+f1(x+bw/2)+'" y="'+(H-B+28)+'" text-anchor="middle" class="ax">'+esc(words.slice(1).join(' '))+'</text>':''));
+      prev=x+bw;
+    });
+    var svg='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" class="plot" aria-hidden="true"'+(o.rtl?' direction="ltr"':'')+'>'+(o.rtl?rtlize(out.join(''),W):out.join(''))+'</svg>';
+    var ro=o.focus!=null?readout(o.roX||250,o.roY||40,'Loyalty discount',[{l:'Change',v:'− EUR 30'},{l:'Running total',v:'EUR 245'}]):'';
+    return boxWrap(head('Bill for job 2417','EUR · labour, parts, discount, deposit')+'<div style="position:relative">'+svg+ro+'</div>'+legend([{l:'Adds',c:'var(--success)'},{l:'Takes off',c:'var(--destructive)'},{l:'Total',c:'var(--foreground)'}],{list:true}),{w:o.w});
+  }
+
+  // ---- K: sankey -----------------------------------------------------------------------------
+  function sankey(o){
+    o=o||{};var W=500,H=250,nw=10,out=[],hid=uid('h');
+    var cols=[[['Wholesaler',120,0],['Second-hand',40,1],['Customer\'s own',20,2]],[['Fitted to a bike',150,3],['Kept as spares',30,4]],[['Billed',128,0],['Under warranty',22,1],['Returned',30,2]]];
+    var links=[[0,0,1,0,100],[0,0,1,1,20],[0,1,1,0,30],[0,1,1,1,10],[0,2,1,0,20],[1,0,2,0,128],[1,0,2,1,22],[1,1,2,2,30]];
+    var scale=(H-30)/180,gap=10,xs=[0,(W-nw)/2-40,W-nw-0];
+    if(o.labels!==false)xs=[0,W/2-nw/2,W-nw];
+    var pos={};
+    cols.forEach(function(c,ci){var y=0;c.forEach(function(n,ni){var h=n[1]*scale;pos[ci+'-'+ni]={x:xs[ci],y:y,h:h,in:0,out:0,g:n[2]};y+=h+gap})});
+    var paths=[];
+    links.forEach(function(l,li){
+      var a=pos[l[0]+'-'+l[1]],b=pos[l[2]+'-'+l[3]],h=l[4]*scale;
+      var y0=a.y+a.out,y1=b.y+b.in;a.out+=h;b.in+=h;
+      var x0=a.x+nw,x1=b.x,mx=(x0+x1)/2;
+      var lit=o.focus&&((l[0]===o.focus[0]&&l[1]===o.focus[1])||(l[2]===o.focus[0]&&l[3]===o.focus[1]));
+      paths.push('<path d="M'+f1(x0)+' '+f1(y0)+'C'+f1(mx)+' '+f1(y0)+' '+f1(mx)+' '+f1(y1)+' '+f1(x1)+' '+f1(y1)+'V'+f1(y1+h)+'C'+f1(mx)+' '+f1(y1+h)+' '+f1(mx)+' '+f1(y0+h)+' '+f1(x0)+' '+f1(y0+h)+'Z" class="'+(lit?'klit':'klink')+'"'+(lit?' data-new':'')+'/>');
+    });
+    out.push(paths.join(''));
+    cols.forEach(function(c,ci){c.forEach(function(n,ni){var p=pos[ci+'-'+ni];
+      var foc=o.focus&&o.focus[0]===ci&&o.focus[1]===ni;
+      if(foc)out.push('<rect x="'+(p.x-3)+'" y="'+f1(p.y-3)+'" width="'+(nw+6)+'" height="'+f1(p.h+6)+'" rx="4" fill="none" stroke="var(--ring)" stroke-width="2" data-new/>');
+      out.push('<rect x="'+p.x+'" y="'+f1(p.y)+'" width="'+nw+'" height="'+f1(p.h)+'" rx="2" fill="'+SER(ci===2?ni+5:(ci===1?3+ni:ni))+'" data-new/>');
+      var left=ci===2,tx=left?p.x-6:p.x+nw+6,an=left?'end':'start';
+      out.push('<text x="'+tx+'" y="'+f1(p.y+p.h/2-1)+'" text-anchor="'+an+'" class="lbl">'+esc(n[0])+'</text><text x="'+tx+'" y="'+f1(p.y+p.h/2+12)+'" text-anchor="'+an+'" class="val">'+n[1]+' parts</text>');
+    })});
+    var svg='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" class="plot" aria-hidden="true"><defs>'+hatch(hid)+'</defs>'+out.join('')+'</svg>';
+    var ro=o.focus?readout(300,130,'Fitted to a bike · 150 parts',[{l:'From Wholesaler',v:'100'},{l:'From Second-hand',v:'30'},{l:'From Customer\'s own',v:'20'},{l:'To Billed',v:'128'},{l:'To Under warranty',v:'22'}]):'';
+    return boxWrap(head('Where the parts went','December · 180 parts')+'<div style="position:relative">'+svg+ro+'</div>',{w:o.w});
+  }
+
+  // ---- T: treemap and sunburst ---------------------------------------------------------------
+  var STOCK={l:'Stock',c:[{l:'Drivetrain',c:[{l:'Chains',v:620},{l:'Cassettes',v:540},{l:'Chainrings',v:310}]},{l:'Brakes',c:[{l:'Pads',v:420},{l:'Rotors',v:380},{l:'Cables',v:90}]},{l:'Wheels',c:[{l:'Tyres',v:560},{l:'Tubes',v:210},{l:'Rims',v:150}]},{l:'Electrics',c:[{l:'Batteries',v:700},{l:'Lights',v:120}]},{l:'Tools',c:[{l:'Workshop tools',v:260}]},{l:'Other',c:[{l:'Bells',v:40},{l:'Bottle cages',v:60},{l:'Grips',v:70}]}]};
+  function sum(n){return n.v!=null?n.v:n.c.reduce(function(a,b){return a+sum(b)},0)}
+  function squarify(items,x,y,w,h){
+    // items: [{v,..}] sorted desc; returns rects
+    var out=[],tot=items.reduce(function(a,b){return a+b.v},0),scale=w*h/tot;
+    var rest=items.map(function(it){return {it:it,a:it.v*scale}});
+    function worst(row,side){var s=row.reduce(function(a,b){return a+b.a},0),mx=Math.max.apply(0,row.map(function(r){return r.a})),mn=Math.min.apply(0,row.map(function(r){return r.a}));return Math.max(side*side*mx/(s*s),s*s/(side*side*mn))}
+    var row=[];
+    while(rest.length){
+      var side=Math.min(w,h),c=rest[0];
+      if(!row.length||worst(row.concat([c]),side)<=worst(row,side)){row.push(c);rest.shift();continue}
+      lay();
+    }
+    if(row.length)lay();
+    function lay(){
+      var s=row.reduce(function(a,b){return a+b.a},0);
+      if(w>=h){var rw=s/h,yy=y;row.forEach(function(r){var rh=r.a/rw;out.push({it:r.it,x:x,y:yy,w:rw,h:rh});yy+=rh});x+=rw;w-=rw}
+      else{var rh2=s/w,xx=x;row.forEach(function(r){var rww=r.a/rh2;out.push({it:r.it,x:xx,y:y,w:rww,h:rh2});xx+=rww});y+=rh2;h-=rh2}
+      row=[];
+    }
+    return out;
+  }
+  function treemap(o){
+    o=o||{};var W=o.W||480,H=o.H||270,g=2,out=[],hid=uid('h');
+    var groups=STOCK.c.map(function(n,i){return {l:n.l,v:sum(n),n:n,i:i}});
+    var level=o.drill?STOCK.c[0].c.map(function(n){return {l:n.l,v:n.v,i:0}}):groups;
+    level=level.slice().sort(function(a,b){return (a.l==='Other')-(b.l==='Other')||b.v-a.v});
+    var rects=squarify(level,0,0,W,H);
+    rects.forEach(function(r,k){
+      var it=r.it,other=it.l==='Other',x=r.x+g/2,y=r.y+g/2,w=r.w-g,h=r.h-g;
+      var fill=other?'url(#'+hid+')':tint(it.i);
+      var foc=o.focus===k;
+      if(foc)out.push('<rect x="'+f1(x-3)+'" y="'+f1(y-3)+'" width="'+f1(w+6)+'" height="'+f1(h+6)+'" rx="5" fill="none" stroke="var(--ring)" stroke-width="2" data-new/>');
+      out.push('<rect x="'+f1(x)+'" y="'+f1(y)+'" width="'+f1(w)+'" height="'+f1(h)+'" rx="3" fill="'+fill+'"'+(other?' stroke="var(--muted-foreground)" stroke-width="1.5"':'')+'/>');
+      if(!other)out.push('<rect x="'+f1(x)+'" y="'+f1(y)+'" width="3" height="'+f1(h)+'" fill="'+SER(it.i)+'" data-new/>');
+      if(w>=56&&h>=34){var tx=x+10;out.push('<text x="'+f1(tx)+'" y="'+f1(y+18)+'" class="tl">'+esc(it.l)+'</text><text x="'+f1(tx)+'" y="'+f1(y+33)+'" class="tv">EUR '+it.v.toLocaleString('en')+'</text>')}
+    });
+    var svg='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" class="plot" aria-hidden="true"'+(o.rtl?' direction="ltr"':'')+'><defs>'+hatch(hid)+'</defs>'+(o.rtl?rtlize(out.join(''),W):out.join(''))+'</svg>';
+    var crumbs=o.drill?'<div class="crumbs"><span class="lk">Stock</span><span aria-hidden="true">›</span><b>Drivetrain</b></div>':'';
+    return boxWrap(head(o.drill?'Drivetrain stock':'Stock value by category',o.drill?'EUR 1,470 · 3 kinds':'EUR 5,530 · 6 categories')+crumbs+'<div style="position:relative">'+svg+'</div>',{w:o.w});
+  }
+  function sunburst(o){
+    o=o||{};var R=110,cx=R+10,cy=R+10,r1=46,r2=78,out=[],hid=uid('h');
+    var tot=sum(STOCK),a=0;
+    STOCK.c.forEach(function(g,i){
+      var other=g.l==='Other',gs=sum(g)/tot*Math.PI*2,a0=a;
+      var fill=other?'url(#'+hid+')':SER(i);
+      out.push('<path d="'+arcPath(cx,cy,r1,r2,a0,a0+gs)+'" fill="'+fill+'" stroke="var(--card)" stroke-width="2"/>');
+      if(other)out.push('<path d="'+arcPath(cx,cy,r1+2,r2-2,a0+.03,a0+gs-.03)+'" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5"/>');
+      var b=a0;g.c.forEach(function(k,ki){var ks=k.v/tot*Math.PI*2;
+        var foc=o.focus===i*10+ki;
+        if(foc)out.push('<path d="'+arcPath(cx,cy,r2,R,b,b+ks)+'" fill="none" stroke="var(--ring)" stroke-width="6" stroke-linejoin="round" data-new/>');
+        out.push('<path d="'+arcPath(cx,cy,r2,R,b,b+ks)+'" fill="'+fill+'" stroke="var(--card)" stroke-width="2"/>');
+        if(other)out.push('<path d="'+arcPath(cx,cy,r2+2,R-2,b+.04,b+ks-.04)+'" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5"/>');
+        b+=ks});
+      a+=gs;
+    });
+    var cen=o.focus!=null?['Pads','EUR 420 · 7.6%']:['Stock','EUR 5,530'];
+    out.push('<text x="'+cx+'" y="'+(cy-2)+'" text-anchor="middle" class="kpis b">'+esc(cen[0])+'</text><text x="'+cx+'" y="'+(cy+14)+'" text-anchor="middle" class="kpis">'+esc(cen[1])+'</text>');
+    var svg='<svg width="'+(2*cx)+'" height="'+(2*cy)+'" viewBox="0 0 '+(2*cx)+' '+(2*cy)+'" aria-hidden="true"><defs>'+hatch(hid)+'</defs>'+out.join('')+'</svg>';
+    var lg=legend(STOCK.c.map(function(g,i){return {l:g.l,v:'EUR '+sum(g).toLocaleString('en'),c:SER(i),other:g.l==='Other'}}),{list:true});
+    return boxWrap(head('Stock value, two levels','Press the centre to go up a level')+'<div class="pie-row">'+svg+lg+'</div>',{w:o.w});
+  }
+
+  // ---- Y: radar ------------------------------------------------------------------------------
+  function radar(o){
+    o=o||{};var R=100,cx=150,cy=R+22,out=[];var ax=['Brakes','Gears','Wheels','Frame','Lights','Tyres'],n=ax.length;
+    var S=[[2,3,4,5,1,2],[5,4,5,5,4,5]],names=['Before','After'];
+    function pt(i,v){var a=i/n*Math.PI*2;return [f1(cx+R*v/5*Math.sin(a)),f1(cy-R*v/5*Math.cos(a))]}
+    for(var lv=1;lv<=5;lv++)out.push('<path d="M'+ax.map(function(_,i){return pt(i,lv).join(' ')}).join('L')+'Z" class="gl" fill="none"/>');
+    ax.forEach(function(t,i){var p=pt(i,5);out.push('<path d="M'+cx+' '+cy+'L'+p.join(' ')+'" class="'+(o.focus===i?'spoke':'gl')+'"'+(o.focus===i?' data-new':'')+'/>');var q=pt(i,5.9);out.push('<text x="'+q[0]+'" y="'+(+q[1]+4)+'" text-anchor="middle" class="ax">'+t+'</text>')});
+    S.forEach(function(s,si){var d='M'+s.map(function(v,i){return pt(i,v).join(' ')}).join('L')+'Z';out.push('<path d="'+d+'" fill="'+tint(si)+'" fill-opacity=".9" stroke="none"/>')});
+    S.forEach(function(s,si){var d='M'+s.map(function(v,i){return pt(i,v).join(' ')}).join('L')+'Z';out.push('<path d="'+d+'" fill="none" stroke="var(--card)" stroke-width="5" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="'+SER(si)+'" stroke-width="2" stroke-linejoin="round"/>');
+      s.forEach(function(v,i){var p=pt(i,v);out.push(shape(si?'square':'circle',+p[0],+p[1],3.4,SER(si)))})});
+    var svg='<svg width="300" height="'+(2*R+44)+'" viewBox="0 0 300 '+(2*R+44)+'" aria-hidden="true">'+out.join('')+'</svg>';
+    var ro=o.focus!=null?readout(214,10,ax[o.focus],[{l:'Before',v:S[0][o.focus]+' of 5',c:SER(0)},{l:'After',v:S[1][o.focus]+' of 5',c:SER(1)}]):'';
+    return boxWrap(head('Bench check, job 2417','Six checks, scored 0 to 5')+'<div style="position:relative">'+svg+ro+'</div>'+legend(names.map(function(nm,i){return {l:nm,c:SER(i),shape:i?'square':'circle'}})),{w:o.w});
+  }
+
+  // ---- Q: box plot and histogram -------------------------------------------------------------
+  function boxplot(o){
+    o=o||{};var W=470,H=240,L=40,B=30,T=14,out=[];
+    var G=[['Tune-up',[0.8,1.1,1.4,1.8,2.6],[3.4]],['Brakes',[0.5,0.9,1.2,1.6,2.2],[]],['Wheels',[0.4,0.7,1.0,1.5,2.4],[3.1,3.6]],['Drivetrain',[1.2,1.8,2.3,3.0,4.1],[]],['E-bike',[1.5,2.2,2.9,3.6,4.6],[5.4]]];
+    var py=function(v){return H-B-v/6*(H-B-T)};
+    out.push(axes(W,H,L,B,[],[[py(0),'0 h'],[py(2),'2 h'],[py(4),'4 h'],[py(6),'6 h']],'',''));
+    var slot=(W-L)/G.length,bw=36;
+    G.forEach(function(g,i){var cx=L+slot*i+slot/2,s=g[1],c=SER(0);
+      var foc=o.focus===i;
+      if(foc)out.push('<rect x="'+f1(cx-bw/2-6)+'" y="'+f1(py(s[4])-6)+'" width="'+(bw+12)+'" height="'+f1(py(s[0])-py(s[4])+12)+'" rx="6" fill="none" stroke="var(--ring)" stroke-width="2" data-new/>');
+      out.push('<path d="M'+cx+' '+f1(py(s[0]))+'V'+f1(py(s[1]))+'M'+cx+' '+f1(py(s[3]))+'V'+f1(py(s[4]))+'M'+(cx-9)+' '+f1(py(s[0]))+'h18M'+(cx-9)+' '+f1(py(s[4]))+'h18" stroke="'+c+'" stroke-width="1.5" fill="none"/>');
+      out.push('<rect x="'+(cx-bw/2)+'" y="'+f1(py(s[3]))+'" width="'+bw+'" height="'+f1(py(s[1])-py(s[3]))+'" rx="2" fill="'+tint(0)+'" stroke="'+c+'" stroke-width="1.5" data-new/>');
+      out.push('<path d="M'+(cx-bw/2)+' '+f1(py(s[2]))+'h'+bw+'" stroke="var(--foreground)" stroke-width="2.5"/>');
+      g[2].forEach(function(v){out.push('<circle cx="'+cx+'" cy="'+f1(py(v))+'" r="3.5" fill="var(--card)" stroke="'+c+'" stroke-width="1.5"/>')});
+      out.push('<text x="'+cx+'" y="'+(H-B+16)+'" text-anchor="middle" class="ax">'+g[0]+'</text>');
+    });
+    var svg='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" class="plot" aria-hidden="true">'+out.join('')+'</svg>';
+    var ro=o.focus!=null?readout(300,20,'Drivetrain · 31 jobs',[{l:'Median',v:'2.3 h'},{l:'Middle half',v:'1.8 to 3.0 h'},{l:'Whiskers',v:'1.2 to 4.1 h'},{l:'Outliers',v:'none'}]):'';
+    return boxWrap(head('Time on the bench by job type','December · 148 jobs')+'<div style="position:relative">'+svg+ro+'</div>',{w:o.w});
+  }
+  function histogram(o){
+    o=o||{};var W=470,H=220,L=40,B=30,T=14,out=[];var bins=[4,9,17,26,31,22,14,9,5,3,2,1],mx=35;
+    var py=function(v){return H-B-v/mx*(H-B-T)},bw=(W-L)/bins.length;
+    out.push(axes(W,H,L,B,[],[[py(0),'0'],[py(10),'10'],[py(20),'20'],[py(30),'30']],'',''));
+    bins.forEach(function(v,i){var x=L+i*bw;
+      if(o.focus===i){out.push('<rect x="'+f1(x)+'" y="'+T+'" width="'+f1(bw)+'" height="'+f1(H-B-T)+'" class="band" data-new/>');out.push('<rect x="'+f1(x-2)+'" y="'+f1(py(v)-2)+'" width="'+f1(bw+3)+'" height="'+f1(py(0)-py(v)+4)+'" rx="3" fill="none" stroke="var(--ring)" stroke-width="2" data-new/>')}
+      out.push('<rect x="'+f1(x+0.5)+'" y="'+f1(py(v))+'" width="'+f1(bw-1)+'" height="'+f1(py(0)-py(v))+'" class="hbar"/>');
+      if(i%2===0)out.push('<text x="'+f1(x)+'" y="'+(H-B+16)+'" text-anchor="middle" class="ax">'+(i*25)+'</text>');
+    });
+    var svg='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" class="plot" aria-hidden="true">'+out.join('')+'</svg>';
+    var ro=o.focus!=null?readout(260,20,'EUR 100 to 125',[{l:'Bills',v:'31'},{l:'Share',v:'21.0%'}]):'';
+    return boxWrap(head('Bill amounts','December · 148 bills, bins of EUR 25')+'<div style="position:relative">'+svg+ro+'</div>',{w:o.w});
+  }
+
+  // ---- N: network graph ----------------------------------------------------------------------
+  var NODES=[['road','Road bike',0,60,40],['gravel','Gravel bike',0,60,150],['city','City bike',0,60,262],['ebike','E-bike',0,330,300],
+    ['chain','11-speed chain',1,250,30],['cass','Cassette 11–34',1,250,110],['pads','Disc brake pads',2,470,72],['rim','Rim brake pads',2,250,200],
+    ['tube','700c tube',3,470,170],['motor','Hub motor',4,560,280]];
+  var EDGES=[['road','chain'],['road','cass'],['gravel','chain'],['gravel','cass'],['gravel','pads'],['city','rim'],['city','tube'],['road','tube'],['gravel','tube'],['ebike','pads'],['ebike','motor'],['ebike','tube'],['cass','chain']];
+  var GROUPS=['Bikes','Drivetrain','Brakes','Wheels','Electrics'];
+  function network(o){
+    o=o||{};var W=o.W||740,H=o.H||340,NW=150,NH=32,out=[],nodes=[];var P={};
+    NODES.forEach(function(n){P[n[0]]=n});
+    var path=o.path?['road','tube','ebike']:[];
+    var vis=function(k){if(!o.filter)return true;return o.filter.indexOf(k)>=0};
+    EDGES.forEach(function(e){if(!vis(e[0])||!vis(e[1]))return;var a=P[e[0]],b=P[e[1]];
+      var on=path.indexOf(e[0])>=0&&path.indexOf(e[1])>=0;
+      var x1=a[3]+NW/2,y1=a[4]+NH/2,x2=b[3]+NW/2,y2=b[4]+NH/2;
+      out.push('<path d="M'+x1+' '+y1+'L'+x2+' '+y2+'" class="'+(on?'npath':'nedge')+'"'+(on?' data-new':'')+'/>')});
+    NODES.forEach(function(n){if(!vis(n[0]))return;
+      var sel=o.selected===n[0],foc=o.focus===n[0],onp=path.indexOf(n[0])>=0,lift=o.carry===n[0];
+      var cls='nd'+(sel?' sel':'')+(foc?' foc':'')+(onp?' onp':'')+(lift?' lift':'');
+      var ends=o.path&&(n[0]==='road'||n[0]==='ebike')?'<span class="bdg info">'+(n[0]==='road'?'From':'To')+'</span>':'';
+      var hit=o.hits&&o.hits.indexOf(n[0])>=0;
+      nodes.push('<div class="'+cls+'" style="inset-inline-start:'+n[3]+'px;top:'+n[4]+'px;width:'+NW+'px"><span class="gdot" style="background:'+SER(n[2])+'"></span><span dir="auto" class="'+(hit?'hit':'')+'">'+esc(n[1])+'</span>'+ends+(lift?'<span class="pin" aria-hidden="true">'+G.pin+'</span>':'')+'</div>');
+    });
+    var svg='<svg class="lines" width="'+W+'" height="'+H+'" aria-hidden="true"'+(o.rtl?' style="transform:scaleX(-1)"':'')+'>'+out.join('')+'</svg>';
+    if(o.rtl)nodes=nodes.map(function(s){return s.replace(/inset-inline-start:(\d+)px/,function(m,v){return 'inset-inline-start:'+v+'px'})});
+    var mini=o.minimap?'<div class="mini" aria-hidden="true" data-new>'+NODES.map(function(n){return '<i style="left:'+Math.round(n[3]/6.4)+'px;top:'+Math.round(n[4]/6.4)+'px;background:'+SER(n[2])+'"></i>'}).join('')+'<b style="left:4px;top:3px;width:70px;height:40px"></b></div>':'';
+    var zoom='<div class="zoom" aria-label="Zoom"><span>'+G.plus+'</span><span class="pct">100%</span><span>'+G.minus+'</span><span>'+G.fit+'</span></div>';
+    var tool='<div class="ntool"><span class="fbx">'+G.search+'<span>'+(o.hits?'tube':'Filter the nodes')+'</span></span><span class="gseg"><span class="on">Free</span><span>Force</span><span>Layered</span></span>'+(o.editable?'<span class="gbtn">'+G.plus+'Add a node</span>':'')+'</div>';
+    var hint=o.carry?'<p class="hint"><span class="kc">←</span><span class="kc">↑</span><span class="kc">→</span><span class="kc">↓</span> move 16px · <span class="kc">Space</span> drop · <span class="kc">Esc</span> put back</p>':'';
+    var lg=legend(GROUPS.map(function(g,i){return {l:g,c:SER(i),off:o.offGroup===i}}));
+    return '<div class="box chart" style="padding:0;overflow:hidden">'+'<div style="padding:12px 14px 0">'+head('Parts and the bikes they fit',o.path?'Path from Road bike to E-bike, steps: 2':'10 nodes · 13 links')+tool+'</div><div class="cv-box"><div class="cv" style="width:'+W+'px;height:'+H+'px">'+svg+nodes.join('')+'</div>'+zoom+mini+'</div><div style="padding:0 14px 10px">'+hint+lg+'</div></div>';
+  }
+
+  // ---- X: the table, the states -------------------------------------------------------------
+  function pieTable(){
+    var rows=JOBS.map(function(d){return "<tr><td dir=\"auto\">"+esc(d[0])+"</td><td class=\"n\">"+d[1]+"</td><td class=\"n\">"+(Math.round(d[1]/130*1000)/10)+"%</td></tr>"}).join("");
+    return boxWrap(head("Repair jobs by type","December · 130 jobs",{toggle:true,table:true})+"<table class=\"tbl\" data-new><caption class=\"sr\">Repair jobs by type: the data</caption><thead><tr><th>Type</th><th style=\"text-align:end\">Jobs</th><th style=\"text-align:end\">Share</th></tr></thead><tbody>"+rows+"<tr><td><b>Total</b></td><td class=\"n\"><b>130</b></td><td class=\"n\">100%</td></tr></tbody></table>");
+  }
+  function loading(){
+    return boxWrap(head("Repair jobs by type","December")+"<div aria-busy=\"true\" class=\"pie-row\" data-new><svg width=\"200\" height=\"200\" viewBox=\"0 0 200 200\" aria-hidden=\"true\"><circle cx=\"100\" cy=\"100\" r=\"74.5\" fill=\"none\" stroke=\"var(--muted)\" stroke-width=\"35\"/></svg><div style=\"display:grid;gap:8px\"><span class=\"skel\" style=\"width:160px;height:12px\"></span><span class=\"skel\" style=\"width:130px;height:12px\"></span><span class=\"skel\" style=\"width:150px;height:12px\"></span></div></div>");
+  }
+  function error(){
+    return boxWrap(head("Repair jobs by type","December")+"<p class=\"err\" data-new>The jobs could not be loaded.<a href=\"#x\">Try again</a></p>");
+  }
+  function empty(){
+    return boxWrap(head("Repair jobs by type","December")+"<div class=\"empty\" data-new><span style=\"color:var(--muted-foreground);display:grid\">"+G.chart.replace("<svg","<svg width=\"24\" height=\"24\"")+"</span><b>No data</b><small>No repair jobs were finished in December.</small></div>");
+  }
+  var DRAW={pie:pie,pieTable:pieTable,loading:loading,error:error,empty:empty,calHeat:calHeat,matrix:matrix,boxplot:boxplot,histogram:histogram,funnel:funnel,waterfall:waterfall,radar:radar,scatter:scatter,treemap:treemap,sunburst:sunburst,sankey:sankey,network:network};
+  document.querySelectorAll("[data-draw]").forEach(function(el){
+    var fn=DRAW[el.dataset.draw];if(!fn)throw new Error("no drawing "+el.dataset.draw);
+    el.outerHTML=fn(el.dataset.o?JSON.parse(el.dataset.o):{});
+  });
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll("[data-pane=dark]").forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML.replace(/(id|aria-labelledby|aria-describedby)="x-/g,"$1=\"dx-").replace(/url\(#x-/g,"url(#dx-");
+    var pl=d.querySelector(".pl");if(pl)pl.textContent="Dark";
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String((x.dataset.mark==='on')===on))});
+      return;
+    }
+    var v=e.target.closest('[data-bar-v]');if(!v)return;
+    state.theme=v.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(state.theme===x.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
