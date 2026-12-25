@@ -8455,3 +8455,22 @@ they leave. Figures are the gate's own maths, in house order where six are given
   listener is passive); and a carry that loses the focus to the page's body looks a second time a
   task later before it puts the task back, because the menu library returns the focus to the row
   only after its menu closes. Neither the order nor the second look is measured in a browser.
+
+## Pie chart: what no browser has seen, and what is left
+
+- **No browser has drawn it.** The families' suites and both playground pages' suites run in jsdom;
+  the right-to-left mirror (`rtl:-scale-x-100` round the view box), the print rules, the lift and
+  the ring's paint, and the readout's place beside a slice have not been looked at, and the
+  playground's contrast walk has not been run over the page.
+- **The hatch is measured by nothing.** "Other" is a pattern the gate cannot read, as the segmented
+  bar's neutral part is a gradient; the 1.5px `--muted-foreground` ring inside it is the cue, read
+  against the hatch by no entry.
+- **The focus ring is drawn across a 1px gap of the card's own stroke, not the recipe's 2px
+  `--background` gap,** as the page decided (X-8 A): `--ring` against `--card`, 4.09 at worst in noix
+  light. A slice on another ground is the caller's to measure.
+- **A caller's `role` is theirs to measure,** against the card and against its neighbours, as the
+  sparkline's is.
+- **The status line and a slice's name join the slice and its place with a comma** written by the
+  family, not a label; a language that wants another join cannot change it.
+- **The server and hydrate suites cover the usage example only**, a donut at rest; a held slice is
+  client state.

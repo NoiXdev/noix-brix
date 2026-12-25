@@ -11478,6 +11478,48 @@ shared words in `labels/common.ts`: 90 new keys, listed on the page.
 scale's first three steps, a resting sankey link), one `ramps` entry and one recorded `sets` entry
 (`rise-fall-total`); `roles` stays 71.
 
+### 25a as built: the groundwork and the pie
+
+The groundwork and `pie-chart` shipped in both packages, from the page as approved; what the
+shipped code does that the page does not say, or says otherwise:
+
+- **The contract took 25a's share of the entries, not the stage's.** `pairs` went from 119 to 124
+  and `indicators` from 146 to 154: the five series washes against their own series and the
+  scale's first three steps, all recorded. The resting sankey link's indicator waits for 25f and
+  the `rise-fall-total` set for 25c, which draw them. The `ramps` kind is in the gate with its one
+  entry, `sequential`, enforced at 0.09 ΔEok in every vision (0.0994 at worst, graphite dark under
+  deuteranopia, 77 to 100 %), and the heatmap that draws it is 25b's. Four recorded entries clear
+  their 3:1 floor in every theme and mode (the second, third and fourth series against their own
+  wash, 4.61, 5.56 and 3.69 at the least, and the scale's third step, 3.67); they are recorded as
+  the page decided, and the gate holds each to its range, so a theme that moves one out
+  of it in either direction fails.
+- **`maxCategories` counts the marks, "Other" included,** clamped to 2 to 6: at the default six
+  parts or fewer draw as they are, and a seventh folds the smallest two into "Other", so no chart
+  draws more than five colours (core's `foldOther`). A tie keeps the earlier part.
+- **The pie's labels are eight, not four.** Beside the page's four, the table's three heads (Part,
+  Value, Share) and the summary's sentence for parts at or under 0 (`pieChartLeftOut`) are keys
+  of their own. The common chart words are in `labels/common.ts`, and the stat tile's "Try again"
+  (`statTileRetry`) moved there by name, so the chart's error reads the same.
+- **`caption`** is a prop for the word under a donut's total, "Total" when not given.
+- **No visible title.** `label` names the group and the table's caption, as on `LineChart`; the
+  caller draws the card and its heading. The head is drawn only for `table="toggle"`, and holds the
+  Chart and Table choice alone.
+- **A donut's hole is its readout;** the readout panel (`READOUT`) is drawn beside the held slice
+  for a pie only.
+- **The legend is hidden from assistive technology** (`aria-hidden`), because the data table holds
+  the same list; each slice is named by its label, value, share and place ("Brakes: 28, 21.5%, 2
+  of 6"), and the polite status line says that name as the keyboard reaches it.
+- **The hatch is an SVG `<pattern>`** (6 by 6, turned 45 degrees, a 2.4px stripe of
+  `--muted-foreground` at 35 % over `--card`), since a CSS gradient cannot fill a path; the legend's
+  swatch keeps the segmented bar's gradient, and `PIE_OTHER` is the 1.5px ring drawn 2.25 inside
+  "Other".
+- **The arrows follow the page literally:** ArrowRight and ArrowDown go to the next slice in the
+  caller's order, ArrowLeft and ArrowUp to the one before, in either reading direction; right to
+  left the drawing runs anticlockwise, so ArrowRight then moves the other way on screen.
+- **The ring needs the keyboard.** A slice the pointer focused lifts and shows its readout but
+  draws no ring, as `:focus-visible` would; a press on a slice calls `slice-press` only where it is
+  listened for, and Enter held down presses once.
+
 ## Stage 26: block press in the availability grid's other views (`stage-26-availability-press.html`, 2026-12-25)
 
 **Status: approved on 2026-12-25.** The owner took every recommendation on the page (E-1 A,
