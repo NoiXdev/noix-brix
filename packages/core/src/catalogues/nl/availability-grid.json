@@ -55,5 +55,8 @@
   "availabilityGridDayBusy": "De hele tijd bezet",
   "availabilityGridDayOff": "Geen werktijden",
   "availabilityGridEarlierDays": "Eerdere dagen",
-  "availabilityGridLaterDays": "Latere dagen"
+  "availabilityGridLaterDays": "Latere dagen",
+  "availabilityGridMore": "+{count}",
+  "availabilityGridMoreName": "Nog {count} op {day}",
+  "availabilityGridDayList": "{name}, {day}"
 }

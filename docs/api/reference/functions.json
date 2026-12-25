@@ -5578,6 +5578,13 @@
         "importPath": "@noix-dev/brix-core",
         "entries": [
           {
+            "name": "AVAILABILITY_TAP_SLOP",
+            "kind": "constant",
+            "signature": "number",
+            "value": "20",
+            "description": "How far a tap beside a block still takes it, in px, where no gap is narrower."
+          },
+          {
             "name": "availabilityAxis",
             "kind": "function",
             "signature": "(date: string, days: number, hours: readonly [number, number] | undefined, timeZone?: string) => AvailabilityAxis",
@@ -5604,6 +5611,13 @@
             "signature": "(axis: AvailabilityAxis, position: number, side?: \"start\" | \"end\") => number",
             "value": null,
             "description": "The shown day a position on the axis falls in: a `start` (the default) in the day it begins, an `end` on a day's boundary in the day before. Clamped to the first and the last day."
+          },
+          {
+            "name": "availabilityDayBlocks",
+            "kind": "function",
+            "signature": "(row: AvailabilityRowLike, days: readonly string[], hours: readonly [number, number] | undefined, timeZone?: string) => AvailabilityDayBlocks[]",
+            "value": null,
+            "description": "A row's blocks per day of a day-columns grid, one per `days` entry: each block that lies on the day's shown `hours` (whole hours, 07:00 to 19:00 when they cannot be drawn), of any kind, in time order (a tie by its end, then by its index). A block over several days is on each of them. A cell draws two entries and no more: a day with three or more draws its first and leaves the rest to its \"+n\". A row that does not show its calendar has none."
           },
           {
             "name": "availabilityDayColumns",
@@ -5718,6 +5732,13 @@
             "description": "Who is free over `draft`: a row that does not show its calendar (`access` other than `shown`) is not shown; a row with a busy or out-of-office block or a closure overlapping the range is busy (a closed row is not free); a row whose every overlapping block is tentative is tentative; every other row is free. Time outside a row's working hours does not make it busy. A block that only touches the range does not overlap it."
           },
           {
+            "name": "availabilityTapBlock",
+            "kind": "function",
+            "signature": "(at: number, boxes: readonly AvailabilityTapBox[], width: number, slop?: number) => number | null",
+            "value": null,
+            "description": "The block a tap on a phone's bar takes, as its index in `boxes`, or `null` for a tap on free time. `at` and the boxes are px from the bar's inline start, in its own reading direction, and `width` is the bar's. The block whose box holds the tap wins (of two that overlap, the one that starts later, which is drawn over the other). Else each block reaches `slop` px past each edge, but never more than a third of the free gap to the next block, or to the bar's end, on that side, so the middle third of every gap still books; of the blocks that reach the tap the nearest edge wins, and at an equal distance the block that starts first."
+          },
+          {
             "name": "availabilityZoneName",
             "kind": "function",
             "signature": "(locale: string, timeZone: string | undefined, at: string | number) => string",
@@ -5742,6 +5763,7 @@
           "AvailabilityClosure",
           "AvailabilityConflict",
           "AvailabilityDay",
+          "AvailabilityDayBlocks",
           "AvailabilityDayState",
           "AvailabilityEntry",
           "AvailabilityHourMark",
@@ -5751,7 +5773,8 @@
           "AvailabilitySlot",
           "AvailabilitySpan",
           "AvailabilityState",
-          "AvailabilitySummary"
+          "AvailabilitySummary",
+          "AvailabilityTapBox"
         ]
       },
       {

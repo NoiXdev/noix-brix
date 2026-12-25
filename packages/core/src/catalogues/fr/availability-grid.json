@@ -55,5 +55,8 @@
   "availabilityGridDayBusy": "Occupé sans interruption",
   "availabilityGridDayOff": "Pas d’heures de travail",
   "availabilityGridEarlierDays": "Jours précédents",
-  "availabilityGridLaterDays": "Jours suivants"
+  "availabilityGridLaterDays": "Jours suivants",
+  "availabilityGridMore": "+{count}",
+  "availabilityGridMoreName": "{count} de plus, {day}",
+  "availabilityGridDayList": "{name}, {day}"
 }

@@ -1091,3 +1091,116 @@ export function availabilityCellMove(
             return { row, column: clamp(columns - 1, columns) };
     }
 }
+
+/** A row's blocks on one day of a day-columns grid, as its cell draws them. */
+export interface AvailabilityDayBlocks {
+    /** 'YYYY-MM-DD'. */
+    day: string;
+    /** The indexes in `row.blocks` of every block on the day's shown hours, in time order. */
+    all: number[];
+    /** The entries the cell draws: all of them up to two, else the first alone. */
+    entries: number[];
+    /** How many the cell leaves to its "+n" (`all.length - 1` from three on), else 0. */
+    more: number;
+}
+
+/**
+ * A row's blocks per day of a day-columns grid, one per `days` entry: each block that lies on the
+ * day's shown `hours` (whole hours, 07:00 to 19:00 when they cannot be drawn), of any kind, in time
+ * order (a tie by its end, then by its index). A block over several days is on each of them. A
+ * cell draws two entries and no more: a day with three or more draws its first and leaves the rest
+ * to its "+n". A row that does not show its calendar has none.
+ */
+export function availabilityDayBlocks(
+    row: AvailabilityRowLike,
+    days: readonly string[],
+    hours: readonly [number, number] | undefined,
+    timeZone?: string,
+): AvailabilityDayBlocks[] {
+    const [first, last] = readHours(hours);
+    const shown = (row.access ?? 'shown') === 'shown';
+    const blocks = (row.blocks ?? [])
+        .map((block, index) => ({ index, from: msOf(block.start), to: msOf(block.end) }))
+        .filter((block) => Number.isFinite(block.from) && Number.isFinite(block.to))
+        .filter((block) => block.to > block.from)
+        .sort((a, b) => a.from - b.from || a.to - b.to || a.index - b.index);
+    return days.map((day) => {
+        const start = msOf(zonedInstant(day, first * 60, timeZone));
+        const end = msOf(zonedInstant(day, last * 60, timeZone));
+        const all = shown
+            ? blocks.filter((block) => block.from < end && block.to > start).map((b) => b.index)
+            : [];
+        const crowded = all.length >= 3;
+        return {
+            day,
+            all,
+            entries: crowded ? all.slice(0, 1) : all,
+            more: crowded ? all.length - 1 : 0,
+        };
+    });
+}
+
+/** A block in a bar, as a tap reads it: its box in px from the bar's inline start. */
+export interface AvailabilityTapBox {
+    /** The box's inline start, in px from the bar's inline start. */
+    from: number;
+    /** Its inline end, in px. */
+    to: number;
+}
+
+/** How far a tap beside a block still takes it, in px, where no gap is narrower. */
+export const AVAILABILITY_TAP_SLOP = 20;
+
+/**
+ * The block a tap on a phone's bar takes, as its index in `boxes`, or `null` for a tap on free
+ * time. `at` and the boxes are px from the bar's inline start, in its own reading direction, and
+ * `width` is the bar's. The block whose box holds the tap wins (of two that overlap, the one that
+ * starts later, which is drawn over the other). Else each block reaches `slop` px past each edge,
+ * but never more than a third of the free gap to the next block, or to the bar's end, on that
+ * side, so the middle third of every gap still books; of the blocks that reach the tap the nearest
+ * edge wins, and at an equal distance the block that starts first.
+ */
+export function availabilityTapBlock(
+    at: number,
+    boxes: readonly AvailabilityTapBox[],
+    width: number,
+    slop: number = AVAILABILITY_TAP_SLOP,
+): number | null {
+    if (!Number.isFinite(at)) return null;
+    const order = boxes
+        .map((box, index) => ({ index, from: box.from, to: box.to }))
+        .filter((box) => Number.isFinite(box.from) && Number.isFinite(box.to) && box.to > box.from)
+        .sort((a, b) => a.from - b.from || a.to - b.to || a.index - b.index);
+    const holding = order.filter((box) => box.from <= at && at <= box.to);
+    if (holding.length > 0) {
+        return holding.reduce((best, box) => (box.from >= best.from ? box : best)).index;
+    }
+    const reach = Math.max(0, slop);
+    let best: { index: number; distance: number; from: number } | null = null;
+    for (const box of order) {
+        // The free gap on each side: to the nearest edge of another block, or to the bar's end.
+        let before = Math.max(0, box.from);
+        let after = Math.max(0, width - box.to);
+        for (const other of order) {
+            if (other === box) continue;
+            if (other.to <= box.from) before = Math.min(before, box.from - other.to);
+            else if (other.from >= box.to) after = Math.min(after, other.from - box.to);
+            else {
+                // One that overlaps this block takes the tap on the side it reaches past.
+                if (other.from < box.from) before = 0;
+                if (other.to > box.to) after = 0;
+            }
+        }
+        const distance = at < box.from ? box.from - at : at - box.to;
+        const side = at < box.from ? before : after;
+        if (distance > Math.min(reach, side / 3)) continue;
+        if (
+            best === null ||
+            distance < best.distance ||
+            (distance === best.distance && box.from < best.from)
+        ) {
+            best = { index: box.index, distance, from: box.from };
+        }
+    }
+    return best === null ? null : best.index;
+}

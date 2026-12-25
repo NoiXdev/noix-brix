@@ -4,6 +4,7 @@ import {
     availabilityCellMove,
     availabilityConflicts,
     availabilityDayAt,
+    availabilityDayBlocks,
     availabilityDayColumns,
     availabilityDays,
     availabilitySlot,
@@ -20,6 +21,7 @@ import {
     availabilityShift,
     availabilitySnap,
     availabilitySummary,
+    availabilityTapBlock,
     availabilityZoneName,
     availabilityZoneShortName,
     type AvailabilityRowLike,
@@ -1080,5 +1082,110 @@ describe('the clocks changing by half an hour, or not at all', () => {
         expect(marks.map((mark) => mark.at)).toEqual([
             0, 60, 120, 180, 240, 300, 360, 420, 480, 540,
         ]);
+    });
+});
+
+describe('availabilityDayBlocks', () => {
+    const next = '2026-12-11';
+    const row: AvailabilityRowLike = {
+        id: 'bench-1',
+        blocks: [
+            { start: at('14:30'), end: at('17:00'), title: 'Brake bleed #1053' },
+            { start: at('08:00'), end: at('11:00'), title: 'Chain and cassette #1050' },
+            { start: at('11:00'), end: at('14:00'), kind: 'tentative' },
+            { start: at('16:00', next), end: at('10:00', '2026-12-12') },
+            { start: at('20:00', next), end: at('22:00', next) },
+            { start: 'later', end: at('09:00', next) },
+        ],
+    };
+
+    it("lists a day's blocks in time order, and a crowded day's first with the rest to its more", () => {
+        const [first, second, third] = availabilityDayBlocks(
+            row,
+            [DAY, next, '2026-12-12'],
+            [7, 19],
+            ZONE,
+        );
+        expect(first).toEqual({ day: DAY, all: [1, 2, 0], entries: [1], more: 2 });
+        // A block outside the shown hours is on no day; one over two days is on both.
+        expect(second).toEqual({ day: next, all: [3], entries: [3], more: 0 });
+        expect(third).toEqual({ day: '2026-12-12', all: [3], entries: [3], more: 0 });
+    });
+
+    it('draws two entries and no more, and none for a row that does not show its calendar', () => {
+        const two = { id: 'a', blocks: row.blocks!.slice(0, 2) };
+        expect(availabilityDayBlocks(two, [DAY], [7, 19], ZONE)[0]).toMatchObject({
+            entries: [1, 0],
+            more: 0,
+        });
+        expect(
+            availabilityDayBlocks({ ...row, access: 'no-permission' }, [DAY], [7, 19], ZONE),
+        ).toEqual([{ day: DAY, all: [], entries: [], more: 0 }]);
+    });
+});
+
+describe('availabilityTapBlock', () => {
+    // Bench 2 at 360px: 30.4px an hour from 08:00 over a 304px bar.
+    const hour = 30.4;
+    const bench = [
+        { from: 0.5 * hour, to: 2 * hour },
+        { from: 7 * hour, to: 7.5 * hour },
+        { from: 8 * hour, to: 9.5 * hour },
+    ];
+    const width = 10 * hour;
+
+    it('takes the block under the finger, the later start where two overlap', () => {
+        expect(availabilityTapBlock(7.25 * hour, bench, width)).toBe(1);
+        const overlapping = [
+            { from: 10, to: 60 },
+            { from: 40, to: 80 },
+        ];
+        expect(availabilityTapBlock(50, overlapping, 200)).toBe(1);
+        expect(availabilityTapBlock(20, overlapping, 200)).toBe(0);
+    });
+
+    it('reaches 20px past an edge, never more than a third of the gap on that side', () => {
+        // The 15.2px gap between 15:30 and 16:00 gives 5.07px to each side.
+        const end = 7.5 * hour;
+        expect(availabilityTapBlock(end + 5, bench, width)).toBe(1);
+        expect(availabilityTapBlock(8 * hour - 5, bench, width)).toBe(2);
+        // The middle third still books.
+        expect(availabilityTapBlock(end + 7.6, bench, width)).toBeNull();
+        // Where the gap is wide, the full 20px.
+        expect(availabilityTapBlock(2 * hour + 19, bench, width)).toBe(0);
+        expect(availabilityTapBlock(2 * hour + 21, bench, width)).toBeNull();
+        expect(availabilityTapBlock(7 * hour - 20, bench, width)).toBe(1);
+        // Toward the bar's start, a third of what lies before the first block.
+        expect(availabilityTapBlock(0.5 * hour - 5, bench, width)).toBe(0);
+        expect(availabilityTapBlock(1, bench, width)).toBeNull();
+    });
+
+    it('takes the nearest edge, and the earlier block at an equal distance', () => {
+        const pair = [
+            { from: 0, to: 30 },
+            { from: 120, to: 150 },
+        ];
+        expect(availabilityTapBlock(45, pair, 300)).toBe(0);
+        expect(availabilityTapBlock(108, pair, 300)).toBe(1);
+        const close = [
+            { from: 0, to: 30 },
+            { from: 60, to: 90 },
+        ];
+        // Each reaches 10px into the 30px gap; the tap at 40 and the tap at 50 are each one's.
+        expect(availabilityTapBlock(40, close, 300)).toBe(0);
+        expect(availabilityTapBlock(50, close, 300)).toBe(1);
+        expect(availabilityTapBlock(45, close, 300)).toBeNull();
+        // Two blocks that end together are as near: the tie goes to the one that starts first.
+        const together = [
+            { from: 10, to: 30 },
+            { from: 0, to: 30 },
+        ];
+        expect(availabilityTapBlock(35, together, 300)).toBe(1);
+    });
+
+    it('reads nothing it cannot use', () => {
+        expect(availabilityTapBlock(Number.NaN, bench, width)).toBeNull();
+        expect(availabilityTapBlock(10, [], width)).toBeNull();
+        expect(availabilityTapBlock(10, [{ from: 20, to: 20 }], width)).toBeNull();
     });
 });

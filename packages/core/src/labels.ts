@@ -2196,6 +2196,12 @@ export interface UiLabels {
     availabilityGridEarlierDays: string;
     /** The day columns' toolbar button that shows the days after. */
     availabilityGridLaterDays: string;
+    /** The button over a crowded day's entries that opens its list; takes `{count}`. */
+    availabilityGridMore: string;
+    /** That button's name; takes `{count}` and `{day}`. */
+    availabilityGridMoreName: string;
+    /** The heading of a crowded day's list; takes `{name}`, the row's, and `{day}`. */
+    availabilityGridDayList: string;
     /** A conversation row's preview before the last message's text; takes `{author}`. */
     chatListAuthor: string;
     /** A conversation row's preview before the reader's own last message. */

@@ -55,5 +55,8 @@
   "availabilityGridDayBusy": "Ocupat tot timpul",
   "availabilityGridDayOff": "Fără program de lucru",
   "availabilityGridEarlierDays": "Zilele anterioare",
-  "availabilityGridLaterDays": "Zilele următoare"
+  "availabilityGridLaterDays": "Zilele următoare",
+  "availabilityGridMore": "+{count}",
+  "availabilityGridMoreName": "Încă {count}, {day}",
+  "availabilityGridDayList": "{name}, {day}"
 }

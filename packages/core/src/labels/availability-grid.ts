@@ -74,6 +74,9 @@ const availabilityGrid = {
     availabilityGridDayOff: 'No working hours',
     availabilityGridEarlierDays: 'Earlier days',
     availabilityGridLaterDays: 'Later days',
+    availabilityGridMore: '+{count}',
+    availabilityGridMoreName: '{count} more on {day}',
+    availabilityGridDayList: '{name}, {day}',
 } satisfies Partial<UiLabels>;
 
 /** The labels the availability grid family reads, with their English defaults. */
