@@ -1,0 +1,19 @@
+{
+  "chartOther": "Overig",
+  "chartShowChart": "Grafiek",
+  "chartShowTable": "Tabel",
+  "chartViewLabel": "Weergeven als",
+  "chartEmptyTitle": "Geen gegevens",
+  "chartLoading": "Grafiek wordt geladen",
+  "chartMarkPosition": "{index} van {count}",
+  "chartTableCaption": "{label}: de gegevens",
+  "pieChartSummary": "Delen: {count}, in totaal: {total}",
+  "pieChartSlice": "{label}: {value}, {share}",
+  "pieChartTotal": "Totaal",
+  "pieChartOtherHolds": "Overig: {labels}",
+  "pieChartPart": "Deel",
+  "pieChartValue": "Waarde",
+  "pieChartShare": "Aandeel",
+  "pieChartLeftOut": "Weggelaten, op nul: {labels}",
+  "statTileRetry": "Opnieuw proberen"
+}

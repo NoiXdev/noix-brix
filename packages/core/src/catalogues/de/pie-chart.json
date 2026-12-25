@@ -1,0 +1,19 @@
+{
+  "chartOther": "Sonstige",
+  "chartShowChart": "Diagramm",
+  "chartShowTable": "Tabelle",
+  "chartViewLabel": "Anzeigen als",
+  "chartEmptyTitle": "Keine Daten",
+  "chartLoading": "Diagramm wird geladen",
+  "chartMarkPosition": "{index} von {count}",
+  "chartTableCaption": "{label}: die Daten",
+  "pieChartSummary": "Teile: {count}, insgesamt: {total}",
+  "pieChartSlice": "{label}: {value}, {share}",
+  "pieChartTotal": "Gesamt",
+  "pieChartOtherHolds": "Sonstige: {labels}",
+  "pieChartPart": "Teil",
+  "pieChartValue": "Wert",
+  "pieChartShare": "Anteil",
+  "pieChartLeftOut": "Ausgelassen, bei null: {labels}",
+  "statTileRetry": "Erneut versuchen"
+}

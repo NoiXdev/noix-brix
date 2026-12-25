@@ -242,3 +242,30 @@ export const treeNavHintOut: UiLabels['treeNavHintOut'] = 'out';
 
 /** The `treeNavHintCancel` label's English default. */
 export const treeNavHintCancel: UiLabels['treeNavHintCancel'] = 'put back';
+
+/** The `statTileRetry` label's English default. */
+export const statTileRetry: UiLabels['statTileRetry'] = 'Try again';
+
+/** The `chartOther` label's English default. */
+export const chartOther: UiLabels['chartOther'] = 'Other';
+
+/** The `chartShowChart` label's English default. */
+export const chartShowChart: UiLabels['chartShowChart'] = 'Chart';
+
+/** The `chartShowTable` label's English default. */
+export const chartShowTable: UiLabels['chartShowTable'] = 'Table';
+
+/** The `chartViewLabel` label's English default. */
+export const chartViewLabel: UiLabels['chartViewLabel'] = 'Show as';
+
+/** The `chartEmptyTitle` label's English default. */
+export const chartEmptyTitle: UiLabels['chartEmptyTitle'] = 'No data';
+
+/** The `chartLoading` label's English default. */
+export const chartLoading: UiLabels['chartLoading'] = 'Loading the chart';
+
+/** The `chartMarkPosition` label's English default. */
+export const chartMarkPosition: UiLabels['chartMarkPosition'] = '{index} of {count}';
+
+/** The `chartTableCaption` label's English default. */
+export const chartTableCaption: UiLabels['chartTableCaption'] = '{label}: the data';

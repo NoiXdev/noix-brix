@@ -1,13 +1,14 @@
 // Type-only on purpose: a family's module graph must not reach the module that holds the whole
 // table of defaults.
 import type { UiLabels } from '../labels';
+import { statTileRetry } from './common';
 
 // Declared first, so its values are typed `string` rather than their literal wording.
 const statTile = {
     statTileNoValue: 'No data',
     statTileLoading: 'Loading {label}',
     statTileError: 'This figure could not be loaded',
-    statTileRetry: 'Try again',
+    statTileRetry,
     statTileUp: 'Up',
     statTileDown: 'Down',
     statTileFlat: 'No change',

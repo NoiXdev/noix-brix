@@ -54,6 +54,8 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
         'A readout row with a range is only its three placeholders and a comma in both languages.',
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
+    pieChartSlice:
+        "A pie slice's name is only its three placeholders, a colon and a comma in both languages.",
     meterValueText:
         "A meter's value text is only its two placeholders and a comma in both languages.",
     progressBarAnnounce:
@@ -125,6 +127,8 @@ const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
         'A readout row with a range is only its three placeholders and a comma in both languages.',
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
+    pieChartSlice:
+        "A pie slice's name is only its three placeholders, a colon and a comma in both languages.",
     meterValueText:
         "A meter's value text is only its two placeholders and a comma in both languages.",
     progressBarAnnounce:
@@ -184,6 +188,7 @@ const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
     notificationsName: 'The bell\'s name "Notifications" is the same word in French and English.',
     navMenu: 'The button word "Menu" is the same word in French and English.',
     stackedBarChartTotal: 'The stacked chart\'s "Total" is the same word in French and English.',
+    pieChartTotal: 'A pie chart\'s "Total" is the same word in French and English.',
     lineChartReadoutRange:
         'A readout row with a range is only its three placeholders and a comma in both languages.',
     segmentedBarPart:
@@ -249,6 +254,8 @@ const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
         'A readout row with a range is only its three placeholders and a comma in both languages.',
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
+    pieChartSlice:
+        "A pie slice's name is only its three placeholders, a colon and a comma in both languages.",
     meterValueText:
         "A meter's value text is only its two placeholders and a comma in both languages.",
     progressBarAnnounce:
@@ -327,8 +334,11 @@ const SAME_IN_ROMANIAN_AND_ENGLISH: Record<string, string> = {
     lineChartReadoutRange:
         'A readout row with a range is only its three placeholders and a comma in both languages.',
     stackedBarChartTotal: 'The stacked chart\'s "Total" is the same word in Romanian and English.',
+    pieChartTotal: 'A pie chart\'s "Total" is the same word in Romanian and English.',
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
+    pieChartSlice:
+        "A pie slice's name is only its three placeholders, a colon and a comma in both languages.",
     meterValueText:
         "A meter's value text is only its two placeholders and a comma in both languages.",
     progressBarAnnounce:

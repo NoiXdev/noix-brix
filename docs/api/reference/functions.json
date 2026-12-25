@@ -4363,6 +4363,13 @@
             "description": "The labels the pagination family reads, with their English defaults."
           },
           {
+            "name": "PIE_CHART_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the pie chart family reads, with their English defaults."
+          },
+          {
             "name": "PIN_FIELD_LABELS",
             "kind": "constant",
             "signature": null,
@@ -4714,6 +4721,7 @@
           "NotificationListLabels",
           "NumericKeypadLabels",
           "PaginationLabels",
+          "PieChartLabels",
           "PinFieldLabels",
           "PointMapLabels",
           "PresenceLabels",
@@ -7206,6 +7214,92 @@
           }
         ],
         "types": ["ChartMarkAction", "ChartMarkKeyEvent", "FoldedParts"]
+      },
+      {
+        "id": "pie-chart",
+        "title": "Pie chart",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "PIE_CHART_HOLE",
+            "kind": "constant",
+            "signature": "number",
+            "value": "0.62",
+            "description": "The hole's share of the radius when `hole` is `true`."
+          },
+          {
+            "name": "PIE_CHART_LIFT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "4",
+            "description": "How far a focused slice moves out along its middle."
+          },
+          {
+            "name": "PIE_CHART_OTHER_INSET",
+            "kind": "constant",
+            "signature": "number",
+            "value": "2.25",
+            "description": "How far inside the \"Other\" slice its 1.5px ring is drawn."
+          },
+          {
+            "name": "PIE_CHART_RADIUS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "92",
+            "description": "The radius of a slice: room is left round it for the 4px lift and the focus ring."
+          },
+          {
+            "name": "PIE_CHART_RING_OFFSET",
+            "kind": "constant",
+            "signature": "number",
+            "value": "2",
+            "description": "The focus ring's middle, past a slice's edge: the 1px gap and half of the 2px ring."
+          },
+          {
+            "name": "PIE_CHART_SIZE",
+            "kind": "constant",
+            "signature": "number",
+            "value": "200",
+            "description": "The side of a pie's square drawing, in its own units: the `viewBox` is `0 0 200 200`."
+          },
+          {
+            "name": "pieChartLayout",
+            "kind": "function",
+            "signature": "<T extends { value: number; }>(slices: readonly T[], maxCategories?: number) => PieChartLayout<T>",
+            "value": null,
+            "description": "The slices of a pie: the caller's parts above 0 in their own order, the largest five (by default) in their own colour and the rest folded into one \"Other\", always last (`foldOther`), with their shares by `segmentShares`, so the printed shares add up to 100 %. A part whose value is 0 or under, or not a finite number, is left out and listed in `left`. With nothing above 0 there are no slices."
+          },
+          {
+            "name": "pieHoleRadius",
+            "kind": "function",
+            "signature": "(hole: boolean | number | undefined) => number",
+            "value": null,
+            "description": "The hole's radius for `hole`: `true` is 62 % of the radius, a share between 0.2 and 0.85 its own."
+          },
+          {
+            "name": "pieReadoutAnchor",
+            "kind": "function",
+            "signature": "(start: number, end: number, gap?: number) => { x: number; y: number; side: \"start\" | \"end\"; }",
+            "value": null,
+            "description": "Where a readout sits beside a slice, as shares of the drawing's side: the point `gap` past the outer edge on the slice's middle, and the side it opens to, `end` when the point is on the inline-end half (or the middle), `start` otherwise."
+          },
+          {
+            "name": "pieSliceLift",
+            "kind": "function",
+            "signature": "(start: number, end: number, lift?: number) => { dx: number; dy: number; }",
+            "value": null,
+            "description": "How far a focused slice moves, as `dx` and `dy`; none for a slice that is the whole circle."
+          },
+          {
+            "name": "pieSlicePath",
+            "kind": "function",
+            "signature": "(shape: PieSliceShape, offset?: number) => string | null",
+            "value": null,
+            "description": "A slice's outline as an SVG path, moved out by `offset` on every side (in by a negative one): the outer arc and the hole's arc by `offset` in radius, and each straight edge by `offset` along its normal. `0` is the slice itself; `PIE_CHART_RING_OFFSET` is where the focus ring runs, past the 1px gap of the ground the slice's own stroke leaves; `-PIE_CHART_OTHER_INSET` is the ring inside \"Other\". A slice that is the whole circle is a circle (or a ring). An outline moved in past what the slice can hold is `null`, so a thin \"Other\" draws no inner ring."
+          }
+        ],
+        "types": ["PieChartLayout", "PieChartPart", "PieSliceShape"]
       },
       {
         "id": "meter",

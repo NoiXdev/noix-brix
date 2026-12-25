@@ -71,6 +71,7 @@ import { SEARCH_FIELD_LABELS } from './labels/search-field';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
 import { SECTION_NAV_LABELS } from './labels/section-nav';
 import { SEGMENTED_BAR_LABELS } from './labels/segmented-bar';
+import { PIE_CHART_LABELS } from './labels/pie-chart';
 import { METER_LABELS } from './labels/meter';
 import { PROGRESS_BAR_LABELS } from './labels/progress-bar';
 import { TASK_LIST_LABELS } from './labels/task-list';
@@ -331,6 +332,38 @@ export interface UiLabels {
     stackedBarChartTotal: string;
     /** One part of a segmented bar as it is read; `{label}`, `{value}` (with its unit), `{share}`. */
     segmentedBarPart: string;
+    /** The one mark a chart of parts folds the rest into, past its five colours. */
+    chartOther: string;
+    /** A chart's Chart and Table choice: the option that draws the chart. */
+    chartShowChart: string;
+    /** A chart's Chart and Table choice: the option that draws its table in its place. */
+    chartShowTable: string;
+    /** The name of a chart's Chart and Table choice. */
+    chartViewLabel: string;
+    /** The title of a chart with no data to draw. */
+    chartEmptyTitle: string;
+    /** What a chart that is loading says. */
+    chartLoading: string;
+    /** Where a chart's mark is among its marks, after its name; `{index}`, `{count}`. */
+    chartMarkPosition: string;
+    /** The caption of a chart's data table; `{label}`, the chart's own name. */
+    chartTableCaption: string;
+    /** A pie chart's computed summary; `{count}` (the slices drawn), `{total}` (their sum). */
+    pieChartSummary: string;
+    /** A slice of a pie chart as it is read; `{label}`, `{value}` (formatted), `{share}`. */
+    pieChartSlice: string;
+    /** The word under a donut's total, in its hole, and the total row of its table. */
+    pieChartTotal: string;
+    /** What a pie chart's "Other" holds; `{labels}`, the parts it folds, by a comma. */
+    pieChartOtherHolds: string;
+    /** The head of a pie chart table's first column, the parts' names. */
+    pieChartPart: string;
+    /** The head of a pie chart table's value column. */
+    pieChartValue: string;
+    /** The head of a pie chart table's share column. */
+    pieChartShare: string;
+    /** The parts a pie chart leaves out, at 0 or under, after its summary; `{labels}`, by a comma. */
+    pieChartLeftOut: string;
     /** A meter's value as it is read, after its name; `{value}` (with its unit), `{share}`. */
     meterValueText: string;
     /** The word on a meter list's leading option, read in that option's name as well. */
@@ -2717,6 +2750,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...CHART_LABELS,
     ...SPARKLINE_LABELS,
     ...SEGMENTED_BAR_LABELS,
+    ...PIE_CHART_LABELS,
     ...METER_LABELS,
     ...PROGRESS_BAR_LABELS,
     ...TASK_LIST_LABELS,

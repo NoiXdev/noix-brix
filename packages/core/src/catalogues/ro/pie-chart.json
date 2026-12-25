@@ -1,0 +1,19 @@
+{
+  "chartOther": "Altele",
+  "chartShowChart": "Grafic",
+  "chartShowTable": "Tabel",
+  "chartViewLabel": "Afișează ca",
+  "chartEmptyTitle": "Nu există date",
+  "chartLoading": "Se încarcă graficul",
+  "chartMarkPosition": "{index} din {count}",
+  "chartTableCaption": "{label}: datele",
+  "pieChartSummary": "Părți: {count}, în total: {total}",
+  "pieChartSlice": "{label}: {value}, {share}",
+  "pieChartTotal": "Total",
+  "pieChartOtherHolds": "Altele: {labels}",
+  "pieChartPart": "Parte",
+  "pieChartValue": "Valoare",
+  "pieChartShare": "Pondere",
+  "pieChartLeftOut": "Omise, la zero: {labels}",
+  "statTileRetry": "Încercați din nou"
+}

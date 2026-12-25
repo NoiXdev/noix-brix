@@ -334,6 +334,14 @@ describe('package exports', () => {
         expect(barrel.CHART_SERIES_COLOURS).toBe(5);
     });
 
+    it("offers the pie chart's layout and labels from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of ['pieChartLayout', 'pieSlicePath', 'pieSliceLift', 'pieReadoutAnchor']) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(Object.keys(barrel.PIE_CHART_LABELS)).toHaveLength(17);
+    });
+
     it("offers the meter's shares, leading options, reading and labels from the barrel", async () => {
         const barrel = await import('./index');
         for (const name of ['leadingIndexes', 'meterShares', 'readMeter']) {
