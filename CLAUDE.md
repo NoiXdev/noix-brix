@@ -180,10 +180,9 @@ the block above prints; they are not arrival order, and an earlier revision of t
 numbered them as though they were. Re-derive them from the file rather than adjusting
 them.) The **fourth** and the **twelfth** arrived with the idle-timer chip: the
 warning ink on a card, because a chip a consumer puts in a top bar sits on whichever surface
-that bar is, and the resting chip's ink on a sidebar, which is recorded rather than enforced
-because it read 4.46 in one theme and mode until the palette decisions of 2026-12-25 darkened that
-ink (it is enforced now, 5.19 at worst); darkening an ink is a palette decision with an
-owner of its own. The **tenth, thirteenth, fourteenth and sixteenth** arrived ahead of
+that bar is, and the resting chip's ink on a sidebar, which was recorded rather than enforced
+because it read 4.46 in one theme and mode, until the palette decisions of 2026-12-25 darkened that
+ink; it is enforced now, 5.19 at worst (kingfisher and noix light). The **tenth, thirteenth, fourteenth and sixteenth** arrived ahead of
 the component that draws them: four of the five labels a navigation column prints — a resting
 row's and a hovered row's (`--sidebar-foreground` on the column and on `--sidebar-accent`), the
 active row's (`--primary-on-wash` on that same hover ground) and a section heading's
@@ -194,7 +193,8 @@ vocabulary they come from, so a theme that re-inks a hovered row binds that toke
 measured it. The **sixteenth** stays beside it, because a theme that leaves a hovered row's
 ink unchanged is a real case and is exactly what all three do in dark, where the two tokens
 are one value; each of the two carries a `site` saying which of the two cases it is. All five
-clear 4.5:1 in every theme and both modes, the heading's narrowly at 4.53 and the seventeenth's
+clear 4.5:1 in every theme and both modes, the heading's at 5.26 at worst (graphite light; it read
+4.53 in kingfisher light before that theme's ink moved on 2026-12-25) and the seventeenth's
 worst reading at 12.18. Those are the five labels this count names; the sixth, which a shut
 group prints, is counted apart from them. The tree navigation's rows are the navigation row, drawn
 from the same constants, and print the same five, so those entries name `tree-nav` as a site too.
@@ -233,8 +233,8 @@ the other side of the guide line's 1.20-1.43).
 The **ninth** row is `v-if`-gated, so the playground's own instrument never
 reads it
 (see the note in `FamilyPage.vue`) and the gate entry is the only thing that measures it at
-all. The closing paragraph of this section says which pairings the system still draws that
-none of them measures.
+all. The closing paragraph of this section records the pairings the system drew that none of them
+measured, and which of them are closed.
 
 Naming `--brand` in a component carries one palette's assumptions into all three themes,
 and it is measurably not safe: the badge's `teal` tone bound to the raw rung measured
@@ -264,10 +264,11 @@ cover: info on a card as it was drawn then (`--primary-on-wash` on a 10% `--prim
 worst, noix light), an entry that now names the stepper's current marker and the badge's `teal` hue,
 since the info tone moved to the `--info-on-wash` card entry; success on a card and on a
 popover (6.70 in light, in all three themes), warning on a popover (6.94, kingfisher light) and danger on
-a popover (4.63, kingfisher light, the thinnest of the nine). The sixth is the neutral tone, `--foreground` on
-`--muted`, 12.18 at worst (graphite dark), where the ink the badge draws today reads 4.34. Two are
-the secondary text ink on the page and on a card, `--muted-foreground`, both 4.73 at worst
-(kingfisher light); the one on the page also names the rich editor's placeholder, which an empty
+a popover (5.42, kingfisher light; 4.63, the thinnest of the nine then, before the danger wash ink
+was deepened on 2026-12-25, which leaves the info entry's 5.03 the thinnest). The sixth is the neutral tone, `--foreground` on
+`--muted`, 12.18 at worst (graphite dark), where the ink the badge draws today reads 5.05 (4.34
+before kingfisher light's ink moved on 2026-12-25). Two are the secondary text ink on the page and
+on a card, `--muted-foreground`, both 5.51 at worst (kingfisher light); the one on the page also names the rich editor's placeholder, which an empty
 editor draws on its box's `--background`. The last of the nine is the tooltip's `--background` on `--foreground`, 15.29 at worst
 (graphite dark). The two indicators are the focus ring on the code surface, `--code-foreground`
 against `--code-surface`, enforced at 3:1 and reading 14.11 at worst (graphite), and the skeleton
@@ -310,30 +311,31 @@ card (the error line) and the skeleton's `--muted` against `--card`.
 `color-mix(in oklab, var(--muted) 50%, var(--card))`, which the gate cannot read (the `color-mix()`
 limit above), so the figures were taken by hand with the gate's own maths over the oklab midpoint of
 the two roles. The ink does not change but the ground does, and the muted text over it reads, in the
-same house order, 4.53 6.43 5.35 6.72 5.30 7.13 (4.73 6.91 5.60 7.20 5.54 7.61 on a card), so
-kingfisher light keeps 0.03 of headroom over 4.5. The value reads 18.96 15.97 17.02 13.18 16.61 13.68
+same house order, 5.28 6.43 5.35 6.72 5.30 7.13 (5.51 6.91 5.60 7.20 5.54 7.61 on a card), kingfisher
+light the thinnest (4.53, with 0.03 of headroom, before that theme's ink moved on 2026-12-25). The
+value reads 18.96 15.97 17.02 13.18 16.61 13.68
 and the error ink, `--destructive`, 4.70 5.81 6.29 5.45 5.44 6.43. A danger trend or state badge on a
-hovered tile reads 4.43 in kingfisher light, **under 4.5** (4.68 noix light, 4.72 graphite dark, 5.07
-and above elsewhere; the info, success and warning washes all clear, 4.80 at the lowest). That is the
-ordinary danger badge on a ground one step darker than the card it was measured on, so it travels
-with the owner's palette decision on the danger wash ink (`--destructive-on-wash`), parked apart
-since stage 18 closed the button's hover. The summary size, which sits on the page, takes the same
+hovered tile reads 5.19 5.07 5.32 5.73 5.63 5.50, kingfisher dark the thinnest; it read 4.43 in
+kingfisher light, under 4.5, until the owner's palette decision of 2026-12-25 deepened the danger
+wash ink (`--destructive-on-wash`). The info, success and warning washes all clear, 4.80 at the
+lowest. The summary size, which sits on the page, takes the same
 mix with `--card`. A toned value (`valueTone`) on that ground, measured the same way, reads 7.62 9.99
-7.61 9.37 7.60 9.64 in `--warning-on-wash`, 5.28 5.81 6.29 5.45 5.44 6.43 in `--destructive-on-wash`,
+7.61 9.37 7.60 9.64 in `--warning-on-wash`, 6.19 5.81 6.29 6.61 6.54 6.43 in `--destructive-on-wash`,
 7.36 10.94 7.35 10.26 7.34 10.56 in `--success-on-wash`, 8.95 11.27 9.23 6.04 5.53 7.04 in
-`--primary-on-wash` and, muted under a neutral state, the 4.53 above: all over 4.5, though the 28px
+`--primary-on-wash` and, muted under a neutral state, the 5.28 above: all over 4.5, though the 28px
 bold value is large text and held to 3:1 only. A linked `Card` (`to`, `href`) draws the same ground under the
 pointer, with the same figures for its description and its title; its footer keeps its rest ground
 there (`CARD_FOOTER_LINKED`, the 50% `--muted` wash over `--card` drawn as one opaque sRGB colour),
-so its secondary ink reads on the forty-seventh of `pairs`, 4.53 at worst (kingfisher light), where a
-wash over the hover ground read 4.42 before.
+so its secondary ink reads on the forty-seventh of `pairs`, 5.28 at worst (kingfisher light), where a
+wash over the hover ground read 4.42 before (both figures before 2026-12-25 moved that theme's ink;
+the entry read 4.53).
 
 **Four pairs arrived with the timer chip**, the thirty-fourth to the thirty-seventh of `pairs`: the resting ground of a chip, a
 40% `--muted` wash, under the secondary ink (`--muted-foreground`) and under the primary ink
 (`--foreground`, the paused chip's time at weight 600), each over the page and over a card, all enforced
 at 4.5:1. The first two are also the idle-timer chip's resting look, which was recorded over a sidebar
-only and now has its page and card grounds measured: 4.57 7.04 5.41 7.20 5.34 7.69 over the page and
-4.57 6.50 5.41 6.80 5.34 7.21 over a card, in house order, kingfisher light the thinnest. The time reads
+only and now has its page and card grounds measured: 5.32 7.04 5.41 7.20 5.34 7.69 over the page and
+5.32 6.50 5.41 6.80 5.34 7.21 over a card, in house order, kingfisher light the thinnest. The time reads
 19.13 17.49 17.20 14.11 16.76 14.74 over the page and 19.13 16.15 17.20 13.34 16.76 13.82 over a card.
 The running chip's ink is the info tone's, already an entry over the page and a card; over a sidebar it
 is not one (`docs/residuals.md`). Figures are the gate's own, pair path, in all three themes and both
@@ -370,14 +372,14 @@ light) against the 4.5 floor. The struck-through old value is `--muted-foregroun
 of a choice card, `--muted-foreground` against a card and against the page, the thirty-ninth and
 fortieth of `indicators`; two are the filled circle of a chosen option and a chosen card's
 2px edge, `--primary` against a card and against the page, which are the stepper's connector
-entries and name both families. All four are enforced at 3:1. The resting circle reads 4.74 at
+entries and name both families. All four are enforced at 3:1. The resting circle reads 5.49 at
 worst (kingfisher light) on both grounds and the chosen one 5.79 (noix light). A card's resting
 `--border` edge is the recorded `--border` entry, under 3:1 like every resting edge; the circle and
 the chosen edge are what carry the state.
 
 **Two pairs arrived with the search select's second line**, the forty-first and forty-second of
 `pairs`, both enforced at 4.5:1: a resting row's description and hint and a group's
-heading, `--muted-foreground` on `--popover` (4.73 6.91 5.60 7.20 5.54 7.61 in house order,
+heading, `--muted-foreground` on `--popover` (5.51 6.91 5.60 7.20 5.54 7.61 in house order,
 kingfisher light the thinnest), and the label, description and hint of the row the keyboard
 highlights, `--accent-foreground` on `--accent` (16.43 14.49 12.80 11.22 12.75 11.50, graphite dark
 the thinnest). A chosen row, and a hovered row that is not the active one, is `--muted`, where the
@@ -399,18 +401,18 @@ light, graphite dark, noix light, noix dark), all enforced at 4.5:1: an urgent n
 unbound, as every shipped theme does) on a solid `--destructive`, 4.90 6.89 6.57 6.32 5.69 7.50, the first solid
 destructive fill that carries text; a link's `--primary` on the page, 9.34 13.38 9.65 7.00 5.79
 8.21, and on a card, 9.34 12.12 9.65 6.46 5.79 7.51; a target or chosen table row's
-`--muted-foreground` on a 50% `--muted` wash over the page, 4.53 6.85 5.37 7.03 5.33 7.52, and over
-a card, 4.53 6.36 5.37 6.70 5.33 7.07, kingfisher light with 0.03 of headroom; plain `--destructive`
+`--muted-foreground` on a 50% `--muted` wash over the page, 5.28 6.85 5.37 7.03 5.33 7.52, and over
+a card, 5.28 6.36 5.37 6.70 5.33 7.07, kingfisher light the thinnest; plain `--destructive`
 on `--popover`, 4.90 6.24 6.57 5.83 5.69 6.86, plain `--primary-on-wash` on `--popover`, 9.34 12.12
 9.65 6.46 5.79 7.51, and a sign-out row's `--destructive` on `--sidebar`, 4.70 6.24 6.18 5.83 5.42
 6.86. Six indicators are enforced at 3:1: `--destructive` against `--sidebar` (4.70 at worst) and
-against the page (4.90), `--muted-foreground` against `--sidebar` (4.54), against `--sidebar-accent`
-(4.35), against `--muted` (4.35, all kingfisher light) and against `--popover` (4.74). Three are
-recorded: the sheet's handle, `--border` against `--popover`, at 1.26-1.43; the neutral navigation
-count's fill, `--muted` against `--sidebar`, at 1.03-1.18; and the command palette's chosen-row
-ring, `--ring` against `--accent`, at **2.90-10.22**, under 3:1 in noix light only, which travels
-with the navigation-ring decision below because noix light binds `--accent` and `--sidebar-accent`
-to one value. Figures are the gate's own, pair path for the pairs and indicator path for the
+against the page (4.90), `--muted-foreground` against `--sidebar` (5.26, kingfisher and graphite
+light), against `--sidebar-accent` (4.81, graphite light), against `--muted` (5.03, kingfisher
+light) and against `--popover` (5.49, kingfisher light). Two are recorded: the sheet's handle,
+`--border` against `--popover`, at 1.26-1.43, and the neutral navigation count's fill, `--muted`
+against `--sidebar`, at 1.03-1.18. The ninth, the command palette's chosen-row ring, `--ring`
+against `--accent`, was recorded at 2.90-10.22, under 3:1 in noix light only, and is enforced
+since the owner's palette decision of 2026-12-25 darkened that theme's `--ring`: 3.61 at worst. Figures are the gate's own, pair path for the pairs and indicator path for the
 indicators, in all three themes and both dark preludes.
 
 **Two pairs arrived with the line chart**, the fifty-first and fifty-second of `pairs`: a threshold's
@@ -446,15 +448,15 @@ three themes and both dark preludes.
 entries (below), the sixty-sixth and sixty-seventh of `pairs`, whose sites name the zone:
 `--muted-foreground` on the field box's ground over the page and over a card, both enforced at
 4.5:1. The ground is a 30% `--input` wash in dark and transparent in light (`modes` gives light
-`mix` 0, so there the entries read the plain ink on the page and on a card, 4.73 at worst). In
+`mix` 0, so there the entries read the plain ink on the page and on a card, 5.51 at worst). In
 dark they read 7.04 6.95 7.23 over the page and 6.14 6.46 6.65 over a card (kingfisher, graphite,
 noix). Figures are the gate's own, pair path.
 
 **Three indicators arrived with the multi select**, all enforced at 3:1, and two of them are new
 entries, the fifty-third and fifty-fourth of `indicators`: the empty option box of a row,
-`--muted-foreground` against the `--accent` fill of the highlighted row (4.35, kingfisher light),
+`--muted-foreground` against the `--accent` fill of the highlighted row (4.89, noix light),
 and the ticked box, `--primary` against that fill (5.11, noix light). The third, the empty box
-against the list's `--popover` panel (4.74 at worst, kingfisher light), is the dialog's field-edge
+against the list's `--popover` panel (5.49 at worst, kingfisher light), is the dialog's field-edge
 entry, the forty-sixth, whose site names both families and the sortable list. The ticked box on a resting row is the
 toast's `--primary` against `--popover` entry, whose site names both families too. Figures are the gate's own, indicator path, in all three themes and
 both dark preludes.
@@ -481,14 +483,14 @@ and the unknown state's ring are the navigation's rail-dot entries, the forty-fi
 forty-third, whose sites name the family. In house order the fine dot (`--success`)
 reads 5.25 9.32 5.16 8.71 5.22 8.93, the slow one (`--warning`) 4.81 9.61 4.72 8.98 4.78 9.21, the
 down one (`--destructive`) 4.70 6.24 6.18 5.83 5.42 6.86, the unknown state's hollow ring
-(`--muted-foreground`) 4.54 6.93 5.26 7.20 5.28 7.61 and the active dot (`--info`, unbound and so
+(`--muted-foreground`) 5.26 6.93 5.26 7.20 5.28 7.61 and the active dot (`--info`, unbound and so
 its primary) 8.95 12.11 9.07 6.46 5.51 7.51. On the page and a card the same five were entries already, and their sites
 name the family. The words carry the state; the dot is the second cue, and the ring's shape the
 third for the unknown state.
 
 **One more site, and no new entry, arrived with the sortable list.** The handle's grip and a fixed
 item's lock in a popover panel are `--muted-foreground` against `--popover`, the dialog's
-field-edge entry, the forty-sixth of `indicators`, enforced at 3:1 and reading 4.74 at worst
+field-edge entry, the forty-sixth of `indicators`, enforced at 3:1 and reading 5.49 at worst
 (kingfisher light). On a card the grip is the radio circle's entry, as is every board card's grip,
 and the picked-up row's 2px `--primary` edge and a pointer drag's 2px drop line are the entry
 against a card or a popover that already holds; those entries name the family as a site, and the
@@ -513,8 +515,8 @@ panel's "Try again" as well. Figures are the gate's own, pair path.
 **Two pairs arrived with the duration field**, the sixty-sixth and sixty-seventh of `pairs`,
 both enforced at 4.5:1: the unit beside a field box's text, and the placeholder of every field, are
 `--muted-foreground` on the field's ground, which is transparent in light (`mix` 0, `modes.light`)
-and a 30% wash of `--input` in dark, over the page (4.73 7.04 5.60 6.95 5.54 7.23 in house order)
-and over a card (4.73 6.14 5.60 6.46 5.54 6.65), kingfisher light the thinnest. Figures are the
+and a 30% wash of `--input` in dark, over the page (5.51 7.04 5.60 6.95 5.54 7.23 in house order)
+and over a card (5.51 6.14 5.60 6.46 5.54 6.65), kingfisher light the thinnest. Figures are the
 gate's own, pair path, in all three themes and both dark preludes.
 
 **One pair arrived with the blocking screen's fix wave**, the sixty-eighth of `pairs`: the
@@ -551,7 +553,7 @@ Figures are the gate's own, pair path, in all three themes and both dark prelude
 `pairs`, all on the 50% `--muted` wash a hovered event row takes: `--foreground`, the row's title,
 over a card and over a popover (the "+n more" panel), 18.96 15.79 17.07 13.13 16.72 13.55 in house
 order on both, graphite dark the thinnest; and `--muted-foreground`, the row's time, over a popover,
-4.53 6.36 5.37 6.70 5.33 7.07, kingfisher light with 0.03 of headroom. The time over a card is the
+5.28 6.36 5.37 6.70 5.33 7.07, kingfisher light the thinnest. The time over a card is the
 table row's entry, the forty-seventh, whose site names the calendar too, as do the date picker's
 today ring, the stepper's `--primary` against a card (the now line), the `--info` against a card
 entry (the info dot) and the state lines' dots. The wall layout (stage 22) draws no new pairing:
@@ -571,15 +573,16 @@ preludes.
 **Four indicators arrived with the calendar's fix wave**, of which the fifty-eighth to the
 sixtieth of `indicators` remain and the sixty-fifth took the fourth's place: the inset
 `--ring` of a bar or an hour block on its own 10% tone wash over a card, success, warning and
-danger, and info, recorded and not enforced. The info entry was a wash of `--primary` until the
+danger, and info, enforced at 3:1 since the owner's palette decision of 2026-12-25 darkened noix
+light's `--ring`. The info entry was a wash of `--primary` until the
 info bars named the info roles; it is now a wash of `--info`, appended after the info roles'
 entries, with the same figures because the shipped themes bind no info role. They are spelled the other way round
 (the wash as the ink with `alpha` and `over`, the ring as the ground), because a ground is a bare
 role and a ratio reads the same either way. In house order the info entry reads 7.89 9.80 8.21 5.50
-2.85 6.36, and the four floors are 2.85, 2.86, 2.87 and 2.81, all **noix light**, under 3:1 there and
-nowhere else; they travel with the navigation-ring decision below. The same ring against the bare
-card (3.28), the neutral bar's `--muted` (3.01) and a hovered row's 50% `--muted` wash (3.15) clears
-3:1 by hand and is no entry. Figures are the gate's own, indicator path.
+3.55 6.36, and the four floors are 3.55, 3.57, 3.58 and 3.50, all **noix light** (2.85, 2.86, 2.87
+and 2.81 before that theme's `--ring` was darkened). The same ring against the bare card (4.09), the
+neutral bar's `--muted` (3.76) and a hovered row's 50% `--muted` wash (3.94) clears 3:1 and is no
+entry of this family's. Figures are the gate's own, indicator path.
 
 **Four pairs, four indicators and a set arrived with the info roles**, the seventy-ninth to the
 eighty-second of `pairs` and the sixty-first to the sixty-fourth of `indicators` (the sixty-third to
@@ -613,7 +616,7 @@ eighty-third of `pairs` and the sixty-fifth of `indicators`. The pair is an info
 stat tile's value, `--info-on-wash` plain on `--card`, enforced at 4.5:1: 9.34 12.12 9.65 6.46
 5.79 7.51 in house order, noix light the thinnest, the reading of `--primary-on-wash` plain on a
 card. The indicator is the calendar's info ring entry above, on a 10% wash of `--info`: 7.89 9.80
-8.21 5.50 2.85 6.36, recorded at 2.85-9.80. Two primary entries were removed because no site drew
+8.21 5.50 3.55 6.36, enforced at 3:1. Two primary entries were removed because no site drew
 them any more: the status dot's active dot against the column and the calendar's info ring on a
 `--primary` wash; every other primary entry an info site had named keeps a primary site and names
 it. Figures are the gate's own, pair path for the pair and indicator path for the indicator.
@@ -626,8 +629,8 @@ the thinnest in every theme. Everything else the two kinds draw was an entry alr
 toast as a site: the warning badge is the warning tone's wash over `--popover` (the twenty-second
 of `pairs`, 6.94 at worst), the neutral badge `--foreground` on an opaque `--muted` (the
 twenty-fourth, 12.18 at worst), and the neutral edge and bar are `--muted-foreground` against
-`--popover` and against `--muted` (the forty-sixth and forty-fifth of `indicators`, 4.74 and 4.35
-at worst, kingfisher light). Figures are the gate's own, indicator path, in all three themes and
+`--popover` and against `--muted` (the forty-sixth and forty-fifth of `indicators`, 5.49 at worst
+in kingfisher light and 5.03 at worst in kingfisher light). Figures are the gate's own, indicator path, in all three themes and
 both dark preludes.
 
 **One pair arrived with the copy field's grouped value**, the eighty-fourth of `pairs`:
@@ -641,7 +644,7 @@ Figures are the gate's own, pair path, in all three themes and both dark prelude
 **One pair arrived with the QR code**, the eighty-fifth of `pairs`: the sentence the
 `themed` placeholder prints when the code sits in a dialog, `--muted-foreground` on its 40%
 `--muted` ground over `--popover`, enforced at 4.5:1. Over the page and a card that ground was an
-entry already, the timer chip's. In house order it reads 4.57 6.50 5.41 6.80 5.34 7.21, kingfisher
+entry already, the timer chip's. In house order it reads 5.32 6.50 5.41 6.80 5.34 7.21, kingfisher
 light the thinnest, the timer chip's figures over a card for the reason the pair above gives. The
 part's visually hidden loading sentence takes the same ink on that ground, so a contrast walk reads
 it on a pair rather than in the page's ink. The code itself is two fixed colours and no entry, and
@@ -672,11 +675,11 @@ it reads against the page or the card, so the cue survives on that part of it. E
 slider reads by was an entry already and names it as a site: a thumb's 2px `--primary` edge against its own `--background` face, the page and a
 card (5.79 at worst, noix light) and against the `--muted` track, which the filled part shares (the
 twenty-seventh of `indicators`, 5.32 at worst, noix light); the marker and the step ticks,
-`--muted-foreground` against the page and a card (4.74 at worst, kingfisher light) and the marker
-against the track (4.35); an invalid thumb's `--destructive` edge against the page, a card (4.90)
+`--muted-foreground` against the page and a card (5.49 at worst, kingfisher light) and the marker
+against the track (5.03); an invalid thumb's `--destructive` edge against the page, a card (4.90)
 and the track (4.50, kingfisher light); the value, `--foreground` on the page and on a card (15.29 and
 14.11 at worst, graphite dark); and the end labels and the marker's caption, `--muted-foreground` on
-the page and on a card (4.73 at worst, kingfisher light). Figures are the gate's own, indicator path
+the page and on a card (5.51 at worst, kingfisher light). Figures are the gate's own, indicator path
 for the indicators and pair path for the pairs, in all three themes and both dark preludes.
 
 **Three indicators arrived with the presence family**, the seventy-fourth to the seventy-sixth of
@@ -707,7 +710,7 @@ indicators are enforced at 3:1: today's ring in dark, `--brand-alt-light`, again
 at worst, noix dark) and against the shown range's `--muted` band (6.28); an info mark against the
 band (`--info`, 5.32, noix light); a mark on the selected day, `--primary-foreground` against
 `--primary` (5.79, noix light); and the inset focus ring, `--ring`, against a card and a popover
-(3.28, noix light) and against the band (**3.01**, noix light, with 0.01 to spare). Two are
+(4.09, noix light) and against the band (3.76, noix light). Two are
 recorded: today's ring in light, `--brand-alt`, against the column at 2.91-5.79 and against the band
 at 2.78-5.58, **under 3:1 in kingfisher light**, where the same ring reads 3.04 against a popover. It
 is the date fields' panel's ring, which the approved page keeps as one decision with the panel's,
@@ -725,21 +728,20 @@ ninety-fourth of `pairs` and the eighty-sixth to the eighty-ninth of
 band's 5% `--primary` wash, over the page (18.21 17.70 16.44 14.28 16.21 15.00 in house order) and
 over a card (18.21 15.50 16.44 13.01 16.21 13.51), graphite dark the thinnest; a table's group row
 draws the same band, which no entry measured before. Two indicators are enforced at 3:1: a card's
-outset focus ring, `--ring` against the page beyond its gap (9.34 13.38 9.65 7.00 3.28 8.21), and the
+outset focus ring, `--ring` against the page beyond its gap (9.34 13.38 9.65 7.00 4.09 8.21), and the
 reload bar, `--primary` against its 20% `--primary` track over the page and over a card (6.64 8.66
 6.87 5.00 4.30 5.78 and 6.64 7.46 6.87 4.53 4.30 5.18), noix light the thinnest, which a table's
 progress row draws too. The fourth is a `flush` card's inset ring on the 50% `--muted` wash a
 hovered, chosen or menu-open card takes, spelled the wash as the ink and the ring as the ground,
-enforced at 3:1 and reading 8.95 11.14 9.25 6.02 **3.15** 6.97, noix light with 0.15 to spare; a
+enforced at 3:1 and reading 8.95 11.14 9.25 6.02 3.94 6.97, noix light the thinnest; a
 table's activatable row draws the same ring on the same wash, which the seventh kind of inset ring
 below left unmeasured. **What it measures is the row's wash, not the card's.** The gate composites
 the share in gamma sRGB, which is what a row's `bg-muted/50` draws; a card draws
 `color-mix(in oklab, var(--muted) 50%, var(--card))`, which the gate cannot read, so for the card
 the entry is a stand-in. By hand on the oklab mix, with the gate's maths and in house order, the ring
-reads 8.95 11.27 9.23 6.04 **3.14** 7.04, 0.01 under the entry in noix light, and the field labels'
-`--muted-foreground` 4.53 6.43 5.35 6.72 5.30 7.13 (the stat tile's hover figures, the same mix)
-against the entry's 4.53 6.36 5.37 6.70 5.33 7.07, kingfisher light the thinnest at 0.03 over 4.5 in
-both. The `flush` card's ring at rest is the `--ring` against `--card` entry,
+reads 8.95 11.27 9.23 6.04 3.91 7.04, 0.03 under the entry in noix light, and the field labels'
+`--muted-foreground` 5.28 6.43 5.35 6.72 5.30 7.13 (the stat tile's hover figures, the same mix)
+against the entry's 5.28 6.36 5.37 6.70 5.33 7.07, kingfisher light the thinnest in both. The `flush` card's ring at rest is the `--ring` against `--card` entry,
 whose site names it. Everything else a card reads by was an entry already: the title and values
 in `--foreground` on a card, the field labels and the empty dash in `--muted-foreground` on a card,
 the badges' tones on a card, a card's 50% `--muted` wash under the muted text (the row's sRGB
@@ -755,17 +757,17 @@ approved page draws, which are the table's body rows: the frame draws neither, a
 `table/TableRow.vue`. The pairs are a badge's tone wash over a chosen row's opaque `--muted`
 (`data-[state=selected]:bg-muted`), which no badge entry covered: info 7.26 8.03 7.55 4.71 4.64
 5.41 in house order, success 6.13 8.21 6.16 7.78 6.13 7.91 and warning 6.40 7.40 6.40 7.05 6.41
-7.27, enforced at 4.5:1, and danger 4.26 4.60 5.13 4.39 4.48 5.08, **under 4.5 in kingfisher
-light, graphite dark and noix light**, recorded at 4.26-5.13 rather than enforced: the danger badge
-on a ground one step off the page, which travels with that same danger-wash decision. The
+7.27, and danger 4.99 4.60 5.13 5.33 5.39 5.08, all enforced at 4.5:1. The danger badge read 4.26
+4.60 5.13 4.39 4.48 5.08 and was recorded until the owner's palette decision of 2026-12-25 deepened
+the danger wash ink; kingfisher dark, 4.60, is now its thinnest. The
 indicator is the table row's inset ring on the 50% `--muted` wash a hovered row takes over the page,
-spelled the wash as the ink and the ring as the ground: 8.95 12.00 9.25 6.32 **3.15** 7.42, enforced
+spelled the wash as the ink and the ring as the ground: 8.95 12.00 9.25 6.32 3.94 7.42, enforced
 at 3:1, noix light the thinnest. The same ring on a chosen row's opaque `--muted` is the month
-navigator's `--ring` against `--muted` entry (3.01 at worst), whose site names the row. What the
+navigator's `--ring` against `--muted` entry (3.76 at worst), whose site names the row. What the
 frame itself draws was an entry already and names it: the rule between the panes (`--border`
 against the page, recorded at 1.26-1.57), the separator's grip (`--muted-foreground` against the
-page, 4.74), its focus ring and its hovered rule (`--ring` against the page, 3.28), and the back
-control (`--muted-foreground` on the page, 4.73, and `--foreground` under the pointer), and the
+page, 5.49), its focus ring and its hovered rule (`--ring` against the page, 4.09), and the back
+control (`--muted-foreground` on the page, 5.51, and `--foreground` under the pointer), and the
 skip link (`--primary-on-wash` plain on its own `--background`, 5.79). A badge on a
 hovered row's 50% wash is a wash over a wash and has no spelling (`docs/residuals.md`). Figures are
 the gate's own, pair path for the pairs and indicator path for the indicator, in all three themes
@@ -780,14 +782,14 @@ glyph, `--foreground` on that ground, 19.79 17.49 17.80 13.62 17.39 13.85 in hou
 page and 19.79 15.24 17.80 12.67 17.39 12.75 over a card, graphite dark the thinnest; and an
 invalid chip's label and alert glyph, `--destructive` on it, 4.90 6.36 6.57 5.63 5.69 6.51 over
 the page and 4.90 5.54 6.57 5.24 5.69 5.99 over a card, kingfisher light the thinnest. The
-indicators are an unknown chip's 1px dashed `--muted-foreground` edge, 4.73 7.04 5.60 6.95 5.54
-7.23 over the page and 4.73 6.14 5.60 6.46 5.54 6.65 over a card (kingfisher light the thinnest),
+indicators are an unknown chip's 1px dashed `--muted-foreground` edge, 5.51 7.04 5.60 6.95 5.54
+7.23 over the page and 5.51 6.14 5.60 6.46 5.54 6.65 over a card (kingfisher light the thinnest),
 and an invalid chip's 1px `--destructive` edge, with the invalid label's figures, all four spelled
 the wash as the ink and the edge as the ground, as the calendar's ring entries are. Everything else
 the field reads by was an entry already and names it as a site: a known and a group chip on the
 opaque `--muted`, the status line, the address tooltip, the box's edges and rings, the duplicate's
 `--warning` ring, the suggestion rows on `--popover`, `--accent` and the quick-create washes, and
-the highlighted row's recorded 2.90 ring. A dragged chip's drop bar arrived later, with the group
+the highlighted row's ring, enforced since 2026-12-25 (3.61 at worst, noix light). A dragged chip's drop bar arrived later, with the group
 of fields (below). Figures are the gate's own, pair path for the pairs and indicator path for
 the indicators, in all three themes and both dark preludes.
 
@@ -801,13 +803,13 @@ dark the thinnest, and the current row's name while it is marked, `--primary-on-
 9.80 7.71 5.50 4.78 6.36, noix light the thinnest. They share their figures with the month
 navigator's `--foreground` and `--primary` on the same wash over a sidebar, because the shipped
 themes bind those inks to the same values on that ground; the spellings differ, so they are entries
-of their own. Two indicators are enforced at 3:1: the dashed edge's outer side, `--primary` against
-`--sidebar`, 8.95 12.11 9.07 6.46 5.51 7.51, and its inner side, the wash spelled as the ink and
-the edge as the ground, as the calendar's ring entries are, 7.59 9.80 7.71 5.50 4.78 6.36, noix
-light the thinnest of both. Three are recorded: the wash alone against the column, 1.15-1.24,
-because the enforced edge is what carries the mark; the inset focus ring on a marked row, the wash
-against `--ring`, at **2.71-9.80**, **2.71 in noix light, under 3:1**, which travels with the
-navigation-ring decision below; and the neutral count's `--muted` fill against a filled row's
+of their own. Three indicators are enforced at 3:1: the dashed edge's outer side, `--primary`
+against `--sidebar`, 8.95 12.11 9.07 6.46 5.51 7.51, and its inner side, the wash spelled as the ink
+and the edge as the ground, as the calendar's ring entries are, 7.59 9.80 7.71 5.50 4.78 6.36, noix
+light the thinnest of both, and the inset focus ring on a marked row, the wash against `--ring`,
+7.59 9.80 7.71 5.50 3.38 6.36, recorded with 2.71 in noix light until the owner's palette decision
+of 2026-12-25 darkened that theme's `--ring`. Two are recorded: the wash alone against the column,
+1.15-1.24, because the enforced edge is what carries the mark, and the neutral count's `--muted` fill against a filled row's
 `--sidebar-accent`, 1.00-1.07, which `NavItem` draws too and nothing measured, the number inside it
 being the content. Everything else the tree reads by was an entry already and names it as a site:
 the navigation row's inks on the column and on `--sidebar-accent`, its focus ring on both, the bar,
@@ -873,10 +875,10 @@ by no entry. What it draws on a role was an entry already and names it as a site
 glyph on the opaque `--background` plate, the twenty-eighth of `pairs` (15.29 at worst, graphite dark);
 the loading and failed lines, `--foreground` on the box's `--muted`, the neutral tone's
 twenty-fourth (12.18, graphite dark), which a hovered zoom button draws in light too; the line above
-an empty map in the field's dialog, `--muted-foreground` on `--popover`, the forty-first (4.73,
+an empty map in the field's dialog, `--muted-foreground` on `--popover`, the forty-first (5.51,
 kingfisher light); the box's resting `--border` edge against the page and the panel, the third and
 forty-seventh of `indicators` (recorded); the box's outset ring against the page and the panel,
-the eighty-sixth and eighty-fourth (3.28 at worst, noix light); and a zoom button's or an
+the eighty-sixth and eighty-fourth (4.09 at worst, noix light); and a zoom button's or an
 attribution link's outset ring on its inner side, against its own `--background` gap, the
 eighty-sixth again. The box clips (`overflow-hidden`), and both stay clear of it: the zoom plate
 sits 8px in from the box's edges and the attribution keeps 4px of padding below its links, which
@@ -893,12 +895,12 @@ and share on the same grounds, and every entry that names the meter's part names
 **One more family, and no new entry, arrived with the point map.** Its markers stand on imagery,
 as the location map's pin does, so each is drawn inside the pin's two-tone edge (3.91 at least over
 any tile) and its body is read against that `--background` edge: the five state bodies are the
-status dot's entries against the page (4.74 at worst, the neutral body in kingfisher light), the
+status dot's entries against the page (4.90 at worst, the danger body in kingfisher light), the
 untoned body the stepper's `--primary` against the page, and each glyph, `--background` on its
 body, the same reading the other way round. The danger body's glyph stays on `--background` when
 a theme binds `--destructive-foreground`, because one glyph string serves every tone
 (`docs/residuals.md`, "The solid destructive ink"). A colour tone's body is the derived mark core measures
-at run time. The focus ring is the recipe's against its gap (3.28, noix light); the popup is the
+at run time. The focus ring is the recipe's against its gap (4.09, noix light); the popup is the
 panel's look on `--popover`, its title, status words, link, ring and status dots all entries already;
 the empty plate is `--foreground` on `--background` (15.29, graphite dark). Every one names the
 family as a site.
@@ -913,8 +915,8 @@ tone (`--warning`, 4.60 8.11 4.40 7.14 4.43 7.26) and once a task failed (`--des
 task list and the tray read by was an entry already and names them as a site: the inks on
 `--popover`, the failure count's `--destructive-foreground` on a solid `--destructive`, the trigger's
 `--foreground` on `--accent`, `--primary` and `--muted-foreground` against `--accent`,
-`--muted-foreground` against `--popover`, `--ring` against the page and a popover, and the recorded
-`--ring` against `--accent` (2.90 in noix light, the owner's ring bundle). The summary bar's
+`--muted-foreground` against `--popover`, `--ring` against the page and a popover, and `--ring`
+against `--accent` (3.61 at worst, noix light). The summary bar's
 `--muted` track on the trigger's `--accent` is no entry (`docs/residuals.md`). Figures are the
 gate's own, indicator path, in all three themes and both dark preludes.
 
@@ -926,12 +928,13 @@ page (8.95 12.00 9.25 6.32 5.57 7.42 in house order, noix light the thinnest), a
 that wash, `--warning` (4.81 9.53 4.81 8.78 4.83 9.10, kingfisher and graphite light the thinnest).
 Everything else a row reads by was an entry already and names the family as a site: the sender and
 subject in `--foreground` on the page and on the wash, the muted inks on the page and on the wash
-(4.53 at worst, kingfisher light, where the empty box's edge is the same composite held to the text
+(5.28 at worst, kingfisher light, where the empty box's edge is the same composite held to the text
 floor), every ink of the active row turned `--foreground` on its opaque `--muted` (the neutral
-tone's entry, because `--muted-foreground` there reads 4.34 in kingfisher light), the active row's
+tone's entry, because `--muted-foreground` there read 4.34 in kingfisher light, 5.05 since
+2026-12-25), the active row's
 3px `--primary` bar, its dot and its checked box against `--muted`, the dot, the box, the empty
 box's edge and the star against the page, the star and the empty box against `--muted`, the active
-row's inset focus ring (`--ring` against `--muted`, 3.01 at worst, noix light), the buttons' outset
+row's inset focus ring (`--ring` against `--muted`, 3.76 at worst, noix light), the buttons' outset
 ring against the page, the row rule and the thread count's `--border` ring (recorded), and the
 active fill and the skeleton's `--muted` against the page (recorded). Not measured: a face's
 initials on its gradient, which are the presence family's and measured by hand there, and the drag
@@ -947,8 +950,8 @@ and not enforced: a guide is a faint tint of the page by design, and the slot, t
 the handles carry every cue. The second is the lifted widget's 2px `--primary` edge and the drop
 slot's dashed edge where they cross a guide, enforced at 3:1, 9.03 12.34 9.32 6.46 5.58 7.59,
 noix light the thinnest. The third is a handle's outset focus ring where it reaches past the
-widget onto a guide, `--ring`, enforced at 3:1, 9.03 12.34 9.32 6.46 3.16 7.59, noix light the
-thinnest with 0.16 to spare, the `--ring` of the owner's ring bundle. No pair arrived: the edit
+widget onto a guide, `--ring`, enforced at 3:1, 9.03 12.34 9.32 6.46 3.94 7.59, noix light the
+thinnest. No pair arrived: the edit
 strip keeps the panel's `--popover` ground, whose pairings were entries already, and everything else
 the grid reads by names it as a site (the lifted edge and the slot against the page and a card,
 the grip against `--popover`, the resize glyph against a card, the rings against the page, a card
@@ -983,11 +986,11 @@ while something dragged is over it and the row takes it, a 10% `--primary` wash 
 `--primary` edge, which a breadcrumb draws over the page too. Two are enforced at 3:1: the edge's
 inner side, the wash spelled as the ink and the edge as the ground, over the page (7.89 11.35 8.21
 6.04 5.03 7.08 in house order) and over a card (7.89 9.80 8.21 5.50 5.03 6.36), noix light the
-thinnest. Four are recorded: the wash alone against the page, 1.15-1.18, and against a card,
-1.15-1.24, because the enforced edge carries the mark; and an activatable row's inset focus ring on
-a marked row, the wash against `--ring`, over the page at **2.85-11.35** and over a card at
-**2.85-9.80**, **2.85 in noix light, under 3:1**, which travels with the navigation-ring decision
-below. The card's ring entry has the figures of the calendar's info ring and is a `--primary` twin
+thinnest. Two more are enforced at 3:1 since the owner's palette decision of 2026-12-25 darkened
+noix light's `--ring`: an activatable row's inset focus ring on a marked row, the wash against
+`--ring`, over the page (7.89 11.35 8.21 6.04 3.55 7.08) and over a card (7.89 9.80 8.21 5.50 3.55
+6.36), where noix light read 2.85 before. Two are recorded: the wash alone against the page,
+1.15-1.18, and against a card, 1.15-1.24, because the enforced edge carries the mark. The card's ring entry has the figures of the calendar's info ring and is a `--primary` twin
 of it rather than a site there, so that a theme that binds `--info` does not move it. No pair
 arrived: a marked row's cells are `--foreground` on the 10% `--primary` wash over the page and over
 a card, the rich editor's and the month navigator's entries, the edge's outer side is `--primary`
@@ -997,11 +1000,11 @@ the family. Figures are the gate's own, indicator path, in all three themes and 
 
 **One more family, and no new entry, arrived with the drop area.** Its 2px dashed edge is
 `--primary` against the page and a card, the stepper's entries (5.79 at worst, noix light), and
-its refused edge `--muted-foreground` against the page and a card, the radio circle's (4.74,
+its refused edge `--muted-foreground` against the page and a card, the radio circle's (5.49,
 kingfisher light). Its message panel is `--popover`: the headline is `--foreground` on it (14.11,
-graphite dark), the hint and the count of files read `--muted-foreground` on it (4.73), the upload
+graphite dark), the hint and the count of files read `--muted-foreground` on it (5.51), the upload
 glyph `--primary-on-wash` on its 10% `--primary` tile over it, the refused panel's glyph
-`--destructive` against it (4.90) and the lock `--muted-foreground` against it (4.74). The refusal
+`--destructive` against it (4.90) and the lock `--muted-foreground` against it (5.49). The refusal
 lines under the area are `--destructive` on the page and on a card (4.90, kingfisher light). Every
 one of those was an entry already, and each names the drop area as a site. The caller's region
 under the edge is the caller's.
@@ -1025,7 +1028,7 @@ path, in all three themes and both dark preludes.
 **One pair arrived with the recurrence field**, the hundred-and-sixth of `pairs`, enforced at
 4.5:1: the last date's placeholder and glyph in its builder dialog, `--muted-foreground` on the field
 box's ground over the dialog's `--popover` panel, transparent in light (`mix` 0, `modes.light`) and a
-30% wash of `--input` in dark, 4.73 6.14 5.60 6.46 5.54 6.65 in house order, kingfisher light the
+30% wash of `--input` in dark, 5.51 6.14 5.60 6.46 5.54 6.65 in house order, kingfisher light the
 thinnest. A field inside a dialog was measured over the page and a card only, and in dark no entry
 held the secondary ink on that wash. The typed fields' `--foreground` needed no entry of its own: in
 light it is plain `--foreground` on `--popover`, the eighty-seventh, and in dark the numeric keypad's
@@ -1039,25 +1042,26 @@ names all four. Figures are the gate's own, pair path, in all three themes and b
 **One more family, and no new entry, arrived with the message reader.** Its header draws
 `--foreground`, `--muted-foreground` and the toggle's `--primary-on-wash` plain on the page (and on a
 card, where a caller puts it), and the outset ring against the page; its actions' hover in light and
-its neutral banner are `--foreground` on `--muted`, with that ring against `--muted` (3.01 at worst,
-noix light, 0.01 to spare), a `--border` edge against `--muted` and a `--muted` fill, all recorded or
+its neutral banner are `--foreground` on `--muted`, with that ring against `--muted` (3.76 at worst,
+noix light), a `--border` edge against `--muted` and a `--muted` fill, all recorded or
 enforced already; and inside a frame that follows the mode, the base style draws the same inks, a link's
-ring against the page (3.28 at worst, noix light) and a blocked picture's alt text on a 40% `--muted`
-wash (4.57 at worst, kingfisher light). Every one names the family as a site. On paper (a coloured mail
+ring against the page (4.09 at worst, noix light) and a blocked picture's alt text on a 40% `--muted`
+wash (5.32 at worst, kingfisher light). Every one names the family as a site. On paper (a coloured mail
 in dark mode) the family takes the theme's light roles over its light `--background`, so the light
 figures are its figures; where no light rule can be read it takes core's `MESSAGE_PAPER_ROLES`, fixed
 values on white (ink 17.40, link and ring 6.39, muted text 7.00), which no entry measures because no
 theme binds them. Measured by nothing: everything inside a mail that sets its own colours, the
 face's initials (the presence family's hand measurement), and the buttons' dark hovers, washes the
 contract has no entry for, as on every outline and ghost button. The banner's
-info and warning tones were rejected because the ring reads 2.85 and 2.87 on their washes in noix
-light, which no entry measures.
+info and warning tones were rejected because the ring read 2.85 and 2.87 on their washes in noix
+light, which no entry measures; since that theme's `--ring` was darkened on 2026-12-25 it reads 3.55
+and 3.58 there, and the banner has not been revisited.
 
 **Three pairs and two indicators arrived with the availability grid**, the hundred-and-seventh to the
 hundred-and-ninth of `pairs` and the hundred-and-twenty-ninth and hundred-and-thirtieth of
 `indicators`. A busy block is its tone's dot fill at full strength rather than a wash, because a
 block carries no text below 64px and the fill has to carry it alone; so its title, or "Busy", is
-`--card` on the neutral fill, `--muted-foreground`, enforced at 4.5:1 (4.74 6.93 5.60 7.20 5.54
+`--card` on the neutral fill, `--muted-foreground`, enforced at 4.5:1 (5.49 6.93 5.60 7.20 5.54
 7.61 in house order, kingfisher light the thinnest), the first entry whose ink is `--card`. A
 tentative block's title is `--foreground` on the darker stripe of its 35% `--muted-foreground`
 hatch, over a card (12.58 8.90 10.89 6.95 10.62 7.09) and over `--muted` where the translucent
@@ -1075,7 +1079,8 @@ against a card and against `--muted`, the range's `--primary` edges and the now 
 their 1px `--card` gap, a handle's edge and its invalid edge against its own face, the outset focus
 ring against a card, and the recorded hour lines, row rules and off-hours `--muted`. Avoided on
 purpose, and so no entry: the range's edge without its gap (1.01 against a busy block in noix dark),
-secondary ink on the range's wash (4.00), and an inset ring on that wash (2.85). Not measured: a
+secondary ink on the range's wash (4.00, 4.65 since kingfisher light's ink moved on 2026-12-25),
+and an inset ring on that wash (2.85, 3.55 since noix light's `--ring` moved). Not measured: a
 consumer's `{ wash, ink }` or colour tone, the caller's to measure, and the presence face's gradient,
 the presence family's. Figures are the gate's own, pair path for the pairs and indicator path for the
 indicators, in all three themes and both dark preludes.
@@ -1114,16 +1119,16 @@ footer ring on its 40% `--muted` wash, is the dashboard grid's guide ring entry,
 hundred-and-eleventh; all three name the family as a site. Everything else the family reads by was
 an entry already and names it: the inks on the page, on the row's 50% wash and on the active row's
 opaque `--muted` (whose muted inks switch to `--foreground`, because `--muted-foreground` there
-reads 4.34 in kingfisher light), the count's `--primary-foreground` on `--primary`, the "New"
+read 4.34 in kingfisher light, 5.05 since 2026-12-25), the count's `--primary-foreground` on `--primary`, the "New"
 divider's `--primary-on-wash` word and `--primary` rule, the mention washes (the info wash for
 someone else, the warning wash for the reader), `--destructive` on the page, the jump pill's
 `--background` on `--foreground`, the toolbar's inks on `--popover`, the composer bar's and
 footer's inks on their 40% wash, the badges against the page and against `--muted`, the own edge
 against the page, the quote's `--muted-foreground` edge, and the rings against the page, `--muted`
-and `--popover` (3.01 at worst, the active row's inset ring in noix light). Not measured: emoji,
-which are colour pictures; a face's initials (the presence family's hand measurement); the
-mention list's highlighted row's ring, the rich editor's own recorded `--ring` against `--accent`
-(2.90 in noix light, the owner's ring bundle); and the pairings inside the caller's heads. Figures
+and `--popover` (3.76 at worst, the active row's inset ring in noix light), and the mention list's
+highlighted row's ring, the rich editor's own `--ring` against `--accent` (3.61 at worst, noix
+light). Not measured: emoji, which are colour pictures; a face's initials (the presence family's
+hand measurement); and the pairings inside the caller's heads. Figures
 are the gate's own, indicator path, in all three themes and both dark preludes.
 
 **Two indicators arrived with the recipient field's group**, the hundred-and-thirty-third and
@@ -1159,16 +1164,16 @@ of `indicators`, enforced at 3:1: `--muted-foreground` against the 10% `--primar
 are. It is the spinner a folder that waits for its children draws in the chevron's place
 (`TREE_NAV_TOGGLE_SPINNER`) while a drag that opened it still marks it, and the shipped chevron
 (`TREE_NAV_TOGGLE`) on any drop-marked folder, which drew the same pairing since the drop mark
-landed with no entry to measure it: 3.85 5.59 4.47 6.13 4.57 6.44 in house order, kingfisher light
-the thinnest. Everything else the loading folders read by was an entry already and names them as a
+landed with no entry to measure it: 4.48 5.59 4.47 6.13 4.57 6.44 in house order, graphite light
+the thinnest (kingfisher light read 3.85 before that theme's ink moved on 2026-12-25). Everything else the loading folders read by was an entry already and names them as a
 site: the spinner on the column and on a filled row (the forty-third and forty-fourth of
-`indicators`, 4.54 and 4.35 at worst, kingfisher light), the failed row's words in
+`indicators`, 5.26 and 4.81 at worst, graphite light), the failed row's words in
 `--sidebar-foreground` on the column and under the pointer (the fourteenth and sixteenth of
 `pairs`), its "Try again" in `--primary-on-wash` on both (the fifteenth and tenth, 5.11 at worst,
 noix light), its `--destructive` glyph against both (the forty-first and seventy-sixth of
 `indicators`, 4.50 at worst against the fill, kingfisher light), and the inset `--ring` on a
-loading folder and a failed row (the eighteenth, 3.12 at worst) and on a failed row under the
-pointer (the nineteenth, recorded, 2.90 in noix light, the owner's ring bundle). The failed row's
+loading folder and a failed row (the eighteenth, 3.90 at worst) and on a failed row under the
+pointer (the nineteenth, enforced since 2026-12-25, 3.61 at worst, noix light). The failed row's
 words stay in the row's ink, as the approved page draws them: `--destructive` against the hover
 fill reads 4.495 in kingfisher light (indicator path), under the 4.5 text needs. Figures are the gate's own, indicator path for the indicators and pair path for
 the pairs, in all three themes and both dark preludes.
@@ -1186,8 +1191,8 @@ the ring is `--muted-foreground` against the page and a card, the status dot's e
 against a popover, the dialog's field-edge entry, all of which name the bar too. In house order, on the gate's indicator path, against a card: `--success` 5.48 9.32 5.48
 8.71 5.48 8.93, `--warning` 5.02 9.61 5.02 8.98 5.02 9.21, `--destructive` 4.90 6.24 6.57 5.83 5.69
 6.86, `--info` (unbound, so its primary) 9.34 12.11 9.65 6.46 5.79 7.51 and `--muted-foreground`
-4.74 6.93 5.60 7.20 5.54 7.61; the same on a popover, and against the page 5.48, 5.02, 4.90, 5.79
-and 4.74 at worst. The stripes are a gradient the gate cannot read, and are in `docs/residuals.md`;
+5.49 6.93 5.60 7.20 5.54 7.61; the same on a popover, and against the page 5.48, 5.02, 4.90, 5.79
+and 5.49 at worst. The stripes are a gradient the gate cannot read, and are in `docs/residuals.md`;
 the enforced ring carries the part. Figures are the gate's own, in all three themes and both dark
 preludes.
 
@@ -1205,34 +1210,34 @@ block's 35% `--muted-foreground` hatch with no edge and no words, and a closed d
 columns the same hatch, as is a day's closed share stacked on its busy bar, so all three are sites
 of the recorded hatch entry (1.57-2.06); the hatch over off-hours `--muted` is measured by nothing
 (`docs/residuals.md`). A day's taken share is a bar of the neutral fill at full strength, the radio
-circle's `--muted-foreground` against `--card` entry (4.74 at worst, kingfisher light), whose site
+circle's `--muted-foreground` against `--card` entry (5.49 at worst, kingfisher light), whose site
 names it; a reduced-opacity share was not drawn, because it would have needed an entry of its own.
 The overlap's words are plain `--destructive` on the page, and a day cell's inset focus ring
-`--ring` against a card and against `--muted` (3.28 and 3.01 at worst, noix light), entries already.
+`--ring` against a card and against `--muted` (4.09 and 3.76 at worst, noix light), entries already.
 Figures are the gate's own, indicator path, in all three themes and both dark preludes.
 
 **One more family, and no new entry, arrived with the timeline rows.** Its box is a card, and
 everything it draws there was an entry already and names it as a site. A block takes the badge's
 tone on the card: the title and the time are each tone's on-wash ink on its 10% wash (warning 6.94,
-danger 4.63, success 6.70 and info 5.03 at worst, all light) and the neutral block's `--foreground`
+danger 5.42, success 6.70 and info 5.03 at worst, all light) and the neutral block's `--foreground`
 on an opaque `--muted` (12.18 at worst, graphite dark). The row's label is `--foreground` on the
 card (14.11, graphite dark), and its second line and the hour labels `--muted-foreground` on it
-(4.73, kingfisher light). The time outside a row's window is `--muted` against the card, the
+(5.51, kingfisher light). The time outside a row's window is `--muted` against the card, the
 skeleton's recorded entry (1.09-1.18), and no block ever stands on it, because every place is
 clamped to the window; the 1px `--muted-foreground` edge at a window's bounds carries the bound,
-against the card inside (4.74, kingfisher light) and the `--muted` outside (4.35, kingfisher
+against the card inside (5.49, kingfisher light) and the `--muted` outside (5.03, kingfisher
 light). The hour lines and rules are the recorded `--border` against a card. A carried block, and
 the copy a pointer drag draws, take the calendar's 2px `--primary` lift ring: on each tone's wash
 the calendar's editing entries (4.96 at worst, danger in noix light), on the neutral `--muted` the
 `--primary` against `--muted` entry (5.32, noix light), and on its outer side against the card
 (5.79, noix light). A selected block's edge handles are bars in the block's own ink
 (`bg-current`), so the ink's figures above hold them. A block's inset focus ring is `--ring` on its own ground: on the four tone
-washes the calendar's recorded entries, **2.86, 2.87, 2.81 and 2.85 in noix light, under 3:1** and
-in the owner's ring bundle, and on the neutral `--muted` the enforced entry (3.01, noix light, 0.01
-to spare). A colour tone is measured by hand only: for the page's violet (`#7c3aed`) its ink reads
-4.91 at worst on its wash (light) and the ring 2.83 in noix light (`docs/residuals.md`). A block's
+washes the calendar's entries, enforced since 2026-12-25 (3.57, 3.58, 3.50 and 3.55 at worst, noix
+light), and on the neutral `--muted` the enforced entry (3.76, noix light). A colour tone is
+measured by hand only: for the page's violet (`#7c3aed`) its ink reads 4.91 at worst on its wash
+(light) and the ring 3.52 in noix light (`docs/residuals.md`). A block's
 tone edge on its wash has no spelling, as the calendar's bar edge has none. In house order the
-warning ink reads 6.94 8.89 6.96 8.25 6.96 8.54, the danger ink 4.63 5.49 5.58 5.09 4.87 5.88, the
+warning ink reads 6.94 8.89 6.96 8.25 6.96 8.54, the danger ink 5.42 5.49 5.58 6.17 5.86 5.88, the
 success ink 6.70 9.84 6.70 9.09 6.70 9.33 and the info ink 7.89 9.80 8.21 5.50 5.03 6.36. Over
 several days (stage 21, T) the rows draw the availability grid's box, and its readings are the
 grid's entries, whose sites name the family: a day's name in the head on the twenty-ninth of
@@ -1257,7 +1262,7 @@ dark), the threshold lines and the crosshair (the thirty-fifth, thirty-sixth and
 `indicators`), and the threshold labels on their plates (the fifty-first and fifty-second of
 `pairs`; the danger label would read 3.57 in kingfisher light on a 14% range band over its 8%
 danger band, without its plate). The readout's range line is `--muted-foreground` on
-`--popover`, the forty-first of `pairs` (4.73 at worst, kingfisher light), and its value the
+`--popover`, the forty-first of `pairs` (5.51 at worst, kingfisher light), and its value the
 sixty-eighth; their sites name the band. Not measured: a band over a threshold's band and two
 bands overlapping, washes over washes (`docs/residuals.md`), and a band in a caller's `role`.
 Figures are the gate's own, indicator path, in all three themes and both dark preludes.
@@ -1268,7 +1273,7 @@ against the sheet's `--sidebar` ground, 1.21 1.32 1.20 1.33 1.20 1.43 in house o
 decoration, as on the dialog's own sheet. Everything else the bar reads by was an entry already and
 names it as a site: the resting and current inks (the fourteenth and tenth of `pairs`), the counts
 (the twenty-fourth and forty-third), the `--accent-base` bar and the inset ring against the column
-(3.12 at worst, noix light), the pill against the bar (recorded, 1.04-1.18), the top edge against
+(3.90 at worst, noix light), the pill against the bar (recorded, 1.04-1.18), the top edge against
 the page (recorded, 1.26-1.57), and the count fills and More's dot against the column.
 
 **Two indicators arrived with the sortable tree**, the hundred-and-forty-fifth and
@@ -1276,24 +1281,27 @@ hundred-and-forty-sixth of `indicators`, both enforced at 3:1: the handle, the c
 action glyphs of a row that carries the "into" mark (`SORTABLE_TREE_ROW_DROP`, the tree
 navigation's drop mark restated), `--muted-foreground` against the 10% `--primary` wash, spelled
 the wash as the ink and the glyph as the ground, as the tree navigation's hundred-and-thirty-sixth
-is. Over the page they read 4.00 6.47 4.76 6.72 4.81 7.18 in house order, and over a card 4.00 5.59
-4.76 6.13 4.81 6.44, kingfisher light the thinnest in both. Everything else the tree reads by was an
+is. Over the page they read 4.65 6.47 4.76 6.72 4.81 7.18 in house order, and over a card 4.65 5.59
+4.76 6.13 4.81 6.44, kingfisher light the thinnest in both (4.00 before that theme's ink moved on
+2026-12-25). Everything else the tree reads by was an
 entry already and names the family as a site: the label, the second value and the hint bar's words
 on the page, a card and a hovered row's 50% `--muted` wash; a selected row's inks, a hovered
 action's glyph and the keycaps, `--foreground` on `--muted` (the second value turns `--foreground`
-there, because in `--muted-foreground` it would read 4.34); a selected row's bar and its glyphs
+there, because in `--muted-foreground` it read 4.34, 5.05 since 2026-12-25); a selected row's bar and its glyphs
 against `--muted`; a danger action's `--destructive` glyph, drawn only on its own hovered `--muted`
 fill (4.50 at worst, kingfisher light); the inset focus ring against the page, a card, the hover
-wash and the selected row (3.01 at worst, noix light); the lifted edge and the drop line; the
+wash and the selected row (3.76 at worst, noix light); the lifted edge and the drop line; the
 "into" mark's edges, wash and inks; the refusal line; and the empty tree's recorded `--border`
-edge. A focused row under the "into" mark draws its ring at 2.85 in noix light, the data table's
-recorded drop-mark ring, which travels with the owner's ring bundle.
+edge. A focused row under the "into" mark draws its ring at 3.55 in noix light, the data table's
+drop-mark ring, enforced since 2026-12-25.
 
-#### Five pairings this system draws that nothing measures
+#### Five pairings this system drew that nothing measured
 
-The rung half of the rule is broken in exactly one place. Its **purpose** — never draw text
-on a surface no theme promised was readable under it — is broken in five, and all five are
-below AA somewhere.
+The rung half of the rule was broken in exactly one place. Its **purpose** — never draw text
+on a surface no theme promised was readable under it — was broken in five, and all five were
+below AA somewhere. The owner's palette decisions of 2026-12-25 closed the first four (the
+table's kingfisher column gives each figure with the one it replaced), and the fifth is measured
+now, recorded rather than enforced (item 5). The record below keeps the five as they were found.
 
 Two of them pair a ramp rung — the first in a component, where the rule binds, and the
 fourth in the theme file itself, where naming a rung is the theme's own job. The other
@@ -1374,7 +1382,8 @@ independently from the WCAG 2.1 definition. Re-derive them before trusting them.
    the caller names neither `tone` nor `hue`; the semantic `tone="neutral"` is `--foreground` on
    `--muted` and is a gated pair. Slice G gave the pairing a second site: the column menu's `off`
    tag, at 10px, where the playground's walk found it again at the same 4.34. Two sites is
-   not a new decision, but it is more weight on the parked one. The line chart's legend gave it
+   not a new decision, but it was more weight on the parked one, which the darker kingfisher
+   light `--muted-foreground` of 2026-12-25 closed: every site reads 5.05 there now. The line chart's legend gave it
    a third: a hidden series' button under hover (`LEGEND_BUTTON`, `chart/LineChart.vue`), the same
    4.34 at 12.5px. Stage 16's compact appearance segment gave it a fourth: an option at rest in
    `AppearancePicker`'s `layout="segment"` (`appearance-picker/AppearanceSegment.vue`), the same
@@ -1432,7 +1441,10 @@ incremented.
    there. In dark mode, where that band could be seen, it left the comment at 1.92 / 2.36 /
    2.31, so the new band is **worse** than the old one in dark mode in every theme: kingfisher
    reads 1.67 against 1.92, graphite 2.12 against 2.36, noix 2.06 against 2.31. The band's own figures are recorded in `contract.json` (`--code-selection`, an
-   unenforced `indicators` entry). **This commit removes one ground and adds another, and what
+   unenforced `indicators` entry). Since 2026-12-25 the text on the band is measured too: nine
+   `pairs` entries read each of the eight syntax inks over `--code-selection` at its own alpha
+   over `--code-surface`, recorded at 1.67-5.10, and the plain code ink there, enforced at 4.5:1
+   and reading 5.87 at worst (kingfisher). **This commit removes one ground and adds another, and what
    separates them is when each is painted.** The active line's 8% wash was always under the
    text and cost the comment 0.84 to 0.92, so it is removed; the selection band is transient
    and user-initiated, appears over the one span a person has chosen, and is the only cue that
@@ -1451,41 +1463,34 @@ pairs with a flat value, re-derived. What changes is the exposure. The selected 
 most-used control the slice shipped, and in **kingfisher dark** its label sits on a tint
 nothing in this repository can evaluate.
 
-**One more goes to the owner with them, and it is deliberately not a sixth row: it is
+**One more went to the owner with them, and it was deliberately not a sixth row: it was
 measured.** The navigation row's focus ring, read against the fill a hovered or active row
 takes — `--ring` on `--sidebar-accent`, `nav/navClasses.ts`, recorded in `contract.json` at
-**2.90-10.22**. The floor is 3:1 rather than 4.5, because a focus ring is a non-text indicator,
-and the 2.90 is **noix light**: under it there and nowhere else. Why it belongs in this bundle
-although the gate holds it: on a filled row the ring is the ONLY thing that says where focus is.
-The ink is gated at 4.5 and the active row carries its bar, but neither of those moves when
-focus arrives, so in that one theme and mode a keyboard user tabbing onto the current row, or
-onto the row the pointer is over, gets the cue at 2.90 against the surface it sits on. The ring
+**2.90-10.22** until 2026-12-25. The floor is 3:1 rather than 4.5, because a focus ring is a
+non-text indicator, and the 2.90 was **noix light**: under it there and nowhere else. Why it
+belonged in this bundle although the gate held it: on a filled row the ring is the ONLY thing
+that says where focus is. The ink is gated at 4.5 and the active row carries its bar, but neither
+of those moves when focus arrives, so in that one theme and mode a keyboard user tabbing onto the
+current row, or onto the row the pointer is over, got the cue at 2.90 against the surface it sits
+on. **The owner's palette decision of 2026-12-25 closed it**: noix light's `--ring` is `#008a9e`,
+and every ring entry is enforced at 3:1. The ring
 stays inset on purpose (an outset ring clips at the list's edge, and the active row's bar hangs
 outside its start edge), and it is `--ring` rather than `--sidebar-ring`, which reads 2.44
 (graphite light) and 2.47 (kingfisher light, indicator path; 2.48 on the pair path) against the
-column itself. Closing it means darkening `--ring` or lightening noix's
-`--sidebar-accent`, in one theme and one mode — a palette decision like the five above, which is
-why it travels with them rather than in a note of its own. The unfilled row's ring, against the
-column, is the enforced entry beside it: 3.12 at worst, also noix light. The command palette's
-chosen row carries the same 2.90 (`--ring` against `--accent`, recorded) and travels with it, and so
-does a drop-marked tree row's ring (the 10% `--primary` wash over `--sidebar` against `--ring`,
-recorded at 2.71 in noix light): focus stays where it was while a pointer drags, so a focused row
-the drag marks draws its ring on the wash, lower than the filled row's 2.90 for the same reason.
-A drop-marked data table row's ring travels with it as well (the same wash over the page and over a
-card against `--ring`, recorded at 2.85 in noix light), for the tree row's reason.
-The calendar's inset ring on a consumer colour's 10% wash over a card travels with it too, by hand
-and by no entry, because no entry can hold a consumer's colour: under 3:1 in noix light only, 2.68
-(the approved page's blue and near-black), 2.93, 2.96 and 2.99, and 3.22 for the pale yellow;
-4.98 at worst elsewhere (`docs/residuals.md`, "Colour tones").
-So does a timeline row's inset focus ring on a block's 10% tone wash over the card (the calendar's
-recorded entries, 2.81 to 2.87 in noix light), and its ring on a colour tone's wash, measured by
-hand at 2.83 in noix light for the playground's violet (`#7c3aed`); both clear 3:1 in every other
-theme and mode.
+column itself. In noix light the ring now reads, at worst: 3.90 against the column, 3.61 against
+`--sidebar-accent` and `--accent` (the command palette's chosen row), 4.09 against the page, a
+card and a popover, 3.76 against `--muted`, 3.94 on a 50% `--muted` wash and on the guides' 40%
+one, 3.50, 3.55, 3.57 and 3.58 on the calendar's danger, info, success and warning washes, 3.38 on
+a drop-marked tree row's wash over `--sidebar` and 3.55 on a drop-marked data table row's wash over
+the page and a card; noix light was the thinnest of each before, at 3.12, 2.90, 3.28, 3.01, 3.15,
+2.81-2.87, 2.71 and 2.85. A consumer colour's 10% wash over a card is still held by no entry,
+because no entry can hold a consumer's colour: by hand the ring reads 3.34 to 4.02 on it in noix
+light (the approved page's blue and near-black the thinnest), 4.98 at worst elsewhere
+(`docs/residuals.md`, "Colour tones"), and a timeline row's ring on the playground's violet
+(`#7c3aed`) reads 3.52 there.
 
-Closing any of these is a palette decision across three themes, not a code fix, and the
-remaining four, with that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 119 pairings
-over twenty-four inks (`--primary-on-wash` eleven times — on its own 10% wash over `--background`, over
+This is the record, in one sentence: the gate measures 119 pairings
+over thirty-one inks (`--primary-on-wash` eleven times — on its own 10% wash over `--background`, over
 `--card`, over `--popover` and over `--sidebar`, where the current tree row is drop-marked, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
 change diff's Show more button sit, plain on the page, where that button also sits, and plain on
@@ -1496,23 +1501,23 @@ resting row's label and a hovered row's where the theme leaves that ink unchange
 `--card-foreground` once, the stat tile's value on `--card`, `--primary-foreground`, `--warning-foreground`, `--success-on-wash` seven times, over the page, over a card, over a popover and over a chosen row's `--muted` and plain on the page, on a card and on a popover, `--success-foreground`,
 `--info-on-wash` five times, on a 10% wash of `--info` over the page, over a card, over a popover and over a chosen row's `--muted` and plain on a card, where an info stat tile's value sits, `--info-foreground` once, on `--info`,
 `--muted-foreground`, whose fourteen entries are the idle chip's resting ink over a sidebar,
-recorded at 4.46 rather than enforced, a navigation section heading on the column itself, plain on the
+enforced since 2026-12-25 (it read 4.46 and was recorded before), a navigation section heading on the column itself, plain on the
 page, on a card and on a popover, the paused timer chip's ink on a 40% wash of `--muted` over the page and over a
 card, the QR code's themed placeholder sentence on that wash over a popover, and a target or chosen table row's secondary text, or a flat tree row's path on a hovered
 row, on a 50% wash over the same two (the dropzone's hint on the one over the page), and a field box's unit and placeholder on the field's ground over the page and over a card (the date and time field's zone and the search select trigger's text among them) and over a popover, inside a dialog (a recurrence or a cron builder's fields), and a hovered calendar row's time on a 50% wash over a popover, `--foreground` twenty-three times, on `--muted`, on `--background`, on a card, on `--popover`, on `--sidebar`, on `--accent`, the paused
-chip's time and the copy field's value on the same two 40% washes, the copy field's value inside a dialog on that 40% wash over a popover, the dropzone's headline on the 50% one over the page, the calendar's and the time picker's Clear on the 10% `--primary` hover wash over a popover, a rich editor's selected table cell on a 10% `--primary` wash over the page, a month navigator's hovered day on that wash over a card and over a sidebar, a data table's group header on a 5% `--primary` band over the page and over a card, and a hovered calendar row's title on a 50% wash over a card and over a popover, and on the field box's ground over the page and over a card, and on a numeric keypad key's ground inside a dialog: its `--background` fill in light, a 30% `--input` wash over a popover in dark, and an availability grid's tentative block's title on its 35% `--muted-foreground` hatch over a card and over `--muted`, `--card` once, an availability grid's busy block's title on the neutral fill, `--muted-foreground`, `--code-foreground` seven times, on
-`--code-surface`, on a 10% wash of `--destructive` and of `--success` over it, where a diff
+chip's time and the copy field's value on the same two 40% washes, the copy field's value inside a dialog on that 40% wash over a popover, the dropzone's headline on the 50% one over the page, the calendar's and the time picker's Clear on the 10% `--primary` hover wash over a popover, a rich editor's selected table cell on a 10% `--primary` wash over the page, a month navigator's hovered day on that wash over a card and over a sidebar, a data table's group header on a 5% `--primary` band over the page and over a card, and a hovered calendar row's title on a 50% wash over a card and over a popover, and on the field box's ground over the page and over a card, and on a numeric keypad key's ground inside a dialog: its `--background` fill in light, a 30% `--input` wash over a popover in dark, and an availability grid's tentative block's title on its 35% `--muted-foreground` hatch over a card and over `--muted`, `--card` once, an availability grid's busy block's title on the neutral fill, `--muted-foreground`, `--code-foreground` eight times, on
+`--code-surface`, on `--code-selection` at its own alpha over it, where the code editor marks a selection, on a 10% wash of `--destructive` and of `--success` over it, where a diff
 marks a line, on an 8% band of itself, where a diff folds a run and a log draws a heading, and on
 a 20% and a 30% wash of `--syntax-attribute`, where a log marks a search hit and the current one, and on a 10% wash of itself, where the code editor's Tab hint draws a key chip,
-`--syntax-meta` once, a diff's hunk header on that band, `--code-surface` once, the log's Jump to
+`--syntax-meta` twice, a diff's hunk header on that band and over `--code-selection`, the other
+seven syntax inks once each, over `--code-selection`, `--code-surface` once, the log's Jump to
 latest pill on a fill of the code ink, `--accent-foreground` once, on `--accent`, `--background` once, on `--foreground`, `--destructive-foreground` twice, on a solid `--destructive` (a count, the solid destructive button and the wash button's hover) and on a 10% `--foreground` wash over `--destructive`, where the solid destructive button is hovered,
 `--primary` six times, a link on the page and on a card, the time picker's Done and the calendar's Today plain on `--popover` and on their 10% hover wash over it, and a month navigator's hovered chevron on that wash over a card and over a sidebar, `--popover-foreground` once, the overlay's
 title on its `--popover` panel,
 `--destructive` seven times, over the page, a card, a popover, the column and a board's tray, and on the field box's ground over the page and over a card, and
 `--destructive-on-wash`, which carries six of the 119: the resting wash over the page, over a card and over a
-popover, the badge's wash over a chosen row's `--muted` (recorded), an 8% wash over a card, and plain on a card), but the system still draws four more
-that it does not. The four are below AA in kingfisher, three in light and
-one in dark, while graphite and noix clear them, the table head by 0.26.
+popover, the badge's wash over a chosen row's `--muted`, an 8% wash over a card, and plain on a card). Of the
+five above, four are closed and the fifth is among those 119, recorded.
 
 **One more the navigation ground adds, and it is not a pairing**, which is why the five above
 stay five. It is a mark rather than an edge, and it is named here because the entry in
@@ -1584,14 +1589,16 @@ green   dark  green-500 -0.404      red     light red-700     -0.066
 `gray` is the only one that parses throughout, in both modes. Nine values across four tones do
 not, so **which colour a reader sees depends on their display's gamut and their browser's
 mapping**, and no number in this repository describes it. That is a different kind of gap from
-the five pairings above: those are measured and below AA, these cannot be measured here at all.
+the five pairings above: those were measured and below AA, these cannot be measured here at all.
 
 #### `pairs` carries a mode now, and what that cost to find out
 
 This section used to say a `pairs` entry carries no mode, so the gate could only describe a
 pairing whose tokens and shares are the same in light and in dark — which is not the normal
 shape of a themed component here. It carries one: `modes` gives an entry per-mode values and
-`null` says it is not drawn in that mode at all.
+`null` says it is not drawn in that mode at all. A `mix` of 1 (the ground drawn at its own
+alpha, as the code editor's selection band is) is allowed only for a role every theme declares
+translucent, which `tests/contract.test.ts` holds.
 
 What the change bought is not coverage of one more entry, it is the end of a false pass. The
 destructive button hovered at `/20` in light and `/30` in dark until stage 18. With one share per
@@ -1654,8 +1661,8 @@ the entry.
 pairings, and the figures are not a near miss — they are an order of magnitude out:
 
 ```
---input   against the page     —  1.48    —  1.63    —  1.82   (dark only: the outline button's
---input   against a card       —  1.57    —  1.50    —  1.66    dark:border-input; see below)
+--input   against the page   1.26 1.48 1.28 1.63 1.26 1.82     (the outline button's dark edge,
+--input   against a card     1.26 1.57 1.28 1.50 1.26 1.66      the open-end label, the readout box)
 --border  against the page   1.26 1.26 1.28 1.44 1.26 1.57     (the tabs pill's resting edge,
                                                                 the toast's container)
 --border  against a card     1.26 1.32 1.28 1.33 1.26 1.43     (a row rule: the appearance
@@ -1673,15 +1680,14 @@ split-button join divider    2.54 1.93 2.63 1.80 1.98 1.74     (`primary-foregro
 ```
 
 Order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark.
-The dashes are not missing figures. `grep -rn border-input packages/vue/src` prints test lines
-and one comment in `button/index.ts` as well as **four declarations**, in three files: the
-outline button writes `dark:border-input`, so in light mode that edge is not drawn at all and a
-figure for it would be of nothing. `UntilDatePicker.vue` draws `border-input` in both modes, on
-the open-end label and on the toggle at rest, and `PinField.vue`'s read-only readout box
-(`BOX_READOUT`) draws it too; **those three edges have no row here and no measured figure**, and
-the dashes mean "not drawn" for the button only. (The colour picker's custom-hex field and the
+`grep -rn border-input packages/vue/src` prints test lines and one comment in `button/index.ts`
+as well as **four declarations**, in three files: the outline button writes `dark:border-input`,
+so in light mode that edge is not drawn there. `UntilDatePicker.vue` draws `border-input` in both
+modes, on the open-end label and on the toggle at rest, and `PinField.vue`'s read-only readout box
+(`BOX_READOUT`) draws it too, so the two rows read light as well: 1.26 1.28 1.26, as `--border`
+does, because every theme binds the two to one value there. (The colour picker's custom-hex field and the
 icon picker's search field drew `--input` as well, over `--popover` at **1.26 1.57 1.28 1.50 1.26
-1.66**, and were moved to `--muted-foreground`, **4.73 6.91 5.60 7.20 5.54 7.61**, which is the
+1.66**, and were moved to `--muted-foreground`, **5.51 6.91 5.60 7.20 5.54 7.61**, which is the
 rule for any active text field: its resting edge is `--muted-foreground`, never `--input`.) (`--input` is drawn in light as a _fill_ —
 `disabled:bg-input/50` — which is a surface and not the indicator this block is about.)
 kingfisher's dark `--border` and `--input` are translucent white (`oklch(1 0 0 / 10%)` and
@@ -1774,8 +1780,8 @@ on a card — the appearance picker's `divide-border`, a row-actions row's `bord
 **None of these is a gate failure, because none of them is gateable**, and none is a finding
 either: the playground's instrument reads ink, not edges. Whether a 1.26 edge is acceptable (it
 is decoration beside a cue that carries the state) or whether these want a 3:1 role of their own
-is one palette decision with all nine rows above, not nine oddities — and it is the same
-schema change as the mode dimension.
+was one palette decision with all nine rows above, not nine oddities, and the owner's palette
+decision of 2026-12-25 accepted them as they are: the rows are recorded and stay under 3:1.
 
 What is deliberately **not** in the block. A figure here needs its ground named or it is not a
 figure, so each of these carries every ground it is drawn on:
@@ -1783,8 +1789,8 @@ figure, so each of these carries every ground it is drawn on:
 - `--muted-foreground`, the resting edge of every field (`Input`, `SearchField`, `Textarea`, `SelectTrigger`,
   `Combobox`, `Checkbox`, `SegmentedChoice`, `SearchSelect`, `FilePreview`, and the field boxes
   of `TimePicker`, `ColourPicker`, `IconPicker`, `MultiSelect`, the tag input and the recipient
-  field): **4.73–8.32**
-  against the page, **4.73–7.61** against a card.
+  field): **5.49–8.32**
+  against the page, **5.49–7.61** against a card.
 - `--primary` as a checked or active edge (`Checkbox`'s checked box, the active pill in `Tabs`,
   the chosen option in `SegmentedChoice`): **5.79–13.38** against the page, **5.79–12.11**
   against a card or a popover, and **5.18–8.28** against the `--accent-tint` it fills on the two
@@ -2164,7 +2170,7 @@ Full strength, always with the gap. It is the only form that survives `--ring` b
 same colour as `--primary`, which it is in **five of the six** theme/mode pairs — noix light
 is the single exception, and even there the two are 1.42 apart. Without the gap, a ring on a
 `bg-primary` button measures **1.00** against the button's own fill. A halved ring is not an
-indicator either: `ring-ring/50` measures **1.79–3.92** against the page and **1.79–3.91**
+indicator either: `ring-ring/50` measures **1.96–3.92** against the page and **1.96–3.91**
 against a card, under the 3:1 a non-text indicator needs. At full strength the same ring
 measures **4.09–13.38** against the page and **4.09–12.11** against a card; the 4.09 is noix
 light (`--ring` `#008a9e` since the palette decisions of 2026-12-25), and is the number to re-measure if a theme is
@@ -2273,7 +2279,7 @@ buttons, the month and year selects and the footer buttons; `DateField.vue`: its
 `UntilDatePicker.vue`: the open-end button), inside a grid with `border-spacing-0.5` or a list
 that scrolls, where an offset ring would clip or collide with the next cell. On a selected
 day, a selected time row and a pressed open-end button the fill is `--primary` and `--ring` is
-the same token in five of six theme/mode pairs (**1.00**) and 1.77 in noix light, so those
+the same token in five of six theme/mode pairs (**1.00**) and 1.42 in noix light, so those
 three branches name `focus-visible:ring-primary-foreground`, a gated 4.5 pair. The second kind
 is a highlighted row inside a listbox, `ring-2 ring-inset ring-ring`.
 Six declarations of that second kind, across the rows of six families: `SelectItem`, the option row of
@@ -2287,9 +2293,10 @@ owner decision O3). An outset ring inside
 a scrolling list clips at the list's edge, and the ring is a second cue there rather than the
 only one — the row also takes a wash, and the wash alone is **1.09–1.27** against the popover,
 which is exactly why the ring is there. Measured inset against the row's own wash:
-**2.90–10.22** for the three option rows and the result window's chosen row, **2.85–9.80** for the create row and **2.89–10.21**
-for the menu row, all three of them noix light at the bottom; against the popover beyond the
-row, **3.28–12.11**.
+**3.61–10.22** for the three option rows, the result window's chosen row and the menu row, and
+**3.55–9.80** for the create row, all of them noix light at the bottom (2.85 to 2.90 there before
+the owner's palette decision of 2026-12-25 darkened that theme's `--ring`); against the popover
+beyond the row, **4.09–12.11**.
 
 **The third kind is a control inside a popover panel, and it is nineteen declarations in six
 families** (the slice that added the colour, icon and time pickers, slice G's column menu, the
@@ -2313,12 +2320,12 @@ restated string, kept inset so the panel's controls draw one ring;
 and a row's action buttons, three declarations: the list is drawn in `TaskTray`'s `p-0` panel,
 whose rows reach its edges and whose grouped region scrolls, and keeps the same inset ring where a
 caller docks it, so it reads as one thing wherever it sits (a hovered action's `--accent` under the
-ring is the recorded 2.90 in noix light, the command palette's entry); and
+ring is the command palette's entry, 3.61 at worst in noix light); and
 `TimePicker.vue`'s clock button, which is the one with a reason of its own, below. The
 panel (`PopoverPanel`) is `overflow-y-auto` with `p-2`, and a scrolling axis clips the other one
 too; inside it the time columns (`overflow-auto`, no padding) and the symbol list (`p-0.5`, 2px)
 are tighter than the 4px an outset ring and its gap need, and the rest take the same ring so
-the panel reads as one thing. The ring is `--ring` over `--popover` (**9.34 12.11 9.65 6.46 3.28
+the panel reads as one thing. The ring is `--ring` over `--popover` (**9.34 12.11 9.65 6.46 4.09
 7.51**, the six pairs in the usual order) and the active cell's is `--foreground` over it
 (**14.11–19.79**), every one over 3:1. **The clock button deviates for a different reason:** it is
 not in a scroller at all. It sits flush on the right edge of the field box, which draws its own
@@ -2329,7 +2336,7 @@ focus, inside the box.
 **The pressed filter chip in the notification list carries the first kind's collision, and names
 the same fix.** An inset ring is drawn on the chip's own fill, and a pressed chip's fill is
 `--primary`, so `--ring` over it is the one colour over itself: **1.00** in five of the six
-pairs and 1.77 in noix light, which is a focus indicator nobody can see on the control the
+pairs and 1.42 in noix light, which is a focus indicator nobody can see on the control the
 keyboard lands on first (the current filter). The pressed branch names
 `focus-visible:ring-primary-foreground`, the pair the chip's own label already clears at 4.5.
 Measured over the chip's own fill, in the usual order: **9.34 9.63 9.65 6.23 5.79 6.05**, and in
@@ -2345,7 +2352,7 @@ axis at the first and last column, and a scrolling axis clips the other one too.
 axis is already paid for — that box carries `py-1 -my-1`, the pattern recorded above — so the
 head could have taken an outset ring in that direction and in no other, and a ring that is
 drawn on two sides out of four is not an indicator. The ink is `--ring`, whose figures against
-the page (**3.28–13.38**) and against a card (**3.28–12.11**) are in "Focus" above; the head
+the page (**4.09–13.38**) and against a card (**4.09–12.11**) are in "Focus" above; the head
 takes no fill of its own unless the table is `flush`, where the header row is `bg-muted/50`. It
 stays inset, by ruling 31.
 
@@ -2376,7 +2383,8 @@ gives: the table's box scrolls sideways and clips the inline axis, so an outset 
 would be cut at the first and the last column. Its ink is `--ring`, over the row's own fill, which
 is the page while the row is at rest and a wash while the pointer is over it or the row is chosen
 (`bg-muted/50`). Over a card that wash is measured since the data table's cards drew the same
-ring on it (invariant 3: 3.15 at worst, noix light); over the page it is not measured.
+ring on it (invariant 3: 3.94 at worst, noix light), and over the page since the list-detail
+frame's entry (3.94 too).
 The paint was seen in Chromium (an inset box-shadow on the `tr`, with `:focus-visible` true) and
 has not been checked in Safari or Firefox, nor where an opaque pinned actions cell of a `flush`
 table might cover the ring's end (`docs/residuals.md`). A windowed table (`virtual`) draws the
@@ -2403,10 +2411,10 @@ and the week are one `grid` whose cells sit edge to edge with a 1px rule between
 events fill a cell's width, so an outset ring and its gap would land on the next cell, and the
 week scrolls on its block axis, which clips the inline one too. The ink is `--ring` over the
 cell's or the row's own ground: the card, the 50% `--muted` wash of a hovered row, or a bar's 10%
-tone wash. **Only the tone washes are entries** (four recorded indicators, 2.81 to 2.87 at worst,
-noix light, in the owner's ring bundle); the card (3.28) and the hovered row's wash (3.15) are
-measured by hand and no entry names them. A colour tone's wash is no entry at all, with the
-figures and the decision of the owner's ring bundle (invariant 3). The agenda is no grid: its rows
+tone wash. **Only the tone washes are entries of this family's** (four indicators, enforced since
+2026-12-25, 3.50 to 3.58 at worst, noix light); the card (4.09) and the hovered row's wash (3.94)
+are entries of other families. A colour tone's wash is no entry at all, measured by hand at 3.34
+at worst (invariant 3). The agenda is no grid: its rows
 take the outset recipe.
 
 **The eleventh kind is one declaration in one family**: the user menu's row trigger
@@ -2422,7 +2430,7 @@ field box for the reason the time picker's clock button gives: the box draws its
 the moment the input or the button holds focus, so the button's outset ring would land on those
 same 4px, and the inset ring says which of the two holds focus. Its ink is `--ring` over the
 field's ground, which is the page or a card in light and a 30% `--input` wash in dark; the figures
-against the page and a card are in "Focus" above (3.28 at worst, noix light), and the dark wash is
+against the page and a card are in "Focus" above (4.09 at worst, noix light), and the dark wash is
 not measured.
 
 **The thirteenth kind is three declarations in one family**: the month navigator's day, its
@@ -2430,7 +2438,7 @@ pressable week number and its two chevrons (`MONTH_NAVIGATOR_DAY`, `MONTH_NAVIGA
 `MONTH_NAVIGATOR_NAV`, `month-navigator/monthNavigatorClasses.ts`). The days sit edge to edge in a
 grid whose band runs across them, and the family is drawn in a navigation column and in popovers,
 so an outset ring and its gap would land on the next day or clip at the column's edge. The ink is
-`--ring`, enforced against a card, a popover and the band's `--muted` (3.28, 3.28 and 3.01 at
+`--ring`, enforced against a card, a popover and the band's `--muted` (4.09, 4.09 and 3.76 at
 worst, noix light); against the column it is the navigation row's entry. A selected day names
 `focus-visible:ring-primary-foreground`, as the date fields' selected day does, which is enforced
 against `--primary` (5.79 at worst, noix light).
@@ -2439,11 +2447,11 @@ against `--primary` (5.79 at worst, noix light).
 `TreeNavSection` (`TREE_NAV_SECTION_BUTTON`, `tree-nav/treeNavClasses.ts`), a full-width button
 flush in the navigation column, which takes the navigation row's inset ring for the navigation
 row's reason: an outset ring and its gap clip at the column's edge. Its ground is `--sidebar`, and
-its figures are the navigation row's against the column (3.12 at worst, noix light). The tree's own
+its figures are the navigation row's against the column (3.90 at worst, noix light). The tree's own
 rows add no declaration: they draw `navRowClass`, the sixth kind's string, and its figures, on the
 column and on a hovered or current row's `--sidebar-accent` fill. A drop-marked row's ring is read on
-the drop wash, a recorded entry at **2.71** in noix light, under 3:1 (invariant 3, the tree
-navigation's paragraph), and travels with the owner's ring bundle.
+the drop wash, an entry enforced since 2026-12-25 at 3.38 at worst in noix light (invariant 3,
+the tree navigation's paragraph).
 
 **The fifteenth kind is two declarations in one family**: the message list's active row
 (`MESSAGE_LIST_ROW_FOCUS`, `message-list/messageListClasses.ts`), drawn while the listbox holds
@@ -2453,10 +2461,10 @@ active to show is still seen; focusing the list makes no row active. The listbox
 `aria-activedescendant`, so the ring is a group variant on the row
 (`group-focus-visible/message-listbox:data-active:`) rather than the row's own `focus-visible`, and
 the rows sit in a scroller, where an outset ring and its gap would clip. Its ground is always the
-active row's opaque `--muted` (`--ring` against `--muted`, the month navigator's entry, 3.01 at
+active row's opaque `--muted` (`--ring` against `--muted`, the month navigator's entry, 3.76 at
 worst, noix light, whose site names the row). `messageListCascade.test.ts` (and its React twin)
 compiles the strings and resolves both rings in both rule orders. The listbox's ring is drawn on
-the page or the card the list sits on, the recipe's figures above (3.28 at worst, noix light).
+the page or the card the list sits on, the recipe's figures above (4.09 at worst, noix light).
 
 **The sixteenth kind is three declarations in one family**: the chat stream's message
 (`CHAT_MESSAGE`, `chat/chatClasses.ts`), its system line (`CHAT_SYSTEM`) and a message toolbar's
@@ -2466,39 +2474,40 @@ system lines, inside a scroller, where an outset ring and its gap would clip at 
 message is drawn edge to edge with the next one; a toolbar sits on a message's top edge, where an
 outset ring would land on the message above. The message's and the line's ink is `--ring` over the
 page or the card the stream sits on, which a message never washes (the approved page draws no row
-wash), so the recipe's figures above are theirs (3.28 at worst, noix light); the toolbar's is
-`--ring` against its `--popover` ground, the same 3.28. The conversation list adds no declaration:
+wash), so the recipe's figures above are theirs (4.09 at worst, noix light); the toolbar's is
+`--ring` against its `--popover` ground, the same 4.09. The conversation list adds no declaration:
 its rows and its listbox draw the message list's strings, the fifteenth kind's.
 
 **The seventeenth kind is one declaration in one family**: the availability grid's day cell
 (`AVAILABILITY_DAY_CELL`, `availability-grid/availabilityGridClasses.ts`), with `scale="days"`.
 The cells sit edge to edge with a 1px rule between them, inside a scroller under the sticky name
 column, so an outset ring and its gap would land on the next day or clip at the scroller's edge.
-Its ink is `--ring` against the card (3.28 at worst, noix light) and, on a day with no working
-hours, against `--muted` (3.01 at worst, noix light), both entries already.
+Its ink is `--ring` against the card (4.09 at worst, noix light) and, on a day with no working
+hours, against `--muted` (3.76 at worst, noix light), both entries already.
 
 **The eighteenth kind is one declaration in one family**: a timeline row's block
 (`TIMELINE_ROWS_BLOCK`, `timeline-rows/timelineRowsClasses.ts`). The blocks are one tab stop with a
 roving `tabindex`, inside a box that scrolls sideways and clips, and a block sits flush with the next
 lane and the next block, so an outset ring and its gap would clip at the box's edge or land on its
 neighbour. Its ink is `--ring` over the block's own ground: a tone's 10% wash over the card, where
-the calendar's recorded entries read it (2.81 to 2.87 in noix light, under 3:1, the owner's ring
-bundle), or the neutral block's opaque `--muted` (3.01 at worst, noix light, enforced).
+the calendar's entries read it (3.50 to 3.58 at worst in noix light, enforced since 2026-12-25),
+or the neutral block's opaque `--muted` (3.76 at worst, noix light, enforced).
 
 **The nineteenth kind is one declaration in one family**: an entry of the phone tab bar
 (`NAV_TAB`, `nav/navClasses.ts`). The entries fill the bar's cells edge to edge, and the bar sits
 flush on the screen's bottom edge, so an outset ring and its gap would land on the next entry or
 fall off the screen. The ring is drawn on the cell's edge, outside the current entry's pill, so its
-ground is always the bar's `--sidebar`: the navigation row's entry against the column (3.12 at
-worst, noix light), never the pill's `--sidebar-accent`, where it would read 2.90.
+ground is always the bar's `--sidebar`: the navigation row's entry against the column (3.90 at
+worst, noix light), never the pill's `--sidebar-accent`, where it read 2.90 when the bar was
+built (3.61 since 2026-12-25).
 
 **The twentieth kind is one declaration in one family**: a sortable tree's row
 (`SORTABLE_TREE_ROW`, `sortable-tree/sortableTreeClasses.ts`). The rows sit edge to edge with a
 1px gap and the tree is one tab stop with a roving `tabindex`, so an outset ring and its gap would
-land on the next row. Its ink is `--ring` over the page and a card at rest (3.28 at worst, noix
+land on the next row. Its ink is `--ring` over the page and a card at rest (4.09 at worst, noix
 light), a hovered row's 50% `--muted` wash (the ninetieth and eighty-seventh of `indicators`), a
-selected row's opaque `--muted` (3.01 at worst, noix light, enforced), and the "into" mark's wash,
-the recorded 2.85 in noix light, which is in the owner's ring bundle.
+selected row's opaque `--muted` (3.76 at worst, noix light, enforced), and the "into" mark's wash,
+the data table's drop-mark entry, enforced since 2026-12-25 at 3.55 in noix light.
 
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
@@ -2532,7 +2541,7 @@ recipe should not have to find them.
 aria-expanded:ring-1` — a 1px ring with no offset. It is **not** a focus indication: focus
   still comes from `Button`'s own recipe ring, which that class string does not touch. It says
   "the panel below me is open" by lifting the trigger's resting `--border` (**1.26–1.57**
-  against the page) to `--ring` (**3.28–13.38** against the page, **3.28–12.11** against a
+  against the page) to `--ring` (**4.09–13.38** against the page, **4.09–12.11** against a
   card). An outset gap here would read as a second focus ring beside the real one.
 - `SearchSelect`'s quick-create row (drawn from the same string by `MultiSelect` and, with
   `creatable`, by `Combobox` and `MorphSelect`'s entry) carries `border-primary/35`, which is a halved edge, the
