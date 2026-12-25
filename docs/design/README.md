@@ -10919,103 +10919,122 @@ which stacks.
 ## Stage 23: a Gantt chart and a tree diagram (`stage-23-gantt-tree-diagram.html`, 2026-12-25)
 
 **Status: proposal, awaiting the owner.** Two new families, G and B, each with its choices
-numbered on the page and the recommended one first; every pairing is measured in house order on
-the page, and neither family as recommended needs a new contract entry (`pairs` stays 110,
-`indicators` 146, `roles` 71).
+numbered on the page and the recommended one first, every mode drawn. Every pairing is measured
+in house order on the page. As recommended, G needs one new contract entry and B none:
+`--foreground` against `--muted` as an indicator (G-23 A), so `indicators` would be 147, `pairs`
+stays 110 and `roles` 71.
 
-**G, a Gantt chart (`gantt-chart`, `GanttChart`).** Tasks in phases, each a bar over calendar
-days, with progress, milestones, dependencies, today's line and a task column that stays put while
-the time scrolls.
+**G, a Gantt chart (`gantt-chart`, `GanttChart`), editable in every mode.** Tasks in phases, each
+a bar over calendar days at four scales, with progress, milestones, dependencies of four kinds,
+today's line, weekends and closed days, the critical path, a baseline, assignees and a resizable
+column set; bars, ends, progress, links, the plan and new tasks edited by pointer, touch and
+keyboard.
 
 - **G-1 A, a new family**, reusing by name the availability grid's scroller, sticky column, cell
-  ends and today's line, the timeline's box, plate, start edge and lifted ring, the sortable tree's
-  toggle and indent, core's `treeRows` and `treeKeyAction` and the badge's tones. B a presentation
-  of `timeline-rows`, whose minute axis, lanes, windows and multi-block carry a Gantt row does not
-  have, and which has no hierarchy or dependencies; C a bar column in `DataTable`.
-- **G-2 A, read-only in this stage**: open and shut, select, open, scroll, scale. Editing (a bar
-  lifted by Space and moved by a day, Shift for its end, progress as a slider, a dependency drawn
-  from a bar's end by pointer and from the row's menu by keyboard, and whether a move moves the
-  successors) is a stage of its own on the timeline's carry. B move and resize now; C everything.
-- **G-3 A, calendar dates** (`'YYYY-MM-DD'`, the end inclusive, counted in UTC days, today in
-  `timeZone`) at three scales, 28px, 12px and 4px a day; B the timeline's instants and run axis;
-  C one scale.
-- **G-4 A, a bar** is the tone's 10% wash on the timeline's opaque `--card` plate with its 3px
-  start edge, the title inside when it fits and after the bar when not, and the progress a 3px
-  `--primary` strip along its foot, read on the calendar's lifted-ring entries (each tone's wash
-  against `--primary`). B the strip in the tone's own fill (4.38 on warning, 4.11 on danger,
-  kingfisher light), two new indicators and an info twin; C a solid done share under the title.
-- **G-5 A, a phase** is a 6px `--muted-foreground` summary bar with notched ends and its done share
-  in `--primary`; B an ordinary neutral bar.
-- **G-6 A, a milestone** is a 14px `--foreground` diamond; B the diamond in a tone.
-- **G-7 A, a dependency** is a finish-to-start elbow, 1.5px `--muted-foreground` with an
-  arrowhead, under the bars' plates, `--primary` for the selected task's own: an indicator against
-  `--card` (the thirty-ninth of `indicators`, 4.74) and across a weekend against `--muted` (the
-  forty-fifth, 4.35). B `--border` lines (recorded, 1.26-1.43); C diagonals; D the other three
-  dependency types.
-- **G-8 A, a screen reader** gets a `role="tree"` task column whose rows carry the dates, the
-  progress and the dependencies in their name and description; the time is `aria-hidden`. B a
-  `treegrid`, whose ArrowLeft and ArrowRight are both cell moves and open and shut; C a hidden
-  table beside it.
-- **G-9 A, the keyboard** is the tree view pattern of "Keyboard ends" exactly, one tab stop, Space
-  selects, Enter opens, and the time scrolls the focused row's bar into view; nothing in the time
-  is focusable. B every bar a tab stop.
-- **G-10 A, today** is `AVAILABILITY_NOW` across the rows with the neutral "Today" badge in the
-  head; B today's column washed.
-- **G-11 A, a built-in head**: the label, the scale as a `SegmentedChoice` and an outline "Today"
-  button, `toolbar` false to drop it; B none.
-- **G-12 A, a phone** keeps the chart with a 132px task column at the week scale; B a list.
-- **G-13 A, a door**, `@noix-dev/brix-vue/gantt-chart` and `@noix-dev/brix-react/gantt-chart`,
-  because a week's start (`'locale'` included) is `resolveWeekStart` in
-  `date-picker/CalendarPanel`, as for `calendar-view` and `month-navigator`. The cost is uneven: a
-  Vue consumer has the date library through `reka-ui`, a React consumer installs `react-aria`,
-  `react-stately` and `@internationalized/date` only for a week's start. B the barrel with a named
-  week start only.
-- The paint order is the day grid once behind the rows, the connectors' one svg, the rows' isolated
-  cells (plates, bars, milestones and after-bar titles on `--card` plates), today's line, the sticky
-  column; the selected bar's ring is `z-10` inside its cell.
-- Rows follow the table density (44, 36, 32 and 28px) and are 44px at the touch size; the inset
-  focus ring on the task column's cell is a new kind of the recipe's exception, the twenty-first.
+  ends, today's line, closure hatch and conflict ring, the timeline's box, plate, start edge,
+  handles and lifted ring, the sortable tree's toggle, indent, handle, depth carry and drop mark,
+  the frames' separator, the data table's column menu, and core's `treeRows`, `treeKeyAction`,
+  `carryEscapeGuard`, `isHeldCarryKey` and `placeCarried`. B a presentation of `timeline-rows`; C
+  a bar column in `DataTable`.
+- **G-2 A, every mode now**, behind `editable` (off by default), with a task's own `readonly`
+  (focusable, selectable, never carried or a drop target). B read-only first.
+- **G-3 A, calendar dates** (`'YYYY-MM-DD'`, the end inclusive, UTC days, today in `timeZone`) at
+  `day`, `week`, `month` and `quarter` (28, 12, 4 and 1.5px a day), stepped by the head, Ctrl with
+  the wheel, a pinch, `+` and `-`, keeping the day under the pointer. B instants; C a continuous
+  zoom.
+- **G-4 A, a bar** is the tone's 10% wash on the timeline's `--card` plate with its 3px start edge,
+  the progress a 3px `--primary` strip along its foot. B the strip in the tone's fill (4.38 and
+  4.11, two new indicators and an info twin); C a solid done share.
+- **G-5 A, a phase follows its tasks**: a 6px `--muted-foreground` summary bar, no grips or knob;
+  moving it moves its tasks. B dates of its own.
+- **G-6 A, a milestone** is a 14px `--foreground` diamond that moves and never resizes; B a tone.
+- **G-7 A, all four kinds** (FS, SS, FF, SF) with a lag in working days, orthogonal elbows in
+  1.5px `--muted-foreground` under the plates (4.74 against a card, 4.35 across a weekend), the lag
+  on a plate. B finish to start only; C diagonals.
+- **G-8 A, a screen reader** gets a `role="tree"` task column whose rows carry the dates, working
+  days, progress, assignee, baseline difference and critical path; the time is `aria-hidden`. B a
+  `treegrid`; C a hidden table.
+- **G-9 A, the keyboard** is the tree view pattern at rest, and every edit is a carry with the
+  system's carry rules, from Space or the row's menu. B every bar a tab stop.
+- **G-10 A, today** is `AVAILABILITY_NOW`; **G-11 A, a built-in head** (scale, Today, Critical
+  path, Baseline, Columns); **G-12 A, a phone** keeps the chart (132px column), and a coarse pointer
+  gets 24px grips, no link dots and held-press drags.
+- **G-13, the door, both options open.** A a door (`resolveWeekStart` in
+  `date-picker/CalendarPanel`; a React consumer installs three date libraries only for a week's
+  start); B the barrel with a named week start only.
+- **G-14 A, moving and resizing** by a drag on the bar or its grips (ghost, lift ring, tip) and by
+  the dates carry (a working day, a week, the bounds, Shift for the end). B the pointer only.
+- **G-15 A, Space lifts the dates**; "Move in the plan" is in the menu. B Space lifts the row, the
+  sortable tree's precedent.
+- **G-16 A, a progress knob** (5% steps) and its carry from the menu. B a column field only.
+- **G-17 A, a dependency** drawn from a bar's end or start dot, removed from a pressed connector,
+  and by keyboard "Link to…" (skipping loops; arrows for the lag, Shift for the end) and
+  "Dependencies…" (kind, lag, Remove). B the panel only.
+- **G-18 A, successors are pushed** (`scheduling="push"`), live while carried and handed over as
+  `pushed`. B `free`, a broken link ringed; C refuse.
+- **G-19 A, working days** (`workWeek` less `closed`) for durations, lags, pushes and steps. B
+  calendar days.
+- **G-20 A, the plan** moves by the sortable tree's depth carry and the row's handle; a task that
+  takes a child becomes a phase. B within a phase only.
+- **G-21 A, a task added inline** in the column, its bar drawn dashed. B an event only.
+- **G-22 A, answers as props** (`change`, `move`, `link`, `add`, as on `TimelineRows`): a loop and a
+  date out of `bounds` never reach them; the carry clamps or skips, a pointer is refused with the
+  conflict ring. B events after the fact.
+- **G-23 A, the critical path**, opt-in (`critical`), a 2px `--foreground` ring outside a 1px gap,
+  2.5px connectors and words; the selected `--primary` wins. It needs the one new entry
+  (`--foreground` against `--muted`, 12.18 at worst). B `--destructive`; C dashed.
+- **G-24 A, a baseline**, a 4px bar under a 20px bar; B a hollow outline.
+- **G-25 A, the assignee**, a face after the title and a column; B inside the bar.
+- **G-26 A, weekends and closed days** (the closure hatch) at the day and week scales only; B
+  every scale.
+- **G-27 A, the columns**: one separator and the `ColumnMenu`; B a grip per column.
+- **G-28 A, snap** a day, a week at the quarter scale (keys always a working day); bars at least
+  6px, no grips under 24px. B one snap.
+- **G-29 A, print rules**; B `fitToPage`; C an export, out of scope.
+- Rows follow the table density and are 44px at the touch size; the inset focus ring on the task
+  column's cell is a new kind of the recipe's exception, the twenty-first.
 
-**B, a tree diagram (`tree-diagram`, `TreeDiagram`, in the barrel).** A hierarchy drawn as cards
-joined by connectors.
+**B, a tree diagram (`tree-diagram`, `TreeDiagram`, in the barrel), fully flexible.**
 
 - **B-1 A, a tidy tree in core** (`treeDiagramLayout`, Buchheim, Jünger and Leipert's linear form
-  of Walker's algorithm over fixed 200×64 cards), pure, so a server places every card. B
-  `d3-hierarchy` behind a door (ISC, 105 kB unpacked, no dependencies, the same algorithm); C
-  `d3-flextree` (WTFPL, 704 kB unpacked, pins `d3-hierarchy` at `^1`); D `elkjs` (EPL-2.0 or
-  GPL-3.0, 8.2 MB unpacked). The sizes are the registry's unpacked figures; minified sizes were not
-  measured.
-- **B-2 A, `orientation`**, `down` and `across` (in the reading direction); B down only.
-- **B-3 A, a node** is a card: a 32px presence face or icon tile, a title, a second line, the tone a
-  4px start edge, a `node` slot; B the tone as a badge.
-- **B-4 A, the card's own look** sets it apart: in light `--card` is `--background`, so only the
-  recorded 10% `--foreground` hairline (1.23-1.28) and a shadow do, and the connectors
-  (`--muted-foreground` against the page, the fortieth of `indicators`, 4.74) and the text carry
-  the structure. B a `--muted-foreground` edge on every card; C a `--muted` canvas (a card on it
-  1.09 to 1.19, the connectors 4.35).
-- **B-5 A, a shut branch** shows a "+n" neutral badge on its stub, the count in the node's name,
-  `openDepth` 2; B a chevron in the card.
-- **B-6 A, fitting** is scrolling on both axes plus the location map's zoom plate (in, out, fit;
-  50% to 150%, `+` and `-` outside a type-ahead prefix, Ctrl with the wheel, a pinch), `zoom` a
-  model. The connectors keep 1.5px (`vector-effect: non-scaling-stroke`) and the rings and the
-  selected edge 2px (`2px / zoom`) at every zoom, so no indicator is halved; text under 100% is an
-  overview. B scrolling; C always fitted.
-- **B-7 A, the keyboard** is the tree view pattern over the drawn nodes in depth-first order, in
-  both orientations; the cards stand apart, so they take the outset focus ring. B spatial arrows.
-- **B-8 A, a narrow phone** gets an outline under `compactBelow` (`'sm'` by default), the sortable
-  tree's rows read-only at 44px, as `CalendarView`'s `compactBelow`; its rows take an inset ring,
-  the twenty-second kind. B the diagram panned; C a container query.
+  of Walker's algorithm), pure, with `compact`. B `d3-hierarchy` behind a door (ISC, 105 kB
+  unpacked); C `d3-flextree` (WTFPL, 704 kB); D `elkjs` (EPL-2.0 or GPL-3.0, 8.2 MB). Sizes are
+  the registry's unpacked figures.
+- **B-2 A, four orientations** (`down`, `up`, `across`, `across-reverse`) and `compact`; B two; C
+  radial, weighed and not recommended.
+- **B-3 A, three templates**: a 200×64 card, a 150×32 pill and the `node` slot; B the card only.
+- **B-4 A, the card's own look** sets it apart; B a `--muted-foreground` edge; C a `--muted`
+  canvas.
+- **B-5 A, a "+n" badge** on a shut branch, `openDepth` 2, "Levels" (everything, or to a level)
+  and the node's menu; B a chevron in the card.
+- **B-6 A, a continuous zoom** from 25% to 200% (Ctrl or ⌘ with the wheel, a pinch, `+` and `-`,
+  the plate with Fit and Fit the branch); indicators keep their width at every zoom. B steps; C
+  always fitted.
+- **B-7 A, the tree view pattern** in all four orientations; `+`, `=`, `-`, `/` and the page keys
+  never start type-ahead; Shift with the arrows extends a selection, Ctrl+A selects all,
+  Shift+F10 opens the node's menu. B spatial arrows.
+- **B-8 A, an outline** under `compactBelow`; its rows take an inset ring, the twenty-second kind.
+- **B-9 A, panning** by a drag on the canvas and the page keys; B the scrollbars only.
+- **B-10 A, the filter hides the rest**, opens the paths to the hits, underlines them in
+  `--warning` and rings the current one, Enter and Shift+Enter step. B dim at 40% (2.52 and 1.69,
+  under every floor); C dim the connectors only.
+- **B-11 A, "Show from here"** with a `Breadcrumbs` trail back; B Fit the branch only.
+- **B-12 A, single, multiple or no selection**, with events; B single only.
+- **B-13 A, the path to the root** in 2px `--primary`; B none.
+- **B-14 A, a minimap**, offered and off; B always on; C none.
+- **B-15 A, large trees** laid out whole and drawn in view (`virtual`, as `DataTable`'s), and lazy
+  `unloaded` children with a spinner and a failed card; B everything drawn.
+- **B-16 A, moving** from "Move" by the sortable tree's carry and by a pointer drag with its "into"
+  mark and a drop line; the marked card's second line turns `--foreground` (4.00 muted). B
+  read-only.
 
-**Labels.** `labels/gantt-chart.ts` (`GANTT_CHART_LABELS`) and `labels/tree-diagram.ts`
-(`TREE_DIAGRAM_LABELS`): 18 new keys, with `calendarViewTodayLabel`, `locationMapZoomIn` and
-`locationMapZoomOut` reused from `common.ts`; the page lists them.
+**Labels.** `labels/gantt-chart.ts` (`GANTT_CHART_LABELS`, 67 new keys) and `labels/tree-diagram.ts`
+(`TREE_DIAGRAM_LABELS`, 31 new keys): 98 new keys, with `calendarViewTodayLabel`, the two zoom
+keys and the tree navigation's carry sentences and hints reused from `common.ts` by name, as the
+sortable tree reads them; the page lists them.
 
-**Contract.** No new entry for either family as recommended. G draws on the twenty-ninth,
-twenty-sixth, twenty-fourth, eightieth, twentieth, fourth, eleventh, seventy-fourth and forty-seventh
-of `pairs`, and the hundred-and-twenty-third to hundred-and-twenty-sixth, twenty-seventh,
-thirty-third, thirty-ninth, forty-fifth, hundred-and-first, the tone edges against a card, the
-eighty-third and eighty-fifth of `indicators`, with the fifth and thirty-second recorded. B draws on
-the twenty-ninth, twenty-sixth, twenty-eighth, twenty-fifth and twenty-fourth of `pairs`, and the
-fortieth, thirty-ninth, thirty-fourth, thirty-third, eighty-sixth and forty-fifth of `indicators`,
-with the seventh, eighth and third recorded. A bar's tone edge against its own wash has no
-spelling, as the calendar's bar edge has none.
+**Contract.** One new entry, G-23 A's `--foreground` against `--muted` (18.15 14.48 16.31 12.18
+15.96 12.58, enforced at 3:1). Everything else is an entry already, named on the page by its
+spelling and place; the readings no entry holds (muted ink on a drop wash at 4.00, B-10 B's dimmed
+text) are avoided and said so. A bar's tone edge against its own wash has no spelling, as the
+calendar's bar edge has none.

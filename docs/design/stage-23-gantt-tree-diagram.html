@@ -71,6 +71,7 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
 .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:24px 28px;align-items:start}
 .vr{display:grid;gap:8px;align-content:start;justify-items:start;min-width:0}
 .vr.full{justify-items:stretch}
+.cols.wide{grid-template-columns:repeat(auto-fill,minmax(min(600px,100%),1fr))}
 .vr.full>*,.phone>*{min-width:0;max-width:100%}
 .st{font-size:11px;font-weight:600;color:var(--muted-foreground)}
 .phone{width:min(100%,360px);padding:12px 10px;border-radius:24px;background:var(--background);box-shadow:0 0 0 1px var(--border),0 0 0 8px color-mix(in oklab,var(--foreground) 8%,transparent)}
@@ -164,9 +165,59 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
 .gt-dense .gt-sum{top:10px}
 .gt-dense .gt-ms{top:7px}
 .gt-dense .gt-name .lb{font-size:12px}
+/* closed days: the availability grid's closure hatch (AVAILABILITY_CLOSURE) */
+.gt-days i.cl{background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--muted-foreground) 35%,transparent) 0 3px,transparent 3px 7px)}
+.gt-head .gt-name .lb.hd{font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.gt-ch,.gt-c{flex:none;width:50px;font-size:11px;text-align:start;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gt-ch.n,.gt-c.n{width:40px;text-align:end}
+.gt-ch.f,.gt-c.f{width:34px;display:flex;justify-content:center}
+.gt-c{color:var(--muted-foreground)}
+.gt-row.sel .gt-c,.gt-row.into .gt-c,.gt-row.into .gt-name .dt{color:var(--foreground)}
+.gt-sep{position:absolute;top:10px;inset-inline-start:calc(var(--col) - 4px);z-index:11;display:grid;place-items:center;width:8px;height:28px;color:var(--muted-foreground);cursor:col-resize}
+.gt-sep svg{width:6px;height:12px}
+.gt-head{position:relative}
+.face.sm{width:20px;height:20px;font-size:8.5px;margin-inline-start:4px}
+.gt-c .face.sm{margin:0}
+.gt-lock{display:inline-grid;flex:none;width:14px;color:var(--muted-foreground)}
+.gt-lock svg{width:12px;height:12px}
+.gt-hdl{display:inline-grid;place-items:center;flex:none;width:12px;color:var(--muted-foreground)}
+.gt-hdl svg{width:6px;height:11px}
+.gt-hd{position:absolute;inset-block:0;width:8px;display:grid;place-items:center;color:var(--ink);cursor:ew-resize}
+.gt-hd i{width:3px;height:16px;border-radius:2px;background:currentColor}
+.gt-hd.s{inset-inline-start:0}.gt-hd.e{inset-inline-end:0}
+.gt-hd.coarse{width:24px}
+.gt-knob{position:absolute;z-index:4;top:25px;width:10px;height:10px;margin-inline-start:-5px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 2px var(--card);cursor:ew-resize}
+.gt-phone .gt-knob{top:29px}
+.gt-dot{position:absolute;z-index:4;top:13px;width:10px;height:10px;margin-inline-start:-5px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 2px var(--primary);cursor:crosshair}
+.gt-bar.ghost{opacity:.4}
+.gt-tip{position:absolute;z-index:5;top:8px;padding:2px 6px;border-radius:6px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:11px;font-weight:600;white-space:nowrap}
+.gt-links path.pre{stroke:var(--primary);stroke-dasharray:5 3;stroke-width:2}
+.gt-links path.pre.no{stroke:var(--destructive)}
+.gt-bar.refused{box-shadow:0 0 0 1px var(--card);outline:2px dashed var(--destructive);outline-offset:1px;z-index:3}
+.gt-bar.crit,.gt-ms.crit{box-shadow:0 0 0 1px var(--card),0 0 0 3px var(--foreground)}
+.gt-links path.crit{stroke:var(--foreground);stroke-width:2.5}
+.gt-links .ah.crit{fill:var(--foreground)}
+.gt-body.based .gt-bar,.gt-body.based .gt-plate,.gt-body.based .gt-after{top:4px;height:20px}
+.gt-body.based .gt-knob{top:19px}
+.gt-base{position:absolute;z-index:2;top:27px;height:4px;border-radius:2px;background:var(--muted-foreground)}
+.gt-lag{position:absolute;z-index:3;padding:0 3px;border-radius:3px;background:var(--card);font-size:10px;font-weight:600;color:var(--muted-foreground);white-space:nowrap;line-height:14px}
+.gt-row.ghost{opacity:.4}
+.gt-row.into .gt-name{background:color-mix(in srgb,var(--primary) 10%,var(--card));outline:2px dashed var(--primary);outline-offset:-2px}
+.gt-chip{position:absolute;z-index:12;display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 4px 10px color-mix(in oklab,var(--foreground) 14%,transparent);font-size:12px;font-weight:600;white-space:nowrap}
+.gt-chip svg{width:6px;height:11px;color:var(--muted-foreground)}
+.gt-input{flex:1;display:flex;align-items:center;height:26px;min-width:0;padding:0 6px;border:1px solid var(--muted-foreground);border-radius:6px;font-size:12.5px;color:var(--foreground);box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ring)}
+.dark .gt-input{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.gt-input .caret{display:inline-block;width:1px;height:14px;margin-inline-start:1px;background:var(--foreground)}
+.gt-addbtn{border:0;background:none;padding:0 4px;font:inherit;font-size:12.5px;font-weight:600;color:var(--primary-on-wash);cursor:pointer}
+.gt-pre{position:absolute;z-index:2;top:6px;height:24px;border-radius:5px;border:1.5px dashed var(--muted-foreground)}
+.gt-hint{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:7px 12px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted-foreground)}
+.gt-hint b{color:var(--foreground);font-weight:600}
+.gt-hint kbd{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:4px;background:var(--muted);color:var(--foreground);font:600 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace}
+.gt-hint .no{color:var(--destructive);font-weight:600}
 
 /* ======================= B: the tree diagram ============================== */
 .td-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.td-wrap{position:relative}
 .td-box{position:relative;overflow:auto;padding:4px;border-radius:12px;box-shadow:0 0 0 1px var(--border);max-height:520px}
 .td-canvas{position:relative;transform-origin:0 0}
 [dir=rtl] .td-canvas{transform-origin:100% 0}
@@ -189,6 +240,37 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
 .zp button{display:grid;place-items:center;width:32px;height:32px;border:0;background:transparent;color:var(--foreground);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
 .zp button+button{border-top:1px solid var(--border)}
 .zp .pct{display:grid;place-items:center;height:22px;border-top:1px solid var(--border);font-size:10px;font-weight:600;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.td-links path.pth{stroke:var(--primary);stroke-width:2}
+.td-box.dim .td-links{opacity:.4}
+.td-node.dimmed{opacity:.4}
+.td-node.pill{height:32px;width:150px;border-radius:99px;padding:0 14px;gap:8px;border-inline-start:0}
+.td-node.pill .dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--edge)}
+.td-node.into{background:color-mix(in srgb,var(--primary) 10%,var(--card));outline:2px dashed var(--primary);outline-offset:-2px}
+.td-node.into small{color:var(--foreground)}
+.td-node.ghost{opacity:.4}
+.td-node.lift{box-shadow:inset 0 0 0 2px var(--primary),0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.td-node.cur{box-shadow:0 0 0 2px var(--warning)}
+.td-node.failed{border-inline-start-color:transparent}
+.td-node .no{color:var(--destructive)}
+.td-node .lk2{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+mark.td-hit{background:none;color:inherit;font-weight:700;text-decoration:underline 2px var(--warning);text-underline-offset:2px}
+.td-spin{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:20px;height:20px;color:var(--muted-foreground)}
+.td-spin svg{width:14px;height:14px}
+.td-dropline{position:absolute;width:2px;border-radius:1px;background:var(--primary)}
+.td-mini{position:absolute;inset-inline-end:8px;bottom:8px;z-index:5;padding:6px;border-radius:8px;background:var(--background);box-shadow:0 0 0 1px var(--border)}
+.td-mini rect{fill:var(--muted)}
+.td-mini rect.vp{fill:none;stroke:var(--primary);stroke-width:1.5}
+.td-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.td-title{font-size:14px;font-weight:700;margin-inline-end:auto}
+.td-crumbs{display:flex;align-items:center;gap:6px;margin-inline-end:auto;font-size:13px}
+.td-crumbs .sep{color:var(--muted-foreground)}
+.td-crumbs [aria-current]{font-weight:600;color:var(--foreground)}
+.td-search{display:inline-flex;align-items:center;gap:6px;height:30px;min-width:220px;padding:0 8px;border:1px solid var(--muted-foreground);border-radius:calc(var(--radius) - 2px);font-size:12.5px;color:var(--foreground)}
+.dark .td-search{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.td-search svg{width:14px;height:14px;color:var(--muted-foreground)}
+.td-search .v{flex:1}
+.td-search .ph{color:var(--muted-foreground)}
+.td-search .ct{font-size:11px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
 .ol{display:grid;gap:1px;padding:4px}
 .ol-row{display:flex;align-items:center;gap:8px;min-height:44px;padding-inline-end:8px;border-radius:8px}
 .ol-row.foc{box-shadow:inset 0 0 0 2px var(--ring)}
@@ -212,8 +294,8 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
 <main>
 
 <h1>Stage 23 — a Gantt chart and a tree diagram</h1>
-<p class="lede"><b>PROPOSAL, awaiting the owner.</b> Two new families, each with its choices numbered and the recommended one first. <b>G</b> is a Gantt chart: tasks in phases that open and shut, each a bar over a time axis of days, weeks or months, its progress inside the bar, milestones as diamonds, dependencies drawn as connectors, today's line, and a task column that stays put while the time scrolls. <b>B</b> is a tree diagram: a hierarchy drawn as cards joined by connectors, top-down or across, each card a title, a second line, a face or an icon and a tone, branches that shut behind a count, scrolled and zoomed to fit, and an outline on a narrow phone.</p>
-<p class="lede">The examples come from the bicycle workshop: the winter rebuild of the hire fleet, 1 December 2026 to 12 January 2027, today Thursday 10 December; and the workshop's people and benches. Every figure was measured with <code>packages/tokens/src/contrast.ts</code> over the roles read with <code>css.ts</code>, in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark), under the light selector and both dark preludes (which agree for every reading here), pair path for inks and indicator path for edges, bars, lines and rings. Entries are named by their spelling first and by their place in <code>contract.json</code> today (110 <code>pairs</code>, 146 <code>indicators</code>, 71 <code>roles</code>) second. Readings under their floor are marked <span class="under">like this</span>, and an indicator under 4.5 that clears its 3:1 <span class="soft">like this</span>. <b>Neither family as recommended needs a new contract entry.</b></p>
+<p class="lede"><b>PROPOSAL, awaiting the owner.</b> Two new families, each with its choices numbered and the recommended one first. <b>G</b> is a Gantt chart, editable in every mode: tasks in phases that open and shut, each a bar over a time axis of days, weeks, months or quarters, its progress, milestones, dependencies of all four kinds with lags, today's line, weekends and closed days, the critical path, a baseline, assignees, a resizable column set; bars moved and resized, progress dragged, dependencies drawn and removed, tasks moved in the plan and added inline, by pointer, touch and keyboard, each change an answer the caller can refuse; and print rules. <b>B</b> is a tree diagram, fully flexible: a hierarchy drawn as cards or pills or the caller's template, in four orientations with a compact form, branches that shut behind a count and open by level, zoomed, panned and fitted, a filter that finds and steps through hits, a branch shown on its own with a trail back, single and multiple selection with the path to the root, an optional minimap, large and lazy trees, nodes moved by drag and keyboard, and an outline on a narrow phone.</p>
+<p class="lede">The examples come from the bicycle workshop: the winter rebuild of the hire fleet, 1 December 2026 to 12 January 2027, today Thursday 10 December; and the workshop's people and benches. Every figure was measured with <code>packages/tokens/src/contrast.ts</code> over the roles read with <code>css.ts</code>, in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark), under the light selector and both dark preludes (which agree for every reading here), pair path for inks and indicator path for edges, bars, lines and rings. Entries are named by their spelling first and by their place in <code>contract.json</code> today (110 <code>pairs</code>, 146 <code>indicators</code>, 71 <code>roles</code>) second. Readings under their floor are marked <span class="under">like this</span>, and an indicator under 4.5 that clears its 3:1 <span class="soft">like this</span>. <b>As recommended, G needs one new contract entry and B none:</b> <code>--foreground</code> against <code>--muted</code> as an indicator, for the critical path across a weekend (G-23 A), which would make <code>indicators</code> 147.</p>
 <p class="toc"><a class="lk" href="#g">G The Gantt chart</a><a class="lk" href="#b">B The tree diagram</a><a class="lk" href="#decisions">Open choices</a><span>·</span><a class="lk" href="index.html">Index</a></p>
 
 <!-- ======================= G ======================= -->
@@ -221,24 +303,28 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
   <header>
     <p class="n">Stage 23 · a new family · G</p>
     <h2>G — a Gantt chart</h2>
-    <p><b>What exists, and why it is not enough.</b> <code>timeline-rows</code> draws blocks in rows over an axis of minutes or instants (stage 21, T), with lanes for overlaps, a carry by pointer and keyboard, and clamping to a row's window. Its rows are flat, its unit is the minute, a row holds several blocks, and nothing joins one block to another. <code>availability-grid</code> brings the scroller with a sticky name column and the 4px of focus room (<code>AVAILABILITY_SCROLL</code>, <code>AVAILABILITY_NAME</code>, <code>AVAILABILITY_CELL</code>'s 18px ends) and today's line (<code>AVAILABILITY_NOW</code>). <code>tree-nav</code> and <code>sortable-tree</code> bring a flat <code>parentKey</code> hierarchy and the tree view keyboard (core's <code>treeRows</code> and <code>treeKeyAction</code>). The chart family brings axes and series colours, the line chart's range band a translucent span; neither is a row per task. A Gantt row holds one task, its unit is the calendar day, rows nest, and tasks are joined by their dependencies, so the proposal is a <b>new family</b>, <code>gantt-chart</code>, that reuses those parts and strings rather than a fourth presentation of <code>timeline-rows</code> (G-1 A).</p>
-    <p><b>The proposal.</b> <code>GanttChart</code> takes flat <code>tasks</code> (<code>key</code>, <code>parentKey</code>, <code>label</code>, <code>start</code> and <code>end</code> as calendar dates, <code>progress</code>, <code>milestone</code>, <code>tone</code>, <code>dependsOn</code>). It is <b>read-only in this stage</b>: phases open and shut, a task is selected and opened, the time scrolls and the scale changes, and nothing is moved (G-2 A). The axis is calendar days at three scales, 28px, 12px and 4px a day (G-3 A). A task is the tone's 10% wash on the timeline's card plate, its 3px start edge in the tone, its title inside when it fits and after the bar when not, and its progress a 3px <code>--primary</code> strip along the bar's foot (G-4 A). A phase is a summary bar over its children with notched ends, its done share in <code>--primary</code> (G-5 A). A milestone is a 14px <code>--foreground</code> diamond (G-6 A). A dependency is a finish-to-start elbow in <code>--muted-foreground</code> with an arrowhead, drawn under the bars, turning <code>--primary</code> for the selected task (G-7 A). The task column is a <code>role="tree"</code> whose rows carry the dates, the progress and the dependencies in words; the bars are drawn for the eye (G-8 A, G-9 A). Today is the availability grid's line with a "Today" badge in the head (G-10 A). A built-in head holds the scale and "Today" (G-11 A). A phone keeps the chart with a 132px task column at the week scale (G-12 A). The family is a door, <code>@noix-dev/brix-vue/gantt-chart</code>, because a week's start comes from <code>date-picker/CalendarPanel</code>'s <code>resolveWeekStart</code>, as for <code>calendar-view</code> and <code>month-navigator</code> (G-13 A).</p>
+    <p><b>What exists, and why it is not enough.</b> <code>timeline-rows</code> draws blocks in rows over an axis of minutes or instants (stage 21, T), with lanes for overlaps, a carry by pointer and keyboard, edge handles and clamping to a row's window. Its rows are flat, its unit is the minute, a row holds several blocks, and nothing joins one block to another. <code>availability-grid</code> brings the scroller with a sticky name column and the 4px of focus room (<code>AVAILABILITY_SCROLL</code>, <code>AVAILABILITY_NAME</code>, <code>AVAILABILITY_CELL</code>'s 18px ends), today's line (<code>AVAILABILITY_NOW</code>), the closure hatch (<code>AVAILABILITY_CLOSURE</code>) and the conflict ring (<code>AVAILABILITY_CONFLICT</code>). <code>tree-nav</code> and <code>sortable-tree</code> bring a flat <code>parentKey</code> hierarchy, the tree view keyboard (core's <code>treeRows</code> and <code>treeKeyAction</code>), the depth carry and the drop mark. The frames bring the resizable separator (<code>frames/listDetailClasses.ts</code>, <code>SEPARATOR</code> and <code>SEPARATOR_GRIP</code>), the data table its column menu (<code>ColumnMenu</code> with <code>reorder</code>). A Gantt row holds one task, its unit is the calendar day, rows nest, and tasks are joined by their dependencies, so the proposal is a <b>new family</b>, <code>gantt-chart</code>, that reuses those parts and strings (G-1 A).</p>
+    <p><b>The proposal, every mode in this stage.</b> <code>GanttChart</code> takes flat <code>tasks</code> and is read-only unless <code>editable</code>; a task can be <code>readonly</code> on its own (G-2 A). The axis is calendar days at four scales, 28px, 12px, 4px and 1.5px a day, stepped between by the head, Ctrl with the wheel, a pinch and <code>+</code> and <code>-</code> (G-3 A). A bar is its tone's wash on a card plate with its progress as a <code>--primary</code> strip (G-4 A); a phase follows its tasks (G-5 A); a milestone is a diamond (G-6 A); dependencies come in all four kinds with a lag (G-7 A). At rest the keyboard is the tree view pattern over the task column (G-8 A, G-9 A). <b>Editing:</b> a pointer drags a bar, its two end grips and its progress knob, draws a dependency from a bar's end dot to another bar, and drags a row by its handle in the column; a touch does the same after a held press. The keyboard lifts the dates with Space (G-15 A) and reaches every other edit from the row's menu, each a carry with the system's carry rules (G-14 to G-21). Successors are pushed forward (G-18 A), durations, lags and pushes count working days (G-19 A), and every change is a prop that answers, as on <code>TimelineRows</code> and <code>Board</code>, so the caller can refuse it (G-22 A). The head also turns on the critical path (G-23 A) and a baseline (G-24 A); a bar can show its assignee (G-25 A); weekends and closed days are drawn (G-26 A); a column set beside the names is resized by the frames' separator (G-27 A); and the chart prints (G-29 A). The family is a door, <code>@noix-dev/brix-vue/gantt-chart</code>, or the barrel, G-13's two options.</p>
   </header>
 
   <div class="pane" data-pane="light">
     <p class="pl">Light</p>
     <div class="vr full">
-      <p class="st">Recommended: the day scale, 240px task column, today 10 December; "Wait for delivery" is selected (its row <code>--muted</code>, its bar ringed, its dependencies in <code>--primary</code>), "Fit drivetrains" holds the focus ring, "Strip-down" is shut</p>
+      <p class="st">Recommended, editable at rest: the day scale, today 10 December, closed 24 to 26 December and 31 December to 1 January (the hatch); "Wait for delivery" is selected (its row <code>--muted</code>, its bar ringed, its grips, its progress knob and its two link dots shown), "Fit drivetrains" holds the focus ring, "Strip-down" is shut, "True the wheels" starts four days after "Fit drivetrains" starts (start to start, <code>+4 d</code>), each row's handle in the column, "Order chains and cassettes" locked</p>
       <div data-gantt="day"></div>
     </div>
     <div class="cols" style="margin-top:20px">
       <div class="vr full">
-        <p class="st">The week scale (12px a day), the same tasks</p>
+        <p class="st">The week scale (12px a day), the closed days still hatched</p>
         <div class="gt-week" data-gantt="week"></div>
       </div>
       <div class="vr full">
-        <p class="st">The month scale (4px a day): every title after its bar</p>
+        <p class="st">The month scale (4px a day): every title after its bar, no hatch</p>
         <div data-gantt="month"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">The quarter scale (1.5px a day): the quarter and its months in the head; a pointer edits by the week here, the keys by the day</p>
+        <div data-gantt="quarter"></div>
       </div>
       <div class="vr full">
         <p class="st">The dense table density (28px rows)</p>
@@ -249,7 +335,43 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
         <div data-gantt="own"></div>
       </div>
     </div>
-    <p class="st" style="margin-top:20px">A phone at 360px (G-12 A): the 132px task column, the week scale, 44px rows at the touch size; and right to left, where the time runs from the right and every connector is mirrored</p>
+
+    <p class="st" style="margin-top:24px">Every mode at once (G-23 A to G-27 A): the critical path on (a 2px <code>--foreground</code> ring outside a 1px gap and 2.5px connectors), the baseline under each bar, the column set (start, end, working days, done, who) with the separator's grip in the head, the assignee's face after a bar</p>
+    <div class="vr full" style="margin-top:8px"><div data-gantt="modes"></div></div>
+
+    <p class="st" style="margin-top:24px">Editing, by pointer (and by touch after a held press)</p>
+    <div class="vr full" style="margin-top:8px">
+      <p class="st">G-14 A, a bar dragged: "Weld the cracked frame" three days on, its ghost behind at 40%, its copy ringed, the place it would land in a tip; the selected bar's grips and knob</p>
+      <div data-gantt="drag"></div>
+    </div>
+    <div class="cols wide" style="margin-top:20px">
+      <div class="vr full">
+        <p class="st">G-7 A, the four kinds (each pair on two rows): finish to start, start to start with a day's lag, finish to finish with two, start to finish</p>
+        <div data-gantt="kinds"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">G-17 A, a dependency drawn from "Wait for delivery"'s end dot to "Test rides": the dashed preview, the target ringed</p>
+        <div data-gantt="link"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">G-22 A, a refused target: a link from "Test rides" back to "Order chains and cassettes" would make a loop; the dashed <code>--destructive</code> ring outside a 1px gap, and the reason</p>
+        <div data-gantt="refuse"></div>
+      </div>
+    </div>
+    <div class="vr full" style="margin-top:20px">
+      <p class="st">G-20 A, moving in the plan: "Weld the cracked frame" dragged by its handle onto "Rebuild" (the "into" mark), its row a ghost, the chip under the pointer</p>
+      <div data-gantt="plan"></div>
+    </div>
+    <p class="st" style="margin-top:24px">Editing, by keyboard</p>
+    <div class="vr full" style="margin-top:8px">
+      <p class="st">G-15 A, the dates carried: Space lifted "Fit drivetrains", one working day on (17 to 18 December; the closed days keep it five working days long); its successors are drawn pushed past the range, which grows to hold them (G-18 A); the hint bar names the keys</p>
+      <div data-gantt="carry"></div>
+    </div>
+    <div class="vr full" style="margin-top:20px">
+      <p class="st">G-21 A, a task added inline in "Parts": the field in the column, the bar it will take drawn dashed; "+ Add a task" ends each open phase</p>
+      <div data-gantt="add"></div>
+    </div>
+    <p class="st" style="margin-top:24px">A phone at 360px (G-12 A): the 132px task column, the week scale, 44px rows; the selected bar's grips reach 24px for a coarse pointer, and its link dots are left to the row's menu; and right to left, where the time runs from the right and every connector is mirrored</p>
     <div class="cols" style="margin-top:8px">
       <div class="vr"><div class="phone gt-phone gt-week" data-gantt="phone"></div></div>
       <div class="vr"><div class="phone gt-phone gt-week" dir="rtl" data-gantt="phone-rtl"></div></div>
@@ -259,21 +381,39 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
 
   <h3 class="dh">The proposed API</h3>
   <div class="api">
-    <div><p>Vue (<code>@noix-dev/brix-vue/gantt-chart</code>)</p><pre class="code">&lt;GanttChart
+    <div><p>Vue (<code>@noix-dev/brix-vue/gantt-chart</code>, or the barrel: G-13)</p><pre class="code">&lt;GanttChart
   :tasks="rebuild"
   label="Winter rebuild"
+  editable
+  :closed="workshopShut"
   v-model:open="open"
   v-model:selected="selected"
   v-model:scale="scale"
+  v-model:critical="critical"
+  v-model:column-width="columnWidth"
+  :columns="['start', 'end', 'duration', 'progress', 'assignee']"
+  :change="saveDates"
+  :move="saveOrder"
+  :link="saveLink"
+  :add="addTask"
   time-zone="Europe/Berlin"
   @task-open="openJob"
 /&gt;</pre></div>
-    <div><p>React (<code>@noix-dev/brix-react/gantt-chart</code>)</p><pre class="code">&lt;GanttChart
+    <div><p>React (<code>@noix-dev/brix-react/gantt-chart</code>, or the barrel)</p><pre class="code">&lt;GanttChart
   tasks={rebuild}
   label="Winter rebuild"
+  editable
+  closed={workshopShut}
   open={open} onOpenChange={setOpen}
   selected={selected} onSelectedChange={setSelected}
   scale={scale} onScaleChange={setScale}
+  critical={critical} onCriticalChange={setCritical}
+  columnWidth={w} onColumnWidthChange={setW}
+  columns={['start', 'end', 'duration', 'progress', 'assignee']}
+  onChange={saveDates}
+  onMove={saveOrder}
+  onLink={saveLink}
+  onAdd={addTask}
   timeZone="Europe/Berlin"
   onTaskOpen={openJob}
 /&gt;</pre></div>
@@ -282,54 +422,107 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
 // interface GanttTask {
 //   key: string; parentKey?: string | null;   // the tree shape of TreeNavNode and SortableTreeNode
 //   label: string;
-//   start: string; end?: string;              // inclusive; a task with children takes its span from them
-//   progress?: number;                        // 0..1; a phase's is its children's, weighted by days
-//   milestone?: boolean;                      // drawn at `start`; `end` is ignored
+//   start?: string; end?: string;             // inclusive; none: "Not planned", a drag across the row plans it
+//   progress?: number;                        // 0..1; a phase's is its children's, weighted by working days
+//   milestone?: boolean;                      // drawn at `start`; `end` is ignored; moves, never resizes
 //   tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';   // stateToneClasses; default info
-//   dependsOn?: string[];                     // finish-to-start: this task starts after each one ends
+//   dependsOn?: (string | GanttLink)[];       // a key alone is finish to start with no lag
+//   baseline?: { start: string; end?: string };   // the planned dates, drawn under the bar
+//   assignee?: { name: string; initials: string; src?: string };   // the presence face
+//   readonly?: boolean;                       // focusable, selected, opened; never moved or linked
 //   disabled?: boolean;                       // focusable, heard, not selected or opened
 // }
-// ganttSpan(tasks) · ganttDays(start, end) · ganttScaleWidth('day' | 'week' | 'month') 28 | 12 | 4
-// ganttRoutes(rows, places) the connectors' elbows · ganttWords(task, labels) a row's name
+// interface GanttLink { key: string; kind?: 'FS' | 'SS' | 'FF' | 'SF'; lag?: number }   // lag in working days, may be < 0
+// ganttSchedule(tasks, { closed, workWeek }) -> { places, critical, slack }   // the forward and backward pass
+// ganttPush(tasks, change, calendar) -> the successors a change moves, or a loop
+// ganttLoop(tasks, from, to) -> the path a new link would close, or null
+// ganttWorkDays(start, end, calendar) · ganttAddWorkDays(date, n, calendar) · ganttScaleWidth(scale) 28 | 12 | 4 | 1.5
+// ganttSnap(scale, by) 'day' | 'week'   // a pointer snaps to a week at the quarter scale; the keys always by a day
+// ganttRoutes(rows, places, kind) the connectors' elbows · ganttWords(task, labels) a row's name
 //
-// props   tasks, label (the tree's name), scale ('day' default; a model), open (a model: open keys,
-//         default every phase), selected (a model: a key or null), range ({ start, end }, default
-//         the tasks' span with a week either side), today (a date; default the clock in timeZone),
-//         timeZone, locale, weekStart (WeekStart, 'locale' default), columns (('start' | 'end' |
-//         'progress')[], drawn in the task column; default none), toolbar (true), surface
-//         ('card' default | 'page'), class
-// events  update:open, update:selected, update:scale, task-open (the task; Enter or a double press),
+// props   tasks, label (the tree's name), editable (false), scale ('day' default; a model: 'day' | 'week' |
+//         'month' | 'quarter'), open (a model: open keys, default every phase), selected (a model),
+//         range ({ start, end }, default the tasks' span with a week either side), bounds ({ start?, end? }:
+//         where an edit may reach, default none), today (a date; default the clock in timeZone),
+//         timeZone, locale, weekStart (WeekStart, 'locale' default; G-13), workWeek (the open weekdays,
+//         default Monday to Friday), closed (dates or (date) => boolean), scheduling ('push' default | 'free'),
+//         critical (a model, false), baseline (a model, false), columns (('start' | 'end' | 'duration' |
+//         'progress' | 'assignee')[], default none), columnWidth (a model, px: the name and the column set,
+//         160 to half the box), toolbar (true), surface ('card' default | 'page'), class
+//         change, move, link, add: the answers below (props, not emits, as on TimelineRows and Board)
+// events  update:open, update:selected, update:scale, update:critical, update:baseline,
+//         update:column-width, task-open (the task: Enter, a double press, "Open" in its menu),
 //         range-change ({ start, end, scale } as drawn)
-//         React: onOpenChange, onSelectedChange, onScaleChange, onTaskOpen, onRangeChange, and
-//         defaultOpen, defaultSelected, defaultScale for the uncontrolled form
-// slots   task (a row's label), bar (a bar's text), empty                React: render props
+//         React: onOpenChange, onSelectedChange, onScaleChange, onCriticalChange, onBaselineChange,
+//         onColumnWidthChange, onTaskOpen, onRangeChange, and defaultOpen, defaultSelected, defaultScale,
+//         defaultCritical, defaultBaseline, defaultColumnWidth for the uncontrolled form; onChange, onMove,
+//         onLink and onAdd are the four answers
+// slots   task (a row's label), bar (a bar's text), menu (more rows in a row's menu), empty   React: render props
+//
+// THE ANSWERS: each is called once per drop that changes something, with `by` ('pointer' | 'key') and
+// `from` (what was there), and answers as TimelineRows' change does: true or nothing keeps it, false puts it
+// back (said as Escape is), a string puts it back and says "{label} was not changed: {reason}" assertively,
+// a promise is waited for, the change drawn where it was dropped and nothing else movable until it settles.
+// An inline handler that returns a value refuses by it (`@change="last = $event.key"` returns a string):
+// write a block or a function that returns nothing.
+//   change({ key, part: 'dates' | 'start' | 'end' | 'progress', start, end, progress, by,
+//            from: { start, end, progress }, pushed: { key, start, end, from: { start, end } }[] })
+//   move({ key, parentKey, index, by, from: { parentKey, index } })
+//   link({ action: 'add' | 'change' | 'remove', from: key, to: key, kind, lag, by,
+//          was?: { kind, lag } })                        // 'change' and 'remove' carry what it was
+//   add({ parentKey, index, label, start, end, by })     // the caller writes the task into `tasks`
+// A change that crosses `bounds` or closes a loop never reaches an answer: the carry clamps at the bound
+// and says so, the link carry skips a looping task, a pointer over one is refused (G-22).
 //
 // class strings (gantt-chart/ganttChartClasses.ts)
 //   GANTT_CHART_BOX     TIMELINE_ROWS_BOX
-//   GANTT_CHART_SCROLL  'overflow-x-auto py-1 [scroll-padding-inline:calc(240px+18px)_18px]'
-//   GANTT_CHART_HEAD    'flex h-12 border-b border-border'
+//   GANTT_CHART_SCROLL  'overflow-x-auto py-1 [scroll-padding-inline:calc(var(--brix-gantt-col)+18px)_18px]'
+//   GANTT_CHART_HEAD    'relative flex h-12 border-b border-border'
 //   GANTT_CHART_ROW     'flex h-9 border-b border-border last:border-b-0'   (density, control size below)
-//   GANTT_CHART_NAME    'sticky start-0 z-10 flex w-60 shrink-0 items-center gap-1 border-e
+//   GANTT_CHART_NAME    'sticky start-0 z-10 flex w-(--brix-gantt-col) shrink-0 items-center gap-1 border-e
 //                        border-border bg-card ps-2 pe-2.5 outline-none focus-visible:ring-2
 //                        focus-visible:ring-inset focus-visible:ring-ring max-sm:w-33'
-//   GANTT_CHART_NAME_SELECTED 'bg-muted'  (its dates and words: + 'text-foreground')
+//   GANTT_CHART_NAME_SELECTED 'bg-muted'  (its dates, columns and words: + 'text-foreground')
 //   GANTT_CHART_NAME_HOVER    'hover:bg-[color-mix(in_srgb,var(--muted)_50%,var(--card))]'
+//   GANTT_CHART_NAME_INTO     SORTABLE_TREE_ROW_DROP over --card (its dates and columns: 'text-foreground')
+//   GANTT_CHART_NAME_LIFTED   TREE_NAV_ROW_LIFTED   GANTT_CHART_HANDLE SORTABLE_TREE_HANDLE
 //   GANTT_CHART_INDENT  sortableTreeIndent(depth)           GANTT_CHART_TOGGLE SORTABLE_TREE_TOGGLE
+//   GANTT_CHART_COLUMN  'w-12.5 shrink-0 text-[11px] text-muted-foreground tabular-nums'
+//   GANTT_CHART_SEPARATOR SEPARATOR · GANTT_CHART_SEPARATOR_GRIP SEPARATOR_GRIP (frames/listDetailClasses.ts)
 //   GANTT_CHART_CELL    AVAILABILITY_CELL ('relative isolate shrink-0 px-[18px]')
-//   GANTT_CHART_DAYS    a day rule every --brix-gantt-day (28px | 12px | 4px), as AVAILABILITY_TIMELINE
+//   GANTT_CHART_DAYS    a day rule every --brix-gantt-day (28px | 12px | 4px | 1.5px), as AVAILABILITY_TIMELINE
 //   GANTT_CHART_WEEKEND 'bg-muted'  (the day scale only)
-//   GANTT_CHART_PLATE   TIMELINE_ROWS_PLATE at 'top-1.5 h-6'
+//   GANTT_CHART_CLOSED  AVAILABILITY_CLOSURE  (the day and week scales; under 12px a day it is not drawn)
+//   GANTT_CHART_PLATE   TIMELINE_ROWS_PLATE at 'top-1.5 h-6' (with a baseline: 'top-1 h-5')
 //   GANTT_CHART_BAR     'absolute top-1.5 flex h-6 items-center overflow-hidden rounded-[5px] pe-1.5
 //                        text-[11.5px] font-bold whitespace-nowrap' + stateToneClasses[tone]
-//                        + TIMELINE_ROWS_EDGE
+//                        + TIMELINE_ROWS_EDGE   (at least 6px wide)
 //   GANTT_CHART_PROGRESS 'absolute start-0 bottom-0 h-[3px] bg-primary'
 //   GANTT_CHART_ACTIVE  'z-10 ring-2 ring-primary'   (the selected task's bar; inside the isolated cell)
+//   GANTT_CHART_LIFTED  TIMELINE_ROWS_LIFTED · GANTT_CHART_COPY TIMELINE_ROWS_COPY · the ghost 'opacity-40'
+//   GANTT_CHART_HANDLE_* TIMELINE_ROWS_HANDLE, _START, _END, _BAR (8px, 24px for a coarse pointer)
+//   GANTT_CHART_KNOB    'absolute z-10 size-2.5 -ms-[5px] rounded-full bg-primary shadow-[0_0_0_2px_var(--card)]
+//                        cursor-ew-resize pointer-coarse:after:absolute pointer-coarse:after:-inset-2'
+//   GANTT_CHART_LINK_DOT 'absolute z-10 size-2.5 -ms-[5px] rounded-full bg-card
+//                        shadow-[inset_0_0_0_2px_var(--primary)] cursor-crosshair'   (fine pointer only)
+//   GANTT_CHART_PREVIEW 'fill-none stroke-primary stroke-2 [stroke-dasharray:5_3]'
+//   GANTT_CHART_REFUSED AVAILABILITY_CONFLICT's shape, dashed: 'shadow-[0_0_0_1px_var(--card)]
+//                        outline-2 outline-dashed outline-destructive outline-offset-1'
+//   GANTT_CHART_CRITICAL 'shadow-[0_0_0_1px_var(--card),0_0_0_3px_var(--foreground)]'
+//   GANTT_CHART_LINK_CRITICAL 'stroke-foreground stroke-[2.5]'
+//   GANTT_CHART_BASELINE 'absolute top-[27px] h-1 rounded-[2px] bg-muted-foreground'
+//   GANTT_CHART_LAG     'absolute z-10 rounded-[3px] bg-card px-[3px] text-[10px] font-semibold
+//                        text-muted-foreground'   (on the card's plate, never on a weekend)
+//   GANTT_CHART_FACE    AVATAR_FACE at size-5, after the bar on its plate
+//   GANTT_CHART_TIP     the popover panel's look at 'px-1.5 py-0.5 text-[11px]'
+//   GANTT_CHART_HINT    the sortable tree's hint bar (keycaps: KEYCAP)
+//   GANTT_CHART_ADD     'text-[12.5px] font-semibold text-primary-on-wash' · the field: Input's box
+//   GANTT_CHART_PENDING 'rounded-[5px] border-[1.5px] border-dashed border-muted-foreground'
 //   paint order, in the body: the day grid once behind every row (GANTT_CHART_GRID), then the
-//   connectors' one svg, then the rows, whose cells are `isolate` (AVAILABILITY_CELL) and hold the
-//   plates, bars, summaries, milestones and after-bar labels, then today's line, then the sticky
-//   column (z-10); a grid drawn per row could not lie under a connector that crosses rows
-//   GANTT_CHART_AFTER_PLATE TIMELINE_ROWS_PLATE under an after-bar title and a milestone, so a
-//   connector or a day rule passes under the text and the diamond, never through them
+//   connectors' one svg, then the lag tags, then the rows, whose cells are `isolate` (AVAILABILITY_CELL)
+//   and hold the plates, bars, summaries, milestones and after-bar labels, then the selected bar and a
+//   copy (z-10), today's line, then the sticky column (z-10, later in the order) and the drag chip (z-20)
+//   GANTT_CHART_AFTER_PLATE TIMELINE_ROWS_PLATE under an after-bar title and a milestone
 //   GANTT_CHART_AFTER   'absolute top-1.5 flex h-6 items-center rounded-[5px] bg-card px-1 text-[11.5px]
 //                        font-semibold text-foreground whitespace-nowrap'
 //   GANTT_CHART_SUMMARY 'absolute top-[13px] h-1.5 bg-muted-foreground' (done: a bg-primary part,
@@ -338,19 +531,30 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
 //                        bg-foreground rtl:translate-x-1/2'
 //   GANTT_CHART_LINK    'fill-none stroke-muted-foreground stroke-[1.5]' (the selected task's: stroke-primary)
 //   GANTT_CHART_NOW     AVAILABILITY_NOW, GANTT_CHART_NOW_DOT AVAILABILITY_NOW_DOT
+//   print: '@media print' as 'print:overflow-visible print:static' on the scroller and the sticky column,
+//   the head 'print:table-header-group', each row 'print:break-inside-avoid', the washes
+//   'print:[print-color-adjust:exact]', the head's tools, the handles, the knob, the dots and the hint
+//   'print:hidden'
 // labels: core/src/labels/gantt-chart.ts, GANTT_CHART_LABELS (below)</pre>
 
   <h3 class="dh">Keyboard and reading</h3>
   <ul class="kb">
-    <li><b>One tab stop, the tree view pattern.</b> The task column is a <code>role="tree"</code> named by <code>label</code>, its rows <code>treeitem</code>s with <code>aria-level</code>, <code>aria-expanded</code> on a phase and <code>aria-selected</code>, one tab stop with a roving <code>tabindex</code> (the current row, else the selected, else the first). It is <code>TreeNav</code>'s and <code>SortableTree</code>'s pattern from "Keyboard ends" unchanged: ArrowUp and ArrowDown walk the drawn rows and clamp, Home and End go to the first and last, ArrowRight in the reading direction opens a shut phase and enters an open one, ArrowLeft shuts or climbs, <code>*</code> opens every shut sibling, a printable key is type-ahead over the names for 500 ms, an arrow, Home or End with Alt, Ctrl or Meta is the browser's. Space selects the row; Enter selects it and says <code>task-open</code>, once however long it is held. Core's <code>treeRows</code> and <code>treeKeyAction</code> drive it, as they drive both trees.</li>
-    <li><b>The time follows the focus.</b> A row that takes the focus scrolls its bar (or its milestone) into view in the time, by the scroller's <code>scroll-padding-inline</code> past the sticky column, so the bar of the row the keyboard is on is always on screen. Nothing in the time is focusable: a bar, a milestone and a connector are pointer targets only (a press selects the row, a double press opens it), so there is one order and one way in.</li>
-    <li><b>A row's name says what the bar shows.</b> "Wait for delivery, 9 to 16 December, 60% done", with its dependencies as its description, "After Order chains and cassettes", and a milestone "Parts in, milestone, 17 December". A phase says its span and its weighted progress. The bars, the connectors, the head and today's line are <code>aria-hidden</code>. A treegrid (G-8 B) was weighed: its ArrowLeft and ArrowRight move between cells, which is the same key as open and shut, and a reader gains no cell worth the move.</li>
-    <li><b>Focus.</b> The rows sit edge to edge inside a scroller under a sticky column, so the ring is inset on the task column's cell, <code>--ring</code> against <code>--card</code> (the eighty-third of <code>indicators</code>, <span class="soft">3.28</span>, noix light) on the selected row's <code>--muted</code> (the eighty-fifth, <span class="soft">3.01</span>) and on a hovered row's 50% wash (the eighty-seventh, <span class="soft">3.15</span>): a new kind of the control-state recipe's inset exception, the twenty-first, one declaration. The head's scale choice and "Today" button take the outset recipe.</li>
-    <li><b>Densities and the touch size.</b> The rows follow the table density, because the chart is a table of tasks: 44px comfortable, 36px normal, 32px compact, 28px dense, the bar staying 24px and centred (22px at dense). The touch size makes the row 44px whatever the density and the toggle 2.75rem, and the bars keep their size. The page density does not read the chart.</li>
-    <li><b>Right to left.</b> The time runs from the inline start, so the first day is on the right, the start edge and the notches mirror, the connectors are drawn mirrored and enter a bar from its right, and the dates are <code>&lt;bdi&gt;</code>.</li>
+    <li><b>At rest, one tab stop, the tree view pattern.</b> The task column is a <code>role="tree"</code> named by <code>label</code>, its rows <code>treeitem</code>s with <code>aria-level</code>, <code>aria-expanded</code> on a phase and <code>aria-selected</code>, one tab stop with a roving <code>tabindex</code> (the current row, else the selected, else the first). It is <code>TreeNav</code>'s and <code>SortableTree</code>'s pattern from "Keyboard ends" unchanged: ArrowUp and ArrowDown walk the drawn rows and clamp, Home and End go to the first and last, ArrowRight in the reading direction opens a shut phase and enters an open one, ArrowLeft shuts or climbs, <code>*</code> opens every shut sibling, a printable key is type-ahead over the names for 500 ms, an arrow, Home or End with Alt, Ctrl or Meta is the browser's. <b>Space selects the row; with <code>editable</code>, Space outside a running type-ahead prefix lifts its dates and selects it</b> (G-15 A). Enter says <code>task-open</code>, once however long it is held. Shift+F10 and the ContextMenu key open the row's menu. Core's <code>treeRows</code> and <code>treeKeyAction</code> drive it.</li>
+    <li><b>The row's menu holds every other edit</b>, each named by what it does, the ones a locked task cannot take disabled with "Locked" as their reason: Open; Change the dates (the Space carry); Change the start; Change the end; Change the progress; Move in the plan; Link to…; Dependencies…; Add a task below; and the caller's <code>menu</code> rows. A milestone's menu has only Move the date, Move in the plan, Link to… and Dependencies…, and a phase's Change the dates (its children move with it) and Move in the plan.</li>
+    <li><b>The dates carry (G-14 A, G-15 A).</b> ArrowLeft and ArrowRight move the task a working day in the reading direction, PageUp and PageDown a week, Home and End to the first and last place <code>bounds</code> and <code>range</code> allow; Shift with ArrowLeft or ArrowRight moves its end alone. "Change the start" and "Change the end" start the same carry with the arrows on that end alone. Every step clamps at <code>bounds</code> (where the hint says "The plan ends on 12 January"), at a task's own other end (a task is at least one working day) and lands only on open days, the push drawn live (G-18 A). Space or Enter drops; Tab drops and lets the browser move on; Escape puts the task and everything it pushed back and is cancelled in the window's capture phase (core's <code>carryEscapeGuard</code>, so a dialog round the chart stays open); a held Space or Enter acts once (<code>isHeldCarryKey</code>); the arrows repeat. The carry belongs to the task's key (as <code>placeCarried</code> holds an item by its id), so a re-render keeps it and only the task leaving <code>tasks</code> ends it, said as a removal. A polite live region says each place: "Fit drivetrains, 18 to 28 December, 5 working days, and 3 tasks after it".</li>
+    <li><b>The progress carry (G-16 A).</b> "Change the progress" lifts the knob: ArrowLeft and ArrowRight by 5% in the reading direction, PageUp and PageDown by 25%, Home 0% and End 100%, the same drop, Tab and Escape; said "Wait for delivery, 65% done". A phase's progress is its children's and has no carry.</li>
+    <li><b>The plan carry (G-20 A)</b> is the sortable tree's depth carry over the task column, from "Move in the plan": the row is drawn where it would land, ArrowUp and ArrowDown walk the places at its level, ArrowRight in the reading direction puts it into the row above (a task that takes a child becomes a phase, its dates then its children's; never into a milestone or a locked task), ArrowLeft one level out, Home and End the first and last places of the top level; type-ahead, <code>*</code> and the menu key do nothing while it is carried; the bars follow the rows live. The same drop, Tab and Escape.</li>
+    <li><b>The link carry (G-17 A).</b> "Link to…" draws the dashed preview from the task's end and lifts a target: ArrowUp and ArrowDown walk the other tasks, skipping every one the link would loop through (said "Order chains and cassettes skipped: it comes before Test rides already"), ArrowLeft and ArrowRight in the reading direction change the lag by a working day, Shift with ArrowLeft or ArrowRight switches which end of the target, and Alt is the browser's; the hint names the kind as it changes ("finish to start", "finish to finish"). "Dependencies…" opens a popover panel listing the task's own, each with its kind as a <code>SegmentedChoice</code> (FS, SS, FF, SF, named in full), its lag as a <code>DurationField</code> in days and a Remove button, so a link is changed or removed without a pointer.</li>
+    <li><b>Adding (G-21 A).</b> "Add a task below" and the "+ Add a task" row at the end of each open phase put a field in the column (Input's box, focused); Enter adds it (<code>add</code>, its dates after the task above, one working day), Escape or a blur with nothing typed takes the field away, Tab adds and moves on.</li>
+    <li><b>The time follows the focus.</b> A row that takes the focus, and a carried task at every step, scrolls its bar into view, by the scroller's <code>scroll-padding-inline</code> past the sticky column. Nothing in the time takes the focus: a bar, a grip, the knob, a link dot and a connector are pointer targets (a press selects the row, a double press opens it, a press on a connector selects it, draws it in <code>--primary</code> and offers "Remove the link" in a small popover), so there is one order and one way in, and every pointer edit has its menu twin.</li>
+    <li><b>A row's name says what the bar shows.</b> "Wait for delivery, 9 to 16 December, 6 working days, 60% done, Mara Linden, 2 days later than planned, on the critical path", with its dependencies as its description, "After Order chains and cassettes finishes", "Starts 4 days after Fit drivetrains starts". A phase says its span and its weighted progress, a locked task "locked". The bars, the connectors, the head and today's line are <code>aria-hidden</code>. A treegrid (G-8 B) was weighed: its ArrowLeft and ArrowRight move between cells, which is the same key as open and shut.</li>
+    <li><b>The head, the separator and the zoom.</b> In the tab order before the tree: the scale (a <code>SegmentedChoice</code>, Days to Quarters), "Today", the "Critical path" and "Baseline" toggles and "Columns" (the data table's <code>ColumnMenu</code>, which shows, hides and reorders them); after the tree, the separator, <code>role="separator"</code> with its value in px, the frames' keys (ArrowLeft and ArrowRight in the reading direction by 16px, clamped at 160px and half the box, Home and End to them). Ctrl with the wheel, a pinch and <code>+</code> and <code>-</code> on the tree, outside a running type-ahead prefix and never starting one, step the scale, keeping the day under the pointer (or the focused bar, for a key) where it was; a name starting with <code>+</code> or <code>-</code> is not reached by type-ahead.</li>
+    <li><b>Focus.</b> The rows sit edge to edge inside a scroller under a sticky column, so the ring is inset on the task column's cell, <code>--ring</code> against <code>--card</code> (the eighty-third of <code>indicators</code>, <span class="soft">3.28</span>, noix light) on the selected row's <code>--muted</code> (the eighty-fifth, <span class="soft">3.01</span>) and on a hovered row's 50% wash (the eighty-seventh, <span class="soft">3.15</span>): a new kind of the control-state recipe's inset exception, the twenty-first, one declaration. A row under the "into" mark draws it on the drop wash, the data table's recorded <span class="under">2.85</span> in noix light, which travels with the owner's ring bundle. The head's controls, the separator and the field take the outset recipe.</li>
+    <li><b>Densities, the touch size and a coarse pointer.</b> The rows follow the table density, because the chart is a table of tasks: 44px comfortable, 36px normal, 32px compact, 28px dense, the bar staying 24px and centred (22px at dense, 20px with a baseline). The touch size makes the row 44px whatever the density and the toggle 2.75rem, and the bars keep their size. A coarse pointer widens the grips to 24px past the bar's ends and the knob's target to 26px, and draws no link dots, which on a phone overlap the grips: there a link is made from the row's menu. A bar narrower than 24px shows no grips at all, and narrower than 6px is drawn at 6px; its edits stay in the menu.</li>
+    <li><b>Right to left.</b> The time runs from the inline start, so the first day is on the right, the start edge, the grips and the notches mirror, the connectors and the preview are drawn mirrored and enter a bar from its right, and the dates are <code>&lt;bdi&gt;</code>.</li>
   </ul>
-  <div data-figs='["g name","g muted","g bar info","g bar success","g bar warning","g bar danger","g bar neutral","g prog info","g prog success","g prog warning","g prog danger","g prog neutral","g line","g line weekend","g primary card","g primary weekend","g milestone","g edge info","g edge success","g edge warning","g edge danger","g rule","g weekend","g ring","g ring selected","g hover fg","g hover muted","g sel muted","g ring hover","g prog own success","g prog own warning","g prog own danger"]'></div>
-  <p class="ns"><b>No new entry.</b> Every ink in the task column and the head sits on <code>--card</code>: a name, a month and an after-bar title <code>--foreground</code> (the twenty-ninth of <code>pairs</code>, 14.11 at worst), the dates and the day numbers <code>--muted-foreground</code> (the twenty-sixth, 4.73, kingfisher light); a hovered row's are the fifty-percent <code>--muted</code> wash's (the seventy-fourth and forty-seventh, 4.53), and a selected row's turn <code>--foreground</code> on <code>--muted</code> (the twenty-fourth), because its dates in <code>--muted-foreground</code> would read 4.34 in kingfisher light, by no entry. A bar's title is its tone's ink on its 10% wash over the plate's <code>--card</code> (the eightieth, twentieth, fourth and eleventh, <b>4.63</b> at worst, danger in kingfisher light), the neutral bar <code>--foreground</code> on <code>--muted</code>. <b>The progress strip is <code>--primary</code> on every tone</b>, so it is read on the entries the calendar's lifted ring already holds, each tone's wash spelled as the ink and <code>--primary</code> as the ground (the hundred-and-twenty-sixth, hundred-and-twenty-third, hundred-and-twenty-fourth and hundred-and-twenty-fifth of <code>indicators</code>, 4.96 at worst), and on the neutral bar <code>--primary</code> against <code>--muted</code> (the twenty-seventh); the selected bar's ring is the same readings and, on its outer side, <code>--primary</code> against <code>--card</code> (the thirty-third), as are today's line, a phase's done share and the selected task's connectors. A connector, a summary bar and a toggle are <code>--muted-foreground</code> against <code>--card</code> (the thirty-ninth, <span class="soft">4.74</span>) and, across a weekend, against <code>--muted</code> (the forty-fifth, <span class="soft">4.35</span>); a milestone is <code>--foreground</code> against <code>--card</code> (the hundred-and-first), on a 24px <code>--card</code> plate of its own as the after-bar titles are, so a weekend, a day rule or a connector passes under it and never beside it. The tone edges are the status dot's fills against a card. The day rules (<code>--border</code>, the fifth) and the weekend columns (<code>--muted</code>, the thirty-second) are recorded: the day numbers carry the days. <b>What has no spelling:</b> a bar's 3px tone edge against its own wash, as the calendar's bar edge has none (<code>docs/residuals.md</code> would name it). <b>G-4 B's cost:</b> the tone's own fill as the strip reads 4.78 for success (the hundred-and-twenty-ninth) and, by hand, <span class="soft">4.38</span> for warning and <span class="soft">4.11</span> for danger in kingfisher light, two new indicators and an info twin.</p>
+  <div data-figs='["g name","g muted","g bar info","g bar success","g bar warning","g bar danger","g bar neutral","g prog info","g prog success","g prog warning","g prog danger","g prog neutral","g line","g line weekend","g primary card","g primary weekend","g milestone","g edge info","g edge success","g edge warning","g edge danger","g rule","g weekend","g hatch","g ring","g ring selected","g hover fg","g hover muted","g sel muted","g ring hover","g crit fg","g crit fg muted","g crit destr","g crit destr muted","g refused","g refuse words","g tip","g keycap","g add","g field muted","g field fg","g drop fg","g drop inner","g drop muted","g drop ring","g ring popover","g popover muted","g prog own success","g prog own warning","g prog own danger"]'></div>
+  <p class="ns"><b>One new entry, for G-23 A.</b> The critical path is <code>--foreground</code>, so its connector across a weekend reads <code>--foreground</code> against <code>--muted</code>: 18.15 14.48 16.31 12.18 15.96 12.58, enforced at 3:1. The pairing is held as text by the twenty-fourth of <code>pairs</code> at 4.5, but an indicator is spelled as one, as the hundred-and-first is beside the twenty-ninth, so it would be the hundred-and-forty-seventh of <code>indicators</code>, naming the Gantt chart. Everything else was an entry already. Every ink in the task column and the head sits on <code>--card</code>: a name, a month and an after-bar title <code>--foreground</code> (the twenty-ninth of <code>pairs</code>, 14.11 at worst), the dates, the columns and the day numbers <code>--muted-foreground</code> (the twenty-sixth, 4.73, kingfisher light); a hovered row's are the fifty-percent <code>--muted</code> wash's (the seventy-fourth and forty-seventh, 4.53), and a selected row's turn <code>--foreground</code> on <code>--muted</code> (the twenty-fourth), because in <code>--muted-foreground</code> they would read <span class="under">4.34</span> in kingfisher light. A row under the "into" mark takes the sortable tree's drop wash over the card, so its name is <code>--foreground</code> on it (the eighty-ninth, 12.02) and its dates and columns turn <code>--foreground</code> too, because in <code>--muted-foreground</code> they would read <span class="under">4.00</span> (kingfisher light, by hand); the mark's dashed edge is the hundred-and-eighteenth on its inner side and the thirty-third outside, and the handle and the chevron on it are the sortable tree's hundred-and-forty-sixth. A bar's title is its tone's ink on its 10% wash over the plate's <code>--card</code> (the eightieth, twentieth, fourth and eleventh, <b>4.63</b> at worst, danger in kingfisher light), the neutral bar <code>--foreground</code> on <code>--muted</code>; a grip is a bar in that ink (<code>bg-current</code>, as the timeline's handles), so those pairs hold it. <b>The progress strip and the knob are <code>--primary</code></b>, read on the entries the calendar's lifted ring holds (the hundred-and-twenty-third to the hundred-and-twenty-sixth, 4.96 at worst) and on the neutral bar against <code>--muted</code> (the twenty-seventh); the knob's 2px <code>--card</code> edge makes its outer reading <code>--primary</code> against <code>--card</code> (the thirty-third), as are a link dot, the dashed preview, the selected bar's ring and a dragged copy's ring outside, today's line, a phase's done share and the selected task's connectors. A connector, a summary bar, the baseline, a toggle, a handle, a lock, the pending bar's dashed edge and the separator's grip are <code>--muted-foreground</code> against <code>--card</code> (the thirty-ninth, <span class="soft">4.74</span>) and, across a weekend, against <code>--muted</code> (the forty-fifth, <span class="soft">4.35</span>); the lag tag sits on a <code>--card</code> plate (the twenty-sixth of <code>pairs</code>), never on a weekend, where it would read 4.34. A milestone is <code>--foreground</code> against <code>--card</code> (the hundred-and-first) on a plate of its own. The refused ring is <code>--destructive</code> across its <code>--card</code> gap (the thirty-sixth, <span class="soft">4.90</span>) and its reason <code>--destructive</code> on the card (the thirty-first of <code>pairs</code>); the tip and the drag chip are the panel's (the eighty-seventh), the keycaps the neutral badge (the twenty-fourth), the "+ Add a task" row <code>--primary-on-wash</code> plain on the card (the thirty-third), the field the field ground's over a card (the sixty-seventh and hundredth), the menus and the dependencies panel the panel's entries. The day rules, the weekends and the closed days' hatch are recorded (the fifth, thirty-second and hundred-and-thirtieth): the day numbers and the words carry the days. <b>What has no spelling:</b> a bar's 3px tone edge against its own wash; a connector, the preview or the baseline across the closure hatch, a gradient the gate cannot read (<code>docs/residuals.md</code> would name both). <b>G-4 B's cost:</b> the tone's own fill as the strip reads 4.78 for success (the hundred-and-twenty-ninth) and, by hand, <span class="soft">4.38</span> for warning and <span class="soft">4.11</span> for danger in kingfisher light, two new indicators and an info twin.</p>
 </section>
 
 <!-- ======================= B ======================= -->
@@ -358,17 +562,37 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
   <header>
     <p class="n">Stage 23 · a new family · B</p>
     <h2>B — a tree diagram</h2>
-    <p><b>What exists.</b> <code>tree-nav</code> and <code>sortable-tree</code> hold a hierarchy as flat rows with a <code>parentKey</code>, an <code>open</code> model, a <code>selected</code> model and the tree view keyboard, drawn as an indented column. <code>Card</code> is the box a node can be; the presence family's face (<code>AVATAR_FACE</code>) and the badge tones give a node a person and a state; the location and point map's zoom plate (<code>LOCATION_MAP_ZOOM_PLATE</code>, <code>LOCATION_MAP_ZOOM</code>) is the control a large surface zooms by. None of them lays a tree out in two dimensions.</p>
-    <p><b>The proposal.</b> A new family, <code>tree-diagram</code>, with <code>TreeDiagram</code> in the barrel: it takes <code>sortable-tree</code>'s flat node shape and draws each node as a 200×64 card (a face or an icon, a title, a second line, a 4px start edge in its tone) placed by a tidy tree computed in core (B-1 A), top-down or across in the reading direction (B-2 A), joined by orthogonal connectors in <code>--muted-foreground</code> (B-3 A), the cards set off by the card's own hairline and shadow (B-4 A). A branch shuts behind a "+4" count on its stub (B-5 A). The box scrolls on both axes and the zoom plate zooms it from 50% to 150% and fits it (B-6 A). The keyboard is the tree view pattern over the drawn nodes (B-7 A). Under <code>compactBelow</code> it draws an outline, the sortable tree's rows read-only, as the calendar's <code>compactBelow</code> draws its compact layout (B-8 A).</p>
+    <p><b>What exists.</b> <code>tree-nav</code> and <code>sortable-tree</code> hold a hierarchy as flat rows with a <code>parentKey</code>, an <code>open</code> model, a <code>selected</code> model, lazy children (<code>unloaded</code>, a failed row and its "Try again"), the tree view keyboard, the depth carry and the drop mark, drawn as an indented column. <code>Card</code> is the box a node can be; the presence family's face (<code>AVATAR_FACE</code>), the status dot and the badge tones give a node a person and a state; the location and point map's zoom plate (<code>LOCATION_MAP_ZOOM_PLATE</code>, <code>LOCATION_MAP_ZOOM</code>) is the control a large surface zooms by; <code>Breadcrumbs</code> and <code>SearchField</code> are the trail and the field. <code>DataTable</code>'s <code>virtual</code> draws only the rows in view and still reaches the rest by key. None of them lays a tree out in two dimensions.</p>
+    <p><b>The proposal, fully flexible.</b> A new family, <code>tree-diagram</code>, with <code>TreeDiagram</code> in the barrel: it takes <code>sortable-tree</code>'s flat node shape and draws each node from a template, a 200×64 card by default (a face or an icon, a title, a second line, a 4px start edge in its tone), a 150×32 pill, or the caller's slot (B-3 A), placed by a tidy tree computed in core (B-1 A), in four orientations with a compact form for wide teams (B-2 A), joined by orthogonal connectors in <code>--muted-foreground</code> (B-4 A). A branch shuts behind a "+4" count, and the head opens and shuts the whole tree or to a level (B-5 A). The box zooms by Ctrl with the wheel, a pinch, the plate and <code>+</code> and <code>-</code>, and fits the tree or a branch (B-6 A); it pans by a drag on the canvas and by the page keys (B-9 A). A filter finds nodes, opens the branches that lead to them, hides the rest and steps through the hits (B-10 A). A node's menu shows the tree from that node, with a trail back (B-11 A). Selection is single or multiple (B-12 A), and the path to the root of each selected node is drawn in <code>--primary</code> (B-13 A). A minimap is offered but off (B-14 A). A large tree is laid out whole and drawn in view only, and children can load on open (B-15 A). With <code>move</code>, a node moves to a new parent by a pointer drag and by the sortable tree's carry (B-16 A). The keyboard is the tree view pattern over the drawn nodes, with four keys that never start type-ahead (B-7 A). Under <code>compactBelow</code> it draws an outline (B-8 A).</p>
   </header>
 
   <div class="pane" data-pane="light">
     <p class="pl">Light</p>
     <div class="vr full">
-      <p class="st">Recommended: top-down, the workshop's people; "Repair bench" selected, "E-bikes" holds the focus ring, "Hire fleet" shut behind "+12"; the zoom plate at 100%</p>
+      <p class="st">Recommended: top-down, the workshop's people, the head with its filter and "Levels"; "Repair bench" selected (its ring, and its path to the root in <code>--primary</code>), "E-bikes" holds the focus ring, "Hire fleet" shut behind "+12"; the zoom plate at 100% with Fit and Fit the branch</p>
       <div data-tree="down"></div>
     </div>
-    <div class="cols" style="margin-top:20px">
+    <div class="cols wide" style="margin-top:20px">
+      <div class="vr full">
+        <p class="st">B-10 A, the filter: "Albers" matches two people; the branches that lead to them are open, the rest hidden; the matched letters underlined in <code>--warning</code>, the current hit ringed in it, "2 of 2" and the two step buttons</p>
+        <div data-tree="filter"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">B-10 B, not recommended: the rest dimmed to 40%, which takes every ink under its floor (<span class="under">2.52</span> for a title, by hand)</p>
+        <div data-tree="dim"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">B-11 A, shown from "Repair bench": the trail back in the head</p>
+        <div data-tree="reroot"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">B-12 A, multiple selection: "Wheels" and "E-bikes" selected, both paths to the root drawn</p>
+        <div data-tree="multi"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">B-2 A, up: the root at the foot</p>
+        <div data-tree="up"></div>
+      </div>
       <div class="vr full">
         <p class="st">Across (B-2 A), the parts store's shelves, icons in place of faces</p>
         <div data-tree="across"></div>
@@ -376,6 +600,30 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
       <div class="vr full">
         <p class="st">Across, right to left: the root on the right, every connector mirrored</p>
         <div dir="rtl" data-tree="across-rtl"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">B-2 A, <code>compact</code>: a team of leaves stacked under its lead, which halves the width of a wide tree</p>
+        <div data-tree="compact"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">B-3 A, the pill template: the title and the tone's dot, 150×32</p>
+        <div data-tree="pill"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">B-14 A, the minimap turned on, at 75%: the view's frame in <code>--primary</code></p>
+        <div data-tree="minimap"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">B-15 A, lazy children: "Hire fleet" loading in place of its count, and a load that failed under "Ordering"</p>
+        <div data-tree="lazy"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">B-16 A, a pointer drags "Ordering" onto "Repair bench": the "into" mark, its card a ghost</p>
+        <div data-tree="drop"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">B-16 A, the keyboard carry from the node's menu: "Ordering" drawn where it would land, its 2px inset edge, the hint bar</p>
+        <div data-tree="carry"></div>
       </div>
       <div class="vr full">
         <p class="st">B-4 B, not recommended: a 1px <code>--muted-foreground</code> edge on every card (4.74, enforced already), which outweighs the connectors</p>
@@ -396,18 +644,28 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
   :nodes="people"
   label="The workshop"
   orientation="down"
+  selection="multiple"
   v-model:open="open"
   v-model:selected="selected"
+  v-model:root="root"
+  v-model:query="query"
   v-model:zoom="zoom"
+  :load="loadTeam"
+  :move="saveTeam"
   @node-open="openPerson"
 /&gt;</pre></div>
     <div><p>React (barrel)</p><pre class="code">&lt;TreeDiagram
   nodes={people}
   label="The workshop"
   orientation="down"
+  selection="multiple"
   open={open} onOpenChange={setOpen}
   selected={selected} onSelectedChange={setSelected}
+  root={root} onRootChange={setRoot}
+  query={query} onQueryChange={setQuery}
   zoom={zoom} onZoomChange={setZoom}
+  onLoad={loadTeam}
+  onMove={saveTeam}
   onNodeOpen={openPerson}
 /&gt;</pre></div>
   </div>
@@ -416,42 +674,77 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
 //   key: string; parentKey?: string | null; label: string;    // sortable-tree's shape
 //   detail?: string;                                          // the second line
 //   face?: { initials: string; src?: string } ;               // the presence face, 32px
-//   tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';   // the 4px start edge
+//   icon?: Component;                                         // or an icon on a --muted tile
+//   tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';   // the 4px start edge, the pill's dot
+//   unloaded?: boolean;                                       // tree-nav's: its children come from `load`
+//   locked?: boolean;                                         // never carried, never a drop target
 //   disabled?: boolean;
 // }
-// treeDiagramLayout(rows, { orientation, size: [200, 64], gap: [24, 48] }) -> { places, links, width, height }
-//   Buchheim, Jünger and Leipert's linear form of Walker's tidy tree over the drawn (open) nodes:
+// treeDiagramLayout(rows, { orientation, compact, size, gap }) -> { places, links, width, height }
+//   Buchheim, Jünger and Leipert's linear form of Walker's tidy tree over the drawn (open) nodes, O(n):
 //   parents centred over their children, subtrees as close as `gap` allows, the same shape drawn the
-//   same wherever it appears; a link is an elbow from the parent's foot (or its end, across) to each child.
+//   same wherever it appears; `compact` stacks the children of a node whose children are all leaves in
+//   one column under it; 'up' and 'across-reverse' mirror the result.
+// treeDiagramMatches(rows, query, { fields }) -> { keys, open }   // the hits, and the branches to open
+// treeDiagramPath(rows, key) -> the keys from the root · treeDiagramInView(places, view, margin)
+// treeDiagramFit(places, box, key?) -> { zoom, x, y }             // the whole tree, or one branch
 //
-// props   nodes, label (the tree's name), orientation ('down' default | 'across'), open (a model,
-//         default every node to openDepth), openDepth (2), selected (a model), zoom (a model, 0.5..1.5,
-//         default 1), fit (boolean: start fitted to the box), compactBelow ('sm' default, or false),
-//         surface ('page' default | 'card'), class
-// events  update:open, update:selected, update:zoom, node-open (Enter or a double press)
-//         React: onOpenChange, onSelectedChange, onZoomChange, onNodeOpen, and defaultOpen,
-//         defaultSelected, defaultZoom for the uncontrolled form
-// slots   node (a card's content), empty                                    React: render props
+// props   nodes, label (the tree's name), orientation ('down' default | 'up' | 'across' | 'across-reverse',
+//         across in the reading direction), compact (false), template ('card' default | 'pill'),
+//         selection ('single' default | 'multiple' | 'none'), open (a model, default every node to
+//         openDepth), openDepth (2), selected (a model: a key, or keys with multiple), root (a model: the
+//         key the tree is shown from, default null), query (a model: the filter's text), filter ('hide'
+//         default; 'dim' only if the owner takes B-10 B), zoom (a model, 0.25..2, default 1),
+//         fit (boolean: start fitted to the box),
+//         highlightPath (true), minimap (false), virtual (true above 200 drawn nodes), toolbar (true),
+//         compactBelow ('sm' default, or false), surface ('page' default | 'card'), class
+//         load: (key) => Promise&lt;void&gt; for an `unloaded` node (the caller writes its children)
+//         move: the answer below (a prop, not an emit, as on SortableTree and TreeNav)
+// events  update:open, update:selected, update:root, update:query, update:zoom, node-open (Enter, a double
+//         press, "Open" in its menu), match-change ({ index, count, key })
+//         React: onOpenChange, onSelectedChange, onRootChange, onQueryChange, onZoomChange, onNodeOpen,
+//         onMatchChange, onLoad and onMove, and defaultOpen, defaultSelected, defaultRoot, defaultQuery,
+//         defaultZoom for the uncontrolled form
+// slots   node ({ node, selected, open, matches } — inside the treeitem, nothing pressable), menu (more
+//         rows in a node's menu), empty                                    React: render props
+// move({ key, parentKey, index, by: 'pointer' | 'key', from: { parentKey, index } }) answers as
+//         SortableTree's does: true or nothing keeps it, false puts it back, a string puts it back and says
+//         "{label} was not moved: {reason}", a promise is waited for; a node is never carried into its own
+//         branch (the carry skips those places, a pointer over one is refused)
 //
 // class strings (tree-diagram/treeDiagramClasses.ts)
-//   TREE_DIAGRAM_BOX    'relative overflow-auto rounded-xl p-1 ring-1 ring-border'
+//   TREE_DIAGRAM_BOX    'relative overflow-auto rounded-xl p-1 ring-1 ring-border cursor-grab
+//                        active:cursor-grabbing'   (a drag on the canvas pans; on a node it moves, with `move`)
 //   TREE_DIAGRAM_CANVAS 'relative origin-top-left rtl:origin-top-right' (scale(zoom) inline)
 //   TREE_DIAGRAM_LINK   'fill-none stroke-muted-foreground stroke-[1.5] [vector-effect:non-scaling-stroke]'
-//   the zoom scales the canvas; a connector keeps 1.5px and a ring its 2px and gap at every zoom:
-//   --brix-tree-zoom is written on the canvas, and the rings and the selected edge are drawn at
+//   TREE_DIAGRAM_LINK_PATH 'stroke-primary stroke-2'   (a selected node's path to the root)
+//   the zoom scales the canvas; a connector keeps its width and a ring its 2px and gap at every zoom:
+//   --brix-tree-zoom is written on the canvas, and the rings, the edges and the selected ring are drawn at
 //   calc(2px / var(--brix-tree-zoom)), so what the figures measure is what any zoom draws
 //   TREE_DIAGRAM_NODE   'absolute flex h-16 w-50 items-center gap-2.5 rounded-xl bg-card px-3
 //                        text-start text-card-foreground ring-1 ring-foreground/10 shadow-sm outline-none
 //                        border-s-4 border-s-transparent focus-visible:ring-2 focus-visible:ring-ring
 //                        focus-visible:ring-offset-2 focus-visible:ring-offset-background'
 //                        (a tone: + border-s-(color:--brix-tone-edge), stateToneDotClasses' fill)
+//   TREE_DIAGRAM_PILL   the same, at 'h-8 w-37.5 rounded-full px-3.5 gap-2', the edge a STATUS_DOT_DOT
 //   TREE_DIAGRAM_NODE_SELECTED 'ring-2 ring-primary'
+//   TREE_DIAGRAM_HIT    'font-bold underline decoration-warning decoration-2 underline-offset-2'
+//   TREE_DIAGRAM_CURRENT 'ring-2 ring-warning'   (the current hit; selected wins over it)
+//   TREE_DIAGRAM_NODE_INTO SORTABLE_TREE_ROW_DROP over --card (its second line: 'text-foreground')
+//   TREE_DIAGRAM_NODE_LIFTED TREE_NAV_ROW_LIFTED · the ghost 'opacity-40' · TREE_DIAGRAM_DROP_LINE
+//                        'absolute w-0.5 rounded-full bg-primary' (between two siblings, across: h-0.5)
 //   TREE_DIAGRAM_TITLE  'truncate text-[13px] font-semibold text-foreground'
 //   TREE_DIAGRAM_DETAIL 'truncate text-[11.5px] text-muted-foreground'
 //   TREE_DIAGRAM_FACE   AVATAR_FACE at size-8          TREE_DIAGRAM_ICON 'grid size-8 place-items-center
 //                                                       rounded-lg bg-muted text-muted-foreground'
 //   TREE_DIAGRAM_MORE   BADGE_SHAPE + stateToneClasses.neutral, '-translate-1/2 absolute', the recipe's ring
-//   TREE_DIAGRAM_ZOOM_PLATE LOCATION_MAP_ZOOM_PLATE     TREE_DIAGRAM_ZOOM LOCATION_MAP_ZOOM
+//   TREE_DIAGRAM_LOADING TREE_NAV_TOGGLE_SPINNER in the count's place · TREE_DIAGRAM_FAILED a card whose
+//                        words are 'text-destructive' and whose "Try again" is the link's ink
+//   TREE_DIAGRAM_ZOOM_PLATE LOCATION_MAP_ZOOM_PLATE     TREE_DIAGRAM_ZOOM LOCATION_MAP_ZOOM (four buttons)
+//   TREE_DIAGRAM_MINIMAP 'absolute end-2 bottom-2 z-10 rounded-lg bg-background p-1.5 ring-1 ring-border'
+//                        (its nodes bg-muted, its view's frame 'stroke-primary stroke-[1.5]'; aria-hidden)
+//   TREE_DIAGRAM_HEAD   'flex flex-wrap items-center gap-2' (Breadcrumbs or the label, SearchField,
+//                        the step buttons, a SegmentedChoice for Hide and Dim, the "Levels" Dropdown)
 //   TREE_DIAGRAM_OUTLINE_ROW 'flex min-h-11 items-center gap-2 rounded-lg pe-2 outline-none
 //                        focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
 //                        + sortableTreeIndent(depth); selected 'bg-muted'
@@ -459,14 +752,20 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
 
   <h3 class="dh">Keyboard and reading</h3>
   <ul class="kb">
-    <li><b>The tree view pattern over the drawn nodes.</b> The canvas is a <code>role="tree"</code> named by <code>label</code>; each card is a <code>treeitem</code> with <code>aria-level</code>, <code>aria-setsize</code>, <code>aria-posinset</code> and, on a node with children, <code>aria-expanded</code>, in depth-first order in the markup, one tab stop with a roving <code>tabindex</code>. The keys are "Keyboard ends"' tree view: ArrowUp and ArrowDown walk the drawn nodes in that order and clamp, Home and End, ArrowRight in the reading direction opens or enters, ArrowLeft shuts or climbs, <code>*</code>, type-ahead; Space selects, Enter says <code>node-open</code>. The same keys in both orientations, so a reader who knows the tree navigation knows this. Spatial arrows (B-7 B) would make ArrowDown mean "child" top-down and "next sibling" across, and leave no key for the next cousin.</li>
-    <li><b>The focus scrolls into view, the zoom keeps its place.</b> A node that takes the focus is scrolled into the box with 24px to spare. The zoom plate's buttons are ordinary buttons after the tree in the tab order (<code>locationMapZoomIn</code>, <code>locationMapZoomOut</code> and a new "Fit"), and <code>+</code> and <code>-</code> on the tree zoom it as on the maps, outside a running type-ahead prefix (as Space is taken only outside one), so "E-bikes" can still be typed; Ctrl with the wheel and a pinch zoom about the pointer; at an end the button keeps its tab stop and is <code>aria-disabled</code>, as the map's is. The zoom is said in the plate's percentage, and in a polite line only when it changes by a key.</li>
-    <li><b>A shut branch.</b> The count on its stub is a pointer target for the same toggle (no tab stop, <code>aria-hidden</code>), and the node's name carries it: "Hire fleet, Tom Albers, 12 more, collapsed".</li>
-    <li><b>Focus.</b> The cards stand apart (24px across, 48px down), so they take the control-state recipe's outset ring and its gap, <code>--ring</code> against the page (the eighty-sixth of <code>indicators</code>, <span class="soft">3.28</span>, noix light), and the box pays the 4px (<code>p-1</code>). The outline's rows sit edge to edge and take the inset ring, a new kind, the twenty-second, one declaration.</li>
-    <li><b>Densities, the touch size, right to left.</b> No density reads the diagram, whose card is a fixed 200×64; the outline's rows follow the table density from 44px down to 32px and are 44px at the touch size, as are the zoom plate's buttons. Across, the tree runs in the reading direction, so right to left its root is on the right; top-down it mirrors its sibling order.</li>
+    <li><b>The tree view pattern over the drawn nodes.</b> The canvas is a <code>role="tree"</code> named by <code>label</code> (with <code>aria-multiselectable</code> under <code>selection="multiple"</code>); each node is a <code>treeitem</code> with <code>aria-level</code>, <code>aria-setsize</code>, <code>aria-posinset</code> and, on a node with children, <code>aria-expanded</code>, in depth-first order in the markup, one tab stop with a roving <code>tabindex</code>. The keys are "Keyboard ends"' tree view: ArrowUp and ArrowDown walk the drawn nodes in that order and clamp, Home and End, ArrowRight in the reading direction opens or enters, ArrowLeft shuts or climbs, <code>*</code>, type-ahead; Space selects, Enter says <code>node-open</code>; Shift+F10 and the ContextMenu key open the node's menu. The same keys in all four orientations, so a reader who knows the tree navigation knows this. Spatial arrows (B-7 B) would make ArrowDown mean "child" top-down, "parent" upwards and "next sibling" across, and leave no key for the next cousin.</li>
+    <li><b>Multiple selection (B-12 A)</b> is the tree view's: Space toggles the focused node, Shift with ArrowUp or ArrowDown extends the range from the anchor, Shift with Space selects from the anchor to the focus, Ctrl+A selects every drawn node; a pointer press selects one, Ctrl or Meta with it toggles, Shift with it extends. <code>update:selected</code> carries the keys in tree order.</li>
+    <li><b>Four keys that never start type-ahead.</b> Outside a running type-ahead prefix (as Space is taken only outside one), <code>+</code> (and <code>=</code>) zooms in, <code>-</code> zooms out, <code>/</code> moves the focus to the filter, and PageUp and PageDown pan the canvas by most of the box's height, with Shift by most of its width in the reading direction, without moving the focus (the next arrow brings the focused node back into view). None of the four starts a prefix, so a name that begins with <code>+</code>, <code>-</code> or <code>/</code> is not reached by type-ahead; inside a prefix they are letters of it. Fit, Fit the branch, Show from here, Open the branch fully and Shut the branch are rows of the node's menu, so they need no key; "Levels" in the head opens or shuts the whole tree, or opens it to the first, second or third level.</li>
+    <li><b>The filter (B-10 A).</b> A <code>SearchField</code> in the head; each keystroke finds the nodes whose title or second line holds the text (core's <code>treeDiagramMatches</code>), opens the branches that lead to them and hides the rest (<code>filter="hide"</code>), and puts the first hit in view. Enter and Shift+Enter in the field, and the two step buttons, move the current hit, which takes a 2px <code>--warning</code> ring and is scrolled into view; ArrowDown in the field moves the focus to the current hit in the tree. Escape clears the field, which shuts the branches the filter opened and leaves the ones the reader opened. The count, "2 of 5", is said politely as it changes, and "No match" when none is found. The matched letters are a <code>&lt;mark&gt;</code>.</li>
+    <li><b>Shown from a node (B-11 A).</b> "Show from here" in the node's menu sets <code>root</code>: the tree is drawn from that node, the head becomes a <code>Breadcrumbs</code> trail from the true root to it, and a crumb shows the tree from there again; the focus goes to the new root, and the trail's last crumb is the page's current one.</li>
+    <li><b>The focus and the view.</b> A node that takes the focus is scrolled into the box with 24px to spare, at any zoom. The zoom plate's four buttons are ordinary buttons after the tree in the tab order (<code>locationMapZoomIn</code>, <code>locationMapZoomOut</code>, "Fit to the box" and "Fit the branch"); Ctrl with the wheel and a pinch zoom about the pointer, a drag on the empty canvas (or one finger, which the box scrolls natively) pans; at an end a zoom button keeps its tab stop and is <code>aria-disabled</code>, as the map's is. The zoom is said in the plate's percentage, and in a polite line only when it changes by a key.</li>
+    <li><b>A shut branch and lazy children (B-5 A, B-15 A).</b> The count on its stub is a pointer target for the same toggle (no tab stop, <code>aria-hidden</code>), and the node's name carries it: "Hire fleet, Tom Albers, 12 more, collapsed". An <code>unloaded</code> node opens like any other and calls <code>load</code>; while it loads, its stub draws the tree navigation's spinner, the node is <code>aria-busy</code> and ArrowRight on it does nothing; a load that failed draws a card one level down with "Try again", in the arrow sequence and skipped by type-ahead, and Enter on it asks again and puts the focus on its parent, as the tree navigation's failed row does.</li>
+    <li><b>Large trees (B-15 A).</b> The layout is computed whole in core (linear, so ten thousand drawn nodes are laid out in one pass), and with <code>virtual</code> only the nodes and connectors inside the view and a screen around it are drawn, as <code>DataTable</code>'s <code>virtual</code> draws its rows: <code>aria-setsize</code>, <code>aria-posinset</code> and <code>aria-level</code> come from the data, never from the drawn nodes, the focused node is always drawn, and a key that lands on a node that is not drawn scrolls it into view, draws it and focuses it. The minimap, when on, draws every node as a block, because it is an image, not part of the tree.</li>
+    <li><b>Moving (B-16 A)</b> with <code>move</code>: "Move" in the node's menu lifts it, and the sortable tree's carry takes over, as the tree navigation lifts only from its menu (Space keeps selecting and Enter keeps opening): the node is drawn where it would land and the layout follows, ArrowUp and ArrowDown walk the places at its level, ArrowRight in the reading direction puts it into the node before it, ArrowLeft one level out, Home and End the first and last places of the top level; its own branch moves with it and is never a place; Space or Enter drops, Tab drops and moves on, Escape puts it back through core's <code>carryEscapeGuard</code>, a held Space or Enter acts once, and the carry belongs to the node's key (as <code>placeCarried</code> holds an item by its id). A pointer drags a node by its card after a 4px move (a touch after a held press), the canvas scrolls at its edges, a card under it takes the "into" mark and a gap between siblings a 2px <code>--primary</code> line; a locked node, or a place in the node's own branch, refuses with the cursor and a polite line.</li>
+    <li><b>Focus.</b> The cards stand apart (24px across, 48px down; 12px in a compact stack), so they take the control-state recipe's outset ring and its gap, <code>--ring</code> against the page (the eighty-sixth of <code>indicators</code>, <span class="soft">3.28</span>, noix light), and the box pays the 4px (<code>p-1</code>). A card under the "into" mark draws it on its drop wash over the card, the data table's recorded <span class="under">2.85</span> in noix light, in the owner's ring bundle. The outline's rows sit edge to edge and take the inset ring, a new kind, the twenty-second, one declaration.</li>
+    <li><b>Densities, the touch size, right to left.</b> No density reads the diagram, whose card is a fixed 200×64 (the pill 150×32); the outline's rows follow the table density from 44px down to 32px and are 44px at the touch size, as are the zoom plate's buttons. Across, the tree runs in the reading direction, so right to left its root is on the right; top-down and upwards it mirrors its sibling order.</li>
   </ul>
-  <div data-figs='["b fg card","b muted card","b line page","b line card","b edge card","b edge page","b card on page","b primary page","b primary card","b ring page","b badge","b icon","b fg page","b muted page","b border page","b card on muted","b line muted"]'></div>
-  <p class="ns"><b>No new entry. What sets a card apart, said plainly:</b> in light <code>--card</code> is <code>--background</code> in every theme (1.00), so a card on the page is set off only by its hairline, <code>--foreground</code> at 10% (the eighth and seventh of <code>indicators</code>, recorded at 1.23-1.28 and 1.13-1.24) and a shadow, as every <code>Card</code> is. The structure is carried by the connectors, <code>--muted-foreground</code> against the page (the fortieth, <span class="soft">4.74</span>, kingfisher light) or a card (the thirty-ninth), and every card's text, <code>--foreground</code> and <code>--muted-foreground</code> on <code>--card</code> (the twenty-ninth and twenty-sixth of <code>pairs</code>). A <code>--muted</code> canvas (B-4 C) sets a card off no better (1.09 to 1.19, by hand) and costs the connectors 4.35 (the forty-fifth). The selected card's ring is <code>--primary</code> against the page and a card (the thirty-fourth and thirty-third, 5.79), the count the neutral badge (the twenty-fourth of <code>pairs</code>), an icon <code>--muted-foreground</code> against its <code>--muted</code> tile (the forty-fifth), the tone edges the status dot's fills against a card, the zoom plate the location map's (the twenty-eighth of <code>pairs</code>, the third of <code>indicators</code>, recorded, and the eighty-sixth). The face's initials are the presence family's, measured by hand there. The outline on a phone draws on the page: the twenty-eighth and twenty-fifth of <code>pairs</code>, a selected row on <code>--muted</code> with its second line turned <code>--foreground</code>.</p>
+  <div data-figs='["b fg card","b muted card","b line page","b line card","b edge card","b edge page","b card on page","b primary page","b primary card","b ring page","b badge","b icon","b fg page","b muted page","b border page","b hit","b cur","b crumb link","b field muted","b field fg","b drop fg","b drop inner","b drop muted","b drop ring","b failed","b retry","b spin","b dot","b mini","b dim fg","b dim muted","b card on muted","b line muted"]'></div>
+  <p class="ns"><b>No new entry.</b> <b>What sets a card apart, said plainly:</b> in light <code>--card</code> is <code>--background</code> in every theme (1.00), so a card on the page is set off only by its hairline, <code>--foreground</code> at 10% (the eighth and seventh of <code>indicators</code>, recorded at 1.23-1.28 and 1.13-1.24) and a shadow, as every <code>Card</code> is. The structure is carried by the connectors, <code>--muted-foreground</code> against the page (the fortieth, <span class="soft">4.74</span>, kingfisher light) or a card (the thirty-ninth), and every card's text, <code>--foreground</code> and <code>--muted-foreground</code> on <code>--card</code> (the twenty-ninth and twenty-sixth of <code>pairs</code>). A <code>--muted</code> canvas (B-4 C) sets a card off no better (1.09 to 1.19, by hand) and costs the connectors 4.35 (the forty-fifth). The selected card's ring, the path to the root, a drop line and the minimap's frame are <code>--primary</code> against the page (the thirty-fourth, 5.79), its inner side and a lifted card's inset edge against the card (the thirty-third). A hit's underline and the current hit's ring are <code>--warning</code>, against a card (the thirty-fifth, 5.02) and against the page (the fifty-fifth, the tag input's duplicate ring, 5.02); the matched letters keep their ink and turn bold. The count is the neutral badge (the twenty-fourth of <code>pairs</code>), an icon <code>--muted-foreground</code> against its <code>--muted</code> tile (the forty-fifth), the spinner <code>--muted-foreground</code> against the page (the fortieth), the tone edges and a pill's dot the status dot's fills against a card, the zoom plate the location map's (the twenty-eighth of <code>pairs</code>, the third of <code>indicators</code>, recorded, and the eighty-sixth), the trail the breadcrumbs' (the twenty-eighth and twenty-fifth, the fortieth for a crumb), the filter the field ground's over the page (the sixty-sixth and ninety-ninth). A card under the "into" mark takes the sortable tree's drop wash over the card: its title is the eighty-ninth (12.02), its second line turns <code>--foreground</code> because in <code>--muted-foreground</code> it would read <span class="under">4.00</span> (kingfisher light, by hand), and its dashed edge is the hundred-and-eighteenth inside. A failed load's words are <code>--destructive</code> on the card (the thirty-first) and its "Try again" <code>--primary-on-wash</code> plain on it (the thirty-third). The minimap's blocks are <code>--muted</code> against the page (recorded, the sixty-eighth), decoration beside the frame. The face's initials are the presence family's, measured by hand there. The outline on a phone draws on the page: the twenty-eighth and twenty-fifth of <code>pairs</code>, a selected row on <code>--muted</code> with its second line turned <code>--foreground</code>. <b>B-10 B's cost:</b> dimming the rest to 40% takes a title to <span class="under">2.52</span> and a second line to <span class="under">1.69</span> (by hand), under every floor, which no entry could hold; it is drawn only as the choice not taken.</p>
 </section>
 
 <!-- ======================= DECISIONS ======================= -->
@@ -478,47 +777,164 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
   </header>
   <p class="dh">G — the Gantt chart</p>
   <ol class="dec">
-    <li><b>G-1, the home.</b> <span class="prop rec">recommended</span> A, a new family, <code>gantt-chart</code> with <code>GanttChart</code>, which reuses by name: the availability grid's scroller, sticky column, cell ends and today's line; the timeline's box, plate, start edge and lifted ring; the sortable tree's toggle and indent; core's <code>treeRows</code> and <code>treeKeyAction</code>; the badge's tones. The other ways are B, a presentation of <code>timeline-rows</code> (<code>layout="gantt"</code>), which would bring a minute axis, lanes, a row's window and a multi-block carry that a Gantt row does not have, and would add a hierarchy, dependencies and a day axis to a family whose rows are flat; and C, a bar column in <code>DataTable</code>, which has the rows and the tree but no shared time axis, no connectors and no sticky time head.</li>
-    <li><b>G-2, the scope.</b> <span class="prop rec">recommended</span> A, read-only in this stage: open and shut, select, open, scroll, scale. Editing comes in a stage of its own on the timeline's carry, so its keys are copied rather than invented: a bar lifted by Space, ArrowLeft and ArrowRight by a day in the reading direction, Shift with them its end, a progress handle as a slider (<code>role="slider"</code>, by 5%), a dependency drawn from a bar's end handle by pointer and, by keyboard, from the row's menu ("Add a dependency…" listing the tasks), and the question of whether moving a task moves its successors. The other ways are B, move and resize now (the carry is known, but a moved bar reroutes every connector and asks the successor question at once), and C, everything now, whose dependency drawing has no keyboard pattern in the system yet.</li>
-    <li><b>G-3, the time.</b> <span class="prop rec">recommended</span> A, calendar dates (<code>'YYYY-MM-DD'</code>, the end inclusive), counted in UTC days, with today read in <code>timeZone</code>; the scale <code>day</code> (28px a day, weekends shaded, a day number each), <code>week</code> (12px a day, the week's first day and its number) and <code>month</code> (4px a day, the month's name). The other ways are B, the timeline's instants and its run axis, which a task measured in days does not need and which makes a day 23 or 25 hours wide twice a year, and C, one fixed scale.</li>
-    <li><b>G-4, a bar.</b> <span class="prop rec">recommended</span> A, the tone's 10% wash on an opaque <code>--card</code> plate (the timeline's, so day rules and weekends never run through the wash), its 3px start edge in the tone, the title inside when it fits and after the bar when not, the percentage after the title, and the progress a 3px <code>--primary</code> strip along the foot, the text never on it. The other ways are B, the strip in the tone's own fill, which reads <span class="soft">4.38</span> on warning and <span class="soft">4.11</span> on danger and costs two new indicators and an info twin; and C, the done share filled solid with the title across both grounds, which no single ink clears.</li>
-    <li><b>G-5, a phase.</b> <span class="prop rec">recommended</span> A, a 6px summary bar from its first child's start to its last child's end, <code>--muted-foreground</code> with notched ends, its done share in <code>--primary</code>, its name bold in the column, its progress its children's weighted by days. The other way is B, a phase drawn as an ordinary neutral bar, which reads as a task.</li>
-    <li><b>G-6, a milestone.</b> <span class="prop rec">recommended</span> A, a 14px <code>--foreground</code> diamond at its date, its name after it. The other way is B, the diamond in the task's tone, on the status dot's entries.</li>
-    <li><b>G-7, a dependency.</b> <span class="prop rec">recommended</span> A, finish-to-start only, an orthogonal elbow from the predecessor's end to the successor's start, 1.5px <code>--muted-foreground</code> with a 6px arrowhead, drawn under the bars' plates so a line never crosses a wash; it turns <code>--primary</code> for the selected task's own, in and out. It is an indicator: read against <code>--card</code> (4.74) and across a weekend against <code>--muted</code> (4.35). The other ways are B, <code>--border</code> lines, recorded at 1.26-1.43, which cannot carry a dependency; C, straight diagonals, which cross bars; and D, the other three dependency types (start-to-start, finish-to-finish, start-to-finish) now.</li>
-    <li><b>G-8, a screen reader.</b> <span class="prop rec">recommended</span> A, the task column is a <code>role="tree"</code> whose rows carry the dates, the progress and the dependencies in their name and description, the time <code>aria-hidden</code>; <code>columns</code> can also draw the start, the end and the progress in the column. The other ways are B, a <code>treegrid</code> with a cell per value, whose ArrowLeft and ArrowRight are both cell moves and open and shut; and C, a visually hidden table beside the chart, which says everything twice to a reader who can tab into both.</li>
-    <li><b>G-9, the keyboard.</b> <span class="prop rec">recommended</span> A, the tree view pattern exactly, one tab stop, the time following the focus; nothing in the time focusable. The other way is B, every bar a tab stop, which gives a reader two orders over the same tasks.</li>
+    <li><b>G-1, the home.</b> <span class="prop rec">recommended</span> A, a new family, <code>gantt-chart</code> with <code>GanttChart</code>, which reuses by name: the availability grid's scroller, sticky column, cell ends, today's line, closure hatch and conflict ring; the timeline's box, plate, start edge, handles and lifted ring; the sortable tree's toggle, indent, handle, depth carry and drop mark; the frames' separator; the data table's column menu; core's <code>treeRows</code>, <code>treeKeyAction</code>, <code>carryEscapeGuard</code>, <code>isHeldCarryKey</code> and <code>placeCarried</code>; the badge's tones. The other ways are B, a presentation of <code>timeline-rows</code> (<code>layout="gantt"</code>), which would bring a minute axis, lanes, a row's window and a multi-block carry that a Gantt row does not have, and would add a hierarchy, dependencies and a day axis to a family whose rows are flat; and C, a bar column in <code>DataTable</code>, which has the rows and the tree but no shared time axis, no connectors and no sticky time head.</li>
+    <li><b>G-2, the scope.</b> <span class="prop rec">recommended</span> A, every mode in this stage, behind <code>editable</code> (off by default, so a chart is read-only unless asked), and a task's own <code>readonly</code>, which keeps it focusable, selectable and openable and takes it out of every carry and every drop (its menu rows disabled with "Locked" as their reason, a lock in the column). The other way is B, read-only first and editing in a stage of its own, which the owner has now ruled out.</li>
+    <li><b>G-3, the time and the scales.</b> <span class="prop rec">recommended</span> A, calendar dates (<code>'YYYY-MM-DD'</code>, the end inclusive), counted in UTC days, with today read in <code>timeZone</code>; four scales, <code>day</code> (28px a day, a day number each), <code>week</code> (12px, the week's first day and its number), <code>month</code> (4px, the month's name) and <code>quarter</code> (1.5px, the quarter and its months); the zoom steps between them (Ctrl with the wheel, a pinch, <code>+</code> and <code>-</code>, the head's <code>SegmentedChoice</code>), keeping the day under the pointer, or the focused bar for a key, where it was. The other ways are B, the timeline's instants and its run axis, which a task measured in days does not need and which makes a day 23 or 25 hours wide twice a year; and C, a continuous zoom, whose head labels and snap would change at every step.</li>
+    <li><b>G-4, a bar.</b> <span class="prop rec">recommended</span> A, the tone's 10% wash on an opaque <code>--card</code> plate (the timeline's, so day rules and the hatch never run through the wash), its 3px start edge in the tone, the title inside when it fits and after the bar when not, the percentage after the title, and the progress a 3px <code>--primary</code> strip along the foot, the text never on it. The other ways are B, the strip in the tone's own fill, which reads <span class="soft">4.38</span> on warning and <span class="soft">4.11</span> on danger and costs two new indicators and an info twin; and C, the done share filled solid with the title across both grounds, which no single ink clears.</li>
+    <li><b>G-5, a phase.</b> <span class="prop rec">recommended</span> A, a phase follows its tasks: a 6px summary bar from its first child's start to its last child's end, <code>--muted-foreground</code> with notched ends, its done share in <code>--primary</code>, its progress its children's weighted by working days; it has no grips and no knob, and moving it ("Change the dates" in its menu, or a drag on its bar) moves every task under it by the same working days, pushing what follows. The other way is B, a phase with dates of its own that its tasks must keep inside, which gives every edit a second bound to explain.</li>
+    <li><b>G-6, a milestone.</b> <span class="prop rec">recommended</span> A, a 14px <code>--foreground</code> diamond at its date, its name after it; it moves ("Move the date", or a drag) and never resizes, and it takes no children in the plan. The other way is B, the diamond in the task's tone, on the status dot's entries.</li>
+    <li><b>G-7, the dependencies.</b> <span class="prop rec">recommended</span> A, all four kinds, finish to start, start to start, finish to finish and start to finish, each with a lag in working days (negative for a lead), drawn as an orthogonal elbow from the predecessor's end or start to the successor's start or end, 1.5px <code>--muted-foreground</code> with a 6px arrowhead, under the bars' plates, the lag on a <code>--card</code> plate where the line runs between the rows ("+4 d"); <code>--primary</code> for the selected task's own. It is an indicator: against <code>--card</code> (4.74) and across a weekend against <code>--muted</code> (4.35). The other ways are B, finish to start only, which the four-kind data many plans import would lose; and C, straight diagonals, which cross bars.</li>
+    <li><b>G-8, a screen reader.</b> <span class="prop rec">recommended</span> A, the task column is a <code>role="tree"</code> whose rows carry the dates, the working days, the progress, the assignee, the baseline's difference and the critical path in their name and the dependencies in their description, the time <code>aria-hidden</code>; each edit is said in a polite line as it moves. The other ways are B, a <code>treegrid</code> with a cell per value, whose ArrowLeft and ArrowRight are both cell moves and open and shut; and C, a visually hidden table beside the chart, which says everything twice.</li>
+    <li><b>G-9, the keyboard.</b> <span class="prop rec">recommended</span> A, the tree view pattern exactly at rest, one tab stop, the time following the focus and nothing in the time focusable; every edit a carry with the system's carry rules, started by Space for the dates (G-15) and from the row's menu for the rest, so every pointer edit has a keyboard twin. The other way is B, every bar, grip and dot a tab stop, which gives a reader two orders over the same tasks and five stops per task.</li>
     <li><b>G-10, today.</b> <span class="prop rec">recommended</span> A, the availability grid's 2px <code>--primary</code> line with its 1px <code>--card</code> gap and dot, across the rows, and the neutral "Today" badge over it in the head; on the first draw the time scrolls to show today when it is in the range. The other way is B, today's column washed, whose ink no entry holds.</li>
-    <li><b>G-11, the head.</b> <span class="prop rec">recommended</span> A, a built-in head over the box: the chart's <code>label</code> as its heading, the scale as a <code>SegmentedChoice</code> (Days, Weeks, Months) and an outline "Today" button, <code>toolbar</code> false to leave them to the caller. The other way is B, no head, the scale a prop the caller drives.</li>
-    <li><b>G-12, a phone.</b> <span class="prop rec">recommended</span> A, the same chart under <code>sm</code>: the task column 132px, names truncated, the week scale when the caller gives no scale. The other way is B, a list of phases and tasks with their dates, which loses the time.</li>
-    <li><b>G-13, the door.</b> <span class="prop rec">recommended</span> A, a door, <code>@noix-dev/brix-vue/gantt-chart</code> and <code>@noix-dev/brix-react/gantt-chart</code>: a week's start, <code>'locale'</code> included, is <code>resolveWeekStart</code> in <code>date-picker/CalendarPanel</code>, which carries the date library, so the family declares no peer of its own, as <code>calendar-view</code> and <code>month-navigator</code> do (invariant 9; the proof's lists take the door). <b>The cost is uneven:</b> every Vue consumer has <code>@internationalized/date</code> already through <code>reka-ui</code>, but a React consumer installs <code>react-aria</code>, <code>react-stately</code> and <code>@internationalized/date</code> for a Gantt chart that draws no calendar, only to read a week's start. The other way is B, the barrel with <code>weekStart</code> as a named day only and Monday by default, which a locale whose week starts on Sunday would have to set by hand.</li>
+    <li><b>G-11, the head.</b> <span class="prop rec">recommended</span> A, a built-in head over the box: the chart's <code>label</code> as its heading, the scale (Days, Weeks, Months, Quarters), an outline "Today" button, the "Critical path" and "Baseline" toggles and "Columns" (the data table's <code>ColumnMenu</code>, which shows, hides and reorders the column set); <code>toolbar</code> false leaves them to the caller, who drives the same models. The other way is B, no head, every control the caller's.</li>
+    <li><b>G-12, a phone and a coarse pointer.</b> <span class="prop rec">recommended</span> A, the same chart under <code>sm</code>: the task column 132px, the column set hidden, the week scale when the caller gives no scale; a coarse pointer widens the grips to 24px past the bar's ends and the knob's target to 26px, draws no link dots (they would overlap the grips; a link is made from the menu) and drags a bar or a row after a held press, as core's pointer engine does for every touch drag. The other way is B, a list of phases and tasks with their dates, which loses the time.</li>
+    <li><b>G-13, the door.</b> Both options stay open for the owner. <span class="prop rec">recommended</span> A, a door, <code>@noix-dev/brix-vue/gantt-chart</code> and <code>@noix-dev/brix-react/gantt-chart</code>: a week's start, <code>'locale'</code> included, is <code>resolveWeekStart</code> in <code>date-picker/CalendarPanel</code>, which carries the date library, so the family declares no peer of its own, as <code>calendar-view</code> and <code>month-navigator</code> do (invariant 9; the proof's lists take the door). <b>The cost is uneven:</b> every Vue consumer has <code>@internationalized/date</code> already through <code>reka-ui</code>, but a React consumer installs <code>react-aria</code>, <code>react-stately</code> and <code>@internationalized/date</code> for a Gantt chart that draws no calendar, only to read a week's start. The other way is B, the barrel with <code>weekStart</code> as a named day only and Monday by default, which a locale whose week starts on Sunday would have to set by hand.</li>
+    <li><b>G-14, moving and resizing a bar.</b> <span class="prop rec">recommended</span> A, by pointer: a drag on the bar moves it, a drag on either end's grip (8px, 24px for a coarse pointer, a 3×16 bar in <code>bg-current</code>, the timeline's) moves that end, a ghost at 40% stays behind, the copy takes the 2px <code>--primary</code> lift ring and a tip says where it would land; by keyboard, the dates carry (ArrowLeft and ArrowRight a working day in the reading direction, PageUp and PageDown a week, Home and End to the bounds, Shift with an arrow its end), and "Change the start" and "Change the end" for one end alone. The other way is B, the pointer only, with dates edited in a dialog, which leaves the keyboard a form where the pointer has a gesture.</li>
+    <li><b>G-15, what Space does.</b> <span class="prop rec">recommended</span> A, with <code>editable</code> Space outside a type-ahead prefix lifts the task's dates (and selects it), because the dates are what a Gantt chart is edited for, and "Move in the plan" lifts the row from the menu, as the tree navigation lifts only from its menu. The other way is B, Space lifts the row in the plan, the sortable tree's precedent, and the dates move from the menu, which makes the commonest edit two steps away.</li>
+    <li><b>G-16, the progress.</b> <span class="prop rec">recommended</span> A, a knob on the selected bar's progress strip, a 12px <code>--primary</code> circle in a 2px <code>--card</code> edge, dragged along the bar and snapped to 5%; by keyboard "Change the progress" carries it (ArrowLeft and ArrowRight 5%, PageUp and PageDown 25%, Home and End). A phase's progress is its children's and has no knob. The other way is B, progress in a column field only, which is a number with no picture.</li>
+    <li><b>G-17, a dependency drawn and removed.</b> <span class="prop rec">recommended</span> A, by pointer a drag from a bar's end dot (or start dot) to another bar draws a dashed <code>--primary</code> preview and rings the target, and the end it lands nearer chooses the kind; a press on a connector selects it and offers "Remove the link"; by keyboard "Link to…" carries a target (ArrowUp and ArrowDown the tasks, skipping any that would loop, ArrowLeft and ArrowRight the lag, Shift with them the end), and "Dependencies…" opens a panel of the task's own, each with its kind as a <code>SegmentedChoice</code>, its lag as a <code>DurationField</code> and Remove. The other way is B, the panel only, with no drawing.</li>
+    <li><b>G-18, successors.</b> <span class="prop rec">recommended</span> A, <code>scheduling="push"</code>: a change that would make a successor start before its link allows pushes it, and its successors after it, drawn live while carried and handed to <code>change</code> as <code>pushed</code>; nothing is ever pulled back earlier. The other ways are B, <code>free</code>, where a successor stays and its connector is drawn back to front with the conflict ring, available as the prop's other value; and C, refuse any change that breaks a link, which makes a plan impossible to replan.</li>
+    <li><b>G-19, which days count.</b> <span class="prop rec">recommended</span> A, working days: <code>workWeek</code> (Monday to Friday) less <code>closed</code>; durations, lags, pushes and the keys' steps count them, a bar spans the closed days inside it, and an edit never lands a start or an end on a closed day. The other way is B, calendar days, so a five-day task over a weekend loses two of them, and the hatch is only a picture.</li>
+    <li><b>G-20, moving in the plan.</b> <span class="prop rec">recommended</span> A, the sortable tree's depth carry over the task column, from "Move in the plan" and by a pointer on the row's handle: into any task but a milestone or a locked task, never into its own branch; a task that takes a child becomes a phase and its dates are its children's from then on (said, and handed to <code>move</code>); the bars follow the rows. The other way is B, reordering within a phase only, which leaves a task in the wrong phase stuck there.</li>
+    <li><b>G-21, adding a task.</b> <span class="prop rec">recommended</span> A, inline: "+ Add a task" at the end of each open phase and "Add a task below" in a row's menu put an <code>Input</code> in the column, the bar it will take drawn dashed after the task above, one working day; Enter calls <code>add</code>, which writes it into <code>tasks</code>, Escape or a blur with nothing typed takes the field away. The other way is B, an <code>add</code> event only, the caller's dialog doing the rest.</li>
+    <li><b>G-22, answers and refusals.</b> <span class="prop rec">recommended</span> A, <code>change</code>, <code>move</code>, <code>link</code> and <code>add</code> are props that answer, as <code>TimelineRows</code>' and <code>Board</code>'s are: true or nothing keeps it, false puts it back, a string puts it back and says why, a promise is waited for; a loop and a date out of <code>bounds</code> never reach an answer: the carry clamps at a bound and says where, the link carry skips a looping task, and a pointer over one draws the dashed <code>--destructive</code> conflict ring outside a 1px gap with "That would make a loop". The other way is B, events after the fact, which cannot refuse.</li>
+    <li><b>G-23, the critical path.</b> <span class="prop rec">recommended</span> A, opt-in through a <code>critical</code> model (the head's toggle), drawn in <code>--foreground</code>: a 2px ring outside a 1px <code>--card</code> gap round each critical bar, its connectors 2.5px, and "on the critical path" in the row's name, so neither colour nor width alone carries it; the selected task's <code>--primary</code> wins where both apply. It needs one new entry, <code>--foreground</code> against <code>--muted</code>, the 147th of <code>indicators</code> (12.18 at worst), for its connector across a weekend. The other ways are B, <code>--destructive</code>, which reads as an error and is the refusal's colour already (4.50 across a weekend, entries already); and C, dashed connectors and no ring, which a dashed preview already means.</li>
+    <li><b>G-24, a baseline.</b> <span class="prop rec">recommended</span> A, opt-in through a <code>baseline</code> model: the planned dates a 4px <code>--muted-foreground</code> bar under a bar that shrinks to 20px, and "{count} days later than planned" in the row's name. The other way is B, a hollow outline of the planned bar behind the bar, which crosses the wash and the connectors.</li>
+    <li><b>G-25, the assignee.</b> <span class="prop rec">recommended</span> A, the presence face at 20px after the bar's title and an <code>assignee</code> column with the name, the face's initials measured by hand as the presence family's are. The other way is B, the face inside the bar, which takes 24px of a short bar's title.</li>
+    <li><b>G-26, weekends and closed days.</b> <span class="prop rec">recommended</span> A, weekends a <code>--muted</code> column and closed days the availability grid's closure hatch, at the day and week scales only, where a day is wide enough to read; at the month and quarter scales they still count (G-19) and are named in a bar's tip. The other way is B, drawn at every scale, where 4px and 1.5px stripes turn the axis grey.</li>
+    <li><b>G-27, the columns.</b> <span class="prop rec">recommended</span> A, the task column and the column set (start, end, days, progress, assignee) are one block, resized by the frames' separator between it and the time (16px a key, 160px to half the box, a <code>columnWidth</code> model), and the column set is chosen and ordered in "Columns", the data table's <code>ColumnMenu</code> with <code>reorder</code>. The other way is B, a grip per column, which adds a tab stop per column and a second kind of resize.</li>
+    <li><b>G-28, snap and small bars.</b> <span class="prop rec">recommended</span> A, a pointer snaps to a day at the day, week and month scales and to a week at the quarter scale, the keys always by a working day; a bar is never drawn narrower than 6px, shows no grips under 24px and no knob under 48px, and its edits stay in its menu. The other way is B, one snap at every scale, a day at 1.5px being a target nobody can hit.</li>
+    <li><b>G-29, printing.</b> <span class="prop rec">recommended</span> A, print rules only: the box unclipped, the head's controls, the hint bar and the grips hidden, the column sticky no longer, every row drawn open as shown, a page break never inside a row, colours kept (<code>print-color-adjust: exact</code>). The other ways are B, a <code>fitToPage</code> option that scales the time to the page width, which the owner can add later; and C, an export to a file, out of scope for this stage.</li>
   </ol>
   <p class="dh">B — the tree diagram</p>
   <ol class="dec">
-    <li><b>B-1, the layout.</b> <span class="prop rec">recommended</span> A, a tidy tree in core, <code>treeDiagramLayout</code>: every card is the same size, so the layout is Buchheim, Jünger and Leipert's linear form of Walker's algorithm, a pure function a server runs and a suite pins, in the barrel with no peer. The other ways are B, <code>d3-hierarchy</code> behind a door (ADR 0014: any library is an optional peer named by one module of the family through <code>import()</code>, so the barrel stays free of it): ISC, 105 kB unpacked, no dependencies, whose <code>tree()</code> is the same algorithm, so the door would buy nothing the family cannot write; C, <code>d3-flextree</code>, for cards of differing sizes: WTFPL, 704 kB unpacked, and it pins <code>d3-hierarchy</code> at <code>^1</code>, a second copy beside any v3; and D, <code>elkjs</code>, a general graph layout: EPL-2.0 or GPL-3.0, 8.2 MB unpacked. (Sizes are the registry's unpacked figures; minified sizes were not measured.)</li>
-    <li><b>B-2, the orientation.</b> <span class="prop rec">recommended</span> A, <code>orientation</code>, <code>down</code> (the root at the top) and <code>across</code> (the root at the inline start, so on the right in right to left). The other way is B, top-down only.</li>
-    <li><b>B-3, a node.</b> <span class="prop rec">recommended</span> A, a 200×64 card: a 32px face (the presence face) or a 32px icon tile, the title, the second line, both truncated, the tone a 4px start edge in the status dot's fill, and a <code>node</code> slot for the card's content. The other way is B, the tone as a badge on the second line, which takes the line's room.</li>
+    <li><b>B-1, the layout.</b> <span class="prop rec">recommended</span> A, a tidy tree in core, <code>treeDiagramLayout</code>: every card is the same size, so the layout is Buchheim, Jünger and Leipert's linear form of Walker's algorithm, a pure function a server runs and a suite pins, in the barrel with no peer; <code>compact</code> stacks a team of leaves under its lead. The other ways are B, <code>d3-hierarchy</code> behind a door (ADR 0014): ISC, 105 kB unpacked, no dependencies, whose <code>tree()</code> is the same algorithm, so the door would buy nothing the family cannot write; C, <code>d3-flextree</code>, for cards of differing sizes: WTFPL, 704 kB unpacked, and it pins <code>d3-hierarchy</code> at <code>^1</code>; and D, <code>elkjs</code>, a general graph layout: EPL-2.0 or GPL-3.0, 8.2 MB unpacked. (Sizes are the registry's unpacked figures; minified sizes were not measured.)</li>
+    <li><b>B-2, the orientation.</b> <span class="prop rec">recommended</span> A, four: <code>down</code>, <code>up</code>, <code>across</code> (the root at the inline start, so on the right in right to left) and <code>across-reverse</code>, with <code>compact</code> for a wide tree. The other ways are B, down and across only; and C, a radial layout, which was weighed and is not recommended: its cards turn or crowd at the centre, its connectors are curves no other family draws, and its reading order has no start.</li>
+    <li><b>B-3, a node.</b> <span class="prop rec">recommended</span> A, three templates: <code>card</code>, 200×64, a 32px face or icon tile, the title, the second line, the tone a 4px start edge; <code>pill</code>, 150×32, the title and the tone's dot; and the <code>node</code> slot for the card's content (nothing pressable inside the treeitem). The other way is B, the card only.</li>
     <li><b>B-4, setting a card apart.</b> <span class="prop rec">recommended</span> A, the card's own look, the 10% <code>--foreground</code> hairline (recorded) and a shadow, with the connectors and the text carrying the structure. The other ways are B, a 1px <code>--muted-foreground</code> edge (4.74, enforced already), which makes every card heavier than the lines between them, and C, a <code>--muted</code> canvas, which sets a card off by 1.09 to 1.19 and costs the connectors 4.35.</li>
-    <li><b>B-5, a shut branch.</b> <span class="prop rec">recommended</span> A, a "+n" neutral badge on the stub below (or after) the card, pressing it opens the branch, the count in the node's name; <code>openDepth</code> 2 by default. The other way is B, a chevron inside the card, which takes a 24px corner of every card with children.</li>
-    <li><b>B-6, fitting a large tree.</b> <span class="prop rec">recommended</span> A, the box scrolls on both axes, and the location map's zoom plate gives zoom in, zoom out and fit, from 50% to 150% in steps of 25%, with <code>+</code> and <code>-</code> (outside a type-ahead prefix), Ctrl with the wheel and a pinch; <code>zoom</code> is a model. The zoom scales the canvas but not what the figures measure: the connectors keep 1.5px (<code>vector-effect: non-scaling-stroke</code>) and the focus ring, its gap and the selected edge keep 2px (drawn at <code>2px / zoom</code>), so a 50% zoom never halves an indicator. Text under 100% is for an overview; Fit and the outline are the ways to read a large tree. The other ways are B, scrolling only, and C, always fitted, which shrinks a large tree past reading.</li>
-    <li><b>B-7, the keyboard.</b> <span class="prop rec">recommended</span> A, the tree view pattern over the drawn nodes in depth-first order, in both orientations. The other way is B, spatial arrows (down to a child, across to a sibling), which change meaning with the orientation and the reading direction and have no key for a cousin.</li>
-    <li><b>B-8, a narrow phone.</b> <span class="prop rec">recommended</span> A, <code>compactBelow</code> (<code>'sm'</code> by default, or <code>false</code>): under it the family draws an outline, the sortable tree's rows read-only with the face, the two lines, the tone edge and the count, 44px tall, the same keys and models; as <code>CalendarView</code>'s <code>compactBelow</code>, a server draws the diagram and the client switches after mount. The other ways are B, the diagram panned and opened fitted, which at 360px reads at 50% or less, and C, a container query, which cannot switch between two structures without drawing both.</li>
+    <li><b>B-5, shutting branches.</b> <span class="prop rec">recommended</span> A, a "+n" neutral badge on the stub of a shut branch, pressing it opens the branch, the count in the node's name; <code>openDepth</code> 2 by default; "Levels" in the head opens or shuts everything or opens to a level, and a node's menu opens its branch fully or shuts it. The other way is B, a chevron inside the card, which takes a 24px corner of every card with children.</li>
+    <li><b>B-6, the zoom.</b> <span class="prop rec">recommended</span> A, continuous from 25% to 200%: Ctrl or ⌘ with the wheel and a pinch about the pointer, <code>+</code> and <code>-</code> by 25% about the focused node, and the location map's plate with zoom in, zoom out, "Fit to the box" and "Fit the branch" (the selected or focused node's); <code>zoom</code> is a model. The zoom scales the canvas but not what the figures measure: the connectors keep 1.5px and the focus ring, its gap and the selected ring keep 2px (drawn at <code>2px / zoom</code>), so 25% never quarters an indicator. The other ways are B, steps of 25% only, which cannot fit; and C, always fitted, which shrinks a large tree past reading.</li>
+    <li><b>B-7, the keyboard.</b> <span class="prop rec">recommended</span> A, the tree view pattern over the drawn nodes in depth-first order, the same in all four orientations, with four keys outside a type-ahead prefix that never start one: <code>+</code> (and <code>=</code>) and <code>-</code> zoom, <code>/</code> goes to the filter, PageUp and PageDown pan the block axis and Shift with them the inline axis; Space selects (or toggles), Shift with the arrows extends a multiple selection, Ctrl+A selects every drawn node, Enter opens; Shift+F10 opens the node's menu (Open, Show from here, Fit the branch, Open the branch fully, Shut the branch, Move). The other way is B, spatial arrows, which change meaning with the orientation and the reading direction and have no key for a cousin.</li>
+    <li><b>B-8, a narrow phone.</b> <span class="prop rec">recommended</span> A, <code>compactBelow</code> (<code>'sm'</code> by default, or <code>false</code>): under it the family draws an outline, the sortable tree's rows with the face, the two lines, the tone edge and the count, 44px tall, the same keys, models, filter and menu; a server draws the diagram and the client switches after mount, as <code>CalendarView</code> does. The other ways are B, the diagram panned and fitted, which at 360px reads at 50% or less; and C, a container query, which cannot switch between two structures without drawing both.</li>
+    <li><b>B-9, panning.</b> <span class="prop rec">recommended</span> A, the box scrolls on both axes: a drag on the empty canvas pans (one finger scrolls it natively), PageUp and PageDown pan without moving the focus, and a node that takes the focus is scrolled into view with 24px to spare. With <code>move</code>, a drag that starts on a card moves the card instead. The other way is B, panning only by the scrollbars and the keys.</li>
+    <li><b>B-10, the filter.</b> <span class="prop rec">recommended</span> A, a <code>SearchField</code> in the head (<code>query</code>, a model) that finds by the title and the second line, opens the branches that lead to the hits and hides the rest (<code>filter="hide"</code>), underlines the matched letters in <code>--warning</code> (5.02, against a card) and rings the current hit in it (5.02, against the page); Enter and Shift+Enter in the field and two buttons step through the hits, "2 of 5" said politely; Escape clears it and shuts only what it opened. The other ways are B, <code>filter="dim"</code>, the rest at 40%, which takes a title to <span class="under">2.52</span> and a second line to <span class="under">1.69</span>, under every floor (offered as the prop's other value only if the owner accepts that); and C, dimming the connectors alone, which leaves every card the same and so shows nothing.</li>
+    <li><b>B-11, showing a branch on its own.</b> <span class="prop rec">recommended</span> A, "Show from here" sets <code>root</code>: the tree is drawn from that node and the head becomes a <code>Breadcrumbs</code> trail back to the true root, a crumb showing the tree from there again. The other way is B, Fit the branch only, which keeps the rest in the box and in the order.</li>
+    <li><b>B-12, selection.</b> <span class="prop rec">recommended</span> A, <code>selection</code> <code>single</code> (default), <code>multiple</code> or <code>none</code>, the tree view's keys and Ctrl or Shift with a press, <code>update:selected</code> with the keys in tree order and <code>node-open</code> apart from it; a selected card takes a 2px <code>--primary</code> ring. The other way is B, single only.</li>
+    <li><b>B-13, the path to the root.</b> <span class="prop rec">recommended</span> A, the connectors from each selected node up to the root drawn 2px <code>--primary</code> (5.79 against the page, entries already), <code>highlightPath</code> true by default. The other way is B, no path, which leaves a selected card in a large tree without its line of managers.</li>
+    <li><b>B-14, a minimap.</b> <span class="prop rec">recommended</span> A, offered and off by default (<code>minimap</code>): a 9% picture of the whole tree in a corner of the box, its blocks <code>--muted</code> (recorded) and the view's frame <code>--primary</code>, <code>aria-hidden</code> and pressable to jump the view. The other ways are B, always on, which covers a corner of every small tree; and C, none, leaving Fit as the overview.</li>
+    <li><b>B-15, large trees.</b> <span class="prop rec">recommended</span> A, the layout computed whole in core and only the nodes in view and a screen round it drawn above 200 drawn nodes (<code>virtual</code>), as <code>DataTable</code>'s <code>virtual</code> draws rows: <code>aria-setsize</code>, <code>aria-posinset</code> and <code>aria-level</code> from the data, the focused node always drawn, a key that lands on an undrawn node draws and focuses it; and lazy children, <code>unloaded</code> nodes that call <code>load</code> on open, with the tree navigation's spinner and its failed card with "Try again". The other way is B, everything drawn, which a tree of thousands cannot afford.</li>
+    <li><b>B-16, editing.</b> <span class="prop rec">recommended</span> A, with <code>move</code>, "Move" in the node's menu lifts it into the sortable tree's carry (Space keeps selecting, Enter keeps opening), and a pointer drags a card after a 4px move (a touch after a held press) onto another, which takes the sortable tree's "into" mark, or between two siblings, where a 2px <code>--primary</code> line shows the place; never into its own branch, never a locked node; the marked card's second line turns <code>--foreground</code>, because muted it would read <span class="under">4.00</span>; <code>move</code> answers as the sortable tree's does. The other way is B, read-only, editing left to the caller's own form.</li>
   </ol>
   <p class="dh">Labels (ADR 0035)</p>
   <pre class="code">// core/src/labels/gantt-chart.ts, GANTT_CHART_LABELS
-//   ganttChartTask       '{label}, {start} to {end}'      ganttChartMilestone '{label}, milestone, {date}'
-//   ganttChartDone       '{percent}% done'                ganttChartAfter     'After {list}'
-//   ganttChartTasks      'Tasks'  (the column's head)     ganttChartScale     'Scale'
-//   ganttChartScaleDay   'Days'   ganttChartScaleWeek 'Weeks'   ganttChartScaleMonth 'Months'
-//   ganttChartWeek       'Week {week}'                    ganttChartEmpty     'Nothing planned'
-//   ganttChartStart 'Start'  ganttChartEnd 'End'  ganttChartProgress 'Done'   (the columns' heads)
-//   calendarViewTodayLabel ('Today', common), the badge and the button
+//   ganttChartTask           '{label}, {start} to {end}'
+//   ganttChartWorkDays       '{count} working days'
+//   ganttChartMilestone      '{label}, milestone, {date}'
+//   ganttChartDone           '{percent}% done'
+//   ganttChartNotPlanned     'Not planned'
+//   ganttChartLater          '{count} days later than planned'
+//   ganttChartEarlier        '{count} days earlier than planned'
+//   ganttChartOnCritical     'on the critical path'
+//   ganttChartLocked         'Locked'
+//   ganttChartFinishToStart  'After {label} finishes'
+//   ganttChartStartToStart   'Starts {lag} after {label} starts'
+//   ganttChartFinishToFinish 'Finishes {lag} after {label} finishes'
+//   ganttChartStartToFinish  'Finishes {lag} after {label} starts'
+//   ganttChartLagDays        '{count} days'
+//   ganttChartKindFS         'Finish to start'
+//   ganttChartKindSS         'Start to start'
+//   ganttChartKindFF         'Finish to finish'
+//   ganttChartKindSF         'Start to finish'
+//   ganttChartKind           'Kind'
+//   ganttChartLag            'Lag'
+//   ganttChartTasks          'Tasks'
+//   ganttChartScale          'Scale'
+//   ganttChartScaleDay       'Days'
+//   ganttChartScaleWeek      'Weeks'
+//   ganttChartScaleMonth     'Months'
+//   ganttChartScaleQuarter   'Quarters'
+//   ganttChartWeek           'Week {week}'
+//   ganttChartQuarter        'Q{quarter} {year}'
+//   ganttChartCritical       'Critical path'
+//   ganttChartBaseline       'Baseline'
+//   ganttChartColumns        'Columns'
+//   ganttChartColumnWidth    'Width of the task column'
+//   ganttChartEmpty          'Nothing planned'
+//   ganttChartStart          'Start'
+//   ganttChartEnd            'End'
+//   ganttChartDuration       'Duration'
+//   ganttChartProgress       'Done'
+//   ganttChartAssignee       'Assignee'
+//   ganttChartOpen           'Open'
+//   ganttChartChangeDates    'Change the dates'
+//   ganttChartChangeStart    'Change the start'
+//   ganttChartChangeEnd      'Change the end'
+//   ganttChartChangeProgress 'Change the progress'
+//   ganttChartMoveDate       'Move the date'
+//   ganttChartMoveInPlan     'Move in the plan'
+//   ganttChartLinkTo         'Link to…'
+//   ganttChartDependencies   'Dependencies…'
+//   ganttChartRemove         'Remove'
+//   ganttChartRemoveLink     'Remove the link'
+//   ganttChartAddBelow       'Add a task below'
+//   ganttChartAddTask        'Add a task'
+//   ganttChartNewTask        'New task'  (the field's name)
+//   ganttChartMoving         'Moving {label}'
+//   ganttChartTasksAfter     'and {count} tasks after it'
+//   ganttChartPlanStarts     'The plan starts on {date}'
+//   ganttChartPlanEnds       'The plan ends on {date}'
+//   ganttChartSkipped        '{label} skipped: it comes before {other} already'
+//   ganttChartLoop           'That would make a loop'
+//   ganttChartNotChanged     '{label} was not changed: {reason}'
+//   ganttChartPutBack        '{label} put back'
+//   ganttChartKeyDay         'a working day'
+//   ganttChartKeyWeek        'a week'
+//   ganttChartKeyEnd         'with an arrow, its end'
+//   ganttChartKeyLag         'the lag'
+//   ganttChartKeyEnds        'which end'
+//   ganttChartKeyTarget      'a task'
+//   ganttChartRelease        'release to drop'
 // core/src/labels/tree-diagram.ts, TREE_DIAGRAM_LABELS
-//   treeDiagramMore      '{count} more'  (in the name; the badge draws '+{count}')
-//   treeDiagramFit       'Fit to the box'                 treeDiagramZoom     'Zoom {percent}%'
-//   treeDiagramEmpty     'Nothing to show'
-//   locationMapZoomIn, locationMapZoomOut (common): the plate's two buttons
-// 21 keys in all, 18 of them new, in all six catalogues.</pre>
-  <p class="ns"><b>What the build would add beyond the page.</b> G: <code>ganttChart.ts</code> in core with its suite, the door in both packages' <code>exports</code> and the proof's lists, the twenty-first kind of inset ring in the control-state recipe, the tree view pattern's paragraph naming the family, the docblock, the usage examples, the docs page. B: <code>treeDiagram.ts</code> in core with its suite (the layout's shapes pinned), the twenty-second kind of inset ring for the outline's rows, the family in the barrel and the server suites. Both: the label modules and their slices, a playground page each in both playgrounds, invariant 3's sites on every entry named above. <b>No new contract entry for either family as recommended</b>; <code>pairs</code> stays 110, <code>indicators</code> 146, <code>roles</code> 71. G-4 B would add two indicators and an info twin.</p>
+//   treeDiagramMore          '{count} more'  (in the name; the badge draws '+{count}')
+//   treeDiagramFit           'Fit to the box'
+//   treeDiagramFitBranch     'Fit the branch'
+//   treeDiagramZoom          'Zoom {percent}%'
+//   treeDiagramEmpty         'Nothing to show'
+//   treeDiagramFind          'Find in the tree'
+//   treeDiagramMatch         '{index} of {count}'
+//   treeDiagramNoMatch       'No match'
+//   treeDiagramPrevious      'Previous match'
+//   treeDiagramNext          'Next match'
+//   treeDiagramRest          'The rest'
+//   treeDiagramHide          'Hide'
+//   treeDiagramDim           'Dim'
+//   treeDiagramLevels        'Levels'
+//   treeDiagramOpenAll       'Open everything'
+//   treeDiagramShutAll       'Shut everything'
+//   treeDiagramToLevel       'Open to level {level}'
+//   treeDiagramShowFrom      'Show from here'
+//   treeDiagramShownFrom     'Shown from'  (the trail's name)
+//   treeDiagramOpenBranch    'Open the branch fully'
+//   treeDiagramShutBranch    'Shut the branch'
+//   treeDiagramOpen          'Open'
+//   treeDiagramMoving        'Moving {label}'
+//   treeDiagramInto          'into {label}, {place}'
+//   treeDiagramFirst         'first'
+//   treeDiagramLast          'last'
+//   treeDiagramOwnBranch     'It is in its own branch'
+//   treeDiagramLockedNode    'Locked'
+//   treeDiagramLoadFailed    'Could not load this branch'
+//   treeDiagramRetry         'Try again'
+//   treeDiagramKeyInto       'into the one before'
+// from labels/common.ts, read by name:
+//   calendarViewTodayLabel (the head's badge and button), locationMapZoomIn, locationMapZoomOut (B's
+//   plate), treeNavMove, treeNavRefused, treeNavPickedUpIn, treeNavPickedUpTop, treeNavMovedIn,
+//   treeNavMovedTop, treeNavDroppedIn, treeNavDroppedTop, treeNavCancelledIn, treeNavCancelledTop,
+//   treeNavHintPlace, treeNavHintOut, treeNavHintCancel, sortableListHintDrop, sortableListKeySpace,
+//   sortableListRemoved (B's carry and both plan carries, as the sortable tree reads them)
+// 117 keys in all, 98 of them new (67 for G, 31 for B), in all six catalogues.</pre>
+  <p class="ns"><b>What the build would add beyond the page.</b> G: <code>ganttChart.ts</code> in core with its suite (the schedule, the push, the loop check, working days, the routes and the words pinned), the door in both packages' <code>exports</code> and the proof's lists (or the barrel, G-13 B), the twenty-first kind of inset ring in the control-state recipe, "Keyboard ends"' carry paragraph and tree view pattern naming the family, the answers in both handler-order suites, the print rules, the docblock, the usage examples, the docs page. B: <code>treeDiagram.ts</code> in core with its suite (the layout's shapes in four orientations and compact, the matches, the path, the fit), the twenty-second kind of inset ring for the outline's rows, the family in the barrel and the server suites, the carry paragraph naming it. Both: the label modules and their slices (98 new keys), a playground page each in both playgrounds, invariant 3's sites on every entry named above. <b>One new contract entry</b>, G-23 A's <code>--foreground</code> against <code>--muted</code>: <code>indicators</code> 147, <code>pairs</code> stays 110, <code>roles</code> 71. G-4 B would add two indicators and an info twin; G-23 B none; B-10 B text under every floor that no entry could hold.</p>
 </section>
 
 </main>
@@ -567,6 +983,24 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
     "g hover muted":[4.53,6.36,5.37,6.70,5.33,7.07],
     "g sel muted":[4.34,5.83,5.13,6.21,5.09,6.56],
     "g ring hover":[8.95,11.14,9.25,6.02,3.15,6.97],
+    "g hatch":[1.57,1.93,1.63,2.03,1.64,2.06],
+    "g crit fg":[19.80,17.16,17.80,14.11,17.39,14.59],
+    "g crit fg muted":[18.15,14.48,16.31,12.18,15.96,12.58],
+    "g crit destr":[4.90,6.24,6.57,5.83,5.69,6.86],
+    "g crit destr muted":[4.50,5.26,6.02,5.04,5.22,5.91],
+    "g refused":[4.90,6.24,6.57,5.83,5.69,6.86],
+    "g refuse words":[4.90,6.24,6.57,5.83,5.69,6.86],
+    "g tip":[19.79,17.17,17.80,14.11,17.39,14.59],
+    "g keycap":[18.16,14.49,16.31,12.18,15.96,12.58],
+    "g add":[9.34,12.12,9.65,6.46,5.79,7.51],
+    "g field muted":[4.73,6.14,5.60,6.46,5.54,6.65],
+    "g field fg":[19.79,15.24,17.80,12.67,17.39,12.75],
+    "g drop fg":[16.72,13.88,15.15,12.02,15.10,12.35],
+    "g drop inner":[7.89,9.80,8.21,5.50,5.03,6.36],
+    "g drop muted":[4.00,5.59,4.76,6.13,4.81,6.44],
+    "g drop ring":[7.89,9.80,8.21,5.50,2.85,6.36],
+    "g ring popover":[9.34,12.11,9.65,6.46,3.28,7.51],
+    "g popover muted":[4.73,6.91,5.60,7.20,5.54,7.61],
     "g prog own success":[4.78,7.80,4.78,7.21,4.78,7.40],
     "g prog own warning":[4.38,7.96,4.39,7.39,4.39,7.64],
     "g prog own danger":[4.11,5.49,5.58,5.09,4.87,5.88],
@@ -585,6 +1019,22 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
     "b fg page":[19.79,18.96,17.80,15.29,17.39,15.95],
     "b muted page":[4.73,7.63,5.60,7.80,5.54,8.32],
     "b border page":[1.26,1.26,1.28,1.44,1.26,1.57],
+    "b hit":[5.02,9.61,5.02,8.98,5.02,9.21],
+    "b cur":[5.02,10.62,5.02,9.73,5.02,10.07],
+    "b crumb link":[9.34,13.38,9.65,7.00,5.79,8.21],
+    "b field muted":[4.73,7.04,5.60,6.95,5.54,7.23],
+    "b field fg":[19.79,17.49,17.80,13.62,17.39,13.85],
+    "b drop fg":[16.72,13.88,15.15,12.02,15.10,12.35],
+    "b drop inner":[7.89,9.80,8.21,5.50,5.03,6.36],
+    "b drop muted":[4.00,5.59,4.76,6.13,4.81,6.44],
+    "b drop ring":[7.89,9.80,8.21,5.50,2.85,6.36],
+    "b failed":[4.90,6.24,6.57,5.83,5.69,6.86],
+    "b retry":[9.34,12.12,9.65,6.46,5.79,7.51],
+    "b spin":[4.74,7.66,5.60,7.80,5.54,8.32],
+    "b dot":[5.48,9.32,5.48,8.71,5.48,8.93],
+    "b mini":[1.09,1.31,1.09,1.26,1.09,1.27],
+    "b dim fg":[2.71,3.72,2.53,3.36,2.52,3.43],
+    "b dim muted":[1.69,2.15,1.77,2.26,1.77,2.32],
     "b card on muted":[1.09,1.19,1.09,1.16,1.09,1.16],
     "b line muted":[4.35,5.85,5.13,6.21,5.09,6.56]
   };
@@ -618,6 +1068,24 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
     "g hover muted":"a hovered row's dates · --muted-foreground on 50% --muted over --card (the forty-seventh of pairs)",
     "g ring hover":"a focused row under the pointer · 50% --muted over --card against --ring (the eighty-seventh of indicators, 3:1)",
     "g sel muted":"avoided: a selected row's dates left muted · --muted-foreground on --muted (by hand, no entry)",
+    "g hatch":"a closed day · 35% --muted-foreground hatch against --card (recorded, the hundred-and-thirtieth of indicators)",
+    "g crit fg":"G-23 A, a critical bar's ring across its gap, a critical connector · --foreground against --card (the hundred-and-first of indicators, 3:1)",
+    "g crit fg muted":"a critical connector across a weekend · --foreground against --muted (NEW, the hundred-and-forty-seventh of indicators, 3:1)",
+    "g crit destr":"G-23 B: the path in --destructive · --destructive against --card (the thirty-sixth of indicators, 3:1)",
+    "g crit destr muted":"G-23 B, across a weekend · --destructive against --muted (the twenty-ninth of indicators, 3:1)",
+    "g refused":"G-22 A, a refused target's dashed ring across its gap · --destructive against --card (the thirty-sixth of indicators, 3:1)",
+    "g refuse words":"its reason in the hint bar · --destructive on --card (the thirty-first of pairs)",
+    "g tip":"a drag's tip, the drag chip, the dependencies panel · --popover-foreground on --popover (the eighty-seventh of pairs)",
+    "g keycap":"the hint bar's keycaps · --foreground on --muted (the twenty-fourth of pairs)",
+    "g add":"G-21 A, the '+ Add a task' row · --primary-on-wash plain on --card (the thirty-third of pairs)",
+    "g field muted":"the add field's placeholder · --muted-foreground on the field ground over --card (the sixty-seventh of pairs)",
+    "g field fg":"its typed name · --foreground on the field ground over --card (the hundredth of pairs)",
+    "g drop fg":"G-20 A, a row under the 'into' mark · --foreground on 10% --primary over --card (the eighty-ninth of pairs)",
+    "g drop inner":"its dashed edge, inside · 10% --primary over --card against --primary (the hundred-and-eighteenth of indicators, 3:1)",
+    "g drop muted":"avoided: its dates left muted · --muted-foreground on 10% --primary over --card (by hand, no entry)",
+    "g drop ring":"a focused row under the mark · 10% --primary over --card against --ring (recorded, the hundred-and-twenty-second of indicators)",
+    "g ring popover":"the row menu's and the panel's rings · --ring against --popover (the eighty-fourth of indicators, 3:1)",
+    "g popover muted":"the panel's second lines · --muted-foreground on --popover (the forty-first of pairs)",
     "g prog own success":"G-4 B: the strip in --success on its wash · (the hundred-and-twenty-ninth of indicators)",
     "g prog own warning":"G-4 B: the strip in --warning on its wash · (by hand, no entry)",
     "g prog own danger":"G-4 B: the strip in --destructive on its wash · (by hand, no entry)",
@@ -628,19 +1096,35 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
     "b edge card":"a card's hairline, inside · 10% --foreground against --card (recorded, the seventh of indicators)",
     "b edge page":"its hairline, outside · 10% --foreground against --background (recorded, the eighth of indicators)",
     "b card on page":"what a card's ground adds · --card against --background (by hand, no entry)",
-    "b primary page":"the selected card's ring · --primary against --background (the thirty-fourth of indicators, 3:1)",
-    "b primary card":"its inner side · --primary against --card (the thirty-third of indicators, 3:1)",
+    "b primary page":"the selected card's ring, the path to the root, a drop line, the minimap's frame · --primary against --background (the thirty-fourth of indicators, 3:1)",
+    "b primary card":"its inner side, a lifted card's inset edge · --primary against --card (the thirty-third of indicators, 3:1)",
     "b ring page":"a card's outset focus ring and the count's · --ring against --background (the eighty-sixth of indicators, 3:1)",
     "b badge":"the count, '+12' · --foreground on --muted (the twenty-fourth of pairs)",
     "b icon":"an icon on its tile · --muted-foreground against --muted (the forty-fifth of indicators, 3:1)",
     "b fg page":"the outline's title, the zoom plate's glyphs · --foreground on --background (the twenty-eighth of pairs)",
     "b muted page":"the outline's second line, the plate's percentage · --muted-foreground on --background (the twenty-fifth of pairs)",
     "b border page":"the box's edge, the plate's edge · --border against --background (recorded, the third of indicators)",
+    "b hit":"B-10 A, a hit's underline · --warning against --card (the thirty-fifth of indicators, 3:1)",
+    "b cur":"the current hit's ring · --warning against --background (the fifty-fifth of indicators, 3:1)",
+    "b crumb link":"B-11 A, a crumb of the trail · --primary-on-wash plain on --background (the fortieth of pairs)",
+    "b field muted":"the filter's placeholder and count · --muted-foreground on the field ground over --background (the sixty-sixth of pairs)",
+    "b field fg":"its text · --foreground on the field ground over --background (the ninety-ninth of pairs)",
+    "b drop fg":"B-16 A, a card under the 'into' mark · --foreground on 10% --primary over --card (the eighty-ninth of pairs)",
+    "b drop inner":"its dashed edge, inside · 10% --primary over --card against --primary (the hundred-and-eighteenth of indicators, 3:1)",
+    "b drop muted":"avoided: its second line left muted · --muted-foreground on 10% --primary over --card (by hand, no entry)",
+    "b drop ring":"a focused card under the mark · 10% --primary over --card against --ring (recorded, the hundred-and-twenty-second of indicators)",
+    "b failed":"B-15 A, a failed load's words · --destructive on --card (the thirty-first of pairs)",
+    "b retry":"its 'Try again' · --primary-on-wash plain on --card (the thirty-third of pairs)",
+    "b spin":"a loading node's spinner · --muted-foreground against --background (the fortieth of indicators, 3:1)",
+    "b dot":"a pill's success dot, as each tone's · --success against --card (the thirty-eighth of indicators, 3:1)",
+    "b mini":"B-14 A, the minimap's blocks · --muted against --background (recorded, the sixty-eighth of indicators)",
+    "b dim fg":"B-10 B: a dimmed title · --foreground at 40% over --card (by hand, no entry)",
+    "b dim muted":"B-10 B: a dimmed second line · --muted-foreground at 40% over --card (by hand, no entry)",
     "b card on muted":"B-4 C: a card on a --muted canvas · --card against --muted (by hand, no entry)",
     "b line muted":"B-4 C: a connector on it · --muted-foreground against --muted (the forty-fifth of indicators, 3:1)"
   };
   var FLOOR={};
-  Object.keys(F).forEach(function(k){if(/prog|line|primary|milestone|edge|rule|weekend|ring|icon|border|card on/.test(k))FLOOR[k]=3});
+  Object.keys(F).forEach(function(k){if(/prog|line|primary|milestone|edge|rule|weekend|ring|icon|border|card on|crit|refused|drop inner|hatch|dot|path|hit|mini|wash|cur|spin/.test(k)&&!/words/.test(k))FLOOR[k]=3});
   var HEAD=['kingfisher light','kingfisher dark','graphite light','graphite dark','noix light','noix dark'];
   function cell(v,floor){return v<floor?'<span class="under">'+v.toFixed(2)+'</span>':(v<4.5?'<span class="soft" title="under 4.5, clears its 3:1 floor">'+v.toFixed(2)+'</span>':v.toFixed(2))}
   document.querySelectorAll('[data-figs]').forEach(function(el){
@@ -659,90 +1143,224 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
 
   // ---- G: the Gantt chart -----------------------------------------------------------------------
   // Day 0 is Tuesday 1 December 2026; today is day 9 (Thursday 10 December). The range runs to
-  // 12 January 2027, day 42.
+  // 12 January 2027, day 42. The workshop is shut 24 to 26 December and 31 December to 1 January.
   var DAYS=43,TODAY=9,START_DOW=2; // 0 Sunday: 1 Dec 2026 is a Tuesday
+  var CLOSED={23:1,24:1,25:1,30:1,31:1};
+  function dep(k,kind,lag){return {k:k,kind:kind||'FS',lag:lag||0}}
   var TASKS=[
     {k:'strip',l:'Strip-down',ph:true,shut:true,s:0,e:8,p:1},
     {k:'parts',l:'Parts',ph:true,s:6,e:16,p:0.62},
-    {k:'order',l:'Order chains and cassettes',d:1,s:6,e:7,p:1,tone:'success'},
-    {k:'wait',l:'Wait for delivery',d:1,s:8,e:15,p:0.6,tone:'warning',dep:['order'],sel:true},
-    {k:'crack',l:'Weld the cracked frame',d:1,s:9,e:13,p:0.3,tone:'danger'},
-    {k:'in',l:'Parts in',d:1,s:16,ms:true,dep:['wait']},
+    {k:'order',l:'Order chains and cassettes',d:1,s:6,e:7,p:1,tone:'success',who:'ML',ro:true,crit:true,base:[6,7]},
+    {k:'wait',l:'Wait for delivery',d:1,s:8,e:15,p:0.6,tone:'warning',dep:[dep('order')],sel:true,who:'ML',crit:true,base:[8,13]},
+    {k:'crack',l:'Weld the cracked frame',d:1,s:9,e:13,p:0.3,tone:'danger',who:'JW',base:[9,12]},
+    {k:'in',l:'Parts in',d:1,s:16,ms:true,dep:[dep('wait')],crit:true,base:[14]},
     {k:'build',l:'Rebuild',ph:true,s:16,e:38,p:0},
-    {k:'fit',l:'Fit drivetrains',d:1,s:16,e:22,p:0,tone:'info',dep:['in'],foc:true},
-    {k:'true',l:'True the wheels',d:1,s:20,e:35,p:0,tone:'neutral'},
-    {k:'test',l:'Test rides',d:1,s:36,e:38,p:0,tone:'success',dep:['fit','true']},
-    {k:'hire',l:'Fleet back on hire',d:1,s:41,ms:true,dep:['test']}
+    {k:'fit',l:'Fit drivetrains',d:1,s:16,e:22,p:0,tone:'info',dep:[dep('in')],foc:true,who:'NB',crit:true,base:[14,20]},
+    {k:'true',l:'True the wheels',d:1,s:20,e:35,p:0,tone:'neutral',dep:[dep('fit','SS',4)],who:'IR',crit:true,base:[18,33]},
+    {k:'test',l:'Test rides',d:1,s:36,e:38,p:0,tone:'success',dep:[dep('fit'),dep('true')],who:'PI',crit:true,base:[34,36]},
+    {k:'hire',l:'Fleet back on hire',d:1,s:41,ms:true,dep:[dep('test')],crit:true,base:[39]}
   ];
-  var MON=['Dec','Jan'];
+  // The four kinds, each pair on two rows: finish to start, start to start with a day's lag,
+  // finish to finish with two, start to finish.
+  var KINDS=[
+    {k:'k1',l:'Drain the brake fluid',s:0,e:1,p:1,tone:'success'},
+    {k:'k2',l:'Bleed the brakes',s:2,e:3,p:0,tone:'info',dep:[dep('k1','FS')]},
+    {k:'k3',l:'Strip the hubs',s:1,e:4,p:0.5,tone:'info'},
+    {k:'k4',l:'Clean the bearings',s:2,e:5,p:0,tone:'info',dep:[dep('k3','SS',1)]},
+    {k:'k5',l:'Paint the frame',s:3,e:5,p:0,tone:'warning'},
+    {k:'k6',l:'Dry the paint',s:4,e:7,p:0,tone:'neutral',dep:[dep('k5','FF',2)]},
+    {k:'k7',l:'New bikes arrive',s:8,e:9,p:0,tone:'info'},
+    {k:'k8',l:'Hand back the old bikes',s:5,e:8,p:0,tone:'neutral',dep:[dep('k7','SF')]}
+  ];
+  var CHAIN=[{k:'cA',l:'Order chains and cassettes',s:2,e:3,p:1,tone:'success'},{k:'cB',l:'Wait for delivery',s:4,e:8,p:0.6,tone:'warning',dep:[dep('cA')]},{k:'cC',l:'Test rides',s:9,e:10,p:0,tone:'success',dep:[dep('cB')]}];
   function dayNum(i){var d=1+i;return d<=31?d:d-31}
   function dateWords(i){var d=1+i;return d<=31?d+' Dec':(d-31)+' Jan'}
+  function workDays(s,e){var n=0;for(var i=s;i<=e;i++){var w=(START_DOW+i)%7;if(w!==0&&w!==6&&!CLOSED[i])n+=1}return n}
+  var GRIP='<svg viewBox="0 0 8 14" aria-hidden="true"><g fill="currentColor"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></g></svg>';
+  var LOCK='<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="5.5" width="7" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
+  // The modes a pane asks for, by name.
+  var MODES={
+    day:{edit:true},week:{scale:'week'},month:{scale:'month'},quarter:{scale:'quarter'},dense:{dense:true},own:{own:true},
+    kinds:{tasks:KINDS,days:12,flat:true,col:200,notools:true,notoday:true},
+    drag:{edit:true,drag:true,notools:true},
+    link:{edit:true,link:true,notools:true,tasks:CHAIN,days:13,flat:true,col:200,notoday:true},
+    refuse:{edit:true,refuse:true,notools:true,tasks:CHAIN,days:13,flat:true,col:200,notoday:true},
+    carry:{edit:true,carry:true,notools:true,days:47},
+    plan:{edit:true,plan:true,notools:true},
+    add:{edit:true,add:true,notools:true},
+    modes:{edit:true,crit:true,base:true,cols:true,noSel:true},
+    phone:{scale:'week',phone:true,edit:true},'phone-rtl':{scale:'week',phone:true,edit:true}
+  };
   function gantt(mode){
-    var phone=/phone/.test(mode),week=/week|phone/.test(mode),month=mode==='month',own=mode==='own';
-    var dayW=month?4:(week?12:28),rowH=phone?44:(mode==='dense'?28:36),col=phone?132:240;
-    var rows=TASKS;
+    var o=MODES[mode],scale=o.scale||'day',phone=!!o.phone,days=o.days||DAYS;
+    var week=scale==='week',month=scale==='month',quarter=scale==='quarter',dayScale=scale==='day';
+    var dayW=quarter?1.5:(month?4:(week?12:28)),rowH=phone?44:(o.dense?28:36),col=phone?132:(o.col||(o.cols?476:240));
+    var src=o.tasks||TASKS;
+    var rows=src.map(function(t){
+      var c={};for(var key in t)c[key]=t[key];
+      if(o.noSel){c.sel=false;c.foc=false}
+      if(o.drag||o.carry||o.plan||o.add){c.foc=false}
+      if(o.carry){c.sel=t.k==='fit'}
+      if(o.plan){c.sel=false}
+      if(o.carry&&t.k==='fit'){c.s=17;c.e=27;c.lift=true;c.foc=true}
+      if(o.carry&&t.k==='true'){c.s=27;c.e=38}
+      if(o.carry&&t.k==='test'){c.s=41;c.e=43}
+      if(o.carry&&t.k==='hire'){c.s=44}
+      return c;
+    });
+    if(o.add){
+      var at=rows.map(function(r){return r.k}).indexOf('in');
+      rows.splice(at,0,{k:'new',l:'',d:1,input:true,s:14,e:14,p:0});
+      rows.push({k:'addrow',d:1,addRow:true});
+    }
+    if(o.plan){
+      rows.forEach(function(r){if(r.k==='crack')r.ghost=true;if(r.k==='build')r.into=true});
+    }
     var y={};rows.forEach(function(t,i){y[t.k]=i});
-    var w=DAYS*dayW;
+    var w=days*dayW;
     function x(d){return d*dayW}
     var WEEKNO={6:50,13:51,20:52,27:53,34:1,41:2};
-    // the day grid, drawn once behind the rows (and once in the head)
-    var days='',dn='',mo='<span class="gt-mo" style="inset-inline-start:0">December 2026</span><span class="gt-mo" style="inset-inline-start:'+x(31)+'px">January 2027</span>';
-    for(var i=0;i<DAYS;i++){
+    var gridDays='',dn='',mo;
+    if(quarter)mo='<span class="gt-mo" style="inset-inline-start:0">Q4 2026 · Q1 2027</span>';
+    else if(days<31)mo='<span class="gt-mo" style="inset-inline-start:0">December 2026</span>';
+    else mo='<span class="gt-mo" style="inset-inline-start:0">December 2026</span><span class="gt-mo" style="inset-inline-start:'+x(31)+'px">'+(month?'Jan':'January 2027')+'</span>';
+    for(var i=0;i<days;i++){
       var dow=(START_DOW+i)%7,we=dow===0||dow===6;
-      var cls=(we&&!week&&!month)?'we':(month?(i===0||i===31?'':'nr'):(week&&dow!==1?'nr':''));
-      days+='<i class="'+cls+'"></i>';
-      if(!week&&!month)dn+='<span class="gt-dn" style="inset-inline-start:'+x(i)+'px"><bdi>'+dayNum(i)+'</bdi></span>';
+      var cls;
+      if(dayScale)cls=CLOSED[i]?'cl':(we?'we':'');
+      else if(week)cls=(CLOSED[i]?'cl ':'')+(dow!==1?'nr':'');
+      else cls=(i===0||i===31)?'':'nr';
+      gridDays+='<i class="'+cls+'"></i>';
+      if(dayScale)dn+='<span class="gt-dn" style="inset-inline-start:'+x(i)+'px"><bdi>'+dayNum(i)+'</bdi></span>';
       else if(week&&dow===1)dn+='<span class="gt-dn" style="inset-inline-start:'+x(i)+'px;text-align:start;padding-inline-start:4px">'+(phone?'W':'Week ')+WEEKNO[i]+'</span>';
+      else if(quarter&&(i===0||i===31))dn+='<span class="gt-dn" style="inset-inline-start:'+x(i)+'px;text-align:start;padding-inline-start:4px;width:auto">'+(i?'Jan':'Dec')+'</span>';
     }
-    var head='<div class="gt-head"><div class="gt-name">Tasks</div><div class="gt-cell" aria-hidden="true" style="--days:'+DAYS+'"><div class="gt-time"><div class="gt-days">'+days+'</div>'+mo+dn
-      +'<span class="gt-today-head" style="inset-inline-start:'+(x(TODAY)+dayW/2)+'px"><span class="bdg neutral" data-new>Today</span></span></div></div></div>';
+    var colHead=o.cols?'<span class="gt-ch">Start</span><span class="gt-ch">End</span><span class="gt-ch n">Days</span><span class="gt-ch n">Done</span><span class="gt-ch f">Who</span>':'';
+    var sep=o.cols?'<span class="gt-sep" role="separator" aria-orientation="vertical" aria-label="Columns" aria-valuenow="'+col+'" aria-valuemin="160" aria-valuemax="640" tabindex="0" data-new><i>'+GRIP+'</i></span>':'';
+    var todayHead=(TODAY<days&&!o.notoday)?'<span class="gt-today-head" style="inset-inline-start:'+(x(TODAY)+dayW/2)+'px"><span class="bdg neutral" data-new>Today</span></span>':'';
+    var head='<div class="gt-head"><div class="gt-name"><span class="lb hd">Tasks</span>'+colHead+sep+'</div><div class="gt-cell" aria-hidden="true" style="--days:'+days+'"><div class="gt-time"><div class="gt-days">'+gridDays+'</div>'+mo+dn+todayHead+'</div></div></div>';
+    var showHandle=o.edit&&dayScale&&!phone&&!o.kinds;
     var body=rows.map(function(t){
-      var cls='gt-row'+(t.sel?' sel':'')+(t.foc?' foc':'');
+      var cls='gt-row'+(t.sel?' sel':'')+(t.foc&&!t.lift?' foc':'')+(t.into?' into':'')+(t.ghost?' ghost':'');
+      if(t.addRow){
+        return '<div class="gt-row"><div class="gt-name"><span style="width:'+(showHandle?36:24)+'px;flex:none"></span><button type="button" class="gt-addbtn" data-new>+ Add a task</button></div><div class="gt-cell" aria-hidden="true" style="--days:'+days+'"><div class="gt-time"></div></div></div>';
+      }
+      var lev=t.d?2:1;
       var dt=t.ms?dateWords(t.s):dateWords(t.s)+'–'+dateWords(t.e);
-      var name='<div class="gt-name" role="treeitem" aria-level="'+(t.d?2:1)+'"'+(t.ph?' aria-expanded="'+(!t.shut)+'"':'')+' aria-selected="'+(!!t.sel)+'" data-new>'
-        +'<span style="width:'+(t.d?(phone?12:20):0)+'px;flex:none"></span>'
-        +(t.ph?'<span class="chev'+(t.shut?'':' open')+'">'+CHEV+'</span>':'<span style="width:4px;flex:none"></span>')
-        +'<span class="lb'+(t.ph?' phase':'')+'">'+esc(t.l)+'</span>'+(phone?'':'<span class="dt"><bdi>'+dt+'</bdi></span>')+'</div>';
+      var name='<div class="gt-name" role="treeitem" aria-level="'+lev+'"'+(t.ph?' aria-expanded="'+(!t.shut)+'"':'')+' aria-selected="'+(!!t.sel)+'" data-new>'
+        +(showHandle?'<span class="gt-hdl">'+(t.ph||t.input?'':GRIP)+'</span>':'')
+        +'<span style="width:'+(t.d&&!o.flat?(phone?12:20):0)+'px;flex:none"></span>'
+        +(t.ph?'<span class="chev'+(t.shut?'':' open')+'">'+CHEV+'</span>':'<span style="width:4px;flex:none"></span>');
+      if(t.input){
+        name+='<span class="gt-input" data-new>Collect the frame<i class="caret"></i></span></div>';
+      }else{
+        name+='<span class="lb'+(t.ph?' phase':'')+'">'+esc(t.l)+'</span>'
+          +(t.ro&&o.edit?'<span class="gt-lock" title="Locked">'+LOCK+'</span>':'');
+        if(o.cols){
+          var du=t.ms?'–':String(workDays(t.s,t.e));
+          name+='<span class="gt-c"><bdi>'+dateWords(t.s)+'</bdi></span><span class="gt-c"><bdi>'+(t.ms?dateWords(t.s):dateWords(t.e))+'</bdi></span><span class="gt-c n">'+du+'</span><span class="gt-c n">'+(t.ms?'':Math.round(t.p*100)+'%')+'</span><span class="gt-c f">'+(t.who?'<span class="face sm" aria-hidden="true">'+t.who+'</span>':'')+'</span>';
+        }else if(!phone){
+          name+='<span class="dt"><bdi>'+dt+'</bdi></span>';
+        }
+        name+='</div>';
+      }
       var g='';
-      if(t.ms){
-        g='<span class="gt-plate" style="inset-inline-start:'+(x(t.s)+dayW/2-12)+'px;width:24px"></span>'
-          +'<span class="gt-ms'+(t.sel?' act':'')+'" style="inset-inline-start:'+(x(t.s)+dayW/2)+'px" data-new></span>'
+      var top=o.base?4:6,bh=o.base?20:24;
+      if(o.base&&t.base&&!t.ph){
+        var b0=t.base[0],b1=t.base.length>1?t.base[1]:t.base[0];
+        g+='<span class="gt-base" style="inset-inline-start:'+(x(b0)+1)+'px;width:'+Math.max(x(b1+1)-x(b0)-2,6)+'px" data-new></span>';
+      }
+      if(t.input){
+        g+='<span class="gt-pre" style="inset-inline-start:'+(x(t.s)+1)+'px;width:'+(x(t.e+1)-x(t.s)-2)+'px" data-new></span>';
+      }else if(t.ms){
+        g+='<span class="gt-plate" style="inset-inline-start:'+(x(t.s)+dayW/2-12)+'px;width:24px"></span>'
+          +'<span class="gt-ms'+(t.sel?' act':'')+(o.crit&&t.crit?' crit':'')+'" style="inset-inline-start:'+(x(t.s)+dayW/2)+'px" data-new></span>'
           +'<span class="gt-after" style="inset-inline-start:'+(x(t.s)+dayW/2+12)+'px">'+esc(t.l)+'</span>';
       }else if(t.ph){
         var wd=x(t.e+1)-x(t.s);
-        g='<span class="gt-sum'+(t.p>=1?' done':'')+'" style="inset-inline-start:'+x(t.s)+'px;width:'+wd+'px" data-new><b><i style="width:'+Math.round(t.p*100)+'%"></i></b></span>';
+        g+='<span class="gt-sum'+(t.p>=1?' done':'')+'" style="inset-inline-start:'+x(t.s)+'px;width:'+wd+'px" data-new><b><i style="width:'+Math.round(t.p*100)+'%"></i></b></span>';
       }else{
         var bw=Math.max(x(t.e+1)-x(t.s)-2,6),fits=bw>=t.l.length*6.4+40;
         var pc=Math.round(t.p*100)+'%';
-        g='<span class="gt-plate" style="inset-inline-start:'+(x(t.s)+1)+'px;width:'+bw+'px"></span>'
-          +'<span class="gt-bar t-'+(t.tone||'info')+(t.sel?' act':'')+(own?' own':'')+'" style="inset-inline-start:'+(x(t.s)+1)+'px;width:'+bw+'px" data-new>'
-          +(fits?esc(t.l)+'<span class="pc">'+pc+'</span>':'')+'<span class="pg" style="width:'+pc+'"></span></span>'
-          +(fits?'':'<span class="gt-after" style="inset-inline-start:'+(x(t.e+1)+4)+'px">'+esc(t.l)+'<span class="pc">'+pc+'</span></span>');
+        var bcls='gt-bar t-'+(t.tone||'info')+((t.sel||t.lift)?' act':'')+(o.own?' own':'')+(o.crit&&t.crit&&!t.sel?' crit':'');
+        if(o.link&&t.k==='cC')bcls+=' act';
+        if(o.refuse&&t.k==='cA')bcls+=' refused';
+        var face=o.base&&t.who?'<span class="face sm" aria-hidden="true">'+t.who+'</span>':'';
+        var label=esc(t.l)+'<span class="pc">'+pc+'</span>';
+        g+='<span class="gt-plate" style="inset-inline-start:'+(x(t.s)+1)+'px;width:'+bw+'px;top:'+top+'px;height:'+bh+'px"></span>';
+        // the pointer drag's ghost and copy
+        if(o.drag&&t.k==='crack'){
+          g+='<span class="'+bcls+' ghost" style="inset-inline-start:'+(x(t.s)+1)+'px;width:'+bw+'px"><span class="pg" style="width:'+pc+'"></span></span>';
+          var cs=t.s+3,cw=x(t.e+4)-x(cs)-2;
+          g+='<span class="gt-plate" style="inset-inline-start:'+(x(cs)+1)+'px;width:'+cw+'px;z-index:3"></span><span class="'+bcls+' act" style="inset-inline-start:'+(x(cs)+1)+'px;width:'+cw+'px;z-index:3" data-new>'+label+'<span class="pg" style="width:'+pc+'"></span></span>'
+            +'<span class="gt-tip" style="inset-inline-start:'+(x(t.e+4)+4)+'px" data-new><bdi>12–16 Dec</bdi> · 4 working days</span>';
+        }else{
+          g+='<span class="'+bcls+'" style="inset-inline-start:'+(x(t.s)+1)+'px;width:'+bw+'px;top:'+top+'px;height:'+bh+'px" data-new>'
+            +(fits?label:'')+'<span class="pg" style="width:'+pc+'"></span>'
+            +(o.edit&&t.sel&&!t.ro?'<span class="gt-hd s'+(phone?' coarse':'')+'"><i></i></span><span class="gt-hd e'+(phone?' coarse':'')+'"><i></i></span>':'')
+            +'</span>';
+          if(!fits)g+='<span class="gt-after" style="inset-inline-start:'+(x(t.e+1)+4)+'px;top:'+top+'px;height:'+bh+'px">'+label+face+'</span>';
+          else if(face)g+='<span class="gt-after" style="inset-inline-start:'+(x(t.e+1)+4)+'px;top:'+top+'px;height:'+bh+'px">'+face+'</span>';
+          if(o.edit&&t.sel&&!t.ro&&!t.lift){
+            g+='<span class="gt-knob'+(phone?' coarse':'')+'" style="inset-inline-start:'+(x(t.s)+1+bw*t.p)+'px" data-new></span>';
+            if(!phone)g+='<span class="gt-dot" style="inset-inline-start:'+(x(t.s)-6)+'px" data-new></span><span class="gt-dot" style="inset-inline-start:'+(x(t.e+1)+6)+'px" data-new></span>';
+          }
+          if((o.link||o.refuse)&&t.k===(o.link?'cB':'cC'))g+='<span class="gt-dot" style="inset-inline-start:'+(x(t.e+1)+6)+'px" data-new></span>';
+        }
       }
-      return '<div class="'+cls+'">'+name+'<div class="gt-cell" aria-hidden="true" style="--days:'+DAYS+'"><div class="gt-time">'+g+'</div></div></div>';
+      return '<div class="'+cls+'">'+name+'<div class="gt-cell" aria-hidden="true" style="--days:'+days+'"><div class="gt-time">'+g+'</div></div></div>';
     }).join('');
     // connectors, in the time's own coordinates
-    var paths='';
+    var paths='',tags='';
+    function by(k){return rows.filter(function(z){return z.k===k})[0]}
+    function ends(t){
+      if(t.ms){var c=x(t.s)+dayW/2;return {s:c-8,e:c+8}}
+      return {s:x(t.s),e:x(t.e+1)};
+    }
     rows.forEach(function(t){
-      (t.dep||[]).forEach(function(p){
-        var a=TASKS.filter(function(z){return z.k===p})[0];
-        if(y[p]===undefined)return;
+      (t.dep||[]).forEach(function(dd){
+        var a=by(dd.k);if(!a||y[dd.k]===undefined)return;
         var act=t.sel||a.sel;
-        var x1=a.ms?x(a.s)+dayW/2+8:x(a.e+1),y1=y[p]*rowH+rowH/2;
-        var x2=t.ms?x(t.s)+dayW/2-8:x(t.s),y2=y[t.k]*rowH+rowH/2;
-        var d;
-        if(x2-8>=x1+8){d='M'+x1+' '+y1+'H'+(x2-8)+'V'+y2+'H'+(x2-6)}
-        else{var yb=y[t.k]*rowH;d='M'+x1+' '+y1+'H'+(x1+8)+'V'+yb+'H'+(x2-10)+'V'+y2+'H'+(x2-6)}
-        paths+='<path class="'+(act?'act':'')+'" d="'+d+'"/><path class="ah'+(act?' act':'')+'" d="M'+(x2-6)+' '+(y2-4)+'L'+x2+' '+y2+'L'+(x2-6)+' '+(y2+4)+'Z"/>';
+        var crit=o.crit&&t.crit&&a.crit&&!act;
+        var ea=ends(a),eb=ends(t),y1=y[dd.k]*rowH+rowH/2,y2=y[t.k]*rowH+rowH/2,d,ax,dir;
+        var fromEnd=dd.kind==='FS'||dd.kind==='FF',toStart=dd.kind==='FS'||dd.kind==='SS';
+        var x1=fromEnd?ea.e:ea.s,x2=toStart?eb.s:eb.e;
+        var out=fromEnd?8:-8,inn=toStart?-8:8;
+        var yb=y[t.k]*rowH+(y[t.k]>y[dd.k]?0:rowH);
+        var vx;
+        if(toStart&&fromEnd&&x2-8>=x1+8){vx=x2-8;d='M'+x1+' '+y1+'H'+vx+'V'+y2+'H'+(x2-6)}
+        else if(!fromEnd&&toStart){vx=Math.min(x1,x2)-8;d='M'+x1+' '+y1+'H'+vx+'V'+y2+'H'+(x2-6)}
+        else if(fromEnd&&!toStart){vx=Math.max(x1,x2)+8;d='M'+x1+' '+y1+'H'+vx+'V'+y2+'H'+(x2+6)}
+        else{vx=x1+out;d='M'+x1+' '+y1+'H'+vx+'V'+yb+'H'+(x2+inn)+'V'+y2+'H'+(x2+(toStart?-6:6))}
+        dir=toStart?1:-1;
+        ax=x2;
+        var c=act?'act':(crit?'crit':'');
+        paths+='<path class="'+c+'" d="'+d+'"/><path class="ah '+c+'" d="M'+(ax-6*dir)+' '+(y2-4)+'L'+ax+' '+y2+'L'+(ax-6*dir)+' '+(y2+4)+'Z"/>';
+        if(dd.lag){tags+='<span class="gt-lag" style="inset-inline-start:'+(col+18+vx+(vx<x2?-34:4))+'px;top:'+((y1+y2)/2-7)+'px" data-new>'+(dd.lag>0?'+':'−')+Math.abs(dd.lag)+' d</span>'}
       });
     });
+    // a dependency being drawn, and one refused
+    if(o.link||o.refuse){
+      var fa=by(o.link?'cB':'cC'),ta=by(o.link?'cC':'cA');
+      var sx=ends(fa).e+6,sy=y[fa.k]*rowH+rowH/2,tx=ends(ta).s+(o.link?-2:14),ty=y[ta.k]*rowH+rowH/2+(o.link?0:6);
+      paths+='<path class="pre'+(o.refuse?' no':'')+'" d="M'+sx+' '+sy+'C'+(sx+40)+' '+sy+' '+(tx-40)+' '+ty+' '+tx+' '+ty+'"/>';
+    }
     var H=rows.length*rowH;
-    var grid='<div class="gt-grid" aria-hidden="true" style="inset-inline-start:'+(col+18)+'px;width:'+w+'px;height:'+H+'px"><div class="gt-days">'+days+'</div></div>';
+    var grid='<div class="gt-grid" aria-hidden="true" style="inset-inline-start:'+(col+18)+'px;width:'+w+'px;height:'+H+'px"><div class="gt-days">'+gridDays+'</div></div>';
     var svg='<svg class="gt-links" data-new aria-hidden="true" width="'+w+'" height="'+H+'" style="inset-inline-start:'+(col+18)+'px">'+paths+'</svg>';
-    var now='<span class="gt-now" aria-hidden="true" style="inset-inline-start:'+(col+18+x(TODAY)+dayW/2)+'px" data-new><i></i></span>';
-    var tools='<div class="gt-tools" data-new><span class="gt-title" role="heading" aria-level="3">Winter rebuild of the hire fleet</span><span class="gseg" role="radiogroup" aria-label="Scale"><span class="'+(week||month?'':'on')+'">Days</span><span class="'+(week?'on':'')+'">Weeks</span><span class="'+(month?'on':'')+'">Months</span></span><button type="button" class="gbtn">Today</button></div>';
-    var tree='<div class="gt" style="--col:'+col+'px;--row:'+rowH+'px;--day:'+dayW+'px">'+head+'<div class="gt-body" role="tree" aria-label="Winter rebuild of the hire fleet">'+grid+svg+body+now+'</div></div>';
-    return tools+'<div class="box"><div class="gt-scroll">'+tree+'</div></div>';
+    var now=(TODAY<days&&!o.notoday)?'<span class="gt-now" aria-hidden="true" style="inset-inline-start:'+(col+18+x(TODAY)+dayW/2)+'px" data-new><i></i></span>':'';
+    var chip=o.plan?'<span class="gt-chip" style="inset-inline-start:'+(60)+'px;top:'+(y.build*rowH+22)+'px" data-new>'+GRIP+'Weld the cracked frame</span>':'';
+    var tools=o.notools?'':'<div class="gt-tools" data-new><span class="gt-title" role="heading" aria-level="3">Winter rebuild of the hire fleet</span>'
+      +(o.cols?'<button type="button" class="gbtn" aria-pressed="true">Critical path</button><button type="button" class="gbtn" aria-pressed="true">Baseline</button><button type="button" class="gbtn">Columns</button>':'')
+      +'<span class="gseg" role="radiogroup" aria-label="Scale"><span class="'+(dayScale?'on':'')+'">Days</span><span class="'+(week?'on':'')+'">Weeks</span><span class="'+(month?'on':'')+'">Months</span><span class="'+(quarter?'on':'')+'">Quarters</span></span><button type="button" class="gbtn">Today</button></div>';
+    var hint='';
+    if(o.carry)hint='<div class="gt-hint" data-new><b>Moving Fit drivetrains:</b> <bdi>18 to 28 December</bdi>, 5 working days, and 3 tasks after it · <kbd>←</kbd><kbd>→</kbd> a working day · <kbd>PageUp</kbd><kbd>PageDown</kbd> a week · <kbd>Shift</kbd> with an arrow, its end · <kbd>Space</kbd> or <kbd>Enter</kbd> drop · <kbd>Esc</kbd> put back</div>';
+    if(o.refuse)hint='<div class="gt-hint" data-new><span class="no">Order chains and cassettes comes before Test rides already: that link would make a loop.</span></div>';
+    if(o.link)hint='<div class="gt-hint" data-new><b>Linking:</b> Test rides after Wait for delivery, finish to start · release to link, <kbd>Esc</kbd> to stop</div>';
+    if(o.plan)hint='<div class="gt-hint" data-new><b>Moving Weld the cracked frame</b> into Rebuild, first · release to drop · <kbd>Esc</kbd> put back</div>';
+    if(o.add)hint='<div class="gt-hint" data-new>New task in Parts, after Weld the cracked frame · <kbd>Enter</kbd> to add, <kbd>Esc</kbd> to stop · its bar is drawn after the task above it, one working day</div>';
+    var tree='<div class="gt" style="--col:'+col+'px;--row:'+rowH+'px;--day:'+dayW+'px">'+head+'<div class="gt-body'+(o.base?' based':'')+'" role="tree" aria-label="Winter rebuild of the hire fleet">'+grid+svg+tags+body+now+chip+'</div></div>';
+    return tools+'<div class="box"><div class="gt-scroll">'+tree+'</div>'+hint+'</div>';
   }
   document.querySelectorAll('[data-gantt]').forEach(function(el){el.innerHTML=gantt(el.dataset.gantt)});
 
@@ -759,6 +1377,7 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
     {k:'order',p:'store',l:'Ordering',dt:'Nora Albers',f:'NA',shut:3}
   ];
   var SHELF='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>';
+  var SPIN='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 1-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
   var SHELVES=[
     {k:'s',l:'Parts store',dt:'412 parts on the shelf',i:1},
     {k:'a',p:'s',l:'Drivetrain',dt:'138 parts',i:1},
@@ -767,45 +1386,72 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
     {k:'a1',p:'a',l:'Chains',dt:'54 parts',i:1,tone:'warning'},
     {k:'a2',p:'a',l:'Cassettes',dt:'84 parts',i:1}
   ];
-  // A tidy tree for the mockup: leaves in order, parents centred over their children.
-  function layout(nodes,across){
-    var W=200,H=64,GX=across?48:24,GY=across?12:48;
+  function clone(list,patch){return list.map(function(n){var c={};for(var k in n)c[k]=n[k];if(patch&&patch[n.k])for(var q in patch[n.k])c[q]=patch[n.k][q];return c})}
+  // A tidy tree for the mockup: leaves in order, parents centred over their children. `compact`
+  // stacks the children of a parent whose children are all leaves in a column under it.
+  function layout(nodes,o){
+    var across=!!o.across,pill=!!o.pill;
+    var W=pill?150:200,H=pill?32:64,GX=across?48:(pill?16:24),GY=across?12:(pill?32:48);
     var kids={};nodes.forEach(function(n){if(n.p)(kids[n.p]=kids[n.p]||[]).push(n)});
-    var next=0,pos={};
+    var next=0,pos={},stacked={},maxDepth=0;
     function place(n,depth){
+      maxDepth=Math.max(maxDepth,depth);
       var c=kids[n.k]||[];
       var b;
+      var leaves=c.length&&c.every(function(ch){return !(kids[ch.k]||[]).length});
       if(!c.length){b=next;next+=1}
+      else if(o.compact&&leaves&&!across){b=next;next+=1;c.forEach(function(ch,i){stacked[ch.k]={p:n.k,i:i}})}
       else{var bs=c.map(function(ch){return place(ch,depth+1)});b=(bs[0]+bs[bs.length-1])/2}
       pos[n.k]=across?{x:depth*(W+GX),y:b*(H+GY)}:{x:b*(W+GX),y:depth*(H+GY)};
       return b;
     }
     place(nodes[0],0);
+    Object.keys(stacked).forEach(function(k){var st=stacked[k],a=pos[st.p];pos[k]={x:a.x+24,y:a.y+H+GY/2+st.i*(H+12)}});
     var maxX=0,maxY=0;Object.keys(pos).forEach(function(k){maxX=Math.max(maxX,pos[k].x+W);maxY=Math.max(maxY,pos[k].y+H)});
-    return {pos:pos,kids:kids,W:W,H:H,width:maxX+(across?0:0),height:maxY+28,across:across};
+    if(o.up)Object.keys(pos).forEach(function(k){pos[k].y=maxY-pos[k].y-H+28});
+    return {pos:pos,kids:kids,W:W,H:H,width:maxX,height:maxY+28,across:across,stacked:stacked};
   }
   function diagram(nodes,o){
-    var L=layout(nodes,o.across),pos=L.pos,W=L.W,H=L.H,links='',more='';
+    var L=layout(nodes,o),pos=L.pos,W=L.W,H=L.H,links='',more='';
+    var byK={};nodes.forEach(function(n){byK[n.k]=n});
+    // the path to the root of every selected node
+    var onPath={};
+    nodes.forEach(function(n){if(n.sel&&!o.noPath){var z=n;while(z&&z.p){onPath[z.k]=1;z=byK[z.p]}}});
     nodes.forEach(function(n){
       var c=L.kids[n.k]||[],a=pos[n.k];
       c.forEach(function(ch){
-        var b=pos[ch.k],d;
-        if(o.across){var mx=a.x+W+24;d='M'+(a.x+W)+' '+(a.y+H/2)+'H'+mx+'V'+(b.y+H/2)+'H'+b.x}
-        else{var my=a.y+H+24;d='M'+(a.x+W/2)+' '+(a.y+H)+'V'+my+'H'+(b.x+W/2)+'V'+b.y}
-        links+='<path d="'+d+'"/>';
+        var b=pos[ch.k],d,cl=onPath[ch.k]?'pth':'';
+        if(L.stacked[ch.k]){var sx0=a.x+12;d='M'+sx0+' '+(a.y+H)+'V'+(b.y+H/2)+'H'+b.x}
+        else if(o.across){var mx=a.x+W+24;d='M'+(a.x+W)+' '+(a.y+H/2)+'H'+mx+'V'+(b.y+H/2)+'H'+b.x}
+        else if(o.up){var uy=a.y-24;d='M'+(a.x+W/2)+' '+a.y+'V'+uy+'H'+(b.x+W/2)+'V'+(b.y+H)}
+        else{var my=a.y+H+(o.pill?16:24);d='M'+(a.x+W/2)+' '+(a.y+H)+'V'+my+'H'+(b.x+W/2)+'V'+b.y}
+        links+='<path class="'+cl+'" d="'+d+'"/>';
       });
-      if(n.shut){
-        var sx=o.across?a.x+W+18:a.x+W/2,sy=o.across?a.y+H/2:a.y+H+16;
-        links+='<path d="'+(o.across?'M'+(a.x+W)+' '+sy+'H'+(sx-8):'M'+sx+' '+(a.y+H)+'V'+(sy-8))+'"/>';
-        more+='<button type="button" tabindex="-1" aria-hidden="true" class="td-more" style="left:'+(o.across?sx+10:sx)+'px;top:'+sy+'px" data-new>+'+n.shut+'</button>';
+      if(n.shut||n.loading){
+        var sx=o.across?a.x+W+18:a.x+W/2,sy=o.across?a.y+H/2:(o.up?a.y-16:a.y+H+16);
+        links+='<path d="'+(o.across?'M'+(a.x+W)+' '+sy+'H'+(sx-8):(o.up?'M'+sx+' '+a.y+'V'+(sy+8):'M'+sx+' '+(a.y+H)+'V'+(sy-8)))+'"/>';
+        if(n.loading)more+='<span class="td-spin" aria-hidden="true" style="left:'+(o.across?sx+10:sx)+'px;top:'+sy+'px" data-new>'+SPIN+'</span>';
+        else more+='<button type="button" tabindex="-1" aria-hidden="true" class="td-more" style="left:'+(o.across?sx+10:sx)+'px;top:'+sy+'px" data-new>+'+n.shut+'</button>';
       }
     });
+    // a drop line between two siblings, while a pointer drags
+    if(o.dropLine){var dl=pos[o.dropLine];more+='<span class="td-dropline" style="left:'+(dl.x-14)+'px;top:'+dl.y+'px;height:'+H+'px" data-new></span>'}
+    var q=o.query||'';
+    function mark(t){
+      if(!q)return esc(t);
+      var i=t.toLowerCase().indexOf(q.toLowerCase());
+      if(i<0)return esc(t);
+      return esc(t.slice(0,i))+'<mark class="td-hit" data-new>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length));
+    }
     var cards=nodes.map(function(n){
       var a=pos[n.k];
-      var media=n.i?'<span class="icn">'+SHELF+'</span>':'<span class="face" aria-hidden="true">'+esc(n.f)+'</span>';
-      var cls='td-node '+(n.tone?'t-'+n.tone:'plain')+(n.sel?' sel':'')+(n.foc&&!o.edged?' foc':'')+(o.edged?' edged':'');
+      var cls='td-node '+(n.tone?'t-'+n.tone:'plain')+(o.pill?' pill':'')+(n.sel?' sel':'')+(n.foc&&!o.edged?' foc':'')+(o.edged?' edged':'')+(n.into?' into':'')+(n.ghost?' ghost':'')+(n.lift?' lift':'')+(n.cur?' cur':'')+(n.failed?' failed':'')+(n.dim?' dimmed':'');
       var kidsN=(L.kids[n.k]||[]).length;
-      return '<div class="'+cls+'" role="treeitem" tabindex="'+(n.foc?0:-1)+'" aria-selected="'+(!!n.sel)+'"'+(kidsN||n.shut?' aria-expanded="'+(!n.shut)+'"':'')+' style="left:'+a.x+'px;top:'+a.y+'px" data-new>'+media+'<span class="tx"><b>'+esc(n.l)+'</b><small>'+esc(n.dt)+'</small></span></div>';
+      var st='left:'+a.x+'px;top:'+a.y+'px';
+      if(n.failed)return '<div class="'+cls+'" role="treeitem" tabindex="-1" style="'+st+'" data-new><span class="tx"><b class="no">Could not load this branch</b><small><span class="lk2">Try again</span></small></span></div>';
+      if(o.pill)return '<div class="'+cls+'" role="treeitem" tabindex="'+(n.foc?0:-1)+'" aria-selected="'+(!!n.sel)+'"'+(kidsN||n.shut?' aria-expanded="'+(!n.shut)+'"':'')+' style="'+st+'" data-new>'+(n.tone?'<span class="dot"></span>':'')+'<b>'+mark(n.l)+'</b></div>';
+      var media=n.i?'<span class="icn">'+SHELF+'</span>':'<span class="face" aria-hidden="true">'+esc(n.f)+'</span>';
+      return '<div class="'+cls+'" role="treeitem" tabindex="'+(n.foc?0:-1)+'" aria-selected="'+(!!n.sel)+'"'+(kidsN||n.shut||n.loading?' aria-expanded="'+(!n.shut)+'"':'')+(n.loading?' aria-busy="true"':'')+' style="'+st+'" data-new>'+media+'<span class="tx"><b>'+mark(n.l)+'</b><small>'+mark(n.dt)+'</small></span></div>';
     }).join('');
     var w=L.width+(o.across?60:0),h=L.height;
     // right to left: every place mirrored in the canvas, the connectors with it
@@ -814,16 +1460,45 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
       more=more.replace(/left:(-?[0-9.]+)px;top/g,function(m,v){return 'left:'+(w-parseFloat(v))+'px;top'});
     }
     var svg='<svg class="td-links" aria-hidden="true" width="'+w+'" height="'+h+'"'+(o.rtl?' style="transform:scaleX(-1)"':'')+' data-new>'+links+'</svg>';
-    var zp='<div class="zp" data-new><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Fit to the box" style="font-size:12px">⤢</button><span class="pct">100%</span></div>';
-    return '<div class="td-box" style="max-height:'+(o.small?320:520)+'px">'+zp+'<div class="td-canvas" role="tree" aria-label="'+esc(nodes[0].l)+'" style="width:'+w+'px;height:'+h+'px;margin:12px 16px">'+svg+more+cards+'</div></div>';
+    var pct=o.zoom||100;
+    var zp='<div class="zp" data-new><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button><button type="button" aria-label="Fit to the box"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button><button type="button" aria-label="Fit the branch"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="5.5" y="1.5" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 5.5v3M4 8.5h8M4 8.5v2M12 8.5v2" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="1.5" y="10.5" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="9.5" y="10.5" width="5" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button><span class="pct">'+pct+'%</span></div>';
+    var mini='';
+    if(o.minimap){
+      var s=0.09,r='';
+      nodes.forEach(function(n){var a=pos[n.k];r+='<rect x="'+(a.x*s)+'" y="'+(a.y*s)+'" width="'+(W*s)+'" height="'+(H*s)+'" rx="1"/>'});
+      mini='<div class="td-mini" aria-hidden="true" data-new><svg width="'+Math.ceil(w*s)+'" height="'+Math.ceil(h*s)+'">'+r+'<rect class="vp" x="1" y="1" width="'+Math.round(w*s*0.55)+'" height="'+Math.round(h*s*0.7)+'" rx="2"/></svg></div>';
+    }
+    var tools='';
+    if(o.tools){
+      tools='<div class="td-tools" data-new>'
+        +(o.crumbs?'<nav class="td-crumbs" aria-label="Shown from"><span class="lk">The workshop</span><span class="sep" aria-hidden="true">›</span><span aria-current="page">Repair bench</span></nav>':'<span class="td-title" role="heading" aria-level="3">The workshop</span>')
+        +'<span class="td-search'+(q?' has':'')+'"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="v">'+(q?esc(q):'<span class="ph">Find in the tree</span>')+'</span>'+(q?'<span class="ct">'+o.count+'</span>':'')+'</span>'
+        +(q?'<button type="button" class="gbtn" aria-label="Previous match">↑</button><button type="button" class="gbtn" aria-label="Next match">↓</button><span class="gseg" role="radiogroup" aria-label="The rest"><span class="'+(o.dim?'':'on')+'">Hide</span><span class="'+(o.dim?'on':'')+'">Dim</span></span>':'')
+        +'<button type="button" class="gbtn">Levels</button></div>';
+    }
+    var hint=o.hint?'<div class="gt-hint" data-new>'+o.hint+'</div>':'';
+    var sx=o.scrollTo&&pos[o.scrollTo]?' data-scroll-x="'+Math.max(0,pos[o.scrollTo].x-60)+'"':'';
+    return tools+'<div class="td-wrap">'+zp+mini+'<div class="td-box'+(o.dim?' dim':'')+'"'+sx+' style="max-height:'+(o.small?320:520)+'px"><div class="td-canvas" role="tree" aria-label="'+esc(nodes[0].l)+'"'+(o.multi?' aria-multiselectable="true"':'')+' style="width:'+w+'px;height:'+h+'px;margin:12px 16px'+(o.scale?';zoom:'+o.scale:'')+'">'+svg+more+cards+'</div></div></div>'+hint;
   }
-  document.querySelectorAll('[data-tree]').forEach(function(el){
-    var k=el.dataset.tree;
-    if(k==='down')el.innerHTML=diagram(PEOPLE,{});
-    else if(k==='across')el.innerHTML=diagram(SHELVES,{across:true,small:true});
-    else if(k==='across-rtl')el.innerHTML=diagram(SHELVES,{across:true,small:true,rtl:true});
-    else el.innerHTML=diagram(PEOPLE.slice(0,5),{edged:true,small:true});
-  });
+  var KEYS_MOVE='<b>Moving Ordering</b> into Repair bench, last · <kbd>↑</kbd><kbd>↓</kbd> place · <kbd>→</kbd> into the one before · <kbd>←</kbd> out · <kbd>Space</kbd> or <kbd>Enter</kbd> drop · <kbd>Esc</kbd> put back';
+  var TREES={
+    down:function(){return diagram(PEOPLE,{tools:true})},
+    across:function(){return diagram(SHELVES,{across:true,small:true})},
+    'across-rtl':function(){return diagram(SHELVES,{across:true,small:true,rtl:true})},
+    edged:function(){return diagram(PEOPLE.slice(0,5),{edged:true,small:true,noPath:true})},
+    up:function(){return diagram(SHELVES.slice(0,3),{up:true,small:true})},
+    compact:function(){return diagram(clone(PEOPLE,{order:{shut:0},bench:{sel:false},ebike:{foc:false}}).concat([{k:'o1',p:'order',l:'Supplier calls',dt:'Nora Albers',f:'NA'},{k:'o2',p:'order',l:'Deliveries',dt:'Kai Brandt',f:'KB'}]),{compact:true,small:true})},
+    pill:function(){return diagram(clone(PEOPLE,{ebike:{foc:false}}),{pill:true,small:true})},
+    filter:function(){return diagram(clone(PEOPLE.filter(function(n){return /^(w|store|hire|order)$/.test(n.k)}),{bench:{sel:false},order:{cur:true},w:{sel:false}}),{tools:true,query:'Albers',count:'2 of 2',small:true})},
+    dim:function(){return diagram(clone(PEOPLE,{bench:{sel:false,dim:true},desk:{dim:true},wheels:{dim:true},drive:{dim:true},ebike:{foc:false,dim:true},order:{cur:true}}),{tools:true,query:'Albers',count:'2 of 2',small:true,dim:true,scrollTo:'store'})},
+    reroot:function(){return diagram(clone(PEOPLE.filter(function(n){return /^(bench|wheels|drive|ebike)$/.test(n.k)}),{bench:{p:null,sel:false},ebike:{foc:true}}),{tools:true,crumbs:true,small:true})},
+    multi:function(){return diagram(clone(PEOPLE,{bench:{sel:false},wheels:{sel:true},ebike:{sel:true,foc:true},order:{shut:3}}),{multi:true,small:true,scrollTo:'bench'})},
+    drop:function(){return diagram(clone(PEOPLE,{bench:{sel:false,into:true},ebike:{foc:false},order:{ghost:true}}),{small:true,scrollTo:'bench',hint:'<b>Moving Ordering</b> into Repair bench, last · release to drop · <kbd>Esc</kbd> put back',noPath:true})},
+    carry:function(){var l=clone(PEOPLE,{bench:{sel:false},ebike:{foc:false},order:{p:'bench',lift:true,foc:true}});var o2=l.filter(function(n){return n.k==='order'})[0];l=l.filter(function(n){return n.k!=='order'});l.splice(l.indexOf(l.filter(function(n){return n.k==='ebike'})[0])+1,0,o2);return diagram(l,{small:true,scrollTo:'drive',hint:KEYS_MOVE,noPath:true})},
+    lazy:function(){return diagram(clone(PEOPLE.filter(function(n){return n.k!=='bench'&&n.p!=='bench'}),{hire:{shut:0,loading:true},order:{shut:0},w:{sel:false}}).concat([{k:'fail',p:'order',failed:true,l:'',dt:''}]),{noPath:true,scrollTo:'store'})},
+    minimap:function(){return diagram(PEOPLE,{minimap:true,small:true,zoom:75,scale:0.75})}
+  };
+  document.querySelectorAll('[data-tree]').forEach(function(el){el.innerHTML=TREES[el.dataset.tree]()});
 
   // ---- B: the outline -----------------------------------------------------------------------------
   function outline(){
@@ -846,6 +1521,7 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
     var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
   });
 
+  document.querySelectorAll('[data-scroll-x]').forEach(function(b){b.scrollLeft=+b.dataset.scrollX});
   document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
     return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
   }).join('');
