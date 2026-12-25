@@ -47,15 +47,33 @@ describe('the search covers the enforced entries a searched role is drawn on', (
         });
     }
 
-    it('does not let an unenforced entry drive the search', () => {
-        // `--ring` against `--sidebar-accent` is recorded, not enforced: no reading of it.
+    /**
+     * Until 2026-12-25 `--ring` against `--sidebar-accent` was recorded, and this case pinned that
+     * it drove nothing. The owner's palette decision moved noix light's `--ring` to `#008a9e` and
+     * enforced the nine ring entries it closed, so the search now holds a derived ring on the
+     * filled row too. No unenforced entry is left that draws a searched role as its ink.
+     */
+    it('holds the ring to the filled row since the ring entries are enforced', () => {
         const { report } = accentRoles('#3d6b8e', {
             mode: 'light',
             ...accentGrounds('noix')!.light,
         });
         const ring = report.roles.find((role) => role.token === '--ring')!;
-        expect(ring.readings.map((each) => each.against)).not.toContain('--sidebar-accent');
+        const filled = ring.readings.find((each) => each.against === '--sidebar-accent')!;
+        expect(filled.min).toBe(3);
+        expect(filled.passes).toBe(true);
         expect(ring.readings.map((each) => each.against)).toContain('--sidebar');
+    });
+
+    it('leaves no unenforced entry with a searched role as its ink', () => {
+        const { report } = accentRoles('#3d6b8e', {
+            mode: 'light',
+            ...accentGrounds('noix')!.light,
+        });
+        const unenforced = report.entries.filter(
+            (entry) => !entry.enforced && SEARCHED.includes(entry.ink),
+        );
+        expect(unenforced).toEqual([]);
     });
 
     it('skips an entry whose ground the grounds do not give', () => {

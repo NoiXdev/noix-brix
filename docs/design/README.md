@@ -53,7 +53,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-22-wall-calendar-destructive-ink.html`                        | a wall calendar, a growing day head, a solid destructive ink: approved 2026-12-24                | —    |
 | `stage-23-gantt-tree-diagram.html`                                   | a Gantt chart and a tree diagram, two new families: approved 2026-12-25                          | —    |
 | `stage-24-workflow-builder.html`                                     | a workflow builder and a rule builder, two new families: approved 2026-12-25                     | —    |
-| `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: proposal, awaiting the owner               | —    |
+| `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                        | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                         | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                        | —    |
 
@@ -11165,3 +11165,15 @@ of `indicators`. The data picker's highlighted row is the forty-second of `pairs
 against `--accent` (2.90 in noix light), in the owner's ring bundle. Avoided: a selected row's summary in `--muted-foreground` (4.34, kingfisher
 light), which turns `--foreground` as `SORTABLE_TREE_META` does. The canvas depends on stage 23's
 B-4 and B-6 being approved, not on its B-1.
+
+## The palette decisions (`palette-decisions.html`, 2026-12-25)
+
+**Status: approved on 2026-12-25.** The owner took every recommendation on the page. Each group is
+carried out in its own commit, with the gate green after it; ADR 0006's amendment of the same date
+records the decisions and the entries they promoted.
+
+- **1, the ring bundle, option A, as built.** noix light's `--ring` is `#008a9e`; the nine recorded
+  ring entries are enforced (3.38 at worst, the drop-marked tree row). Every `--ring` reading in
+  noix light rises with it: against the page 3.28 to 4.09, against the column 3.12 to 3.90, against
+  `--muted` 3.01 to 3.76. The colour tones' ring, measured by hand, reads 3.34 at worst (the blue
+  and the near-black).

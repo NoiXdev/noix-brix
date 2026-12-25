@@ -105,7 +105,7 @@ export const AVAILABILITY_BLOCK =
  * and its gap. It is not inset: on the block's own fill `--ring` is `--primary` over the info fill
  * (its primary while unbound), 1.00 in five theme and mode pairs of six, and over the other fills a
  * ground no contract entry holds. Outset, it is read beyond its `--background` gap against the
- * card or the off-hours `--muted` (3.28 and 3.01 at worst, noix light). The block sits 8px inside
+ * card or the off-hours `--muted` (4.09 and 3.76 at worst, noix light). The block sits 8px inside
  * its row and the cell keeps 18px at each end, so the ring is whole; while it is drawn it covers an
  * overlapped block's `AVAILABILITY_CONFLICT` ring, whose words the block's name and the summary
  * still say. A focused block is lifted to layer 10 (ADR 0018, as the split button's focused part

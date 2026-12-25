@@ -1,5 +1,8 @@
 # 0006 — A contrast gate with declared pairs, in CI
 
+Amended on 2026-12-25: the owner's palette decisions, and the entries they moved out of the
+register ("Amendment (2026-12-25)" below).
+
 ## Context
 
 A free palette choice can be wrong in a way that still looks deliberate. The case that
@@ -59,3 +62,22 @@ is a pairing nobody measured, which is how 2.93:1 shipped before the gate existe
 risk is treating a passing gate as "the themes are accessible" — it checks the declared
 pairs and nothing else, and it says nothing about contrast a component builds at runtime
 from an opacity modifier.
+
+## Amendment (2026-12-25): the owner's palette decisions
+
+The register (`enforced: false` with a `why` and a `recorded` range) held a number of pairings
+that the palette, not a component, kept under their floor, and named them one palette decision
+for the owner. `docs/design/palette-decisions.html` laid the seven of them out with every figure
+re-derived through the gate's own maths, and the owner approved its recommendations on
+2026-12-25. Each is carried out as a token change, and every register entry that then clears its
+floor in all six theme and mode pairs is promoted to enforced, because the register test fails an
+entry that has left its range upwards.
+
+1. **The ring bundle.** noix light's `--ring` is `#008a9e`, a cyan between `--brand` and
+   `--brand-dark`: 4.09 on white where the accent read 3.28, and 1.42 apart from `--primary`
+   where it was 1.77. Nine entries are enforced: the ring against `--sidebar-accent` and
+   `--accent` (3.61 at worst), on the four tone washes over a card (3.50 to 3.58) and on the 10%
+   `--primary` drop wash over the column, the page and a card (3.38, 3.55, 3.55), all noix light.
+   The other five pairs keep their figures. The runtime accent's search holds a derived ring on
+   every enforced entry that draws it, so it now holds it on the filled row and on `--accent` too
+   (ADR 0033's amendment of the same date).

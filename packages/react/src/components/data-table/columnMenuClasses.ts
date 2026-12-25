@@ -32,7 +32,7 @@ export const COLUMN_MENU_ROW_GHOST = 'opacity-40';
  * The handle: the sortable list's size, glyph colour and pointer behaviour, with the inset focus
  * ring of a control inside a popover panel (the recipe's third kind): the panel scrolls, and a
  * scrolling axis clips the other one too, so the 4px an outset ring and its gap need are not
- * there. `--ring` over `--popover` measures 9.34 12.11 9.65 6.46 3.28 7.51 in the six theme/mode
+ * there. `--ring` over `--popover` measures 9.34 12.11 9.65 6.46 4.09 7.51 in the six theme/mode
  * pairs; the grip is `--muted-foreground` against `--popover`, 4.74 at worst (kingfisher light).
  */
 export const COLUMN_MENU_HANDLE =

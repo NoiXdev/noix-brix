@@ -1,5 +1,9 @@
 # 0033 — An accent from one colour, derived at run time by the tokens package
 
+Amended on 2026-12-25: the ring entries the owner's palette decisions enforced with the ring as
+their ink now hold the derived ring; those with the ring as their ground are reported only
+("Amendment (2026-12-25)" below).
+
 Builds on [0021](0021-exported-theme-check.md) (the contract and the theme check are exported)
 and [0032](0032-shadow-root-wrapper.md) (inside a shadow root, an inner wrapper carries the theme).
 
@@ -131,3 +135,20 @@ additive to the four that take a colour. If the wider search moves the ink too f
 owner's taste, the entries can be reported instead, as before this ruling. If a role excluded above turns out to need following the accent, it is
 one more token in each rule and one more line in this record. If constructed stylesheets prove
 unreliable somewhere, the `<style>` path is already there and can become the only one.
+
+## Amendment (2026-12-25): the ring is held where the palette decisions enforced it as an ink
+
+The search moves `--ring` until it clears every enforced contract entry that draws it as its ink
+and whose ground the theme's grounds give, and leaves an unenforced one to the report. The owner's
+palette decision on the ring bundle (ADR 0006's amendment of the same date) enforced `--ring`
+against `--sidebar-accent` and against `--accent`, so the search now holds a derived ring there
+too. The same decision enforced seven entries that read a wash against the ring, the ring as their
+ground: the calendar's ring on its success, warning, danger and info washes, the tree row's and the
+data table's drop-mark rings. The search reads only entries whose ink is the searched role, so it
+does not hold the ring there, and the report says when one fails: `#3d6b8e` in kingfisher dark fails
+the 10% `--warning` wash over a card against the ring at 2.97. Nothing else about the module
+changed. Measured over the suite's sweep of 288 colours (24
+hues, five lightnesses, three chromas, the ones inside sRGB) on the three shipped themes' grounds
+in both modes, 440 of the 1,728 derivations move their `--ring` a step, all of them on graphite's
+and noix's grounds, and no other role moves. A consumer who pinned a derived ring for such a colour
+sees it change.

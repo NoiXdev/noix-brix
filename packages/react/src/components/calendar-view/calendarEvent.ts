@@ -31,8 +31,8 @@ export interface CalendarEvent {
      * belongs in `status`, which is read as part of the event's name; the colour is never
      * announced. A near-black or blue wash is invisible on a dark ground (1.00–1.03), so such a bar
      * is drawn there by its ink and its edge. The inset focus ring on a colour's wash over a card
-     * is under 3:1 in noix light for some colours (2.68–2.99), recorded with the owner's ring
-     * decision. A tone that cannot be used draws neutral and is said once in development.
+     * reads 3.34 at worst for the playground's colours (noix light, the blue and the near-black),
+     * measured by hand: no contract entry can hold a consumer's colour. A tone that cannot be used draws neutral and is said once in development.
      */
     tone?: StateTone | CustomTone | ColourTone;
     /** The caller's word for the event's state, read as part of its name. */

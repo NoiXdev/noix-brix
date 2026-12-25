@@ -1,0 +1,71 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { rawDeclarations } from '../src/css';
+import contract from '../src/contract.json';
+
+/**
+ * The palette decisions the owner approved on 2026-12-25 (`docs/design/palette-decisions.html`),
+ * pinned: the token values each one chose, and the contract entries it promoted from the register
+ * to enforced. The figures themselves are the contrast gate's (`tests/contrast.test.ts`); what
+ * this file holds is that the decision is still the one that was taken, so a later edit that moves
+ * a value back or demotes an entry fails here by name rather than as one more reading.
+ */
+const themes = resolve(import.meta.dirname, '../src/themes');
+const sheet = (name: string) => readFileSync(resolve(themes, `${name}.css`), 'utf8');
+const light = (name: string) => rawDeclarations(sheet(name), `[data-brix-theme='${name}']`);
+
+interface Entry {
+    ink?: string;
+    text?: string;
+    on?: string;
+    over?: string;
+    against?: string;
+    alpha?: number;
+    mix?: number;
+    enforced?: boolean;
+    why?: string;
+    recorded?: [number, number];
+}
+const indicators = (contract as unknown as { indicators: Entry[] }).indicators;
+
+function indicator(ink: string, against: string, alpha?: number, over?: string): Entry {
+    const found = indicators.filter(
+        (entry) =>
+            entry.ink === ink &&
+            entry.against === against &&
+            entry.alpha === alpha &&
+            entry.over === over,
+    );
+    expect(found, `${ink} against ${against}`).toHaveLength(1);
+    return found[0]!;
+}
+
+function expectEnforced(entry: Entry, name: string): void {
+    expect(entry.enforced, name).toBeUndefined();
+    expect(entry.why, name).toBeUndefined();
+    expect(entry.recorded, name).toBeUndefined();
+}
+
+describe('decision 1, the ring bundle', () => {
+    it('binds noix light --ring to the cyan between the two rungs', () => {
+        expect(light('noix')['--ring']).toBe('#008a9e');
+    });
+
+    it('enforces the nine ring entries it closed', () => {
+        const nine: [string, string, number?, string?][] = [
+            ['--ring', '--sidebar-accent'],
+            ['--ring', '--accent'],
+            ['--success', '--ring', 0.1, '--card'],
+            ['--warning', '--ring', 0.1, '--card'],
+            ['--destructive', '--ring', 0.1, '--card'],
+            ['--info', '--ring', 0.1, '--card'],
+            ['--primary', '--ring', 0.1, '--sidebar'],
+            ['--primary', '--ring', 0.1, '--background'],
+            ['--primary', '--ring', 0.1, '--card'],
+        ];
+        for (const [ink, against, alpha, over] of nine) {
+            expectEnforced(indicator(ink, against, alpha, over), `${ink} against ${against}`);
+        }
+    });
+});

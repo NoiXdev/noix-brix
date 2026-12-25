@@ -1037,10 +1037,11 @@ arithmetic for a perceptual distance already exists in `packages/tokens/src/perc
 
 **Repair:** a third entry kind, ink-versus-ink with a floor, and a decision about what the floor is.
 
-### The page and shell parts: three marks under 3:1, recorded
+### The page and shell parts: two marks under 3:1, recorded
 
 The ground for the page and shell parts (stage 3, page C) added three `indicators` entries that
-read under their floor and are recorded with `enforced: false`, not bent. In house order
+read under their floor and are recorded with `enforced: false`, not bent. Two remain; the third,
+the command palette's ring, was closed by the owner's palette decision of 2026-12-25. In house order
 (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark), the
 gate's indicator path:
 
@@ -1048,10 +1049,10 @@ gate's indicator path:
   Decoration, `aria-hidden`; the close button, Escape and the scrim close the sheet.
 - the neutral navigation count's fill, `--muted` against `--sidebar`: 1.04 1.18 1.03 1.16 1.04
   1.16. A faint ground by design; the number's ink is the gated `--foreground` on `--muted`.
-- the command palette's chosen-row ring, `--ring` against `--accent`: 8.56 10.22 8.44 5.14 2.90
-  5.92. Under 3:1 in noix light only, where `--accent` and `--sidebar-accent` are one value, so it
-  is the navigation row's ring reading again and travels with that palette decision (CLAUDE.md,
-  invariant 3).
+- **Closed on 2026-12-25.** The command palette's chosen-row ring, `--ring` against `--accent`,
+  read 2.90 in noix light. noix light's `--ring` is `#008a9e` since the owner's palette decision
+  (`docs/design/palette-decisions.html`, decision 1), and the entry is enforced: 8.56 10.22 8.44
+  5.14 3.61 5.92.
 
 The tightest enforced figure the same ground added is a pair: `--muted-foreground` on a 50%
 `--muted` wash, 4.53 over the page and over a card in kingfisher light, 0.03 over the floor.
@@ -5004,8 +5005,8 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
 - **The board pages were not looked at in a browser, and the `?dev` instrument was not run on
   them.** The figures are the contract gate's.
 - **Two more readings on the tray are in no entry**, computed with `contrast.ts` over the 40% tray
-  (house order): a card's focus ring, `--ring` against the tray, 9.03 12.34 9.32 6.46 3.16 7.59, so
-  noix light clears 3:1 by 0.16; and the card's fill against the tray, 1.03 1.02 1.03 1.00 1.04
+  (house order): a card's focus ring, `--ring` against the tray, 9.03 12.34 9.32 6.46 3.94 7.59, so
+  noix light clears 3:1 by 0.94 (3.16 before its ring was darkened on 2026-12-25); and the card's fill against the tray, 1.03 1.02 1.03 1.00 1.04
   1.01, so in graphite dark a card is told from the tray by its 1.32 ring alone. The two pairs on
   the tray were measured over the page only, not with the tray over a card or a popover.
 - **A focus move re-renders the whole board** and the tab stop is worked out per card; not measured
@@ -5549,16 +5550,15 @@ never read as saying anything about the scripts.
   10% wash of that role (for the info tone `--info`, written `var(--info, var(--primary))` in
   `EDGE_ROLE`, on a 10% `--info` wash), and an indicator's ground is a bare role, so the contract
   has no spelling for it. The title ink on the wash is the badge tones' entries.
-- **The focus ring on a tone wash is recorded, not enforced**: `--ring` on a bar's or a block's 10%
-  tone wash over a card reads 2.85 / 2.86 / 2.87 / 2.81 (info, success, warning, danger) in noix
-  light, under 3:1 there only (four unenforced indicators, spelled with the wash as the ink). An
-  owner item, in the ring bundle with the navigation row's 2.90. By hand and no entry: `--ring`
-  against the card 3.28, against the neutral bar's `--muted` 3.01, against a hovered row's 50%
-  `--muted` wash 3.15, all noix light at worst. An earlier revision said the card was an entry; it
-  never was.
+- **Closed on 2026-12-25: the focus ring on a tone wash.** `--ring` on a bar's or a block's 10%
+  tone wash over a card read 2.85 / 2.86 / 2.87 / 2.81 (info, success, warning, danger) in noix
+  light. With noix light's `--ring` at `#008a9e` (the owner's palette decision) the four entries
+  read 3.55 / 3.57 / 3.58 / 3.50 there and are enforced. `--ring` against the card reads 4.09,
+  against the neutral bar's `--muted` 3.76 and against a hovered row's 50% `--muted` wash 3.94, all
+  noix light at worst; the card and `--muted` are entries now.
 - **`--ring` on the bare card and on a hovered row, by hand** (gate maths, house order): against
-  `--card` 9.34 12.11 9.65 6.46 3.28 7.51; against the 50% `--muted` wash over it 8.95 11.14 9.25
-  6.02 3.15 6.97. Both clear 3:1, noix light by 0.28 and 0.15; neither is a contract entry.
+  `--card` 9.34 12.11 9.65 6.46 4.09 7.51; against the 50% `--muted` wash over it 8.95 11.14 9.25
+  6.02 3.94 6.97 (noix light re-derived after its `--ring` moved to `#008a9e` on 2026-12-25).
 - **All-day events given as UTC midnights cover two days** in every zone but UTC (Los Angeles the
   8th and 9th, Berlin, Tokyo and Kiritimati the 9th and 10th); both docblocks say to pass
   date-only strings for all-day events.
@@ -6972,9 +6972,9 @@ by the suites, and has not been looked at:
 - **The faces' initials** are `--primary-foreground` on `RecordAvatar`'s gradient, held at 4.5:1 by
   that component's docblock and by no entry, as the presence family's are (invariant 3's first
   table, item 1): the gate refuses the `color-mix()` the gradient is.
-- **The highlighted suggestion row's ring** is the option row's, recorded at 2.90 in noix light
-  against the 10% highlight wash, under 3:1, and travels with the owner's ring bundle (CLAUDE.md,
-  the navigation-ring paragraph). The create row's is the quick-create row's, 2.85 at worst.
+- **The highlighted suggestion row's ring** is the option row's, `--ring` against `--accent`,
+  enforced since the owner's palette decision of 2026-12-25 (3.61 at worst, noix light; it was
+  recorded at 2.90). The create row's is the quick-create row's.
 - **A drop target takes no wash**, so no chip is read on one; the drop bar's two indicators are
   entries (CLAUDE.md, invariant 3).
 - **The duplicate's ring on a chip's own fill** is the tag input's `--warning` ring against the
@@ -7059,8 +7059,9 @@ synthetic events. What follows is held by class names and by the suites, and has
 
 ## Tree navigation: left for later, and what the owner holds
 
-- **The drop-marked row's focus ring** reads 2.71 against the drop wash in noix light, under 3:1,
-  a recorded entry. It is in the owner's ring bundle (CLAUDE.md), not fixed.
+- **Closed on 2026-12-25: the drop-marked row's focus ring** read 2.71 against the drop wash in
+  noix light. The owner's palette decision moved noix light's `--ring` to `#008a9e`, and the entry
+  is enforced at 3.38 at worst.
 - **A drag-out from the message list.** The stage-12 drag and drop approval settled it: the
   message list's drag-out is native and mouse-only, its pointer-engine sketch is withdrawn, and a
   touch user moves through its selection bar's "Move to…" (ADR 0039). The tree hears a native drag,
@@ -7272,8 +7273,8 @@ has not been seen:
 - **The summary bar's track vanishes on the hovered or open trigger's `--accent`** (1.00 to 1.09):
   recorded on the approved page, not entered in the contract. The fill, enforced against `--accent`,
   and the text still read; only the empty part is lost.
-- **A hovered and focused action draws its ring on `--accent`**, the recorded `--ring` entry at
-  2.90 in noix light, under 3:1, which travels with the owner's ring bundle (CLAUDE.md).
+- **A hovered and focused action draws its ring on `--accent`**, the `--ring` entry, enforced
+  since the owner's palette decision of 2026-12-25 (3.61 at worst, noix light; it read 2.90).
 - **The sticky group heading is opaque `--popover`**, which assumes the list sits on `--popover`: a
   caller that docks a grouped list on a card sees a popover-coloured band under each heading (the
   shipped themes bind the two to one value today).
@@ -7298,11 +7299,12 @@ re-derived with `packages/tokens/src/contrast.ts` over the six colours of the ap
   in all three themes. A bar or a
   block of such a colour is read there by its ink and its start edge alone; the event's name and
   `status` carry the category.
-- **The calendar's inset ring on a colour's wash over a card is under 3:1 in noix light**: 2.68
-  (the blue, the near-black), 2.93 (the grey), 2.96 (the orange), 2.99 (the green), 3.22 (the pale
-  yellow); 4.98 at worst in every other theme and mode. Measured by hand, by no entry, and it
-  travels with the owner's ring bundle (CLAUDE.md, invariant 3), beside the four semantic washes'
-  2.81 to 2.87.
+- **The calendar's inset ring on a colour's wash over a card** read under 3:1 in noix light (2.68
+  to 2.99) until the owner's palette decision of 2026-12-25 moved noix light's `--ring` to
+  `#008a9e`. Re-derived by hand: 3.34 (the blue, the near-black), 3.66 (the grey), 3.70 (the
+  orange), 3.73 (the green), 4.02 (the pale yellow) in noix light; 4.98 at worst in every other
+  theme and mode. Measured by no entry, because the colour is the consumer's; another colour is
+  the caller's to measure.
 - **Measured by no entry and not by hand**: a colour badge on a hovered table row's 50% `--muted`
   wash, and a chip on a field box's dark 30% `--input` wash. The hovered calendar row's dot, the
   derived mark on its 50% `--muted` wash over a card, was measured by hand: 3.22 at worst (the pale
@@ -7461,8 +7463,8 @@ nothing out. Nothing below was run in a browser or heard with a screen reader.
   the ghost's old place while a pointer drags.
 - **A widget whose content needs more than its edit-mode height clips**: the strip takes 36px of
   the widget's cells, and the content is `overflow-hidden` rather than spilling.
-- **noix light's `--ring` against a guide reads 3.16**, enforced with 0.16 to spare, and travels
-  with the owner's ring bundle (CLAUDE.md).
+- **noix light's `--ring` against a guide reads 3.94**, enforced (3.16 before the owner's palette
+  decision of 2026-12-25 moved that `--ring` to `#008a9e`).
 - **`narrow` is `false` on a server and until the grid has been measured**, so a widget that
   draws differently when narrow renders once wide (the approval's decision 6, and its cost); the
   collapse itself is CSS only and is right from the first paint.
@@ -7484,8 +7486,8 @@ nothing out. Nothing below was run in a browser or heard with a screen reader.
 - **The list under the caret has no touch rows**, for the field list as for the mention's: the
   missing slot and touch rule are left to the owner for both lists together.
 - **The highlighted row's inset ring** in the Field menu, a consumer's toolbar menu and the field
-  list is `--ring` against `--accent`, 2.90 in noix light, under 3:1, and travels with the owner's
-  ring bundle (CLAUDE.md, invariant 3).
+  list is `--ring` against `--accent`, enforced since the owner's palette decision of 2026-12-25
+  (3.61 at worst, noix light; it read 2.90).
 - **Not measured**: a chip inside a table header's 50% `--muted` wash and inside a selected cell's
   10% `--primary` wash (the label is still `--foreground` on the chip's opaque `--muted`; the fill is
   not read against those grounds), and the browser's own selection over a chip.
@@ -8143,11 +8145,11 @@ resize are pinned by the code and not by a paint.
   the copy a drag draws and the hint bar are read from the class strings and the suites, and the
   pointer paths are driven in jsdom with a mocked layout. A touch drag's hold and a scroll that
   starts on a block are the pointer engine's and are not exercised here.
-- **The focus ring on a tone's wash is under 3:1 in noix light** (2.81 to 2.87, the calendar's
-  recorded entries), and travels with the owner's ring bundle (CLAUDE.md, invariant 3).
+- **Closed on 2026-12-25: the focus ring on a tone's wash** read 2.81 to 2.87 in noix light. The
+  calendar's entries are enforced since the owner's palette decision, 3.50 to 3.58 there.
 - **A colour tone is measured by hand only.** For the playground's violet (`#7c3aed`) its ink
-  reads 4.91 at worst on its 10% wash over the card (light, every theme) and the inset ring 2.83 in
-  noix light, under 3:1; the lift ring reads 4.99 there. Another colour is the caller's to measure,
+  reads 4.91 at worst on its 10% wash over the card (light, every theme) and the inset ring 3.52 in
+  noix light (2.83 before the owner's palette decision of 2026-12-25); the lift ring reads 4.99 there. Another colour is the caller's to measure,
   as "Colour tones: what no entry can hold, and what is the owner's" says.
 - **A block's 3px tone edge on its own wash has no spelling**, as the calendar's bar edge has
   none: an indicator's ground is a bare role.
@@ -8247,9 +8249,9 @@ resize are pinned by the code and not by a paint.
 - **A name cut short has no tooltip.** The label is truncated (`SORTABLE_TREE_LABEL`), and its full
   text is the row's accessible name, but a sighted person sees no tooltip of it, where the tree
   navigation draws one. A long name is the caller's to keep short, or to repeat in `row-end`.
-- **The focus ring on a row under the "into" mark is under 3:1 in noix light** (2.85, the data
-  table's recorded drop-mark entries), and travels with the owner's ring bundle (CLAUDE.md,
-  invariant 3). It is drawn only while a pointer drags over the row that holds the focus.
+- **Closed on 2026-12-25: the focus ring on a row under the "into" mark** read 2.85 in noix light,
+  the data table's drop-mark entries. Since the owner's palette decision they are enforced, at 3.55
+  there. It is drawn only while a pointer drags over the row that holds the focus.
 - **The hint bar names its keys in English glyphs** (`←`, `→`, `↑`, `↓`, `Esc`), as the sortable
   list's does; only the word for Space comes from the label contract.
 - **Space on a row while an answer is pending does nothing and says nothing**, as on the tree

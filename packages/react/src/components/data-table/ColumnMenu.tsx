@@ -333,7 +333,7 @@ export function ColumnMenu({
                         it. Inset for the recipe's third reason — the panel is `overflow-y-auto`, and
                         a scrolling axis clips the other one too, so the 4px an outset ring and its
                         gap need are not there. `--ring` over `--popover` measures 9.34 12.11 9.65
-                        6.46 3.28 7.51 in the six theme/mode pairs, every one over 3:1. */}
+                        6.46 4.09 7.51 in the six theme/mode pairs, every one over 3:1. */}
                     <div className="border-border focus-within:ring-ring -mx-2 -mt-2 flex items-center gap-2 border-b px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-inset">
                         {nodeOr(
                             searchIcon,

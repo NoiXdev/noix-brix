@@ -936,7 +936,10 @@ Twelve roles are derived:
 `--primary-on-wash` and `--ring` are the colour made lighter or darker, hue
 kept, until the ink reads 4.5:1 on a 10% wash of the colour and the ring 3:1
 against the page and a card, and both clear every enforced contract entry that
-draws them on a ground the theme gives (the active navigation row, for one). A
+draws them as its ink on a ground the theme gives (the active navigation row, for
+one). An entry that reads a wash against the ring, with the ring as its ground (a
+focused calendar block on its tone wash, a marked row's ring), is not searched: it
+is reported only. A
 colour that still fails somewhere is applied as given and nothing throws. The report says where: each derived role's readings,
 and every contract entry that reads a derived role, with its ratio, its floor,
 whether the entry is enforced and whether it passes. `report.ok` is false when a
@@ -945,9 +948,11 @@ reading or an enforced entry fails. `applyAccent` returns a report for each mode
 **One colour serves both modes.** Since the colour is never moved, a colour
 dark enough for light fails in dark wherever the colour itself is drawn:
 `--primary` as a link's ink or a bar, and, where they are the colour,
-`--accent-base` and an unbound `--info`. `#3d6b8e` fails 12 enforced entries in
-graphite dark and 6 in kingfisher and noix dark, all of them of that kind; the
-moved ink and ring fail none. That is the caller's decision: pass a lighter
+`--accent-base` and an unbound `--info`. `#3d6b8e` fails 31 enforced entries in
+graphite dark, 21 in kingfisher dark and 22 in noix dark. All but one are of that
+kind; the moved ink fails none, and the ring fails one that the search does not
+hold, the 10% `--warning` wash over a card read against it in kingfisher dark
+(2.97). That is the caller's decision: pass a lighter
 colour for dark, for example on an element of its own, or accept the report.
 
 **Apply it again when the theme changes.** The sheet is derived from the

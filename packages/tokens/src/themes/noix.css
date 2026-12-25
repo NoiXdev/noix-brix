@@ -56,11 +56,16 @@
     --brand-ink: #52666b;
 
     /* State. --primary is the deep rung, not the accent itself: it fills buttons and
-       draws text, and white on the accent is 3.3:1 where white on this is 5.8:1. The
-       accent keeps the focus ring, where nothing has to be read. */
+       draws text, and white on the accent is 3.3:1 where white on this is 5.8:1.
+       The focus ring is a cyan between the two rungs rather than the accent itself:
+       the accent reads 3.28 on white and falls under the 3:1 a ring needs on every
+       ground a step darker (2.71-2.90 on a filled row, a hovered row and the 10% tone
+       washes), where #008a9e reads 4.09 on white and 3.38 at worst on those grounds.
+       It stays 1.42 apart from --primary, and the recipe's gap keeps it visible on a
+       filled control. Approved by the owner on 2026-12-25. */
     --primary: var(--brand-dark);
     --primary-foreground: #ffffff;
-    --ring: var(--brand);
+    --ring: #008a9e;
     /* The primary hue as TEXT on a 10% wash of itself — an active filter chip, and
        anything else that tints its own background. A hue that merely clears WCAG AA
        on the background does not clear it on that wash, so this is a separate token

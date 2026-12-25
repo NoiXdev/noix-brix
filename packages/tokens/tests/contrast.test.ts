@@ -437,6 +437,9 @@ describe('the contrast gate', () => {
             ['--muted-foreground', '--sidebar-accent'],
             ['--muted-foreground', '--muted'],
             ['--muted-foreground', '--popover'],
+            // The command palette's chosen row: recorded until noix light's --ring moved to
+            // #008a9e (the owner's palette decision of 2026-12-25), 3.61 at worst since.
+            ['--ring', '--accent'],
         ];
         for (const [ink, against] of enforced) {
             const found = mark(ink, against);
@@ -447,7 +450,6 @@ describe('the contrast gate', () => {
         const recorded: [string, string][] = [
             ['--border', '--popover'],
             ['--muted', '--sidebar'],
-            ['--ring', '--accent'],
         ];
         for (const [ink, against] of recorded) {
             const found = mark(ink, against);

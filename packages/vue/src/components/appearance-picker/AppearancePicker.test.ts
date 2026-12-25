@@ -1558,13 +1558,15 @@ const BASE_CASES: Record<string, unknown>[] = [
 // with that one segment added, as the readable snapshots below show line by line.
 // Cases 4 and 5 retaken when the panel drew the table density as two rows of two: the table
 // group's class string alone, `grid grid-cols-2` in place of `flex`.
+// Cases 3 to 5 retaken on 2026-12-25, when the trigger's note quoted noix light's new ring: the
+// comment's two figures alone, 3.28 to 4.09, as the readable snapshots below show.
 const BASE_MARKUP: [string, number][] = [
     ['45543feabc9cc72f6a0ae7b06a613a6f025cdb90eaba5657935b6597cb45df08', 20549],
     ['e01fbc09c7655c26580cf48e9f6c369b9a10cff1fa14d47b2ba7d8672819b04f', 20693],
     ['9f7249c3a6e071dc8e9d3a575e633bfce9deee5b6014dee4e5d996f057f02cf2', 11787],
-    ['447c344d93f2dd1446a4c2feda9dc4c3f02c3e9a93e8345c46b92264a0f768c8', 3632],
-    ['a14a2cc4a03c6d15ff388789e84fb26d4c212844b33c9ef816d79772c17a61b2', 23335],
-    ['204dcfbb45ea725a93b9576ecf6b238775d9bc3854cdc5c1fd7f0b993020e96e', 23479],
+    ['5a019475087e0afbfeeb70dd08b04648827ca5f97331c0445a47fc4e68e52300', 3632],
+    ['329ce57da06d8daca23fa8bb2353ce32ae3edf48089165aeab93b642228c6a9f', 23335],
+    ['7d189e28a2230ab2daac56e8a0d928abc8092330ddd056533c442376f71c03e0', 23479],
 ];
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');

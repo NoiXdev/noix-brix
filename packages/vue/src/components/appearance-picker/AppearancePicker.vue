@@ -776,8 +776,8 @@ onUnmounted(() => {
              indication: focus still comes from `Button`'s own recipe ring, which this class
              string does not touch. What it does is say "the panel below me is open" by lifting
              the trigger's resting edge — `--border`, which measures 1.26-1.57:1 against the
-             page in the six theme/mode pairs — to `--ring` at 3.28-13.38:1 against the page and
-             3.28-12.11:1 against a card. So it strengthens an edge rather than standing in for
+             page in the six theme/mode pairs — to `--ring` at 4.09-13.38:1 against the page and
+             4.09-12.11:1 against a card. So it strengthens an edge rather than standing in for
              a ring, which is why it has no offset and only 1px: an outset gap here would read
              as a second focus ring beside the real one. -->
         <span

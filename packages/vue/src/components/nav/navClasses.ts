@@ -15,12 +15,12 @@
  * reads 2.44 (graphite light, a hex value, so the same on both of the gate's paths) and 2.47
  * (kingfisher light, on the indicator path, which is the one a focus ring travels; the pair path
  * reads 2.48) against `--sidebar`, under the 3:1 a non-text indicator needs. `--ring` clears 3:1
- * against `--sidebar`, the column itself, in all three themes and both modes (3.12 at worst, noix
+ * against `--sidebar`, the column itself, in all three themes and both modes (3.90 at worst, noix
  * light). That holds for the UNFILLED row
  * only: the ring is inset, so it is painted inside the border box and its ground is the row's
  * own fill, and a hovered or current row is filled with `--sidebar-accent`, against which
- * `--ring` reads 2.90 in noix light. That second ground is a recorded, unenforced entry in the
- * contract (a palette decision, the owner's), not a claim that it clears. Swapping the role
+ * `--ring` reads 3.61 at worst (noix light, since the owner's palette decision of 2026-12-25 moved
+ * its `--ring` to `#008a9e`; it read 2.90 before). That second ground is an enforced entry too. Swapping the role
  * for `--sidebar-ring` would make the ring invisible in two themes' light mode, and no test
  * can see a colour. `--sidebar-ring` stays unused for that recorded reason.
  *
@@ -334,7 +334,7 @@ export const navMenuDotClass =
  * `--sidebar-accent` pill (5.11 at worst, noix light), the current entry's 3px `--accent-base` bar
  * at the cell's top edge 3.12 against the column (noix light), the counts the column's own, and
  * the inset focus ring the navigation row's, drawn on the whole cell so it is read against the bar
- * (3.12) and never against the pill (the recorded 2.90). The pill against the bar reads 1.04-1.18,
+ * (3.90) and never against the pill (3.61). The pill against the bar reads 1.04-1.18,
  * which is why the bar carries the mark beside it. The top edge is `--sidebar-border`, the
  * column's outer edge's role, against the page (recorded, 1.26-1.57).
  *
