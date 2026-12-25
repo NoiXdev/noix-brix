@@ -52,6 +52,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-21-recurrence-timeline.html`                                  | a weekday's place in the recurrence builder, timeline days: approved 2026-12-24                  | —    |
 | `stage-22-wall-calendar-destructive-ink.html`                        | a wall calendar, a growing day head, a solid destructive ink: approved 2026-12-24                | —    |
 | `stage-23-gantt-tree-diagram.html`                                   | a Gantt chart and a tree diagram, two new families: approved 2026-12-25                          | —    |
+| `stage-24-workflow-builder.html`                                     | a workflow builder and a rule builder, two new families: a proposal, awaiting the owner          | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: proposal, awaiting the owner               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                         | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                        | —    |
@@ -11040,3 +11041,126 @@ sortable tree reads them; the page lists them.
 spelling and place; the readings no entry holds (muted ink on a drop wash at 4.00, B-10 B's dimmed
 text) are avoided and said so. A bar's tone edge against its own wash has no spelling, as the
 calendar's bar edge has none.
+
+## Stage 24: a workflow builder and a rule builder (`stage-24-workflow-builder.html`, 2026-12-25)
+
+**Status: proposal, awaiting the owner.** Two new families, W and R, each with its choices numbered
+on the page and the recommended one first; every pairing is measured in house order on the page,
+and neither family as recommended needs a new contract entry (`pairs` stays 110, `indicators` 146,
+`roles` 71). One core change is proposed (W-8).
+
+**The owner's requirement, the saved object.** Everything the builder shows is one plain JSON
+object, `WorkflowDocument` (core `workflow.ts`, re-exported by both packages): `version` (1), a
+`trigger` apart from the `steps`, conditions with ordered `branches` (the last may be the else),
+`forEach` and `parallel` blocks with steps of their own, `wait` and `end`, and `canvas` (a position
+per step and the hand bends of connectors by id), with `view` (presentation, zoom, scroll) and
+`collapsed` written only with `storeView` (default `true`). The connectors are the structure, so
+none can point at nothing. Nothing is written on load, so an object loaded and not changed comes
+back exactly as it went in, unknown keys included; every change is one update through the model
+(the default `v-model` in Vue, whose `update:modelValue` carries the change as its second
+argument, and a `change` event; React `value`, `onValueChange(next, change)`, `defaultValue`) with a `WorkflowChange`
+(`kind`, `keys`, `undoable`). A step with no position is placed beside its predecessor, badged
+"Placed" and named in `load-report`, and its position is written with the first undoable change (a `view` or
+`collapse` change touches only `view` and `collapsed`); a step of
+an unknown kind or type is kept with every key, drawn as "Unknown step" with a warning badge and
+counted as a problem, never dropped; a stray connector bend is kept and reported; a newer
+`version` is drawn read-only. The outline reads and writes the same object.
+
+**The demo.** "When a repair job is done, for each part ordered, wait for the delivery (timeout 3
+days, then remind the supplier, retried three times); if the customer wants a text, send it, else
+an email", and a caller's own "Quality check" kind with three outcome branches.
+
+**W, a workflow builder (`workflow-builder`, `WorkflowBuilder`).**
+
+- **W-1 A, a new family** restating the sortable tree's row strings, the badge's tones, the status
+  dot, the callout and stage 23's card, connectors and zoom plate by name. B a `SortableTree` with
+  slots; C a node-and-edge editor library behind a door.
+- **W-2 A, a structured tree in one object**; B a free graph of nodes and edges, which can hold a
+  workflow no outline shows and no rule checks.
+- **W-3 A, every built-in kind ships now** (section K): condition and switch; `forEach`,
+  `repeatUntil` with a required `max` and `repeatTimes`; `wait`, `waitUntil` and `waitForEvent`
+  with an optional timeout branch; `parallel` joining all or the first; `try` and every step's
+  `retry` and `onError`; `callWorkflow`; `end` with an outcome. B ships condition, `forEach`,
+  `wait`, `waitForEvent`, `parallel` (all) and `end` now and the rest later, with no change to
+  the object; C only what the example needs.
+- **W-4 A, three layouts**, fork, body and aside, named by every kind with its branch slots
+  (min, max, last, rules or a value), so a caller's branching or looping kind is drawn, carried
+  and checked like a built-in one; a step after an End draws "Never runs". B a caller's own block
+  drawing; C built-in branching only.
+- **W-5 A, the outline primary**, the canvas a second view over the same object, a
+  `SegmentedChoice` in the head; a phone draws the outline only. B the canvas first; C both side
+  by side.
+- **W-6 A, free positions**: positions stored per step, the canvas never moves a block on its own,
+  a new block placed beside its neighbour by core's series-parallel `workflowLayout` while the
+  blocks under it make room in the same change, "Tidy up" an explicit `tidy` change. B an
+  automatic layout with stored offsets, where adding a branch above moves every block below it.
+  Stage 23's tidy tree does not fit: a workflow joins again after its branches.
+- **W-7 A, a neutral kind tile** (info for the trigger), the kind told by glyph and words; a
+  problem a danger edge, badge and line; off a 50% fade and an "Off" badge. B a tone per kind.
+- **W-8 A, an `accepts(parentKey, key)` predicate** added to core's `treeCarryKey` and
+  `treePointerPlace`, so a place the structure or the caller refuses is never offered (the carry
+  knows only `unloaded` today). B refuse at the drop.
+- **W-9 A, one catalogue**, core's `defineWorkflowCatalogue`, handed to either package:
+  `triggers`, `actions`, `events`, `kinds`, `fields` and `workflows`, each entry with an icon,
+  label, group, `summary`, `validate`, `outputs`, and settings as fields the builder draws or the
+  caller's `form` (a component in Vue, a render function in React). B the form only; C fields
+  only.
+- **W-10 A, a 360px side panel**, a dialog sheet below `md`. B inline expansion; C always a dialog.
+- **W-11 A, problems** from the structure and the caller's `validate`, on the step and in a danger
+  callout of links, emitted as `problems`. B on request only.
+- **W-12 A, the sortable tree's pointer drag and carry** over the outline's places, drawn as slots
+  on the canvas, a palette for the pointer, "Add a step" menus at every insertion point, Alt with
+  the arrows to nudge a block. B no palette.
+- **W-13 A, stage 23's zoom plate, no minimap**; B a minimap.
+- **W-14 A, a built-in history of 50 changes**, view and collapse skipped, `history` false to
+  leave undo to the application. B the application's only.
+- **W-15 A, `readonly` and `run`** on the same family: status dot fills and words per step, the
+  taken path a 2px `--primary` line, an untaken branch dashed at full strength (half strength
+  reads 1.96, rejected). B a family of its own.
+- **W-16 A, the outline only under `md`**; B the canvas panned.
+- **W-17 A, a door**, `@noix-dev/brix-vue/workflow-builder` and `@noix-dev/brix-react/workflow-builder`,
+  because it draws `RuleBuilder` (R-4 A). B the barrel, only with R-4 B.
+- **W-18 A, a data picker**: a `data` field is a search select over `workflowScope` (the outputs
+  of the steps on the path before it), stored as `{ "$data": "steps.parts.item" }` by step key and
+  drawn as a chip; a `template` field takes the same chips through the rich editor's merge fields;
+  a reference out of scope is kept and counted as a problem. B a typed path.
+- **W-19 A, errors both ways**: a `try` block, and `retry` and `onError` on any step, shown as a
+  "Retries: 3" badge and an aside error branch. B the `try` block only.
+- The builder stays generic: it runs nothing and names no service; a webhook or a message is a
+  caller's event or action type.
+- The outline's rows draw `SORTABLE_TREE_ROW`, so its inset ring is the twentieth kind's and adds
+  no declaration; the canvas blocks stand apart and take the outset recipe. The into mark's and
+  the slot's recorded rings, 2.85 in noix light, travel with the owner's ring bundle. The outline
+  follows the table density (56, 48, 44 and 36px) and is 52px at the touch size.
+
+**R, a rule builder (`rule-builder`, `RuleBuilder`).**
+
+- **R-1 A, its own family**, usable beside a filter bar; B a private part of the workflow builder.
+- **R-2 A, groups one level deep** (`maxDepth` 2), "All of these" or "Any of these" in words; B any
+  depth; C no groups.
+- **R-3 A, values by the field's type** from the shipped fields (choice, yes or no, number, money,
+  text, set, date) with core's operator table and a `value` slot; B the caller's every control.
+- **R-4 A, a door**, `@noix-dev/brix-vue/rule-builder` and `@noix-dev/brix-react/rule-builder`,
+  because a date rule draws `DatePicker`, as `recurrence-field` does. The cost is uneven, as
+  stage 23's G-13: a React consumer installs the date libraries even with no date field. B the
+  barrel, a date only through the slot.
+
+**Labels.** `labels/workflow-builder.ts` (`WORKFLOW_BUILDER_LABELS`) and `labels/rule-builder.ts`
+(`RULE_BUILDER_LABELS`): 101 new keys (77 and 24), counts without plurals (`'Problems: {count}'`), with the
+zoom plate's keys reused from `common.ts`; the page lists them.
+
+**Contract.** No new entry for either family as recommended. W draws on the twenty-ninth,
+twenty-sixth, seventy-fourth, forty-seventh, twenty-fourth, eighty-ninth, eightieth, eleventh,
+fourth, thirty-third, thirty-first, eighth, twenty-eighth, twenty-fifth, sixty-ninth and thirtieth
+of `pairs`, and the twenty-seventh, thirty-ninth, forty-fifth, eighty-third, eighty-fifth,
+eighty-seventh, hundred-and-eighteenth, hundred-and-forty-sixth, thirty-third, thirty-sixth,
+fortieth, thirty-fourth, eighty-sixth, hundred-and-seventeenth, thirty-eighth, thirty-fifth and
+sixty-second of `indicators`, with the fifth, seventh, eighth, hundred-and-nineteenth,
+hundred-and-twentieth, hundred-and-twenty-first and hundred-and-twenty-second recorded. R draws on
+the hundredth, sixty-seventh, second, thirty-third, thirty-first, twenty-sixth, sixty-eighth,
+forty-first, hundred-and-fifth and hundred-and-sixth
+of `pairs`, and the thirty-ninth, thirty-sixth and forty-sixth
+of `indicators`. The data picker's highlighted row is the forty-second of `pairs`, with the recorded `--ring`
+against `--accent` (2.90 in noix light), in the owner's ring bundle. Avoided: a selected row's summary in `--muted-foreground` (4.34, kingfisher
+light), which turns `--foreground` as `SORTABLE_TREE_META` does. The canvas depends on stage 23's
+B-4 and B-6 being approved, not on its B-1.

@@ -1,0 +1,1295 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 24, a workflow builder</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 24 mockups, drawn for the owner's approval before any code is written:
+   W a workflow builder (a new family, workflow-builder / WorkflowBuilder): a
+   trigger, steps, conditions with branches, a loop, a wait, branches that run at
+   once and an end, edited as an outline of rows and as a canvas of blocks over the
+   same model; R a rule builder (a new family, rule-builder / RuleBuilder): the
+   condition editor, groups of field / operator / value rules. Nothing here is built.
+
+   Every colour is a role. The shipped parts are restated from their class
+   strings: sortable-tree/sortableTreeClasses.ts (SORTABLE_TREE_ROW,
+   SORTABLE_TREE_ROW_SELECTED, SORTABLE_TREE_ROW_DROP, SORTABLE_TREE_ROW_LIFTED,
+   SORTABLE_TREE_HANDLE, SORTABLE_TREE_TOGGLE, SORTABLE_TREE_META,
+   SORTABLE_TREE_ACTION, SORTABLE_TREE_DROP, SORTABLE_TREE_HINT,
+   SORTABLE_TREE_REFUSAL, sortableTreeIndent), badge/index.ts (stateToneClasses,
+   stateToneDotClasses), status-dot/statusDotClasses.ts (STATUS_DOT_HOLLOW),
+   callout/Callout.vue (the danger tone), card/Card.vue, segmented-choice,
+   location-map/locationMapClasses.ts (LOCATION_MAP_ZOOM_PLATE, LOCATION_MAP_ZOOM),
+   and the field box of input/Input.vue and select/SelectTrigger.vue. The canvas
+   block's look, its connectors and its zoom plate are stage 23's tree diagram
+   (B-3, B-4, B-6), which is itself still a proposal.
+
+   The shipped themes bind no info role, so `--info` is read through the
+   wiring's fallback, `var(--info, var(--primary))`, as the application does.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.ns code,table.ch code,.lede code,.st code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.under{color:var(--destructive);font-weight:700}
+.under::after{content:" \25BC";font-size:.8em}
+.soft{color:var(--warning-on-wash);font-weight:700}
+.soft::after{content:" \25B3";font-size:.8em}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;max-width:100%}
+.api{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:0 24px}
+.api>div>p{margin-top:var(--s4);font-size:12px;font-weight:700}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:24px 28px;align-items:start}
+.vr{display:grid;gap:8px;align-content:start;justify-items:start;min-width:0}
+.vr.full{justify-items:stretch}
+.vr.full>*,.phone>*{min-width:0;max-width:100%}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground)}
+.phone{width:min(100%,360px);padding:12px 10px;border-radius:24px;background:var(--background);box-shadow:0 0 0 1px var(--border),0 0 0 8px color-mix(in oklab,var(--foreground) 8%,transparent)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+@media(max-width:1000px){.split{grid-template-columns:1fr}}
+
+/* shipped bits, restated */
+.bdg{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700;white-space:nowrap;line-height:1.4;flex:none}
+.bdg.neutral{background:var(--muted);color:var(--foreground)}
+.bdg.danger{background:color-mix(in srgb,var(--destructive) 10%,var(--card));color:var(--destructive-on-wash)}
+.bdg.warning{background:color-mix(in srgb,var(--warning) 10%,var(--card));color:var(--warning-on-wash)}
+.box{border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:13px}
+.gbtn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--border);border-radius:calc(var(--radius) - 2px);background:var(--background);color:var(--foreground);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer}
+.dark .gbtn{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.gbtn.icon{width:30px;padding:0;justify-content:center}
+.gbtn svg{width:15px;height:15px}
+.gbtn[aria-disabled=true]{opacity:.5}
+.ghost{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:var(--primary-on-wash);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.ghost svg{width:14px;height:14px}
+.gseg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--muted-foreground);border-radius:8px;background:var(--card)}
+.gseg span{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600;color:var(--muted-foreground)}
+.gseg span svg{width:14px;height:14px}
+.gseg .on{background:var(--primary);color:var(--primary-foreground)}
+.chev{display:inline-grid;place-items:center;width:16px;height:16px;flex:none;color:var(--muted-foreground)}
+.chev svg{width:12px;height:12px}
+.chev.open svg{transform:rotate(90deg)}
+[dir=rtl] .chev:not(.open) svg{transform:rotate(180deg)}
+.chev.sp{visibility:hidden}
+.kc{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;background:var(--muted);color:var(--foreground);font-size:11px;font-weight:600}
+.callout{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid color-mix(in oklab,var(--destructive) 40%,transparent);border-radius:10px;background:color-mix(in srgb,var(--destructive) 10%,var(--background));color:var(--destructive-on-wash);font-size:13px;line-height:1.45}
+.callout svg{width:18px;height:18px;flex:none;margin-top:1px}
+.callout a{color:currentColor;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+/* ======================= W: the outline ==================================
+   SORTABLE_TREE_ROW and its states, restated with two lines and a kind tile. */
+.wf{overflow:hidden}
+.wf-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 12px;border-bottom:1px solid var(--border)}
+.wf-head .ttl{font-size:14px;font-weight:700;margin-inline-end:auto;color:var(--foreground)}
+.ol{display:grid;grid-template-columns:minmax(0,1fr);gap:1px;padding:6px}
+.phone .row:not(.br):not(.add){min-height:52px}
+.phone .row .bdg.danger{display:none}
+.row{position:relative;display:flex;align-items:center;gap:6px;min-height:48px;padding-block:5px;padding-inline-end:4px;border-radius:8px;color:var(--foreground)}
+.row.br{min-height:36px}
+.row .hd{display:grid;place-items:center;width:20px;height:28px;flex:none;color:var(--muted-foreground);cursor:grab}
+.row .hd svg{width:14px;height:14px}
+.tile{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:7px;background:var(--muted);color:var(--foreground)}
+.tile svg{width:16px;height:16px}
+.tile.info{background:color-mix(in srgb,var(--info,var(--primary)) 10%,var(--card));color:var(--info-on-wash,var(--primary-on-wash))}
+.row .tx{display:grid;min-width:0;flex:1}
+.row .tx b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13.5px;font-weight:600}
+.row .tx small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;color:var(--muted-foreground)}
+.row .tx small.pr{color:var(--destructive);font-weight:600}
+.row.br .rule{min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;font-weight:600}
+.row.br .rule.none{color:var(--muted-foreground);font-weight:500}
+.row .acts{display:flex;gap:2px;flex:none}
+.row .act{display:grid;place-items:center;width:28px;height:28px;border-radius:6px;color:var(--muted-foreground)}
+.row .act svg{width:16px;height:16px}
+.row.hov{background:color-mix(in srgb,var(--muted) 50%,var(--card))}
+.row.sel{background:var(--muted)}
+.row.sel::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;border-start-start-radius:8px;border-end-start-radius:8px;background:var(--primary)}
+.row.sel .tx small:not(.pr),.row.sel .rule.none{color:var(--foreground)}
+.row.foc{box-shadow:inset 0 0 0 2px var(--ring)}
+.row.into{background:color-mix(in srgb,var(--primary) 10%,var(--card));outline:2px dashed var(--primary);outline-offset:-2px}
+.row.into .tx small,.row.into .rule.none{color:var(--foreground)}
+.row.lift{z-index:1;box-shadow:inset 0 0 0 2px var(--primary),0 8px 20px color-mix(in oklab,var(--foreground) 18%,transparent);background:var(--card)}
+.row.ghostrow{opacity:.4}
+.row.off>:not(.acts):not(.hd){opacity:.5}
+.row.prob .tile{box-shadow:inset 3px 0 0 var(--destructive)}
+[dir=rtl] .row.prob .tile{box-shadow:inset -3px 0 0 var(--destructive)}
+.row .guide{position:absolute;inset-block:-1px;width:1px;background:var(--border)}
+.row.add{min-height:32px;color:var(--primary-on-wash);font-size:12.5px;font-weight:600}
+.row.add svg{width:14px;height:14px}
+.drop{position:absolute;inset-inline-end:4px;height:2px;border-radius:1px;background:var(--primary);z-index:2}
+.drop::before{content:"";position:absolute;inset-inline-start:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
+.hint{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px 10px;font-size:12.5px;color:var(--muted-foreground)}
+.hint span{display:inline-flex;align-items:center;gap:6px}
+.refusal{padding:2px 12px 10px;font-size:12.5px;color:var(--destructive)}
+.wf-foot{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--border);font-size:12px;color:var(--muted-foreground)}
+.menu{width:280px;padding:6px;border-radius:10px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 8px 24px color-mix(in oklab,var(--foreground) 14%,transparent);font-size:13px}
+.menu .srch{display:flex;align-items:center;gap:6px;height:32px;margin-bottom:4px;padding:0 8px;border:1px solid var(--muted-foreground);border-radius:7px;color:var(--muted-foreground);font-size:12.5px}
+.menu .srch svg{width:14px;height:14px}
+.menu .gh{padding:6px 8px 2px;font-size:11px;font-weight:600;color:var(--muted-foreground)}
+.menu .mi{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:6px}
+.menu .mi svg{width:15px;height:15px;color:var(--muted-foreground)}
+.menu .mi small{margin-inline-start:auto;font-size:11.5px;color:var(--muted-foreground)}
+.menu .mi.hl{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+.menu .mi.hl small,.menu .mi.hl svg{color:var(--accent-foreground)}
+
+/* ======================= W: the canvas ===================================
+   Stage 23's tree diagram card (B-3, B-4), its connectors and its zoom plate. */
+.cv-box{position:relative;overflow:auto;border-radius:12px;background:var(--background);box-shadow:0 0 0 1px var(--border)}
+.cv-wrap{position:relative;display:flex;gap:0}
+.cv{position:relative;margin:24px auto 40px;flex:none}
+.cv svg.lines{position:absolute;inset:0;overflow:visible;pointer-events:none}
+.ln{fill:none;stroke:var(--muted-foreground);stroke-width:1.5}
+.ln.taken{stroke:var(--primary);stroke-width:2}
+.ln.untaken{stroke-dasharray:4 4}
+.blk{position:absolute;display:flex;align-items:center;gap:10px;height:60px;padding:0 12px;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 1px 3px color-mix(in oklab,var(--foreground) 8%,transparent)}
+.blk .tx{display:grid;min-width:0;flex:1}
+.blk .tx b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;font-weight:600}
+.blk .tx small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11.5px;color:var(--muted-foreground)}
+.blk .tx small.pr{color:var(--destructive);font-weight:600}
+.blk.edge{border-inline-start:4px solid var(--edge)}
+.blk.sel{box-shadow:0 0 0 2px var(--primary),0 1px 3px color-mix(in oklab,var(--foreground) 8%,transparent)}
+.blk.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.blk.off>*{opacity:.5}
+.blk .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--dot)}
+.blk .dot.hollow{background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted-foreground)}
+.blk .st2{font-size:11px;font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+.blk .st2.fail{color:var(--destructive)}
+.plus{position:absolute;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--background);box-shadow:inset 0 0 0 1px var(--muted-foreground);color:var(--foreground);transform:translate(-50%,-50%)}
+.plus svg{width:12px;height:12px}
+.lab{position:absolute;transform:translate(-50%,-50%)}
+[dir=rtl] .plus,[dir=rtl] .lab{transform:translate(50%,-50%)}
+.slot{position:absolute;display:grid;place-items:center;height:36px;border-radius:10px;background:color-mix(in srgb,var(--primary) 10%,var(--background));outline:2px dashed var(--primary);outline-offset:-2px;color:var(--foreground);font-size:12px;font-weight:600}
+.slot.empty{background:transparent;outline:1.5px dashed var(--muted-foreground);color:var(--primary-on-wash)}
+.zoom{position:absolute;inset-block-end:12px;inset-inline-end:12px;display:grid;overflow:hidden;border-radius:10px;background:var(--background);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 2px 6px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.zoom span{display:grid;place-items:center;width:32px;height:32px;color:var(--foreground)}
+.zoom span+span{border-top:1px solid var(--border)}
+.zoom svg{width:15px;height:15px}
+.zoom .pct{height:24px;font-size:10.5px;font-weight:700;color:var(--muted-foreground)}
+.palette{flex:none;width:210px;margin:12px;margin-inline-end:0;align-self:flex-start;padding:6px;border-radius:12px;background:var(--card);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:12.5px}
+.palette .gh{padding:6px 8px 2px;font-size:11px;font-weight:600;color:var(--muted-foreground)}
+.palette .pi{display:flex;align-items:center;gap:8px;height:32px;padding:0 6px;border-radius:6px;cursor:grab}
+.palette .pi svg{width:15px;height:15px;color:var(--muted-foreground)}
+.palette .pi.dragging{opacity:.4}
+.dragcopy{position:absolute;z-index:3;display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border-radius:9px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 8px 20px color-mix(in oklab,var(--foreground) 18%,transparent);font-size:12.5px;font-weight:600;white-space:nowrap}
+.dragcopy svg{width:15px;height:15px}
+
+/* ======================= R: the rule builder ============================= */
+.insp{display:grid;gap:12px;padding:14px}
+.insp-h{display:flex;align-items:center;gap:10px}
+.insp-h .tx{display:grid;min-width:0;flex:1}
+.insp-h b{font-size:14px;font-weight:700}
+.insp-h small{font-size:12px;color:var(--muted-foreground)}
+.fl{display:grid;gap:5px;font-size:12.5px;font-weight:600}
+.fl .hint2{font-weight:400;color:var(--muted-foreground);font-size:12px}
+.fl .err{font-weight:500;color:var(--destructive);font-size:12px}
+.fb{display:flex;align-items:center;gap:6px;min-width:0;height:32px;padding:0 9px;border:1px solid var(--muted-foreground);border-radius:7px;background:transparent;color:var(--foreground);font-size:12.5px;font-weight:500}
+.dark .fb{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.fb .v{min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fb .ph{color:var(--muted-foreground)}
+.fb svg{width:14px;height:14px;flex:none;color:var(--muted-foreground)}
+.fb.bad{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dark .fb.bad{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+.fb.ta{height:auto;min-height:56px;align-items:flex-start;padding-block:7px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:1px 4px 1px 8px;border-radius:99px;background:var(--muted);color:var(--foreground);font-size:11.5px;font-weight:600}
+.chip svg{width:11px;height:11px;color:var(--muted-foreground)}
+.rb{display:grid;gap:8px}
+.rb-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px;color:var(--muted-foreground)}
+.rb-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.1fr) 28px;gap:6px;align-items:start}
+.rb-row .x{display:grid;place-items:center;width:28px;height:32px;color:var(--muted-foreground)}
+.rb-row .x svg{width:15px;height:15px}
+.rb-join{font-size:11.5px;font-weight:600;color:var(--muted-foreground);padding-inline-start:2px}
+.rb-group{display:grid;gap:8px;padding-inline-start:12px;border-inline-start:2px solid var(--muted-foreground)}
+.rb-foot{display:flex;flex-wrap:wrap;gap:4px}
+.sheet{width:100%;padding:8px 14px 16px;border-radius:16px 16px 0 0;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 -8px 24px color-mix(in oklab,var(--foreground) 14%,transparent)}
+.sheet .grab{width:36px;height:4px;margin:0 auto 10px;border-radius:2px;background:var(--border)}
+.sheet .fb{border-color:var(--muted-foreground)}
+.rb.narrow .rb-row{grid-template-columns:minmax(0,1fr) 28px}
+.rb.narrow .rb-row>.stack{display:grid;gap:6px}
+.dp{display:grid;gap:1px;padding:4px;border-radius:10px;background:var(--popover);box-shadow:0 0 0 1px color-mix(in srgb,var(--foreground) 10%,transparent),0 8px 24px rgb(0 0 0/.12)}
+.dp-search{padding:6px 8px;font-size:12.5px;color:var(--muted-foreground);border-bottom:1px solid var(--border)}
+.dp-h{margin:6px 8px 2px;font-size:11px;font-weight:600;color:var(--muted-foreground)}
+.dp-row{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:6px;font-size:12.5px;color:var(--popover-foreground)}
+.dp-row small{color:var(--muted-foreground)}
+.dp-row.on{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+.dp-row.on small{color:var(--accent-foreground)}
+.dchip{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:6px;background:var(--muted);color:var(--foreground);font-size:12px;font-weight:500}
+.dchip svg{width:12px;height:12px}
+.dchip.bad{background:color-mix(in srgb,var(--destructive) 10%,var(--card));color:var(--destructive-on-wash)}
+</style>
+</head>
+<body class="mark">
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 24 — a workflow builder</h1>
+<p class="lede"><b>PROPOSAL, awaiting the owner.</b> Two new families, each with its choices numbered and the recommended one first. <b>W</b> is a workflow builder: a trigger ("when"), then steps, conditions with <i>if</i>, <i>else if</i> and <i>else</i> branches that nest, a loop over a list, a wait, branches that run at the same time and an end, edited two ways over <b>one saved object</b>: an outline of rows (the sortable tree's rows, with an indent per branch) and a canvas of blocks joined by connectors, top-down, dragged from a palette. Every change, a block moved on the canvas included, comes back through the model as the whole object, with the kind of change, and an object that is loaded and not touched comes back exactly as it went in. <b>R</b> is a rule builder: the condition editor, groups of field, operator and value rules joined by "all of" or "any of", nested one level, built from the shipped fields.</p>
+<p class="lede">The example comes from the bicycle workshop: when a repair job is marked done, if the customer wants a text and the bill is paid, send the pick-up message; else if the customer wants a text, send a payment reminder; else send the pick-up message by email; wait three days; if the job is not collected, add a task to call the customer; for each part on the job, update the stock; end. Every figure was measured with <code>packages/tokens/src/contrast.ts</code> over the roles read with <code>css.ts</code>, in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark), under the light selector and both dark preludes (which agree for every reading here), pair path for inks and indicator path for edges, lines, dots and rings. Entries are named by their spelling first and by their place in <code>contract.json</code> today (110 <code>pairs</code>, 146 <code>indicators</code>, 71 <code>roles</code>) second. Readings under their floor are marked <span class="under">like this</span>, and an indicator under 4.5 that clears its 3:1 <span class="soft">like this</span>. <b>Neither family as recommended needs a new contract entry.</b> One core change is needed (W-8): the tree carry has no way to say that a row holds no children.</p>
+<p class="toc"><a class="lk" href="#m">M The saved object</a><a class="lk" href="#k">K The kinds and the catalogue</a><a class="lk" href="#o">O The outline</a><a class="lk" href="#c">C The canvas</a><a class="lk" href="#r">R The rule builder</a><a class="lk" href="#v">V Run view</a><a class="lk" href="#decisions">Open choices</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= M ======================= -->
+<section class="sec" id="m">
+  <header>
+    <p class="n">Stage 24 · the model · M</p>
+    <h2>M — one saved object</h2>
+    <p><b>The owner's requirement.</b> Everything the builder shows is one plain JSON object that the application saves and loads again: the steps and their settings, the conditions, where each block sits on the canvas, the connectors' bends, and, when the application wants it, the view (the presentation, the zoom and the scroll) and the shut branches. Load it, change nothing, and the same object comes back. Every change gives the new object through the model (the default <code>v-model</code> in Vue, <code>update:modelValue</code> with the change as its second argument; <code>value</code>, <code>onValueChange</code> and <code>defaultValue</code> in React) with the kind of change, which undo reads.</p>
+    <p><b>The proposal.</b> The object is a <b>structured tree, not a free graph</b> (W-2 A): a <code>trigger</code> of its own, apart from the <code>steps</code>, so a trigger is at the top by its shape and nowhere else can hold one; every step that branches or loops holds ordered <code>branches</code>, each in one of its kind's slots (a condition's last may be the <code>else</code>, a loop has one <code>body</code>, a wait for an event an optional <code>timeout</code>, section K); an action, a plain wait and an end hold nothing. The connectors therefore are the structure: a connector runs from each step to the next in its list, from a condition to the first step of each branch, and from the last step of each branch to the join, so no connector can point at nothing and no step can be left unjoined. What the canvas adds is <b>positions</b>, kept apart in <code>canvas</code>: a position per step and, only where the person bent one by hand, a connector's bend points by the connector's id (W-6 A). The positions are free: the canvas never moves a block on its own; a new block is placed beside its neighbour and the blocks under it make room, in the same change, and "Tidy up" lays out the whole canvas again only when it is pressed (W-6 A). The outline reads and writes the same object: a row it moves is a step moved in <code>steps</code>, and the step's position moves with it in the same change.</p>
+  </header>
+
+  <h3 class="dh">The object's shape (core <code>workflow.ts</code>, re-exported by both packages under the same names)</h3>
+  <pre class="code" data-new>// version 1. Every key the builder does not know is kept, untouched, where it was found.
+interface WorkflowDocument {
+  version: 1;                               // migrateWorkflow() reads older versions; a newer one is drawn read-only
+  trigger: WorkflowStep | null;             // kind 'trigger', a caller's trigger type; null draws "Choose a trigger"
+  steps: WorkflowStep[];
+  canvas?: WorkflowCanvas;                  // written with the first undoable change, never by drawing or loading
+  view?: WorkflowView;                      // written only with storeView (default true)
+  collapsed?: string[];                     // the keys of shut steps and branches, written only with storeView
+}
+
+// One generic shape for every kind, built in or the caller's: a kind declares its branch slots
+// (section K), and a step holds only branches in those slots. A kind the builder does not know
+// keeps the same shape, so it is drawn, moved and saved like any other.
+interface WorkflowStep {
+  key: string;
+  kind: string;                             // 'trigger', 'action', a built-in control-flow kind (section K)
+                                            // or a caller's own kind
+  type?: string;                            // a trigger's, an action's or an event's catalogue type
+  settings?: Record&lt;string, unknown&gt;;       // the kind's or the type's settings; a reference to an earlier
+                                            // step's output is { "$data": "steps.parts.item.name" }
+  branches?: WorkflowBranch[];
+  retry?: { attempts: number; wait: WorkflowDuration; backoff?: 'fixed' | 'double' };
+  onError?: 'stop' | 'continue' | 'branch'; // 'branch': the step holds an 'error' branch, drawn beside it
+  note?: string;
+  disabled?: boolean;
+}
+interface WorkflowBranch {
+  key: string;
+  slot: string;                             // one of the kind's slots: 'if', 'elseIf', 'else', 'case', 'default',
+                                            // 'body', 'lane', 'try', 'error', 'timeout', or the caller's own
+  when?: RuleGroup;                         // an 'if' and an 'elseIf' branch
+  value?: unknown;                          // a 'case' branch's value
+  label?: string;                           // the branch's own name on the canvas and in the outline
+  steps: WorkflowStep[];
+}
+interface WorkflowDuration { amount: number; unit: 'minutes' | 'hours' | 'days' }
+interface WorkflowCanvas {
+  positions: Record&lt;string, { x: number; y: number }&gt;;    // a step's top-left, in canvas pixels at 100%,
+                                            // x from the inline start: one object draws both ways
+  connectors?: Record&lt;string, { points: { x: number; y: number }[] }&gt;;
+                                            // bends by hand only, by id: 'a>b', 'cond>branch', 'branch>join:cond'
+}
+interface WorkflowView { presentation: 'outline' | 'canvas'; zoom: number; x: number; y: number }
+
+// rule-builder (core ruleBuilder.ts): a branch's `when`, repeatUntil's `until`, an event's match
+interface RuleGroup { key: string; match: 'all' | 'any'; rules: (Rule | RuleGroup)[] }
+interface Rule      { key: string; field: string; operator: string; value?: unknown }   // value may be a $data
+
+// the change every update carries (Vue: update:modelValue's second argument and a `change` event;
+// React: onValueChange's second argument)
+interface WorkflowChange {
+  kind: 'add' | 'remove' | 'move' | 'duplicate' | 'settings' | 'rules' | 'note' | 'toggle'
+      | 'place' | 'bend' | 'tidy' | 'undo' | 'redo' | 'view' | 'collapse';
+  keys: string[];                           // the steps it touched
+  undoable: boolean;                        // false for 'view' and 'collapse', which undo skips
+}</pre>
+
+  <h3 class="dh">A sample, in the workshop</h3>
+  <pre class="code" data-new>{
+  "version": 1,
+  "trigger": { "key": "t", "kind": "trigger", "type": "job.done", "settings": {} },
+  "steps": [
+    { "key": "parts", "kind": "forEach", "settings": { "list": { "$data": "trigger.job.partsOrdered" } }, "branches": [
+      { "key": "parts-body", "slot": "body", "steps": [
+        { "key": "delivery", "kind": "waitForEvent", "type": "part.delivered",
+          "settings": { "part": { "$data": "steps.parts.item" }, "timeout": { "amount": 3, "unit": "days" } },
+          "branches": [ { "key": "late", "slot": "timeout", "steps": [
+            { "key": "remind", "kind": "action", "type": "supplier.remind",
+              "settings": { "part": { "$data": "steps.parts.item" } },
+              "retry": { "attempts": 3, "wait": { "amount": 10, "unit": "minutes" } } } ] } ] } ] } ] },
+    { "key": "msg", "kind": "condition", "branches": [
+      { "key": "b-text", "slot": "if", "when": { "key": "g1", "match": "all", "rules": [
+          { "key": "r1", "field": "customer.wantsText", "operator": "is", "value": true } ] },
+        "steps": [ { "key": "s1", "kind": "action", "type": "text.send",
+          "settings": { "to": { "$data": "trigger.job.customer.mobile" }, "message": "pick-up" } } ] },
+      { "key": "b-else", "slot": "else", "steps": [ { "key": "s2", "kind": "action", "type": "mail.send",
+          "settings": { "to": { "$data": "trigger.job.customer.email" }, "message": "pick-up" } } ] } ] },
+    { "key": "end", "kind": "end", "settings": { "outcome": "done" } }
+  ],
+  "canvas": {
+    "positions": { "t": { "x": 248, "y": 0 }, "parts": { "x": 248, "y": 104 }, "delivery": { "x": 248, "y": 208 },
+      "remind": { "x": 512, "y": 342 }, "msg": { "x": 248, "y": 528 }, "s1": { "x": 116, "y": 662 },
+      "s2": { "x": 380, "y": 662 }, "end": { "x": 248, "y": 788 } },
+    "connectors": { "remind>join:delivery": { "points": [ { "x": 628, "y": 430 } ] } }
+  },
+  "view": { "presentation": "outline", "zoom": 1, "x": 0, "y": 0 },
+  "collapsed": []
+}</pre>
+
+  <h3 class="dh">Loading, keeping and changing</h3>
+  <ul class="kb">
+    <li><b>Nothing is written on load.</b> The builder draws what it is given and emits nothing until the person changes something, so a load followed by a save gives back the same object, key order included: the builder writes by copying the object it was given and changing only the paths the change touches (core's <code>applyWorkflowChange</code>), never by building a fresh one. Keys it does not know, at any depth, stay where they were.</li>
+    <li><b>A step with no position</b> (an object written by hand, or by an older version, or a step the application added) is placed by core's layout next to its predecessor, drawn with a neutral "Placed" badge on the canvas until it is moved, and listed in the load report (<code>load-report</code>, React <code>onLoadReport</code>: <code>{ placed: string[]; unknown: string[]; strayConnectors: string[]; duplicateKeys: string[] }</code>). The position is <b>not written</b> until the person's first undoable change, which writes it in that same change; a <code>view</code> or <code>collapse</code> change touches only <code>view</code> and <code>collapsed</code>, and opening the canvas, scrolling it or switching to it writes nothing beyond those. So the object round-trips while it is only looked at.</li>
+    <li><b>A step of a kind the builder does not know</b>, or an action whose <code>type</code> is not in the caller's catalogue, is <b>never dropped</b>: it is drawn as an "Unknown step" block and row with its <code>kind</code> or <code>type</code> as its second line and a warning "Unknown" badge, it keeps every key it had, it can be moved, turned off and deleted, its settings are drawn read-only as the JSON it holds, and it is counted in the problems summary ("Unknown step: bench.calibrate"). An unknown kind with <code>steps</code> or <code>branches</code> draws its children as it would a loop's or a condition's, so nothing under it is hidden.</li>
+    <li><b>A connector bend whose id the structure does not have</b> (a step was removed elsewhere) is kept in the object, not drawn, and named in the report as stray; "Tidy up" offers to clear them. A duplicate step key is drawn twice with a danger "Problems" badge on the second, because a key is how every position, bend and change finds its step. A <code>version</code> newer than the builder's draws the whole workflow read-only under a neutral callout and emits nothing.</li>
+    <li><b>Every change is one update.</b> Adding a step writes the step, its position, and the positions of the blocks under it that moved to make room, as one <code>add</code>; a block dragged on the canvas is one <code>place</code> when it is dropped (nothing is emitted while it is moving); a connector bent by hand is one <code>bend</code>; "Tidy up" is one <code>tidy</code> with every position. The view and the shut branches are <code>view</code> and <code>collapse</code>, <code>undoable: false</code>, and are written only with <code>storeView</code> (default <code>true</code>; with <code>false</code> they are models of their own, <code>v-model:view</code> and <code>v-model:collapsed</code>, React <code>view</code> and <code>collapsed</code> with <code>onViewChange</code> and <code>onCollapsedChange</code>, and never enter the object).</li>
+  </ul>
+</section>
+
+
+<!-- ======================= K ======================= -->
+<section class="sec" id="k">
+  <header>
+    <p class="n">Stage 24 · the kinds and the catalogue · K</p>
+    <h2>K — any workflow: the built-in kinds and the caller's</h2>
+    <p><b>The owner's requirement.</b> The builder can express any workflow and stays generic: brix draws and edits, it never runs a workflow and names no service. A small set of control-flow kinds is built in, each with its own block and row; everything else (triggers, actions, events, condition fields, and kinds of the caller's own, branching or looping ones included) is registered by the caller in a catalogue, with its icon, label, settings, validity and branch slots. References to earlier steps' outputs are picked from a data picker. All of it stays in the one object, with the positions.</p>
+    <p><b>The proposal.</b> Every kind, built in or the caller's, is drawn from one of <b>three layouts</b> (K-2 A), so a caller's kind with branches needs no drawing of its own: <b>fork</b>, branches side by side that join again below (a condition, a switch, parallel lanes, try and on error, a caller's outcome kind); <b>body</b>, one branch drawn under the step with a connector back to it (every loop); and <b>aside</b>, the step's main path goes straight on and one optional branch leaves to the side and joins again (a wait for an event's timeout, a step's error branch). A kind declares its <b>branch slots</b> (which slots, how many of each, which is last, whether a branch carries rules or a value), and the outline, the canvas, the carry's places and the problems all read those declarations. Every built-in kind ships in this stage (K-1 A), because all of them come from the three layouts.</p>
+  </header>
+
+  <h3 class="dh">The built-in kinds</h3>
+  <table class="ch" data-new>
+    <thead><tr><th>Kind</th><th>Block and row</th><th>Settings</th><th>Branch slots</th><th>Layout</th></tr></thead>
+    <tbody>
+      <tr><td><code>condition</code></td><td>branch glyph, "If / else", "Branches: 3"</td><td>none</td><td><code>if</code> 1 with rules, <code>elseIf</code> 0 or more with rules, <code>else</code> 0 or 1, last</td><td>fork</td></tr>
+      <tr><td><code>switch</code></td><td>split glyph, "Switch on {value}", "Cases: 3"</td><td><code>on</code>, a reference</td><td><code>case</code> 1 or more with a value, <code>default</code> 0 or 1, last</td><td>fork</td></tr>
+      <tr><td><code>forEach</code></td><td>repeat glyph, "For each {item}", "{list}"</td><td><code>list</code>, a reference; <code>limit</code>; <code>oneAtATime</code></td><td><code>body</code> 1</td><td>body</td></tr>
+      <tr><td><code>repeatUntil</code></td><td>repeat glyph, "Repeat until", the rule in words</td><td><code>until</code>, rules; <code>max</code>, required</td><td><code>body</code> 1</td><td>body</td></tr>
+      <tr><td><code>repeatTimes</code></td><td>repeat glyph, "Repeat {count} times"</td><td><code>times</code></td><td><code>body</code> 1</td><td>body</td></tr>
+      <tr><td><code>wait</code></td><td>clock glyph, "Wait", "3 days"</td><td><code>for</code>, a duration</td><td>none</td><td>—</td></tr>
+      <tr><td><code>waitUntil</code></td><td>calendar glyph, "Wait until", "14 Dec, 09:00"</td><td><code>at</code>, a date and time or a reference; <code>timeZone</code></td><td>none</td><td>—</td></tr>
+      <tr><td><code>waitForEvent</code></td><td>the event type's glyph, "Wait for {event}"</td><td><code>type</code> from the caller's <code>events</code>, its settings, <code>timeout</code></td><td><code>timeout</code> 0 or 1</td><td>aside, the main lane "Arrived"</td></tr>
+      <tr><td><code>parallel</code></td><td>lanes glyph, "At the same time", "Join: all"</td><td><code>join</code>, <code>'all'</code> or <code>'first'</code></td><td><code>lane</code> 2 or more</td><td>fork, the join named</td></tr>
+      <tr><td><code>try</code></td><td>shield glyph, "Try", "On error: 1 step"</td><td>none</td><td><code>try</code> 1, <code>error</code> 1</td><td>fork</td></tr>
+      <tr><td>any step's <code>onError: 'branch'</code> and <code>retry</code></td><td>a "Retries: 3" neutral badge; the error lane</td><td><code>retry</code> (attempts, wait, backoff), <code>onError</code></td><td><code>error</code> 0 or 1</td><td>aside, the main lane "Worked"</td></tr>
+      <tr><td><code>callWorkflow</code></td><td>sub-flow glyph, "Run {workflow}", "Waits for it"</td><td><code>workflow</code> from the caller's <code>workflows</code>, <code>inputs</code> (references), <code>wait</code></td><td>none</td><td>—</td></tr>
+      <tr><td><code>end</code></td><td>stop glyph, "End", "Done", "Failed: {message}" or "Cancelled"</td><td><code>outcome</code>, <code>message</code></td><td>none</td><td>—</td></tr>
+    </tbody>
+  </table>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="vr full">
+      <p class="st">Recommended: "when a repair job is done, for each part ordered, wait for the delivery (timeout 3 days, then remind the supplier, retried 3 times), if the customer wants a text, send it, else email"; the outline and the canvas of the same object</p>
+      <div class="split" style="grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)">
+        <div data-outline="delivery"></div>
+        <div data-canvas="delivery"></div>
+      </div>
+    </div>
+    <div class="vr full" style="margin-top:20px">
+      <p class="st">A caller's own kind with branches, "Quality check" (outcomes: Passes, Needs work, Scrap), drawn from the fork layout with no code of the caller's; "Needs work" runs another workflow, "Scrap" ends failed</p>
+      <div class="split" style="grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr)">
+        <div data-outline="qc"></div>
+        <div data-canvas="qc"></div>
+      </div>
+    </div>
+    <div class="cols" style="margin-top:20px">
+      <div class="vr full">
+        <p class="st">The data picker: "To" in "Send a text" takes a reference, picked from the outputs of the steps that run before it, grouped by step, only those of a matching type</p>
+        <div data-inspector="data"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">The side panel of "Wait for the delivery": the caller's event and its settings, the timeout; and of an action, its retries and what an error does</p>
+        <div data-inspector="event"></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The catalogue, declared once in core's terms and handed to either package</h3>
+  <div class="api">
+    <div><p>Vue</p><pre class="code">import { defineWorkflowCatalogue } from '@noix-dev/brix-core';
+import { WorkflowBuilder } from '@noix-dev/brix-vue/workflow-builder';
+import TextForm from './TextForm.vue';
+
+const workshop = defineWorkflowCatalogue({
+  triggers: [{ type: 'job.done', label: 'A repair job is marked done',
+    icon: WrenchIcon, group: 'Repair jobs', outputs: jobOutputs }],
+  events: [{ type: 'part.delivered', label: 'A part is delivered',
+    icon: PackageIcon, group: 'Parts',
+    settings: [{ key: 'part', label: 'Part', type: 'data', accepts: 'part' }],
+    outputs: [{ key: 'delivery', label: 'Delivery', type: 'object', fields: deliveryFields }] }],
+  actions: [{ type: 'text.send', label: 'Send a text', icon: MessageIcon,
+    group: 'Messages', form: TextForm,                // a component: step in, update out
+    summary: (s) =&gt; s.message === 'pick-up' ? 'Pick-up message' : 'A message',
+    validate: (s) =&gt; (s.to ? [] : ['Choose who gets the text']) }],
+  kinds: [{ kind: 'qualityCheck', label: 'Quality check', icon: ClipboardIcon,
+    group: 'Bench', layout: 'fork',
+    branches: [{ slot: 'pass', label: 'Passes', min: 1, max: 1 },
+               { slot: 'rework', label: 'Needs work', min: 1, max: 1 },
+               { slot: 'scrap', label: 'Scrap', min: 0, max: 1, last: true }],
+    settings: [{ key: 'checklist', label: 'Checklist', type: 'choice',
+                 options: checklists }] }],
+  fields: jobFields,                                  // RuleField[], for the rules
+  workflows: [{ id: 'rework', label: 'Rework a bike' }],
+});
+
+&lt;WorkflowBuilder v-model="workflow" :catalogue="workshop"
+  label="Pick-up messages" @change="remember" /&gt;</pre></div>
+    <div><p>React</p><pre class="code">import { defineWorkflowCatalogue } from '@noix-dev/brix-core';
+import { WorkflowBuilder } from '@noix-dev/brix-react/workflow-builder';
+
+const workshop = defineWorkflowCatalogue({
+  // the same entries, but a form is a render function
+  actions: [{ type: 'text.send', label: 'Send a text', icon: MessageIcon,
+    group: 'Messages',
+    form: ({ step, update }) =&gt; &lt;TextForm step={step} onChange={update} /&gt;,
+    summary: (s) =&gt; (s.message === 'pick-up' ? 'Pick-up message' : 'A message'),
+    validate: (s) =&gt; (s.to ? [] : ['Choose who gets the text']) }],
+  // triggers, events, kinds, fields and workflows as in Vue
+});
+
+&lt;WorkflowBuilder
+  value={workflow}
+  onValueChange={(next, change) =&gt; save(next, change)}
+  catalogue={workshop}
+  label="Pick-up messages"
+/&gt;</pre></div>
+  </div>
+  <pre class="code">// core: workflowCatalogue.ts
+// defineWorkflowCatalogue&lt;Form&gt;(entries) checks the entries (unique types, a kind's slots, a 'last'
+// slot at most once) and returns them frozen; Form is Component in Vue and a render function in React.
+// interface WorkflowKindEntry&lt;Form&gt; {
+//   kind?: string; type?: string; label: string; icon?: unknown; group?: string; description?: string;
+//   layout?: 'fork' | 'body' | 'aside';             // with branches; aside names its main lane: through
+//   branches?: { slot: string; label: string; min: number; max?: number; last?: boolean;
+//                when?: 'rules' | 'value'; through?: string }[];
+//   settings?: WorkflowSettingField[];               // the builder draws these ...
+//   form?: Form;                                     // ... or the caller's form, given { step, update, scope }
+//   outputs?: WorkflowDataField[];                   // what later steps can pick ($data)
+//   summary?(settings): string; validate?(settings, scope): string[]; accepts?(place): boolean | string;
+// }
+// WorkflowSettingField: { key, label, type: 'text' | 'number' | 'choice' | 'toggle' | 'duration' |
+//   'dateTime' | 'rules' | 'data' | 'template', required?, options?, accepts? (a data type), hint? }
+// WorkflowDataField: { key, label, type: 'text' | 'number' | 'money' | 'date' | 'boolean' | 'phone' |
+//   'email' | 'list' | 'object' | a caller's type, fields?, item? }
+// workflowScope(doc, key) the data fields a step can pick: the trigger's outputs, every earlier step's
+//   on its path, a loop's item and index inside its body only, an event's outputs after it, a branch
+//   never its sibling's</pre>
+
+  <h3 class="dh">Reading, picking and checking</h3>
+  <ul class="kb">
+    <li><b>A caller's kind is drawn like a built-in one.</b> Its block and row take its icon and label, its branches are drawn by its layout under the slot labels it declares, the carry offers exactly the places its slots allow (a slot full at its <code>max</code> takes no more, a <code>last</code> slot stays last), and "Add a branch" in its menu lists the slots with room. Its settings are drawn from <code>settings</code> or by its <code>form</code>. A step whose kind is no longer in the catalogue is the unknown step of section M, branches drawn, nothing lost.</li>
+    <li><b>The data picker</b> is a field (<code>type: 'data'</code>) drawn as a <code>SearchSelect</code> trigger holding the picked reference as a chip ("Customer › Mobile" under the trigger's glyph), whose list is <code>workflowScope</code>: grouped by step in flow order, each group's fields as rows with their type, nested fields one level under their parent row, only those whose type the field <code>accepts</code>. Its keys are the search select's. A <code>template</code> field is the rich editor's merge-field chips (stage 12, <code>mergeFields</code>) over the same scope, so a reference inside a message is a chip too. A reference is stored as <code>{ "$data": "steps.parts.item.name" }</code>, by step key, so moving or renaming a step keeps it; one whose step is gone, or no longer runs before it (moved out of the loop), is kept, drawn as a chip in the danger tone and counted as a problem: "Refers to a step that does not run before this one".</li>
+    <li><b>Problems the kinds add.</b> A slot under its <code>min</code> ("A switch needs a case"), a <code>repeatUntil</code> with no <code>max</code>, a <code>waitForEvent</code> whose event type is gone, a <code>callWorkflow</code> whose workflow is not in <code>workflows</code>, a reference out of scope, and the caller's <code>validate</code>. All are on the step and in the summary, all keep the object as it is.</li>
+    <li><b>Generic, by design.</b> The builder runs nothing, sends nothing and calls nothing: a <code>retry</code>, a timeout, a join of the first lane and a sub-flow are settings the application's own engine reads. No word in the family names a service; "a text" and "an email" above are the workshop's catalogue entries, not the family's.</li>
+  </ul>
+  <div data-figs='["o sel label","o summary","o label","s muted","s title","o badge danger","c line","o glyph"]'></div>
+  <p class="ns"><b>No new entry.</b> The new kinds use the outline's and the canvas's readings only: their tiles are the neutral tile (<code>--foreground</code> on <code>--muted</code>, the twenty-fourth of <code>pairs</code>), the "Retries: 3", "Join: all", "Arrived" and slot labels are neutral badges, the aside lane is a connector (the fortieth of <code>indicators</code>). A data chip in a field is the recipient field's known chip, <code>--foreground</code> on an opaque <code>--muted</code> (the twenty-fourth); an out-of-scope chip is the danger badge (the eleventh); the picker's rows are the search select's on <code>--popover</code> (the sixty-eighth and forty-first of <code>pairs</code>), its highlighted row the search select's, <code>--accent-foreground</code> on <code>--accent</code> (the forty-second of <code>pairs</code>), with the recorded <code>--ring</code> against <code>--accent</code> (2.90 in noix light), which travels with the owner's ring bundle.</p>
+</section>
+
+<!-- ======================= O ======================= -->
+<section class="sec" id="o">
+  <header>
+    <p class="n">Stage 24 · a new family · W, the outline</p>
+    <h2>O — the outline, the primary presentation</h2>
+    <p><b>What exists, and why it is not enough.</b> <code>sortable-tree</code> (stage 20) draws flat rows with a <code>parentKey</code>, opens and shuts them, moves them by pointer and by the keyboard's carry at any depth, refuses a move with its refusal line, and folds its row buttons into a kebab on a phone. <code>repeatable-rows</code> adds and removes rows of fields. Neither knows that a row is a trigger, a condition with branches or an action that can hold nothing, neither has a second line that says what a step does, and neither draws a step's problems. The outline is therefore the sortable tree's rows <b>restated</b> in a new family with a kind tile and two lines (W-1 A), driven by core's <code>workflowRows</code>, which flattens the object to <code>parentKey</code> rows (a condition's row, its branch rows under it, their steps under those), and every move goes back into the object through <code>applyWorkflowChange</code>.</p>
+    <p><b>The proposal.</b> The outline is the primary presentation (W-5 A): it is the one that works on a phone, with a screen reader and at 200% text, and it says what a step does in words. A row is a 28px kind tile (neutral for every kind, info for the trigger: the tones stay free for problems and the run view, W-7 A), the step's title and its summary line (the caller's <code>summary</code> for an action, the builder's for its own kinds: "3 days", "3 branches", "For each part on the job"), its badges ("Off", "Problems: 1", "Unknown"), its buttons and the handle. A branch is a row of its own under its condition, a neutral "If", "Else if" or "Else" badge and the rule in words. An empty branch, and the end of every list, draws "Add a step". The outline's head holds the title, the Outline and Canvas switch, Undo and Redo and the problems badge; the problems summary sits above as a danger callout. A step's settings open in a side panel beside the outline (W-10 A), a sheet on a phone.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="vr full">
+      <p class="st">Recommended: the outline beside its side panel. The branch "If: the customer wants a text and the bill is paid" is selected and its rule is open in the panel; "Wait" holds the focus ring; "Order a replacement" is off; "Add a task" has a problem, which the summary above names</p>
+      <div class="callout" data-new><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><div><b>Problems: 1.</b> This workflow cannot be turned on yet. <a href="#o">Add a task: choose who gets the task</a></div></div>
+      <div class="split">
+        <div data-outline="main"></div>
+        <div data-inspector="rule"></div>
+      </div>
+    </div>
+    <div class="cols" style="margin-top:20px">
+      <div class="vr full">
+        <p class="st">A keyboard carry: "Wait" lifted by Space and carried into the "If" branch of "Not collected yet"; the hint bar under the list</p>
+        <div data-outline="carry"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">Three moments of pointer drags, drawn together here though only one is ever lit: "Send an email" over the empty "Else" branch (the into mark), a row over the gap after the first "Send a text" (the drop line), and a drop on an action put back with the refusal line under the list</p>
+        <div data-outline="drag"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">"Add a step" opens the catalogue as a menu with a search field, grouped as the caller groups it, the builder's own kinds last</p>
+        <div data-menu="add"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">The side panel of an action with a problem: the invalid field, its message, the note, and the step turned off or on</p>
+        <div data-inspector="task"></div>
+      </div>
+    </div>
+    <p class="st" style="margin-top:20px">A phone at 360px: the outline alone, its buttons folded into the kebab, 52px rows at the touch size, the side panel a sheet; and right to left</p>
+    <div class="cols" style="margin-top:8px">
+      <div class="vr"><div class="phone" data-outline="phone"></div></div>
+      <div class="vr"><div class="phone" dir="rtl" data-outline="phone-rtl"></div></div>
+      <div class="vr"><div class="phone" data-sheet="rule"></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">Keyboard and reading</h3>
+  <ul class="kb">
+    <li><b>One tab stop, the tree view pattern, as the sortable tree.</b> The outline is a <code>role="tree"</code> named by <code>label</code>, its rows <code>treeitem</code>s with <code>aria-level</code>, <code>aria-expanded</code> on a row with children and <code>aria-selected</code>, one tab stop with a roving <code>tabindex</code>. "Keyboard ends" applies unchanged: ArrowUp and ArrowDown walk the drawn rows and clamp, Home and End, ArrowRight in the reading direction opens and enters, ArrowLeft shuts or climbs, <code>*</code> opens every shut sibling, type-ahead over the titles for 500 ms, an arrow, Home or End with Alt, Ctrl or Meta is the browser's. Enter selects the row and opens its side panel (focus moves to the panel's first field; Escape in the panel returns it to the row). Shift+F10 and the ContextMenu key open the row's menu: Add a step before, Add a step after, Add a branch (on a condition), Move, Duplicate, Turn off, Delete. The "Add a step" rows are treeitems of their own, at the end of each list.</li>
+    <li><b>The carry is the sortable tree's.</b> Space on a step's row, outside a running type-ahead prefix, lifts it (and so does Move in its menu); ArrowUp and ArrowDown walk the places at the level they reach and clamp, ArrowRight goes into the list above, ArrowLeft one level out, Home and End the first and last places of the top; Space or Enter drops, Tab drops and moves on, Escape puts it back and is cancelled in the window's capture phase by core's <code>carryEscapeGuard</code>, so a dialog round the builder stays open. A held Space or Enter acts once (<code>isHeldCarryKey</code>); the carry belongs to the step's key (<code>placeCarried</code>), so a re-render keeps it. Only a drop that moved says <code>move</code>. A lifted condition carries its branches and their steps; a branch moves only among its condition's branches, and the else stays last.</li>
+    <li><b>Where a step cannot go is skipped, not refused at the drop.</b> The carry walks only the places the structure allows: never into an action, a wait or an end (they hold nothing), never into a condition directly (only into one of its branches), never a branch outside a condition or a parallel block, never after the else, never into the step's own branch. The tree carry has no word for "this row holds no children" today: <code>treeCarryKey</code> and <code>treePointerPlace</code> know only <code>unloaded</code>. <b>W-8 A</b> adds an optional <code>accepts(parentKey, key)</code> predicate to both, which the sortable tree and the tree navigation may take later; what the caller refuses on top (<code>accepts</code> on the builder: "a text cannot be sent inside For each") is the same predicate, so a refused place is never offered.</li>
+    <li><b>A pointer drags by the handle.</b> The sortable tree's drop line and its into mark (the tree navigation's drop mark), the ghost at 40%, the copy under the pointer on the outline's ground. A place the structure refuses draws no line and no mark, the pointer shows <code>not-allowed</code>, and a drop there puts the step back with the refusal line under the list for 6 seconds ("An action holds no steps"). A trigger dragged from the canvas palette can only land in the trigger slot; there is no other place for it to be refused at.</li>
+    <li><b>Undo and redo</b> (W-14 A): Ctrl+Z and Ctrl+Shift+Z (Cmd on a Mac) anywhere in the builder outside a text field, and the head's two buttons; 50 changes back, view and collapse changes skipped; cleared when the application gives an object the builder did not emit. Each undo is itself an update, <code>kind: 'undo'</code>, so the application's saved object follows.</li>
+    <li><b>Focus.</b> The rows are the sortable tree's, so the ring is its inset ring (<code>SORTABLE_TREE_ROW</code>, the twentieth kind of the recipe's inset exception, which this family draws and so adds no declaration): <code>--ring</code> against <code>--card</code> (<span class="soft">3.28</span>, noix light), against a selected row's <code>--muted</code> (<span class="soft">3.01</span>), on a hovered row's wash (<span class="soft">3.15</span>), and on a row under the into mark, the recorded <span class="under">2.85</span> in noix light, which travels with the owner's ring bundle as the sortable tree's does. The head's switch and buttons and the panel's fields take the outset recipe.</li>
+    <li><b>Densities, the touch size, right to left.</b> The outline follows the table density, because it is a table of steps: 56px comfortable, 48px normal, 44px compact, and 36px dense, where the summary moves onto the title's line. The touch size makes a row 52px whatever the density and its buttons 36px. Right to left mirrors the indent, the handle, the chevron, the bar and the tile's problem edge, and the rules' values are <code>&lt;bdi&gt;</code>.</li>
+  </ul>
+  <div data-figs='["o label","o summary","o hover label","o hover summary","o sel label","o sel summary avoided","o sel bar","o glyph","o glyph sel","o ring","o ring sel","o ring hover","o into edge","o into wash","o into label","o into glyph","o into ring","o line","o tile info","o badge danger","o badge warning","o add","o refusal","o problem edge","o guide","o hairline card","o hairline page","p callout"]'></div>
+  <p class="ns"><b>No new entry.</b> The outline sits on <code>--card</code> and every ink and edge it draws is the sortable tree's, or the badge's, already measured: titles and a branch's rule in <code>--foreground</code> (the twenty-ninth of <code>pairs</code>), summaries in <code>--muted-foreground</code> (the twenty-sixth, <b>4.73</b> at worst, kingfisher light), which turn <code>--foreground</code> on a selected row and under the into mark, as <code>SORTABLE_TREE_META</code> does, because there they would read <span class="under">4.34</span> and 4.00. A hovered row's handle and chevron are held to the text floor on the hovered row's wash, the forty-seventh of <code>pairs</code> (4.53), as the message list's empty box edge is. The kind tile is the neutral badge's ground (<code>--foreground</code> on <code>--muted</code>, the twenty-fourth) and the trigger's the info tone's (the eightieth); a step with a problem takes a 3px <code>--destructive</code> edge inside its tile (the thirty-sixth of <code>indicators</code>) and the danger badge (the eleventh of <code>pairs</code>, <b>4.63</b>, kingfisher light), its problem in plain <code>--destructive</code> on the card (the thirty-first) as its second line, so the tone is never the only cue. An unknown step's "Unknown" badge is the warning tone (the fourth). The callout is the shipped danger callout over the page (the eighth, 4.63) and, on a card, the eleventh. The branch guide lines are the recorded <code>--border</code> (the fifth); the indent carries the nesting.</p>
+</section>
+
+<!-- ======================= C ======================= -->
+<section class="sec" id="c">
+  <header>
+    <p class="n">Stage 24 · a new family · W, the canvas</p>
+    <h2>C — the canvas, a second view of the same object</h2>
+    <p><b>Not stage 23's tidy tree.</b> Stage 23's tree diagram places the children of a node; a workflow joins again after its branches and goes on below the join, so its picture is a <b>series-parallel</b> drawing: a list is a column, a condition is its branches side by side and joined back into one connector. Core gets that layout, <code>workflowLayout</code>, pure and drawn by a server, and it is used three ways only: to place a step that has no position, to make room when a step is added, and for "Tidy up" (W-6 A). Everything else the canvas looks like is stage 23's tree diagram by name: the card (B-3, B-4: the card's hairline and shadow, the text and the connectors carrying the structure), the 1.5px <code>--muted-foreground</code> connectors that keep their width at every zoom, and the location map's zoom plate (B-6). <b>Stage 23 is still a proposal</b>: if its B-4 or B-6 is turned down, this canvas follows whatever replaces them, and nothing here depends on its B-1, the tidy tree itself.</p>
+    <p><b>The proposal.</b> Blocks are 232×60 cards at their stored positions; a connector runs straight down between two blocks of a column and as an elbow across a condition's fork and join, unless the person bent it, when it runs through the stored points. Each connector has a 20px "+" at its middle, a pointer target that opens the same "Add a step" menu the outline does (mirrored in the block's menu, so it is no tab stop of its own). A palette at the inline start lists the catalogue for a pointer to drag from; a dragged item, or a moved block, lights the drop slot it would land in on the nearest connector, and the block lands there in the structure, at the slot's position. A block moved off every slot is only placed: it stays where it is in the structure and keeps its new position. The canvas never moves a block on its own.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="vr full">
+      <p class="st">Recommended: the canvas with its palette, "Send a text" dragged from the palette over the slot after "Wait"; "Add a task" is selected and has a problem; "Wait" holds the focus ring; "Order a replacement" is off; the zoom plate at 100%</p>
+      <div data-canvas="main"></div>
+    </div>
+    <div class="cols" style="margin-top:20px">
+      <div class="vr full">
+        <p class="st">A step the object gave no position, placed beside its predecessor and badged "Placed" until it is moved; an unknown step, kept and flagged</p>
+        <div data-canvas="load"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">W-6 B, not recommended: the layout always automatic, a moved block only an offset from where the layout puts it; adding a branch above moves every block below it</p>
+        <div data-canvas="auto"></div>
+      </div>
+    </div>
+    <p class="st" style="margin-top:20px">Right to left: the same object, the palette at the right, x measured from the inline start, the branches read from the right</p>
+    <div class="vr full" style="margin-top:8px"><div dir="rtl" data-canvas="rtl"></div></div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">Keyboard and reading</h3>
+  <ul class="kb">
+    <li><b>The canvas keeps the outline's keys, in flow order.</b> It is a <code>role="tree"</code> too, its blocks and branch labels the same treeitems in depth-first order, one tab stop, the same arrows, type-ahead, menu and carry as the outline; the arrows follow the flow, not the picture, as stage 23's B-7 A does, so a condition's three branches are reached by ArrowRight into the first and ArrowDown through it, never by an arrow pointing across. The focused block scrolls into view. A carried block draws the outline's places as the canvas's slots, one lit at a time.</li>
+    <li><b>Moving a block by keyboard</b> (W-12 A): with the block focused, Alt+Arrow moves its position by 8px, Alt+Shift+Arrow by 40px (ArrowLeft and ArrowRight in the reading direction), clamped to the canvas's start edges, one <code>place</code> change per key released; nothing about the structure changes, so the keys are safe to repeat. A move in the structure is the carry, never a nudge.</li>
+    <li><b>Zoom and fit</b> are stage 23's B-6: the plate's in, out and fit, 50% to 150% in steps of 25%, <code>+</code> and <code>-</code> outside a type-ahead prefix, Ctrl with the wheel, a pinch; the connectors keep 1.5px and the rings, the selected edge and the slot's dashes keep 2px at every zoom, so no indicator is halved. A minimap was weighed and is not proposed (W-13 A): at the sizes a workshop's workflows reach, fit and the outline do its work.</li>
+    <li><b>Focus.</b> The blocks stand apart, so they take the outset recipe, <code>--ring</code> against the page beyond its gap (the eighty-sixth of <code>indicators</code>, <span class="soft">3.28</span>, noix light), and add no inset kind. The palette's items are pointer targets only, <code>aria-hidden</code>: the menu is their keyboard way.</li>
+  </ul>
+  <div data-figs='["c fg page","c muted page","o label","o summary","c line","c primary page","c ring page","c slot edge","c slot wash","c slot words","c slot ring","o problem edge","o badge danger","o sel label","c destructive page","c card on page","o hairline page"]'></div>
+  <p class="ns"><b>No new entry.</b> A block is a card on the page: its title and summary are the outline's (the twenty-ninth and twenty-sixth of <code>pairs</code>), and in light <code>--card</code> is <code>--background</code> (1.00), so the recorded hairline and a shadow set it apart while the connectors (<code>--muted-foreground</code> against the page, the fortieth of <code>indicators</code>, <span class="soft">4.74</span>) and the text carry the structure, as stage 23's B-4 A. A "+" is a 20px circle of <code>--background</code> inside a 1px <code>--muted-foreground</code> edge (the fortieth again) with a <code>--foreground</code> glyph (the twenty-eighth of <code>pairs</code>); a branch's label is the neutral badge on the connector (the twenty-fourth). The selected block's 2px ring is <code>--primary</code> against the page (the thirty-fourth). The drop slot is the data table's drop mark over the page: its dashed edge on its 10% wash (the hundred-and-seventeenth, 5.03 at worst), the wash alone recorded (the hundred-and-nineteenth), its words <code>--foreground</code> on the wash (the sixty-ninth); it is never focused, so the recorded ring on it (the hundred-and-twenty-first, <span class="under">2.85</span> noix light) is drawn only if a focused block is carried onto it, and travels with the owner's ring bundle. A problem is the outline's: a 4px <code>--destructive</code> start edge against the card (the thirty-sixth) and the danger badge, and a refusal under the canvas head is plain <code>--destructive</code> on the page (the thirtieth). The palette is a card on the page with the outline's inks; the dragged copy is the panel's look on <code>--popover</code>.</p>
+</section>
+
+<!-- ======================= R ======================= -->
+<section class="sec" id="r">
+  <header>
+    <p class="n">Stage 24 · a new family · R</p>
+    <h2>R — the rule builder</h2>
+    <p><b>What exists.</b> The filter bar is a row of parts that report to the page, with no notion of a rule; <code>search-select</code>, <code>select</code>, <code>input</code>, <code>money-field</code>, <code>tag-input</code>, <code>switch</code> and <code>date-picker</code> are the values a rule needs. <b>The proposal</b> is a family of its own, <code>rule-builder</code> with <code>RuleBuilder</code> (R-1 A), because a set of rules is as useful beside a table's filter bar as inside a branch: a group says "All of these" or "Any of these" (a <code>SegmentedChoice</code> in words, never the symbols), each rule is a field (a <code>SearchSelect</code> over the caller's fields, grouped), an operator (a <code>Select</code> of the operators the field's type allows) and a value drawn by the field's type (R-3 A): a choice a <code>Select</code>, a yes or no a <code>Select</code> of the two words, a number an <code>Input</code> or a <code>MoneyField</code>, text an <code>Input</code>, a set a <code>TagInput</code>, a date a <code>DatePicker</code>, or the caller's own control through a slot. A group nests one level (R-2 A, <code>maxDepth</code> 2), drawn indented behind a 2px <code>--muted-foreground</code> start rule, with "and" or "or" between its rules. A rule with no value is invalid and says so under itself.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr full">
+        <p class="st">Recommended: "if the customer wants a text and the bill is paid", and a nested "any of" group; one rule with no value yet</p>
+        <div class="box" style="padding:14px" data-rules="full"></div>
+      </div>
+      <div class="vr full">
+        <p class="st">Under 520px of width (the side panel on a narrow screen, the sheet on a phone) a rule's three parts stack, the remove button beside them</p>
+        <div class="box" style="padding:14px;max-width:340px" data-rules="narrow"></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">Keyboard and reading</h3>
+  <ul class="kb">
+    <li><b>Ordinary fields in reading order, no pattern of its own.</b> The rule builder is a <code>role="group"</code> named by its heading; each group is a nested <code>role="group"</code> named "All of these" or "Any of these", each rule a <code>role="group"</code> named by its words ("Customer wants a text is Yes"), and every part is a shipped field with its own keys: Tab moves through the match choice, the rules' three parts and their remove buttons, then "Add a rule" and "Add a group". Removing a rule moves the focus to the next rule's field, else to the one before, else to "Add a rule". A new rule's field opens its list. There is no reordering of rules: order does not change what a group means.</li>
+    <li><b>Focus and invalid.</b> Every part is a shipped field with the outset recipe and the full-strength invalid edge with its halo; the message under the rule is <code>aria-describedby</code> on its value, and a rule's problem is counted in the step's problems. The rule builder emits <code>update:modelValue</code> (React <code>onValueChange</code>) with the group, which the workflow builder writes into the branch's <code>when</code> as one <code>rules</code> change.</li>
+  </ul>
+  <div data-figs='["q field text","q placeholder","o glyph","q seg on","o add","o refusal","o problem edge","o summary","s title","s muted","s placeholder","s edge"]'></div>
+  <p class="ns"><b>No new entry.</b> The rules sit on the side panel's <code>--card</code> or the sheet's <code>--popover</code>, and every part is a field box measured there already: the typed value and the field's text on the field's ground over a card (the hundredth of <code>pairs</code>), its placeholder (the sixty-seventh), its resting edge (<code>--muted-foreground</code> against <code>--card</code>, the thirty-ninth of <code>indicators</code>), and in the sheet the same over a popover (the hundred-and-fifth and hundred-and-sixth of <code>pairs</code>, the forty-sixth of <code>indicators</code>). The group's 2px start rule is the field edge's ink and figure. The match choice is the segmented choice's (<code>--primary-foreground</code> on <code>--primary</code>, the second of <code>pairs</code>); "and", "or" and the head are <code>--muted-foreground</code> on the card; "Add a rule" is <code>--primary-on-wash</code> plain (the thirty-third), underlined under the pointer with no wash.</p>
+</section>
+
+<!-- ======================= V ======================= -->
+<section class="sec" id="v">
+  <header>
+    <p class="n">Stage 24 · W, read-only and run views</p>
+    <h2>V — a run, read back</h2>
+    <p><b>The proposal</b> (W-15 A): <code>readonly</code> draws the builder with no handles, buttons, palette or "+", the settings panel read-only; <code>run</code> adds a run on top: <code>{ steps: Record&lt;key, { status: 'done' | 'running' | 'waiting' | 'failed' | 'skipped'; at?: string; message?: string }&gt;; branches: Record&lt;conditionKey, takenBranchKey&gt; }</code>, which the application reads from its own engine. Each step takes the status dot's fill and a word ("Done 10:42", "Waiting until 13 Dec", "Failed: the text was not sent"), a skipped step the status dot's hollow ring and "Skipped"; on the canvas the taken path is a 2px <code>--primary</code> line and a branch not taken a dashed <code>--muted-foreground</code> one at full strength, so the shape says it and no line is halved. The run is never written into the object.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="vr full" style="gap:20px">
+      <div class="vr full"><p class="st">A run of job 2614 on the canvas: the second branch taken, waiting three days</p><div data-canvas="run"></div></div>
+      <div class="vr full"><p class="st">The same run in the outline, each row's status after its summary</p><div data-outline="run"></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <div data-figs='["r success","r warning","r danger","r info","r skipped","c primary page","c line","r untaken halved avoided"]'></div>
+  <p class="ns"><b>No new entry.</b> The dots are the status dot's against a card (success the thirty-eighth, warning, the waiting step, the thirty-fifth, danger the thirty-sixth, the running step's info the sixty-second, the hollow ring the thirty-ninth of <code>indicators</code>), and the words carry the state. The taken path is the stepper's <code>--primary</code> against the page (the thirty-fourth) and the untaken the connector's own (the fortieth). <b>Rejected:</b> an untaken branch drawn at half strength, <span class="under">1.96</span> in kingfisher light, under every floor.</p>
+</section>
+
+<!-- ======================= decisions ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 24 · Open choices</p>
+    <h2>What the owner decides</h2>
+    <p>Each with the recommendation first.</p>
+  </header>
+  <p class="dh">W — the workflow builder</p>
+  <ol class="dec">
+    <li><b>W-1, the home.</b> <span class="prop rec">recommended</span> A, a new family, <code>workflow-builder</code> with <code>WorkflowBuilder</code>, which restates the sortable tree's row strings, the badge's tones, the status dot, the callout and stage 23's card, connectors and zoom plate by name, and draws the shipped menu, sheet, segmented choice and fields. The other ways are B, a <code>SortableTree</code> with slots, which has no kinds, branches, problems or canvas and whose model is flat rows rather than the saved object; and C, a node-and-edge editor library behind a door (the free-graph editors for Vue and React), two different libraries for two packages with two different looks, neither of which knows a branch.</li>
+    <li><b>W-2, the model.</b> <span class="prop rec">recommended</span> A, a structured tree in one JSON object (section M): the trigger apart, conditions with ordered branches and an else last, loops and parallel blocks with their own steps; the connectors are the structure, and the canvas keeps only positions and hand bends. The other way is B, a free graph of nodes and edges, which can draw a loop back anywhere and a join of anything, and so can hold a workflow no outline can show and no rule can check (a step reached two ways, a branch that never joins); the outline would have to refuse what the canvas allows.</li>
+    <li><b>W-3, which built-in kinds ship now.</b> <span class="prop rec">recommended</span> A, every kind in section K ships in this stage: the condition and the switch, the three loops (<code>forEach</code>, <code>repeatUntil</code> with a required <code>max</code>, <code>repeatTimes</code>), the three waits (<code>wait</code>, <code>waitUntil</code>, <code>waitForEvent</code> with its optional timeout branch), <code>parallel</code> with a join of all or the first, <code>try</code> with its error branch and every step's <code>retry</code> and <code>onError</code>, <code>callWorkflow</code> and <code>end</code> with an outcome. They cost little apart, because each is drawn from one of three layouts and differs only in its slots, settings and words; what costs is the tests, about a dozen kinds in two packages. B ships the core now (condition, <code>forEach</code>, <code>wait</code>, <code>waitForEvent</code>, <code>parallel</code> with join all, <code>end</code>) and the switch, the two other loops, <code>waitUntil</code>, the first-lane join, <code>try</code>, retry and <code>callWorkflow</code> in a later stage; the object's shape does not change between the two, so B loses nothing but time, and a caller can register any missing kind in the meantime (K's caller kind). C ships only what the owner's example needs. A is recommended because the owner asked for any workflow and the three layouts make the whole set one piece of drawing; B is the fallback if the stage has to be cut.</li>
+    <li><b>W-4, how a kind with branches is drawn.</b> <span class="prop rec">recommended</span> A, three layouts, <b>fork</b>, <b>body</b> and <b>aside</b>, that every kind, built in or the caller's, names, with its branch slots (min, max, last, rules or a value, the aside kind's main lane); the outline draws each slot's branches as labelled rows, the canvas by the layout, and the carry offers only the places the slots allow. A step after an End in the same list is drawn with a warning "Never runs" badge and counted as a problem, not refused. B lets a caller's kind draw its own block (a render slot on the canvas), which breaks the carry's places and the rtl mirror for that kind and is not proposed; C allows built-in branching kinds only, which fails the owner's requirement.</li>
+    <li><b>W-5, the primary presentation.</b> <span class="prop rec">recommended</span> A, the outline, with the canvas a second view over the same object switched by a <code>SegmentedChoice</code> in the head (<code>presentation</code>, in the view); a phone draws the outline only. The other ways are B, the canvas first, which a screen reader, a phone and 200% text read worst; and C, both side by side, which halves the width of each.</li>
+    <li><b>W-6, the canvas arrangement.</b> <span class="prop rec">recommended</span> A, free positions: every step's position is stored in <code>canvas.positions</code>, the canvas never moves a block on its own, a new block is placed beside its neighbour by core's <code>workflowLayout</code> and the blocks under it in its column move down to make room in the same change, a missing position is placed and flagged, hand bends are stored by connector id, and "Tidy up" in the head lays out everything again as one <code>tidy</code> change, which undo takes back. The other way is B, an automatic layout with a stored offset per moved block: robust to edits, but an offset is relative to a place the layout computes, so adding a branch above moves every block below it, including the ones the person put by hand, and the saved numbers say nothing a reader can check. Both round-trip; only A keeps what the person sees where they left it.</li>
+    <li><b>W-7, a step's look.</b> <span class="prop rec">recommended</span> A, a 28px kind tile, neutral for every kind and info for the trigger, the kind told by its glyph and its words; a problem a danger edge, badge and line; off a 50% fade of the row's content and an "Off" badge. The other way is B, a tone per kind (a condition warning, a loop success, an end danger), which collides with the tones that mean a problem and a run's status.</li>
+    <li><b>W-8, refusing a place.</b> <span class="prop rec">recommended</span> A, an <code>accepts(parentKey, key)</code> predicate added to core's <code>treeCarryKey</code> and <code>treePointerPlace</code>, so the carry and the pointer never offer a place the structure or the caller refuses; the refusal line remains for a drop the caller's async answer refuses. The other way is B, offer every place and refuse at the drop, the sortable tree's <code>onMove</code> answer, which lets a person carry a step ten rows only to be told no.</li>
+    <li><b>W-9, the catalogue.</b> <span class="prop rec">recommended</span> A, one object, <code>defineWorkflowCatalogue</code> in core, handed to either package: <code>triggers</code>, <code>actions</code>, <code>events</code>, <code>kinds</code> (the caller's own, with a layout and slots), <code>fields</code> (for the rules) and <code>workflows</code> (for a sub-flow); each entry a <code>type</code> or <code>kind</code>, a label, an icon, a group, a <code>summary(settings)</code>, a <code>validate(settings, scope)</code> and its <code>outputs</code>, and its settings either as a list of fields the builder draws (text, number, choice, toggle, duration, date and time, rules, data, template) or as the caller's own <code>form</code> (a component in Vue, a render function in React), given the step, <code>update</code> and the data scope. B is the form only, which makes every caller write the easy forms by hand; C the field list only, which fails the first form with a dependent field.</li>
+    <li><b>W-10, a step's settings.</b> <span class="prop rec">recommended</span> A, a side panel beside the outline or the canvas, 360px, a card, opened by Enter or a press, and a dialog sheet below <code>md</code>; it holds the step's form, its note (a <code>Textarea</code>), the "Off" switch and Delete. The other ways are B, the row expanded inline, which makes the outline jump and does not exist on the canvas; C, always a dialog, which hides the workflow while a rule is written.</li>
+    <li><b>W-11, problems.</b> <span class="prop rec">recommended</span> A, problems from the structure (an empty condition, a step after an End, an unknown step, a duplicate key, a rule with no value) and from the caller's <code>validate</code>, drawn on the step and summed in the danger callout above the builder, each a link that selects the step and opens its panel; the builder emits <code>problems</code> (React <code>onProblemsChange</code>) so the application can keep "Turn on" disabled with a reason. B shows them only when the application asks.</li>
+    <li><b>W-12, drag and drop.</b> <span class="prop rec">recommended</span> A, the sortable tree's pointer drag and keyboard carry over the outline's places, drawn as slots on the canvas; a palette on the canvas for the pointer and "Add a step" menus at every insertion point for everyone; on the canvas Alt with the arrows nudges a block's position. B drops the palette, so the canvas adds only by its "+".</li>
+    <li><b>W-13, zoom, fit, a minimap.</b> <span class="prop rec">recommended</span> A, stage 23's zoom plate and no minimap. B adds a minimap, a second small drawing whose blocks are under every floor at its scale.</li>
+    <li><b>W-14, undo.</b> <span class="prop rec">recommended</span> A, a built-in history of 50 changes, the two buttons and Ctrl+Z, view and collapse skipped, cleared by an outside value; <code>history</code> false leaves undo to the application, which has the change kinds to build its own. B is the application's only.</li>
+    <li><b>W-15, read-only and runs.</b> <span class="prop rec">recommended</span> A, <code>readonly</code> and <code>run</code> on the same family, the status dot's fills and words per step, the taken path in <code>--primary</code>, the untaken dashed. B, a family of its own for runs, would restate everything W draws.</li>
+    <li><b>W-16, a phone.</b> <span class="prop rec">recommended</span> A, under <code>md</code> the outline only, the switch hidden, the panel a sheet, the buttons in the kebab. B, the canvas panned and zoomed, reads at 50% at best.</li>
+    <li><b>W-17, the door.</b> <span class="prop rec">recommended</span> A, a door, <code>@noix-dev/brix-vue/workflow-builder</code> and <code>@noix-dev/brix-react/workflow-builder</code>, because it draws <code>RuleBuilder</code>, which is a door (R-4 A); no peer of its own. B, the barrel, is possible only with R-4 B.</li>
+    <li><b>W-18, references to earlier steps.</b> <span class="prop rec">recommended</span> A, a data picker: a field of type <code>data</code> is a search select over <code>workflowScope</code> (the trigger's and every earlier step's outputs on the path, a loop's item inside its body), grouped by step, filtered by type, the pick stored as <code>{ "$data": "steps.parts.item" }</code> by step key and drawn as a chip; a <code>template</code> field takes the same chips through the rich editor's merge fields. A reference out of scope is kept, drawn in the danger tone and counted as a problem. B is a typed path in a text field, which no one can check while typing.</li>
+    <li><b>W-19, errors.</b> <span class="prop rec">recommended</span> A, both forms: a <code>try</code> block for a run of steps and, on any step, <code>retry</code> (attempts, wait, backoff) and <code>onError</code> (stop, go on, or an error branch drawn aside), set in the step's panel under the caller's form and shown as a "Retries: 3" badge. B is the <code>try</code> block only, which makes one retried step three rows deep.</li>
+  </ol>
+  <p class="dh">R — the rule builder</p>
+  <ol class="dec">
+    <li><b>R-1, the home.</b> <span class="prop rec">recommended</span> A, its own family, <code>rule-builder</code> with <code>RuleBuilder</code>, used by the workflow builder and usable beside a filter bar. B, a private part of the workflow builder.</li>
+    <li><b>R-2, nesting.</b> <span class="prop rec">recommended</span> A, groups one level deep (<code>maxDepth</code> 2, up to 3 allowed), "All of these" or "Any of these" in words. The other ways are B, any depth, which no person reads past two; C, no groups, which cannot say "a text and (paid or a club member)".</li>
+    <li><b>R-3, the values.</b> <span class="prop rec">recommended</span> A, by the field's type from the shipped fields (choice, yes or no, number, money, text, set, date), with the operators the type allows from core's table (<code>is</code>, <code>isNot</code>, <code>contains</code>, <code>isMoreThan</code>, <code>isLessThan</code>, <code>isBefore</code>, <code>isAfter</code>, <code>hasAnyOf</code>, <code>isEmpty</code> and the rest) and a <code>value</code> slot for the caller's own. B, the caller's every control.</li>
+    <li><b>R-4, the door.</b> <span class="prop rec">recommended</span> A, a door, <code>@noix-dev/brix-vue/rule-builder</code> and <code>@noix-dev/brix-react/rule-builder</code>, because a date rule draws <code>DatePicker</code>, as <code>recurrence-field</code> does; no peer of its own. <b>The cost is uneven</b>, as stage 23's G-13: a Vue consumer has the date library through <code>reka-ui</code>, a React consumer installs <code>react-aria</code>, <code>react-stately</code> and <code>@internationalized/date</code> even with no date field. B, the barrel, with a date value only through the <code>value</code> slot.</li>
+  </ol>
+  <p class="dh">The proposed API</p>
+  <div class="api">
+    <div><p>Vue (<code>@noix-dev/brix-vue/workflow-builder</code>)</p><pre class="code">&lt;WorkflowBuilder
+  v-model="workflow"
+  label="Pick-up messages"
+  :triggers="triggers"
+  :actions="actions"
+  :fields="jobFields"
+  @change="remember"
+  @problems="setProblems"
+  @load-report="logReport"
+&gt;
+  &lt;template #settings="{ step, update }"&gt;
+    &lt;TextSettings :step="step" @change="update" /&gt;
+  &lt;/template&gt;
+&lt;/WorkflowBuilder&gt;</pre></div>
+    <div><p>React (<code>@noix-dev/brix-react/workflow-builder</code>)</p><pre class="code">&lt;WorkflowBuilder
+  value={workflow}
+  onValueChange={(next, change) =&gt; save(next, change)}
+  label="Pick-up messages"
+  triggers={triggers}
+  actions={actions}
+  fields={jobFields}
+  onProblemsChange={setProblems}
+  onLoadReport={logReport}
+  settings={({ step, update }) =&gt; (
+    &lt;TextSettings step={step} onChange={update} /&gt;
+  )}
+/&gt;</pre></div>
+  </div>
+  <pre class="code">// props   modelValue (the default v-model: WorkflowDocument; React value, onValueChange(next, change),
+//         defaultValue),
+//         label, catalogue (WorkflowCatalogue, from defineWorkflowCatalogue: triggers, actions,
+//         events, kinds, fields, workflows; section K), kinds (the built-in kinds offered, default
+//         all), readonly, run (WorkflowRun), storeView (true),
+//         view and collapsed (models, used when storeView is false), history (true), surface
+//         ('card' default | 'page'), compactBelow ('md'), class
+// events  update:modelValue (value, change), change (change), problems (WorkflowProblem[]),
+//         load-report (WorkflowLoadReport), step-open (key)
+//         React: onValueChange, onChange, onProblemsChange, onLoadReport, onStepOpen,
+//         onViewChange, onCollapsedChange
+// slots   settings ({ step, update, scope }), a fallback for an entry with no settings and no form;
+//         step (a row's and a block's text), empty      React: render props
+// core    workflow.ts: WorkflowDocument and the types above, migrateWorkflow, workflowRows,
+//         applyWorkflowChange, workflowProblems, workflowLayout, workflowConnectors, WORKFLOW_VERSION;
+//         workflowScope(doc, key); workflowCatalogue.ts: defineWorkflowCatalogue, the entry types;
+//         ruleBuilder.ts: RuleGroup, Rule, RuleField, ruleOperators(type), ruleWords(group, fields, labels)
+//         treeMove.ts: treeCarryKey and treePointerPlace take an optional accepts(parentKey, key)
+//
+// RuleBuilder: modelValue (the default v-model: RuleGroup; React value, onValueChange, defaultValue),
+//         fields, maxDepth (2), label, readonly, invalid (show the empty values' messages),
+//         events update:modelValue, slots value ({ rule, field, update })
+//
+// class strings (workflow-builder/workflowBuilderClasses.ts)
+//   WORKFLOW_ROW            SORTABLE_TREE_ROW + ' min-h-12'   (density and control size in tokens' CSS)
+//   WORKFLOW_ROW_SELECTED   SORTABLE_TREE_ROW_SELECTED        WORKFLOW_ROW_DROP SORTABLE_TREE_ROW_DROP
+//   WORKFLOW_ROW_LIFTED     SORTABLE_TREE_ROW_LIFTED          WORKFLOW_ROW_OFF '*:not-data-[slot=workflow-actions]:opacity-50'
+//   WORKFLOW_HANDLE         SORTABLE_TREE_HANDLE              WORKFLOW_TOGGLE SORTABLE_TREE_TOGGLE
+//   WORKFLOW_META           SORTABLE_TREE_META (the summary; its problem: 'text-destructive font-semibold')
+//   WORKFLOW_TILE           'grid size-7 shrink-0 place-items-center rounded-[7px] bg-muted text-foreground [&amp;>svg]:size-4'
+//   WORKFLOW_TILE_TRIGGER   stateToneClasses.info            WORKFLOW_TILE_PROBLEM 'shadow-[inset_3px_0_0_var(--destructive)]
+//                           rtl:shadow-[inset_-3px_0_0_var(--destructive)]'
+//   WORKFLOW_ADD            'flex min-h-8 items-center gap-1.5 text-[12.5px] font-semibold text-primary-on-wash
+//                           hover:underline'
+//   WORKFLOW_BLOCK          'absolute flex h-15 w-58 items-center gap-2.5 rounded-xl bg-card px-3 ring-1
+//                           ring-foreground/10 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring
+//                           focus-visible:ring-offset-2 focus-visible:ring-offset-background'
+//   WORKFLOW_BLOCK_SELECTED 'ring-2 ring-primary'           WORKFLOW_BLOCK_PROBLEM 'border-s-4 border-destructive'
+//   WORKFLOW_LINE           'fill-none stroke-muted-foreground stroke-[1.5] [vector-effect:non-scaling-stroke]'
+//   WORKFLOW_LINE_TAKEN     'stroke-primary stroke-2'        WORKFLOW_LINE_UNTAKEN '[stroke-dasharray:4_4]'
+//   WORKFLOW_PLUS           'absolute grid size-5 place-items-center rounded-full bg-background text-foreground
+//                           ring-1 ring-inset ring-muted-foreground'
+//   WORKFLOW_SLOT           'absolute h-9 rounded-[10px] bg-primary/10 outline-2 outline-dashed outline-primary
+//                           -outline-offset-2 text-xs font-semibold text-foreground'
+//   WORKFLOW_ZOOM_PLATE     LOCATION_MAP_ZOOM_PLATE           WORKFLOW_ZOOM LOCATION_MAP_ZOOM
+//   WORKFLOW_HINT           SORTABLE_TREE_HINT                WORKFLOW_REFUSAL SORTABLE_TREE_REFUSAL
+// rule-builder/ruleBuilderClasses.ts
+//   RULE_BUILDER_ROW        'grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.1fr)_auto] items-start gap-1.5
+//                           @max-[520px]:grid-cols-[minmax(0,1fr)_auto]'
+//   RULE_BUILDER_GROUP      'grid gap-2 border-s-2 border-muted-foreground ps-3'
+//   RULE_BUILDER_JOIN       'ps-0.5 text-[11.5px] font-semibold text-muted-foreground'</pre>
+  <p class="dh">Labels (ADR 0035)</p>
+  <pre class="code">// core/src/labels/workflow-builder.ts, WORKFLOW_BUILDER_LABELS
+//   workflowBuilderOutline 'Outline'   workflowBuilderCanvas 'Canvas'   workflowBuilderPresentation 'Show as'
+//   workflowBuilderUndo 'Undo'   workflowBuilderRedo 'Redo'   workflowBuilderTidy 'Tidy up'
+//   workflowBuilderTrigger 'When'   workflowBuilderChooseTrigger 'Choose a trigger'
+//   workflowBuilderAddStep 'Add a step'   workflowBuilderAddBefore 'Add a step before'
+//   workflowBuilderAddAfter 'Add a step after'   workflowBuilderAddBranch 'Add a branch'
+//   workflowBuilderIf 'If'   workflowBuilderElseIf 'Else if'   workflowBuilderElse 'Else'
+//   workflowBuilderCondition 'If / else'   workflowBuilderParallel 'At the same time'
+//   workflowBuilderForEach 'For each {list}'   workflowBuilderWait 'Wait'   workflowBuilderEnd 'End'
+//   workflowBuilderSwitch 'Switch on {value}'   workflowBuilderCase 'Case'   workflowBuilderDefault 'Default'
+//   workflowBuilderCases 'Cases: {count}'   workflowBuilderRepeatUntil 'Repeat until'
+//   workflowBuilderRepeatTimes 'Repeat {count} times'   workflowBuilderNextItem 'Next item'
+//   workflowBuilderWaitUntil 'Wait until'   workflowBuilderWaitForEvent 'Wait for {event}'
+//   workflowBuilderArrived 'Arrived'   workflowBuilderTimeout 'Timeout'   workflowBuilderTimeoutAfter 'Time out after'
+//   workflowBuilderJoinAll 'Join: all'   workflowBuilderJoinFirst 'Join: the first'   workflowBuilderTry 'Try'
+//   workflowBuilderOnError 'On error'   workflowBuilderWorked 'Worked'   workflowBuilderRetries 'Retries: {count}'
+//   workflowBuilderIfItFails 'If it still fails'   workflowBuilderStop 'Stop'   workflowBuilderGoOn 'Go on'
+//   workflowBuilderErrorBranch 'Error branch'   workflowBuilderRunWorkflow 'Run {workflow}'
+//   workflowBuilderWaitsForIt 'Waits for it'   workflowBuilderOutcomeDone 'Done'
+//   workflowBuilderOutcomeFailed 'Failed: {message}'   workflowBuilderOutcomeCancelled 'Cancelled'
+//   workflowBuilderPickData 'Data from earlier steps'   workflowBuilderSearchData 'Search the data'
+//   workflowBuilderThisItem '{item} (this item)'   workflowBuilderOutOfScope 'Refers to a step that does not run before this one'
+//   workflowBuilderSlotNeedsOne '{kind} needs a {slot}'   workflowBuilderNeedsMax 'Set the most times it repeats'
+//   workflowBuilderBranches 'Branches: {count}'   workflowBuilderDuplicate 'Duplicate'
+//   workflowBuilderTurnOff 'Turn off'   workflowBuilderTurnOn 'Turn on'   workflowBuilderOff 'Off'
+//   workflowBuilderProblems 'Problems: {count}'   workflowBuilderCannotRun 'This workflow cannot be turned on yet.'
+//   workflowBuilderNeverRuns 'Never runs'   workflowBuilderUnknown 'Unknown'
+//   workflowBuilderUnknownStep 'Unknown step: {kind}'   workflowBuilderPlaced 'Placed'
+//   workflowBuilderNote 'Note'   workflowBuilderSettings 'Settings'   workflowBuilderEmpty 'No steps yet'
+//   workflowBuilderHoldsNothing 'An action holds no steps'   workflowBuilderStatusDone 'Done {time}'
+//   workflowBuilderStatusRunning 'Running'   workflowBuilderStatusWaiting 'Waiting until {time}'
+//   workflowBuilderStatusFailed 'Failed: {message}'   workflowBuilderStatusSkipped 'Skipped'
+//   workflowBuilderNotTaken 'Not taken'   workflowBuilderNewerVersion 'Made by a newer version; shown read-only.'
+//   workflowBuilderFit 'Fit to the box'   workflowBuilderZoom 'Zoom {percent}%'   (stage 23's tree diagram
+//   keys, moved to common.ts if both families land); locationMapZoomIn and locationMapZoomOut (common);
+//   the sortable tree's carry words and hint, Move and Delete, reused from its module
+// core/src/labels/rule-builder.ts, RULE_BUILDER_LABELS
+//   ruleBuilderAll 'All of these'   ruleBuilderAny 'Any of these'   ruleBuilderMatch 'Match'
+//   ruleBuilderAnd 'and'   ruleBuilderOr 'or'   ruleBuilderAddRule 'Add a rule'   ruleBuilderAddGroup 'Add a group'
+//   ruleBuilderField 'Field'   ruleBuilderOperator 'Operator'   ruleBuilderValue 'Value'
+//   ruleBuilderRemove 'Remove rule'   ruleBuilderChooseValue 'Choose a value'   ruleBuilderYes 'Yes'   ruleBuilderNo 'No'
+//   one key per operator: ruleBuilderIs 'is', ruleBuilderIsNot 'is not', ruleBuilderContains 'contains',
+//   ruleBuilderIsMoreThan 'is more than', ruleBuilderIsLessThan 'is less than', ruleBuilderIsBefore 'is before',
+//   ruleBuilderIsAfter 'is after', ruleBuilderHasAnyOf 'has any of', ruleBuilderIsEmpty 'is empty',
+//   ruleBuilderIsNotEmpty 'is not empty'
+// 101 new keys (77 and 24), in all six catalogues; counts take no plural ('Problems: {count}').</pre>
+  <p class="ns"><b>What the build would add beyond the page.</b> Core: <code>workflow.ts</code> and <code>ruleBuilder.ts</code> with their suites (the round trip of the sample and of objects with unknown keys, kinds and missing positions pinned; the layout's shapes pinned), the <code>accepts</code> predicate in <code>treeMove.ts</code> with its suite, the two label modules and their slices. Both packages: the two doors in their <code>exports</code> and the proof's lists, the density and touch rules in the tokens' CSS for the new slots, the tree view pattern's paragraph and the carry paragraph in "Keyboard ends" naming the family, the docblocks, the usage examples (a workflow and a rule group from the workshop), the docs pages. <b>Contract:</b> no new entry for either family as recommended (<code>pairs</code> 110, <code>indicators</code> 146, <code>roles</code> 71); the into mark's and the slot's recorded rings at <span class="under">2.85</span> in noix light join the owner's ring bundle, as the sortable tree's already have.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+  // Measured with packages/tokens/src/contrast.ts over the roles read with css.ts, under the
+  // light selector and both dark preludes (which agree for every reading here), in house order
+  // (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark),
+  // rounded to two places; pair path for inks, indicator path for edges, lines, dots and rings.
+  // KIND says which floor a reading is held to: pair 4.5, ind 3, hand as its label says.
+  var M={"F":{"o label":[19.79,17.17,17.8,14.11,17.39,14.59],"o summary":[4.73,6.91,5.6,7.2,5.54,7.61],"o hover label":[18.96,15.79,17.07,13.13,16.72,13.55],"o hover summary":[4.53,6.36,5.37,6.7,5.33,7.07],"o sel label":[18.16,14.49,16.31,12.18,15.96,12.58],"o sel summary avoided":[4.34,5.83,5.13,6.21,5.09,6.56],"o sel bar":[8.56,10.22,8.84,5.58,5.32,6.47],"o ring":[9.34,12.11,9.65,6.46,3.28,7.51],"o ring sel":[8.56,10.22,8.84,5.58,3.01,6.47],"o ring hover":[8.95,11.14,9.25,6.02,3.15,6.97],"o glyph":[4.74,6.93,5.6,7.2,5.54,7.61],"o glyph sel":[4.35,5.85,5.13,6.21,5.09,6.56],"o into edge":[7.89,9.8,8.21,5.5,5.03,6.36],"o into wash":[1.18,1.24,1.18,1.17,1.15,1.18],"o into label":[16.72,13.88,15.15,12.02,15.1,12.35],"o into glyph":[4,5.59,4.76,6.13,4.81,6.44],"o into ring":[7.89,9.8,8.21,5.5,2.85,6.36],"o line":[9.34,12.11,9.65,6.46,5.79,7.51],"o tile info":[7.89,9.8,8.21,5.5,5.03,6.36],"o tile neutral":[18.16,14.49,16.31,12.18,15.96,12.58],"o badge danger":[4.63,5.49,5.58,5.09,4.87,5.88],"o badge warning":[6.94,8.89,6.96,8.25,6.96,8.54],"o add":[9.34,12.12,9.65,6.46,5.79,7.51],"o guide":[1.26,1.32,1.28,1.33,1.26,1.43],"o refusal":[4.9,6.24,6.57,5.83,5.69,6.86],"o problem edge":[4.9,6.24,6.57,5.83,5.69,6.86],"o edge info":[9.34,12.11,9.65,6.46,5.79,7.51],"o hairline card":[1.24,1.13,1.23,1.18,1.23,1.16],"o hairline page":[1.24,1.24,1.23,1.28,1.23,1.27],"c fg page":[19.79,18.96,17.8,15.29,17.39,15.95],"c muted page":[4.73,7.63,5.6,7.8,5.54,8.32],"c line":[4.74,7.66,5.6,7.8,5.54,8.32],"c primary page":[9.34,13.38,9.65,7,5.79,8.21],"c ring page":[9.34,13.38,9.65,7,3.28,8.21],"c slot edge":[7.89,11.35,8.21,6.04,5.03,7.08],"c slot wash":[1.18,1.18,1.18,1.16,1.15,1.16],"c slot words":[16.72,16.08,15.15,13.18,15.1,13.76],"c slot ring":[7.89,11.35,8.21,6.04,2.85,7.08],"c refused edge":[4.74,7.66,5.6,7.8,5.54,8.32],"c destructive page":[4.9,6.89,6.57,6.32,5.69,7.5],"c card on page":[1,1.1,1,1.08,1,1.09],"r success":[5.48,9.32,5.48,8.71,5.48,8.93],"r warning":[5.02,9.61,5.02,8.98,5.02,9.21],"r danger":[4.9,6.24,6.57,5.83,5.69,6.86],"r info":[9.34,12.11,9.65,6.46,5.79,7.51],"r skipped":[4.74,6.93,5.6,7.2,5.54,7.61],"r success page":[5.48,10.3,5.48,9.44,5.48,9.76],"r danger page":[4.9,6.89,6.57,6.32,5.69,7.5],"q field text":[19.79,15.24,17.8,12.67,17.39,12.75],"q placeholder":[4.73,6.14,5.6,6.46,5.54,6.65],"q seg on":[9.34,9.63,9.65,6.23,5.79,6.05],"q primary":[9.34,12.11,9.65,6.46,5.79,7.51],"q invalid edge":[4.9,6.24,6.57,5.83,5.69,6.86],"s title":[19.79,17.17,17.8,14.11,17.39,14.59],"s muted":[4.73,6.91,5.6,7.2,5.54,7.61],"s placeholder":[4.73,6.14,5.6,6.46,5.54,6.65],"s edge":[4.74,6.93,5.6,7.2,5.54,7.61],"p callout":[4.63,6.23,5.58,5.56,4.87,6.53],"r untaken halved avoided":[1.96,2.65,2.09,2.89,2.08,2.96]},"K":{"o label":"pair","o summary":"pair","o hover label":"pair","o hover summary":"pair","o sel label":"pair","o sel summary avoided":"hand","o sel bar":"ind","o ring":"ind","o ring sel":"ind","o ring hover":"ind","o glyph":"ind","o glyph sel":"ind","o into edge":"ind","o into wash":"ind","o into label":"pair","o into glyph":"ind","o into ring":"ind","o line":"ind","o tile info":"pair","o tile neutral":"pair","o badge danger":"pair","o badge warning":"pair","o add":"pair","o guide":"ind","o refusal":"pair","o problem edge":"ind","o edge info":"ind","o hairline card":"ind","o hairline page":"ind","c fg page":"pair","c muted page":"pair","c line":"ind","c primary page":"ind","c ring page":"ind","c slot edge":"ind","c slot wash":"ind","c slot words":"pair","c slot ring":"ind","c refused edge":"ind","c destructive page":"pair","c card on page":"hand","r success":"ind","r warning":"ind","r danger":"ind","r info":"ind","r skipped":"ind","r success page":"ind","r danger page":"ind","q field text":"pair","q placeholder":"pair","q seg on":"pair","q primary":"ind","q invalid edge":"ind","s title":"pair","s muted":"pair","s placeholder":"pair","s edge":"ind","p callout":"pair","r untaken halved avoided":"ind"}};
+  var F=M.F,KIND=M.K;
+  var LABEL={
+    "o label":"a step's title, a branch's rule, a block's title · --foreground on --card (the twenty-ninth of pairs)",
+    "o summary":"a step's summary, a block's summary, the hint bar, 'and' and 'or' · --muted-foreground on --card (the twenty-sixth of pairs)",
+    "o hover label":"a hovered row's title · --foreground on 50% --muted over --card (the seventy-fourth of pairs)",
+    "o hover summary":"a hovered row's summary, and its handle and chevron held to the text floor · --muted-foreground on 50% --muted over --card (the forty-seventh of pairs)",
+    "o sel label":"a selected row's title and summary, a kind tile's glyph, the Off, If and Else badges, a branch label on a connector, the keycaps · --foreground on --muted (the twenty-fourth of pairs)",
+    "o sel summary avoided":"avoided: a selected row's summary left in --muted-foreground · on --muted (by hand, no entry)",
+    "o sel bar":"the selected row's 3px bar · --primary against --muted (the twenty-seventh of indicators, 3:1)",
+    "o glyph":"the handle, the chevron, a row's buttons, a rule's remove button, a field's resting edge, a group's start rule · --muted-foreground against --card (the thirty-ninth of indicators, 3:1)",
+    "o glyph sel":"the handle and the chevron on a selected row · --muted-foreground against --muted (the forty-fifth of indicators, 3:1)",
+    "o ring":"the outline's inset focus ring on a resting row · --ring against --card (the eighty-third of indicators, 3:1)",
+    "o ring sel":"on a selected row · --ring against --muted (the eighty-fifth of indicators, 3:1)",
+    "o ring hover":"on a hovered row · 50% --muted over --card against --ring (the eighty-seventh of indicators, 3:1)",
+    "o into edge":"the into mark's dashed edge, inner side · 10% --primary over --card against --primary (the hundred-and-eighteenth of indicators, 3:1)",
+    "o into wash":"the into mark's wash alone · 10% --primary over --card against --card (the hundred-and-twentieth of indicators, recorded)",
+    "o into label":"a marked row's title and summary · --foreground on 10% --primary over --card (the eighty-ninth of pairs)",
+    "o into glyph":"a marked row's handle and chevron · 10% --primary over --card against --muted-foreground (the hundred-and-forty-sixth of indicators, 3:1)",
+    "o into ring":"a focused row under the into mark · 10% --primary over --card against --ring (the hundred-and-twenty-second of indicators, recorded: the owner's ring bundle)",
+    "o line":"the drop line, the lifted row's edge, the rule builder's chosen segment · --primary against --card (the thirty-third of indicators, 3:1)",
+    "o tile info":"the trigger's tile and the trigger block's tile · --info-on-wash on 10% --info over --card (the eightieth of pairs)",
+    "o badge danger":"the Problems badge on a step · --destructive-on-wash on 10% --destructive over --card (the eleventh of pairs)",
+    "o badge warning":"the Unknown and Never runs badges · --warning-on-wash on 10% --warning over --card (the fourth of pairs)",
+    "o add":"Add a step, Add a rule, Add a group · --primary-on-wash on --card (the thirty-third of pairs)",
+    "o refusal":"the refusal line, a step's problem line, an invalid rule's message · --destructive on --card (the thirty-first of pairs)",
+    "o problem edge":"a step's problem edge, an invalid field's edge, a failed step's dot · --destructive against --card (the thirty-sixth of indicators, 3:1)",
+    "o guide":"the branch guide lines, the head's rule · --border against --card (the fifth of indicators, recorded)",
+    "o hairline card":"the box's and a block's 10% --foreground hairline, against the card · (the seventh of indicators, recorded)",
+    "o hairline page":"the same hairline against the page · (the eighth of indicators, recorded)",
+    "p callout":"the problems summary · --destructive-on-wash on 10% --destructive over --background (the eighth of pairs; on a card the eleventh)",
+    "c fg page":"a + glyph, a zoom button's glyph, the canvas's refusal head · --foreground on --background (the twenty-eighth of pairs)",
+    "c muted page":"the zoom percentage, a placed block's note · --muted-foreground on --background (the twenty-fifth of pairs)",
+    "c line":"a connector, a + circle's edge, a run's untaken dashed branch · --muted-foreground against --background (the fortieth of indicators, 3:1)",
+    "c primary page":"the selected block's ring, a run's taken path · --primary against --background (the thirty-fourth of indicators, 3:1)",
+    "c ring page":"a block's outset focus ring · --ring against --background (the eighty-sixth of indicators, 3:1)",
+    "c slot edge":"the drop slot's dashed edge, inner side · 10% --primary over --background against --primary (the hundred-and-seventeenth of indicators, 3:1)",
+    "c slot wash":"the drop slot's wash alone · 10% --primary over --background against --background (the hundred-and-nineteenth of indicators, recorded)",
+    "c slot words":"the drop slot's words · --foreground on 10% --primary over --background (the sixty-ninth of pairs)",
+    "c slot ring":"a focused block carried onto a slot · 10% --primary over --background against --ring (the hundred-and-twenty-first of indicators, recorded: the owner's ring bundle)",
+    "c destructive page":"the canvas's refusal line · --destructive on --background (the thirtieth of pairs)",
+    "c card on page":"a block's --card against the page, why the hairline and shadow set it apart · (by hand, recorded as stage 23's B-4)",
+    "r success":"a done step's dot · --success against --card (the thirty-eighth of indicators, 3:1)",
+    "r warning":"a waiting step's dot · --warning against --card (the thirty-fifth of indicators, 3:1)",
+    "r danger":"a failed step's dot · --destructive against --card (the thirty-sixth of indicators, 3:1)",
+    "r info":"a running step's dot, the trigger's start edge · --info against --card (the sixty-second of indicators, 3:1)",
+    "r skipped":"a skipped step's hollow ring · --muted-foreground against --card (the thirty-ninth of indicators, 3:1)",
+    "r untaken halved avoided":"rejected: an untaken branch at half strength · 50% --muted-foreground over --background against --background (by hand, no entry)",
+    "q field text":"a rule's value and a field's text · --foreground on the field box's ground over --card (the hundredth of pairs)",
+    "q placeholder":"a field's placeholder · --muted-foreground on the field box's ground over --card (the sixty-seventh of pairs)",
+    "q seg on":"the chosen match, All of these · --primary-foreground on --primary (the second of pairs)",
+    "s title":"the sheet's title and its fields' text in light · --popover-foreground on --popover (the sixty-eighth of pairs)",
+    "s muted":"the sheet's second line and hints · --muted-foreground on --popover (the forty-first of pairs)",
+    "s placeholder":"a field's placeholder in the sheet · --muted-foreground on the field box's ground over --popover (the hundred-and-sixth of pairs)",
+    "s edge":"a field's resting edge, the group's rule in the sheet · --muted-foreground against --popover (the forty-sixth of indicators, 3:1)"
+  };
+  var HEAD=['kingfisher light','kingfisher dark','graphite light','graphite dark','noix light','noix dark'];
+  function cell(v,floor){return v<floor?'<span class="under">'+v.toFixed(2)+'</span>':(v<4.5?'<span class="soft" title="under 4.5, clears its 3:1 floor">'+v.toFixed(2)+'</span>':v.toFixed(2))}
+  document.querySelectorAll('[data-figs]').forEach(function(el){
+    var keys=JSON.parse(el.getAttribute('data-figs'));
+    var h='<table class="ch"><thead><tr><th>Pairing</th>'+HEAD.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>';
+    keys.forEach(function(k){
+      if(!F[k]||!LABEL[k])throw new Error('no figure or label for '+k);
+      var recorded=/recorded/.test(LABEL[k]);
+      var fl=KIND[k]==='ind'?3:(KIND[k]==='pair'?4.5:(/halved/.test(k)?3:4.5));
+      h+='<tr><td>'+esc(LABEL[k])+'</td>'+F[k].map(function(v){return '<td class="fig">'+(recorded?v.toFixed(2):cell(v,fl))+'</td>'}).join('')+'</tr>';
+    });
+    el.outerHTML=h+'</tbody></table>';
+  });
+
+  // ---- glyphs -----------------------------------------------------------------------------------
+  function svg(d,w){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||2)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'}
+  var G={
+    bolt:svg('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
+    branch:svg('<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-6 3-11 6"/>'),
+    clock:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    repeat:svg('<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>'),
+    stop:svg('<rect x="6" y="6" width="12" height="12" rx="2"/>'),
+    text:svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
+    mail:svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'),
+    task:svg('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12 3 3 5-6"/>'),
+    box:svg('<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'),
+    cart:svg('<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11L21 7H6"/>'),
+    para:svg('<path d="M7 3v18M17 3v18M7 12h10"/>'),
+    unknown:svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01"/>'),
+    grip:'<svg viewBox="0 0 12 12" aria-hidden="true"><g fill="currentColor"><circle cx="4" cy="2.5" r="1.1"/><circle cx="8" cy="2.5" r="1.1"/><circle cx="4" cy="6" r="1.1"/><circle cx="8" cy="6" r="1.1"/><circle cx="4" cy="9.5" r="1.1"/><circle cx="8" cy="9.5" r="1.1"/></g></svg>',
+    chev:'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    plus:svg('<path d="M12 5v14M5 12h14"/>',2.2),
+    more:svg('<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>'),
+    x:svg('<path d="M18 6 6 18M6 6l12 12"/>'),
+    undo:svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),
+    redo:svg('<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>'),
+    down:svg('<path d="m6 9 6 6 6-6"/>'),
+    search:svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+    list:svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
+    flow:svg('<rect x="8" y="2" width="8" height="6" rx="1"/><rect x="2" y="16" width="8" height="6" rx="1"/><rect x="14" y="16" width="8" height="6" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/>'),
+    minus:svg('<path d="M5 12h14"/>',2.2),
+    fit:svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+    bell:svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'),
+    clip:svg('<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>'),
+    sub:svg('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 8h6v8H9z"/>'),
+    chat2:svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>'),
+    cal:svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>')
+  };
+  var KG={waitForEvent:'bell',callWorkflow:'sub',trigger:'bolt',condition:'branch',wait:'clock',forEach:'repeat',end:'stop',parallel:'para',unknown:'unknown'};
+
+  // ---- the workshop's workflow ------------------------------------------------------------------
+  var WF={trigger:{k:'t',t:'When a repair job is marked done',s:'Repair jobs · status changes to Done'},steps:[
+    {k:'msg',kind:'condition',t:'If / else',s:'Branches: 3',br:[
+      {k:'b1',lab:'If',rule:'The customer wants a text and the bill is paid',steps:[{k:'s1',kind:'action',g:'text',t:'Send a text',s:'Pick-up message to the customer'}]},
+      {k:'b2',lab:'Else if',rule:'The customer wants a text',steps:[{k:'s2',kind:'action',g:'text',t:'Send a text',s:'Payment reminder to the customer'}]},
+      {k:'b3',lab:'Else',rule:'',steps:[{k:'s3',kind:'action',g:'mail',t:'Send an email',s:'Pick-up message to the customer'}]}]},
+    {k:'w',kind:'wait',t:'Wait',s:'3 days'},
+    {k:'left',kind:'condition',t:'If / else',s:'Not collected yet',br:[
+      {k:'b4',lab:'If',rule:'The job is not collected',steps:[{k:'s4',kind:'action',g:'task',t:'Add a task',s:'Call the customer',prob:'Choose who gets the task'}]},
+      {k:'b5',lab:'Else',rule:'',steps:[]}]},
+    {k:'parts',kind:'forEach',t:'For each part on the job',s:'Parts',steps:[
+      {k:'s5',kind:'action',g:'box',t:'Update stock',s:'Take the part off the shelf'},
+      {k:'s6',kind:'action',g:'cart',t:'Order a replacement',s:'When the shelf is empty',off:true}]},
+    {k:'end',kind:'end',t:'End',s:'The workflow ends here'}
+  ]};
+
+  var DOCS={main:WF,
+    delivery:{title:'Parts on order',clean:true,trigger:{k:'t',t:'When a repair job is marked done',s:'Repair jobs · status changes to Done'},steps:[
+      {k:'parts',kind:'forEach',t:'For each part ordered',s:'Job › Parts ordered',steps:[
+        {k:'delivery',kind:'waitForEvent',t:'Wait for the delivery',s:'A part is delivered · timeout 3 days',br:[
+          {k:'arr',lab:'Arrived',rule:'The part is delivered',through:true,steps:[]},
+          {k:'late',lab:'Timeout',rule:'Nothing in 3 days',steps:[{k:'remind',kind:'action',g:'mail',t:'Remind the supplier',s:'Part › Supplier',badge:'Retries: 3'}]}]}]},
+      {k:'msg',kind:'condition',t:'If / else',s:'Branches: 2',br:[
+        {k:'b1',lab:'If',rule:'The customer wants a text',steps:[{k:'s1',kind:'action',g:'text',t:'Send a text',s:'Pick-up message to Customer › Mobile'}]},
+        {k:'b2',lab:'Else',rule:'',steps:[{k:'s2',kind:'action',g:'mail',t:'Send an email',s:'Pick-up message to Customer › Email'}]}]},
+      {k:'end',kind:'end',t:'End',s:'Done'}]},
+    qc:{title:'Bench check',clean:true,trigger:{k:'t',t:'When a bike comes off the bench',s:'Bench · job moves to Checking'},steps:[
+      {k:'qc',kind:'qualityCheck',g:'clip',t:'Quality check',s:'Checklist: road bike · your kind',br:[
+        {k:'p1',lab:'Passes',rule:'Every check passed',steps:[{k:'q1',kind:'action',g:'task',t:'Mark the job done',s:'Repair jobs · status Done'}]},
+        {k:'p2',lab:'Needs work',rule:'One or more checks failed',steps:[{k:'q2',kind:'callWorkflow',t:'Run Rework a bike',s:'Waits for it · then goes on'}]},
+        {k:'p3',lab:'Scrap',rule:'Not worth repairing',steps:[{k:'q3',kind:'end',t:'End',s:'Failed: bike written off'}]}]},
+      {k:'q4',kind:'action',g:'text',t:'Send a text',s:'Ready for pick-up'},
+      {k:'end',kind:'end',t:'End',s:'Done'}]}};
+  function withDoc(name,fn){var saved=WF;WF=DOCS[name]||DOCS.main;try{return fn()}finally{WF=saved}}
+
+  // ---- O: the outline ---------------------------------------------------------------------------
+  function indent(d){return 4+d*20}
+  function rowsOf(o){
+    var out=[];
+    out.push({k:'t',d:0,tile:'trigger',t:WF.trigger.t,s:WF.trigger.s});
+    function seq(list,d,parent){
+      list.forEach(function(st){
+        var r={k:st.k,d:d,tile:st.g||st.kind,badge:st.badge,t:st.t,s:st.s,prob:st.prob,off:st.off,kids:!!(st.br||st.steps)};
+        out.push(r);
+        if(st.br&&!(o.shut&&o.shut.indexOf(st.k)>=0)){
+          st.br.forEach(function(b){
+            if(b.through)return;
+            out.push({k:b.k,d:d+1,br:true,lab:b.lab,rule:b.rule,kids:true});
+            seq(b.steps,d+2,b.k);
+            if(!b.steps.length||o.addAll)out.push({k:'add-'+b.k,d:d+2,add:true});
+          });
+        } else if(st.steps){seq(st.steps,d+1,st.k)}
+      });
+    }
+    seq(WF.steps,0,null);
+    out.push({k:'add-top',d:0,add:true});
+    return out;
+  }
+  function row(r,o){
+    var cls=['row'];
+    if(r.br)cls.push('br');if(r.add)cls.push('add');
+    var st=(o.states||{})[r.k];if(st)cls=cls.concat(st.split(' '));
+    if(r.off)cls.push('off');if(r.prob&&!o.readonly)cls.push('prob');
+    var pad=indent(r.d);
+    var h='<div class="'+cls.join(' ')+'" style="padding-inline-start:'+pad+'px"'+(r.add||r.br?'':'')+'>';
+    if(r.add&&o.readonly)return '';
+    if(r.add){return h+'<span class="chev sp"></span><span class="chev sp"></span>'+G.plus+' Add a step</div>'}
+    var guide='';
+    h+='<span class="hd">'+(r.k==='t'||o.readonly?'':G.grip)+'</span>';
+    h+='<span class="chev'+(r.kids?(o.shut&&o.shut.indexOf(r.k)>=0?'':' open'):' sp')+'">'+G.chev+'</span>';
+    if(r.br){
+      h+='<span class="bdg neutral">'+r.lab+'</span><span class="rule'+(r.rule?'':' none')+'">'+(r.rule||'Every other job')+'</span>'+(o.run&&o.run[r.k]?runWord(o.run[r.k]):'');
+    }else{
+      var tg=G[KG[r.tile]||r.tile];
+      h+='<span class="tile'+(r.tile==='trigger'?' info':'')+'"'+(r.prob?' data-new':'')+'>'+tg+'</span>';
+      h+='<span class="tx"><b dir="auto">'+esc(r.t)+'</b>'+(r.prob&&!o.readonly?'<small class="pr" dir="auto">'+esc(r.prob)+'</small>':'<small dir="auto">'+esc(r.s)+'</small>')+'</span>';
+      if(o.run&&o.run[r.k])h+=runWord(o.run[r.k]);
+      if(r.badge)h+='<span class="bdg neutral" data-new>'+r.badge+'</span>';
+      if(r.off)h+='<span class="bdg neutral">Off</span>';
+      if(r.prob&&!o.readonly)h+='<span class="bdg danger" data-new>Problems: 1</span>';
+    }
+    if(!o.readonly){
+      if(o.phone)h+='<span class="acts"><span class="act">'+G.more+'</span></span>';
+      else h+='<span class="acts"><span class="act">'+G.plus+'</span><span class="act">'+G.more+'</span></span>';
+    }
+    if(o.dropAfter===r.k)h+='<span class="drop" style="bottom:-2px;inset-inline-start:'+(pad+8)+'px"></span>';
+    return h+'</div>';
+  }
+  function runWord(s){
+    var m={done:['--success','Done 10:42'],running:['--info,var(--primary)','Running'],waiting:['--warning','Waiting until 13 Dec'],failed:['--destructive','Failed'],skipped:[null,'Skipped'],taken:['--primary','Taken']};
+    var x=m[s];
+    return '<span class="st2" style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--muted-foreground);white-space:nowrap">'+(x[0]?'<i style="width:10px;height:10px;border-radius:50%;background:var('+x[0]+')"></i>':'<i style="width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--muted-foreground)"></i>')+x[1]+'</span>';
+  }
+  function head(o){
+    var h='<div class="wf-head"><span class="ttl">'+(WF.title||'Pick-up messages')+'</span>';
+    if(o.readonly)return h+'<span class="bdg neutral">Run 2614</span></div>';
+    if(!o.phone)h+='<span class="gseg" data-new><span class="'+(o.canvas?'':'on')+'">'+G.list+'Outline</span><span class="'+(o.canvas?'on':'')+'">'+G.flow+'Canvas</span></span>';
+    if(!WF.clean)h+='<span class="bdg danger">Problems: 1</span>';
+    h+='<span class="gbtn icon" aria-label="Undo">'+G.undo+'</span><span class="gbtn icon" aria-label="Redo" aria-disabled="true">'+G.redo+'</span>';
+    if(o.canvas)h+='<span class="gbtn">Tidy up</span>';
+    return h+'</div>';
+  }
+  function outline(mode){
+    var o={states:{}};
+    if(mode==='main'){o.states={b1:'sel',w:'foc',s5:'hov'}}
+    if(mode==='carry'){o.states={w:'lift foc'};o.shut=['msg']}
+    if(mode==='drag'){o.states={b5:'into',s3:'ghostrow'};o.dropAfter='s1';o.shut=[]}
+    if(mode==='phone'||mode==='phone-rtl'){o.phone=true;o.states={b1:'sel'};o.shut=['parts']}
+    if(mode==='run'){o.readonly=true;o.run={t:'done',msg:'done',b1:'skipped',b2:'taken',b3:'skipped',s2:'done',s1:'skipped',s3:'skipped',w:'waiting',left:'skipped',s4:'skipped',parts:'skipped',s5:'skipped',s6:'skipped',end:'skipped'}}
+    var rows=rowsOf(o);
+    if(mode==='carry'){
+      // the carried Wait, drawn at the place it would land: inside "If: the job is not collected"
+      var w=rows.filter(function(r){return r.k==='w'})[0];rows=rows.filter(function(r){return r.k!=='w'});
+      var at=rows.findIndex(function(r){return r.k==='s4'});w.d=3;rows.splice(at,0,w);
+    }
+    if(mode==='drag'){rows=rows.filter(function(r){return ['t','msg','b1','s1','b2','s2','b3','s3','w','left','b4','s4','b5','add-b5'].indexOf(r.k)>=0})}
+    var body='<div class="ol" role="tree" aria-label="'+(WF.title||'Pick-up messages')+'">'+rows.map(function(r){
+      return row(r,o)}).join('')+'</div>';
+    var tail='';
+    if(mode==='carry')tail='<div class="hint" data-new><span><span class="kc">↑</span><span class="kc">↓</span> Move</span><span><span class="kc">→</span> Into</span><span><span class="kc">←</span> Out</span><span><span class="kc">Space</span> Drop</span><span><span class="kc">Esc</span> Cancel</span><span>Wait: inside If, the job is not collected, first</span></div>';
+    if(mode==='drag')tail='<p class="refusal">An action holds no steps. Send an email was put back.</p>';
+    return '<div class="box wf">'+head(o)+body+tail+'</div>';
+  }
+  document.querySelectorAll('[data-outline]').forEach(function(el){var m=el.dataset.outline;el.innerHTML=withDoc(m,function(){return outline(m)})});
+
+  // ---- the menu ---------------------------------------------------------------------------------
+  document.querySelectorAll('[data-menu]').forEach(function(el){
+    el.innerHTML='<div class="menu" role="menu" aria-label="Add a step"><div class="srch">'+G.search+'Search steps</div>'+
+      '<p class="gh">Messages</p><div class="mi hl">'+G.text+'Send a text<small>Text</small></div><div class="mi">'+G.mail+'Send an email<small>Email</small></div>'+
+      '<p class="gh">Jobs and stock</p><div class="mi">'+G.task+'Add a task</div><div class="mi">'+G.box+'Update stock</div>'+
+      '<p class="gh">Flow</p><div class="mi">'+G.branch+'If / else</div><div class="mi">'+G.para+'At the same time</div><div class="mi">'+G.repeat+'For each</div><div class="mi">'+G.clock+'Wait</div><div class="mi">'+G.stop+'End</div></div>';
+  });
+
+  // ---- R: the rule builder ----------------------------------------------------------------------
+  function fb(v,o){o=o||{};return '<span class="fb'+(o.bad?' bad':'')+(o.ta?' ta':'')+'"><span class="v'+(o.ph?' ph':'')+'">'+v+'</span>'+(o.ta?'':(o.icon?G[o.icon]:G.down))+'</span>'}
+  function rule(f,op,val,o){
+    o=o||{};
+    if(o.narrow)return '<div class="rb-row" role="group"><div class="stack">'+fb(f)+fb(op)+val+'</div><span class="x" aria-label="Remove rule">'+G.x+'</span></div>';
+    return '<div class="rb-row" role="group">'+fb(f)+fb(op)+'<div class="fl" style="gap:4px">'+val+'</div><span class="x" aria-label="Remove rule">'+G.x+'</span></div>';
+  }
+  function rules(mode){
+    var n=mode==='narrow';var o={narrow:n};
+    var h='<div class="rb'+(n?' narrow':'')+'" role="group" aria-label="If" data-new>';
+    h+='<div class="rb-head">Match <span class="gseg"><span class="on">All of these</span><span>Any of these</span></span></div>';
+    h+=rule('Customer › Wants a text','is',fb('Yes'),o);
+    h+='<span class="rb-join">and</span>';
+    h+=rule('Bill › Paid','is',fb('Yes'),o);
+    if(!n){
+      h+='<span class="rb-join">and</span>';
+      h+='<div class="rb-group" role="group" aria-label="Any of these"><div class="rb-head">Match <span class="gseg"><span>All of these</span><span class="on">Any of these</span></span></div>';
+      h+=rule('Job › Total','is more than',fb('€ 120.00',{icon:'x'}),o);
+      h+='<span class="rb-join">or</span>';
+      h+=rule('Customer › Tags','has any of',fb('<span class="chip">club '+G.x+'</span> <span class="chip">regular '+G.x+'</span>',{icon:'x'}),o);
+      h+='<span class="rb-join">or</span>';
+      h+=rule('Job › Ready since','is before',fb('Choose a value',{ph:true,bad:true,icon:'cal'})+'<span class="err">Choose a value</span>',o);
+      h+='<div class="rb-foot"><span class="ghost">'+G.plus+'Add a rule</span></div></div>';
+    }
+    h+='<div class="rb-foot"><span class="ghost">'+G.plus+'Add a rule</span><span class="ghost">'+G.plus+'Add a group</span></div></div>';
+    return h;
+  }
+  document.querySelectorAll('[data-rules]').forEach(function(el){el.innerHTML=rules(el.dataset.rules)});
+
+  // ---- the side panel and the sheet -------------------------------------------------------------
+  function inspector(kind){
+    if(kind==='data'){
+      var row=function(t,ty,cls,ind){return '<div class="dp-row'+(cls?' '+cls:'')+'"'+(ind?' style="padding-inline-start:28px"':'')+'><span>'+t+'</span><small>'+ty+'</small></div>'};
+      return '<div class="box insp" data-new><div class="insp-h"><span class="tile">'+G.text+'</span><span class="tx"><b>Send a text</b><small>Messages</small></span><span class="gbtn icon" aria-label="Close">'+G.x+'</span></div>'+
+        '<div class="fl">To<span class="fb"><span class="v"><span class="dchip">'+G.bolt+'Customer › Mobile '+G.x+'</span></span></span></div>'+
+        '<div class="dp" role="listbox" aria-label="Data from earlier steps"><div class="dp-search">Search the data</div>'+
+        '<p class="dp-h">When a repair job is marked done</p>'+row('Customer › Mobile','Phone','on')+row('Customer › Email','Email','',false)+row('Job › Number','Text')+
+        '<p class="dp-h">For each part ordered</p>'+row('Part (this item)','Object')+row('Supplier › Phone','Phone','',true)+
+        '<p class="dp-h">Wait for the delivery</p>'+row('Delivery › Courier','Text')+'</div>'+
+        '<div class="fl">Message<span class="fb ta"><span class="v">Hello <span class="dchip">Customer › First name</span>, your bike is ready.</span></span><span class="hint2">Type { to put in data from earlier steps.</span></div>'+
+        '<div class="fl">From another step<span class="fb bad"><span class="v"><span class="dchip bad">'+G.x+'Update stock › Shelf</span></span></span><span class="err">Refers to a step that does not run before this one.</span></div></div>';
+    }
+    if(kind==='event'){
+      return '<div class="box insp" data-new><div class="insp-h"><span class="tile">'+G.bell+'</span><span class="tx"><b>Wait for the delivery</b><small>Wait for an event</small></span><span class="gbtn icon" aria-label="Close">'+G.x+'</span></div>'+
+        '<div class="fl">Event'+fb('A part is delivered',{})+'<span class="hint2">From your catalogue: anything your application can report.</span></div>'+
+        '<div class="fl">Part<span class="fb"><span class="v"><span class="dchip">Part (this item)</span></span></span></div>'+
+        '<div class="fl">Time out after<span style="display:flex;gap:8px">'+fb('3')+fb('days',{})+'</span><span class="hint2">Then the Timeout branch runs. Empty: wait as long as it takes.</span></div>'+
+        '<p class="dp-h" style="padding:0">For "Remind the supplier"</p>'+
+        '<div class="fl">Retries<span style="display:flex;gap:8px">'+fb('3')+fb('every 10 minutes',{})+'</span></div>'+
+        '<div class="fl">If it still fails<span class="gseg"><span>Stop</span><span class="on">Go on</span><span>Error branch</span></span></div></div>';
+    }
+    if(kind==='rule'){
+      return '<div class="box insp" data-new><div class="insp-h"><span class="bdg neutral">If</span><span class="tx"><b>The customer wants a text and the bill is paid</b><small>Branch 1 of 3 · If / else</small></span><span class="gbtn icon" aria-label="Close">'+G.x+'</span></div>'+
+        '<div class="fl">Branch name<span class="fb"><span class="v ph">The customer wants a text and the bill is paid</span></span><span class="hint2">Left empty, the rule in words names it.</span></div>'+
+        '<div class="fl">Rules</div>'+rules('narrow').replace('Match','Match')+'</div>';
+    }
+    return '<div class="box insp" data-new><div class="insp-h"><span class="tile">'+G.task+'</span><span class="tx"><b>Add a task</b><small>Jobs and stock · Problems: 1</small></span><span class="gbtn icon" aria-label="Close">'+G.x+'</span></div>'+
+      '<div class="fl">Title'+fb('Call the customer',{icon:'x'})+'</div>'+
+      '<div class="fl">Who gets the task'+fb('Choose a person or a bench',{ph:true,bad:true})+'<span class="err">Choose who gets the task.</span></div>'+
+      '<div class="fl">Note'+fb('Only for jobs over two days old.',{ta:true})+'</div>'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:600">This step runs<span style="display:inline-flex;width:36px;height:20px;padding:2px;border-radius:99px;background:var(--primary)"><i style="margin-inline-start:auto;width:16px;height:16px;border-radius:50%;background:var(--primary-foreground)"></i></span></div>'+
+      '<div style="display:flex;gap:8px"><span class="gbtn">Duplicate</span><span class="gbtn" style="color:var(--destructive)">Delete</span></div></div>';
+  }
+  document.querySelectorAll('[data-inspector]').forEach(function(el){el.innerHTML=inspector(el.dataset.inspector)});
+  document.querySelectorAll('[data-sheet]').forEach(function(el){
+    el.innerHTML='<div style="height:150px;overflow:hidden;opacity:.5" aria-hidden="true">'+outline('phone')+'</div><div class="sheet" data-new><div class="grab"></div><div class="insp-h" style="margin-bottom:10px"><span class="bdg neutral">If</span><span class="tx"><b>The customer wants a text and the bill is paid</b><small style="color:var(--muted-foreground)">Branch 1 of 3</small></span></div>'+rules('narrow')+'</div>';
+  });
+
+  // ---- C: the canvas ----------------------------------------------------------------------------
+  // A series-parallel layout (core's workflowLayout, sketched): a list is a column, a condition's
+  // branches sit side by side and join again. CW×CH blocks; positions are what the object stores.
+  var CW=232,CH=60,VG=44,BG=32,LB=30;
+  function size(st){
+    if(st.br){var ws=0,hs=0;st.br.forEach(function(b){var s=b.through?{w:140,h:0}:seqSize(b.steps);ws+=s.w;hs=Math.max(hs,s.h)});ws+=BG*(st.br.length-1);return {w:Math.max(CW,ws),h:CH+VG+LB+hs+VG}}
+    if(st.steps){var s=seqSize(st.steps);return {w:Math.max(CW,s.w)+48,h:CH+VG+s.h+20}}
+    return {w:CW,h:CH};
+  }
+  function seqSize(list){if(!list.length)return {w:CW,h:36};var w=0,h=0;list.forEach(function(st,i){var s=size(st);w=Math.max(w,s.w);h+=s.h+(i?VG:0)});return {w:w,h:h}}
+  function canvas(mode){
+    var o={sel:{},foc:{},run:null,shift:0};
+    if(mode==='main'){o.sel={s4:1};o.foc={w:1};o.slotAfter='w';o.palette=true}
+    if(mode==='rtl'){o.palette=true}
+    if(mode==='run'){o.run={t:'done',msg:'done',s1:'skipped',s2:'done',s3:'skipped',w:'waiting',left:'skipped',s4:'skipped',parts:'skipped',s5:'skipped',s6:'skipped',end:'skipped'};o.taken={msg:'b2'}}
+    if(mode==='load'){o.placed={s3:1};o.unknown=true}
+    if(mode==='auto'){o.auto=true}
+    if(mode==='qc'){o.sel={qc:1}}
+    var blocks=[],lines=[],extras=[];
+    function blk(st,x,y,tile){
+      var cls='blk';var edge='';
+      if(st.prob){cls+=' edge';edge='--edge:var(--destructive);'}
+      if(o.sel[st.k])cls+=' sel';if(o.foc[st.k])cls+=' foc';if(st.off)cls+=' off';
+      var tg=G[KG[tile]||tile];
+      var right='';
+      if(o.run){var s=o.run[st.k];var dm={done:'var(--success)',waiting:'var(--warning)',failed:'var(--destructive)',running:'var(--info,var(--primary))'};
+        right=s==='skipped'?'<span class="dot hollow"></span>':(s?'<span class="dot" style="--dot:'+dm[s]+'"></span>':'');}
+      else if(st.prob)right='<span class="bdg danger">Problems: 1</span>';
+      else if(st.off)right='<span class="bdg neutral">Off</span>';
+      else if(st.badge)right='<span class="bdg neutral">'+st.badge+'</span>';
+      if(o.placed&&o.placed[st.k])right='<span class="bdg neutral" data-new>Placed</span>';
+      var sub=st.prob?'<small class="pr" dir="auto">'+esc(st.prob)+'</small>':'<small dir="auto">'+esc(o.run&&o.run[st.k]==='waiting'?'Waiting until 13 Dec':(o.run&&o.run[st.k]==='skipped'?'Skipped':st.s))+'</small>';
+      blocks.push('<div class="'+cls+'" style="'+edge+'inset-inline-start:'+x+'px;top:'+y+'px;width:'+CW+'px"><span class="tile'+(tile==='trigger'?' info':'')+'">'+tg+'</span><span class="tx"><b dir="auto">'+esc(st.t)+'</b>'+sub+'</span>'+right+'</div>');
+    }
+    function L(d,cls){lines.push('<path class="ln'+(cls?' '+cls:'')+'" d="'+d+'"/>')}
+    function plus(x,y){if(!o.run)extras.push('<span class="plus" style="inset-inline-start:'+x+'px;top:'+y+'px">'+G.plus+'</span>')}
+    var W=Math.max(CW,seqSize(WF.steps).w);
+    function seq(list,x,w,y,taken){
+      var cx=x+w/2;
+      if(!list.length){extras.push('<span class="slot empty" style="inset-inline-start:'+(cx-80)+'px;top:'+y+'px;width:160px">+ Add a step</span>');return y+36}
+      list.forEach(function(st,i){
+        var s=size(st);
+        if(i){var py=y-VG;var tk=taken&&o.run&&o.run[st.k]!=='skipped';L('M'+cx+' '+py+'V'+y,o.run?(tk?'taken':'untaken'):'');
+          if(o.slotAfter===list[i-1].k){extras.push('<span class="slot" data-new style="inset-inline-start:'+(cx-100)+'px;top:'+(py+4)+'px;width:200px">Send a text: after Wait</span>')}else plus(cx,py+VG/2)}
+        var bx=cx-CW/2;
+        if(o.auto&&st.k==='left')bx+=40;
+        blk(st,bx,y,st.g||st.kind);
+        var yy=y+CH;
+        if(st.br){
+          var bw_=function(b){return b.through?140:seqSize(b.steps).w};var tot=0;st.br.forEach(function(b){tot+=bw_(b)});tot+=BG*(st.br.length-1);
+          var bx0=cx-tot/2,ends=[];
+          var by=yy+VG/2;
+          var centers=[];var xx=bx0;st.br.forEach(function(b){var bw=bw_(b);centers.push(xx+bw/2);xx+=bw+BG});
+          var tkAny=taken&&o.run&&o.run[st.k]!=='skipped';
+          L('M'+cx+' '+yy+'V'+by,o.run?(tkAny?'taken':'untaken'):'');
+          xx=bx0;var maxEnd=0;var results=[];
+          st.br.forEach(function(b,bi){
+            var bw=bw_(b);var c=centers[bi];
+            var tk=o.run?(o.taken&&o.taken[st.k]===b.k):false;
+            var cls=o.run?(tk&&tkAny?'taken':'untaken'):'';
+            L('M'+cx+' '+by+'H'+c+'V'+(by+VG/2+LB),cls);
+            extras.push('<span class="lab" style="inset-inline-start:'+c+'px;top:'+(by+VG/2+6)+'px"><span class="bdg neutral">'+b.lab+(o.run&&!tk?' · Not taken':'')+'</span></span>');
+            var end=b.through?yy+VG+LB:seq(b.steps,xx,bw,yy+VG+LB,tk&&tkAny);
+            var last=b.steps[b.steps.length-1];
+            results.push({c:c,end:end,cls:cls,ended:!!(last&&last.kind==='end')});maxEnd=Math.max(maxEnd,end);xx+=bw+BG;
+          });
+          var jy=maxEnd+VG/2;
+          results.forEach(function(r){if(!r.ended)L('M'+r.c+' '+r.end+'V'+jy+'H'+cx,r.cls)});
+          y=jy+VG;return;
+        }
+        if(st.steps){
+          L('M'+cx+' '+yy+'V'+(yy+VG),o.run?'untaken':'');
+          var e=seq(st.steps,x,w,yy+VG,false);
+          var lx=cx+Math.max(CW,seqSize(st.steps).w)/2+20;
+          L('M'+cx+' '+e+'V'+(e+12)+'H'+lx+'V'+(yy-CH/2)+'H'+(cx+CW/2),o.run?'untaken':'');
+          extras.push('<span class="lab" style="inset-inline-start:'+(lx)+'px;top:'+((yy+e)/2)+'px"><span class="bdg neutral">Next part</span></span>');
+          y=e+20+VG;return;
+        }
+        y=yy+VG;
+      });
+      return y-VG;
+    }
+    // the trigger, then the steps
+    var cx=W/2;
+    blk({k:'t',t:WF.trigger.t,s:WF.trigger.s},cx-CW/2,0,'trigger');
+    L('M'+cx+' '+CH+'V'+(CH+VG),o.run?'taken':'');plus(cx,CH+VG/2);
+    var list=WF.steps;
+    if(o.unknown){list=list.slice(0,2).concat([{k:'u',kind:'unknown',t:'Unknown step',s:'bench.calibrate · kept as it was'}]).concat(list.slice(2))}
+    var endY=seq(list,0,W,CH+VG,true);
+    if(o.unknown){blocks=blocks.map(function(b){return b.indexOf('Unknown step')>=0?b.replace('</span></div>','</span><span class="bdg warning" data-new>Unknown</span></div>'):b})}
+    var H=endY;
+    var max=mode==='main'||mode==='rtl'?'':' style="max-height:520px"';
+    var cv='<div class="cv" style="width:'+(W+48)+'px;height:'+(H+8)+'px"><div style="position:absolute;inset:0 24px"><svg class="lines" width="'+W+'" height="'+H+'" aria-hidden="true">'+(document.dir==='rtl'?'':'')+lines.join('')+'</svg>'+blocks.join('')+extras.join('')+'</div></div>';
+    if(mode==='delivery'||mode==='qc'){max=' style="max-height:640px"'}
+    var pal='';
+    if(o.palette)pal='<div class="palette" aria-hidden="true" data-new><p class="gh">Messages</p><div class="pi dragging">'+G.text+'Send a text</div><div class="pi">'+G.mail+'Send an email</div><p class="gh">Jobs and stock</p><div class="pi">'+G.task+'Add a task</div><div class="pi">'+G.box+'Update stock</div><p class="gh">Flow</p><div class="pi">'+G.branch+'If / else</div><div class="pi">'+G.para+'At the same time</div><div class="pi">'+G.repeat+'For each</div><div class="pi">'+G.clock+'Wait</div><div class="pi">'+G.stop+'End</div></div>';
+    var copy=o.slotAfter?'<span class="dragcopy" style="inset-inline-start:'+(260)+'px;top:'+(CH*7+60)+'px">'+G.text+'Send a text</span>':'';
+    var zoom=o.run?'':'<div class="zoom" aria-label="Zoom"><span aria-label="Zoom in">'+G.plus+'</span><span class="pct">100%</span><span aria-label="Zoom out">'+G.minus+'</span><span aria-label="Fit to the box">'+G.fit+'</span></div>';
+    var hd=head({canvas:true,readonly:!!o.run});
+    var note=mode==='load'?'<p style="padding:8px 12px;font-size:12.5px;color:var(--muted-foreground)">Loaded with one step placed and one step of an unknown kind. Nothing is written until you change something.</p>':'';
+    if(mode==='auto')note='<p style="padding:8px 12px;font-size:12.5px;color:var(--muted-foreground)">A branch added to "If / else" above: the layout moves everything under it, "Not collected yet" and its offset of 40px with it.</p>';
+    return '<div class="box wf">'+hd+note+'<div class="cv-box"'+max+'><div class="cv-wrap">'+pal+'<div style="position:relative;flex:1;min-width:0">'+cv+copy+'</div></div>'+zoom+'</div></div>';
+  }
+  document.querySelectorAll('[data-canvas]').forEach(function(el){var m=el.dataset.canvas;el.innerHTML=withDoc(m,function(){return canvas(m)})});
+  // Right to left: the svg's x runs from the inline start, so mirror it as the blocks are.
+  document.querySelectorAll('[dir=rtl] svg.lines').forEach(function(s){s.style.transform='scaleX(-1)'});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML.replace(/(id|aria-labelledby|aria-describedby)="x-/g,'$1="dx-');
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String((x.dataset.mark==='on')===on))});
+      return;
+    }
+    var v=e.target.closest('[data-bar-v]');if(!v)return;
+    state.theme=v.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(state.theme===x.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
