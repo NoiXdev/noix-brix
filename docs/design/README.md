@@ -53,7 +53,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-22-wall-calendar-destructive-ink.html`                        | a wall calendar, a growing day head, a solid destructive ink: approved 2026-12-24                | —    |
 | `stage-23-gantt-tree-diagram.html`                                   | a Gantt chart and a tree diagram, two new families: approved 2026-12-25                          | —    |
 | `stage-24-workflow-builder.html`                                     | a workflow builder and a rule builder, two new families: approved 2026-12-25                     | —    |
-| `stage-25-charts-and-graphs.html`                                    | the remaining chart and diagram kinds, nine new families: proposal, awaiting the owner           | —    |
+| `stage-25-charts-and-graphs.html`                                    | the remaining chart and diagram kinds, nine new families: approved on 2026-12-25                 | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                        | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                         | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                        | —    |
@@ -11230,7 +11230,8 @@ functions. Where the page left a choice open, or the build had to part from it:
 
 ## Stage 25: the remaining chart and diagram kinds (`stage-25-charts-and-graphs.html`, 2026-12-25)
 
-**Status: proposal, awaiting the owner.** Every chart and diagram kind brix does not draw yet, as
+**Status: approved on 2026-12-25.** The owner took every recommendation (A in every
+choice), the build order X-13 A among them. Every chart and diagram kind brix does not draw yet, as
 the owner asked: P pie and donut, H the calendar and the matrix heatmap, S scatter and bubble, F
 funnel, V waterfall, N a network graph, K sankey, T treemap and sunburst, Y radar and Q box plot and
 histogram, with X for what every kind shares. Each choice is numbered on the page, the recommended
