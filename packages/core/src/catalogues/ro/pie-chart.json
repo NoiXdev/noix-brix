@@ -14,6 +14,6 @@
   "pieChartPart": "Parte",
   "pieChartValue": "Valoare",
   "pieChartShare": "Pondere",
-  "pieChartLeftOut": "Omise, la zero: {labels}",
+  "pieChartLeftOut": "Omise, fără o valoare peste zero: {labels}",
   "statTileRetry": "Încercați din nou"
 }

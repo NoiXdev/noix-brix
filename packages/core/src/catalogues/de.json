@@ -403,7 +403,7 @@
   "pieChartPart": "Teil",
   "pieChartValue": "Wert",
   "pieChartShare": "Anteil",
-  "pieChartLeftOut": "Ausgelassen, bei null: {labels}",
+  "pieChartLeftOut": "Ausgelassen, ohne Wert über null: {labels}",
   "meterValueText": "{value}, {share}",
   "meterLeading": "Führend",
   "progressBarAnnounce": "{label}: {readout}",

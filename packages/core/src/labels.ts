@@ -362,7 +362,10 @@ export interface UiLabels {
     pieChartValue: string;
     /** The head of a pie chart table's share column. */
     pieChartShare: string;
-    /** The parts a pie chart leaves out, at 0 or under, after its summary; `{labels}`, by a comma. */
+    /**
+     * The parts a pie chart leaves out after its summary, those whose value is 0, under 0 or not a
+     * number; `{labels}`, by a comma.
+     */
     pieChartLeftOut: string;
     /** A meter's value as it is read, after its name; `{value}` (with its unit), `{share}`. */
     meterValueText: string;

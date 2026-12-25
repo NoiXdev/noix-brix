@@ -403,7 +403,7 @@
   "pieChartPart": "Deel",
   "pieChartValue": "Waarde",
   "pieChartShare": "Aandeel",
-  "pieChartLeftOut": "Weggelaten, op nul: {labels}",
+  "pieChartLeftOut": "Weggelaten, zonder waarde boven nul: {labels}",
   "meterValueText": "{value}, {share}",
   "meterLeading": "Grootste",
   "progressBarAnnounce": "{label}: {readout}",

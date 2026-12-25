@@ -31,7 +31,7 @@ const pieChart = {
     pieChartPart: 'Part',
     pieChartValue: 'Value',
     pieChartShare: 'Share',
-    pieChartLeftOut: 'Left out, at zero: {labels}',
+    pieChartLeftOut: 'Left out, with no value above zero: {labels}',
 } satisfies Partial<UiLabels>;
 
 /** The labels the pie chart family reads, with their English defaults. */

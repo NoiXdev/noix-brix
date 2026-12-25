@@ -403,7 +403,7 @@
   "pieChartPart": "Część",
   "pieChartValue": "Wartość",
   "pieChartShare": "Udział",
-  "pieChartLeftOut": "Pominięte, zerowe: {labels}",
+  "pieChartLeftOut": "Pominięte, bez wartości powyżej zera: {labels}",
   "meterValueText": "{value}, {share}",
   "meterLeading": "Prowadzi",
   "progressBarAnnounce": "{label}: {readout}",

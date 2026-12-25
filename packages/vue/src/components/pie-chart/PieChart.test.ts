@@ -71,7 +71,7 @@ describe('PieChart', () => {
         const summary = wrapper.get('[data-slot="pie-chart-summary"]');
         expect(root.attributes('aria-describedby')).toBe(summary.attributes('id'));
         expect(summary.text()).toBe(
-            'Parts: 6, in all: 130. Other: Bells, Lights. Left out, at zero: Locks',
+            'Parts: 6, in all: 130. Other: Bells, Lights. Left out, with no value above zero: Locks',
         );
         wrapper.unmount();
     });

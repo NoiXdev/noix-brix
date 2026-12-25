@@ -14,6 +14,6 @@
   "pieChartPart": "Part",
   "pieChartValue": "Value",
   "pieChartShare": "Share",
-  "pieChartLeftOut": "Left out, at zero: {labels}",
+  "pieChartLeftOut": "Left out, with no value above zero: {labels}",
   "statTileRetry": "Try again"
 }

@@ -403,7 +403,7 @@
   "pieChartPart": "Élément",
   "pieChartValue": "Valeur",
   "pieChartShare": "Part",
-  "pieChartLeftOut": "Omis, à zéro : {labels}",
+  "pieChartLeftOut": "Omis, sans valeur supérieure à zéro : {labels}",
   "meterValueText": "{value}, {share}",
   "meterLeading": "En tête",
   "progressBarAnnounce": "{label} : {readout}",
