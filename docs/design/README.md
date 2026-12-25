@@ -11485,20 +11485,23 @@ shipped code does that the page does not say, or says otherwise:
 
 - **The contract took 25a's share of the entries, not the stage's.** `pairs` went from 119 to 124
   and `indicators` from 146 to 154: the five series washes against their own series and the
-  scale's first three steps, all recorded. The resting sankey link's indicator waits for 25f and
-  the `rise-fall-total` set for 25c, which draw them. The `ramps` kind is in the gate with its one
+  scale's first three steps. The resting sankey link's indicator waits for 25f and the
+  `rise-fall-total` set for 25c, which draw them. The `ramps` kind is in the gate with its one
   entry, `sequential`, enforced at 0.09 ΔEok in every vision (0.0994 at worst, graphite dark under
-  deuteranopia, 77 to 100 %), and the heatmap that draws it is 25b's. Four recorded entries clear
-  their 3:1 floor in every theme and mode (the second, third and fourth series against their own
-  wash, 4.61, 5.56 and 3.69 at the least, and the scale's third step, 3.67); they are recorded as
-  the page decided, and the gate holds each to its range, so a theme that moves one out
-  of it in either direction fails.
-- **`maxCategories` counts the marks, "Other" included,** clamped to 2 to 6: at the default six
-  parts or fewer draw as they are, and a seventh folds the smallest two into "Other", so no chart
-  draws more than five colours (core's `foldOther`). A tie keeps the earlier part.
+  deuteranopia, 77 to 100 %), and the heatmap that draws it is 25b's.
+- **Five of the eight indicators are enforced, where the page recorded all of them.** A recorded
+  entry that clears its floor in every theme and mode is the signal to promote it, so the first
+  four series against their own 10% wash (3.08, 4.62, 5.56 and 3.70 at the least, the gate's own) and the scale's
+  77% step (3.67, noix light) are held to 3:1. `--series-5` against its wash (2.74 at the least) and
+  the 30% and 53% steps (1.57 and 2.34) stay recorded, for the page's reasons.
+- **`maxCategories` counts the marks, "Other" included,** clamped to 2 to 6: at the default five
+  parts or fewer draw as they are, and with six or more the five largest keep their colour and the
+  rest fold into "Other" (six parts fold the smallest one, seven the smallest two), so no chart
+  draws more than five colours (core's `foldOther`). A smaller `maxCategories` keeps one part fewer
+  than it names. A tie keeps the earlier part.
 - **The pie's labels are eight, not four.** Beside the page's four, the table's three heads (Part,
-  Value, Share) and the summary's sentence for parts at or under 0 (`pieChartLeftOut`) are keys
-  of their own. The common chart words are in `labels/common.ts`, and the stat tile's "Try again"
+  Value, Share) and the summary's sentence for the parts with no value above 0, under 0 and not a
+  number among them (`pieChartLeftOut`), are keys of their own. The common chart words are in `labels/common.ts`, and the stat tile's "Try again"
   (`statTileRetry`) moved there by name, so the chart's error reads the same.
 - **`caption`** is a prop for the word under a donut's total, "Total" when not given.
 - **No visible title.** `label` names the group and the table's caption, as on `LineChart`; the
@@ -11516,9 +11519,33 @@ shipped code does that the page does not say, or says otherwise:
 - **The arrows follow the page literally:** ArrowRight and ArrowDown go to the next slice in the
   caller's order, ArrowLeft and ArrowUp to the one before, in either reading direction; right to
   left the drawing runs anticlockwise, so ArrowRight then moves the other way on screen.
-- **The ring needs the keyboard.** A slice the pointer focused lifts and shows its readout but
-  draws no ring, as `:focus-visible` would; a press on a slice calls `slice-press` only where it is
-  listened for, and Enter held down presses once.
+- **The ring needs the keyboard, and follows the focus, not the lift.** A slice the pointer
+  focused lifts and shows its readout but draws no ring, as `:focus-visible` would, until the focus
+  leaves the chart and comes back. The held slice (lifted, read out) and the focused one (ringed)
+  are kept apart: a pointer over another slice lifts that one and leaves the ring where it is, and
+  Escape lets the held slice go and keeps the ring, from which the arrows go on. The keys act on
+  the focused slice, never on the one the pointer lifted: Enter presses it and the arrows move
+  from it. The ring is one path drawn after every slice, so no neighbour paints over it. A slice
+  of half a turn or less whose ring would miter beyond twice its offset is bevelled there instead
+  (core's `pieSlicePath`); a larger slice's edges meet in the gap's notch and are never bevelled,
+  and a slice whose offset closes its gap, or leaves a chord of less than half a pixel of it,
+  draws the whole circle or ring.
+- **Escape and Enter are the chart's only when they act.** The Escape that lets a slice go is
+  hidden from a dialog or a panel around the chart (core's `carryEscapeGuard`), and the next one is
+  theirs; Enter and Space press a slice only where `slice-press` is listened for, and otherwise
+  stay the page's. Enter held down presses once.
+- **The readout opens away from the pie on both sides:** a start-side readout ends at its anchor
+  (`inset-inline-end`) rather than being moved back over its own width, so right to left it does
+  not cover the pie.
+- **Print, as X-11 A:** the chart keeps its colours (`print-color-adjust: exact`), the readout, the
+  focus ring and the Chart and Table choice stay off paper, and `printTable` prints the table under
+  the drawing.
+- **"Other" says what it holds, as X-2 A,** by the owner's ruling for the donut, which has no
+  readout: on a second line of its legend entry, under its name, for a pie and a donut alike, so it
+  prints too; under its name and value in a pie's readout; and under its name in its table row,
+  each in the secondary ink (`PIE_CHART_OTHER_HOLDS`) on a gated ground. Its slice's name, and so
+  the status line, ends with the same list ("Other: 9, 6.9%, 6 of 6. Includes Bells, Lights"). A
+  donut's hole keeps its two lines and names "Other" only.
 
 ## Stage 26: block press in the availability grid's other views (`stage-26-availability-press.html`, 2026-12-25)
 

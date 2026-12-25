@@ -8474,3 +8474,22 @@ they leave. Figures are the gate's own maths, in house order where six are given
   family, not a label; a language that wants another join cannot change it.
 - **The server and hydrate suites cover the usage example only**, a donut at rest; a held slice is
   client state.
+- **A slice under about 1 % can vanish under its own stroke.** Every slice draws a 2px stroke of the
+  card's colour for the gap between neighbours, and at the pie's 92px radius a slice of 0.35 % is
+  2px wide at the rim, so the stroke covers it and nothing of its colour shows; a donut's narrower
+  slices lose more of it. The slice keeps its name, its tab stop, its ring and its table row, so it
+  is still read; it is not given a minimum drawn span, because that would draw a share the data
+  does not have.
+- **The runtime accent does not see `ramps`.** `pnpm accent:entries` writes the accent's slice of
+  the contract from `pairs` and `indicators` only, so an accent set that rebinds `--primary` is not
+  measured on the sequential scale's step distances at run time; the repository's `theme:check`
+  walks the shipped sets over the ramp, and a consumer's own accent is theirs to measure.
+- **The ring's bevel and a near-whole slice's closed ring are measured in core only.** The suite
+  holds every point and every arc's centre within the radius plus the offset at 0.1 %, 1 %, 50 %,
+  99 % and 99.9 %, and, sampling each arc, holds that no ring point lies inside its slice, that
+  the ring crosses itself nowhere and that no arc swells past the ring's radius at 85 %, 90 %, 95 %,
+  99 %, 99.27 %, 99.3 % and 99.32 %, for a pie and a donut; a gap whose chord is under half a pixel
+  is drawn closed, because the path's two decimals would move the large arc's centre. It does not
+  hold the ring's distance from the slice: near the whole circle that gap thins (1.6px at 98.5 % in
+  a donut, by the review's probe), and the closed ring at 99.9 % comes within 0.7px. Their paint has
+  not been looked at.
