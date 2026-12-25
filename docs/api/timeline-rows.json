@@ -84,6 +84,15 @@
             "source": "brix"
           },
           {
+            "name": "openOn",
+            "type": "'double' | 'press'",
+            "required": false,
+            "default": "'double'",
+            "description": "What opens a block besides Enter: `'double'`, a double click (the default), or `'press'`, a single press or tap that did not become a drag. The focus never opens.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "onChange",
             "type": "(change: TimelineRowsChange<TimelineBlock<T>>) => TimelineRowsAnswer",
             "required": false,
@@ -107,7 +116,7 @@
           {
             "name": "open",
             "payload": "block: TimelineBlock<T>",
-            "description": "A block was opened: Enter on it at rest, or a double click.",
+            "description": "A block was opened: Enter on it at rest, a double click, or a press with `open-on=\"press\"`.",
             "source": "brix"
           },
           {
@@ -213,6 +222,15 @@
             "source": "brix"
           },
           {
+            "name": "openOn",
+            "type": "'double' | 'press'",
+            "required": false,
+            "default": "'double'",
+            "description": "What opens a block besides Enter: `'double'`, a double click (the default), or `'press'`, a single press or tap that did not become a drag. The focus never opens.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "onChange",
             "type": "(change: TimelineRowsChange<TimelineBlock<T>>) => TimelineRowsAnswer",
             "required": false,
@@ -253,7 +271,7 @@
             "type": "(block: TimelineBlock<T>) => void",
             "required": false,
             "default": null,
-            "description": "A block was opened: Enter on it at rest, or a double click.",
+            "description": "A block was opened: Enter on it at rest, a double click, or a press with `openOn=\"press\"`.",
             "kind": "callback",
             "source": "brix"
           },

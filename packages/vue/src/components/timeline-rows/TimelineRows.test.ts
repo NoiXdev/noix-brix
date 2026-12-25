@@ -3,6 +3,7 @@ import { afterEach, describe, expect, expectTypeOf, it, vi, type MockInstance } 
 import { defineComponent, h, ref, type PropType } from 'vue';
 import Dialog from '../dialog/Dialog.vue';
 import TimelineRows from './TimelineRows.vue';
+import { TIMELINE_ROWS_BLOCK_HIT } from './timelineRowsClasses';
 import type { TimelineTime } from '@noix-dev/brix-core';
 import type {
     TimelineBlock,
@@ -59,6 +60,7 @@ const Host = defineComponent({
             default: undefined,
         },
         readonly: { type: Boolean, default: false },
+        openOn: { type: String as PropType<'double' | 'press'>, default: undefined },
         rows: { type: Array as PropType<TimelineRow[]>, default: () => ROWS },
         initial: { type: Array as PropType<TimelineBlock[]>, default: () => BLOCKS },
         hide: { type: String, default: '' },
@@ -72,6 +74,7 @@ const Host = defineComponent({
                 rows: props.rows,
                 blocks: blocks.value.filter((one) => one.id !== props.hide),
                 readonly: props.readonly,
+                openOn: props.openOn,
                 selected: selected.value,
                 'onUpdate:selected': (id: string | null) => (selected.value = id),
                 onOpen: (block: TimelineBlock) => emit('open', block),
@@ -450,6 +453,165 @@ describe('TimelineRows', () => {
             ]);
         });
 
+        describe('open on press', () => {
+            const click = (target: Element, detail: number) =>
+                target.dispatchEvent(
+                    new MouseEvent('click', { bubbles: true, cancelable: true, detail }),
+                );
+            const opened = (wrapper: VueWrapper) =>
+                (wrapper.emitted('open') ?? []).map(([one]) => (one as TimelineBlock).id);
+
+            it('opens on one press, and selects as before', async () => {
+                const wrapper = render({ openOn: 'press' });
+                click(block(wrapper, 'chain').element, 1);
+                await flushPromises();
+                expect(opened(wrapper)).toEqual(['chain']);
+                expect(block(wrapper, 'chain').attributes('data-selected')).toBe('');
+            });
+
+            const keyup = async (id: string, name: string) => {
+                document
+                    .querySelector(`[data-slot="timeline-rows-block"][data-block="${id}"]`)!
+                    .dispatchEvent(new KeyboardEvent('keyup', { key: name, bubbles: true }));
+                await wait();
+            };
+
+            it('never opens on the focus, and once on Enter with the click it makes', async () => {
+                const wrapper = render({ openOn: 'press' });
+                block(wrapper, 'brakes').element.focus();
+                await flushPromises();
+                expect(block(wrapper, 'brakes').attributes('data-selected')).toBe('');
+                expect(opened(wrapper)).toEqual([]);
+                await key(wrapper, 'brakes', 'Enter');
+                click(block(wrapper, 'brakes').element, 0);
+                await keyup('brakes', 'Enter');
+                expect(opened(wrapper)).toEqual(['brakes']);
+            });
+
+            it('opens on a later press when the Enter that opened it lifts elsewhere', async () => {
+                const wrapper = render({ openOn: 'press' });
+                block(wrapper, 'brakes').element.focus();
+                await key(wrapper, 'brakes', 'Enter');
+                // A dialog the open showed takes the focus, and the keyup and any click land there.
+                document.body.dispatchEvent(
+                    new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }),
+                );
+                await wait();
+                expect(opened(wrapper)).toEqual(['brakes']);
+                block(wrapper, 'brakes').element.dispatchEvent(pointer('pointerdown', 250, 20));
+                window.dispatchEvent(pointer('pointerup', 250, 20));
+                click(block(wrapper, 'brakes').element, 0);
+                await flushPromises();
+                expect(opened(wrapper)).toEqual(['brakes', 'brakes']);
+            });
+
+            it("opens on an assistive technology's click once the focus left after an Enter", async () => {
+                const wrapper = render({ openOn: 'press' });
+                block(wrapper, 'brakes').element.focus();
+                await key(wrapper, 'brakes', 'Enter');
+                block(wrapper, 'chain').element.focus();
+                await flushPromises();
+                (block(wrapper, 'brakes').element as HTMLElement).click();
+                await flushPromises();
+                expect(opened(wrapper)).toEqual(['brakes', 'brakes']);
+            });
+
+            it("opens on an assistive technology's click, which has no press count", async () => {
+                const wrapper = render({ openOn: 'press' });
+                (block(wrapper, 'chain').element as HTMLElement).click();
+                await flushPromises();
+                expect(opened(wrapper)).toEqual(['chain']);
+            });
+
+            it('does not open on the click of the Space that lifts it, nor while carried', async () => {
+                const wrapper = render({ openOn: 'press' });
+                await key(wrapper, 'chain', ' ');
+                click(block(wrapper, 'chain').element, 0);
+                await keyup('chain', ' ');
+                expect(block(wrapper, 'chain').attributes('data-carried')).toBe('');
+                click(block(wrapper, 'chain').element, 1);
+                await flushPromises();
+                expect(opened(wrapper)).toEqual([]);
+                await press('Escape');
+            });
+
+            it('opens once on a double click', async () => {
+                const wrapper = render({ openOn: 'press' });
+                click(block(wrapper, 'chain').element, 1);
+                click(block(wrapper, 'chain').element, 2);
+                await block(wrapper, 'chain').trigger('dblclick');
+                expect(opened(wrapper)).toEqual(['chain']);
+            });
+
+            it('keeps a press to the double click by default', async () => {
+                const wrapper = render();
+                click(block(wrapper, 'chain').element, 1);
+                await flushPromises();
+                expect(opened(wrapper)).toEqual([]);
+                expect(block(wrapper, 'chain').attributes('data-selected')).toBe('');
+            });
+
+            it('does not open on a press that became a drag', async () => {
+                const wrapper = render({ openOn: 'press' });
+                layOut();
+                await dragFrom(block(wrapper, 'chain').element, [370, 20], [407, 20]);
+                // The release's click, which the pointer engine swallows.
+                window.dispatchEvent(pointer('pointerup', 407, 20));
+                click(block(wrapper, 'chain').element, 1);
+                await flushPromises();
+                await wait();
+                expect(changes).toHaveLength(1);
+                expect(opened(wrapper)).toEqual([]);
+            });
+
+            it("opens on a press on a selected block's edge handle that did not drag", async () => {
+                const wrapper = render({ openOn: 'press' });
+                block(wrapper, 'chain').element.focus();
+                await flushPromises();
+                click(block(wrapper, 'chain').find('[data-edge="end"]').element, 1);
+                await flushPromises();
+                expect(opened(wrapper)).toEqual(['chain']);
+            });
+
+            it('takes a press on a hit area as a press on its block', async () => {
+                const wrapper = render({ openOn: 'press' });
+                const hits = wrapper.findAll('[data-slot="timeline-rows-hit"]');
+                // The hit areas are in the blocks' order: truing, brakes, chain.
+                hits[2]!.element.dispatchEvent(pointer('pointerdown', 370, 20));
+                window.dispatchEvent(pointer('pointerup', 370, 20));
+                click(hits[2]!.element, 1);
+                await flushPromises();
+                expect(opened(wrapper)).toEqual(['chain']);
+                expect(document.activeElement).toBe(block(wrapper, 'chain').element);
+                expect(block(wrapper, 'chain').attributes('data-selected')).toBe('');
+            });
+
+            it("keeps the block's focus from a mouse press on a hit area", async () => {
+                const wrapper = render({ openOn: 'press' });
+                const hit = wrapper.findAll('[data-slot="timeline-rows-hit"]')[2]!.element;
+                const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+                hit.dispatchEvent(down);
+                expect(down.defaultPrevented).toBe(true);
+            });
+
+            it('drags a block from its hit area', async () => {
+                const wrapper = render({ openOn: 'press' });
+                layOut();
+                const hit = wrapper.findAll('[data-slot="timeline-rows-hit"]')[2]!.element;
+                await dragFrom(hit, [370, 20], [407, 120]);
+                window.dispatchEvent(pointer('pointerup', 407, 120));
+                click(hit, 1);
+                await flushPromises();
+                await wait();
+                expect(changes).toEqual([
+                    expect.objectContaining({ id: 'chain', rowId: 'bench-2', start: '13:00' }),
+                ]);
+                expect(opened(wrapper)).toEqual([]);
+                expect(document.activeElement).toBe(block(wrapper, 'chain').element);
+                expect(block(wrapper, 'chain').attributes('data-selected')).toBe('');
+            });
+        });
+
         it('never drags a locked block', async () => {
             const wrapper = render();
             layOut();
@@ -666,6 +828,64 @@ describe('TimelineRows', () => {
     });
 });
 
+describe('TimelineRows, the hit area', () => {
+    const vars = (element: Element) => {
+        const style = (element as HTMLElement).style;
+        return [
+            '--brix-timeline-hit-start',
+            '--brix-timeline-hit-width',
+            '--brix-timeline-hit-from',
+            '--brix-timeline-hit-to',
+        ].map((name) => style.getPropertyValue(name));
+    };
+
+    it('gives every block a hit area at least 44px wide, centred and clamped in its stretch', () => {
+        expect(TIMELINE_ROWS_BLOCK_HIT).toContain(
+            '[--brix-timeline-hit-size:min(max(var(--brix-timeline-hit,44px),var(--brix-timeline-hit-width)),calc(var(--brix-timeline-hit-to)_-_var(--brix-timeline-hit-from)))]',
+        );
+        expect(TIMELINE_ROWS_BLOCK_HIT).toContain('w-(--brix-timeline-hit-size)');
+        expect(TIMELINE_ROWS_BLOCK_HIT).toContain(
+            'start-[clamp(var(--brix-timeline-hit-from),calc(var(--brix-timeline-hit-start)_+_var(--brix-timeline-hit-width)/2_-_var(--brix-timeline-hit-size)/2),calc(var(--brix-timeline-hit-to)_-_var(--brix-timeline-hit-size)))]',
+        );
+        expect(TIMELINE_ROWS_BLOCK_HIT).not.toMatch(/\b(bg|border|ring|shadow|opacity)-/);
+    });
+
+    it("cuts each stretch at the window's ends and halfway to a neighbour in the lane", () => {
+        const wrapper = render();
+        const hits = wrapper.findAll('[data-slot="timeline-rows-hit"]');
+        // The axis is 09:00 to 17:00: 480 minutes. Wheel truing (09:00 to 10:30) and Chain swap
+        // (12:00 to 13:00) share the first lane and meet at 11:15; Brake bleed is alone in its
+        // lane; Fork service is alone in Bench 2, open from 13:00 to 17:00.
+        expect(hits.map((hit) => vars(hit.element))).toEqual([
+            ['0%', '18.75%', '0%', '28.125%'],
+            ['12.5%', '12.5%', '0%', '75%'],
+            ['37.5%', '12.5%', '28.125%', '75%'],
+            ['62.5%', '12.5%', '50%', '100%'],
+        ]);
+        // Each hit area has its block's own top and height.
+        expect((hits[1]!.element as HTMLElement).style.top).toBe(
+            (block(wrapper, 'brakes').element as HTMLElement).style.top,
+        );
+        expect((hits[1]!.element as HTMLElement).style.height).toBe('36px');
+    });
+
+    it('draws every hit area under every block, so a drawn block takes a press first', () => {
+        const wrapper = render();
+        for (const axis of wrapper.findAll('[data-slot="timeline-rows-axis"]')) {
+            const slots = [...axis.element.children].map((child) =>
+                child.getAttribute('data-slot'),
+            );
+            const lastHit = slots.lastIndexOf('timeline-rows-hit');
+            const firstBlock = slots.indexOf('timeline-rows-block');
+            expect(lastHit).toBeGreaterThanOrEqual(0);
+            expect(lastHit).toBeLessThan(firstBlock);
+        }
+        expect(wrapper.find('[data-slot="timeline-rows-hit"]').attributes('aria-hidden')).toBe(
+            'true',
+        );
+    });
+});
+
 describe("TimelineRows in today's form", () => {
     it('types its times as strings unless a caller says otherwise', () => {
         expectTypeOf<TimelineBlock['start']>().toEqualTypeOf<string>();
@@ -697,7 +917,7 @@ describe("TimelineRows in today's form", () => {
                   </div>
                   <div role="group" aria-labelledby="v-id-row-0 v-id-window-0" data-slot="timeline-rows-row" data-row="bench-1" class="flex border-b border-border last:border-b-0">
                     <div data-slot="timeline-rows-label" class="grid w-40 shrink-0 content-center border-e border-border px-3 py-2"><span id="v-id-row-0" class="truncate text-[13px] font-semibold text-foreground">Bench 1</span><span id="v-id-window-0" class="truncate text-[11.5px] text-muted-foreground tabular-nums">09:00–15:00</span></div>
-                    <div data-slot="timeline-rows-axis" class="relative flex-1" style="height: 84px;"><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 0%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 12.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 25%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 37.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 50%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 62.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 75%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 87.5%;"></span><span aria-hidden="true" data-slot="timeline-rows-closed" class="pointer-events-none absolute inset-y-0 bg-muted border-s border-muted-foreground" style="inset-inline-start: 75%; inset-inline-end: 0;"></span><button type="button" data-slot="timeline-rows-block" data-block="truing" tabindex="0" aria-label="Wheel truing, Bench 1, 09:00 to 10:30" class="absolute grid content-start gap-px overflow-hidden rounded-[5px] px-1.5 py-[3px] text-start text-[11.5px] leading-[15px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring bg-muted text-foreground border-s-3 border-s-(color:--brix-tone-edge) dark:border-s-(color:--brix-tone-edge-dark) ps-[3px]" style="--brix-tone-edge: var(--muted-foreground); --brix-tone-edge-dark: var(--muted-foreground); inset-inline-start: 0%; width: 18.75%; top: 4px; height: 36px;"><span class="truncate font-bold">Wheel truing</span><span class="truncate tabular-nums">09:00–10:30</span>
+                    <div data-slot="timeline-rows-axis" class="relative flex-1" style="height: 84px;"><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 0%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 12.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 25%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 37.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 50%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 62.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 75%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 87.5%;"></span><span aria-hidden="true" data-slot="timeline-rows-closed" class="pointer-events-none absolute inset-y-0 bg-muted border-s border-muted-foreground" style="inset-inline-start: 75%; inset-inline-end: 0;"></span><span aria-hidden="true" data-slot="timeline-rows-hit" class="absolute [--brix-timeline-hit-size:min(max(var(--brix-timeline-hit,44px),var(--brix-timeline-hit-width)),calc(var(--brix-timeline-hit-to)_-_var(--brix-timeline-hit-from)))] w-(--brix-timeline-hit-size) start-[clamp(var(--brix-timeline-hit-from),calc(var(--brix-timeline-hit-start)_+_var(--brix-timeline-hit-width)/2_-_var(--brix-timeline-hit-size)/2),calc(var(--brix-timeline-hit-to)_-_var(--brix-timeline-hit-size)))]" style="top: 4px; height: 36px; --brix-timeline-hit-start: 0%; --brix-timeline-hit-width: 18.75%; --brix-timeline-hit-from: 0%; --brix-timeline-hit-to: 75%;"></span><span aria-hidden="true" data-slot="timeline-rows-hit" class="absolute [--brix-timeline-hit-size:min(max(var(--brix-timeline-hit,44px),var(--brix-timeline-hit-width)),calc(var(--brix-timeline-hit-to)_-_var(--brix-timeline-hit-from)))] w-(--brix-timeline-hit-size) start-[clamp(var(--brix-timeline-hit-from),calc(var(--brix-timeline-hit-start)_+_var(--brix-timeline-hit-width)/2_-_var(--brix-timeline-hit-size)/2),calc(var(--brix-timeline-hit-to)_-_var(--brix-timeline-hit-size)))]" style="top: 44px; height: 36px; --brix-timeline-hit-start: 12.5%; --brix-timeline-hit-width: 12.5%; --brix-timeline-hit-from: 0%; --brix-timeline-hit-to: 75%;"></span><button type="button" data-slot="timeline-rows-block" data-block="truing" tabindex="0" aria-label="Wheel truing, Bench 1, 09:00 to 10:30" class="absolute grid content-start gap-px overflow-hidden rounded-[5px] px-1.5 py-[3px] text-start text-[11.5px] leading-[15px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring bg-muted text-foreground border-s-3 border-s-(color:--brix-tone-edge) dark:border-s-(color:--brix-tone-edge-dark) ps-[3px]" style="--brix-tone-edge: var(--muted-foreground); --brix-tone-edge-dark: var(--muted-foreground); inset-inline-start: 0%; width: 18.75%; top: 4px; height: 36px;"><span class="truncate font-bold">Wheel truing</span><span class="truncate tabular-nums">09:00–10:30</span>
                       </button><button type="button" data-slot="timeline-rows-block" data-block="brakes" tabindex="-1" aria-label="Brake bleed, Bench 1, 10:00 to 11:00" class="absolute grid content-start gap-px overflow-hidden rounded-[5px] px-1.5 py-[3px] text-start text-[11.5px] leading-[15px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring bg-warning/10 text-warning-on-wash border-s-3 border-s-(color:--brix-tone-edge) dark:border-s-(color:--brix-tone-edge-dark) ps-[3px]" style="--brix-tone-edge: var(--warning); --brix-tone-edge-dark: var(--warning); inset-inline-start: 12.5%; width: 12.5%; top: 44px; height: 36px;"><span class="truncate font-bold">Brake bleed</span><span class="truncate tabular-nums">10:00–11:00</span>
                       </button>
                     </div>

@@ -1499,6 +1499,11 @@
 [data-brix-control-size='touch'] [data-slot='availability-grid'][data-days='several'] {
     --brix-availability-head: 4.25rem;
 }
+/* A timeline row's block takes a press across 48px at the touch size, where it takes 44px at the
+   normal size: its hit area's width, which is a floor, the block's drawn look unchanged. */
+[data-brix-control-size='touch'] [data-slot='timeline-rows'] {
+    --brix-timeline-hit: 3rem;
+}
 /* A phone's bar is 28px, the approved page's figure. */
 [data-brix-control-size='touch'] [data-slot='availability-grid-bar'] {
     height: 1.75rem;

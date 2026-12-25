@@ -8205,6 +8205,42 @@ resize are pinned by the code and not by a paint.
   so such a row opens over the whole run (or the whole day) and the block is not drawn. In
   development the rows warn of it once (`console.warn`); a production build says nothing.
 
+## Timeline rows' press and hit area: what no browser has seen (issue 225)
+
+- **The hit area has not been seen in a browser.** Its width (`max(44px, the block)`, 48px under
+  the touch control size, never wider than its stretch) and its clamped start are CSS (`min()`,
+  `max()`, `clamp()` over custom properties), which jsdom does not lay out: the suites hold the
+  class string, the four custom properties each hit area is given and the order of the elements,
+  not a box on a screen. That a press beside a 14px block lands on its hit area, and that a drawn
+  neighbour still takes its own press, is read from the paint order (every hit area is drawn
+  before every block of its row) and has not been pressed on a phone.
+- **A hit area is only as wide as its row's window allows.** A window under 44px of the axis
+  gives its block a hit area that wide and no wider, and two blocks in a lane closer than 44px
+  share the gap halfway, so a narrow block between close neighbours can still take less than
+  44px. The block itself is never moved for it.
+- **The hit area widens a block's press only across the axis.** A lane is 40px high and a block
+  36px, under the 48px a touch target asks for; the touch control size changes the width alone.
+- **A hit area is not in the touch target test's targets.** `control-size-targets.test.ts` reads
+  declared sizes, and the hit area's width is an inline computation, so the touch rule
+  (`--brix-timeline-hit: 3rem` on the root) is classified as not a target there and held by the
+  family's suites instead.
+- **A slow tap under `open-on="press"` lifts rather than opens.** The pointer engine makes a touch
+  press held still past its hold time a drag, so a tap held that long on a movable block picks it
+  up and does not open it; a quick tap opens. Not tried on a phone.
+- **An assistive technology's click is taken as a press**, with no press count (`detail` 0), as
+  jsdom's `click()` is; the click a browser makes of Enter or Space is told apart by being a click
+  with no count on the block whose key went down, remembered until that click, the keyup, a
+  focus leaving or a pointer press. An assistive technology's click that lands on a block between
+  its own Enter keydown and that click would be taken for the key's; not checked with a screen
+  reader.
+- **A press on an edge handle that did not drag opens the block** under `open-on="press"`,
+  because the pointer engine swallows the release click of every press that did drag. A handle
+  press that moved less than the engine's drag threshold therefore opens rather than resizes; not
+  tried on a phone.
+- **A double tap under `open-on="press"` opens once**, on its first tap: the second click
+  (`detail` 2) and the `dblclick` are left out. A browser that does not count taps sends `detail`
+  1 twice and opens twice; not seen.
+
 ## Select field's empty entry: what the React engine still holds
 
 - **Inside a form, the React engine's own hidden select holds the sentinel.** With `emptyLabel`,

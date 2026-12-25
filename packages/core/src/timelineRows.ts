@@ -216,6 +216,30 @@ export function timelineFreeLane(
     return lane;
 }
 
+/**
+ * The stretch of time a block's hit area may take, for a hit area wider than a narrow block: the
+ * block's row window, cut halfway across the gap to the nearest block before and after it in the
+ * same lane, so of two neighbours the nearer one takes a press in the empty time between them, and
+ * no hit area reaches a neighbour or leaves the window. It always holds the block itself. Spans in
+ * other lanes, spans that are not usable and spans that overlap it are left out.
+ */
+export function timelineHitBounds(
+    placed: readonly { start: number; end: number; lane: number }[],
+    span: { start: number; end: number; lane: number },
+    window: TimelineSpan,
+): TimelineSpan {
+    let before = window.start;
+    let after = window.end;
+    for (const other of placed) {
+        if (other === span || other.lane !== span.lane) continue;
+        if (!Number.isFinite(other.start) || !Number.isFinite(other.end)) continue;
+        if (!(other.end > other.start)) continue;
+        if (other.end <= span.start) before = Math.max(before, (other.end + span.start) / 2);
+        else if (other.start >= span.end) after = Math.min(after, (span.end + other.start) / 2);
+    }
+    return { start: Math.min(before, span.start), end: Math.max(after, span.end) };
+}
+
 /** What a pointer drag changes: the whole block, its start or its end. */
 export type TimelineDragKind = 'move' | 'start' | 'end';
 

@@ -638,6 +638,9 @@ const NOT_A_TARGET = new Set([
     // handles are the slider's thumbs, and the head band beside them takes the same press.
     "[data-slot='availability-grid']",
     "[data-slot='availability-grid'][data-days='several']",
+    // The timeline rows set their blocks' hit width for their hit areas, which are drawn under
+    // the blocks and take the block's own press.
+    "[data-slot='timeline-rows']",
     // The numeric keypad's grid, which sets its columns and gap, and the backspace glyph: neither
     // is pressed on its own.
     "[data-slot='numeric-keypad']",

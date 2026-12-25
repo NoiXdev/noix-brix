@@ -2797,7 +2797,7 @@ const NO_OWN_HANDLER: Record<string, string> = {
         'The idle timer is a bare div. The dialogs are two Dialog parts in a fragment root, so a consumer listener lands on no element (Vue warns): there is no same-element order to keep.',
     'segmented-bar': 'A bar and a legend with no listener; a consumer listener lands on the root.',
     'timeline-rows':
-        "The root is a bare div: a consumer listener lands there alone. The blocks' keydown, focus, focusout, pointerdown, click and dblclick are on internal buttons no consumer listener reaches; the pointer engine guards the box inside the root, and a drag's and a carry's own listeners are on the window.",
+        "The root is a bare div: a consumer listener lands there alone. The blocks' keydown, keyup, focus, focusout, pointerdown, click and dblclick are on internal buttons no consumer listener reaches, and their hit areas' pointerdown, click and dblclick on internal spans beside them; the pointer engine guards the box inside the root, and a drag's and a carry's own listeners are on the window.",
     'section-nav':
         "A consumer's listener lands on the nav, which has none of its own: the links' and the narrow trigger's are inside it.",
     settings:

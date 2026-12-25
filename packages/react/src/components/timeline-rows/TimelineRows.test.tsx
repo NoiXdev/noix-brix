@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { afterEach, describe, expect, expectTypeOf, it, vi, type MockInstance } from 'vitest';
 import { Dialog } from '../dialog';
 import { TimelineRows } from './TimelineRows';
+import { TIMELINE_ROWS_BLOCK_HIT } from './timelineRowsClasses';
 import type { TimelineTime } from '@noix-dev/brix-core';
 import type {
     TimelineBlock,
@@ -55,12 +56,14 @@ const opened: string[] = [];
 function Host({
     answer,
     readonly = false,
+    openOn,
     rows = ROWS,
     initial = BLOCKS,
     hide = '',
 }: {
     answer?: (change: TimelineRowsChange) => TimelineRowsAnswer;
     readonly?: boolean;
+    openOn?: 'double' | 'press';
     rows?: TimelineRow[];
     initial?: TimelineBlock[];
     hide?: string;
@@ -81,6 +84,7 @@ function Host({
             rows={rows}
             blocks={blocks.filter((one) => one.id !== hide)}
             readonly={readonly}
+            openOn={openOn}
             onOpen={(block) => opened.push(block.id)}
             onChange={(change) => {
                 changes.push(change);
@@ -441,6 +445,164 @@ describe('TimelineRows', () => {
             ]);
         });
 
+        describe('open on press', () => {
+            const click = (target: Element, detail: number) =>
+                act(() => void fireEvent.click(target, { detail }));
+            const hits = () => [
+                ...document.querySelectorAll<HTMLElement>('[data-slot="timeline-rows-hit"]'),
+            ];
+
+            it('opens on one press, and selects as before', async () => {
+                mount({ openOn: 'press' });
+                click(block('chain'), 1);
+                await settle();
+                expect(opened).toEqual(['chain']);
+                expect(block('chain').hasAttribute('data-selected')).toBe(true);
+            });
+
+            const keyup = async (id: string, name: string) => {
+                fireEvent.keyUp(block(id), { key: name });
+                await settle();
+            };
+
+            it('never opens on the focus, and once on Enter with the click it makes', async () => {
+                mount({ openOn: 'press' });
+                act(() => block('brakes').focus());
+                await settle();
+                expect(block('brakes').hasAttribute('data-selected')).toBe(true);
+                expect(opened).toEqual([]);
+                await key('brakes', 'Enter');
+                click(block('brakes'), 0);
+                await keyup('brakes', 'Enter');
+                expect(opened).toEqual(['brakes']);
+            });
+
+            it('opens on a later press when the Enter that opened it lifts elsewhere', async () => {
+                mount({ openOn: 'press' });
+                act(() => block('brakes').focus());
+                await key('brakes', 'Enter');
+                // A dialog the open showed takes the focus, and the keyup and any click land there.
+                fireEvent.keyUp(document.body, { key: 'Enter' });
+                await settle();
+                expect(opened).toEqual(['brakes']);
+                act(() => {
+                    block('brakes').dispatchEvent(pointer('pointerdown', 250, 20));
+                    window.dispatchEvent(pointer('pointerup', 250, 20));
+                });
+                click(block('brakes'), 0);
+                await settle();
+                expect(opened).toEqual(['brakes', 'brakes']);
+            });
+
+            it("opens on an assistive technology's click once the focus left after an Enter", async () => {
+                mount({ openOn: 'press' });
+                act(() => block('brakes').focus());
+                await key('brakes', 'Enter');
+                act(() => block('chain').focus());
+                await settle();
+                act(() => block('brakes').click());
+                await settle();
+                expect(opened).toEqual(['brakes', 'brakes']);
+            });
+
+            it("opens on an assistive technology's click, which has no press count", async () => {
+                mount({ openOn: 'press' });
+                act(() => block('chain').click());
+                await settle();
+                expect(opened).toEqual(['chain']);
+            });
+
+            it('does not open on the click of the Space that lifts it, nor while carried', async () => {
+                mount({ openOn: 'press' });
+                await key('chain', ' ');
+                click(block('chain'), 0);
+                await keyup('chain', ' ');
+                expect(block('chain').hasAttribute('data-carried')).toBe(true);
+                click(block('chain'), 1);
+                await settle();
+                expect(opened).toEqual([]);
+                await press('Escape');
+            });
+
+            it('opens once on a double click', async () => {
+                mount({ openOn: 'press' });
+                click(block('chain'), 1);
+                click(block('chain'), 2);
+                act(() => void fireEvent.doubleClick(block('chain')));
+                expect(opened).toEqual(['chain']);
+            });
+
+            it('keeps a press to the double click by default', async () => {
+                mount();
+                click(block('chain'), 1);
+                await settle();
+                expect(opened).toEqual([]);
+                expect(block('chain').hasAttribute('data-selected')).toBe(true);
+            });
+
+            it('does not open on a press that became a drag', async () => {
+                mount({ openOn: 'press' });
+                layOut();
+                await dragFrom(block('chain'), [370, 20], [407, 20]);
+                // The release's click, which the pointer engine swallows.
+                act(() => {
+                    window.dispatchEvent(pointer('pointerup', 407, 20));
+                    fireEvent.click(block('chain'), { detail: 1 });
+                });
+                await settle();
+                expect(changes).toHaveLength(1);
+                expect(opened).toEqual([]);
+            });
+
+            it("opens on a press on a selected block's edge handle that did not drag", async () => {
+                mount({ openOn: 'press' });
+                act(() => block('chain').focus());
+                await settle();
+                click(block('chain').querySelector('[data-edge="end"]')!, 1);
+                await settle();
+                expect(opened).toEqual(['chain']);
+            });
+
+            it('takes a press on a hit area as a press on its block', async () => {
+                mount({ openOn: 'press' });
+                // The hit areas are in the blocks' order: truing, brakes, chain.
+                act(() => {
+                    hits()[2]!.dispatchEvent(pointer('pointerdown', 370, 20));
+                    window.dispatchEvent(pointer('pointerup', 370, 20));
+                });
+                click(hits()[2]!, 1);
+                await settle();
+                expect(opened).toEqual(['chain']);
+                expect(document.activeElement).toBe(block('chain'));
+                expect(block('chain').hasAttribute('data-selected')).toBe(true);
+            });
+
+            it("keeps the block's focus from a mouse press on a hit area", () => {
+                mount({ openOn: 'press' });
+                const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+                act(() => void hits()[2]!.dispatchEvent(down));
+                expect(down.defaultPrevented).toBe(true);
+            });
+
+            it('drags a block from its hit area', async () => {
+                mount({ openOn: 'press' });
+                layOut();
+                const hit = hits()[2]!;
+                await dragFrom(hit, [370, 20], [407, 120]);
+                act(() => {
+                    window.dispatchEvent(pointer('pointerup', 407, 120));
+                    fireEvent.click(hit, { detail: 1 });
+                });
+                await settle();
+                expect(changes).toEqual([
+                    expect.objectContaining({ id: 'chain', rowId: 'bench-2', start: '13:00' }),
+                ]);
+                expect(opened).toEqual([]);
+                expect(document.activeElement).toBe(block('chain'));
+                expect(block('chain').hasAttribute('data-selected')).toBe(true);
+            });
+        });
+
         it('never drags a locked block', async () => {
             mount();
             layOut();
@@ -641,6 +803,58 @@ describe('TimelineRows', () => {
     });
 });
 
+describe('TimelineRows, the hit area', () => {
+    const vars = (element: HTMLElement) =>
+        [
+            '--brix-timeline-hit-start',
+            '--brix-timeline-hit-width',
+            '--brix-timeline-hit-from',
+            '--brix-timeline-hit-to',
+        ].map((name) => element.style.getPropertyValue(name));
+    const hits = () => [
+        ...document.querySelectorAll<HTMLElement>('[data-slot="timeline-rows-hit"]'),
+    ];
+
+    it('gives every block a hit area at least 44px wide, centred and clamped in its stretch', () => {
+        expect(TIMELINE_ROWS_BLOCK_HIT).toContain(
+            '[--brix-timeline-hit-size:min(max(var(--brix-timeline-hit,44px),var(--brix-timeline-hit-width)),calc(var(--brix-timeline-hit-to)_-_var(--brix-timeline-hit-from)))]',
+        );
+        expect(TIMELINE_ROWS_BLOCK_HIT).toContain('w-(--brix-timeline-hit-size)');
+        expect(TIMELINE_ROWS_BLOCK_HIT).toContain(
+            'start-[clamp(var(--brix-timeline-hit-from),calc(var(--brix-timeline-hit-start)_+_var(--brix-timeline-hit-width)/2_-_var(--brix-timeline-hit-size)/2),calc(var(--brix-timeline-hit-to)_-_var(--brix-timeline-hit-size)))]',
+        );
+        expect(TIMELINE_ROWS_BLOCK_HIT).not.toMatch(/\b(bg|border|ring|shadow|opacity)-/);
+    });
+
+    it("cuts each stretch at the window's ends and halfway to a neighbour in the lane", () => {
+        mount();
+        // The axis is 09:00 to 17:00: 480 minutes. Wheel truing (09:00 to 10:30) and Chain swap
+        // (12:00 to 13:00) share the first lane and meet at 11:15; Brake bleed is alone in its
+        // lane; Fork service is alone in Bench 2, open from 13:00 to 17:00.
+        expect(hits().map(vars)).toEqual([
+            ['0%', '18.75%', '0%', '28.125%'],
+            ['12.5%', '12.5%', '0%', '75%'],
+            ['37.5%', '12.5%', '28.125%', '75%'],
+            ['62.5%', '12.5%', '50%', '100%'],
+        ]);
+        // Each hit area has its block's own top and height.
+        expect(hits()[1]!.style.top).toBe(block('brakes').style.top);
+        expect(hits()[1]!.style.height).toBe('36px');
+    });
+
+    it('draws every hit area under every block, so a drawn block takes a press first', () => {
+        mount();
+        for (const axis of document.querySelectorAll('[data-slot="timeline-rows-axis"]')) {
+            const slots = [...axis.children].map((child) => child.getAttribute('data-slot'));
+            const lastHit = slots.lastIndexOf('timeline-rows-hit');
+            const firstBlock = slots.indexOf('timeline-rows-block');
+            expect(lastHit).toBeGreaterThanOrEqual(0);
+            expect(lastHit).toBeLessThan(firstBlock);
+        }
+        expect(hits()[0]!.getAttribute('aria-hidden')).toBe('true');
+    });
+});
+
 describe("TimelineRows in today's form", () => {
     it('types its times as strings unless a caller says otherwise', () => {
         expectTypeOf<TimelineBlock['start']>().toEqualTypeOf<string>();
@@ -658,7 +872,7 @@ describe("TimelineRows in today's form", () => {
         expect(
             container.innerHTML.replace(/_r_[0-9a-z]+_/g, 'id').replace(/«r[0-9a-z]+»/g, 'id'),
         ).toMatchInlineSnapshot(
-            `"<div data-slot="timeline-rows" class="flex flex-col"><div class="overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 text-xs"><div class="overflow-x-auto"><div class="min-w-[640px]"><div aria-hidden="true" data-slot="timeline-rows-head" class="flex h-7 border-b border-border"><div class="w-40 shrink-0 border-e border-border"></div><div class="relative flex-1"><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 0%;">09:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 12.5%;">10:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 25%;">11:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 37.5%;">12:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 50%;">13:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 62.5%;">14:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 75%;">15:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 87.5%;">16:00</span></div></div><div role="group" aria-labelledby="id-row-0 id-window-0" data-slot="timeline-rows-row" data-row="bench-1" class="flex border-b border-border last:border-b-0"><div data-slot="timeline-rows-label" class="grid w-40 shrink-0 content-center border-e border-border px-3 py-2"><span id="id-row-0" class="truncate text-[13px] font-semibold text-foreground">Bench 1</span><span id="id-window-0" class="truncate text-[11.5px] text-muted-foreground tabular-nums">09:00–15:00</span></div><div data-slot="timeline-rows-axis" class="relative flex-1" style="height: 84px;"><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 0%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 12.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 25%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 37.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 50%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 62.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 75%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 87.5%;"></span><span aria-hidden="true" data-slot="timeline-rows-closed" class="pointer-events-none absolute inset-y-0 bg-muted border-s border-muted-foreground" style="inset-inline-start: 75%; inset-inline-end: 0;"></span><button type="button" data-slot="timeline-rows-block" data-block="truing" tabindex="0" aria-label="Wheel truing, Bench 1, 09:00 to 10:30" class="absolute grid content-start gap-px overflow-hidden rounded-[5px] px-1.5 py-[3px] text-start text-[11.5px] leading-[15px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring bg-muted text-foreground border-s-3 border-s-(color:--brix-tone-edge) dark:border-s-(color:--brix-tone-edge-dark) ps-[3px]" style="--brix-tone-edge: var(--muted-foreground); --brix-tone-edge-dark: var(--muted-foreground); inset-inline-start: 0%; width: 18.75%; top: 4px; height: 36px;"><span class="truncate font-bold">Wheel truing</span><span class="truncate tabular-nums">09:00–10:30</span></button><button type="button" data-slot="timeline-rows-block" data-block="brakes" tabindex="-1" aria-label="Brake bleed, Bench 1, 10:00 to 11:00" class="absolute grid content-start gap-px overflow-hidden rounded-[5px] px-1.5 py-[3px] text-start text-[11.5px] leading-[15px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring bg-warning/10 text-warning-on-wash border-s-3 border-s-(color:--brix-tone-edge) dark:border-s-(color:--brix-tone-edge-dark) ps-[3px]" style="--brix-tone-edge: var(--warning); --brix-tone-edge-dark: var(--warning); inset-inline-start: 12.5%; width: 12.5%; top: 44px; height: 36px;"><span class="truncate font-bold">Brake bleed</span><span class="truncate tabular-nums">10:00–11:00</span></button></div></div><div role="group" aria-labelledby="id-row-1 id-window-1" data-slot="timeline-rows-row" data-row="bench-2" class="flex border-b border-border last:border-b-0"><div data-slot="timeline-rows-label" class="grid w-40 shrink-0 content-center border-e border-border px-3 py-2"><span id="id-row-1" class="truncate text-[13px] font-semibold text-foreground">Bench 2</span><span id="id-window-1" class="truncate text-[11.5px] text-muted-foreground tabular-nums">13:00–17:00</span></div><div data-slot="timeline-rows-axis" class="relative flex-1" style="height: 44px;"><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 0%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 12.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 25%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 37.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 50%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 62.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 75%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 87.5%;"></span><span aria-hidden="true" data-slot="timeline-rows-closed" class="pointer-events-none absolute inset-y-0 bg-muted border-e border-muted-foreground" style="inset-inline-start: 0; width: 50%;"></span></div></div></div></div></div><span id="id-instructions" hidden="">Press Space to pick up. Left and Right move, Up and Down change the row, Shift with Left or Right changes the end. Space drops. Escape cancels. Enter opens.</span><span data-slot="timeline-rows-live" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></span><span data-slot="timeline-rows-alert" role="alert" aria-atomic="true" class="sr-only"></span></div>"`,
+            `"<div data-slot="timeline-rows" class="flex flex-col"><div class="overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10 text-xs"><div class="overflow-x-auto"><div class="min-w-[640px]"><div aria-hidden="true" data-slot="timeline-rows-head" class="flex h-7 border-b border-border"><div class="w-40 shrink-0 border-e border-border"></div><div class="relative flex-1"><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 0%;">09:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 12.5%;">10:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 25%;">11:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 37.5%;">12:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 50%;">13:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 62.5%;">14:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 75%;">15:00</span><span class="pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums" style="inset-inline-start: 87.5%;">16:00</span></div></div><div role="group" aria-labelledby="id-row-0 id-window-0" data-slot="timeline-rows-row" data-row="bench-1" class="flex border-b border-border last:border-b-0"><div data-slot="timeline-rows-label" class="grid w-40 shrink-0 content-center border-e border-border px-3 py-2"><span id="id-row-0" class="truncate text-[13px] font-semibold text-foreground">Bench 1</span><span id="id-window-0" class="truncate text-[11.5px] text-muted-foreground tabular-nums">09:00–15:00</span></div><div data-slot="timeline-rows-axis" class="relative flex-1" style="height: 84px;"><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 0%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 12.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 25%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 37.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 50%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 62.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 75%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 87.5%;"></span><span aria-hidden="true" data-slot="timeline-rows-closed" class="pointer-events-none absolute inset-y-0 bg-muted border-s border-muted-foreground" style="inset-inline-start: 75%; inset-inline-end: 0;"></span><span aria-hidden="true" data-slot="timeline-rows-hit" class="absolute [--brix-timeline-hit-size:min(max(var(--brix-timeline-hit,44px),var(--brix-timeline-hit-width)),calc(var(--brix-timeline-hit-to)_-_var(--brix-timeline-hit-from)))] w-(--brix-timeline-hit-size) start-[clamp(var(--brix-timeline-hit-from),calc(var(--brix-timeline-hit-start)_+_var(--brix-timeline-hit-width)/2_-_var(--brix-timeline-hit-size)/2),calc(var(--brix-timeline-hit-to)_-_var(--brix-timeline-hit-size)))]" style="top: 4px; height: 36px; --brix-timeline-hit-start: 0%; --brix-timeline-hit-width: 18.75%; --brix-timeline-hit-from: 0%; --brix-timeline-hit-to: 75%;"></span><span aria-hidden="true" data-slot="timeline-rows-hit" class="absolute [--brix-timeline-hit-size:min(max(var(--brix-timeline-hit,44px),var(--brix-timeline-hit-width)),calc(var(--brix-timeline-hit-to)_-_var(--brix-timeline-hit-from)))] w-(--brix-timeline-hit-size) start-[clamp(var(--brix-timeline-hit-from),calc(var(--brix-timeline-hit-start)_+_var(--brix-timeline-hit-width)/2_-_var(--brix-timeline-hit-size)/2),calc(var(--brix-timeline-hit-to)_-_var(--brix-timeline-hit-size)))]" style="top: 44px; height: 36px; --brix-timeline-hit-start: 12.5%; --brix-timeline-hit-width: 12.5%; --brix-timeline-hit-from: 0%; --brix-timeline-hit-to: 75%;"></span><button type="button" data-slot="timeline-rows-block" data-block="truing" tabindex="0" aria-label="Wheel truing, Bench 1, 09:00 to 10:30" class="absolute grid content-start gap-px overflow-hidden rounded-[5px] px-1.5 py-[3px] text-start text-[11.5px] leading-[15px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring bg-muted text-foreground border-s-3 border-s-(color:--brix-tone-edge) dark:border-s-(color:--brix-tone-edge-dark) ps-[3px]" style="--brix-tone-edge: var(--muted-foreground); --brix-tone-edge-dark: var(--muted-foreground); inset-inline-start: 0%; width: 18.75%; top: 4px; height: 36px;"><span class="truncate font-bold">Wheel truing</span><span class="truncate tabular-nums">09:00–10:30</span></button><button type="button" data-slot="timeline-rows-block" data-block="brakes" tabindex="-1" aria-label="Brake bleed, Bench 1, 10:00 to 11:00" class="absolute grid content-start gap-px overflow-hidden rounded-[5px] px-1.5 py-[3px] text-start text-[11.5px] leading-[15px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring bg-warning/10 text-warning-on-wash border-s-3 border-s-(color:--brix-tone-edge) dark:border-s-(color:--brix-tone-edge-dark) ps-[3px]" style="--brix-tone-edge: var(--warning); --brix-tone-edge-dark: var(--warning); inset-inline-start: 12.5%; width: 12.5%; top: 44px; height: 36px;"><span class="truncate font-bold">Brake bleed</span><span class="truncate tabular-nums">10:00–11:00</span></button></div></div><div role="group" aria-labelledby="id-row-1 id-window-1" data-slot="timeline-rows-row" data-row="bench-2" class="flex border-b border-border last:border-b-0"><div data-slot="timeline-rows-label" class="grid w-40 shrink-0 content-center border-e border-border px-3 py-2"><span id="id-row-1" class="truncate text-[13px] font-semibold text-foreground">Bench 2</span><span id="id-window-1" class="truncate text-[11.5px] text-muted-foreground tabular-nums">13:00–17:00</span></div><div data-slot="timeline-rows-axis" class="relative flex-1" style="height: 44px;"><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 0%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 12.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 25%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 37.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 50%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 62.5%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 75%;"></span><span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-border" style="inset-inline-start: 87.5%;"></span><span aria-hidden="true" data-slot="timeline-rows-closed" class="pointer-events-none absolute inset-y-0 bg-muted border-e border-muted-foreground" style="inset-inline-start: 0; width: 50%;"></span></div></div></div></div></div><span id="id-instructions" hidden="">Press Space to pick up. Left and Right move, Up and Down change the row, Shift with Left or Right changes the end. Space drops. Escape cancels. Enter opens.</span><span data-slot="timeline-rows-live" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></span><span data-slot="timeline-rows-alert" role="alert" aria-atomic="true" class="sr-only"></span></div>"`,
         );
     });
 });

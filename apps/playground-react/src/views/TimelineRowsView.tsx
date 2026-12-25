@@ -46,6 +46,7 @@ export function TimelineRowsView() {
     const [answerLine, setAnswerLine] = useState('');
     const [selected, setSelected] = useState<string | null>(null);
     const [opened, setOpened] = useState('');
+    const [openOnPress, setOpenOnPress] = useState(false);
     const [step, setStep] = useState<'15' | '30' | '60'>('15');
     const [formJobs, setFormJobs] = useState<TimelineBlock[]>(benchTimeline.slice(0, 3));
     /** The night: every change is kept, written back as instants. */
@@ -93,9 +94,18 @@ export function TimelineRowsView() {
                                 rows={benchRows}
                                 blocks={jobs}
                                 data-testid="timeline-rows-planner"
+                                openOn={openOnPress ? 'press' : 'double'}
                                 onChange={plan}
                                 onOpen={(job) => setOpened(job.title)}
                             />
+                            <label className="flex items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    checked={openOnPress}
+                                    onChange={(event) => setOpenOnPress(event.target.checked)}
+                                />
+                                Open a job on one press
+                            </label>
                             <p
                                 className="text-sm text-muted-foreground"
                                 data-testid="timeline-rows-answer"

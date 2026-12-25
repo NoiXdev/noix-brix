@@ -20,6 +20,7 @@ import {
     timelineFocusMove,
     timelineForm,
     timelineFreeLane,
+    timelineHitBounds,
     timelineHourMarks,
     timelineLanes,
     timelineMixed,
@@ -52,6 +53,7 @@ import {
     type ComponentPropsWithRef,
     type CSSProperties,
     type KeyboardEvent as ReactKeyboardEvent,
+    type MouseEvent as ReactMouseEvent,
     type PointerEvent as ReactPointerEvent,
     type ReactNode,
 } from 'react';
@@ -65,6 +67,7 @@ import {
     TIMELINE_ROWS_AXIS,
     TIMELINE_ROWS_BLOCK,
     TIMELINE_ROWS_BLOCK_GHOST,
+    TIMELINE_ROWS_BLOCK_HIT,
     TIMELINE_ROWS_BLOCK_MOVABLE,
     TIMELINE_ROWS_BLOCK_OPEN,
     TIMELINE_ROWS_BLOCK_TIME,
@@ -149,6 +152,11 @@ export type TimelineRowsProps<T extends TimelineTime = string> = Omit<
     /** Whether nothing can be moved; a block still selects and opens. */
     readonly?: boolean;
     /**
+     * What opens a block besides Enter: `'double'`, a double click (the default), or `'press'`, a
+     * single press or tap that did not become a drag. The focus never opens.
+     */
+    openOn?: 'double' | 'press';
+    /**
      * A block was moved or resized: its id, its row, its new start and end, how, the block and
      * where it was. `false` puts it back; a string puts it back and is said as the reason; a
      * promise is waited for.
@@ -160,7 +168,7 @@ export type TimelineRowsProps<T extends TimelineTime = string> = Omit<
     defaultSelected?: string | null;
     /** A press or the focus selected a block. */
     onSelectedChange?: (id: string | null) => void;
-    /** A block was opened: Enter on it at rest, or a double click. */
+    /** A block was opened: Enter on it at rest, a double click, or a press with `openOn="press"`. */
     onOpen?: (block: TimelineBlock<T>) => void;
     /**
      * A block's content, in place of its title and its time: a node, or a function of the block,
@@ -234,7 +242,20 @@ function runtimeZone(): string | undefined {
  * Escape puts it back and is cancelled in the capture phase (core's `carryEscapeGuard`), so a
  * dialog round the rows stays open. A held Space or Enter acts once. A hint bar under the rows
  * names the keys, and a polite live region says each place. Enter on a block at rest opens it
- * (`onOpen`); so does a double click.
+ * (`onOpen`); so does a double click, or with `openOn="press"` a single press or tap that did not
+ * become a drag, an assistive technology's click included, and a press on a selected block's edge
+ * handle that did not drag (never the focus alone, the click a key makes, nor a carried block; a
+ * double click then opens once).
+ *
+ * THE HIT AREA. A press lands on a block within 44px of time across, 48px under the touch control
+ * size, however narrow the block is drawn: a transparent hit area centred on the block, clamped
+ * inside its row's window, so a block at the window's end is never pushed and its hit area never
+ * leaves the row. The drawn look and the place do not change. Between two blocks in a lane the
+ * nearer one takes the press, the hit areas meeting halfway across the gap (two blocks that touch,
+ * with no gap, each get exactly their drawn width), and a drawn block always takes a press before
+ * any hit area. A press on a hit area is a press on its block: it
+ * focuses and selects it as it goes down, drags it, and opens it as the block does, under either
+ * `openOn`.
  *
  * THE ANSWER. Every drop that changes a block's place calls `onChange` once, with its id, its
  * row, its new start and end, `by` (`'pointer'` or `'key'`), the caller's block and where it was.
@@ -281,6 +302,7 @@ export function TimelineRows<T extends TimelineTime = string>({
     timeZone,
     locale: localeProp,
     readonly = false,
+    openOn = 'double',
     onChange,
     selected: selectedProp,
     defaultSelected = null,
@@ -541,14 +563,18 @@ export function TimelineRows<T extends TimelineTime = string>({
                 },
         );
         const count = Math.max(rest?.count ?? 1, ...drawn.map((entry) => entry.lane + 1));
+        const rowWindow = windowOf(row.id)!;
+        const spans = drawn.map((entry) => ({ ...entry.place, lane: entry.lane }));
         return {
             row,
-            window: windowOf(row.id)!,
+            window: rowWindow,
             // Over several days the first lane is the grid's 48px row.
             height: run
                 ? count * TIMELINE_ROWS_LANE + 2 * TIMELINE_ROWS_DAYS_PAD - TIMELINE_ROWS_PAD
                 : count * TIMELINE_ROWS_LANE + TIMELINE_ROWS_PAD,
             blocks: drawn,
+            // Each block's hit area, in the blocks' order: computed once for the row.
+            hits: spans.map((span) => timelineHitBounds(spans, span, rowWindow)),
         };
     });
 
@@ -778,8 +804,27 @@ export function TimelineRows<T extends TimelineTime = string>({
         if (next.rowId !== current.place.rowId) refocus(current.id);
     };
 
+    /**
+     * The block whose Enter or Space is down: the click a browser makes of that key (`detail` 0) is
+     * the key's, which opens or lifts on its own, never a press. It is forgotten once that click has
+     * been taken, once the key is up and its click is past, when the focus leaves the block, and on
+     * the next pointer press, so a key whose keyup lands elsewhere (a dialog Enter opened) blocks no
+     * later press.
+     */
+    const keyed = useRef<string | null>(null);
+    const keyedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => () => clearTimeout(keyedTimer.current), []);
+    const onBlockKeyUp = () => {
+        clearTimeout(keyedTimer.current);
+        keyedTimer.current = setTimeout(() => {
+            keyed.current = null;
+            keyedTimer.current = undefined;
+        }, 0);
+    };
+
     const onBlockKeyDown = (event: ReactKeyboardEvent<HTMLElement>, block: TimelineBlock<T>) => {
         const id = String(block.id);
+        if (event.key === ' ' || event.key === 'Enter') keyed.current = id;
         const current = carryRef.current;
         if (isHeldCarryKey(event.nativeEvent) && (event.key === ' ' || current !== null)) {
             event.preventDefault();
@@ -840,6 +885,7 @@ export function TimelineRows<T extends TimelineTime = string>({
     const carryFocusCheck = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     /** The focus leaving the carried block, by anything but Tab, puts it back. */
     const onBlockBlur = () => {
+        keyed.current = null;
         const current = carryRef.current;
         if (current === null) return;
         clearTimeout(carryFocusCheck.current);
@@ -975,12 +1021,14 @@ export function TimelineRows<T extends TimelineTime = string>({
         },
     });
 
+    /** A press on a block, or on its hit area, whose drag starts from the block's own box. */
     const onBlockPointerDown = (event: ReactPointerEvent<HTMLElement>, block: TimelineBlock<T>) => {
+        keyed.current = null;
         const id = String(block.id);
         if (!movable(block) || pendingRef.current !== null || carryRef.current !== null) return;
         const home = dataPlace(block);
-        const element = event.currentTarget;
-        if (home === null) return;
+        const element = blockElement(id);
+        if (home === null || element === null) return;
         if (drag.state.phase === 'idle') {
             const edge =
                 event.target instanceof Element
@@ -1009,9 +1057,47 @@ export function TimelineRows<T extends TimelineTime = string>({
         });
     };
 
-    /** A press selects; core's pointer engine swallows the click a drag's release makes. */
-    const onBlockClick = (block: TimelineBlock<T>) => {
-        setSelected(String(block.id));
+    /**
+     * A press selects; core's pointer engine swallows the click a drag's release makes, so a click
+     * that arrives, on the block or on an edge handle, is a press that did not move. With
+     * `openOn="press"` it opens too, an assistive technology's included: not the click a key makes
+     * (Enter opens and Space lifts on their own), not a double click's second (`detail` 2 or more),
+     * and not while the block is carried.
+     */
+    const onBlockClick = (event: ReactMouseEvent<HTMLElement>, block: TimelineBlock<T>) => {
+        const id = String(block.id);
+        setSelected(id);
+        const byKey = event.detail === 0 && keyed.current === id;
+        keyed.current = null;
+        if (openOn !== 'press' || event.detail >= 2) return;
+        if (byKey || carryRef.current?.id === id) return;
+        onOpen?.(block);
+    };
+
+    const onBlockDoubleClick = (block: TimelineBlock<T>) => {
+        if (openOn === 'double') onOpen?.(block);
+    };
+
+    /**
+     * A press beside a narrow block, on its hit area, is a press on the block: it takes the focus,
+     * and so the selection, as the press goes down, so a drag from there starts on a selected block.
+     */
+    const onHitPointerDown = (event: ReactPointerEvent<HTMLElement>, block: TimelineBlock<T>) => {
+        blockElement(String(block.id))?.focus({ preventScroll: true });
+        onBlockPointerDown(event, block);
+    };
+
+    /** A hit area's place: the block's own top and height, and its stretch of the row. */
+    const hitStyle = (item: { place: TimelinePlace; lane: number }, bounds: TimelineSpan) => {
+        const own = blockStyle(item.place, item.lane);
+        return {
+            top: own.top,
+            height: own.height,
+            '--brix-timeline-hit-start': own.insetInlineStart,
+            '--brix-timeline-hit-width': own.width,
+            '--brix-timeline-hit-from': share(bounds.start),
+            '--brix-timeline-hit-to': share(bounds.end),
+        } as CSSProperties;
     };
 
     const copyBlock =
@@ -1222,6 +1308,31 @@ export function TimelineRows<T extends TimelineTime = string>({
                                                       />
                                                   ))
                                                 : null}
+                                            {entry.blocks.map((item, index) => (
+                                                <span
+                                                    key={`hit-${item.id}`}
+                                                    aria-hidden="true"
+                                                    data-slot="timeline-rows-hit"
+                                                    className={cn(
+                                                        TIMELINE_ROWS_BLOCK_HIT,
+                                                        movable(item.block) &&
+                                                            TIMELINE_ROWS_BLOCK_MOVABLE,
+                                                    )}
+                                                    style={hitStyle(item, entry.hits[index]!)}
+                                                    onPointerDown={(event) =>
+                                                        onHitPointerDown(event, item.block)
+                                                    }
+                                                    // The span takes no focus: a mouse press's default
+                                                    // would move it off the block just focused.
+                                                    onMouseDown={(event) => event.preventDefault()}
+                                                    onClick={(event) =>
+                                                        onBlockClick(event, item.block)
+                                                    }
+                                                    onDoubleClick={() =>
+                                                        onBlockDoubleClick(item.block)
+                                                    }
+                                                />
+                                            ))}
                                             {entry.blocks.map((item) => {
                                                 const tone = blockTone(item.block.tone);
                                                 const isSelected = selected === item.id;
@@ -1272,6 +1383,7 @@ export function TimelineRows<T extends TimelineTime = string>({
                                                         onKeyDown={(event) =>
                                                             onBlockKeyDown(event, item.block)
                                                         }
+                                                        onKeyUp={onBlockKeyUp}
                                                         onFocus={() => {
                                                             // As the Vue model does, an unchanged id is not reported.
                                                             if (selected !== item.id)
@@ -1281,8 +1393,12 @@ export function TimelineRows<T extends TimelineTime = string>({
                                                         onPointerDown={(event) =>
                                                             onBlockPointerDown(event, item.block)
                                                         }
-                                                        onClick={() => onBlockClick(item.block)}
-                                                        onDoubleClick={() => onOpen?.(item.block)}
+                                                        onClick={(event) =>
+                                                            onBlockClick(event, item.block)
+                                                        }
+                                                        onDoubleClick={() =>
+                                                            onBlockDoubleClick(item.block)
+                                                        }
                                                     >
                                                         {content(
                                                             {

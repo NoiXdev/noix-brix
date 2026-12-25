@@ -79,6 +79,17 @@ export const TIMELINE_ROWS_CLOSED_AFTER = 'border-s border-muted-foreground';
  */
 export const TIMELINE_ROWS_BLOCK =
     'absolute grid content-start gap-px overflow-hidden rounded-[5px] px-1.5 py-[3px] text-start text-[11.5px] leading-[15px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+/**
+ * A block's hit area: transparent and drawn under every block of its row, so a drawn block always
+ * takes a press first. It is at least `--brix-timeline-hit` wide (44px, WCAG 2.5.5's target size;
+ * 48px under the touch control size), centred on its block, and never wider than its stretch
+ * (`--brix-timeline-hit-from` to `--brix-timeline-hit-to`: the window, cut halfway to the nearest
+ * neighbour in the lane), inside which it is clamped, so a block at the window's end is never
+ * pushed and its hit area never leaves the row. The block's own start and width come in as
+ * `--brix-timeline-hit-start` and `--brix-timeline-hit-width`; a wide block's hit area is itself.
+ */
+export const TIMELINE_ROWS_BLOCK_HIT =
+    'absolute [--brix-timeline-hit-size:min(max(var(--brix-timeline-hit,44px),var(--brix-timeline-hit-width)),calc(var(--brix-timeline-hit-to)_-_var(--brix-timeline-hit-from)))] w-(--brix-timeline-hit-size) start-[clamp(var(--brix-timeline-hit-from),calc(var(--brix-timeline-hit-start)_+_var(--brix-timeline-hit-width)/2_-_var(--brix-timeline-hit-size)/2),calc(var(--brix-timeline-hit-to)_-_var(--brix-timeline-hit-size)))]';
 export const TIMELINE_ROWS_BLOCK_TITLE = 'truncate font-bold';
 export const TIMELINE_ROWS_BLOCK_TIME = 'truncate tabular-nums';
 

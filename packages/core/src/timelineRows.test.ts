@@ -13,6 +13,7 @@ import {
     timelineForm,
     timelineHourMarks,
     timelineFreeLane,
+    timelineHitBounds,
     timelineLanes,
     timelineMixed,
     timelineMinutes,
@@ -168,6 +169,42 @@ describe('timelineLanes', () => {
         expect(lanes.get('0')).toBe(0);
         expect(count).toBe(1);
         expect(timelineLanes([]).count).toBe(1);
+    });
+});
+
+describe('timelineHitBounds', () => {
+    const window = { start: 480, end: 1020 };
+
+    it('takes the whole window for a block alone in its lane', () => {
+        const span = { start: 600, end: 615, lane: 0 };
+        expect(timelineHitBounds([span], span, window)).toEqual(window);
+    });
+
+    it('stops halfway across the gap to the nearest neighbour on each side', () => {
+        const left = { start: 540, end: 570, lane: 0 };
+        const span = { start: 600, end: 615, lane: 0 };
+        const right = { start: 630, end: 660, lane: 0 };
+        const far = { start: 700, end: 720, lane: 0 };
+        expect(timelineHitBounds([left, span, right, far], span, window)).toEqual({
+            start: 585,
+            end: 622.5,
+        });
+    });
+
+    it('stops at a neighbour it touches, and ignores other lanes and unusable spans', () => {
+        const touching = { start: 570, end: 600, lane: 0 };
+        const span = { start: 600, end: 615, lane: 0 };
+        const other = { start: 615, end: 630, lane: 1 };
+        const broken = { start: Number.NaN, end: 640, lane: 0 };
+        expect(timelineHitBounds([touching, span, other, broken], span, window)).toEqual({
+            start: 600,
+            end: 1020,
+        });
+    });
+
+    it('always holds the block, even one outside its window', () => {
+        const span = { start: 1010, end: 1030, lane: 0 };
+        expect(timelineHitBounds([span], span, window)).toEqual({ start: 480, end: 1030 });
     });
 });
 

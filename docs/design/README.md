@@ -11614,3 +11614,39 @@ reads the start still reads the new one: the sentence, the presets, the dates un
 the builder's off-start warning. Turning the prop back on writes nothing by itself; only a start
 that moves after it does. Both packages, with suites in each; the playground's "A moved start"
 block has a "Follow the start" checkbox beside its button.
+
+### Timeline rows: open on one press, and a minimum hit width, as built (issue 225)
+
+`TimelineRows` takes `openOn` (Vue `open-on`), `'double' | 'press'`, `'double'` by default, which
+keeps today's opening: Enter on a block at rest, or a double click. With `'press'`, one press or
+tap on a block that did not become a drag opens it too (`open`, the event Enter fires), and still
+selects it, and so does an assistive technology's click, which has no press count. The focus
+never opens; the click a browser makes of Enter or Space (`detail` 0) is the key's, so Space lifts
+and Enter opens once, as before. The key is remembered on its block until that click is taken, its
+keyup is past, the focus leaves the block or a pointer goes down, so an Enter whose keyup lands in
+a dialog it opened blocks no later press. A carried block does not open; the second click of a
+double click and the `dblclick` are left out, so a double click opens once; a drag's release
+click is swallowed by the pointer engine, as before. A press on a selected block's edge handle
+that did not drag opens the block as a press on it does, because the engine swallows the click of
+every press that did drag: a narrow selected block is mostly its handles, and a tap on it has to
+open it.
+
+Every block is given a hit area, a transparent `span` (`TIMELINE_ROWS_BLOCK_HIT`,
+`data-slot="timeline-rows-hit"`, `aria-hidden`) at the block's top and height, at least 44px wide
+(WCAG 2.5.5's target size) and 48px under the touch control size (the house floor there, set as
+`--brix-timeline-hit` on the root in `control-size.css`), centred on its block. It is clamped
+inside a stretch of its row: the row's window, cut halfway across the gap to the nearest block
+before and after it in the same lane (core's `timelineHitBounds`). So a block at the window's end
+is never pushed and its hit area never leaves the window, and of two neighbours **the nearer one
+takes a press in the empty time between them**. Every hit area of a row is drawn before every
+block, so **a drawn block always takes a press before any hit area** (its own or a neighbour's,
+in another lane included), and the lifted block's layer is untouched. A press on a hit area is a
+press on its block: it focuses and selects the block as the pointer goes down, starts the block's
+drag from the block's own box, and opens it as the block does. The hit areas are drawn under
+`'double'` too, where a double click on one opens its block, and a movable block's hit area takes
+the block's move cursor: the cursor over the empty time near a narrow block says that a press
+there takes the block, which is intended. The block's drawn look, its place and its markup are
+unchanged, so no page was made. The hit area is the block's sibling rather than a part of it,
+because the block's `overflow-hidden` box clips a child's hit-testing as well as its paint. Both packages, with
+suites in each and core's; the "Two benches" block of both playground pages has an "Open a job on
+one press" checkbox. What no browser has seen is in `docs/residuals.md`.

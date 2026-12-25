@@ -7400,6 +7400,13 @@
             "description": "The lane a moving span takes among spans that keep their lanes: the lowest lane in which it overlaps none of them (two spans that only touch do not overlap). A carried block takes it, so the blocks around it stay where they are at rest while it moves; the lanes are worked out anew with `timelineLanes` once the move is settled. A placed span that is not usable takes no room."
           },
           {
+            "name": "timelineHitBounds",
+            "kind": "function",
+            "signature": "(placed: readonly { start: number; end: number; lane: number; }[], span: { start: number; end: number; lane: number; }, window: TimelineSpan) => TimelineSpan",
+            "value": null,
+            "description": "The stretch of time a block's hit area may take, for a hit area wider than a narrow block: the block's row window, cut halfway across the gap to the nearest block before and after it in the same lane, so of two neighbours the nearer one takes a press in the empty time between them, and no hit area reaches a neighbour or leaves the window. It always holds the block itself. Spans in other lanes, spans that are not usable and spans that overlap it are left out."
+          },
+          {
             "name": "timelineHourMarks",
             "kind": "function",
             "signature": "(axis: TimelineSpan) => number[]",

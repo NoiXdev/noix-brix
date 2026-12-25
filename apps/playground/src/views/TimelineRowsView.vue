@@ -51,6 +51,7 @@ function plan(change: TimelineRowsChange): Promise<boolean | string> {
     });
 }
 const opened = ref('');
+const openOnPress = ref(false);
 
 const lockedJobs = benchTimeline.map((job) =>
     job.id === 'fork' ? { ...job, locked: true, title: 'Fork service (booked)' } : job,
@@ -101,9 +102,14 @@ function keepNight(change: TimelineRowsChange): void {
                         :rows="benchRows"
                         :blocks="jobs"
                         data-testid="timeline-rows-planner"
+                        :open-on="openOnPress ? 'press' : 'double'"
                         @change="plan"
                         @open="(job: TimelineBlock) => (opened = job.title)"
                     />
+                    <label class="flex items-center gap-2 text-sm">
+                        <input v-model="openOnPress" type="checkbox" />
+                        Open a job on one press
+                    </label>
                     <p class="text-sm text-muted-foreground" data-testid="timeline-rows-answer">
                         {{ answerLine || 'Move a job to see the answer.' }}
                     </p>
