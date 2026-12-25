@@ -311,6 +311,14 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `steps` (`--primary` at five strengths), and a segment's `role` overrides either. `label` and
   `total` draw a head, `unit` and `format` write the values, `size` is `sm` (10px) or `md` (14px).
   With `legend={false}` the bar is an image named by its parts. It does not use the chart library.
+- `PieChart`, with the types `PieSlice` and `PieCentre`: a pie, or a donut with `hole`, drawn in
+  SVG, with a legend and a data table behind the drawing. At most five parts take a series colour;
+  past `maxCategories` marks (6, "Other" counted) the rest fold into a hatched "Other", and a part
+  at 0 or under is left out and said in the summary. One tab stop: the arrows move between the
+  slices and clamp, Home and End reach the ends, Escape lets go, and Enter or a click calls
+  `onSlicePress` where it is given. `table="toggle"` adds a Chart and Table choice, `printTable`
+  prints the table, `loading`, `error` and `onRetry` draw the states, and `centre` replaces the
+  hole's words. It does not use the chart library.
 - `Meter` and `MeterList`, with the type `MeterItem`: one horizontal bar for a value out of a
   `max` (100 by default), with a `label` and a readout of the value and its share, drawn in HTML,
   and the same bar option by option for results counted per option. The track is `role="meter"`,

@@ -246,6 +246,7 @@ describe('PieChart', () => {
 
         const empty = draw({ slices: [{ id: 'a', label: 'A', value: 0 }] });
         expect(empty.get('[data-slot="empty-state"]').text()).toContain('No data');
+        expect(empty.get('[data-slot="pie-chart"]').attributes('aria-describedby')).toBeUndefined();
         empty.unmount();
     });
 

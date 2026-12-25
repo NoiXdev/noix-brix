@@ -6,7 +6,7 @@
   "summary": "A pie or a donut: the parts of one whole, as slices with a legend and a data table.",
   "playground": {
     "vue": "/pie-chart",
-    "react": null
+    "react": "/pie-chart"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -157,5 +157,161 @@
     "types": ["PieCentre", "PieSlice"],
     "example": "<script setup lang=\"ts\">\nimport { PieChart, type PieSlice } from '@noix-dev/brix-vue';\n\nconst jobs: PieSlice[] = [\n    { id: 'tune-up', label: 'Tune-up', value: 42 },\n    { id: 'brakes', label: 'Brakes', value: 28 },\n    { id: 'wheels', label: 'Wheels and tyres', value: 23 },\n    { id: 'drivetrain', label: 'Drivetrain', value: 17 },\n    { id: 'e-bike', label: 'E-bike service', value: 11 },\n    { id: 'bells', label: 'Bells', value: 5 },\n    { id: 'lights', label: 'Lights', value: 4 },\n];\n</script>\n\n<template>\n    <PieChart :slices=\"jobs\" label=\"Jobs by type this month\" hole />\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "PieChart",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A pie, or a donut with `hole`: the parts of one whole as slices, clockwise from twelve in the caller's order, each in a series colour, with a legend beside it and a data table behind it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "slices",
+            "type": "PieSlice[]",
+            "required": true,
+            "default": null,
+            "description": "The parts, in the order they are drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the group, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hole",
+            "type": "boolean | number",
+            "required": false,
+            "default": "false",
+            "description": "`true` draws a donut, a hole at 62 % of the radius; a number is its own share.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxCategories",
+            "type": "number",
+            "required": false,
+            "default": "6",
+            "description": "The most marks drawn, \"Other\" counted; between 2 and 6, and 6 when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Turns a value into text; the number in `locale` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "caption",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The word under the total in a donut's hole; \"Total\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table instead of the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale numbers and shares are written in; the provided language (`UiLanguageProvider`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSlicePress",
+            "type": "(slice: PieSlice | null, holds: PieSlice[]) => void",
+            "required": false,
+            "default": null,
+            "description": "A slice was pressed, by Enter, Space or a click; \"Other\" hands back what it holds.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The error's \"Try again\" was pressed; without it the error draws no button.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "centre",
+            "type": "(centre: PieCentre) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The hole's words, in place of the total and the held slice.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["PieCentre", "PieSlice"],
+    "example": "import { PieChart, type PieSlice } from '@noix-dev/brix-react';\n\nconst jobs: PieSlice[] = [\n    { id: 'tune-up', label: 'Tune-up', value: 42 },\n    { id: 'brakes', label: 'Brakes', value: 28 },\n    { id: 'wheels', label: 'Wheels and tyres', value: 23 },\n    { id: 'drivetrain', label: 'Drivetrain', value: 17 },\n    { id: 'e-bike', label: 'E-bike service', value: 11 },\n    { id: 'bells', label: 'Bells', value: 5 },\n    { id: 'lights', label: 'Lights', value: 4 },\n];\n\nexport function Example() {\n    return <PieChart slices={jobs} label=\"Jobs by type this month\" hole />;\n}\n"
+  }
 }

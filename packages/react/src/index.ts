@@ -105,6 +105,8 @@ export { Switch, SwitchField } from './components/switch';
 export { Sparkline } from './components/sparkline';
 export { SegmentedBar } from './components/segmented-bar';
 export type { BarSegment } from './components/segmented-bar';
+export { PieChart } from './components/pie-chart';
+export type { PieCentre, PieSlice } from './components/pie-chart';
 export { Meter, MeterList } from './components/meter';
 export type { MeterItem } from './components/meter';
 export { ProgressBar } from './components/progress-bar';

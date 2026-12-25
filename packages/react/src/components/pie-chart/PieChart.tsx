@@ -1,0 +1,567 @@
+import {
+    PIE_CHART_LABELS,
+    PIE_CHART_OTHER_INSET,
+    PIE_CHART_RADIUS,
+    PIE_CHART_RING_OFFSET,
+    PIE_CHART_SIZE,
+    chartMarkKey,
+    createNumberFormat,
+    formatLabel,
+    formatShare,
+    pieChartLayout,
+    pieHoleRadius,
+    pieReadoutAnchor,
+    pieSliceLift,
+    pieSlicePath,
+} from '@noix-dev/brix-core';
+import { useId, useMemo, useRef, useState } from 'react';
+import type { ComponentPropsWithRef, FocusEvent, KeyboardEvent, ReactNode } from 'react';
+import { useUiLanguage } from '../../language';
+import { cn } from '../../lib/cn';
+import { CHART_MARK_FOCUS, READOUT, READOUT_HEADING, READOUT_VALUE } from '../../lib/chartReadout';
+import { useFamilyLabels } from '../../lib/familyLabels';
+import { EmptyState, Skeleton } from '../empty-state';
+import { SegmentedChoice } from '../segmented-choice';
+import {
+    Table,
+    TableBody,
+    TableCaption,
+    TableCell,
+    TableFooter,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '../table';
+import type { PieCentre, PieSlice } from './pieSlice';
+import {
+    PIE_CENTRE_CAPTION,
+    PIE_CENTRE_VALUE,
+    PIE_CHART,
+    PIE_CHART_BODY,
+    PIE_CHART_CENTRE_SLOT,
+    PIE_CHART_ERROR,
+    PIE_CHART_HEAD,
+    PIE_CHART_LEGEND,
+    PIE_CHART_LEGEND_ITEM,
+    PIE_CHART_LEGEND_SHARE,
+    PIE_CHART_LEGEND_VALUE,
+    PIE_CHART_LOADING,
+    PIE_CHART_LOADING_BAR,
+    PIE_CHART_LOADING_BARS,
+    PIE_CHART_LOADING_RING,
+    PIE_CHART_NUMBER,
+    PIE_CHART_NUMBER_HEAD,
+    PIE_CHART_PLOT,
+    PIE_CHART_PRINT_CHART,
+    PIE_CHART_RETRY,
+    PIE_CHART_SLICES,
+    PIE_CHART_SVG,
+    PIE_CHART_SWATCH,
+    PIE_CHART_SWATCH_OTHER,
+    PIE_CHART_TABLE_HIDDEN,
+    PIE_CHART_TABLE_PRINT,
+    PIE_HATCH_GROUND,
+    PIE_HATCH_STRIPE,
+    PIE_OTHER,
+    PIE_SLICE,
+} from './pieChartClasses';
+
+export type PieChartProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+    /** The parts, in the order they are drawn. */
+    slices: PieSlice[];
+    /** The chart's name, which the group, the table's caption and the summary carry. */
+    label: string;
+    /** `true` draws a donut, a hole at 62 % of the radius; a number is its own share. */
+    hole?: boolean | number;
+    /** The most marks drawn, "Other" counted; between 2 and 6, and 6 when not given. */
+    maxCategories?: number;
+    /** Turns a value into text; the number in `locale` when not given. */
+    formatValue?: (value: number) => string;
+    /** The word under the total in a donut's hole; "Total" when not given. */
+    caption?: string;
+    /** `toggle` adds the Chart and Table choice; the table is always behind the drawing. */
+    table?: 'hidden' | 'toggle';
+    /** Prints the data table instead of the drawing. */
+    printTable?: boolean;
+    /** Draws the loading look; the chart is busy. */
+    loading?: boolean;
+    /** Draws the chart's error in its place, the caller's words. */
+    error?: string;
+    /** The summary a screen reader hears, in place of the one the chart computes. */
+    summary?: string;
+    /**
+     * The locale numbers and shares are written in; the provided language (`UiLanguageProvider`)
+     * when not given, else the runtime's own.
+     */
+    locale?: string;
+    /** A slice was pressed, by Enter, Space or a click; "Other" hands back what it holds. */
+    onSlicePress?: (slice: PieSlice | null, holds: PieSlice[]) => void;
+    /** The error's "Try again" was pressed; without it the error draws no button. */
+    onRetry?: () => void;
+    /** The hole's words, in place of the total and the held slice. */
+    centre?: (centre: PieCentre) => ReactNode;
+};
+
+const ROLE = /^--[\w-]+$/;
+const HALF = PIE_CHART_SIZE / 2;
+
+/**
+ * A pie, or a donut with `hole`: the parts of one whole as slices, clockwise from twelve in the
+ * caller's order, each in a series colour, with a legend beside it and a data table behind it.
+ *
+ * At most five parts take a colour of their own; with more than `maxCategories` marks (six by
+ * default, "Other" counted), the largest keep their colour and the rest fold into one "Other", always
+ * last, drawn hatched inside a 1.5px ring of the secondary ink (core's `pieChartLayout`). A part at
+ * 0 or under, or not a finite number, is left out and said in the summary. The shares add up to
+ * exactly 100 %.
+ *
+ * The chart is one tab stop with a roving `tabIndex` on its slices: the arrows move between them in
+ * order and clamp at the ends (ArrowRight and ArrowDown to the next, ArrowLeft and ArrowUp to the
+ * one before), Home and End go to the first and the last, Escape lets the held slice go, and Enter
+ * or Space calls `onSlicePress` where it is given. A polite status line says the slice the keyboard
+ * reaches; the focused slice moves 4px out and takes a ring past a 1px gap. A donut's hole says the
+ * total at rest and the held slice's share and value; a pie draws the readout beside the slice
+ * instead. `centre` replaces the hole's words.
+ *
+ * Behind the drawing a data table holds the same list for a screen reader (the legend is hidden
+ * from it); `table="toggle"` adds a Chart and Table choice that draws the table in the chart's place,
+ * and `printTable` prints the table instead of the drawing. `loading`, `error` and a chart with
+ * nothing above 0 draw their own states; `onRetry` adds "Try again" to the error. Right to left the
+ * slices run anticlockwise and the legend sits on the inline end, as always. Nothing moves: the lift
+ * is not animated.
+ */
+export function PieChart({
+    slices,
+    label,
+    hole = false,
+    maxCategories = 6,
+    formatValue,
+    caption,
+    table = 'hidden',
+    printTable = false,
+    loading = false,
+    error,
+    summary,
+    locale: localeProp,
+    onSlicePress,
+    onRetry,
+    centre: centreSlot,
+    className,
+    ...rest
+}: PieChartProps) {
+    const labels = useFamilyLabels(PIE_CHART_LABELS);
+    const provided = useUiLanguage();
+    const locale = localeProp ?? provided;
+    // A url(#…) reference reads the id as a fragment, so the characters React writes round it go.
+    const id = `pie-${useId().replace(/[^\w-]/g, '')}`;
+    const hatchId = `${id}-hatch`;
+    const summaryId = `${id}-summary`;
+
+    const [view, setView] = useState<'chart' | 'table'>('chart');
+    const [active, setActive] = useState(-1);
+    const [rover, setRover] = useState(0);
+    const [focusInside, setFocusInside] = useState(false);
+    const [byPointer, setByPointer] = useState(false);
+    const [status, setStatus] = useState('');
+    const sliceEls = useRef<Array<SVGPathElement | null>>([]);
+
+    const layout = useMemo(() => pieChartLayout(slices, maxCategories), [slices, maxCategories]);
+    const inner = pieHoleRadius(hole);
+
+    const valueText = (value: number): string =>
+        formatValue ? formatValue(value) : createNumberFormat(locale).format(value);
+
+    const marks = layout.parts.map((part, index) => {
+        const other = part.slice === null;
+        const name = part.slice?.label ?? labels.chartOther;
+        const role =
+            part.slice?.role !== undefined && ROLE.test(part.slice.role) ? part.slice.role : null;
+        const fill = other ? `url(#${hatchId})` : `var(${role ?? `--series-${(index % 5) + 1}`})`;
+        const shape = {
+            cx: HALF,
+            cy: HALF,
+            radius: PIE_CHART_RADIUS,
+            inner,
+            start: part.start,
+            end: part.end,
+        };
+        const value = valueText(part.value);
+        const share = formatShare(part.share, locale);
+        const named = formatLabel(labels.pieChartSlice, { label: name, value, share });
+        const position = formatLabel(labels.chartMarkPosition, {
+            index: index + 1,
+            count: layout.parts.length,
+        });
+        return {
+            part,
+            key: part.slice?.id ?? '\u0000other',
+            other,
+            label: name,
+            fill,
+            value,
+            share,
+            name: `${named}, ${position}`,
+            path: pieSlicePath(shape) ?? '',
+            ring: pieSlicePath(shape, PIE_CHART_RING_OFFSET),
+            inset: other ? pieSlicePath(shape, -PIE_CHART_OTHER_INSET) : null,
+            lift: pieSliceLift(part.start, part.end),
+            anchor: pieReadoutAnchor(part.start, part.end),
+        };
+    });
+
+    const totalText = valueText(layout.total);
+
+    let summaryText = summary;
+    if (summaryText === undefined) {
+        const said = [
+            formatLabel(labels.pieChartSummary, {
+                count: layout.parts.length,
+                total: totalText,
+            }),
+        ];
+        const otherPart = layout.parts.find((part) => part.slice === null);
+        if (otherPart) {
+            said.push(
+                formatLabel(labels.pieChartOtherHolds, {
+                    labels: otherPart.holds.map((slice) => slice.label).join(', '),
+                }),
+            );
+        }
+        if (layout.left.length > 0) {
+            said.push(
+                formatLabel(labels.pieChartLeftOut, {
+                    labels: layout.left.map((slice) => slice.label).join(', '),
+                }),
+            );
+        }
+        summaryText = said.join('. ');
+    }
+
+    const held = marks[active] ?? null;
+    const centre: PieCentre = {
+        total: totalText,
+        active: held
+            ? { label: held.label, value: held.value, share: held.share, other: held.other }
+            : null,
+    };
+    const ringShown = focusInside && !byPointer && held !== null;
+    const stop = Math.min(rover, marks.length - 1);
+
+    const hold = (index: number): void => {
+        setActive(index);
+        setRover(index);
+    };
+
+    const press = (index: number): void => {
+        const mark = marks[index];
+        if (!mark || !onSlicePress) return;
+        onSlicePress(mark.part.slice, mark.part.holds);
+    };
+
+    const onKeyDown = (event: KeyboardEvent<SVGGElement>): void => {
+        const action = chartMarkKey(event, active, marks.length);
+        if (action === null) return;
+        event.preventDefault();
+        setByPointer(false);
+        if (action.kind === 'move') {
+            hold(action.index);
+            setStatus(marks[action.index]!.name);
+            sliceEls.current[action.index]?.focus();
+        } else if (action.kind === 'release') {
+            setActive(-1);
+            setStatus('');
+        } else if (action.kind === 'press') {
+            press(active);
+        }
+    };
+
+    const onBlur = (event: FocusEvent<SVGGElement>): void => {
+        const next = event.relatedTarget as Node | null;
+        if (next && event.currentTarget.contains(next)) return;
+        setFocusInside(false);
+        setActive(-1);
+    };
+
+    const readoutStyle = held
+        ? {
+              insetInlineStart: `${held.anchor.x * 100}%`,
+              top: `${held.anchor.y * 100}%`,
+              transform: held.anchor.side === 'end' ? 'translateY(-50%)' : 'translate(-100%, -50%)',
+          }
+        : undefined;
+
+    let body: ReactNode;
+    if (loading) {
+        body = (
+            <div data-slot="pie-chart-loading" className={PIE_CHART_LOADING}>
+                <span role="status" className="sr-only">
+                    {labels.chartLoading}
+                </span>
+                <svg
+                    viewBox={`0 0 ${PIE_CHART_SIZE} ${PIE_CHART_SIZE}`}
+                    aria-hidden="true"
+                    className={PIE_CHART_LOADING_RING}
+                >
+                    <circle cx={HALF} cy={HALF} r="74.5" />
+                </svg>
+                <span className={PIE_CHART_LOADING_BARS}>
+                    <Skeleton shape="block" className={cn(PIE_CHART_LOADING_BAR, 'w-[80%]')} />
+                    <Skeleton shape="block" className={cn(PIE_CHART_LOADING_BAR, 'w-[65%]')} />
+                    <Skeleton shape="block" className={cn(PIE_CHART_LOADING_BAR, 'w-[50%]')} />
+                </span>
+            </div>
+        );
+    } else if (error) {
+        body = (
+            <div data-slot="pie-chart-error" role="alert" className={PIE_CHART_ERROR}>
+                <span>{error}</span>
+                {onRetry ? (
+                    <button type="button" className={PIE_CHART_RETRY} onClick={() => onRetry()}>
+                        {labels.statTileRetry}
+                    </button>
+                ) : null}
+            </div>
+        );
+    } else if (marks.length === 0) {
+        body = <EmptyState title={labels.chartEmptyTitle} />;
+    } else {
+        body = (
+            <>
+                <p id={summaryId} data-slot="pie-chart-summary" className="sr-only">
+                    {summaryText}
+                </p>
+                <span
+                    data-slot="pie-chart-status"
+                    role="status"
+                    aria-live="polite"
+                    className="sr-only"
+                >
+                    {status}
+                </span>
+                {view === 'chart' ? (
+                    <div
+                        data-slot="pie-chart-body"
+                        className={cn(PIE_CHART_BODY, printTable && PIE_CHART_PRINT_CHART)}
+                    >
+                        <div data-slot="pie-chart-plot" className={PIE_CHART_PLOT}>
+                            <svg
+                                viewBox={`0 0 ${PIE_CHART_SIZE} ${PIE_CHART_SIZE}`}
+                                className={PIE_CHART_SVG}
+                            >
+                                <defs>
+                                    <pattern
+                                        id={hatchId}
+                                        width="6"
+                                        height="6"
+                                        patternUnits="userSpaceOnUse"
+                                        patternTransform="rotate(45)"
+                                    >
+                                        <rect width="6" height="6" className={PIE_HATCH_GROUND} />
+                                        <rect
+                                            width="2.4"
+                                            height="6"
+                                            fillOpacity="0.35"
+                                            className={PIE_HATCH_STRIPE}
+                                        />
+                                    </pattern>
+                                </defs>
+                                <g
+                                    data-slot="pie-chart-slices"
+                                    className={PIE_CHART_SLICES}
+                                    onKeyDown={onKeyDown}
+                                    onBlur={onBlur}
+                                    onPointerDown={() => setByPointer(true)}
+                                    onPointerLeave={() => {
+                                        if (!focusInside) setActive(-1);
+                                    }}
+                                >
+                                    {marks.map((mark, index) => (
+                                        <g
+                                            key={mark.key}
+                                            transform={
+                                                index === active
+                                                    ? `translate(${mark.lift.dx} ${mark.lift.dy})`
+                                                    : undefined
+                                            }
+                                        >
+                                            <path
+                                                ref={(element) => {
+                                                    sliceEls.current[index] = element;
+                                                }}
+                                                data-slot="pie-chart-slice"
+                                                data-other={mark.other ? '' : undefined}
+                                                data-active={index === active ? '' : undefined}
+                                                role="img"
+                                                aria-label={mark.name}
+                                                tabIndex={index === stop ? 0 : -1}
+                                                d={mark.path}
+                                                style={{ fill: mark.fill }}
+                                                className={PIE_SLICE}
+                                                onFocus={() => {
+                                                    setFocusInside(true);
+                                                    hold(index);
+                                                }}
+                                                onPointerEnter={() => setActive(index)}
+                                                onClick={() => press(index)}
+                                            />
+                                            {mark.inset ? (
+                                                <path
+                                                    data-slot="pie-chart-other-ring"
+                                                    aria-hidden="true"
+                                                    d={mark.inset}
+                                                    className={PIE_OTHER}
+                                                />
+                                            ) : null}
+                                            {ringShown && index === active && mark.ring ? (
+                                                <path
+                                                    data-slot="pie-chart-focus"
+                                                    aria-hidden="true"
+                                                    d={mark.ring}
+                                                    className={CHART_MARK_FOCUS}
+                                                />
+                                            ) : null}
+                                        </g>
+                                    ))}
+                                </g>
+                                {inner > 0 ? (
+                                    <g data-slot="pie-chart-centre" aria-hidden="true">
+                                        {centreSlot ? null : (
+                                            <>
+                                                <text
+                                                    x={HALF}
+                                                    y={HALF + 3}
+                                                    textAnchor="middle"
+                                                    className={PIE_CENTRE_VALUE}
+                                                >
+                                                    {held ? held.share : totalText}
+                                                </text>
+                                                <text
+                                                    x={HALF}
+                                                    y={HALF + 21}
+                                                    textAnchor="middle"
+                                                    className={PIE_CENTRE_CAPTION}
+                                                >
+                                                    {held
+                                                        ? `${held.label} · ${held.value}`
+                                                        : (caption ?? labels.pieChartTotal)}
+                                                </text>
+                                            </>
+                                        )}
+                                    </g>
+                                ) : null}
+                            </svg>
+                            {inner > 0 && centreSlot ? (
+                                <div
+                                    data-slot="pie-chart-centre-slot"
+                                    aria-hidden="true"
+                                    className={PIE_CHART_CENTRE_SLOT}
+                                >
+                                    {centreSlot(centre)}
+                                </div>
+                            ) : null}
+                            {inner === 0 && held ? (
+                                <div
+                                    data-slot="pie-chart-readout"
+                                    aria-hidden="true"
+                                    className={READOUT}
+                                    style={readoutStyle}
+                                >
+                                    <span className={READOUT_HEADING}>{held.label}</span>
+                                    <span className={READOUT_VALUE}>
+                                        {held.value} · {held.share}
+                                    </span>
+                                </div>
+                            ) : null}
+                        </div>
+                        <ul
+                            data-slot="pie-chart-legend"
+                            aria-hidden="true"
+                            className={PIE_CHART_LEGEND}
+                        >
+                            {marks.map((mark) => (
+                                <li key={mark.key} className={PIE_CHART_LEGEND_ITEM}>
+                                    <span
+                                        className={cn(
+                                            PIE_CHART_SWATCH,
+                                            mark.other && PIE_CHART_SWATCH_OTHER,
+                                        )}
+                                        style={mark.other ? undefined : { background: mark.fill }}
+                                    />
+                                    <span>{mark.label}</span>
+                                    <span className={PIE_CHART_LEGEND_VALUE}>
+                                        {mark.value} ·{' '}
+                                        <span className={PIE_CHART_LEGEND_SHARE}>{mark.share}</span>
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ) : null}
+                <Table
+                    containerClass={cn(
+                        view === 'chart' && PIE_CHART_TABLE_HIDDEN,
+                        view === 'chart' && printTable && PIE_CHART_TABLE_PRINT,
+                    )}
+                >
+                    <TableCaption>{formatLabel(labels.chartTableCaption, { label })}</TableCaption>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>{labels.pieChartPart}</TableHead>
+                            <TableHead className={PIE_CHART_NUMBER_HEAD}>
+                                {labels.pieChartValue}
+                            </TableHead>
+                            <TableHead className={PIE_CHART_NUMBER_HEAD}>
+                                {labels.pieChartShare}
+                            </TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {marks.map((mark) => (
+                            <TableRow key={mark.key}>
+                                <TableCell>{mark.label}</TableCell>
+                                <TableCell className={PIE_CHART_NUMBER}>{mark.value}</TableCell>
+                                <TableCell className={PIE_CHART_NUMBER}>{mark.share}</TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                    <TableFooter>
+                        <TableRow>
+                            <TableCell>{labels.pieChartTotal}</TableCell>
+                            <TableCell className={PIE_CHART_NUMBER}>{totalText}</TableCell>
+                            <TableCell className={PIE_CHART_NUMBER}>
+                                {formatShare(1000, locale)}
+                            </TableCell>
+                        </TableRow>
+                    </TableFooter>
+                </Table>
+            </>
+        );
+    }
+
+    return (
+        <div
+            {...rest}
+            data-slot="pie-chart"
+            role="group"
+            aria-label={label}
+            aria-describedby={loading || error || marks.length === 0 ? undefined : summaryId}
+            aria-busy={loading ? 'true' : undefined}
+            className={cn(PIE_CHART, className)}
+        >
+            {table === 'toggle' && !loading && !error && marks.length > 0 ? (
+                <div data-slot="pie-chart-head" className={PIE_CHART_HEAD}>
+                    <SegmentedChoice
+                        value={view}
+                        onValueChange={setView}
+                        groupLabel={labels.chartViewLabel}
+                        options={[
+                            { value: 'chart', label: labels.chartShowChart },
+                            { value: 'table', label: labels.chartShowTable },
+                        ]}
+                    />
+                </div>
+            ) : null}
+            {body}
+        </div>
+    );
+}

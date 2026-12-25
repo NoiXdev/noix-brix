@@ -26,3 +26,10 @@ export const READOUT_TOTAL_VALUE = 'font-bold tabular-nums';
 /** A legend entry that hides and shows its series, with `aria-pressed`. */
 export const LEGEND_BUTTON =
     'inline-flex items-center gap-[7px] rounded-md px-2 py-[3px] text-[12.5px] text-foreground hover:bg-muted aria-[pressed=false]:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+
+/**
+ * The focus ring of a chart's mark drawn in SVG (a slice, a step, a cell), a path of its own past a
+ * 1px gap round the mark, because an SVG shape draws no `outline` and a stroke on the mark itself
+ * would read against its own fill (X-8 A).
+ */
+export const CHART_MARK_FOCUS = 'pointer-events-none fill-none stroke-ring [stroke-width:2]';

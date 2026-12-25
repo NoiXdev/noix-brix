@@ -348,7 +348,9 @@ function onPointerLeave(): void {
         data-slot="pie-chart"
         role="group"
         :aria-label="props.label"
-        :aria-describedby="props.loading || props.error ? undefined : summaryId"
+        :aria-describedby="
+            props.loading || props.error || marks.length === 0 ? undefined : summaryId
+        "
         :aria-busy="props.loading ? 'true' : undefined"
         :class="cn(PIE_CHART, props.class)"
     >

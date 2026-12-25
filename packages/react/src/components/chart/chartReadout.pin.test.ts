@@ -18,6 +18,7 @@ const PINNED: Record<string, string> = {
     READOUT_TOTAL_VALUE: 'font-bold tabular-nums',
     LEGEND_BUTTON:
         'inline-flex items-center gap-[7px] rounded-md px-2 py-[3px] text-[12.5px] text-foreground hover:bg-muted aria-[pressed=false]:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+    CHART_MARK_FOCUS: 'pointer-events-none fill-none stroke-ring [stroke-width:2]',
 };
 
 describe('the shared readout and legend strings', () => {

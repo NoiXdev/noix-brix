@@ -127,6 +127,7 @@ describe('the root barrel', () => {
             'PINNED_CELL_WASH',
             'PageHeader',
             'Pagination',
+            'PieChart',
             'PinField',
             'PopoverPanel',
             'PortalTargetProvider',
@@ -465,7 +466,11 @@ describe('the chart door', () => {
     });
 
     it('is not reachable from the root barrel', () => {
-        expect(read('./index.ts')).not.toMatch(/chart|series/i);
+        // The barrel's own chart kinds of stage 25 (`pie-chart`) draw in SVG and reach no chart
+        // library, so the pattern names the door's directory and its exports, not the word.
+        expect(read('./index.ts')).not.toMatch(
+            /components\/chart['/]|LineChart|BarChart|SERIES_ROLES/,
+        );
         expect(Object.keys(barrel)).not.toContain('BarChart');
         expect(Object.keys(barrel)).not.toContain('StackedBarChart');
         expect(Object.keys(barrel)).not.toContain('SERIES_ROLES');

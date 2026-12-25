@@ -18,6 +18,7 @@ import { QrCodeView } from './views/QrCodeView';
 import { CardView } from './views/CardView';
 import { ChartView } from './views/ChartView';
 import { SegmentedBarView } from './views/SegmentedBarView';
+import { PieChartView } from './views/PieChartView';
 import { MeterView } from './views/MeterView';
 import { ProgressBarView } from './views/ProgressBarView';
 import { SparklineView } from './views/SparklineView';
@@ -172,6 +173,7 @@ export const routes: FamilyRoute[] = [
     { path: '/card', family: 'card', view: CardView },
     { path: '/chart', family: 'chart', view: ChartView },
     { path: '/segmented-bar', family: 'segmented-bar', view: SegmentedBarView },
+    { path: '/pie-chart', family: 'pie-chart', view: PieChartView },
     { path: '/meter', family: 'meter', view: MeterView },
     { path: '/progress-bar', family: 'progress-bar', view: ProgressBarView },
     { path: '/sparkline', family: 'sparkline', view: SparklineView },
