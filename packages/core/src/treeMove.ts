@@ -215,6 +215,12 @@ export function treeCarryWords(
     };
 }
 
+/**
+ * Whether a carried row may go under a parent (`null` for the top): the place the structure or the
+ * caller allows. A place it refuses is never offered, by a key or by a pointer.
+ */
+export type TreeCarryAccepts = (parentKey: string | null, key: string) => boolean;
+
 /** What a key does to a carry: the next place, and a shut folder it opened to get there. */
 export interface TreeCarryStep {
     place: TreeCarryPlace;
@@ -233,6 +239,11 @@ const CARRY_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', '
  * (ArrowLeft in a right-to-left page) goes one deeper, into the folder above, and opens it when it
  * is shut; ArrowLeft goes one level out. A folder that waits for its children (`unloaded`, with no
  * row under it) is never gone into. A key at an end gives the same place.
+ *
+ * With `accepts`, a place under a parent it refuses is skipped: ArrowUp, ArrowDown, Home and End go
+ * on in their direction, at the depth closest to the one held, to the next place it allows;
+ * ArrowRight and ArrowLeft go on deeper or further out. Where none is left, the place stays. Without
+ * it every place is offered, as before.
  */
 export function treeCarryKey(
     rows: readonly TreeMoveNode[],
@@ -241,6 +252,7 @@ export function treeCarryKey(
     place: TreeCarryPlace,
     pressed: string,
     dir: 'ltr' | 'rtl' = 'ltr',
+    accepts?: TreeCarryAccepts,
 ): TreeCarryStep | null {
     if (!CARRY_KEYS.has(pressed)) return null;
     const below = treeSubtree(rows, key);
@@ -306,27 +318,59 @@ export function treeCarryKey(
             nextDepth = clamp(depth + (inward ? 1 : -1), range(gap, false));
     }
 
-    const above = drawn[nextGap - 1];
-    if (above !== undefined && nextDepth === above.level + 1) {
-        // Into the row above: before its first child when it shows them, else after its last.
-        const folder = above.row.key;
-        const kids = childrenOf(rows, parents, folder, key);
-        const showing = above.open;
-        const step: TreeCarryStep = {
-            place: placeAt(rows, parents, key, folder, showing ? 0 : kids.length),
-        };
-        if (above.hasChildren && !openSet.has(folder)) step.open = folder;
-        return step;
+    const target = (atGap: number, atDepth: number): TreeCarryStep => {
+        const above = drawn[atGap - 1];
+        if (above !== undefined && atDepth === above.level + 1) {
+            // Into the row above: before its first child when it shows them, else after its last.
+            const folder = above.row.key;
+            const kids = childrenOf(rows, parents, folder, key);
+            const showing = above.open;
+            const step: TreeCarryStep = {
+                place: placeAt(rows, parents, key, folder, showing ? 0 : kids.length),
+            };
+            if (above.hasChildren && !openSet.has(folder)) step.open = folder;
+            return step;
+        }
+        if (above === undefined) return { place: placeAt(rows, parents, key, null, 0) };
+        // After the ancestor of the row above that sits at the depth.
+        let at: TreeRow<TreeMoveNode> = above;
+        while (at.level > atDepth && at.parent !== null) {
+            at = drawn[indexOf.get(String(at.parent))!]!;
+        }
+        const parent = at.parent === null ? null : String(at.parent);
+        const kin = childrenOf(rows, parents, parent, key);
+        return { place: placeAt(rows, parents, key, parent, kin.indexOf(at.row.key) + 1) };
+    };
+
+    const first = target(nextGap, nextDepth);
+    if (accepts === undefined || accepts(first.place.parentKey, key)) return first;
+
+    // A refused place is skipped: on in the key's direction to the next place `accepts` allows.
+    const allowed = (step: TreeCarryStep) => accepts(step.place.parentKey, key);
+    if (pressed === 'ArrowLeft' || pressed === 'ArrowRight') {
+        const way = inward ? 1 : -1;
+        const { min, max } = range(gap, false);
+        for (let at = nextDepth + way; at >= min && at <= max; at += way) {
+            const step = target(gap, at);
+            if (allowed(step)) return step;
+        }
+        return { place };
     }
-    if (above === undefined) return { place: placeAt(rows, parents, key, null, 0) };
-    // After the ancestor of the row above that sits at the depth.
-    let at: TreeRow<TreeMoveNode> = above;
-    while (at.level > nextDepth && at.parent !== null) {
-        at = drawn[indexOf.get(String(at.parent))!]!;
+    const way = pressed === 'ArrowUp' || pressed === 'End' ? -1 : 1;
+    for (let at = nextGap; at >= 0 && at <= drawn.length; at += way) {
+        const { min, max } = range(at, true);
+        const want = clamp(nextDepth, { min, max });
+        const depths: number[] = [];
+        for (let reach = 0; reach <= max - min; reach += 1) {
+            if (want - reach >= min) depths.push(want - reach);
+            if (reach > 0 && want + reach <= max) depths.push(want + reach);
+        }
+        for (const atDepth of depths) {
+            const step = target(at, atDepth);
+            if (allowed(step)) return step;
+        }
     }
-    const parent = at.parent === null ? null : String(at.parent);
-    const kin = childrenOf(rows, parents, parent, key);
-    return { place: placeAt(rows, parents, key, parent, kin.indexOf(at.row.key) + 1) };
+    return { place };
 }
 
 /** The gap after the drawn sub-tree of the row at `index`. */
@@ -353,6 +397,10 @@ export interface TreePointerTarget {
  * after its last child. A folder that waits for its children (`unloaded`, with no row under it) is
  * never a target: its top half is the place before it and its bottom half the place after it.
  * Above the first row is before it; below the last row is the end of the top. Over the carried row or a row below it, `null`: a release there puts the row back.
+ *
+ * With `accepts`, a row it refuses children is never a target either (its halves are the places
+ * beside it), and a place under a parent it refuses is `null`: no line, no mark, and a release there
+ * puts the row back. Without it every place is offered, as before.
  */
 export function treePointerPlace(
     rows: readonly TreeMoveNode[],
@@ -360,6 +408,20 @@ export function treePointerPlace(
     rects: readonly { top: number; bottom: number }[],
     y: number,
     key: string,
+    accepts?: TreeCarryAccepts,
+): TreePointerTarget | null {
+    const found = pointerPlace(rows, drawn, rects, y, key, accepts);
+    if (found === null || accepts === undefined) return found;
+    return accepts(found.place.parentKey, key) ? found : null;
+}
+
+function pointerPlace(
+    rows: readonly TreeMoveNode[],
+    drawn: readonly TreeRow<TreeMoveNode>[],
+    rects: readonly { top: number; bottom: number }[],
+    y: number,
+    key: string,
+    accepts: TreeCarryAccepts | undefined,
 ): TreePointerTarget | null {
     if (drawn.length === 0) return null;
     const below = treeSubtree(rows, key);
@@ -386,7 +448,7 @@ export function treePointerPlace(
     const parent = parents.get(rowKey) ?? null;
     const kin = childrenOf(rows, parents, parent, key);
     // A folder that waits for its children takes nothing: its halves are the places beside it.
-    const into = !waits(row);
+    const into = !waits(row) && (accepts === undefined || accepts(rowKey, key));
     if (share < (into ? 0.25 : 0.5)) {
         return {
             place: placeAt(rows, parents, key, parent, kin.indexOf(rowKey)),

@@ -105,4 +105,119 @@ describe('the neutral tree move', () => {
         const own = drawn.findIndex((row) => row.row.key === 'cassettes');
         expect(treePointerPlace(CATEGORIES, drawn, rects, own * 40 + 20, 'drivetrain')).toBeNull();
     });
+
+    describe('with an accepts predicate', () => {
+        const open = ['drivetrain', 'brakes'];
+        // Only the two folders and the top take rows: a leaf holds nothing.
+        const folders = new Set(['drivetrain', 'brakes']);
+        const accepts = (parentKey: string | null) => parentKey === null || folders.has(parentKey);
+
+        it('offers every place it allows exactly as without it', () => {
+            let place = treeCarryHome(CATEGORIES, 'chains');
+            for (const pressed of ['ArrowDown', 'ArrowDown', 'ArrowUp', 'Home', 'End']) {
+                const plain = treeCarryKey(CATEGORIES, open, 'chains', place, pressed)!;
+                const asked = treeCarryKey(
+                    CATEGORIES,
+                    open,
+                    'chains',
+                    place,
+                    pressed,
+                    'ltr',
+                    () => true,
+                )!;
+                expect(asked).toEqual(plain);
+                place = plain.place;
+            }
+        });
+
+        it('never goes into a row it refuses: the inward arrow stays put', () => {
+            let place = treeCarryHome(CATEGORIES, 'chains');
+            place = treeCarryKey(CATEGORIES, open, 'chains', place, 'ArrowDown')!.place;
+            place = treeCarryKey(CATEGORIES, open, 'chains', place, 'ArrowDown')!.place;
+            const into = treeCarryKey(
+                CATEGORIES,
+                open,
+                'chains',
+                place,
+                'ArrowRight',
+                'ltr',
+                accepts,
+            )!;
+            expect(into.place).toEqual(place);
+            expect(treeCarryResolve(CATEGORIES, 'chains', into.place).parentKey).toBe('drivetrain');
+        });
+
+        it('skips a refused place on the way down, to the next it allows', () => {
+            // Only the top takes rows: from Chains in Drivetrain, ArrowLeft goes out to the top.
+            const topOnly = (parentKey: string | null) => parentKey === null;
+            const home = treeCarryHome(CATEGORIES, 'chains');
+            const down = treeCarryKey(
+                CATEGORIES,
+                open,
+                'chains',
+                home,
+                'ArrowDown',
+                'ltr',
+                topOnly,
+            )!;
+            expect(treeCarryResolve(CATEGORIES, 'chains', down.place).parentKey).toBeNull();
+            // Between two siblings there is no level out, so the outward arrow keeps the place.
+            const out = treeCarryKey(
+                CATEGORIES,
+                open,
+                'chains',
+                home,
+                'ArrowLeft',
+                'ltr',
+                topOnly,
+            )!;
+            expect(out.place).toEqual(home);
+        });
+
+        it('stays where it is when no place is left in the direction', () => {
+            const none = () => false;
+            const home = treeCarryHome(CATEGORIES, 'chains');
+            expect(
+                treeCarryKey(CATEGORIES, open, 'chains', home, 'ArrowDown', 'ltr', none),
+            ).toEqual({
+                place: home,
+            });
+            // A key that is not a carry key is still nobody's.
+            expect(treeCarryKey(CATEGORIES, open, 'chains', home, 'x', 'ltr', none)).toBeNull();
+        });
+
+        it("reads a refused row's halves as the places beside it, and a refused place as none", () => {
+            const drawn = treeNavVisible(CATEGORIES, open);
+            const rects = drawn.map((_, index) => ({ top: index * 40, bottom: index * 40 + 40 }));
+            const at = drawn.findIndex((row) => row.row.key === 'rotors');
+            const middle = treePointerPlace(
+                CATEGORIES,
+                drawn,
+                rects,
+                at * 40 + 15,
+                'chains',
+                accepts,
+            )!;
+            expect(middle.into).toBeNull();
+            expect(middle.line).toEqual({ key: 'rotors', edge: 'before' });
+            const lower = treePointerPlace(
+                CATEGORIES,
+                drawn,
+                rects,
+                at * 40 + 25,
+                'chains',
+                accepts,
+            )!;
+            expect(lower.line).toEqual({ key: 'rotors', edge: 'after' });
+            // Only the top: a place inside Brakes is none at all.
+            const topOnly = (parentKey: string | null) => parentKey === null;
+            expect(
+                treePointerPlace(CATEGORIES, drawn, rects, at * 40 + 15, 'chains', topOnly),
+            ).toBeNull();
+            // Without the predicate the middle half is into the leaf, as before.
+            expect(treePointerPlace(CATEGORIES, drawn, rects, at * 40 + 15, 'chains')!.into).toBe(
+                'rotors',
+            );
+        });
+    });
 });
