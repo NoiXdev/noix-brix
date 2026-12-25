@@ -11147,6 +11147,94 @@ filter, a branch that fails to load once and then loads, a refused move into the
 empty tree in a card and a tree in a form. The fixture, `fixtures/workshopPeople.ts`, names neither
 package.
 
+### Stage 23, G: the Gantt chart, as built (2026-12-25)
+
+Built in the Vue package behind `@noix-dev/brix-vue/gantt-chart`, with its maths in core
+(`ganttChart.ts`) and its words in `labels/gantt-chart.ts`. The owner approved every mode of the
+page, and every mode is built; what follows is what the built family does against the page.
+
+- **Built.** The task column as a `role="tree"` with the tree view keys of "Keyboard ends"; the
+  head's four scales, its Critical path and Baseline toggles, and its "Columns" `ColumnMenu`
+  (G-11, G-27 A); bars on their tone's wash over a `--card` plate with a `--primary` progress
+  strip, phases following their tasks, milestones as diamonds; weekends and closed days; today's
+  line; the connectors' layer, with the critical path in `--foreground` (G-23 A, the one new
+  contract entry); the frames' separator, by key and by pointer; the dates carry (Space, G-15 A),
+  and from the row's menu the start, the end, the progress, a link to another task and the task's
+  place in the plan, each a carry with the system's carry rules, successors pushed live by working
+  days (G-18 A, G-19 A) and held inside the bounds; the link carry with all four kinds (Shift and
+  an arrow); the Dependencies panel (a row per link, named by its predecessor, with a `SegmentedChoice` of
+  the four kinds, a number field for the lag, and Remove) and a press on a connector, which offers "Remove the link" (G-17 A); a pointer drag
+  of a bar, its two grips and its progress knob, snapped as G-28 A says; a link drawn by pointer
+  from a selected bar's end dots, with the refused ring and the tip under the pointer on a loop
+  (G-17 A, G-22 A); a row dragged by its handle in the column to a place in the plan (G-20 A); a
+  pinch that steps the scale (G-3 A); the coarse pointer's 24px grips and 26px knob target, with
+  no link dots, and the same at the touch control size (G-12 A); the inline add field (G-21 A),
+  and an add control in the head of an empty chart; the `surface` prop; the `bar` slot and the
+  caller's menu rows; the print rules (G-29 A); and every change as a prop that answers (G-22 A),
+  its refusal said in the alert region.
+- **The rows and the bars follow the table density and the touch size** (`density.css`,
+  `control-size.css`), through `--brix-gantt-row` and `--brix-gantt-bar`: rows of 44, 36, 32 and
+  28px, and 44px at the touch size; a 24px bar, 22px at the dense step, and 20px over a baseline.
+  Every mark in a lane is centred on its row.
+- **Print.** The head's controls, the separator, the grips, the knob, the dots, the handles, the
+  hint and the connectors' hit paths are hidden; the head repeats as a table header; a row does
+  not break across pages; the shading and the bars keep their colours (`print-color-adjust`); and
+  every phase is drawn open while the page prints. Not done: fitting the time to the page's width
+  (a wide plan is cut at the page's edge rather than scaled), and a page break chosen by phase.
+- **Not part of the page's modes, and not built:** a windowed (`virtual`) body and resizing a
+  phase by pointer (a phase follows its tasks, and its bar moves them all).
+- **Not built, against the page:** a drag across an unplanned row that plans it. An unplanned
+  task is planned from its row's menu ("Change the start") only.
+- **Deviations, approved by the owner on 2026-12-25** (the first four):
+  - The page's `menu` slot is a `menuRows` prop in both packages: a function from a task to extra
+    rows (`label`, `testid`, `handler`), because the row's menu is the row actions menu, which
+    takes rows, not markup.
+  - `columns` is a model (`v-model:columns`; `columns`, `onColumnsChange` and `defaultColumns` in
+    React), because the head's `ColumnMenu` changes it.
+  - A press on a connector opens a menu at the pointer with "Remove the link" and "Dependencies…",
+    where the page draws the choice beside the line.
+  - Core names the connector router `ganttRoute` (the page wrote `ganttRoutes`) and the row's
+    spoken words `ganttWords`; `ganttSnap(scale, by)` keeps the page's name.
+  - The lag is a number field of working days, not the page's `DurationField` (the owner's ruling,
+    2026-12-25): that field holds whole minutes from 0, written hours and minutes, and a lag counts
+    working days and may be negative (a lead). The field is named with its unit ("Lag in working
+    days"), and an emptied field writes nothing. Each dependency row is a group named by its link
+    ("After Order the frame finishes"), so its Kind, Lag and Remove are named by the row they sit
+    in.
+- **Deviations, not yet ruled:**
+  - With `surface="page"` the chart sits on the page's ground, and its readings are the page
+    entries (`--background`) rather than the card's.
+- **The family's slots round a shared part** (the head's add control, the add field, the lag field
+  and Remove) are on a `display: contents` box round the `Button` or `Input`, in both packages,
+  because a shared part keeps its own `data-slot` in React; both DOMs draw the same slots. The
+  control is inside its box, so a consumer's query names both, as in
+  `[data-slot="gantt-chart-lag-field"] input`; the docblocks and the API data say so.
+- **Where an edit may reach.** With `bounds` unset a step and a pointer drag reach anywhere, as the
+  prop says; Home and End reach the range drawn from the tasks, and never back past where the carry
+  already is (End never moves a task earlier). A link that would push a locked task, or push one
+  past `bounds`, is refused and said (on landing, and again on a drop), and asks nothing; so is a
+  phase carry that would move a locked task under it, a pointer drop or a plan carry into a locked
+  task or a task under a locked phase, and any carry, drag or push of a task under a read-only or
+  disabled phase, which locks every task under it (core's `ganttLocks`, built again when the tasks
+  change). A task a read-only phase locks draws the lock and is described as locked; one under a
+  disabled phase is drawn disabled, and its menu rows stay disabled. A plan carry moved up or down
+  passes over a locked phase to the place just before or after it. Home and End say the bound only
+  where `bounds` sets one and the part moves that way, and otherwise where the carry is. A
+  phase's own finish to finish and start to finish links hold its end: a task of the phase is held
+  by its own end only when no other task of the phase already reaches it. Ctrl with the wheel and
+  a pinch keep the day under the pointer.
+- **Counted words keep one form for every number**, as the label contract has no plural forms:
+  "Working days: {count}", "Lag: {count}" and the like, where the page wrote "3 working days".
+- **The add rows** are hidden from the tree (`aria-hidden`); the field, while it is open, is a
+  `role="treeitem"` at its level named "New task", and the row menu's "Add a task below" is the
+  keyboard's way in.
+- **A pointer drop needed a drop container.** In the first pass the pointer engine dropped
+  nothing, because a drag with no container ends in a cancel; the body is now the one container,
+  and the suites in both packages assert that a grip, a link dot and a handle each reach their
+  answer.
+
+The React twin follows in its own commit, from the same class strings.
+
 ## Stage 24: a workflow builder and a rule builder (`stage-24-workflow-builder.html`, 2026-12-25)
 
 **Status: approved by the owner on 2026-12-25, with every recommendation the page prints**, W-3 A

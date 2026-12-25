@@ -8370,3 +8370,25 @@ they leave. Figures are the gate's own maths, in house order where six are given
   does.
 - **A node's corner radius and its 4px start edge do not follow the zoom**, so at 25% a card is a
   50×16 box with 12px corners: what keeps the rings at 2px keeps these at their size too.
+
+## Gantt chart: what no browser has seen, and what is left
+
+- **Nothing of the family has been seen in a browser.** The rows, the bars, the connectors, the
+  carries and the pointer drags are read from the class strings and the suites, and the pointer
+  paths are driven in jsdom with a mocked layout. A touch drag after a held press, and the pinch,
+  are the pointer engine's and the chart's own two-pointer arithmetic, and neither is exercised on
+  a touch screen.
+- **What the approved page draws and the family does not** is in `docs/design/README.md`
+  ("Stage 23, G: the Gantt chart, as built"): a drag across an unplanned row that plans it. An
+  unplanned task is planned from its row's menu.
+- **Print is cut at the page's edge.** The print rules hide the controls, repeat the head, keep
+  rows whole, keep the colours and open every phase; a plan wider than the page is not scaled to
+  it, and no page break is chosen by phase. Nothing of it has been printed.
+- **What the contract cannot spell.** A bar's 3px tone edge against its own wash, and a connector,
+  the dates preview or the baseline across the closed days' hatch, a gradient the gate cannot read,
+  as the page says.
+- **The focus ring on a row under the "into" mark** reads 3.55 at worst (noix light), the data
+  table's drop-mark entries, enforced since the palette decisions of 2026-12-25; it read 2.85 before.
+- **The hint bar names its keys in English glyphs**, as the sortable tree's does.
+- **The proof has not been run for the door**, and no run exported `GanttChart` from the barrel on
+  purpose (ADR 0014's amendment of 2026-12-25).
