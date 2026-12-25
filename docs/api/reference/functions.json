@@ -4245,6 +4245,13 @@
             "description": "The labels the toast family reads, with their English defaults."
           },
           {
+            "name": "TREE_DIAGRAM_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the tree diagram family reads, with their English defaults."
+          },
+          {
             "name": "TREE_NAV_LABELS",
             "kind": "constant",
             "signature": null,
@@ -4360,6 +4367,7 @@
           "TimerChipLabels",
           "TimeZoneSelectLabels",
           "ToastLabels",
+          "TreeDiagramLabels",
           "TreeNavLabels",
           "UiLabels",
           "UpdateNoticeLabels",
@@ -7424,6 +7432,196 @@
           "TreeMoveEvent",
           "TreeMoveNode",
           "TreePointerTarget"
+        ]
+      },
+      {
+        "id": "tree-diagram",
+        "title": "Tree diagram",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "TREE_DIAGRAM_CARD",
+            "kind": "constant",
+            "signature": "Readonly<{ width: 200; height: 64; }>",
+            "value": null,
+            "description": "The card's box: 200×64."
+          },
+          {
+            "name": "TREE_DIAGRAM_MARGIN",
+            "kind": "constant",
+            "signature": "number",
+            "value": "24",
+            "description": "The room kept round a node that takes the focus, and round a fitted tree."
+          },
+          {
+            "name": "TREE_DIAGRAM_PILL",
+            "kind": "constant",
+            "signature": "Readonly<{ width: 150; height: 32; }>",
+            "value": null,
+            "description": "The pill's box: 150×32."
+          },
+          {
+            "name": "TREE_DIAGRAM_VIRTUAL_ABOVE",
+            "kind": "constant",
+            "signature": "number",
+            "value": "200",
+            "description": "Above this many drawn nodes the diagram draws only those in view, unless told otherwise."
+          },
+          {
+            "name": "TREE_DIAGRAM_ZOOM_MAX",
+            "kind": "constant",
+            "signature": "number",
+            "value": "2",
+            "description": "The greatest zoom: 200%."
+          },
+          {
+            "name": "TREE_DIAGRAM_ZOOM_MIN",
+            "kind": "constant",
+            "signature": "number",
+            "value": "0.25",
+            "description": "The least zoom: 25%."
+          },
+          {
+            "name": "TREE_DIAGRAM_ZOOM_STEP",
+            "kind": "constant",
+            "signature": "number",
+            "value": "0.25",
+            "description": "The step `+`, `-` and the plate's buttons zoom by: 25%."
+          },
+          {
+            "name": "treeDiagramBelow",
+            "kind": "function",
+            "signature": "(rows: readonly TreeDiagramLayoutRow[]) => Map<string, number>",
+            "value": null,
+            "description": "Each node's count of the nodes under it in `rows`, at any depth. Iterative, so a chain of any depth is counted."
+          },
+          {
+            "name": "treeDiagramBranch",
+            "kind": "function",
+            "signature": "(rows: readonly TreeDiagramLayoutRow[], key: string) => string[]",
+            "value": null,
+            "description": "The keys of `key` and every node under it in `rows`, depth first; empty for a key no node has."
+          },
+          {
+            "name": "treeDiagramClampZoom",
+            "kind": "function",
+            "signature": "(zoom: number) => number",
+            "value": null,
+            "description": "`zoom` held between the bounds, to two decimals."
+          },
+          {
+            "name": "treeDiagramDepth",
+            "kind": "function",
+            "signature": "(rows: readonly TreeDiagramLayoutRow[]) => number",
+            "value": null,
+            "description": "How deep the tree in `rows` goes with every node open: 1 for top nodes only, 0 for none."
+          },
+          {
+            "name": "treeDiagramDrawn",
+            "kind": "function",
+            "signature": "<T extends TreeDiagramLayoutRow>(rows: readonly T[], open?: Iterable<string>) => TreeRow<T>[]",
+            "value": null,
+            "description": "The drawn nodes of `rows`: each node followed by its children when it is open, as the tree navigation draws them (`treeRows`, cycles broken and drawn, an `unloaded` node a parent)."
+          },
+          {
+            "name": "treeDiagramFit",
+            "kind": "function",
+            "signature": "(places: readonly TreeDiagramPlace[], box: { width: number; height: number; }, key?: string, margin?: number) => TreeDiagramView",
+            "value": null,
+            "description": "The zoom that fits the whole tree, or the branch under `key`, into `box` with `margin` round it (held between the bounds, never above 1 for the whole tree), and the scroll offsets that centre it there."
+          },
+          {
+            "name": "treeDiagramInView",
+            "kind": "function",
+            "signature": "(places: readonly TreeDiagramPlace[], view: TreeDiagramRect, margin?: number) => string[]",
+            "value": null,
+            "description": "The keys of the places that touch `view` grown by `margin` on every side, in order."
+          },
+          {
+            "name": "treeDiagramLayout",
+            "kind": "function",
+            "signature": "(rows: readonly TreeDiagramLayoutRow[], options?: TreeDiagramLayoutOptions) => TreeDiagramLayout",
+            "value": null,
+            "description": "Where every drawn node of `rows` goes, and the connectors between them. The places come in depth-first order; `up` and `across-reverse` mirror the depth axis, and right to left mirrors the inline axis, so `across` puts the root at the inline start in both reading directions. `compact` (down and up only: across, siblings already stand in a column) stacks the children of a node whose drawn children are all leaves in one column under it, 12px apart, indented 24px from its start, joined by a spine down their start side; it widens every unit by that indent."
+          },
+          {
+            "name": "treeDiagramMarks",
+            "kind": "function",
+            "signature": "(text: string, query: string) => TreeDiagramMark[]",
+            "value": null,
+            "description": "`text` cut into the stretches that match `query` (ignoring case) and those that do not."
+          },
+          {
+            "name": "treeDiagramMatches",
+            "kind": "function",
+            "signature": "(rows: readonly TreeDiagramSearchRow[], query: string, fields?: readonly (\"label\" | \"detail\")[]) => TreeDiagramMatches",
+            "value": null,
+            "description": "The nodes whose title or second line (`fields`) holds `query`, ignoring case, in the order the whole tree draws them, and the nodes above them, top first, that have to be open for them to be drawn. A query of only spaces finds nothing."
+          },
+          {
+            "name": "treeDiagramOpenTo",
+            "kind": "function",
+            "signature": "(rows: readonly TreeDiagramLayoutRow[], depth: number) => string[]",
+            "value": null,
+            "description": "The nodes `openDepth` levels deep that have children: the default open set."
+          },
+          {
+            "name": "treeDiagramPath",
+            "kind": "function",
+            "signature": "(rows: readonly TreeDiagramLayoutRow[], key: string) => string[]",
+            "value": null,
+            "description": "The keys from the top node down to `key`, `key` included; empty for a key no node has."
+          },
+          {
+            "name": "treeDiagramPathSet",
+            "kind": "function",
+            "signature": "(rows: readonly TreeDiagramLayoutRow[], keys: Iterable<string>) => Set<string>",
+            "value": null,
+            "description": "The keys on the paths from the top nodes down to each of `keys`, theirs included."
+          },
+          {
+            "name": "treeDiagramPointerPlace",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The pointer's target at the canvas point `at` (zoom 1) while `key` is dragged, over the drawn `places` of the layout that drew them. Over a node, the first and the last quarter of its breadth (along its siblings, in the order they read) is the place before and after it, with a line drawn in the gap; the middle half takes the dragged node into it, the last of its children. In the gap between two siblings it is the place between them. A node in `refuse` (locked, or waiting for its children) takes nothing into it: its halves are the places beside it. Over the dragged node, its branch or nothing, `null`: a release there puts it back."
+          },
+          {
+            "name": "treeDiagramReveal",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The scroll offsets that bring `place` into a box of `view` size scrolled to `scroll`, at `zoom`, with `margin` to spare; the offsets unchanged when it is in view already."
+          },
+          {
+            "name": "treeDiagramScope",
+            "kind": "function",
+            "signature": "<T extends TreeDiagramLayoutRow>(rows: readonly T[], root: string | null) => T[]",
+            "value": null,
+            "description": "The rows under `root` (itself included, drawn as a top node), in their order; every row when `root` is `null` or a key no row has. One walk over the rows, so a deep tree costs what it holds."
+          },
+          {
+            "name": "treeDiagramZoomAt",
+            "kind": "function",
+            "signature": "(scroll: { x: number; y: number; }, at: { x: number; y: number; }, from: number, to: number) => { x: number; y: number; }",
+            "value": null,
+            "description": "The scroll offsets that keep the canvas point under `at` (a point of the box, from its padding edge) where it is while the zoom goes from `from` to `to`."
+          }
+        ],
+        "types": [
+          "TreeDiagramLayout",
+          "TreeDiagramLayoutOptions",
+          "TreeDiagramLayoutRow",
+          "TreeDiagramLink",
+          "TreeDiagramMark",
+          "TreeDiagramMatches",
+          "TreeDiagramOrientation",
+          "TreeDiagramPlace",
+          "TreeDiagramPointerTarget",
+          "TreeDiagramRect",
+          "TreeDiagramSearchRow",
+          "TreeDiagramView"
         ]
       },
       {

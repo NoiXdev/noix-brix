@@ -700,6 +700,35 @@ describe('package exports', () => {
         );
     });
 
+    it("offers the tree diagram's layout, its view and its labels from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'treeDiagramClampZoom',
+            'treeDiagramDrawn',
+            'treeDiagramFit',
+            'treeDiagramInView',
+            'treeDiagramLayout',
+            'treeDiagramMarks',
+            'treeDiagramMatches',
+            'treeDiagramOpenTo',
+            'treeDiagramPath',
+            'treeDiagramPointerPlace',
+            'treeDiagramReveal',
+            'treeDiagramZoomAt',
+        ] as const) {
+            expect(typeof barrel[name], name).toBe('function');
+        }
+        expect(barrel.TREE_DIAGRAM_CARD).toEqual({ width: 200, height: 64 });
+        expect(barrel.TREE_DIAGRAM_PILL).toEqual({ width: 150, height: 32 });
+        // The carry's words are the tree navigation's, and the zoom buttons' the location map's.
+        expect(barrel.TREE_DIAGRAM_LABELS.treeNavPickedUpIn).toBe(
+            barrel.TREE_NAV_LABELS.treeNavPickedUpIn,
+        );
+        expect(barrel.TREE_DIAGRAM_LABELS.locationMapZoomIn).toBe(
+            barrel.LOCATION_MAP_LABELS.locationMapZoomIn,
+        );
+    });
+
     it("offers the numeric keypad's forwarded-key rules, its claim and its labels from the barrel", async () => {
         const barrel = await import('./index');
         expect(typeof barrel.keypadKeyOf).toBe('function');

@@ -92,6 +92,7 @@ import { TIMELINE_LABELS } from './labels/timeline';
 import { TIMELINE_ROWS_LABELS } from './labels/timeline-rows';
 import { SORTABLE_TREE_LABELS } from './labels/sortable-tree';
 import { RULE_BUILDER_LABELS } from './labels/rule-builder';
+import { TREE_DIAGRAM_LABELS } from './labels/tree-diagram';
 import { TIMER_CHIP_LABELS } from './labels/timer-chip';
 import { TOAST_LABELS } from './labels/toast';
 import { UPDATE_NOTICE_LABELS } from './labels/update-notice';
@@ -2424,6 +2425,58 @@ export interface UiLabels {
     ruleBuilderEmptyRule: string;
     /** The message under a rule whose key another rule of the same builder already holds. */
     ruleBuilderDuplicate: string;
+    /** The name of a tree diagram node's menu; takes `{label}`. */
+    treeDiagramMenu: string;
+    /** A shut tree diagram branch's hidden nodes, in the node's name; takes `{count}`. */
+    treeDiagramMore: string;
+    /** The tree diagram's plate button that fits the whole tree into the box. */
+    treeDiagramFit: string;
+    /** The tree diagram's plate button and menu row that fit one branch into the box. */
+    treeDiagramFitBranch: string;
+    /** The tree diagram's zoom, as the plate shows and a polite line says it; takes `{percent}`. */
+    treeDiagramZoom: string;
+    /** The one line an empty tree diagram draws. */
+    treeDiagramEmpty: string;
+    /** The name and placeholder of the tree diagram's filter field. */
+    treeDiagramFind: string;
+    /** The tree diagram filter's count; takes `{index}` and `{count}`. */
+    treeDiagramMatch: string;
+    /** The tree diagram filter's word when nothing matches. */
+    treeDiagramNoMatch: string;
+    /** The tree diagram filter's button that steps to the previous hit. */
+    treeDiagramPrevious: string;
+    /** The tree diagram filter's button that steps to the next hit. */
+    treeDiagramNext: string;
+    /** The tree diagram head's menu that opens and shuts by level. */
+    treeDiagramLevels: string;
+    /** The "Levels" row that opens every branch of a tree diagram. */
+    treeDiagramOpenAll: string;
+    /** The "Levels" row that shuts every branch of a tree diagram. */
+    treeDiagramShutAll: string;
+    /** The "Levels" row that opens a tree diagram to a level; takes `{level}`. */
+    treeDiagramToLevel: string;
+    /** The tree diagram node menu row that shows the tree from that node. */
+    treeDiagramShowFrom: string;
+    /** The name of the tree diagram's trail back to the true root. */
+    treeDiagramShownFrom: string;
+    /** The tree diagram node menu row that opens its whole branch. */
+    treeDiagramOpenBranch: string;
+    /** The tree diagram node menu row that shuts its branch. */
+    treeDiagramShutBranch: string;
+    /** The tree diagram node menu row that opens the node, as Enter does. */
+    treeDiagramOpen: string;
+    /** Describes a tree diagram node drawn at its new place while the answer waits; takes `{label}`. */
+    treeDiagramMoving: string;
+    /** The reason a tree diagram node cannot go into its own branch. */
+    treeDiagramOwnBranch: string;
+    /** The reason a locked tree diagram node takes nothing and cannot move. */
+    treeDiagramLockedNode: string;
+    /** The words of the card a tree diagram draws where a branch could not load. */
+    treeDiagramLoadFailed: string;
+    /** The link on a tree diagram's failed card that loads the branch again. */
+    treeDiagramRetry: string;
+    /** The tree diagram's carry hint word for the inward arrow: into the node before. */
+    treeDiagramKeyInto: string;
 }
 
 /**
@@ -2528,6 +2581,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...TIMELINE_ROWS_LABELS,
     ...SORTABLE_TREE_LABELS,
     ...RULE_BUILDER_LABELS,
+    ...TREE_DIAGRAM_LABELS,
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the
