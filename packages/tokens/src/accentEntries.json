@@ -128,7 +128,7 @@
       "over": "--popover",
       "mix": 0.1,
       "min": 4.5,
-      "site": "date-picker/CalendarPanel.vue — the calendar footer's Clear while the pointer is over it, on the footer button's 10% --primary hover wash in the popover. Its resting ink is --muted-foreground, which read 4.00 on that hover in kingfisher light; on hover it takes --foreground. Also time-picker/TimePicker.vue — the footer's Clear, the same string on the same panel ground; month-navigator/ — a hovered day's number and a hovered week number's ink in a popover, both on that 10% --primary hover wash"
+      "site": "date-picker/CalendarPanel.vue — the calendar footer's Clear while the pointer is over it, on the footer button's 10% --primary hover wash in the popover. Its resting ink is --muted-foreground, which read 4.00 on that hover in kingfisher light before its light value moved (4.65 since); on hover it takes --foreground. Also time-picker/TimePicker.vue — the footer's Clear, the same string on the same panel ground; month-navigator/ — a hovered day's number and a hovered week number's ink in a popover, both on that 10% --primary hover wash"
     },
     {
       "index": 63,
@@ -809,7 +809,7 @@
       "over": "--sidebar",
       "against": "--muted-foreground",
       "min": 3,
-      "site": "tree-nav/treeNavClasses.ts — the spinner a folder that waits for its children draws in the chevron's place (TREE_NAV_TOGGLE_SPINNER, Spinner's arc in the toggle's --muted-foreground), and the shipped chevron (TREE_NAV_TOGGLE), on a drop-marked folder: the 10% --primary drop wash over the --sidebar column, spelled the wash as the ink and the arc as the ground, because a ground is a bare role and a ratio reads the same either way round; 3.85 5.59 4.47 6.13 4.57 6.44 in house order, 3.85 at worst (kingfisher light)"
+      "site": "tree-nav/treeNavClasses.ts — the spinner a folder that waits for its children draws in the chevron's place (TREE_NAV_TOGGLE_SPINNER, Spinner's arc in the toggle's --muted-foreground), and the shipped chevron (TREE_NAV_TOGGLE), on a drop-marked folder: the 10% --primary drop wash over the --sidebar column, spelled the wash as the ink and the arc as the ground, because a ground is a bare role and a ratio reads the same either way round; 4.48 5.59 4.47 6.13 4.57 6.44 in house order, 4.47 at worst (graphite light)"
     },
     {
       "index": 144,
@@ -818,7 +818,7 @@
       "over": "--background",
       "against": "--muted-foreground",
       "min": 3,
-      "site": "sortable-tree/sortableTreeClasses.ts — the handle, the chevron and the action glyphs on a row that carries the \"into\" mark (SORTABLE_TREE_ROW_DROP): the 10% --primary wash over the page, spelled the wash as the ink and the glyph as the ground, because a ground is a bare role and a ratio reads the same either way round; 4.00 6.47 4.76 6.72 4.81 7.18 in house order, 4.00 at worst (kingfisher light)"
+      "site": "sortable-tree/sortableTreeClasses.ts — the handle, the chevron and the action glyphs on a row that carries the \"into\" mark (SORTABLE_TREE_ROW_DROP): the 10% --primary wash over the page, spelled the wash as the ink and the glyph as the ground, because a ground is a bare role and a ratio reads the same either way round; 4.65 6.47 4.76 6.72 4.81 7.18 in house order, 4.65 at worst (kingfisher light)"
     },
     {
       "index": 145,
@@ -827,7 +827,7 @@
       "over": "--card",
       "against": "--muted-foreground",
       "min": 3,
-      "site": "sortable-tree/sortableTreeClasses.ts — the handle, the chevron and the action glyphs on a row that carries the \"into\" mark: the 10% --primary wash over a card, spelled the wash as the ink and the glyph as the ground; 4.00 5.59 4.76 6.13 4.81 6.44 in house order, 4.00 at worst (kingfisher light)"
+      "site": "sortable-tree/sortableTreeClasses.ts — the handle, the chevron and the action glyphs on a row that carries the \"into\" mark: the 10% --primary wash over a card, spelled the wash as the ink and the glyph as the ground; 4.65 5.59 4.76 6.13 4.81 6.44 in house order, 4.65 at worst (kingfisher light)"
     }
   ]
 }

@@ -76,7 +76,8 @@ export const SORTABLE_TREE_LABEL = 'min-w-0 flex-1 truncate';
 
 /**
  * The quiet second value: `--muted-foreground`, turning `--foreground` on a selected or a marked
- * row, where `--muted-foreground` reads 4.34 and 4.00 in kingfisher light.
+ * row, where `--muted-foreground` read 4.34 and 4.00 in kingfisher light (5.05 and 4.65 since
+ * that theme's ink moved on 2026-12-25).
  */
 export const SORTABLE_TREE_META =
     'shrink-0 text-xs text-muted-foreground tabular-nums group-data-selected/sortable-tree-row:text-foreground group-data-drop/sortable-tree-row:text-foreground';

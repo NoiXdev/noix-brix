@@ -27,7 +27,7 @@ const GROUNDS: Record<string, { light: AccentGrounds; dark: AccentGrounds }> = {
                 '--foreground': 'oklch(0.145 0 0)',
                 '--input': 'oklch(0.922 0 0)',
                 '--muted': 'oklch(0.97 0 0)',
-                '--muted-foreground': 'oklch(0.556 0 0)',
+                '--muted-foreground': 'oklch(0.52 0 0)',
                 '--sidebar': 'oklch(0.985 0 0)',
                 '--sidebar-accent': 'oklch(0.97 0 0)',
                 '--sidebar-foreground': 'oklch(0.145 0 0)',

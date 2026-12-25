@@ -565,9 +565,9 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                       `Dates` head opens a menu with a choice of two sorts; the other sortable heads
                       cycle. `Received` and `Due` are off by default and show as tagged in the column
                       menu. Six stages, so six groups: the whole header row folds its group. The
-                      contrast panel reads the column menu's `off` tag at 4.34 in kingfisher light,
-                      below 4.5: that pairing is parked in CLAUDE.md, not unknown, and this tag is
-                      its second site beside the badge's default tone. A box leads each row: collected jobs
+                      contrast panel read the column menu's `off` tag at 4.34 in kingfisher light until
+                      the owner's palette decision of 2026-12-25 darkened that ink: it reads 5.05
+                      now, the badge's default tone's figure. A box leads each row: collected jobs
                       cannot be picked, and the header box takes every pickable job that is drawn, so jobs under a folded stage stay as they are. The
                       count in the toolbar is the length of the list, so it includes W-1099, a job
                       on another page that the table keeps chosen."

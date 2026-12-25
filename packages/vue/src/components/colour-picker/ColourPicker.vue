@@ -75,7 +75,7 @@ declare const process: { env: { NODE_ENV?: string } };
  *
  *   --ring on --popover (the chosen swatch's outline)  9.34 12.11 9.65 6.46 4.09 7.51
  *   --foreground on --popover (the active swatch's ring) 19.79 17.16 17.80 14.11 17.39 14.59
- *   --muted-foreground on --popover (the custom row's edge) 4.73 6.91 5.60 7.20 5.54 7.61
+ *   --muted-foreground on --popover (the custom row's edge) 5.51 6.91 5.60 7.20 5.54 7.61
  *
  * The custom row's field draws `border-muted-foreground`, the resting edge of every field in the
  * catalogue; it drew `--input` until a review measured that at 1.26 1.57 1.28 1.50 1.26 1.66 over

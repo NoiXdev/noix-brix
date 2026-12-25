@@ -134,8 +134,8 @@ declare const process: { env: { NODE_ENV?: string } };
  * COLOUR. The shell is `Dialog`, so its scrim and its panel are that component's. The toolbar
  * buttons are `Button` in its ghost variant on a `--muted` band, and the separators are
  * `--border`: structure, not meaning, so roles. The glyphs are ink on that band and are graphics,
- * so the bar is 3:1: `--muted-foreground` on `--muted` measures 4.34 to 6.56 over the six
- * theme and mode pairs (4.34 is kingfisher light; `--foreground` on `--background`, which the
+ * so the bar is 3:1: `--muted-foreground` on `--muted` measures 5.05 to 6.56 over the six
+ * theme and mode pairs (5.05 is kingfisher light, 4.34 before 2026-12-25; `--foreground` on `--background`, which the
  * hover paints, is 15.29 or better). The ghost button's own hover ground is `--muted`, which would
  * be invisible on this band, so the toolbar buttons hover onto `--background` instead.
  *

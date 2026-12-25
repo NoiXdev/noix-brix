@@ -28,7 +28,7 @@
     "dark": "oklch(0.269 0 0)"
   },
   "--muted-foreground": {
-    "light": "oklch(0.556 0 0)",
+    "light": "oklch(0.52 0 0)",
     "dark": "oklch(0.708 0 0)"
   },
   "--secondary": {
@@ -80,12 +80,12 @@
     "dark": "#fb923c"
   },
   "--brand-alt-dark": {
-    "light": "#d4621f",
-    "dark": "#d4621f"
+    "light": "#a84f18",
+    "dark": "#a84f18"
   },
   "--brand-ink": {
     "light": "#5b6b6b",
-    "dark": "#5b6b6b"
+    "dark": "#a3b3b3"
   },
   "--primary": {
     "light": "#0d4f4f",

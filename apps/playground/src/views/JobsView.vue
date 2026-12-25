@@ -147,12 +147,10 @@ const SEARCH = ['M11 4a7 7 0 1 0 0 14 7 7 0 1 0 0-14', 'm16 16 5 5'];
 
             <div class="border-border overflow-x-auto border-y">
                 <table class="w-full border-collapse text-sm">
-                    <!-- `text-muted-foreground` on `bg-accent-tint` measures 4.05-4.20:1
-                         in kingfisher's light mode — below AA, and ungated. The theme
-                         ships the cure (`--accent-head-ink`, 5.9:1) but nothing can read
-                         it; see CLAUDE.md invariants 3 and 11. Left as it is deliberately:
-                         the demo is where the five unmeasured pairings are visible, and
-                         the palette decision is the human partner's. -->
+                    <!-- `text-muted-foreground` on `bg-accent-tint` measures 4.72-4.89:1
+                         in kingfisher's light mode, ungated. It read 4.05-4.20 until the
+                         owner's palette decision of 2026-12-25 darkened that ink; the
+                         head keeps the role rather than a theme-private head ink. -->
                     <thead class="bg-accent-tint">
                         <tr>
                             <th

@@ -104,7 +104,8 @@ export const LOCATION_MAP_ATTRIBUTION_LINK =
 
 /**
  * The loading and failed states, over the whole box: `--foreground` on the box's `--muted`,
- * because `--muted-foreground` there reads 4.35 in one theme.
+ * because `--muted-foreground` there read 4.35 in one theme until kingfisher light
+ * moved its ink on 2026-12-25 (5.05 now).
  */
 export const LOCATION_MAP_STATUS =
     'absolute inset-0 grid place-content-center justify-items-center gap-2 bg-muted p-4 text-center text-[13px] text-foreground';

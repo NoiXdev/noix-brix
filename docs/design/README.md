@@ -11177,3 +11177,9 @@ records the decisions and the entries they promoted.
   noix light rises with it: against the page 3.28 to 4.09, against the column 3.12 to 3.90, against
   `--muted` 3.01 to 3.76. The colour tones' ring, measured by hand, reads 3.34 at worst (the blue
   and the near-black).
+- **2, the four kingfisher pairings, option A, as built.** `--brand-alt-dark` is `#a84f18` in both
+  modes, the light `--muted-foreground` `oklch(0.52 0 0)` and the dark `--brand-ink` `#a3b3b3`; the
+  dormant `--accent-head-ink` is retired and the demo's table head keeps `--muted-foreground`. One
+  register entry clears its floor and is enforced, the idle-timer chip over a sidebar (5.19 at
+  worst). The slider's marker tick against `--primary` falls from 1.97 to 1.70 in kingfisher light
+  and stays inside its recorded range.

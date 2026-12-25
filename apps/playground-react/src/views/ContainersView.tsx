@@ -158,8 +158,7 @@ export function ContainersView() {
                         title="What an accent does and does not do"
                         note="An accent does more than draw a bar. A theme's accent set rebinds the brand
                       colours for the whole section: `--primary`, `--ring`,
-                      `--primary-on-wash`, `--accent-base`, `--accent-tint` and
-                      `--accent-head-ink`, so every primary button and every focus ring inside it
+                      `--primary-on-wash`, `--accent-base` and `--accent-tint`, so every primary button and every focus ring inside it
                       takes the accent's colour. Only kingfisher ships accent sets, so under
                       graphite and noix every accent name draws the same brand-coloured bar and
                       the same button. That is the mechanism, not a defect. Switch the theme and

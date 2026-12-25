@@ -1222,7 +1222,7 @@ defineExpose({ editor, insertText, insertFiles, insertMergeField });
                 // The resting edge is `--muted-foreground`, which is CLAUDE.md's rule for an
                 // active text field, rather than the approved mockup's `--input`: that edge is a
                 // contrast ratio of at most 1.82 over the ground it is drawn on, under the 3:1
-                // an indicator needs, where this one is at least 4.73. `docs/design/README.md`
+                // an indicator needs, where this one is at least 5.49. `docs/design/README.md`
                 // records the deviation and carries every figure, in one place. The invalid
                 // edge is the control-state recipe's, at full strength, as `Input` draws it.
                 'border-muted-foreground focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background bg-background overflow-hidden rounded-lg border outline-none focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',

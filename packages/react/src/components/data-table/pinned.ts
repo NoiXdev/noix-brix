@@ -56,7 +56,8 @@ export const PINNED_CELL_HOVER_WASH =
  * It is the same mix again, and it selects `tr[data-state=selected] > cell`, which is the state
  * `DataTable` writes on a chosen row and answers with `bg-muted/50`: the half wash rather than
  * `TableRow`'s full `bg-muted`, because
- * `--muted-foreground` on full `--muted` reads 4.34 in kingfisher light, under 4.5.
+ * `--muted-foreground` on full `--muted` read 4.34 in kingfisher light, under 4.5 (5.05 since that
+ * theme's ink moved on 2026-12-25).
  */
 export const PINNED_CELL_SELECTED_WASH =
     '[tr[data-state=selected]>&]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]';

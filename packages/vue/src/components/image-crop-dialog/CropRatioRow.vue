@@ -18,8 +18,8 @@ import { computed, ref } from 'vue';
  *
  * THE UNSELECTED INK IS `--foreground`, NOT `--muted-foreground`, and that is the whole reason it
  * is named here. A ratio is a 12px semibold word, which WCAG counts as normal text and holds to
- * 4.5. `--muted-foreground` on `--muted` is the pairing this family's toolbar documents at 4.34
- * to 6.56 — but documents as a GRAPHIC, against the 3:1 a glyph is held to. 4.34 is kingfisher
+ * 4.5. `--muted-foreground` on `--muted` is the pairing this family's toolbar documented at 4.34
+ * to 6.56 (5.05 to 6.56 since kingfisher light's ink moved on 2026-12-25) — but documents as a GRAPHIC, against the 3:1 a glyph is held to. 4.34 is kingfisher
  * light (4.348, which this reading rounds to 4.35 where the toolbar's note truncates), and
  * reading a graphics-grade ink as text left the row 0.15 under AA in that one pair. `--foreground`
  * on `--muted` measures 12.18 in graphite dark to 18.16 in kingfisher light over the six theme and
@@ -40,7 +40,7 @@ import { computed, ref } from 'vue';
  * 4.5, and `--muted-foreground` on `--popover` measures, over the same six pairs and read the
  * same way:
  *
- *   light:  kingfisher 4.74  graphite 5.60  noix 5.54
+ *   light:  kingfisher 5.51  graphite 5.60  noix 5.54 (kingfisher 4.74 before 2026-12-25)
  *   dark:   kingfisher 6.94  graphite 7.20  noix 7.61
  *
  * The chip's own dashed edge is `--border` on that ground, 1.26 to 1.43, far under 3:1 -- and it

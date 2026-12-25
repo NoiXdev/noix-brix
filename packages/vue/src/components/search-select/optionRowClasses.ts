@@ -36,7 +36,7 @@ export const OPTION_MARK_DOT = 'mt-[5px] size-2.5 shrink-0 rounded-full ring-1 r
 /**
  * A row's glyph, 16px, in the description's inks: muted at rest, `--foreground` on the chosen and
  * the hovered row, `--accent-foreground` on the highlighted one, so it is covered by the pairs the
- * description is (4.74 at worst at rest, where a glyph needs 3).
+ * description is (5.49 at worst at rest, where a glyph needs 3).
  */
 export const OPTION_MARK_GLYPH =
     'mt-0.5 shrink-0 text-muted-foreground group-hover/option:text-foreground group-aria-selected/option:text-foreground group-data-active/option:text-accent-foreground';
@@ -70,7 +70,8 @@ export const OPTION_LABEL = 'min-w-0 flex-1';
 /**
  * The second line. Muted on the resting row (`--muted-foreground` on `--popover`, a gated pair).
  * A chosen row, and a hovered row that is not the active one, is `--muted`, where the muted ink
- * reads 4.34 in kingfisher light, so it takes `--foreground` there. The active row takes the
+ * read 4.34 in kingfisher light (5.05 since that theme's ink moved on 2026-12-25), so it takes
+ * `--foreground` there. The active row takes the
  * row's own `--accent-foreground`: on `--accent` when the keyboard put it there, but on `--muted`
  * when the pointer did, because `hover:bg-muted` outranks `bg-accent` and the pointer makes the
  * row it moves over the active one. That pairing is not a gated entry; by hand it reads 12.18 at

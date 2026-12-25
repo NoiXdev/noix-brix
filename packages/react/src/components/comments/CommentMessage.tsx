@@ -121,7 +121,8 @@ function initialsOf(author: string, initials: string | undefined): string {
  * `--accent-tint` and two washes of the level's own tone — over three themes and both modes, 24
  * readings: none exceeded 1.29 against the card, and every light-mode reading sat between 1.07
  * and 1.18. A surface nobody sees at a glance marks nothing, and a tinted ground would also move
- * the timestamp onto a pairing `badge/index.ts` records at 4.34 in kingfisher light. The edge
+ * the timestamp onto a pairing `badge/index.ts` records at 5.05 at worst (4.34 in kingfisher light before
+ * 2026-12-25). The edge
  * reads 5.94 to 9.16 on every ground tried, in both modes, with each mode's own ink.
  *
  * **The figures that involve a fixed-palette tone are browser readings, and no gate can

@@ -50,8 +50,7 @@ const says = (value: unknown): boolean => typeof value === 'string' && value.tri
  *
  * WHAT AN ACCENT REBINDS IS FAR MORE THAN A BAR. A theme's accent set (`[data-brix-accent='…']` in
  * `kingfisher.css`) rebinds the brand tokens for the whole subtree: `--primary`, `--ring`,
- * `--primary-on-wash`, `--accent-base`, `--accent-tint` and `--accent-head-ink` (the last is
- * dormant: no utility reads it yet). `Button` fills `bg-primary` and everything in the
+ * `--primary-on-wash`, `--accent-base` and `--accent-tint`. `Button` fills `bg-primary` and everything in the
  * package focuses with `ring-ring`, so every primary button and every focus ring inside an
  * accented section takes the accent's colour, not only the bar. This is the first component in
  * the package to set `data-brix-accent`, so it introduces that capability. (`teal` matches the theme's own brand for `--primary`,

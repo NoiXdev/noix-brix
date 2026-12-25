@@ -173,7 +173,7 @@ describe('CommentMessage', () => {
         }
     });
 
-    // Fails if: the role pill stops defaulting to the tone whose 4.34 figure this family
+    // Fails if: the role pill stops defaulting to the tone whose figure (5.05 at worst) this family
     // inherits rather than repairs, or stops taking a named tone.
     it('draws the role pill as a neutral badge unless a tone is named', () => {
         expect(

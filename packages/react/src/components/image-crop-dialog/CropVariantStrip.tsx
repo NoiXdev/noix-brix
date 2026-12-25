@@ -93,7 +93,8 @@ interface Preview {
  * it composites over the box's `--muted` to 2.58 in kingfisher light, 2.85 in graphite light and
  * 2.85 in noix light -- under the 3:1 that WCAG 1.4.11 holds a state-bearing graphic to, while
  * the three dark modes cleared it at 3.63, 3.81 and 4.00. Without the alpha the worst pair is
- * 4.35 and the best 6.56. The figures come from the painted box in all six appearances, each
+ * 4.35 and the best 6.56 (5.03 the worst since kingfisher light's ink moved on 2026-12-25).
+ * The figures come from the painted box in all six appearances, each
  * read by compositing the computed border colour over the computed ground through the browser's
  * own canvas: `getComputedStyle` returns `oklab(... / 0.7)` and blends nothing, so a reading
  * taken from it names a colour the box never paints -- which is how an earlier figure for this

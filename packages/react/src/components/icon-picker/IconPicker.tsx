@@ -287,7 +287,7 @@ const FIELD_FOCUS_OVER_HALO =
  * dark), against the `--popover` it sits on. It is `border-muted-foreground`, the resting edge of
  * every field in the catalogue; it drew `--input` until a review measured that under 3:1:
  *
- *   --muted-foreground on --popover:  4.73 6.91 5.60 7.20 5.54 7.61
+ *   --muted-foreground on --popover:  5.51 6.91 5.60 7.20 5.54 7.61
  *   --input on --popover (not drawn): 1.26 1.57 1.28 1.50 1.26 1.66
  *
  * INSIDE A `FormField` the field draws the label, the hint, the required marker and the error,

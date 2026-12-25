@@ -483,8 +483,9 @@ export function FileUpload({
 
     /**
      * The hint's ink. `--muted-foreground` is the caption ink on the page and on `--muted`, but the
-     * hover and the drag lay a 5% `--primary` wash under it, and over that wash it measures 4.35 in
-     * kingfisher light, under the 4.5 text needs (4.35 is `wash()`'s own arithmetic, which formats the
+     * hover and the drag lay a 5% `--primary` wash under it, and over that wash it measured 4.35 in
+     * kingfisher light, under the 4.5 text needs, until that theme's light ink moved on 2026-12-25
+     * (5.07 now; 4.35 is `wash()`'s own arithmetic, which formats the
      * washed hex before taking the ratio; the rendered colour measured in a browser is 4.36, and both
      * are right). So while the wash is there (a drag, or a hover on a
      * dropzone that has not refused anything) the hint takes `--primary-on-wash`, the ink that role

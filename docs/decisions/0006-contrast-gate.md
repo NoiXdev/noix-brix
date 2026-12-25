@@ -81,3 +81,14 @@ entry that has left its range upwards.
    The other five pairs keep their figures. The runtime accent's search holds a derived ring on
    every enforced entry that draws it, so it now holds it on the filled row and on `--accent` too
    (ADR 0033's amendment of the same date).
+2. **The four kingfisher pairings.** kingfisher's `--brand-alt-dark` is `#a84f18` in both
+   modes, its light `--muted-foreground` `oklch(0.52 0 0)` and its dark `--brand-ink` `#a3b3b3`.
+   Three of the "five pairings nothing measures" now clear AA (the badge's `orange` hue 4.99, its
+   `neutral` hue 5.05, the demo's table head on a tint 4.72 at worst), and the dark field ink reads
+   9.10 on the page. They are still no `pairs` entries. The `orange` hue and the dark field ink
+   are rung ink, and the table head sits on a demo's `color-mix()` ground. The `neutral` hue is
+   the exception: it is `--muted-foreground` on `--muted`, two roles, and now reads 5.05 at worst
+   (kingfisher light), so it could be an enforced pair. Promoting it is left to the owner, because
+   it would make a promise of the default badge's ink that the neutral tone carries today. The idle-timer chip's resting ink over a sidebar is enforced (5.19 at
+   worst). The theme's carried-over look moves with them, which the owner accepted, and the
+   dormant `--accent-head-ink` is retired rather than promoted to a role.

@@ -64,11 +64,12 @@ export { Badge } from './Badge';
  *
  * So it was measured by hand, over `--background`, in all three shipped themes:
  *
- *   light, `--brand-alt-dark` on 10%:   kingfisher 3.40  graphite 6.99  noix 7.84
+ *   light, `--brand-alt-dark` on 10%:   kingfisher 4.99  graphite 6.99  noix 7.84
  *   dark,  `--brand-alt-light` on 15%:  kingfisher 7.38  graphite 7.42  noix 7.13
  *
- * kingfisher's light tone is therefore below AA — the 2.93 failure again, in the ramp that
- * has no role to move to.
+ * kingfisher's light tone read 3.40 with its rung at #d4621f, below AA — the 2.93 failure
+ * again, in the ramp that has no role to move to. The owner's palette decision of 2026-12-25
+ * darkened that rung to #a84f18, which is what the 4.99 above reads.
  *
  * `neutral` — the tone a badge gets when the caller names none — is the same exposure one
  * step further in, and it took a reviewer rather than a gate to find it. `bg-muted` with
@@ -76,31 +77,27 @@ export { Badge } from './Badge';
  * nothing measures it either: both tokens are names every theme binds, and only `pairs` is
  * a promise about reading one on the other. Measured over `--muted`, same method as above:
  *
- *   light:  kingfisher 4.34  graphite 5.13  noix 5.09
+ *   light:  kingfisher 5.05  graphite 5.13  noix 5.09
  *   dark:   kingfisher 5.83  graphite 6.21  noix 6.56
  *
- * kingfisher's light default is below AA as well. It is the same open palette decision, held
- * together with the other four in `CLAUDE.md`'s invariant 3 rather than repaired here: the
- * tone is drawn on every list screen, so moving either side of it is a look change across
- * three themes.
+ * kingfisher's light default read 4.34, below AA, until the same palette decision moved that
+ * theme's light `--muted-foreground` to oklch(0.52 0 0): a token change, not a change here,
+ * because the tone is drawn on every list screen.
  *
- * The `orange` pairing is deliberately NOT in `contract.json`'s `pairs`:
- * added there the gate goes red on exactly that 3.40, and a red gate is not something this
- * repository keeps. It also cannot be expressed there as the shape stands — a pair carries
- * no mode, so the light ink would be measured against the dark wash too, which is a pairing
- * nothing draws. Closing it means a decision across all three themes (a role pair for the
- * alternate ramp, or a darker `--brand-alt-dark`), so it is written down here rather than
- * quietly repaired or quietly left. Do not read it as licence for the next rung pairing.
+ * The `orange` pairing is deliberately NOT in `contract.json`'s `pairs`: it is rung ink, and
+ * a rung is no role a theme promises anything about. It is measured here, by hand, and the
+ * owner's decision (a darker `--brand-alt-dark`) closed it without a role pair for the
+ * alternate ramp. Do not read it as licence for the next rung pairing.
  */
 export const toneClasses = {
-    // The default tone, and role on role: 4.34:1 in kingfisher's light mode, below AA and
-    // ungated. The note above has the figures for all three themes.
+    // The default tone, and role on role: 5.05:1 at worst (kingfisher light), ungated. The
+    // note above has the figures for all three themes.
     neutral: 'bg-muted text-muted-foreground',
     gray: 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-white/70',
     blue: 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300',
     teal: 'bg-primary/10 text-primary-on-wash dark:bg-primary/15 dark:text-primary-on-wash',
     // Rung ink on a rung's wash: the exception the note above measures and explains.
-    // 3.40:1 in kingfisher's light mode, which is below AA, and not gated by `pairs`.
+    // 4.99:1 in kingfisher's light mode, the lowest of the six, and not gated by `pairs`.
     orange: 'bg-brand-alt/10 text-brand-alt-dark dark:bg-brand-alt/15 dark:text-brand-alt-light',
     purple: 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300',
     green: 'bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300',
@@ -121,7 +118,7 @@ export type Tone = keyof typeof toneClasses;
  *   `--primary` and `--primary-on-wash` in their place, so inside an accent set it follows the
  *   section's hue.
  * - `neutral` is `--foreground` on `--muted`, not the hue tone's `--muted-foreground`. It reads
- *   "no state" and clears 12 to 18:1, where the hue tone reads 4.34 in one theme and mode.
+ *   "no state" and clears 12 to 18:1, where the hue tone reads 5.05 at worst.
  *
  * The map holds the colour half only, no size or shape, so a family that draws its own shape
  * takes these classes directly. It is deliberately a separate map from `toneClasses`: that one

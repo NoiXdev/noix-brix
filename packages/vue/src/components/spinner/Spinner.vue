@@ -13,7 +13,7 @@ import { cn } from '../../lib/cn';
  * `--muted-foreground`. It names no colour of its own and adds no pairing to the contract. An arc
  * owes the 3:1 of a non-text indicator, and on every ground the shipped parts draw it it clears
  * that: 3.58 at the thinnest, a destructive button hovered on a panel in graphite dark (whose
- * label ink is a recorded, not an enforced, pairing), 4.73 on a status line.
+ * label ink is a recorded, not an enforced, pairing), 5.49 on a status line.
  *
  * **The drawing is always hidden** (`aria-hidden`): a turning arc has nothing to say to a screen
  * reader. Alone it announces nothing; the caller that wants something said gives it words.

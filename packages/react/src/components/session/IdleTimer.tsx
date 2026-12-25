@@ -44,11 +44,10 @@ export type IdleTimerProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & 
  * - warning ink over `--background`: 6.94 10.25 6.96 9.05 6.96 9.52; over `--card`: 6.94 8.89
  *   6.96 8.25 6.96 8.54. Both are gated pairs in the contract (4.5:1), so the warning chip
  *   may sit on the page or on a card.
- * - resting ink over `--background`: 4.57 7.04 5.41 7.20 5.34 7.69; over `--card`: 4.57 6.50
- *   5.41 6.80 5.34 7.21; over `--sidebar`: 4.46 6.50 5.22 6.80 5.19 7.21. The sidebar's 4.46
- *   (kingfisher light) is the one reading under 4.5:1. It is inherited from the pager's hint
- *   and recorded in the contract as an unenforced pair, a palette decision left to the
- *   decision that owns it; the resting chip is within AA on the page and on a card.
+ * - resting ink over `--background`: 5.32 7.04 5.41 7.20 5.34 7.69; over `--card`: 5.32 6.50
+ *   5.41 6.80 5.34 7.21; over `--sidebar`: 5.19 6.50 5.22 6.80 5.19 7.21. The sidebar's
+ *   reading was 4.46 in kingfisher light, the one under 4.5:1, until the owner's palette
+ *   decision of 2026-12-25 darkened that theme's light ink; all three are enforced pairs now.
  */
 export function IdleTimer({
     remainingMs,

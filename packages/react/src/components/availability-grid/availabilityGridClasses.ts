@@ -111,7 +111,7 @@ export const AVAILABILITY_BLOCK =
  * still say. A focused block is lifted to layer 10 (ADR 0018, as the split button's focused part
  * is), so a neighbouring block does not paint over its ring; the cell is `isolate`, so the lifted
  * block stays under the sticky name column. A disabled grid does not fade a block: fading halves
- * its title's ink, and `--card` on the neutral fill reads 4.74 at worst (kingfisher light).
+ * its title's ink, and `--card` on the neutral fill reads 5.51 at worst (kingfisher light).
  */
 export const AVAILABILITY_BLOCK_BUTTON =
     'outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';

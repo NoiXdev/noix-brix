@@ -782,8 +782,8 @@ function menuCellRef(cell: HTMLSpanElement | null): (() => void) | undefined {
 
 // A chosen row's wash is the row's own hover wash, and it narrows `TableRow`'s full
 // `data-[state=selected]:bg-muted` (`cn` keeps the later of the two): `--muted-foreground` on
-// full `--muted` reads 4.34 in kingfisher light, under 4.5, and on the half wash over a card
-// 4.53 / 6.36 / 5.37 / 6.70 / 5.33 / 7.07 (kingfisher, graphite, noix; light then dark), measured
+// full `--muted` read 4.34 in kingfisher light, under 4.5 (5.05 since that theme's ink moved on
+// 2026-12-25), and on the half wash over a card 5.28 / 6.36 / 5.37 / 6.70 / 5.33 / 7.07 (kingfisher, graphite, noix; light then dark), measured
 // with `packages/tokens/src/contrast.ts`.
 const SELECTED_ROW_WASH = 'data-[state=selected]:bg-muted/50';
 

@@ -34,7 +34,8 @@
  * exactly why the ring is there. The highlighted ink is `--accent-foreground` for the same
  * reason `SelectItem` takes it, and a row's quiet hint switches to it while highlighted
  * (`group/item` + `group-data-highlighted/item:`) because `--muted-foreground` on the wash is
- * 4.34 in kingfisher light, under the 4.5 an 11px hint needs.
+ * 4.34 in kingfisher light, under the 4.5 an 11px hint needs (5.05 since that theme's ink moved
+ * on 2026-12-25; the switch stays).
  *
  * The row's layout (`justify-between`, `whitespace-nowrap`) is the label-and-hint use, kept
  * apart from the row's look so a tickable row, which wants a tick and no hint, does not take it.

@@ -18,7 +18,12 @@
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
     --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
+    /* A step darker than the look this theme carries over (oklch(0.556 0 0), 4.73:1 on
+       white): the owner approved the move on 2026-12-25. At 4.73 every thin reading of this
+       ink on a ground a step off the page fell under AA, the neutral badge hue on --muted at
+       4.34 and the demo's table head on an accent tint at 4.05-4.20. Here they read 5.05
+       and 4.72-4.89, and the ink is 5.51:1 on white. */
+    --muted-foreground: oklch(0.52 0 0);
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --accent: oklch(0.97 0 0);
@@ -35,7 +40,11 @@
     --brand-deep: #073030;
     --brand-alt: #e8732a;
     --brand-alt-light: #fb923c;
-    --brand-alt-dark: #d4621f;
+    /* The deep orange is the badge's orange hue as ink on a 10% wash of --brand-alt: it was
+       #d4621f, 3.40:1 there, and is a step deeper since the owner's palette decision of
+       2026-12-25, 4.99:1. Restated unchanged in the dark block, where the badge reads
+       --brand-alt-light instead. */
+    --brand-alt-dark: #a84f18;
     /* Caps field labels on sign-in and account screens: a teal-tinted grey, a touch
        darker than --muted-foreground. */
     --brand-ink: #5b6b6b;
@@ -165,21 +174,19 @@
 
        With one exception, and it is a real one: --brand-ink below. That rung IS the
        ink (the caps field labels on sign-in and account screens), so there is no
-       second rung for a utility to pick, and #5b6b6b restated unchanged measures
-       3.54:1 on this --background — below AA. graphite and noix both change
-       --brand-ink in their dark blocks and say why in terms that apply here word for
-       word. This theme carries an existing look over and the value is frozen by
-       tests/kingfisher.test.ts, so the failure is inherited rather than introduced;
-       it is not therefore invisible. CLAUDE.md's invariant 3 holds it with the four
-       other unmeasured pairings, and the five are one palette decision. */
+       second rung for a utility to pick, and the light block's #5b6b6b restated
+       unchanged measured 3.54:1 on this --background and 3.21:1 on a card, below AA.
+       Since the owner's palette decision of 2026-12-25 it changes here as it does in
+       graphite and noix: a teal-tinted grey at 9.10:1 on the page and 8.24:1 on a card,
+       a step clearer than --muted-foreground (7.6:1), which is what it is for. */
     --brand: #0d4f4f;
     --brand-light: #5eead4;
     --brand-dark: #0a3d3d;
     --brand-deep: #073030;
     --brand-alt: #e8732a;
     --brand-alt-light: #fb923c;
-    --brand-alt-dark: #d4621f;
-    --brand-ink: #5b6b6b;
+    --brand-alt-dark: #a84f18;
+    --brand-ink: #a3b3b3;
 
     /* The light rungs carry the brand on the dark ground, and the deep teal becomes
        the ink on top of them. */
@@ -289,6 +296,10 @@
    var(--primary)` written on the theme element hands every section the theme's hue,
    not the section's. Measured in a browser: with --primary rebound to #3c4f9e on a
    child, the inherited --primary-on-wash still computed to the ancestor's #0d4f4f.
+
+   A table head on a set's tint keeps --muted-foreground, which reads 4.72 to 4.89 on the
+   three light tints since that ink moved (2026-12-25). The sets once declared a darker
+   head ink for it that no utility could reach; it is retired rather than promoted.
    --------------------------------------------------------------------------- */
 
 /* Contrast on white: 9.3:1 — passes WCAG AA for text. */
@@ -299,29 +310,6 @@
     --primary-on-wash: #0d4f4f;
     --accent-base: #0d4f4f;
     --accent-tint: #e7efef;
-    /* The header text is darkened along with the wash. A table header renders
-       --muted-foreground (#737373) at 10px bold, which clears AA on white by 4.73:1 —
-       no headroom at all. On these tints it drops to 4.05-4.20:1, so the wash alone
-       would push every list below AA, and the column labels are the only thing that
-       says what the numbers under them mean. #5a5a5a restores 5.9:1 on all three.
-       Darkening the ink rather than lightening the wash keeps the accent signal at
-       full strength — the wash is what carries it.
-
-       DORMANT, and nothing can read it as it stands. --accent-head-ink is not in
-       contract.json's roles, so graphite and noix are not required to bind it and do
-       not, not even as a theme-level fallback; index.css's `@theme inline` has no
-       --color-accent-head-ink, so `text-accent-head-ink` does not compile at all; and
-       nothing in the repository reads it except tests/kingfisher.test.ts, which pins
-       the value below. So the cure measured above is unavailable to the component that
-       needs it, and the demo's table heads draw the 4.05-4.20 pairing instead.
-
-       It is left declared rather than promoted or deleted on purpose: the spec counts
-       the accent-set tokens as contract surface and the plan says accent sets are not
-       in `roles`, --accent-base and --accent-tint were promoted and this one was not,
-       and settling that disagreement is a planning decision. CLAUDE.md's invariant 11
-       records the state and the three changes it would take together to make the token
-       usable. Until all three land, do not reach for it. */
-    --accent-head-ink: #5a5a5a;
 }
 
 /* Contrast on white: 4.9:1 — passes, with the least headroom of the three. */
@@ -340,7 +328,6 @@
        accent — the bar and the group dot — and is never a text or button-fill colour. */
     --accent-base: #e8732a;
     --accent-tint: #fcefe6;
-    --accent-head-ink: #5a5a5a;
 }
 
 /* Contrast on white: 7.5:1 — passes WCAG AA for text. */
@@ -351,7 +338,6 @@
     --primary-on-wash: #3c4f9e;
     --accent-base: #3c4f9e;
     --accent-tint: #ebeef8;
-    --accent-head-ink: #5a5a5a;
 }
 
 /* The dark counterparts, lightened to read on the dark ground. Each one restates the
@@ -369,7 +355,6 @@
     --primary-on-wash: #5eead4;
     --accent-base: #5eead4;
     --accent-tint: color-mix(in oklab, #5eead4 12%, transparent);
-    --accent-head-ink: var(--muted-foreground);
 }
 
 .dark [data-brix-theme='kingfisher'] [data-brix-accent='amber'],
@@ -381,7 +366,6 @@
     --primary-on-wash: #fb923c;
     --accent-base: #fb923c;
     --accent-tint: color-mix(in oklab, #fb923c 12%, transparent);
-    --accent-head-ink: var(--muted-foreground);
 }
 
 .dark [data-brix-theme='kingfisher'] [data-brix-accent='indigo'],
@@ -393,5 +377,4 @@
     --primary-on-wash: #a5b4fc;
     --accent-base: #a5b4fc;
     --accent-tint: color-mix(in oklab, #a5b4fc 12%, transparent);
-    --accent-head-ink: var(--muted-foreground);
 }

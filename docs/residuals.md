@@ -3152,7 +3152,8 @@ Listed only so this file is not read as the whole picture.
 
 - **The resting tile's glyph.** `--muted-foreground` on `--muted`, a graphic held to 3:1 and not
   a `contract.json` entry. Re-derived with the colour maths in three themes and both modes it
-  reads 4.34 at worst (kingfisher light; the mockup wrote 4.35), 5.83 kingfisher dark, 5.13 and
+  read 4.34 at worst (kingfisher light; the mockup wrote 4.35; 5.05 since that theme's ink moved on
+  2026-12-25), 5.83 kingfisher dark, 5.13 and
   6.21 graphite, 5.09 and 6.56 noix. It is the pairing of the badge's parked `neutral` tone, drawn
   here as a graphic only. The description's ink is `--muted-foreground` on `--card` and on
   `--background`, both enforced entries.
@@ -4182,8 +4183,9 @@ Object]`. A caller formats such a value first.
   not read, because that lives behind the date door.
 - **Touch size**: the legend buttons are about 24px tall at the normal size, the mockup's size; at
   the touch size they are at least 48px (stage 4, "Touch size: the parts it does not reach").
-- **The hidden legend button under hover is a third site of the parked 4.34 pairing**
-  (`--muted-foreground` on `--muted`, kingfisher light, `LEGEND_BUTTON`): an owner item with pairing 2.
+- **Closed on 2026-12-25: the hidden legend button under hover** (`--muted-foreground` on
+  `--muted`, `LEGEND_BUTTON`) read 4.34 in kingfisher light, the badge's parked `neutral` pairing.
+  The owner's palette decision darkened that theme's light ink, and it reads 5.05 at worst.
 - **The plot is `role="img"` with arrow keys**, which a screen reader in browse mode keeps for itself;
   nothing says the keys are there. An owner item (spec C8), not changed in the fix wave.
 - **The eleventh series is the sixth again**: five colours, solid then dashed, then the same ten over.
@@ -6868,8 +6870,9 @@ data table's cards"). These are not, and the family was built without a browser:
   `color-mix(in oklab, var(--muted) 50%, var(--card))`, and the gate reads no `color-mix()`. The
   entries that name it (the flush card's inset ring, the field labels and the empty dash on the 50%
   `--muted` wash over a card) composite the same share in gamma sRGB, which is the table row's
-  `bg-muted/50`. By hand on the oklab mix the ring reads 3.14 at worst (noix light) against the
-  entry's 3.15, and the labels 4.53 (kingfisher light) on both, so the stand-in is 0.01 generous
+  `bg-muted/50`. By hand on the oklab mix the ring reads 3.91 at worst (noix light) against the
+  entry's 3.94, and the labels 5.28 (kingfisher light) on both (3.14, 3.15 and 4.53 before the
+  palette decisions of 2026-12-25), so the stand-in is 0.03 generous
   in one theme and mode and both clear their floors; a theme moved on the entry alone is not proved
   on the card.
 - **A non-flush card's outset ring over the page.** The ring is `--ring` against the page and
@@ -8271,3 +8274,19 @@ resize are pinned by the code and not by a paint.
   shuts it again. Core's keys take a carried row into a leaf for the tree navigation too, which
   opens only a shut folder on the way (`step.open`); whether its carried row stays drawn under a
   leaf has not been checked here.
+
+## The palette decisions of 2026-12-25: what closed, and what stays
+
+The owner approved every recommendation of `docs/design/palette-decisions.html`. ADR 0006's
+amendment of that date records them; this section keeps the residuals they close and the ones
+they leave. Figures are the gate's own maths, in house order where six are given.
+
+- **Closed: the ring bundle** (decision 1). Every entry above that named it is closed in place.
+- **Closed: the four kingfisher pairings** (decision 2). The badge's `orange` hue reads 4.99 in
+  kingfisher light (`--brand-alt-dark` is `#a84f18`, it read 3.40); the badge's `neutral` hue and
+  the column menu's `off` tag 5.05 (light `--muted-foreground` is `oklch(0.52 0 0)`, it read
+  4.34); the demo's table head on an accent tint 4.72 to 4.89 (it read 4.05 to 4.20); and the dark
+  `--brand-ink` 9.10 on the page and 8.24 on a card (`#a3b3b3`, it read 3.54 and 3.21). The
+  idle-timer chip's resting ink over a sidebar is enforced at 5.19 (it was recorded at 4.46). The
+  dormant `--accent-head-ink` is retired. These move the look kingfisher carries over, which the
+  owner accepted; `tests/fixtures/kingfisher-frozen.json` holds the new values.

@@ -306,8 +306,8 @@ const BIKE = [
             <div v-else id="panel-parts" role="tabpanel">
                 <div class="overflow-x-auto">
                     <table class="w-full border-collapse text-sm">
-                        <!-- Same pairing as the jobs list, same 4.05-4.20:1 in kingfisher
-                             light, same reason it stands: CLAUDE.md invariants 3 and 11. -->
+                        <!-- Same pairing as the jobs list, the same 4.72-4.89:1 in
+                             kingfisher light since the palette decision of 2026-12-25. -->
                         <thead class="bg-accent-tint">
                             <tr>
                                 <th

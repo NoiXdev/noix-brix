@@ -80,8 +80,8 @@ import type { DialogPassThrough } from '../../lib/passThrough';
  * list), all in `data-slot="confirm-dialog-note"`, after the warning and before the refusal:
  * what happens, to what, what it costs, what to know, what went wrong. It is neutral in every
  * `tone`: the description's own `--muted-foreground` on the panel at the warning's 12px
- * (4.73:1 at worst, kingfisher light) behind a 14px info glyph in the same ink, which is
- * decoration (`aria-hidden`; 4.74:1 against the panel at worst) and says "an aside" to a sighted
+ * (5.51:1 at worst, kingfisher light) behind a 14px info glyph in the same ink, which is
+ * decoration (`aria-hidden`; 5.49:1 against the panel at worst) and says "an aside" to a sighted
  * reader. Neither is a new pairing in the contract. The dialog's screen-reader description is the
  * description, the warning and the note, in the order drawn, else the title, because the focus
  * lands on Cancel and nothing in the body is read unless the reader moves through it; that

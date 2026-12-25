@@ -126,7 +126,7 @@ const TREND_ICONS = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: Minu
  * `--destructive-on-wash`, and `neutral` `--muted-foreground`, so a stale reading does not look
  * like a fresh one. Without a state the value keeps the card's ink. The badge stays and carries
  * the word, so the tone is never colour alone. Each ink is a gated
- * pair on `--card`; on an interactive tile's hover ground they read 4.53 at worst (the muted
+ * pair on `--card`; on an interactive tile's hover ground they read 5.28 at worst (the muted
  * value, kingfisher light), and the value is large text besides. The `summary` size takes no
  * tone: it sits on the page, where none of these inks is measured.
  *

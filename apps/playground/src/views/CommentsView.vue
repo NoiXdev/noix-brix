@@ -399,7 +399,7 @@ function onSubmit(payload: { body: string; level: string | undefined }): void {
                 note="One box: the editor gives up its own border, radius and ring, and this box
                       draws them around the editor and the footer together. The resting edge is
                       `--muted-foreground`, the rule for an active text field, rather than the
-                      record's `--border` — 1.26 to 1.57 against the page versus 4.73 to 8.32.
+                      record's `--border` — 1.26 to 1.57 against the page versus 5.49 to 8.32.
                       Pressing Send twice does one submit: the latch releases on an edit or on
                       `busy` falling, never on a second press."
             >

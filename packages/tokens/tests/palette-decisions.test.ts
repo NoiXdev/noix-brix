@@ -69,3 +69,30 @@ describe('decision 1, the ring bundle', () => {
         }
     });
 });
+
+describe('decision 2, the four kingfisher pairings', () => {
+    const dark = () => rawDeclarations(sheet('kingfisher'), ".dark [data-brix-theme='kingfisher']");
+
+    it('darkens the orange rung in both modes, the light secondary ink and the dark field ink', () => {
+        expect(light('kingfisher')['--brand-alt-dark']).toBe('#a84f18');
+        expect(dark()['--brand-alt-dark']).toBe('#a84f18');
+        expect(light('kingfisher')['--muted-foreground']).toBe('oklch(0.52 0 0)');
+        expect(dark()['--brand-ink']).toBe('#a3b3b3');
+    });
+
+    it('retires the dormant table-head ink from every accent set', () => {
+        expect(sheet('kingfisher')).not.toContain('--accent-head-ink');
+    });
+
+    it("enforces the sidebar chip's secondary ink, which clears its floor now", () => {
+        const pairs = (contract as unknown as { pairs: Entry[] }).pairs.filter(
+            (pair) =>
+                pair.text === '--muted-foreground' &&
+                pair.on === '--muted' &&
+                pair.mix === 0.4 &&
+                pair.over === '--sidebar',
+        );
+        expect(pairs).toHaveLength(1);
+        expectEnforced(pairs[0]!, 'the sidebar chip');
+    });
+});
