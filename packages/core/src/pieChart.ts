@@ -91,6 +91,15 @@ const point = (cx: number, cy: number, radius: number, angle: number): string =>
     `${n(cx + radius * Math.sin(angle))} ${n(cy - radius * Math.cos(angle))}`;
 
 /** A whole circle of `radius`, clockwise or not, as one closed subpath. */
+/** The chord, in pixels, under which a near-whole arc's gap is drawn closed. */
+const CLOSED_CHORD = 0.5;
+
+/** Whether an arc of `sweep` radians on `radius` leaves a gap too small to draw apart. */
+function closes(radius: number, sweep: number): boolean {
+    const gap = Math.PI * 2 - sweep;
+    return gap <= 0 || 2 * radius * Math.sin(gap / 2) < CLOSED_CHORD;
+}
+
 function circle(cx: number, cy: number, radius: number, clockwise: boolean): string {
     const sweep = clockwise ? 1 : 0;
     const r = n(radius);
@@ -119,6 +128,14 @@ export interface PieSliceShape {
  * the 1px gap of the ground the slice's own stroke leaves; `-PIE_CHART_OTHER_INSET` is the ring
  * inside "Other". A slice that is the whole circle is a circle (or a ring). An outline moved in
  * past what the slice can hold is `null`, so a thin "Other" draws no inner ring.
+ *
+ * Moved out, a pie slice's corner at the centre is a miter whose apex runs off to infinity as the
+ * slice thins (0.1% puts it 637px out), so the corner is bevelled once the apex would lie beyond
+ * twice the offset: the two edges stop on a circle of that radius round the centre and a straight
+ * line joins them. A slice past half a turn has no such corner, its edges meeting in a notch on the
+ * gap's side, and a slice so near the whole circle that the offset closes its gap (on the outer
+ * arc, on the hole's, or on both) draws the circle or the ring it has become. Every point therefore
+ * lies within the radius plus the offset of the centre.
  */
 export function pieSlicePath(shape: PieSliceShape, offset = 0): string | null {
     const { cx, cy, start, end } = shape;
@@ -141,15 +158,33 @@ export function pieSlicePath(shape: PieSliceShape, offset = 0): string | null {
     const a0 = start - outerTurn;
     const a1 = end + outerTurn;
     if (a1 - a0 <= 0) return null;
+    // Moved out far enough, the gap a near-whole slice leaves closes on the outer arc: the slice is
+    // then the whole circle, and the ring with its hole for a donut, whose hole closes first. A gap
+    // whose chord is under half a pixel counts as closed, because the path's two decimals would
+    // move a large arc's centre that far and swell the arc past its radius.
+    if (closes(outer, a1 - a0)) {
+        return inner > 0
+            ? `${circle(cx, cy, outer, true)}${circle(cx, cy, inner, false)}`
+            : circle(cx, cy, outer, true);
+    }
     const r = n(outer);
     const large = a1 - a0 > Math.PI ? 1 : 0;
     const arc = `M${point(cx, cy, outer, a0)}A${r} ${r} 0 ${large} 1 ${point(cx, cy, outer, a1)}`;
+    // The two straight edges, each moved along its normal, meet on the slice's middle: behind the
+    // centre for a slice up to half a turn, in the gap's notch past it.
+    const middle = (start + end) / 2;
+    const apex = -offset / Math.sin(span / 2);
     if (inner > 0) {
         const innerTurn = turn(inner);
         if (innerTurn === null) return null;
         const b0 = start - innerTurn;
         const b1 = end + innerTurn;
         if (b1 - b0 <= 0) return null;
+        // The hole's arc closes before the outer one: the edges then meet in the notch, between
+        // the two arcs, and the hole is a whole circle of its own.
+        if (closes(inner, b1 - b0)) {
+            return `${arc}L${point(cx, cy, apex, middle)}Z${circle(cx, cy, inner, false)}`;
+        }
         const ri = n(inner);
         const largeInner = b1 - b0 > Math.PI ? 1 : 0;
         return (
@@ -157,10 +192,16 @@ export function pieSlicePath(shape: PieSliceShape, offset = 0): string | null {
             `A${ri} ${ri} 0 ${largeInner} 0 ${point(cx, cy, inner, b0)}Z`
         );
     }
-    // A pie's two straight edges, each moved along its normal, meet on the slice's middle.
-    const middle = (start + end) / 2;
-    const apex = -offset / Math.sin(span / 2);
     if (apex >= outer) return null;
+    // A thin slice's miter is bevelled: each edge stops where it crosses the circle of twice the
+    // offset, on the far side of the centre, which is half a turn less a sixth of one from the
+    // edge's own angle, and a straight line joins the two. Past half a turn the apex is the gap's
+    // notch, inside the radius, and is never bevelled.
+    if (offset > 0 && span < Math.PI && -apex > offset * 2) {
+        const bevel = offset * 2;
+        const back = Math.PI - Math.asin(offset / bevel);
+        return `${arc}L${point(cx, cy, bevel, end + back)}L${point(cx, cy, bevel, start - back)}Z`;
+    }
     return `${arc}L${point(cx, cy, apex, middle)}Z`;
 }
 
