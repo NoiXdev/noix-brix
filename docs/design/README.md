@@ -51,7 +51,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-20-sortable-tree.html`                                        | a sortable tree for page content, rows moved at any depth: approved 2026-12-24                   | —    |
 | `stage-21-recurrence-timeline.html`                                  | a weekday's place in the recurrence builder, timeline days: approved 2026-12-24                  | —    |
 | `stage-22-wall-calendar-destructive-ink.html`                        | a wall calendar, a growing day head, a solid destructive ink: approved 2026-12-24                | —    |
-| `stage-23-gantt-tree-diagram.html`                                   | a Gantt chart and a tree diagram, two new families: a proposal, awaiting the owner               | —    |
+| `stage-23-gantt-tree-diagram.html`                                   | a Gantt chart and a tree diagram, two new families: approved 2026-12-25                          | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: proposal, awaiting the owner               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                         | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                        | —    |
@@ -10918,8 +10918,10 @@ which stacks.
 
 ## Stage 23: a Gantt chart and a tree diagram (`stage-23-gantt-tree-diagram.html`, 2026-12-25)
 
-**Status: proposal, awaiting the owner.** Two new families, G and B, each with its choices
-numbered on the page and the recommended one first, every mode drawn. Every pairing is measured
+**Status: approved by the owner on 2026-12-25, with every recommendation the page prints**,
+G-13 A among them (the Gantt chart is a door), and B-10 A (the filter hides the rest). Two new
+families, G and B, each with its choices numbered on the page and the recommended one first,
+every mode drawn. Every pairing is measured
 in house order on the page. As recommended, G needs one new contract entry and B none:
 `--foreground` against `--muted` as an indicator (G-23 A), so `indicators` would be 147, `pairs`
 stays 110 and `roles` 71.
