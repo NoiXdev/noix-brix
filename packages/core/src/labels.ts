@@ -91,6 +91,7 @@ import { TIME_ZONE_SELECT_LABELS } from './labels/time-zone-select';
 import { TIMELINE_LABELS } from './labels/timeline';
 import { TIMELINE_ROWS_LABELS } from './labels/timeline-rows';
 import { SORTABLE_TREE_LABELS } from './labels/sortable-tree';
+import { RULE_BUILDER_LABELS } from './labels/rule-builder';
 import { TIMER_CHIP_LABELS } from './labels/timer-chip';
 import { TOAST_LABELS } from './labels/toast';
 import { UPDATE_NOTICE_LABELS } from './labels/update-notice';
@@ -2371,6 +2372,58 @@ export interface UiLabels {
     sortableTreeHintInto: string;
     /** The one line an empty sortable tree draws. */
     sortableTreeEmpty: string;
+    /** A rule builder group's match choice that every rule must hold, and the name of such a group. */
+    ruleBuilderAll: string;
+    /** A rule builder group's match choice that one rule is enough, and the name of such a group. */
+    ruleBuilderAny: string;
+    /** The word before a rule builder group's match choice, and the choice's name. */
+    ruleBuilderMatch: string;
+    /** The word between two rules of a group that every rule must hold. */
+    ruleBuilderAnd: string;
+    /** The word between two rules of a group where one rule is enough. */
+    ruleBuilderOr: string;
+    /** The rule builder's button that adds a rule to a group. */
+    ruleBuilderAddRule: string;
+    /** The rule builder's button that adds a nested group. */
+    ruleBuilderAddGroup: string;
+    /** The name of a rule's field part, and its placeholder. */
+    ruleBuilderField: string;
+    /** The name of a rule's operator part, and its placeholder. */
+    ruleBuilderOperator: string;
+    /** The name of a rule's value part. */
+    ruleBuilderValue: string;
+    /** The name of a rule's remove button. */
+    ruleBuilderRemove: string;
+    /** A rule's value placeholder, and the message under a rule with no value yet. */
+    ruleBuilderChooseValue: string;
+    /** A yes-or-no rule's true value. */
+    ruleBuilderYes: string;
+    /** A yes-or-no rule's false value. */
+    ruleBuilderNo: string;
+    /** The operator "is", between a rule's field and its value. */
+    ruleBuilderIs: string;
+    /** The operator "is not". */
+    ruleBuilderIsNot: string;
+    /** The operator "contains", of a text. */
+    ruleBuilderContains: string;
+    /** The operator "is more than", of a number or an amount. */
+    ruleBuilderIsMoreThan: string;
+    /** The operator "is less than", of a number or an amount. */
+    ruleBuilderIsLessThan: string;
+    /** The operator "is before", of a date. */
+    ruleBuilderIsBefore: string;
+    /** The operator "is after", of a date. */
+    ruleBuilderIsAfter: string;
+    /** The operator "has any of", of a set. */
+    ruleBuilderHasAnyOf: string;
+    /** The operator "is empty", which takes no value. */
+    ruleBuilderIsEmpty: string;
+    /** The operator "is not empty", which takes no value. */
+    ruleBuilderIsNotEmpty: string;
+    /** A rule's words while neither its field nor its operator is chosen yet. */
+    ruleBuilderEmptyRule: string;
+    /** The message under a rule whose key another rule of the same builder already holds. */
+    ruleBuilderDuplicate: string;
 }
 
 /**
@@ -2474,6 +2527,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...CHAT_LABELS,
     ...TIMELINE_ROWS_LABELS,
     ...SORTABLE_TREE_LABELS,
+    ...RULE_BUILDER_LABELS,
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the

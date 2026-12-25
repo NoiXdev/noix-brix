@@ -271,6 +271,7 @@ const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
     chatListAuthor: "A preview's author is only the placeholder and a colon in both languages.",
     chatMessageName: "A message's name is only its two placeholders and a comma in both languages.",
     chatArrivedOne: 'A new message is only its author, a colon and its text in both languages.',
+    ruleBuilderIs: 'The operator "is" between a field and its value is the same word in Dutch.',
 };
 
 /**

@@ -382,6 +382,27 @@ describe('package exports', () => {
         expect(Object.keys(barrel.RECURRENCE_FIELD_LABELS)).toContain('recurrenceNone');
     });
 
+    it("offers the rule builder's model and labels from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'ruleOperators',
+            'ruleOperatorTakesValue',
+            'ruleOperatorWord',
+            'ruleWords',
+            'ruleProblems',
+            'addRule',
+            'addRuleGroup',
+            'removeRule',
+            'updateRule',
+            'setRuleMatch',
+            'ruleFocusAfterRemove',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(barrel.RULE_BUILDER_MAX_DEPTH).toBe(3);
+        expect(Object.keys(barrel.RULE_BUILDER_LABELS)).toHaveLength(26);
+    });
+
     it("offers the month navigator's grid, keys and marks from the barrel", async () => {
         const barrel = await import('./index');
         for (const name of [

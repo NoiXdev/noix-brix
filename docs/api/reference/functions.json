@@ -2106,6 +2106,193 @@
         ]
       },
       {
+        "id": "rule-builder",
+        "title": "Rule builder",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "addRule",
+            "kind": "function",
+            "signature": "(group: RuleGroup, parentKey?: string) => { group: RuleGroup; key: string; }",
+            "value": null,
+            "description": "The group with a new empty rule at the end of the group `parentKey` names (the outer group when not given), and the new rule's key. Unchanged, with the key `''`, when no group holds that key."
+          },
+          {
+            "name": "addRuleGroup",
+            "kind": "function",
+            "signature": "(group: RuleGroup, parentKey?: string, maxDepth?: number) => { group: RuleGroup; key: string; ruleKey: string; }",
+            "value": null,
+            "description": "The group with a nested group at the end of the group `parentKey` names, holding one empty rule, its match the other one of its parent's (\"all of\" under \"any of\", \"any of\" under \"all of\"), and the keys of the group and its rule. Unchanged, with both keys `''`, when no group holds `parentKey` or it is already at `maxDepth`."
+          },
+          {
+            "name": "emptyRule",
+            "kind": "function",
+            "signature": "(key: string) => Rule",
+            "value": null,
+            "description": "A rule with nothing chosen yet."
+          },
+          {
+            "name": "emptyRuleGroup",
+            "kind": "function",
+            "signature": "(key?: string, match?: RuleGroup[\"match\"]) => RuleGroup",
+            "value": null,
+            "description": "An empty group with the given key and match."
+          },
+          {
+            "name": "isRuleGroup",
+            "kind": "function",
+            "signature": "(item: Rule | RuleGroup) => item is RuleGroup",
+            "value": null,
+            "description": "Whether an item of a group's `rules` is a nested group."
+          },
+          {
+            "name": "isRuleOperator",
+            "kind": "function",
+            "signature": "(operator: string) => operator is RuleOperator",
+            "value": null,
+            "description": "Whether `operator` is one of the shipped table's."
+          },
+          {
+            "name": "removeRule",
+            "kind": "function",
+            "signature": "(group: RuleGroup, key: string) => RuleGroup",
+            "value": null,
+            "description": "The group without the rule or nested group `key` names. A nested group left with no rules goes too; the outer group stays, empty."
+          },
+          {
+            "name": "RULE_BUILDER_MAX_DEPTH",
+            "kind": "constant",
+            "signature": "number",
+            "value": "3",
+            "description": "The deepest a group may nest: the outer group is 1."
+          },
+          {
+            "name": "ruleField",
+            "kind": "function",
+            "signature": "(rule: Rule, fields: readonly RuleField[]) => RuleField | undefined",
+            "value": null,
+            "description": "The field a rule names, or `undefined` while none is chosen or the fields do not hold it."
+          },
+          {
+            "name": "ruleFieldName",
+            "kind": "function",
+            "signature": "(field: RuleField, phrase?: boolean) => string",
+            "value": null,
+            "description": "A field's name in a list's trigger and in a sentence: its `phrase`, else `group › label`, else `label`."
+          },
+          {
+            "name": "ruleFocusAfterRemove",
+            "kind": "function",
+            "signature": "(group: RuleGroup, key: string) => string | null",
+            "value": null,
+            "description": "Where the focus goes once the rule `key` is removed: the key of the next rule in reading order that is left, else of the one before, else `null` (the outer group's \"Add a rule\")."
+          },
+          {
+            "name": "ruleGroupDepth",
+            "kind": "function",
+            "signature": "(group: RuleGroup, key: string, depth?: number) => number",
+            "value": null,
+            "description": "The depth of the group `key` names: the outer group is 1; `0` when no group holds that key."
+          },
+          {
+            "name": "ruleKey",
+            "kind": "function",
+            "signature": "(group: RuleGroup, prefix?: string) => string",
+            "value": null,
+            "description": "A key no rule or group of `group` holds, `prefix` and the first free number: `r1`, `r2`, …"
+          },
+          {
+            "name": "ruleLeaves",
+            "kind": "function",
+            "signature": "(group: RuleGroup) => Rule[]",
+            "value": null,
+            "description": "Every rule (not group) of a group, depth first, in reading order."
+          },
+          {
+            "name": "ruleMaxDepth",
+            "kind": "function",
+            "signature": "(maxDepth: number | undefined) => number",
+            "value": null,
+            "description": "`maxDepth` clamped to 1 to `RULE_BUILDER_MAX_DEPTH`, a fraction floored; 2 when not a number."
+          },
+          {
+            "name": "ruleOperators",
+            "kind": "function",
+            "signature": "(type: RuleFieldType) => readonly RuleOperator[]",
+            "value": null,
+            "description": "The operators a field of `type` takes, in the order a list offers them; empty for an unknown type."
+          },
+          {
+            "name": "ruleOperatorTakesValue",
+            "kind": "function",
+            "signature": "(operator: string) => boolean",
+            "value": null,
+            "description": "Whether `operator` takes a value: every operator but `''` (none chosen), `isEmpty` and `isNotEmpty`. An operator the table does not know is taken to, so its value is kept."
+          },
+          {
+            "name": "ruleOperatorWord",
+            "kind": "function",
+            "signature": "(operator: string, labels: RuleWordsLabels) => string",
+            "value": null,
+            "description": "An operator's words from the labels (\"is more than\"); an unknown operator is given as written."
+          },
+          {
+            "name": "ruleProblems",
+            "kind": "function",
+            "signature": "(group: RuleGroup, fields: readonly RuleField[]) => RuleProblem[]",
+            "value": null,
+            "description": "What is wrong with each rule, in reading order, one entry a rule at most: a key an earlier rule or group already holds first, then a missing or unknown field, then a missing or unknown operator, then a missing value (or a choice's value none of its options holds). A rule with a field the caller's fields do not hold is kept by the builder and counted here."
+          },
+          {
+            "name": "ruleValueFits",
+            "kind": "function",
+            "signature": "(value: unknown, type: RuleFieldType) => boolean",
+            "value": null,
+            "description": "Whether a value is one a field of `type` can draw in its control: a text for a choice, a text and a date, a number for a number and an amount, `true` or `false` for a yes or no, and an array of texts for a set. A missing value (`ruleValueMissing`) fits every type. One that does not fit (an object a caller's own control wrote, say) is drawn read only, as it is, and kept."
+          },
+          {
+            "name": "ruleValueMissing",
+            "kind": "function",
+            "signature": "(value: unknown) => boolean",
+            "value": null,
+            "description": "Whether a value is missing: `undefined`, `null`, a text of white space only, an empty array or a number that is not one."
+          },
+          {
+            "name": "ruleWords",
+            "kind": "function",
+            "signature": "(item: Rule | RuleGroup, fields: readonly RuleField[], labels: RuleWordsLabels, options?: RuleWordsOptions) => string",
+            "value": null,
+            "description": "A rule or a group in words: \"Customer wants a text is Yes\", and a group's rules joined by its \"and\" or \"or\", a nested group in parentheses. A part not chosen yet is left out, and a rule with no field reads the field label's word; a field the caller's fields do not hold reads its key."
+          },
+          {
+            "name": "setRuleMatch",
+            "kind": "function",
+            "signature": "(group: RuleGroup, key: string, match: RuleGroup[\"match\"]) => RuleGroup",
+            "value": null,
+            "description": "The group with the match of the group `key` names set."
+          },
+          {
+            "name": "updateRule",
+            "kind": "function",
+            "signature": "(group: RuleGroup, key: string, patch: Partial<Omit<Rule, \"key\">>, fields: readonly RuleField[]) => RuleGroup",
+            "value": null,
+            "description": "The group with the rule `key` names changed. A new `field` always drops the value, because a value is the old field's (a choice's option, an amount in another currency's units); its operator is the patch's when the new field's type takes it, else the rule's when it does, else the first the type takes (`''` for a field the fields do not hold). A new `operator` that takes no value drops the value. Unknown keys of the rule are kept."
+          }
+        ],
+        "types": [
+          "Rule",
+          "RuleField",
+          "RuleFieldOption",
+          "RuleFieldType",
+          "RuleGroup",
+          "RuleOperator",
+          "RuleProblem",
+          "RuleWordsLabels",
+          "RuleWordsOptions"
+        ]
+      },
+      {
         "id": "crop-variant",
         "title": "Crop variant",
         "family": null,
@@ -3876,6 +4063,13 @@
             "description": "The labels the row actions family reads, with their English defaults."
           },
           {
+            "name": "RULE_BUILDER_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the rule builder family reads, with their English defaults."
+          },
+          {
             "name": "SAVE_BAR_LABELS",
             "kind": "constant",
             "signature": null,
@@ -4140,6 +4334,7 @@
           "ResultWindowLabels",
           "RichEditorLabels",
           "RowActionsLabels",
+          "RuleBuilderLabels",
           "SaveBarLabels",
           "SearchFieldLabels",
           "SearchSelectLabels",
