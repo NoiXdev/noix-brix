@@ -6,6 +6,7 @@ import {
     NOT_COVERED,
     OVERLAYS,
     OVERLAYS_NOT_COVERED,
+    VARIANTS,
     clientOnlyDoorExamples,
     coveredExamples,
     exampleApp,
@@ -172,6 +173,15 @@ describe('usage examples hydrated at a phone width', () => {
         const covered = coveredExamples().map(({ family }) => family);
         expect(SWITCHES_ON_A_BREAKPOINT.filter((family) => !covered.includes(family))).toEqual([]);
     });
+});
+
+describe('variants hydrated from a server render', () => {
+    for (const { name, load } of VARIANTS) {
+        it(`${name} hydrates without a warning`, async () => {
+            const { messages } = await renderAndHydrate({ load });
+            expect(messages[0]).toBeUndefined();
+        });
+    }
 });
 
 describe('open overlays hydrated from a server render', () => {

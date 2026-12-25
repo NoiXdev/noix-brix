@@ -98,5 +98,22 @@ describe('the availability grid page', () => {
         expect(days[13]!.dataset.state).toBe('busy');
         fireEvent.click(days[9]!);
         expect(container.textContent).toContain('Created: bench-1 at 2026-12-10T08:00:00+01:00');
+        // The 15th holds three bookings: its first and +2.
+        expect(
+            days[14]!.querySelectorAll('[data-slot="availability-grid-day-entry"]'),
+        ).toHaveLength(1);
+        expect(within(days[14]!, '[data-slot="availability-grid-day-more"]').textContent).toBe(
+            '+2',
+        );
+        fireEvent.click(within(days[9]!, '[data-slot="availability-grid-day-entry"]'));
+        expect(container.textContent).toContain(
+            'Opened: Bench 1, 2026-12-10T10:00:00+01:00 to 2026-12-10T11:00:00+01:00',
+        );
+        const phone = within(container, '[data-testid="availability-grid-phone"]');
+        const bars = [
+            ...phone.querySelectorAll<HTMLElement>('[data-slot="availability-grid-block"]'),
+        ];
+        expect(bars.every((bar) => bar.tagName === 'BUTTON')).toBe(true);
+        expect(bars.filter((bar) => bar.tabIndex === 0)).toHaveLength(1);
     });
 });

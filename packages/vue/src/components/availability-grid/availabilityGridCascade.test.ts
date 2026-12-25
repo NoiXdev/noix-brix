@@ -379,3 +379,87 @@ describe('the availability grid block button, compiled', () => {
         expectBoth(cellRules, scene(cell, {}), 'isolation', /^isolate$/);
     });
 });
+
+describe('the availability grid plate, compiled', () => {
+    it('draws the plate, its outline in the mark, the focus ring and the overlap ring together', async () => {
+        wrapper = mount(AvailabilityGrid, {
+            props: {
+                rows: [
+                    {
+                        id: 'a',
+                        name: 'A',
+                        blocks: [
+                            {
+                                id: 'job',
+                                start: at('15:00'),
+                                end: at('16:00'),
+                                title: 'E-bike service',
+                                tone: { colour: '#0000ff' },
+                            },
+                        ],
+                    },
+                ],
+                date: '2026-12-10',
+                timeZone: 'Europe/Berlin',
+                locale: 'en-GB',
+                layout: 'full',
+                draft: { start: at('15:00'), end: at('16:00') },
+                'onUpdate:draft': () => {},
+                onBlockPress: () => {},
+            },
+            attachTo: document.body,
+        });
+        const block = document.querySelector('[data-slot="availability-grid-block"]')!;
+        const classes = block.getAttribute('class')!;
+        const list = await compiled([classes]);
+        for (const dark of [false, true]) {
+            const el = scene(classes, { focused: true, dark });
+            expectBoth(list, el, 'background-color', /var\(--brix-tone-plate\)/);
+            expectBoth(list, el, '--tw-inset-ring-shadow', /inset 0 0 0 1\.5px/);
+            expectBoth(
+                list,
+                el,
+                '--tw-inset-ring-color',
+                dark ? /var\(--brix-tone-mark-dark\)/ : /var\(--brix-tone-mark\)/,
+            );
+            expectBoth(list, el, 'color', dark ? /--brix-tone-ink-dark/ : /--brix-tone-ink\)/);
+            expectBoth(list, el, '--tw-ring-shadow', ring(2));
+            expectBoth(list, el, '--tw-ring-offset-width', /2px/);
+            expectBoth(list, el, '--tw-shadow', /var\(--destructive\)/);
+        }
+    });
+
+    it("draws a phone's pressed block ringed outside its gap, lifted to layer 10", async () => {
+        wrapper = mount(AvailabilityGrid, {
+            props: {
+                rows: [
+                    {
+                        id: 'a',
+                        name: 'A',
+                        blocks: [{ id: 'job', start: at('15:00'), end: at('16:00') }],
+                    },
+                ],
+                date: '2026-12-10',
+                timeZone: 'Europe/Berlin',
+                locale: 'en-GB',
+                layout: 'compact',
+                onBlockPress: () => {},
+            },
+            attachTo: document.body,
+        });
+        const bar = document.querySelector('[data-slot="availability-grid-bar"]')!;
+        const block = bar.querySelector('[data-slot="availability-grid-block"]')!;
+        // jsdom lays nothing out, so the press lands under the finger on the block itself.
+        block.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+        await new Promise((done) => setTimeout(done, 0));
+        const classes = block.getAttribute('class')!;
+        expect(block.hasAttribute('data-pressed')).toBe(true);
+        const list = await compiled([classes, bar.getAttribute('class')!]);
+        const el = scene(classes, {});
+        expectBoth(list, el, '--tw-shadow', /0 0 0 3px var\(--tw-shadow-color, var\(--primary\)\)/);
+        expectBoth(list, el, 'z-index', /^10$/);
+        const open = scene(bar.getAttribute('class')!, {});
+        expectBoth(list, open, 'overflow', /^visible$/);
+        expectBoth(list, open, 'isolation', /^isolate$/);
+    });
+});

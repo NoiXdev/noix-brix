@@ -1,12 +1,20 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import { h } from 'vue';
+import { defineComponent, h } from 'vue';
+import { providePortalTarget } from '../../portalTarget';
 import AvailabilityGrid from './AvailabilityGrid.vue';
 import {
+    AVAILABILITY_BAR_PRESSED,
+    AVAILABILITY_BLOCK_BUTTON,
+    AVAILABILITY_BLOCK_PLATE,
+    AVAILABILITY_BLOCK_PLATE_COLOUR,
+    AVAILABILITY_BLOCK_PLATE_PAIR,
     AVAILABILITY_BLOCK_TENTATIVE,
     AVAILABILITY_CLOSURE,
     AVAILABILITY_CONFLICT,
+    AVAILABILITY_DAY_CELL_ENTRIES,
     AVAILABILITY_DAY_CELL_OFF,
+    AVAILABILITY_DAY_CLOSED,
     AVAILABILITY_HANDLE_INVALID,
     AVAILABILITY_OUT_OF_OFFICE,
 } from './availabilityGridClasses';
@@ -1027,9 +1035,494 @@ describe('AvailabilityGrid, pressing a block', () => {
         expect(stops.map((block) => block.dataset.block)).toEqual(['jonas#id:job-1045-0']);
     });
 
-    it('keeps the bars of a phone as they are', () => {
-        draw({ rows: jobs, onBlockPress: vi.fn(), layout: 'compact' });
+    it('keeps the bars of a phone hidden and clipped without a listener', () => {
+        draw({ rows: jobs, layout: 'compact' });
         for (const block of blocks()) expect(block.tagName).toBe('SPAN');
+        for (const bar of $$('[data-slot="availability-grid-bar"]')) {
+            expect(bar.getAttribute('aria-hidden')).toBe('true');
+            expect(bar.classList.contains('overflow-hidden')).toBe(true);
+        }
+    });
+});
+
+/** Bench 2 on a phone: 08:00 to 18:00 over a 304px bar, 30.4px an hour. */
+const phoneRows: AvailabilityRow[] = [
+    {
+        id: 'bench-2',
+        name: 'Bench 2',
+        blocks: [
+            { id: 'tyres', start: at('08:30'), end: at('10:00'), title: 'Tyre change #1060' },
+            { id: 'bleed', start: at('15:00'), end: at('15:30'), title: 'Brake bleed' },
+            { id: 'open-day', start: at('16:00'), end: at('17:30'), title: 'Open day' },
+        ],
+    },
+    {
+        id: 'bench-1',
+        name: 'Bench 1',
+        blocks: [{ id: 'frame', start: at('09:00'), end: at('10:30'), title: 'Frame alignment' }],
+    },
+];
+
+describe('AvailabilityGrid, pressing a block on a phone', () => {
+    beforeEach(() => {
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe(): void {}
+                unobserve(): void {}
+                disconnect(): void {}
+            },
+        );
+        layout.mockImplementation(function (this: Element) {
+            return (this as HTMLElement).dataset?.slot === 'availability-grid-bar'
+                ? rect(0, 0, 304, 22)
+                : rect(0, 0, 0, 0);
+        });
+    });
+    afterEach(() => vi.unstubAllGlobals());
+    const bar = () => $('[data-slot="availability-grid-bar"]')!;
+    const hour = (h: number) => (h - 8) * 30.4;
+
+    it('draws the bars as buttons in one roving stop, the bar neither hidden nor clipped', () => {
+        draw({ rows: phoneRows, onBlockPress: vi.fn(), layout: 'compact' });
+        const drawn = blocks();
+        expect(drawn.map((block) => block.tagName)).toEqual(Array(4).fill('BUTTON'));
+        expect(drawn.filter((block) => block.tabIndex === 0)).toEqual([drawn[0]]);
+        // The range overlaps it, and its name says so.
+        expect(labelOf(drawn[1]!)).toBe(
+            'Bench 2, Busy 15:00 to 15:30, Brake bleed. Overlaps Brake bleed (Bench 2)',
+        );
+        expect(bar().hasAttribute('aria-hidden')).toBe(false);
+        expect(bar().classList.contains('overflow-hidden')).toBe(false);
+        for (const part of bar().querySelectorAll('[data-slot="availability-grid-off-hours"]')) {
+            expect(part.getAttribute('aria-hidden')).toBe('true');
+        }
+        // The hours' keys: along the row, then to the nearest row holding a block.
+        drawn[0]!.focus();
+        keyOn(drawn[0]!, 'End');
+        expect(document.activeElement).toBe(drawn[2]);
+        keyOn(drawn[2]!, 'ArrowDown');
+        expect(document.activeElement).toBe(drawn[3]);
+        keyOn(drawn[3]!, 'ArrowUp');
+        expect(drawn.filter((block) => block.tabIndex === 0)).toEqual([drawn[0]]);
+    });
+
+    it('takes the block under the finger, then the nearest edge within its slop', () => {
+        const onBlockPress = vi.fn();
+        const onSlotPress = vi.fn();
+        draw({ rows: phoneRows, onBlockPress, onSlotPress, layout: 'compact' });
+        const pressed = () => onBlockPress.mock.calls.map(([press]) => press.block.id);
+        blocks()[1]!.click();
+        // 5px past the half-hour's end, inside a third of the 15.2px gap: the earlier block.
+        click(bar(), hour(15.5) + 5);
+        // 5px before the next block's start: that block.
+        click(bar(), hour(16) - 5);
+        // 19px past the first block, where the gap is wide.
+        click(bar(), hour(10) + 19);
+        expect(pressed()).toEqual(['bleed', 'bleed', 'open-day', 'tyres']);
+        expect(onSlotPress).not.toHaveBeenCalled();
+        // The middle third of the gap still books.
+        click(bar(), hour(15.5) + 7.6);
+        expect(onSlotPress).toHaveBeenCalledTimes(1);
+        expect(onBlockPress).toHaveBeenCalledTimes(4);
+    });
+
+    it('reaches across a closure beside a block with the slop, and presses nothing beyond it', () => {
+        const onBlockPress = vi.fn();
+        const onSlotPress = vi.fn();
+        const closed: AvailabilityRow[] = [
+            {
+                ...phoneRows[0]!,
+                closures: [{ start: at('10:00'), end: at('12:00'), label: 'Floor cleaning' }],
+            },
+        ];
+        draw({ rows: closed, onBlockPress, onSlotPress, layout: 'compact' });
+        const closure = $('[data-slot="availability-grid-closure"]')!;
+        // 5px into the closure, which starts where the tyre change ends: the tyre change.
+        click(closure, hour(10) + 5);
+        expect(onBlockPress.mock.calls.map(([press]) => press.block.id)).toEqual(['tyres']);
+        // Past the slop the closure is no bookable time: nothing is pressed.
+        click(closure, hour(11));
+        expect(onBlockPress).toHaveBeenCalledTimes(1);
+        expect(onSlotPress).not.toHaveBeenCalled();
+    });
+
+    it('rings the block a tap across a closure takes while the finger is down', async () => {
+        const closed: AvailabilityRow[] = [
+            {
+                ...phoneRows[0]!,
+                closures: [{ start: at('10:00'), end: at('12:00'), label: 'Floor cleaning' }],
+            },
+        ];
+        draw({ rows: closed, onBlockPress: vi.fn(), layout: 'compact' });
+        const closure = $('[data-slot="availability-grid-closure"]')!;
+        closure.dispatchEvent(
+            new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: hour(10) + 5 }),
+        );
+        await flushPromises();
+        const tyres = blocks()[0]!;
+        expect(tyres.hasAttribute('data-pressed')).toBe(true);
+        expect(has(tyres, AVAILABILITY_BAR_PRESSED)).toBe(true);
+        bar().dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+        await flushPromises();
+        expect(tyres.hasAttribute('data-pressed')).toBe(false);
+    });
+
+    it('rings the block a tap took while the finger is down', async () => {
+        draw({ rows: phoneRows, onBlockPress: vi.fn(), layout: 'compact' });
+        const down = new PointerEvent('pointerdown', {
+            bubbles: true,
+            button: 0,
+            clientX: hour(15.5) + 4,
+        });
+        bar().dispatchEvent(down);
+        await flushPromises();
+        const bleed = blocks()[1]!;
+        expect(bleed.hasAttribute('data-pressed')).toBe(true);
+        expect(has(bleed, AVAILABILITY_BAR_PRESSED)).toBe(true);
+        bar().dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+        await flushPromises();
+        expect(bleed.hasAttribute('data-pressed')).toBe(false);
+        bar().dispatchEvent(down);
+        bar().dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
+        await flushPromises();
+        expect(blocks().some((block) => block.hasAttribute('data-pressed'))).toBe(false);
+    });
+
+    it('keeps the tap on empty time without a block listener', () => {
+        const onSlotPress = vi.fn();
+        draw({ rows: phoneRows, onSlotPress, layout: 'compact' });
+        click(bar(), hour(15.5) + 5);
+        expect(onSlotPress).toHaveBeenCalledWith(
+            expect.objectContaining({ rowId: 'bench-2', start: '2026-12-10T15:30:00+01:00' }),
+        );
+    });
+});
+
+/** A month of Bench 1: three jobs on the 9th, one on the 10th, a closed 12th. */
+const monthRows: AvailabilityRow[] = [
+    {
+        id: 'bench-1',
+        name: 'Bench 1',
+        workingHours: [{ start: at('08:00', '2026-12-09'), end: at('18:00', '2026-12-09') }].concat(
+            [{ start: at('08:00'), end: at('18:00') }],
+        ),
+        blocks: [
+            { id: 'brake', start: at('14:30', '2026-12-09'), end: at('17:00', '2026-12-09') },
+            {
+                id: 'chain',
+                start: at('08:00', '2026-12-09'),
+                end: at('11:00', '2026-12-09'),
+                title: 'Chain and cassette #1050',
+                tone: 'info',
+            },
+            {
+                id: 'ebike',
+                start: at('11:00', '2026-12-09'),
+                end: at('14:00', '2026-12-09'),
+                title: 'E-bike service #1052',
+                tone: { colour: '#0000ff' },
+            },
+            { id: 'service', start: at('09:00'), end: at('12:00'), title: 'E-bike service #1055' },
+        ],
+        closures: [
+            {
+                start: at('00:00', '2026-12-12'),
+                end: at('00:00', '2026-12-13'),
+                label: 'Stocktaking',
+            },
+        ],
+    },
+];
+
+describe('AvailabilityGrid, pressing a block in the day columns', () => {
+    beforeEach(() =>
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe(): void {}
+                unobserve(): void {}
+                disconnect(): void {}
+            },
+        ),
+    );
+    afterEach(() => vi.unstubAllGlobals());
+    const month = (props: Record<string, unknown> = {}) =>
+        draw({ rows: monthRows, scale: 'days', date: '2026-12-10', ...props });
+    const day = (column: number) => $$('[role="gridcell"]')[column]!;
+    const entries = (cell: HTMLElement) => [
+        ...cell.querySelectorAll<HTMLElement>('[data-slot="availability-grid-day-entry"]'),
+    ];
+    const more = (cell: HTMLElement) =>
+        cell.querySelector<HTMLElement>('[data-slot="availability-grid-day-more"]');
+
+    it('draws the share bar as before without a listener', () => {
+        month();
+        expect(entries(day(9))).toHaveLength(0);
+        expect(day(9).querySelector('[data-slot="availability-grid-day-fill"]')).not.toBeNull();
+    });
+
+    it("draws a day's blocks as entries in place of the share bar, a crowded day's first and +n", () => {
+        month({ onBlockPress: vi.fn() });
+        const tenth = day(9);
+        expect(tenth.querySelector('[data-slot="availability-grid-day-fill"]')).toBeNull();
+        expect(entries(tenth)).toHaveLength(1);
+        expect(labelOf(entries(tenth)[0]!)).toBe(
+            'Bench 1, Thursday 10 December: Busy 09:00 to 12:00, E-bike service #1055',
+        );
+        const ninth = day(8);
+        expect(entries(ninth)).toHaveLength(1);
+        // The first in time, in its own tone; the rest behind +n.
+        expect(labelOf(entries(ninth)[0]!)).toContain('Chain and cassette #1050');
+        expect(more(ninth)!.textContent!.trim()).toBe('+2');
+        expect(more(ninth)!.getAttribute('aria-label')).toBe('2 more on Wednesday 9 December');
+        // A closed day with no booking draws no entry; the cell's words keep the day and its share.
+        expect(entries(day(11))).toHaveLength(0);
+        expect(tenth.textContent).toContain(
+            'Thursday 10 December: Partly busy, 3 hours of 10 hours',
+        );
+        expect(has(tenth, AVAILABILITY_DAY_CELL_ENTRIES)).toBe(true);
+        expect(has(entries(tenth)[0]!, AVAILABILITY_BLOCK_BUTTON)).toBe(true);
+    });
+
+    it('calls only block-press for an entry, and slot-press for the rest of the cell', () => {
+        const onBlockPress = vi.fn();
+        const onSlotPress = vi.fn();
+        month({ onBlockPress, onSlotPress });
+        entries(day(9))[0]!.click();
+        expect(onBlockPress).toHaveBeenCalledTimes(1);
+        expect(onBlockPress.mock.calls[0]![0].block.id).toBe('service');
+        expect(onSlotPress).not.toHaveBeenCalled();
+        more(day(8))!.click();
+        expect(onSlotPress).not.toHaveBeenCalled();
+        expect(onBlockPress).toHaveBeenCalledTimes(1);
+        day(9).click();
+        expect(onSlotPress).toHaveBeenCalledTimes(1);
+        expect(onSlotPress).toHaveBeenCalledWith(expect.objectContaining({ day: '2026-12-10' }));
+    });
+
+    it('opens the day list with +n, each row a block-press that closes it', async () => {
+        const onBlockPress = vi.fn();
+        const onSlotPress = vi.fn();
+        month({ onBlockPress, onSlotPress });
+        const rowsShown = () => $$('[data-slot="availability-grid-day-row"]');
+        more(day(8))!.click();
+        await flushPromises();
+        expect(rowsShown()).toHaveLength(3);
+        expect(document.body.textContent).toContain('Bench 1, Wednesday 9 December');
+        expect(rowsShown().map((row) => row.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
+            '08:00–11:00Chain and cassette #1050',
+            '11:00–14:00E-bike service #1052',
+            '14:30–17:00Busy',
+        ]);
+        rowsShown()[0]!.focus();
+        keyOn(rowsShown()[0]!, 'ArrowDown');
+        expect(document.activeElement).toBe(rowsShown()[1]);
+        // A held Enter presses nothing more; the press closes the list.
+        keyOn(rowsShown()[1]!, 'Enter', true);
+        expect(onBlockPress).not.toHaveBeenCalled();
+        keyOn(rowsShown()[1]!, 'Enter');
+        await flushPromises();
+        expect(onBlockPress.mock.calls[0]![0].block.id).toBe('ebike');
+        expect(rowsShown()).toHaveLength(0);
+        more(day(8))!.click();
+        await flushPromises();
+        rowsShown()[2]!.click();
+        await flushPromises();
+        expect(onBlockPress.mock.calls[1]![0].block.id).toBe('brake');
+        expect(rowsShown()).toHaveLength(0);
+        expect(onSlotPress).not.toHaveBeenCalled();
+    });
+
+    it('keeps a list drawn in place out of the day press', async () => {
+        const onBlockPress = vi.fn();
+        const onSlotPress = vi.fn();
+        wrapper = mount(
+            defineComponent({
+                setup() {
+                    providePortalTarget(null);
+                    return () =>
+                        h(AvailabilityGrid, {
+                            rows: monthRows,
+                            scale: 'days',
+                            date: '2026-12-10',
+                            timeZone: ZONE,
+                            locale: 'en-GB',
+                            layout: 'full',
+                            onBlockPress,
+                            onSlotPress,
+                        });
+                },
+            }),
+            { attachTo: document.body },
+        );
+        more(day(8))!.click();
+        await flushPromises();
+        const rowsShown = $$('[data-slot="availability-grid-day-row"]');
+        expect(day(8).contains(rowsShown[0]!)).toBe(true);
+        day(8).querySelector<HTMLElement>('[data-slot="popover-panel"]')!.click();
+        rowsShown[0]!.click();
+        expect(onBlockPress).toHaveBeenCalledTimes(1);
+        expect(onSlotPress).not.toHaveBeenCalled();
+        // Escape in the list returns to +n, not to the day around it.
+        await flushPromises();
+        more(day(8))!.focus();
+        more(day(8))!.click();
+        await flushPromises();
+        const row = $('[data-slot="availability-grid-day-row"]')!;
+        row.focus();
+        keyOn(row, 'Escape');
+        await flushPromises();
+        expect($('[data-slot="availability-grid-day-row"]')).toBeNull();
+        expect(document.activeElement).toBe(more(day(8)));
+    });
+
+    it('moves the stop to the day whose entry or +n takes the focus', async () => {
+        month({ onBlockPress: vi.fn() });
+        entries(day(8))[0]!.focus();
+        await flushPromises();
+        expect(day(8).tabIndex).toBe(0);
+        expect(day(9).tabIndex).toBe(-1);
+        expect(more(day(8))!.tabIndex).toBe(0);
+        entries(day(9))[0]!.focus();
+        await flushPromises();
+        expect(day(9).tabIndex).toBe(0);
+        more(day(8))!.focus();
+        await flushPromises();
+        expect(day(8).tabIndex).toBe(0);
+        expect(entries(day(9))[0]!.tabIndex).toBe(-1);
+    });
+
+    it("draws a closed day's bookings over its hatch", () => {
+        const booked: AvailabilityRow[] = [
+            {
+                ...monthRows[0]!,
+                workingHours: [
+                    ...monthRows[0]!.workingHours!,
+                    { start: at('08:00', '2026-12-12'), end: at('18:00', '2026-12-12') },
+                ],
+                blocks: [
+                    ...monthRows[0]!.blocks!,
+                    {
+                        id: 'truing',
+                        start: at('10:00', '2026-12-12'),
+                        end: at('11:00', '2026-12-12'),
+                        title: 'Wheel truing #1057',
+                    },
+                ],
+            },
+        ];
+        month({ onBlockPress: vi.fn(), rows: booked });
+        const twelfth = day(11);
+        expect(twelfth.dataset.state).toBe('closed');
+        const parts = [...twelfth.children];
+        const hatch = parts.findIndex((part) => has(part, AVAILABILITY_DAY_CLOSED));
+        expect(hatch).toBeGreaterThanOrEqual(0);
+        expect(entries(twelfth)).toHaveLength(1);
+        expect(labelOf(entries(twelfth)[0]!)).toContain('Wheel truing #1057');
+        expect(twelfth.querySelector('[data-slot="availability-grid-day-closed"]')).toBeNull();
+    });
+
+    it("puts the active day's entries and +n in the Tab sequence, Escape back to the day", () => {
+        const onBlockPress = vi.fn();
+        month({ onBlockPress });
+        const grid = $('[data-slot="availability-grid-table"]')!;
+        const tabbable = () =>
+            [...grid.querySelectorAll<HTMLElement>('[tabindex]')].filter((el) => el.tabIndex === 0);
+        // Today is the stop: the day, then its entry, in DOM order, and nothing else.
+        expect(tabbable()).toEqual([day(9), entries(day(9))[0]]);
+        expect(entries(day(8))[0]!.tabIndex).toBe(-1);
+        day(9).focus();
+        keyOn(day(9), 'ArrowLeft');
+        return flushPromises().then(() => {
+            expect(tabbable()).toEqual([day(8), entries(day(8))[0], more(day(8))]);
+            const entry = entries(day(8))[0]!;
+            entry.focus();
+            keyOn(entry, 'Escape');
+            expect(document.activeElement).toBe(day(8));
+            // A held Enter presses once; a key on an entry moves no day.
+            entry.focus();
+            keyOn(entry, 'Enter');
+            keyOn(entry, 'Enter', true);
+            keyOn(entry, 'ArrowRight');
+            expect(onBlockPress).toHaveBeenCalledTimes(1);
+            expect(document.activeElement).toBe(entry);
+        });
+    });
+
+    it('keeps the entries pressable on a day with no free time, and presses nothing disabled', () => {
+        const onBlockPress = vi.fn();
+        const w = month({
+            onBlockPress,
+            onSlotPress: vi.fn(),
+            rows: [
+                {
+                    ...monthRows[0]!,
+                    blocks: [{ id: 'all', start: at('08:00'), end: at('18:00') }],
+                },
+            ],
+        });
+        expect(day(9).getAttribute('aria-disabled')).toBe('true');
+        entries(day(9))[0]!.click();
+        expect(onBlockPress).toHaveBeenCalledTimes(1);
+        return w.setProps({ disabled: true } as never).then(() => {
+            const entry = entries(day(9))[0]!;
+            expect(entry.getAttribute('aria-disabled')).toBe('true');
+            entry.click();
+            expect(onBlockPress).toHaveBeenCalledTimes(1);
+        });
+    });
+});
+
+describe('AvailabilityGrid, a title on a colour and on a pair', () => {
+    const toned: AvailabilityRow[] = [
+        {
+            id: 'bench-1',
+            name: 'Bench 1',
+            blocks: [
+                {
+                    start: at('09:00'),
+                    end: at('12:00'),
+                    title: 'E-bike service #1055',
+                    tone: { colour: '#0000ff' },
+                },
+                {
+                    start: at('13:00'),
+                    end: at('15:00'),
+                    title: 'Workshop open day',
+                    tone: { wash: '--success', ink: '--success-on-wash' },
+                },
+            ],
+        },
+    ];
+
+    it('draws the title on the plate in the derived ink, outlined in the mark', () => {
+        draw({ rows: toned });
+        const [colour, pair] = blocks();
+        expect(colour!.textContent).toContain('E-bike service #1055');
+        expect(has(colour!, AVAILABILITY_BLOCK_PLATE)).toBe(true);
+        expect(has(colour!, AVAILABILITY_BLOCK_PLATE_COLOUR)).toBe(true);
+        expect(colour!.style.getPropertyValue('--brix-tone-ink')).not.toBe('');
+        expect(colour!.style.getPropertyValue('--brix-tone-mark')).not.toBe('');
+        expect(pair!.textContent).toContain('Workshop open day');
+        expect(has(pair!, AVAILABILITY_BLOCK_PLATE)).toBe(true);
+        expect(has(pair!, AVAILABILITY_BLOCK_PLATE_PAIR)).toBe(true);
+        expect(pair!.style.getPropertyValue('--brix-tone-ink')).toBe('var(--success-on-wash)');
+        expect(pair!.style.getPropertyValue('--brix-tone-plate')).toMatch(
+            /^color-mix\(in srgb, var\(--success\) 10%, var\(--card\)\)$/,
+        );
+        expect(colour!.style.getPropertyValue('--brix-tone-plate')).toMatch(
+            /^color-mix\(in srgb, /,
+        );
+    });
+
+    it("keeps the solid mark where nothing is written: a phone's bar", () => {
+        layout.mockImplementation(() => rect(0, 0, 304, 22));
+        draw({ rows: toned, layout: 'compact' });
+        const [colour, pair] = blocks();
+        expect(has(colour!, AVAILABILITY_BLOCK_PLATE)).toBe(false);
+        expect(colour!.textContent).toBe('');
+        expect(pair!.classList.contains('bg-(color:--brix-tone-wash)')).toBe(true);
     });
 });
 

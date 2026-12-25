@@ -187,7 +187,7 @@
             "type": "(press: AvailabilityBlockPress) => void",
             "required": false,
             "default": null,
-            "description": "A press on a block (written `@block-press`): its row and the block as given. Giving it draws every block of the hours as a button, the blocks one tab stop.",
+            "description": "A press on a block (written `@block-press`): its row and the block as given. Giving it draws every block of the hours and of a phone's bars as a button, the blocks one tab stop, and in the day columns each day's blocks as entries.",
             "kind": "prop",
             "source": "brix"
           },
@@ -417,7 +417,7 @@
             "type": "(press: AvailabilityBlockPress) => void",
             "required": false,
             "default": null,
-            "description": "A press on a block: its row and the block as given. Giving it draws every block of the hours as a button, the blocks one tab stop.",
+            "description": "A press on a block: its row and the block as given. Giving it draws every block of the hours and of a phone's bars as a button, the blocks one tab stop, and in the day columns each day's blocks as entries.",
             "kind": "callback",
             "source": "brix"
           },

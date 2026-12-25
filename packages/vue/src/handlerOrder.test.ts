@@ -2755,7 +2755,7 @@ const DOCUMENT_LEVEL: Record<string, string> = {
 /** No own handler on any element a consumer's listener reaches (measured below). */
 const NO_OWN_HANDLER: Record<string, string> = {
     'availability-grid':
-        "The root is a bare div: a consumer listener lands there alone. The toolbar's buttons, the handles' keydown and pointerdown, the band's and the edges' pointerdown, a row's click (which calls the `onSlotPress` prop, written `@slot-press`, where it is given), a block button's click, keydown and focus (which call the `onBlockPress` prop, written `@block-press`, where it is given), the day columns' grid keydown and their cells' click and focus, and the retry button's click are on internal elements no consumer listener reaches; a drag's own listeners are the pointer engine's, on the window.",
+        "The root is a bare div: a consumer listener lands there alone. The toolbar's buttons, the handles' keydown and pointerdown, the band's and the edges' pointerdown, a row's click (which calls the `onSlotPress` prop, written `@slot-press`, where it is given), a block button's click, keydown and focus (which call the `onBlockPress` prop, written `@block-press`, where it is given), a phone's bar's click, pointerdown, pointerup, pointercancel and pointerleave (the tap's slop and the pressed ring), the day columns' grid keydown and their cells' click and focus, a day entry's and a day list row's click and keydown, the \"+n\" button's keydown and its panel's list keydown, and the retry button's click are on internal elements no consumer listener reaches; a drag's own listeners are the pointer engine's, on the window.",
     badge: 'One span with no listener; a consumer listener is its only one.',
     'blocking-screen':
         "The page form's root has no listener of its own. The overlay's hold (core's blockDocument) listens on window, and on the layer only after the consumer's listeners are bound.",
@@ -3030,6 +3030,41 @@ describe('where a part has no own handler', () => {
                     timeZone: 'UTC',
                     draft: { start: '2026-12-09T10:00:00Z', end: '2026-12-09T11:00:00Z' },
                     layout: 'full',
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+            phone: () =>
+                h(AvailabilityGrid, {
+                    rows: [
+                        {
+                            id: 'a',
+                            name: 'Jonas Weber',
+                            blocks: [
+                                { start: '2026-12-09T10:00:00Z', end: '2026-12-09T11:00:00Z' },
+                            ],
+                        },
+                    ],
+                    date: '2026-12-09',
+                    timeZone: 'UTC',
+                    layout: 'compact',
+                    onBlockPress: () => {},
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+            days: () =>
+                h(AvailabilityGrid, {
+                    rows: [
+                        {
+                            id: 'a',
+                            name: 'Jonas Weber',
+                            blocks: [
+                                { start: '2026-12-09T10:00:00Z', end: '2026-12-09T11:00:00Z' },
+                            ],
+                        },
+                    ],
+                    date: '2026-12-09',
+                    timeZone: 'UTC',
+                    layout: 'full',
+                    scale: 'days',
+                    onBlockPress: () => {},
                     ...onAll(NO_OWN_EVENTS),
                 }),
         },

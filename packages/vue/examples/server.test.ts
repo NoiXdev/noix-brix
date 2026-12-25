@@ -11,6 +11,7 @@ import {
     NOT_COVERED,
     OVERLAYS,
     OVERLAYS_NOT_COVERED,
+    VARIANTS,
     barrelExamples,
     clientOnlyDoorExamples,
     coveredExamples,
@@ -89,6 +90,21 @@ describe('usage examples on a server', () => {
             await expectClean(await load());
         });
     }
+});
+
+describe('variants on a server', () => {
+    for (const { name, load } of VARIANTS) {
+        it(`${name} renders to a string without a warning`, async () => {
+            await expectClean(await load());
+        });
+    }
+
+    it('names its variants', () => {
+        expect(VARIANTS.map(({ name }) => name)).toEqual([
+            "an AvailabilityGrid's day columns with block-press",
+            "an AvailabilityGrid's phone bars with block-press",
+        ]);
+    });
 });
 
 describe('open overlays on a server', () => {

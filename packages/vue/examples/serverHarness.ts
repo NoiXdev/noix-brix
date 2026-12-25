@@ -141,6 +141,67 @@ export const OVERLAYS: readonly Overlay[] = [
 ];
 
 /**
+ * A family drawn in a form its usage example does not reach, by name: each is rendered and
+ * hydrated at the examples' strictness. Pinned by name.
+ */
+export interface Variant {
+    name: string;
+    family: string;
+    load: () => Promise<Component>;
+}
+
+/** Bench 1's week: two bookings on the 9th, one on the 10th, so a day draws entries and "+n". */
+const benchDay = (day: string, from: string, to: string) => ({
+    start: `${day}T${from}:00+01:00`,
+    end: `${day}T${to}:00+01:00`,
+});
+
+async function availabilityVariant(props: Record<string, unknown>): Promise<Component> {
+    const { AvailabilityGrid } = await import('../src');
+    const rows = [
+        {
+            id: 'bench-1',
+            name: 'Bench 1',
+            workingHours: [
+                benchDay('2026-12-09', '08:00', '18:00'),
+                benchDay('2026-12-10', '08:00', '18:00'),
+            ],
+            blocks: [
+                { ...benchDay('2026-12-09', '08:00', '11:00'), title: 'Chain and cassette #1050' },
+                { ...benchDay('2026-12-09', '11:00', '14:00'), title: 'E-bike service #1052' },
+                { ...benchDay('2026-12-09', '14:30', '17:00'), tone: 'warning' },
+                { ...benchDay('2026-12-10', '09:00', '12:00'), title: 'Brake bleed' },
+            ],
+        },
+    ];
+    return defineComponent(
+        () => () =>
+            h(AvailabilityGrid, {
+                rows,
+                date: '2026-12-10',
+                timeZone: 'Europe/Berlin',
+                locale: 'en-GB',
+                now: '2026-12-10T10:40:00+01:00',
+                onBlockPress: () => {},
+                ...props,
+            } as never),
+    );
+}
+
+export const VARIANTS: readonly Variant[] = [
+    {
+        name: "an AvailabilityGrid's day columns with block-press",
+        family: 'availability-grid',
+        load: () => availabilityVariant({ scale: 'days', layout: 'full' }),
+    },
+    {
+        name: "an AvailabilityGrid's phone bars with block-press",
+        family: 'availability-grid',
+        load: () => availabilityVariant({ layout: 'compact' }),
+    },
+];
+
+/**
  * Overlay cases the suites cannot cover yet, by name, with the reason; skipped in both suites.
  * Pinned by name. A family whose own example passes is not in `NOT_COVERED` for an overlay's sake.
  */

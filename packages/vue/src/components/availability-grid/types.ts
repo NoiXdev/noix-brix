@@ -15,8 +15,10 @@ export interface AvailabilityBlock {
     title?: string;
     /**
      * A state tone in place of the neutral default: the block is the tone's dot fill under its
-     * gated foreground. A consumer's `{ wash, ink }` pair or a colour is drawn as its fill alone,
-     * with no title on it (the title stays in the tooltip and the row's cell).
+     * gated foreground. In the hours a consumer's `{ wash, ink }` pair or a colour is drawn on an
+     * opaque plate of its 10% wash over the card, under the pair's ink or the colour's derived
+     * ink, outlined in the pair's wash or the colour's mark, its title where it fits. Where nothing
+     * is written on it (a phone's bar, a day's entry) it keeps its solid fill.
      */
     tone?: AvailabilityTone;
 }

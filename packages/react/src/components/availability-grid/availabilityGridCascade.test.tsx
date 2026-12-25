@@ -1,4 +1,4 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { compile } from 'tailwindcss';
 import { afterEach, describe, expect, it } from 'vitest';
 import { AvailabilityGrid } from './AvailabilityGrid';
@@ -383,5 +383,88 @@ describe('the availability grid block button, compiled', () => {
         const cell = block.closest('[role="cell"]')!.getAttribute('class')!;
         const cellRules = await compiled([cell]);
         expectBoth(cellRules, scene(cell, {}), 'isolation', /^isolate$/);
+    });
+});
+
+describe('the availability grid plate, compiled', () => {
+    it('draws the plate, its outline in the mark, the focus ring and the overlap ring together', async () => {
+        const { container } = render(
+            <AvailabilityGrid
+                rows={[
+                    {
+                        id: 'a',
+                        name: 'A',
+                        blocks: [
+                            {
+                                id: 'job',
+                                start: at('15:00'),
+                                end: at('16:00'),
+                                title: 'E-bike service',
+                                tone: { colour: '#0000ff' },
+                            },
+                        ],
+                    },
+                ]}
+                date="2026-12-10"
+                timeZone="Europe/Berlin"
+                locale="en-GB"
+                layout="full"
+                draft={{ start: at('15:00'), end: at('16:00') }}
+                onDraftChange={() => {}}
+                onBlockPress={() => {}}
+            />,
+        );
+        const block = container.querySelector('[data-slot="availability-grid-block"]')!;
+        const classes = block.getAttribute('class')!;
+        const list = await compiled([classes]);
+        for (const dark of [false, true]) {
+            const el = scene(classes, { focused: true, dark });
+            expectBoth(list, el, 'background-color', /var\(--brix-tone-plate\)/);
+            expectBoth(list, el, '--tw-inset-ring-shadow', /inset 0 0 0 1\.5px/);
+            expectBoth(
+                list,
+                el,
+                '--tw-inset-ring-color',
+                dark ? /var\(--brix-tone-mark-dark\)/ : /var\(--brix-tone-mark\)/,
+            );
+            expectBoth(list, el, 'color', dark ? /--brix-tone-ink-dark/ : /--brix-tone-ink\)/);
+            expectBoth(list, el, '--tw-ring-shadow', ring(2));
+            expectBoth(list, el, '--tw-ring-offset-width', /2px/);
+            expectBoth(list, el, '--tw-shadow', /var\(--destructive\)/);
+        }
+    });
+
+    it("draws a phone's pressed block ringed outside its gap, lifted to layer 10", async () => {
+        const { container } = render(
+            <AvailabilityGrid
+                rows={[
+                    {
+                        id: 'a',
+                        name: 'A',
+                        blocks: [{ id: 'job', start: at('15:00'), end: at('16:00') }],
+                    },
+                ]}
+                date="2026-12-10"
+                timeZone="Europe/Berlin"
+                locale="en-GB"
+                layout="compact"
+                onBlockPress={() => {}}
+            />,
+        );
+        const bar = container.querySelector('[data-slot="availability-grid-bar"]')!;
+        // jsdom lays nothing out, so the press lands under the finger on the block itself.
+        fireEvent.pointerDown(bar.querySelector('[data-slot="availability-grid-block"]')!, {
+            button: 0,
+        });
+        const block = bar.querySelector('[data-slot="availability-grid-block"]')!;
+        const classes = block.getAttribute('class')!;
+        expect(block.hasAttribute('data-pressed')).toBe(true);
+        const list = await compiled([classes, bar.getAttribute('class')!]);
+        const el = scene(classes, {});
+        expectBoth(list, el, '--tw-shadow', /0 0 0 3px var\(--tw-shadow-color, var\(--primary\)\)/);
+        expectBoth(list, el, 'z-index', /^10$/);
+        const open = scene(bar.getAttribute('class')!, {});
+        expectBoth(list, open, 'overflow', /^visible$/);
+        expectBoth(list, open, 'isolation', /^isolate$/);
     });
 });

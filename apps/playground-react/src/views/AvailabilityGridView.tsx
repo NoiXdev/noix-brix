@@ -3,6 +3,7 @@ import {
     AvailabilityGrid,
     FormField,
     Input,
+    type AvailabilityBlockPress,
     type AvailabilityDraft,
     type AvailabilitySlot,
 } from '@noix-dev/brix-react';
@@ -30,6 +31,8 @@ const shared = {
 } as const;
 
 const said = (slot: AvailabilitySlot) => `${slot.rowId} at ${slot.start}`;
+const opened = (press: AvailabilityBlockPress) =>
+    `${press.row.name}, ${press.block.start} to ${press.block.end}`;
 
 export function AvailabilityGridView() {
     const [date, setDate] = useState(availabilityDay);
@@ -49,6 +52,8 @@ export function AvailabilityGridView() {
     const [created, setCreated] = useState('none yet');
     const [monthDate, setMonthDate] = useState(availabilityDay);
     const [monthCreated, setMonthCreated] = useState('none yet');
+    const [monthOpened, setMonthOpened] = useState('none yet');
+    const [phoneOpened, setPhoneOpened] = useState('none yet');
 
     return (
         <FamilyPage
@@ -117,7 +122,10 @@ export function AvailabilityGridView() {
                         title="A month in day columns"
                         note="One column per day of December for each bench: a bar as tall as the share of
                       the working day that is taken, the holidays hatched, the weekends as time
-                      outside working hours. The arrows move between days; Enter or a press creates."
+                      outside working hours. With a block listener a day draws its bookings as
+                      entries in place of the bar, and the 15th, with three, its first and +2. The
+                      arrows move between days; Tab walks a day's entries; Enter or a press on the
+                      rest of the day creates."
                     >
                         <AvailabilityGrid
                             {...shared}
@@ -128,15 +136,18 @@ export function AvailabilityGridView() {
                             scale="days"
                             data-testid="availability-grid-month"
                             onSlotPress={(slot) => setMonthCreated(said(slot))}
+                            onBlockPress={(press) => setMonthOpened(opened(press))}
                         />
                         <p className="text-muted-foreground mt-2 text-sm">
                             Created: {monthCreated}
                         </p>
+                        <p className="text-muted-foreground mt-1 text-sm">Opened: {monthOpened}</p>
                     </DemoBlock>
                     <DemoBlock
                         title="On a phone"
                         note="One bar per row fits 08:00 to 18:00 to the width; Earlier, Later, Shorter and
-                      Longer move the range."
+                      Longer move the range. Each block is a button: a tap beside one, within a
+                      third of the gap, takes it, and rings it while the finger is down."
                     >
                         <div className="max-w-[375px]">
                             <AvailabilityGrid
@@ -147,8 +158,10 @@ export function AvailabilityGridView() {
                                 onDraftChange={setPhoneDraft}
                                 rows={availabilityRows}
                                 data-testid="availability-grid-phone"
+                                onBlockPress={(press) => setPhoneOpened(opened(press))}
                             />
                         </div>
+                        <p className="text-muted-foreground mt-2 text-sm">Opened: {phoneOpened}</p>
                     </DemoBlock>
                 </>
             }

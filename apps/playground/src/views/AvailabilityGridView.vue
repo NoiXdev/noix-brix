@@ -3,6 +3,7 @@ import {
     AvailabilityGrid,
     FormField,
     Input,
+    type AvailabilityBlockPress,
     type AvailabilityDraft,
     type AvailabilitySlot,
 } from '@noix-dev/brix-vue';
@@ -36,7 +37,11 @@ const benchDraft = ref<AvailabilityDraft | null>({ ...availabilityBenchDraft });
 const created = ref('none yet');
 const monthDate = ref(availabilityDay);
 const monthCreated = ref('none yet');
+const monthOpened = ref('none yet');
+const phoneOpened = ref('none yet');
 const said = (slot: AvailabilitySlot) => `${slot.rowId} at ${slot.start}`;
+const opened = (press: AvailabilityBlockPress) =>
+    `${press.row.name}, ${press.block.start} to ${press.block.end}`;
 </script>
 
 <template>
@@ -111,7 +116,10 @@ const said = (slot: AvailabilitySlot) => `${slot.rowId} at ${slot.start}`;
                 title="A month in day columns"
                 note="One column per day of December for each bench: a bar as tall as the share of
                       the working day that is taken, the holidays hatched, the weekends as time
-                      outside working hours. The arrows move between days; Enter or a press creates."
+                      outside working hours. With a block listener a day draws its bookings as
+                      entries in place of the bar, and the 15th, with three, its first and +2. The
+                      arrows move between days; Tab walks a day's entries; Enter or a press on the
+                      rest of the day creates."
             >
                 <AvailabilityGrid
                     v-model:date="monthDate"
@@ -124,14 +132,17 @@ const said = (slot: AvailabilitySlot) => `${slot.rowId} at ${slot.start}`;
                     layout="full"
                     data-testid="availability-grid-month"
                     @slot-press="monthCreated = said($event)"
+                    @block-press="monthOpened = opened($event)"
                 />
                 <p class="text-muted-foreground mt-2 text-sm">Created: {{ monthCreated }}</p>
+                <p class="text-muted-foreground mt-1 text-sm">Opened: {{ monthOpened }}</p>
             </DemoBlock>
 
             <DemoBlock
                 title="On a phone"
                 note="One bar per row fits 08:00 to 18:00 to the width; Earlier, Later, Shorter and
-                      Longer move the range."
+                      Longer move the range. Each block is a button: a tap beside one, within a
+                      third of the gap, takes it, and rings it while the finger is down."
             >
                 <div class="max-w-[375px]">
                     <AvailabilityGrid
@@ -143,8 +154,10 @@ const said = (slot: AvailabilitySlot) => `${slot.rowId} at ${slot.start}`;
                         locale="en-GB"
                         layout="compact"
                         data-testid="availability-grid-phone"
+                        @block-press="phoneOpened = opened($event)"
                     />
                 </div>
+                <p class="text-muted-foreground mt-2 text-sm">Opened: {{ phoneOpened }}</p>
             </DemoBlock>
         </template>
 

@@ -119,6 +119,24 @@ export const AVAILABILITY_BLOCK_BUTTON =
 /** A block button that takes a press: the grid is not disabled. No hover fill, as on a day. */
 export const AVAILABILITY_BLOCK_PRESSABLE = 'cursor-pointer';
 
+/**
+ * A titled block in a caller's colour or pair (stage 26, T-1 A): an opaque plate of its 10% wash
+ * over the card, so the hour lines and a closure's hatch do not show through, under the colour's
+ * derived ink, or the pair's ink, with a 1.5px inset outline in the mark, or the pair's wash, which
+ * carries the block's extent. It is the calendar view's pairing, held by the derivation (the ink at
+ * 4.5:1 on the wash, the mark at 3:1 against it) or by the pair's owner, with the start edge carried
+ * round the block. The outline is an inset ring, which composes with the focus ring and the
+ * overlap's ring. Where nothing is written (a phone's bar, a day's entry) the block keeps its solid
+ * mark (T-2 A). The plate's colour is `--brix-tone-plate`, which `blockTone` writes on the block
+ * itself as a `color-mix()` of the tone's wash over `--card` in sRGB, so a class names no property
+ * the contract does not define.
+ */
+export const AVAILABILITY_BLOCK_PLATE = 'bg-(color:--brix-tone-plate) inset-ring-[1.5px]';
+export const AVAILABILITY_BLOCK_PLATE_COLOUR =
+    'inset-ring-(color:--brix-tone-mark) dark:inset-ring-(color:--brix-tone-mark-dark) text-(color:--brix-tone-ink) dark:text-(color:--brix-tone-ink-dark)';
+export const AVAILABILITY_BLOCK_PLATE_PAIR =
+    'inset-ring-(color:--brix-tone-wash) text-(color:--brix-tone-ink)';
+
 /** A block's title, where it fits. */
 export const AVAILABILITY_BLOCK_TITLE = 'min-w-0 truncate';
 
@@ -265,6 +283,44 @@ export const AVAILABILITY_DAY_CELL =
 /** A day cell that takes a press: the caller listens for one. */
 export const AVAILABILITY_DAY_CELL_PRESSABLE = 'cursor-pointer';
 
+/**
+ * A day cell that draws its blocks as entries (`onBlockPress`): `isolate`, so a focused entry lifted
+ * to layer 10 stays inside it, under the sticky name column.
+ */
+export const AVAILABILITY_DAY_CELL_ENTRIES = 'isolate';
+
+/**
+ * A block's entry in a day cell (stage 26, E-1 A): a 14px bar across the cell, 4px in, in the
+ * block's own untitled look, stacked from the top in time order (`top-1`, then
+ * `AVAILABILITY_DAY_ENTRY_SECOND`), the cell's last 14px left free to book. It takes the hours'
+ * outset block ring (`AVAILABILITY_BLOCK_BUTTON`): 4px in is the room the ring and its gap ask
+ * for, read against the card (4.09 at worst, noix light) or the `--muted` of a day with no working
+ * hours (3.76). It is 28 by 14px, under the 24px target, as a short block in the hours is.
+ */
+export const AVAILABILITY_DAY_ENTRY = 'absolute inset-x-1 top-1 h-3.5 rounded-[3px]';
+export const AVAILABILITY_DAY_ENTRY_SECOND = 'top-5';
+
+/**
+ * "+n" in a crowded day's second place (E-2 A): `--primary-on-wash`, plain on the card (5.79 at
+ * worst, noix light) or on `--muted` (5.32), underlined, with the outset ring of an entry.
+ */
+export const AVAILABILITY_DAY_MORE =
+    'absolute inset-x-1 top-5 h-3.5 rounded-[3px] text-[10.5px] leading-[14px] font-semibold text-primary-on-wash underline underline-offset-2 tabular-nums cursor-pointer outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+
+/**
+ * A crowded day's list in its panel: the calendar view's "+n more" panel, restated (a family in the
+ * barrel takes nothing from a door's directory). Each row is a button that calls `block-press`;
+ * its ring is inset, as every control inside a popover panel's scroller is.
+ */
+export const AVAILABILITY_MORE_PANEL = 'w-64 p-2';
+export const AVAILABILITY_MORE_HEADING = 'px-1.5 pb-1 text-xs font-semibold';
+export const AVAILABILITY_MORE_LIST = 'grid gap-0.5';
+export const AVAILABILITY_MORE_ROW =
+    'relative my-px flex w-full min-w-0 items-center gap-[5px] rounded px-1.5 text-start text-[11.5px] leading-[18px] whitespace-nowrap text-foreground hover:bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+export const AVAILABILITY_MORE_DOT = 'size-[7px] shrink-0 rounded-full';
+export const AVAILABILITY_MORE_TIME = 'shrink-0 text-muted-foreground tabular-nums';
+export const AVAILABILITY_MORE_LABEL = 'min-w-0 flex-1 truncate';
+
 /** A day with no working hours: the off-hours ground. */
 export const AVAILABILITY_DAY_CELL_OFF = 'bg-muted';
 
@@ -305,8 +361,30 @@ export const AVAILABILITY_COMPACT_SECONDARY = 'truncate text-muted-foreground';
 export const AVAILABILITY_BAR =
     'relative h-[22px] overflow-hidden rounded-[4px] bg-[repeating-linear-gradient(to_right,var(--border)_0_1px,transparent_1px_var(--brix-availability-hour,56px))]';
 
+/**
+ * A phone's bar whose blocks are buttons (`onBlockPress`, P-3 A): not clipped, so a focused block's
+ * outset ring is whole (its blocks already lie inside it), and `isolate`, so the block lifted to
+ * layer 10 stays inside the row.
+ */
+export const AVAILABILITY_BAR_OPEN = 'isolate overflow-visible';
+
+/**
+ * The layer of a phone's bar that holds its off hours and closures, clipped to the bar's rounded
+ * corners, so a bar that no longer clips (`AVAILABILITY_BAR_OPEN`) keeps square spans inside its
+ * corners while the block buttons beside the layer draw their rings whole.
+ */
+export const AVAILABILITY_BAR_CLIP = 'absolute inset-0 overflow-hidden rounded-[inherit]';
+
 /** A block in a bar: the full height, no title. */
 export const AVAILABILITY_BAR_BLOCK = 'absolute inset-y-0 rounded-[3px]';
+
+/**
+ * The block a tap on a phone's bar took, from the finger's touch to its lift (P-2 A): a 2px
+ * `--primary` ring outside a 1px `--card` gap, the overlap ring's shape in the lift ring's ink,
+ * read against the card (5.79 at worst, noix light) and the off-hours `--muted` (5.32).
+ */
+export const AVAILABILITY_BAR_PRESSED =
+    'z-10 shadow-[0_0_0_1px_var(--card),0_0_0_3px_var(--primary)]';
 
 /** A no-permission bar's words. */
 export const AVAILABILITY_BAR_WORDS =
@@ -352,18 +430,25 @@ export type AvailabilityTone = StateTone | CustomTone | ColourTone;
 
 const ROLE_NAME = /^--[\w-]+$/;
 
+/** What a block's tone draws. */
+export interface BlockTone {
+    /** The solid fill a block takes where nothing is written on it: a bar, a day's entry. */
+    fill: string;
+    /** The ink on that fill; empty for a colour or a pair, which carry no title there. */
+    ink: string;
+    /** The look of a block that carries its title: the fill and its ink, or the plate. */
+    plate: string;
+    style: Record<string, string>;
+}
+
 /**
  * The fill and ink of a block's tone, and the inline properties it reads. A state tone's fill is
  * its dot class and its ink the gated foreground; a consumer pair or a colour is filled with its
- * dot and carries no title (`titled: false`), because no ink is promised readable on it. A tone
- * that cannot be used is said once in development and drawn neutral.
+ * dot where nothing is written on it, and drawn titled on its plate
+ * (`AVAILABILITY_BLOCK_PLATE`), under the ink its derivation or its owner holds on the wash. A
+ * tone that cannot be used is said once in development and drawn neutral.
  */
-export function blockTone(tone: AvailabilityTone | null | undefined): {
-    fill: string;
-    ink: string;
-    titled: boolean;
-    style: Record<string, string>;
-} {
+export function blockTone(tone: AvailabilityTone | null | undefined): BlockTone {
     if (tone === undefined || tone === null) return stateTone('neutral');
     if (typeof tone === 'string') {
         if (Object.hasOwn(stateToneDotClasses, tone)) return stateTone(tone);
@@ -377,12 +462,14 @@ export function blockTone(tone: AvailabilityTone | null | undefined): {
     if (isDerivedTone(tone) || (!isPairShaped(tone) && isColourTone(tone))) {
         const derived = resolveColourTone(tone, 'AvailabilityGrid');
         if (derived === null) return stateTone('neutral');
+        const style: Record<string, string> = colourToneStyle(derived);
         return {
             fill: colourToneClasses.dot,
             ink: '',
-            titled: false,
+            plate: `${AVAILABILITY_BLOCK_PLATE} ${AVAILABILITY_BLOCK_PLATE_COLOUR}`,
             style: {
-                ...colourToneStyle(derived),
+                ...style,
+                '--brix-tone-plate': plateOf(style['--brix-tone-wash']!),
                 '--brix-block-role': derived.light.mark,
                 '--brix-block-role-dark': derived.dark.mark,
             },
@@ -403,25 +490,26 @@ export function blockTone(tone: AvailabilityTone | null | undefined): {
     return {
         fill: customToneClasses.dot,
         ink: '',
-        titled: false,
+        plate: `${AVAILABILITY_BLOCK_PLATE} ${AVAILABILITY_BLOCK_PLATE_PAIR}`,
         style: {
             '--brix-tone-wash': `var(${wash})`,
             '--brix-tone-ink': `var(${ink})`,
+            '--brix-tone-plate': plateOf(`var(${wash})`),
             '--brix-block-role': `var(${wash})`,
         },
     };
 }
 
-function stateTone(name: StateTone): {
-    fill: string;
-    ink: string;
-    titled: boolean;
-    style: Record<string, string>;
-} {
+/** A titled block's plate: 10% of its wash over the card, opaque, mixed in sRGB. */
+function plateOf(wash: string): string {
+    return `color-mix(in srgb, ${wash} 10%, var(--card))`;
+}
+
+function stateTone(name: StateTone): BlockTone {
     return {
         fill: stateToneDotClasses[name],
         ink: INK[name],
-        titled: true,
+        plate: `${stateToneDotClasses[name]} ${INK[name]}`,
         style: { '--brix-block-role': ROLE[name] },
     };
 }

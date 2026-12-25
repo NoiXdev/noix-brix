@@ -157,7 +157,9 @@ export const availabilityMonthRows: AvailabilityFixtureRow[] = [
         blocks: [
             { start: at('10:00'), end: at('11:00'), title: 'Frame alignment #1041' },
             { start: at('08:00', '2026-12-14'), end: at('18:00', '2026-12-14') },
-            { start: at('09:00', '2026-12-15'), end: at('14:00', '2026-12-15') },
+            { start: at('09:00', '2026-12-15'), end: at('12:00', '2026-12-15'), tone: 'info' },
+            { start: at('12:00', '2026-12-15'), end: at('14:00', '2026-12-15') },
+            { start: at('15:00', '2026-12-15'), end: at('16:00', '2026-12-15'), tone: 'warning' },
             { start: at('13:00', '2026-12-17'), end: at('15:00', '2026-12-17') },
         ],
         workingHours: decemberWorkdays.map((day) => ({
