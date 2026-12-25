@@ -115,6 +115,7 @@ import StatTile from './components/stat-tile/StatTile.vue';
 import Sparkline from './components/sparkline/Sparkline.vue';
 import Spinner from './components/spinner/Spinner.vue';
 import SegmentedBar from './components/segmented-bar/SegmentedBar.vue';
+import PieChart from './components/pie-chart/PieChart.vue';
 import TimelineRows from './components/timeline-rows/TimelineRows.vue';
 import GanttChart from './components/gantt-chart/GanttChart.vue';
 import Meter from './components/meter/Meter.vue';
@@ -2796,6 +2797,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
     session:
         'The idle timer is a bare div. The dialogs are two Dialog parts in a fragment root, so a consumer listener lands on no element (Vue warns): there is no same-element order to keep.',
     'segmented-bar': 'A bar and a legend with no listener; a consumer listener lands on the root.',
+    'pie-chart':
+        "The root is a bare group: a consumer listener lands there alone. The slices' focus, pointerenter and click, their group's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice and the retry button are on internal elements no consumer listener reaches.",
     'timeline-rows':
         "The root is a bare div: a consumer listener lands there alone. The blocks' keydown, keyup, focus, focusout, pointerdown, click and dblclick are on internal buttons no consumer listener reaches, and their hit areas' pointerdown, click and dblclick on internal spans beside them; the pointer engine guards the box inside the root, and a drag's and a carry's own listeners are on the window.",
     'section-nav':
@@ -3143,6 +3146,14 @@ describe('where a part has no own handler', () => {
                             title: 'Wheel truing',
                         },
                     ],
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+        },
+        'pie-chart': {
+            pie: () =>
+                h(PieChart, {
+                    slices: [{ id: 'brakes', label: 'Brakes', value: 28 }],
+                    label: 'Jobs by type',
                     ...onAll(NO_OWN_EVENTS),
                 }),
         },
@@ -3595,6 +3606,7 @@ describe('the families', () => {
             'meter',
             'month-navigator',
             'page-header',
+            'pie-chart',
             'progress-bar',
             'prose',
             'qr-code',

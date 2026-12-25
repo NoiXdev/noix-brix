@@ -202,7 +202,9 @@ describe('the chart door', () => {
 
     it('is not reachable from the root barrel', () => {
         const barrel = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
-        expect(barrel).not.toMatch(/chart|series/i);
+        // The barrel's own chart kinds of stage 25 (`pie-chart`) draw in SVG and reach no chart
+        // library, so the pattern names the door's directory and its exports, not the word.
+        expect(barrel).not.toMatch(/components\/chart['/]|LineChart|BarChart|SERIES_ROLES/);
     });
 });
 

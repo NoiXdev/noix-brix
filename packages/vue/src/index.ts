@@ -280,6 +280,7 @@ export { SplitButton, type SplitButtonItem } from './components/split-button';
 export { Switch, SwitchField } from './components/switch';
 export { Sparkline } from './components/sparkline';
 export { SegmentedBar, type BarSegment } from './components/segmented-bar';
+export { PieChart, type PieCentre, type PieSlice } from './components/pie-chart';
 export { Meter, MeterList, type MeterItem } from './components/meter';
 export { ProgressBar } from './components/progress-bar';
 export { TaskList, TaskTray, type TaskItem } from './components/task-list';

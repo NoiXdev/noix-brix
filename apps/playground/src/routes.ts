@@ -511,6 +511,12 @@ export const routes = [
         component: () => import('./views/MeterView.vue'),
     },
     {
+        path: '/pie-chart',
+        name: 'pie-chart',
+        meta: { nav: 'Pie chart' },
+        component: () => import('./views/PieChartView.vue'),
+    },
+    {
         path: '/segmented-bar',
         name: 'segmented-bar',
         meta: { nav: 'Segmented bar' },
