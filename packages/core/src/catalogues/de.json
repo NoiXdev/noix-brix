@@ -400,6 +400,7 @@
   "pieChartSlice": "{label}: {value}, {share}",
   "pieChartTotal": "Gesamt",
   "pieChartOtherHolds": "Sonstige: {labels}",
+  "pieChartOtherIncludes": "Enthält {labels}",
   "pieChartPart": "Teil",
   "pieChartValue": "Wert",
   "pieChartShare": "Anteil",

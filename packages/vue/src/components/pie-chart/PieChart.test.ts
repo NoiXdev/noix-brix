@@ -4,7 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { CHART_MARK_FOCUS } from '../../lib/chartReadout';
 import PieChart from './PieChart.vue';
 import type { PieSlice } from './pieSlice';
-import { PIE_CENTRE_VALUE, PIE_CHART_SWATCH_OTHER, PIE_OTHER, PIE_SLICE } from './pieChartClasses';
+import {
+    PIE_CENTRE_VALUE,
+    PIE_CHART_OTHER_HOLDS,
+    PIE_CHART_SWATCH_OTHER,
+    PIE_OTHER,
+    PIE_SLICE,
+} from './pieChartClasses';
 
 const JOBS: PieSlice[] = [
     { id: 'tune', label: 'Tune-up', value: 42 },
@@ -83,6 +89,11 @@ describe('PieChart', () => {
         );
         const legend = wrapper.findAll('[data-slot="pie-chart-legend"] li');
         expect(legend[0]!.text()).toBe('Tune-up42 jobs · 32.3%');
+        // "Other" lists what it holds on a second line, in a pie and a donut alike.
+        expect(legend[5]!.get('[data-slot="pie-chart-other-holds"]').text()).toBe('Bells, Lights');
+        expect(slicesOf(wrapper)[5]!.attributes('aria-label')).toBe(
+            'Other: 9 jobs, 6.9%, 6 of 6. Includes Bells, Lights',
+        );
         expect(legend[5]!.find('span').classes()).toEqual(
             expect.arrayContaining(PIE_CHART_SWATCH_OTHER.split(' ')),
         );
@@ -93,7 +104,11 @@ describe('PieChart', () => {
             'Value',
             'Share',
         ]);
-        expect(table.findAll('tbody tr')[5]!.text()).toBe('Other9 jobs6.9%');
+        const other = table.findAll('tbody tr')[5]!;
+        expect(other.text()).toBe('OtherBells, Lights9 jobs6.9%');
+        expect(other.get('[data-slot="pie-chart-other-holds"]').classes()).toEqual(
+            PIE_CHART_OTHER_HOLDS.split(' '),
+        );
         expect(table.get('tfoot').text()).toBe('Total130 jobs100%');
         wrapper.unmount();
     });
@@ -121,7 +136,7 @@ describe('PieChart', () => {
         expect(slicesOf(wrapper)[1]!.attributes('tabindex')).toBe('0');
         await group.trigger('keydown', { key: 'End' });
         await group.trigger('keydown', { key: 'ArrowRight' });
-        expect(status.text()).toBe('Other: 9, 6.9%, 6 of 6');
+        expect(status.text()).toBe('Other: 9, 6.9%, 6 of 6. Includes Bells, Lights');
         await group.trigger('keydown', { key: 'Home' });
         await group.trigger('keydown', { key: 'ArrowLeft' });
         expect(status.text()).toBe('Tune-up: 42, 32.3%, 1 of 6');
@@ -148,20 +163,64 @@ describe('PieChart', () => {
         const group = wrapper.get('[data-slot="pie-chart-slices"]');
         await slicesOf(wrapper)[0]!.trigger('focus');
         await group.trigger('keydown', { key: 'ArrowDown' });
+        await slicesOf(wrapper)[1]!.trigger('focus');
         const lifted = slicesOf(wrapper)[1]!.element.parentElement!;
         expect(lifted.getAttribute('transform')).toMatch(/^translate\(/);
         const ring = wrapper.get('[data-slot="pie-chart-focus"]');
-        expect(ring.classes()).toEqual(CHART_MARK_FOCUS.split(' '));
+        expect(ring.classes()).toEqual([...CHART_MARK_FOCUS.split(' '), 'print:hidden']);
+        // One ring, drawn after every slice so no later slice paints over it, lifted with its slice.
+        expect(group.element.lastElementChild).toBe(ring.element);
+        expect(ring.attributes('transform')).toBe(lifted.getAttribute('transform'));
         const centre = wrapper.get('[data-slot="pie-chart-centre"]');
         expect(centre.findAll('text').map((text) => text.text())).toEqual(['21.5%', 'Brakes · 28']);
         await group.trigger('keydown', { key: 'Escape' });
-        expect(wrapper.find('[data-slot="pie-chart-focus"]').exists()).toBe(false);
+        expect(lifted.getAttribute('transform')).toBeNull();
         expect(centre.findAll('text').map((text) => text.text())).toEqual(['130', 'Total']);
         expect(centre.get('text').classes()).toEqual(PIE_CENTRE_VALUE.split(' '));
+        // The focused slice keeps its ring, unlifted, and the arrows go on from it.
+        const kept = wrapper.get('[data-slot="pie-chart-focus"]');
+        expect(kept.attributes('transform')).toBeUndefined();
+        await group.trigger('keydown', { key: 'ArrowRight' });
+        expect(wrapper.get('[data-slot="pie-chart-status"]').text()).toBe(
+            'Wheels and tyres: 23, 17.7%, 3 of 6',
+        );
         wrapper.unmount();
     });
 
-    it('draws no ring for a slice the pointer reached', async () => {
+    it('keeps the ring on the focused slice while the pointer lifts another', async () => {
+        const wrapper = draw();
+        const slices = slicesOf(wrapper);
+        await slices[0]!.trigger('focus');
+        const ring = () => wrapper.get('[data-slot="pie-chart-focus"]').attributes('d');
+        const before = ring();
+        await slices[2]!.trigger('pointerenter');
+        expect(slices[2]!.attributes('data-active')).toBe('');
+        expect(ring()).toBe(before);
+        await wrapper.get('[data-slot="pie-chart-slices"]').trigger('pointerleave');
+        expect(slices[0]!.attributes('data-active')).toBe('');
+        wrapper.unmount();
+    });
+
+    it('hides the Escape that lets a slice go from a dialog around the chart, and no other', async () => {
+        const wrapper = draw();
+        const heard: string[] = [];
+        const dialog = (event: KeyboardEvent) => {
+            if (!event.defaultPrevented) heard.push(event.key);
+        };
+        document.addEventListener('keydown', dialog, true);
+        const slice = slicesOf(wrapper)[0]!;
+        await slice.trigger('focus');
+        await slice.trigger('keydown', { key: 'Escape' });
+        expect(heard).toEqual([]);
+        expect(slice.attributes('data-active')).toBeUndefined();
+        await slice.trigger('keyup', { key: 'Escape' });
+        await slice.trigger('keydown', { key: 'Escape' });
+        expect(heard).toEqual(['Escape']);
+        document.removeEventListener('keydown', dialog, true);
+        wrapper.unmount();
+    });
+
+    it('draws no ring for a slice the pointer reached, until the focus leaves and comes back', async () => {
         const wrapper = draw();
         const group = wrapper.get('[data-slot="pie-chart-slices"]');
         await group.trigger('pointerdown');
@@ -170,6 +229,65 @@ describe('PieChart', () => {
         expect(wrapper.get('[data-slot="pie-chart-readout"]').text()).toBe(
             'Wheels and tyres23 · 17.7%',
         );
+        await group.trigger('focusout', { relatedTarget: null });
+        await slicesOf(wrapper)[2]!.trigger('focus');
+        expect(wrapper.find('[data-slot="pie-chart-focus"]').exists()).toBe(true);
+        wrapper.unmount();
+    });
+
+    it('opens the readout away from the pie on the start side, in either direction', async () => {
+        const host = document.createElement('div');
+        host.dir = 'rtl';
+        document.body.append(host);
+        const wrapper = draw({}, { attachTo: host });
+        // Drivetrain lies on the start side of the drawing.
+        await slicesOf(wrapper)[3]!.trigger('pointerenter');
+        const style = wrapper.get('[data-slot="pie-chart-readout"]').attributes('style')!;
+        expect(style).toMatch(/inset-inline-end: [\d.]+%/);
+        expect(style).not.toMatch(/inset-inline-start/);
+        expect(style).toContain('transform: translateY(-50%)');
+        expect(wrapper.get('[data-slot="pie-chart-readout"]').classes()).toContain('print:hidden');
+        await slicesOf(wrapper)[0]!.trigger('pointerenter');
+        expect(wrapper.get('[data-slot="pie-chart-readout"]').attributes('style')).toMatch(
+            /inset-inline-start: [\d.]+%/,
+        );
+        wrapper.unmount();
+        host.remove();
+    });
+
+    it('lists what "Other" holds in a donut legend, which has no readout', () => {
+        const wrapper = draw({ hole: true });
+        const legend = wrapper.findAll('[data-slot="pie-chart-legend"] li');
+        expect(legend[5]!.get('[data-slot="pie-chart-other-holds"]').classes()).toEqual(
+            PIE_CHART_OTHER_HOLDS.split(' '),
+        );
+        expect(legend[5]!.text()).toBe('OtherBells, Lights9 · 6.9%');
+        wrapper.unmount();
+    });
+
+    it('acts on the focused slice, not the one the pointer lifted', async () => {
+        const pressed: unknown[][] = [];
+        const wrapper = draw({ onSlicePress: (...args: unknown[]) => pressed.push(args) });
+        const group = wrapper.get('[data-slot="pie-chart-slices"]');
+        await slicesOf(wrapper)[0]!.trigger('focus');
+        await slicesOf(wrapper)[2]!.trigger('pointerenter');
+        await group.trigger('keydown', { key: 'Enter' });
+        expect(pressed).toEqual([[JOBS[0], []]]);
+        await group.trigger('keydown', { key: 'ArrowRight' });
+        expect(wrapper.get('[data-slot="pie-chart-status"]').text()).toBe(
+            'Brakes: 28, 21.5%, 2 of 6',
+        );
+        wrapper.unmount();
+    });
+
+    it('says what "Other" holds in the readout', async () => {
+        const wrapper = draw();
+        await slicesOf(wrapper)[5]!.trigger('pointerenter');
+        expect(
+            wrapper
+                .get('[data-slot="pie-chart-readout"] [data-slot="pie-chart-other-holds"]')
+                .text(),
+        ).toBe('Bells, Lights');
         wrapper.unmount();
     });
 
@@ -190,6 +308,13 @@ describe('PieChart', () => {
         const quiet = draw();
         await slicesOf(quiet)[0]!.trigger('click');
         expect(quiet.emitted('slice-press')).toBeUndefined();
+        // Unlistened, Enter and Space are left to the page.
+        await slicesOf(quiet)[0]!.trigger('focus');
+        for (const key of ['Enter', ' ']) {
+            const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+            slicesOf(quiet)[0]!.element.dispatchEvent(event);
+            expect(event.defaultPrevented).toBe(false);
+        }
         quiet.unmount();
     });
 
@@ -215,9 +340,13 @@ describe('PieChart', () => {
         wrapper.unmount();
     });
 
-    it('prints the table instead of the drawing with printTable', () => {
-        const wrapper = draw({ printTable: true });
-        expect(wrapper.get('[data-slot="pie-chart-body"]').classes()).toContain('print:hidden');
+    it('prints in its own colours, without the choice, and the table under the drawing', () => {
+        const wrapper = draw({ printTable: true, table: 'toggle' });
+        expect(wrapper.get('[data-slot="pie-chart"]').classes()).toContain(
+            'print:[print-color-adjust:exact]',
+        );
+        expect(wrapper.get('[data-slot="pie-chart-head"]').classes()).toContain('print:hidden');
+        expect(wrapper.get('[data-slot="pie-chart-body"]').classes()).not.toContain('print:hidden');
         expect(wrapper.get('[data-slot="table-container"]').element.className).toContain(
             'print:not-sr-only',
         );

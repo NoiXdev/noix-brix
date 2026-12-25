@@ -28,6 +28,7 @@ const pieChart = {
     pieChartSlice: '{label}: {value}, {share}',
     pieChartTotal: 'Total',
     pieChartOtherHolds: 'Other: {labels}',
+    pieChartOtherIncludes: 'Includes {labels}',
     pieChartPart: 'Part',
     pieChartValue: 'Value',
     pieChartShare: 'Share',

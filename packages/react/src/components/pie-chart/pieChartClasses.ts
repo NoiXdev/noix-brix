@@ -1,7 +1,10 @@
-/** The root: the head, the drawing and its legend, kept together on a printed page (X-11). */
-export const PIE_CHART = 'grid gap-3 print:break-inside-avoid';
-/** The head that holds the Chart and Table choice, with `table="toggle"` only. */
-export const PIE_CHART_HEAD = 'flex justify-end';
+/**
+ * The root: the head, the drawing and its legend, kept together on a printed page and printed in
+ * its own colours, never the browser's economy greys, which would merge the series (X-11 A).
+ */
+export const PIE_CHART = 'grid gap-3 print:break-inside-avoid print:[print-color-adjust:exact]';
+/** The head that holds the Chart and Table choice, with `table="toggle"` only; off paper. */
+export const PIE_CHART_HEAD = 'flex justify-end print:hidden';
 /** The drawing beside its legend; the legend wraps under it on a narrow box. */
 export const PIE_CHART_BODY = 'flex flex-wrap items-center gap-x-6 gap-y-3';
 /** The drawing's box, 200px square, the positioned ground of the readout. */
@@ -36,11 +39,19 @@ export const PIE_CHART_SWATCH_OTHER =
     'bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--muted-foreground)_35%,transparent)_0_3px,transparent_3px_7px)] shadow-[inset_0_0_0_1.5px_var(--muted-foreground)]';
 export const PIE_CHART_LEGEND_VALUE = 'font-semibold tabular-nums';
 export const PIE_CHART_LEGEND_SHARE = 'font-normal text-muted-foreground';
-/** The data table while the chart is drawn: there for a screen reader, and on paper with `printTable`. */
+/**
+ * The data table while the chart is drawn: there for a screen reader, and on paper under the
+ * drawing with `printTable`.
+ */
 export const PIE_CHART_TABLE_HIDDEN = 'sr-only';
 export const PIE_CHART_TABLE_PRINT = 'print:not-sr-only';
-/** The drawing with `printTable`, left off paper. */
-export const PIE_CHART_PRINT_CHART = 'print:hidden';
+/** What a pointer or a keyboard puts on the drawing, the readout and the focus ring: off paper. */
+export const PIE_CHART_PRINT_HIDDEN = 'print:hidden';
+/**
+ * What "Other" holds, under its name in the readout and in the table: the secondary ink on the
+ * readout's `--popover` and on the table's ground, both gated pairs.
+ */
+export const PIE_CHART_OTHER_HOLDS = 'block text-xs font-normal text-muted-foreground';
 /** The loading look: a muted ring in the drawing's place and three bars where the legend goes. */
 export const PIE_CHART_LOADING = 'flex flex-wrap items-center gap-x-6 gap-y-3';
 export const PIE_CHART_LOADING_RING =

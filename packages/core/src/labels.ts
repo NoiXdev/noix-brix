@@ -356,6 +356,8 @@ export interface UiLabels {
     pieChartTotal: string;
     /** What a pie chart's "Other" holds; `{labels}`, the parts it folds, by a comma. */
     pieChartOtherHolds: string;
+    /** The list "Other" holds, after its own name in its slice's name; `{labels}`, by a comma. */
+    pieChartOtherIncludes: string;
     /** The head of a pie chart table's first column, the parts' names. */
     pieChartPart: string;
     /** The head of a pie chart table's value column. */

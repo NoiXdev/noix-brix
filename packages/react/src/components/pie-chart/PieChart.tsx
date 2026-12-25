@@ -4,6 +4,7 @@ import {
     PIE_CHART_RADIUS,
     PIE_CHART_RING_OFFSET,
     PIE_CHART_SIZE,
+    carryEscapeGuard,
     chartMarkKey,
     createNumberFormat,
     formatLabel,
@@ -14,7 +15,8 @@ import {
     pieSliceLift,
     pieSlicePath,
 } from '@noix-dev/brix-core';
-import { useId, useMemo, useRef, useState } from 'react';
+import type { CarryEscapeGuard } from '@noix-dev/brix-core';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, FocusEvent, KeyboardEvent, ReactNode } from 'react';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
@@ -51,8 +53,9 @@ import {
     PIE_CHART_LOADING_RING,
     PIE_CHART_NUMBER,
     PIE_CHART_NUMBER_HEAD,
+    PIE_CHART_OTHER_HOLDS,
     PIE_CHART_PLOT,
-    PIE_CHART_PRINT_CHART,
+    PIE_CHART_PRINT_HIDDEN,
     PIE_CHART_RETRY,
     PIE_CHART_SLICES,
     PIE_CHART_SVG,
@@ -81,7 +84,7 @@ export type PieChartProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
     caption?: string;
     /** `toggle` adds the Chart and Table choice; the table is always behind the drawing. */
     table?: 'hidden' | 'toggle';
-    /** Prints the data table instead of the drawing. */
+    /** Prints the data table under the drawing. */
     printTable?: boolean;
     /** Draws the loading look; the chart is busy. */
     loading?: boolean;
@@ -117,15 +120,22 @@ const HALF = PIE_CHART_SIZE / 2;
  *
  * The chart is one tab stop with a roving `tabIndex` on its slices: the arrows move between them in
  * order and clamp at the ends (ArrowRight and ArrowDown to the next, ArrowLeft and ArrowUp to the
- * one before), Home and End go to the first and the last, Escape lets the held slice go, and Enter
- * or Space calls `onSlicePress` where it is given. A polite status line says the slice the keyboard
- * reaches; the focused slice moves 4px out and takes a ring past a 1px gap. A donut's hole says the
- * total at rest and the held slice's share and value; a pie draws the readout beside the slice
- * instead. `centre` replaces the hole's words.
+ * one before), Home and End go to the first and the last, and Enter or Space calls `onSlicePress`
+ * where it is given (and is otherwise left to the page). Escape lets the held slice go and is hidden
+ * from a dialog or a panel around the chart (core's `carryEscapeGuard`); the next Escape is theirs,
+ * and the focused slice keeps its ring, from which the arrows go on. A polite status line says the
+ * slice the keyboard reaches; the held slice moves 4px out, and the focused one takes a ring past a
+ * 1px gap, drawn over every slice; a pointer that moves over another slice lifts that one and leaves
+ * the ring where the focus is; the keys act on the focused slice, never the one the pointer lifted.
+ * A donut's hole says the total at rest and the held slice's share and value; a pie draws the
+ * readout beside the slice instead, on the slice's side. "Other" says what it holds in its name, on
+ * a second line of its legend entry (pie and donut alike, and so on paper), in the readout and in
+ * the table. `centre` replaces the hole's words.
  *
  * Behind the drawing a data table holds the same list for a screen reader (the legend is hidden
  * from it); `table="toggle"` adds a Chart and Table choice that draws the table in the chart's place,
- * and `printTable` prints the table instead of the drawing. `loading`, `error` and a chart with
+ * and `printTable` prints the table under the drawing. On paper the chart keeps its colours and
+ * leaves off the readout, the focus ring and the choice. `loading`, `error` and a chart with
  * nothing above 0 draw their own states; `onRetry` adds "Try again" to the error. Right to left the
  * slices run anticlockwise and the legend sits on the inline end, as always. Nothing moves: the lift
  * is not animated.
@@ -158,12 +168,17 @@ export function PieChart({
     const summaryId = `${id}-summary`;
 
     const [view, setView] = useState<'chart' | 'table'>('chart');
+    // The slice the keyboard or the pointer holds, lifted and read out, and the slice that holds the
+    // focus, which takes the ring; `-1` for none. After Escape the pointer leaving puts nothing back.
     const [active, setActive] = useState(-1);
+    const [focused, setFocused] = useState(-1);
+    const [released, setReleased] = useState(false);
     const [rover, setRover] = useState(0);
     const [focusInside, setFocusInside] = useState(false);
     const [byPointer, setByPointer] = useState(false);
     const [status, setStatus] = useState('');
     const sliceEls = useRef<Array<SVGPathElement | null>>([]);
+    const slicesEl = useRef<SVGGElement | null>(null);
 
     const layout = useMemo(() => pieChartLayout(slices, maxCategories), [slices, maxCategories]);
     const inner = pieHoleRadius(hole);
@@ -192,6 +207,12 @@ export function PieChart({
             index: index + 1,
             count: layout.parts.length,
         });
+        // "Other" names what it holds: in its name, so the status line says it too, and on a
+        // second line of its legend entry, its readout and its table row.
+        const holds = other ? part.holds.map((slice) => slice.label).join(', ') : '';
+        const said = other
+            ? `. ${formatLabel(labels.pieChartOtherIncludes, { labels: holds })}`
+            : '';
         return {
             part,
             key: part.slice?.id ?? '\u0000other',
@@ -200,7 +221,8 @@ export function PieChart({
             fill,
             value,
             share,
-            name: `${named}, ${position}`,
+            holds,
+            name: `${named}, ${position}${said}`,
             path: pieSlicePath(shape) ?? '',
             ring: pieSlicePath(shape, PIE_CHART_RING_OFFSET),
             inset: other ? pieSlicePath(shape, -PIE_CHART_OTHER_INSET) : null,
@@ -244,8 +266,43 @@ export function PieChart({
             ? { label: held.label, value: held.value, share: held.share, other: held.other }
             : null,
     };
-    const ringShown = focusInside && !byPointer && held !== null;
+    const liftOf = (index: number): string | undefined => {
+        const mark = marks[index];
+        return index === active && mark ? `translate(${mark.lift.dx} ${mark.lift.dy})` : undefined;
+    };
+    // The focused slice's ring, drawn after every slice, with the slice's lift when it is held.
+    const ringMark = focusInside && !byPointer ? (marks[focused] ?? null) : null;
     const stop = Math.min(rover, marks.length - 1);
+
+    const release = (): void => {
+        setActive(-1);
+        setReleased(true);
+        setStatus('');
+    };
+    // While the focused slice is held, an Escape lets it go and is hidden from a dialog or a panel
+    // around the chart; with nothing held the Escape is theirs. The release names only state
+    // setters, which React keeps the same, so the guard made once calls the current one.
+    const guard = useRef<CarryEscapeGuard | null>(null);
+    useEffect(() => {
+        const made = carryEscapeGuard(
+            () => slicesEl.current,
+            () => {
+                setActive(-1);
+                setReleased(true);
+                setStatus('');
+            },
+        );
+        guard.current = made;
+        return () => {
+            made.dispose();
+            guard.current = null;
+        };
+    }, []);
+    const holding = focusInside && active >= 0;
+    useEffect(() => {
+        if (holding) guard.current?.arm();
+        else guard.current?.disarm();
+    }, [holding]);
 
     const hold = (index: number): void => {
         setActive(index);
@@ -259,19 +316,28 @@ export function PieChart({
     };
 
     const onKeyDown = (event: KeyboardEvent<SVGGElement>): void => {
-        const action = chartMarkKey(event, active, marks.length);
+        // The keys act on the focused slice, whatever the pointer has lifted, and on the held one
+        // only where nothing holds the focus.
+        const from = focused >= 0 ? focused : active;
+        const action = chartMarkKey(event, from, marks.length);
         if (action === null) return;
+        if (action.kind === 'release') {
+            if (active < 0) return;
+            event.preventDefault();
+            release();
+            return;
+        }
+        // Enter and Space press nothing where `onSlicePress` is not given: they stay the page's.
+        if ((action.kind === 'press' || action.kind === 'held') && !onSlicePress) return;
         event.preventDefault();
         setByPointer(false);
         if (action.kind === 'move') {
+            setReleased(false);
             hold(action.index);
             setStatus(marks[action.index]!.name);
             sliceEls.current[action.index]?.focus();
-        } else if (action.kind === 'release') {
-            setActive(-1);
-            setStatus('');
         } else if (action.kind === 'press') {
-            press(active);
+            press(from);
         }
     };
 
@@ -279,14 +345,21 @@ export function PieChart({
         const next = event.relatedTarget as Node | null;
         if (next && event.currentTarget.contains(next)) return;
         setFocusInside(false);
+        setFocused(-1);
+        setByPointer(false);
         setActive(-1);
     };
 
+    // Beside the slice's outer edge, on the slice's side. The anchor is a share of the drawing in the
+    // reading direction (the slices are mirrored right to left), so an end-side readout starts at it
+    // and a start-side one ends at it, and neither covers the pie.
     const readoutStyle = held
         ? {
-              insetInlineStart: `${held.anchor.x * 100}%`,
+              ...(held.anchor.side === 'end'
+                  ? { insetInlineStart: `${held.anchor.x * 100}%` }
+                  : { insetInlineEnd: `${(1 - held.anchor.x) * 100}%` }),
               top: `${held.anchor.y * 100}%`,
-              transform: held.anchor.side === 'end' ? 'translateY(-50%)' : 'translate(-100%, -50%)',
+              transform: 'translateY(-50%)',
           }
         : undefined;
 
@@ -339,10 +412,7 @@ export function PieChart({
                     {status}
                 </span>
                 {view === 'chart' ? (
-                    <div
-                        data-slot="pie-chart-body"
-                        className={cn(PIE_CHART_BODY, printTable && PIE_CHART_PRINT_CHART)}
-                    >
+                    <div data-slot="pie-chart-body" className={PIE_CHART_BODY}>
                         <div data-slot="pie-chart-plot" className={PIE_CHART_PLOT}>
                             <svg
                                 viewBox={`0 0 ${PIE_CHART_SIZE} ${PIE_CHART_SIZE}`}
@@ -366,24 +436,18 @@ export function PieChart({
                                     </pattern>
                                 </defs>
                                 <g
+                                    ref={slicesEl}
                                     data-slot="pie-chart-slices"
                                     className={PIE_CHART_SLICES}
                                     onKeyDown={onKeyDown}
                                     onBlur={onBlur}
                                     onPointerDown={() => setByPointer(true)}
-                                    onPointerLeave={() => {
-                                        if (!focusInside) setActive(-1);
-                                    }}
+                                    onPointerLeave={() =>
+                                        setActive(focusInside && !released ? focused : -1)
+                                    }
                                 >
                                     {marks.map((mark, index) => (
-                                        <g
-                                            key={mark.key}
-                                            transform={
-                                                index === active
-                                                    ? `translate(${mark.lift.dx} ${mark.lift.dy})`
-                                                    : undefined
-                                            }
-                                        >
+                                        <g key={mark.key} transform={liftOf(index)}>
                                             <path
                                                 ref={(element) => {
                                                     sliceEls.current[index] = element;
@@ -399,6 +463,8 @@ export function PieChart({
                                                 className={PIE_SLICE}
                                                 onFocus={() => {
                                                     setFocusInside(true);
+                                                    setFocused(index);
+                                                    setReleased(false);
                                                     hold(index);
                                                 }}
                                                 onPointerEnter={() => setActive(index)}
@@ -412,16 +478,17 @@ export function PieChart({
                                                     className={PIE_OTHER}
                                                 />
                                             ) : null}
-                                            {ringShown && index === active && mark.ring ? (
-                                                <path
-                                                    data-slot="pie-chart-focus"
-                                                    aria-hidden="true"
-                                                    d={mark.ring}
-                                                    className={CHART_MARK_FOCUS}
-                                                />
-                                            ) : null}
                                         </g>
                                     ))}
+                                    {ringMark?.ring ? (
+                                        <path
+                                            data-slot="pie-chart-focus"
+                                            aria-hidden="true"
+                                            d={ringMark.ring}
+                                            transform={liftOf(focused)}
+                                            className={cn(CHART_MARK_FOCUS, PIE_CHART_PRINT_HIDDEN)}
+                                        />
+                                    ) : null}
                                 </g>
                                 {inner > 0 ? (
                                     <g data-slot="pie-chart-centre" aria-hidden="true">
@@ -463,13 +530,21 @@ export function PieChart({
                                 <div
                                     data-slot="pie-chart-readout"
                                     aria-hidden="true"
-                                    className={READOUT}
+                                    className={cn(READOUT, PIE_CHART_PRINT_HIDDEN)}
                                     style={readoutStyle}
                                 >
                                     <span className={READOUT_HEADING}>{held.label}</span>
                                     <span className={READOUT_VALUE}>
                                         {held.value} · {held.share}
                                     </span>
+                                    {held.other ? (
+                                        <span
+                                            data-slot="pie-chart-other-holds"
+                                            className={PIE_CHART_OTHER_HOLDS}
+                                        >
+                                            {held.holds}
+                                        </span>
+                                    ) : null}
                                 </div>
                             ) : null}
                         </div>
@@ -487,7 +562,17 @@ export function PieChart({
                                         )}
                                         style={mark.other ? undefined : { background: mark.fill }}
                                     />
-                                    <span>{mark.label}</span>
+                                    <span>
+                                        {mark.label}
+                                        {mark.other ? (
+                                            <span
+                                                data-slot="pie-chart-other-holds"
+                                                className={PIE_CHART_OTHER_HOLDS}
+                                            >
+                                                {mark.holds}
+                                            </span>
+                                        ) : null}
+                                    </span>
                                     <span className={PIE_CHART_LEGEND_VALUE}>
                                         {mark.value} ·{' '}
                                         <span className={PIE_CHART_LEGEND_SHARE}>{mark.share}</span>
@@ -518,7 +603,17 @@ export function PieChart({
                     <TableBody>
                         {marks.map((mark) => (
                             <TableRow key={mark.key}>
-                                <TableCell>{mark.label}</TableCell>
+                                <TableCell>
+                                    {mark.label}
+                                    {mark.other ? (
+                                        <span
+                                            data-slot="pie-chart-other-holds"
+                                            className={PIE_CHART_OTHER_HOLDS}
+                                        >
+                                            {mark.holds}
+                                        </span>
+                                    ) : null}
+                                </TableCell>
                                 <TableCell className={PIE_CHART_NUMBER}>{mark.value}</TableCell>
                                 <TableCell className={PIE_CHART_NUMBER}>{mark.share}</TableCell>
                             </TableRow>

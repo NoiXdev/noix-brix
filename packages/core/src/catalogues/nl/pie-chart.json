@@ -11,6 +11,7 @@
   "pieChartSlice": "{label}: {value}, {share}",
   "pieChartTotal": "Totaal",
   "pieChartOtherHolds": "Overig: {labels}",
+  "pieChartOtherIncludes": "Bevat {labels}",
   "pieChartPart": "Deel",
   "pieChartValue": "Waarde",
   "pieChartShare": "Aandeel",

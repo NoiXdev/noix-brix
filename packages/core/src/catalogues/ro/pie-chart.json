@@ -11,6 +11,7 @@
   "pieChartSlice": "{label}: {value}, {share}",
   "pieChartTotal": "Total",
   "pieChartOtherHolds": "Altele: {labels}",
+  "pieChartOtherIncludes": "Include {labels}",
   "pieChartPart": "Parte",
   "pieChartValue": "Valoare",
   "pieChartShare": "Pondere",

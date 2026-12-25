@@ -88,7 +88,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Prints the data table instead of the drawing.",
+            "description": "Prints the data table under the drawing.",
             "kind": "prop",
             "source": "brix"
           },
@@ -237,7 +237,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Prints the data table instead of the drawing.",
+            "description": "Prints the data table under the drawing.",
             "kind": "prop",
             "source": "brix"
           },
