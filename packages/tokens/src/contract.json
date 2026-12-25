@@ -2572,10 +2572,7 @@
       "over": "--card",
       "against": "--series-1",
       "min": 3,
-      "enforced": false,
-      "why": "A tint's own edge is a second cue beside the words the tint carries: a tile's name and value and a box's median are the content, held by the pair on the same wash, and the edge only says where the tint begins. Recorded, as the page of stage 25 decided, so that a theme that moves the series role until its edge no longer stands off its own wash is named.",
-      "site": "stage 25, ahead of the code that draws it (treemap-chart/, distribution-chart/, chart/) — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-1, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 13.34 3.30 13.46 3.08 13.46 3.17 in house order",
-      "recorded": [3.07, 13.46]
+      "site": "stage 25, ahead of the code that draws it, enforced at 3:1 because it clears the floor in every theme and both modes (treemap-chart/, distribution-chart/, chart/) — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-1, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 13.34 3.30 13.46 3.08 13.46 3.17 in house order"
     },
     {
       "ink": "--series-2",
@@ -2583,10 +2580,7 @@
       "over": "--card",
       "against": "--series-2",
       "min": 3,
-      "enforced": false,
-      "why": "A tint's own edge is a second cue beside the words the tint carries: a tile's name and value and a box's median are the content, held by the pair on the same wash, and the edge only says where the tint begins. Recorded, as the page of stage 25 decided, so that a theme that moves the series role until its edge no longer stands off its own wash is named.",
-      "site": "stage 25, ahead of the code that draws it (treemap-chart/, distribution-chart/, chart/) — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-2, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 9.17 4.96 9.17 4.62 9.17 4.75 in house order",
-      "recorded": [4.61, 9.17]
+      "site": "stage 25, ahead of the code that draws it, enforced at 3:1 because it clears the floor in every theme and both modes (treemap-chart/, distribution-chart/, chart/) — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-2, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 9.17 4.96 9.17 4.62 9.17 4.75 in house order"
     },
     {
       "ink": "--series-3",
@@ -2594,10 +2588,7 @@
       "over": "--card",
       "against": "--series-3",
       "min": 3,
-      "enforced": false,
-      "why": "A tint's own edge is a second cue beside the words the tint carries: a tile's name and value and a box's median are the content, held by the pair on the same wash, and the edge only says where the tint begins. Recorded, as the page of stage 25 decided, so that a theme that moves the series role until its edge no longer stands off its own wash is named.",
-      "site": "stage 25, ahead of the code that draws it (treemap-chart/, distribution-chart/, chart/) — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-3, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 5.56 6.96 5.56 6.45 5.56 6.63 in house order",
-      "recorded": [5.56, 6.97]
+      "site": "stage 25, ahead of the code that draws it, enforced at 3:1 because it clears the floor in every theme and both modes (treemap-chart/, distribution-chart/, chart/) — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-3, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 5.56 6.96 5.56 6.45 5.56 6.63 in house order"
     },
     {
       "ink": "--series-4",
@@ -2605,10 +2596,7 @@
       "over": "--card",
       "against": "--series-4",
       "min": 3,
-      "enforced": false,
-      "why": "A tint's own edge is a second cue beside the words the tint carries: a tile's name and value and a box's median are the content, held by the pair on the same wash, and the edge only says where the tint begins. Recorded, as the page of stage 25 decided, so that a theme that moves the series role until its edge no longer stands off its own wash is named.",
-      "site": "stage 25, ahead of the code that draws it (treemap-chart/, distribution-chart/, chart/) — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-4, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 3.70 9.08 3.70 8.40 3.70 8.66 in house order",
-      "recorded": [3.69, 9.08]
+      "site": "stage 25, ahead of the code that draws it, enforced at 3:1 because it clears the floor in every theme and both modes (treemap-chart/, distribution-chart/, chart/) — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-4, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 3.70 9.08 3.70 8.40 3.70 8.66 in house order"
     },
     {
       "ink": "--series-5",
@@ -2649,10 +2637,7 @@
       "over": "--card",
       "against": "--card",
       "min": 3,
-      "enforced": false,
-      "why": "A step of the sequential scale is told by its neighbours and by the value the readout, the status line and the table carry, never by its edge against the card alone: the ramps entry holds each step apart from the next, and a faint first step is what an ordered scale is for. Recorded so that a theme that moves --primary or the card until a step vanishes is named.",
-      "site": "stage 25, ahead of the code that draws it (heatmap/, treemap-chart/) — the sequential scale's 77% step, --primary at 77% over a card, read against the card; 5.05 7.54 5.02 4.39 3.67 4.94 in house order",
-      "recorded": [3.67, 7.54]
+      "site": "stage 25, ahead of the code that draws it, enforced at 3:1 because it clears the floor in every theme and both modes (heatmap/, treemap-chart/) — the sequential scale's 77% step, --primary at 77% over a card, read against the card; 5.05 7.54 5.02 4.39 3.67 4.94 in house order"
     }
   ],
   "ramps": [

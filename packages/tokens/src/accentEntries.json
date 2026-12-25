@@ -854,8 +854,7 @@
       "over": "--card",
       "against": "--card",
       "min": 3,
-      "enforced": false,
-      "site": "stage 25, ahead of the code that draws it (heatmap/, treemap-chart/) — the sequential scale's 77% step, --primary at 77% over a card, read against the card; 5.05 7.54 5.02 4.39 3.67 4.94 in house order"
+      "site": "stage 25, ahead of the code that draws it, enforced at 3:1 because it clears the floor in every theme and both modes (heatmap/, treemap-chart/) — the sequential scale's 77% step, --primary at 77% over a card, read against the card; 5.05 7.54 5.02 4.39 3.67 4.94 in house order"
     }
   ]
 }
