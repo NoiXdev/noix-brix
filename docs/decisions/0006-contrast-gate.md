@@ -102,3 +102,7 @@ entry that has left its range upwards.
    value where it fell short on a ground a step off the page: `#c00012` in kingfisher light,
    `#f58b7f` in graphite dark and `#ad2619` in noix light. The danger badge on a chosen row's
    opaque `--muted` is enforced (4.60 at worst, kingfisher dark; it read 4.26).
+5. **The selection band.** The band stays. The eight syntax inks over it are recorded pairs and
+   the code ink over it an enforced one (ADR 0016's amendment of the same date). A pair's `mix`
+   may be 1 for a role every theme declares translucent, which is how the band is spelled: its
+   own alpha over the code surface. `pairs` holds 119 entries.

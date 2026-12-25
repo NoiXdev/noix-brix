@@ -1220,6 +1220,102 @@
       "mix": 0.1,
       "min": 4.5,
       "site": "button/index.ts — the destructive-solid variant under the pointer, 10% of --foreground mixed into the --destructive fill in sRGB (stage 18, F3-3), which raises the label, --destructive-foreground (--background where a theme leaves it unbound): 5.81 7.52 7.45 6.83 6.54 8.04 in house order, kingfisher light the thinnest; confirm-dialog/ — the confirm button with tone=\"danger\", hovered"
+    },
+    {
+      "text": "--syntax-comment",
+      "on": "--code-selection",
+      "over": "--code-surface",
+      "mix": 1,
+      "min": 4.5,
+      "site": "code-editor/CodeEditor.vue — a comment inside a selection, in its syntax ink on the selection band (--code-selection at its own alpha over the code surface); 1.67 2.12 2.06 in kingfisher, graphite and noix, the same in both modes",
+      "enforced": false,
+      "why": "The selection band is kept as it is by the owner's palette decision of 2026-12-25 (decision 5, option A): it is transient, drawn over the one span a person has chosen, and it is the only cue that marks it, so it is held at a share that can be seen as a band. The syntax inks are gated 4.5:1 against the bare code surface; over the band they read lower, and are recorded here so that a palette that drags one further down fails the gate. The code ink itself clears the band and is enforced beside them.",
+      "recorded": [1.67, 2.12]
+    },
+    {
+      "text": "--syntax-invalid",
+      "on": "--code-selection",
+      "over": "--code-surface",
+      "mix": 1,
+      "min": 4.5,
+      "site": "code-editor/CodeEditor.vue — invalid code inside a selection, in its syntax ink on the selection band (--code-selection at its own alpha over the code surface); 1.71 2.17 2.10 in kingfisher, graphite and noix, the same in both modes",
+      "enforced": false,
+      "why": "The selection band is kept as it is by the owner's palette decision of 2026-12-25 (decision 5, option A): it is transient, drawn over the one span a person has chosen, and it is the only cue that marks it, so it is held at a share that can be seen as a band. The syntax inks are gated 4.5:1 against the bare code surface; over the band they read lower, and are recorded here so that a palette that drags one further down fails the gate. The code ink itself clears the band and is enforced beside them.",
+      "recorded": [1.71, 2.17]
+    },
+    {
+      "text": "--syntax-tag",
+      "on": "--code-selection",
+      "over": "--code-surface",
+      "mix": 1,
+      "min": 4.5,
+      "site": "code-editor/CodeEditor.vue — a tag inside a selection, in its syntax ink on the selection band (--code-selection at its own alpha over the code surface); 2.22 2.81 2.73 in kingfisher, graphite and noix, the same in both modes",
+      "enforced": false,
+      "why": "The selection band is kept as it is by the owner's palette decision of 2026-12-25 (decision 5, option A): it is transient, drawn over the one span a person has chosen, and it is the only cue that marks it, so it is held at a share that can be seen as a band. The syntax inks are gated 4.5:1 against the bare code surface; over the band they read lower, and are recorded here so that a palette that drags one further down fails the gate. The code ink itself clears the band and is enforced beside them.",
+      "recorded": [2.22, 2.81]
+    },
+    {
+      "text": "--syntax-number",
+      "on": "--code-selection",
+      "over": "--code-surface",
+      "mix": 1,
+      "min": 4.5,
+      "site": "code-editor/CodeEditor.vue — a number inside a selection, in its syntax ink on the selection band (--code-selection at its own alpha over the code surface); 2.24 2.83 2.75 in kingfisher, graphite and noix, the same in both modes",
+      "enforced": false,
+      "why": "The selection band is kept as it is by the owner's palette decision of 2026-12-25 (decision 5, option A): it is transient, drawn over the one span a person has chosen, and it is the only cue that marks it, so it is held at a share that can be seen as a band. The syntax inks are gated 4.5:1 against the bare code surface; over the band they read lower, and are recorded here so that a palette that drags one further down fails the gate. The code ink itself clears the band and is enforced beside them.",
+      "recorded": [2.24, 2.83]
+    },
+    {
+      "text": "--syntax-meta",
+      "on": "--code-selection",
+      "over": "--code-surface",
+      "mix": 1,
+      "min": 4.5,
+      "site": "code-editor/CodeEditor.vue — a meta token inside a selection, in its syntax ink on the selection band (--code-selection at its own alpha over the code surface); 2.82 3.57 3.46 in kingfisher, graphite and noix, the same in both modes",
+      "enforced": false,
+      "why": "The selection band is kept as it is by the owner's palette decision of 2026-12-25 (decision 5, option A): it is transient, drawn over the one span a person has chosen, and it is the only cue that marks it, so it is held at a share that can be seen as a band. The syntax inks are gated 4.5:1 against the bare code surface; over the band they read lower, and are recorded here so that a palette that drags one further down fails the gate. The code ink itself clears the band and is enforced beside them.",
+      "recorded": [2.82, 3.57]
+    },
+    {
+      "text": "--syntax-keyword",
+      "on": "--code-selection",
+      "over": "--code-surface",
+      "mix": 1,
+      "min": 4.5,
+      "site": "code-editor/CodeEditor.vue — a keyword inside a selection, in its syntax ink on the selection band (--code-selection at its own alpha over the code surface); 2.98 3.77 3.65 in kingfisher, graphite and noix, the same in both modes",
+      "enforced": false,
+      "why": "The selection band is kept as it is by the owner's palette decision of 2026-12-25 (decision 5, option A): it is transient, drawn over the one span a person has chosen, and it is the only cue that marks it, so it is held at a share that can be seen as a band. The syntax inks are gated 4.5:1 against the bare code surface; over the band they read lower, and are recorded here so that a palette that drags one further down fails the gate. The code ink itself clears the band and is enforced beside them.",
+      "recorded": [2.98, 3.77]
+    },
+    {
+      "text": "--syntax-attribute",
+      "on": "--code-selection",
+      "over": "--code-surface",
+      "mix": 1,
+      "min": 4.5,
+      "site": "code-editor/CodeEditor.vue — an attribute name inside a selection, in its syntax ink on the selection band (--code-selection at its own alpha over the code surface); 3.44 4.36 4.23 in kingfisher, graphite and noix, the same in both modes",
+      "enforced": false,
+      "why": "The selection band is kept as it is by the owner's palette decision of 2026-12-25 (decision 5, option A): it is transient, drawn over the one span a person has chosen, and it is the only cue that marks it, so it is held at a share that can be seen as a band. The syntax inks are gated 4.5:1 against the bare code surface; over the band they read lower, and are recorded here so that a palette that drags one further down fails the gate. The code ink itself clears the band and is enforced beside them.",
+      "recorded": [3.44, 4.36]
+    },
+    {
+      "text": "--syntax-string",
+      "on": "--code-selection",
+      "over": "--code-surface",
+      "mix": 1,
+      "min": 4.5,
+      "site": "code-editor/CodeEditor.vue — a string inside a selection, in its syntax ink on the selection band (--code-selection at its own alpha over the code surface); 4.03 5.10 4.95 in kingfisher, graphite and noix, the same in both modes",
+      "enforced": false,
+      "why": "The selection band is kept as it is by the owner's palette decision of 2026-12-25 (decision 5, option A): it is transient, drawn over the one span a person has chosen, and it is the only cue that marks it, so it is held at a share that can be seen as a band. The syntax inks are gated 4.5:1 against the bare code surface; over the band they read lower, and are recorded here so that a palette that drags one further down fails the gate. The code ink itself clears the band and is enforced beside them.",
+      "recorded": [4.03, 5.1]
+    },
+    {
+      "text": "--code-foreground",
+      "on": "--code-selection",
+      "over": "--code-surface",
+      "mix": 1,
+      "min": 4.5,
+      "site": "code-editor/CodeEditor.vue — selected plain text, in the code ink on the selection band (--code-selection at its own alpha over the code surface); 5.87 6.55 6.40 in kingfisher, graphite and noix, the same in both modes"
     }
   ],
   "indicators": [

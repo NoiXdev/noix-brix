@@ -1,5 +1,8 @@
 # 0016 — Eight syntax roles on one dark code surface, shared by every theme, gated at 4.5:1
 
+Amended on 2026-12-25: the syntax roles are measured over the selection band too ("Amendment
+(2026-12-25)" below).
+
 ## Context
 
 The code editor paints syntax, and brix has no colours for it. The source it was ported from
@@ -88,3 +91,15 @@ looks to approve and three gates to keep honest. And if the gate is believed to 
 it measures, "the code is readable" rather than "these eight clear 4.5:1 off the dark surface
 and do not fold into one another under three simulated dichromacies", the failure is the one
 ADR 0006 records for contrast.
+
+## Amendment (2026-12-25): the syntax roles over the selection band
+
+The owner's palette decision on the selection band (`docs/design/palette-decisions.html`,
+decision 5, option A) keeps the band as it is: transient, drawn over the one span a person has
+chosen, and the only cue that marks it. What was measured by nothing is now in the contract. The
+eight syntax roles over the band are recorded `pairs` (1.67 to 5.10, the comment the lowest at
+1.67 in kingfisher), so a palette that drags one further down fails the gate; the code ink over
+the band is an enforced pair (5.87 at worst, kingfisher). The band is spelled as
+`--code-selection` at a `mix` of 1 over `--code-surface`, its own alpha over the surface: the
+contract's shape allows a share of 1 only for a role every theme declares translucent, which
+`tests/contract.test.ts` holds.

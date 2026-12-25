@@ -142,3 +142,33 @@ describe('decision 4, the danger wash ink', () => {
         expectEnforced(pairs[0]!, 'the chosen row');
     });
 });
+
+describe('decision 5, the selection band', () => {
+    const selection = (contract as unknown as { pairs: (Entry & { min: number })[] }).pairs.filter(
+        (pair) =>
+            pair.on === '--code-selection' && pair.over === '--code-surface' && pair.mix === 1,
+    );
+
+    it('records the eight syntax inks on the band and enforces the code ink', () => {
+        const syntax = selection.filter((pair) => pair.text?.startsWith('--syntax-'));
+        expect(syntax.map((pair) => pair.text).sort()).toEqual(
+            [
+                '--syntax-attribute',
+                '--syntax-comment',
+                '--syntax-invalid',
+                '--syntax-keyword',
+                '--syntax-meta',
+                '--syntax-number',
+                '--syntax-string',
+                '--syntax-tag',
+            ].sort(),
+        );
+        for (const pair of syntax) {
+            expect(pair.enforced, pair.text).toBe(false);
+            expect(pair.recorded, pair.text).toBeDefined();
+        }
+        const code = selection.filter((pair) => pair.text === '--code-foreground');
+        expect(code).toHaveLength(1);
+        expectEnforced(code[0]!, 'the code ink on the band');
+    });
+});

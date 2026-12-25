@@ -11194,3 +11194,6 @@ records the decisions and the entries they promoted.
 - **4, the danger wash ink, option A, as built.** `--destructive-on-wash` is `#c00012` in kingfisher
   light, `#f58b7f` in graphite dark and `#ad2619` in noix light; 18 readings move, and the chosen
   row's danger badge is enforced (4.60 at worst).
+- **5, the selection band, option A, as built.** The band is kept. The eight syntax inks on it are
+  recorded pairs (1.67 to 5.10) and `--code-foreground` on it is enforced (5.87 at worst), the band
+  spelled as `--code-selection` at a `mix` of 1 over `--code-surface`.

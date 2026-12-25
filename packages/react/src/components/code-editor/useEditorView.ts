@@ -226,7 +226,9 @@ export function useEditorView(inputs: EditorInputs): {
                  * `--primary` follows the page's mode: in light it is a dark fill on a dark card
                  * and the band all but vanishes. The band stays under 3:1 and is recorded in
                  * `contract.json` rather than enforced: a share high enough to see as a band on
-                 * every theme swallows the comment token.
+                 * every theme swallows the comment token. The text over it is in the contract
+                 * too since 2026-12-25: the eight syntax inks recorded (the comment at 1.67,
+                 * kingfisher), the code ink enforced (5.87 at worst).
                  *
                  * SELECTION IS THE ONE LONG SELECTOR, and the length is specificity rather than
                  * caution: the library's base theme writes the focused selection five class

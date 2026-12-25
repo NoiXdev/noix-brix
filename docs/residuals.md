@@ -8304,3 +8304,7 @@ they leave. Figures are the gate's own maths, in house order where six are given
   light, `#f58b7f` in graphite dark and `#ad2619` in noix light; the other three pairs alias
   `--destructive` as before. A danger badge on a chosen row's `--muted` is enforced, 4.60 at worst
   (kingfisher dark); on a hovered tile and on a hovered compact row it reads 5.02 at worst by hand.
+- **Recorded: the syntax inks over the selection band** (decision 5). The band is kept; the eight
+  syntax inks over it read 1.67 to 5.10 and are recorded pairs, and the code ink over it is enforced
+  (5.87 at worst). Selected code under the comment ink stays under 3:1 in every theme, by the owner's
+  choice of a band that can be seen.

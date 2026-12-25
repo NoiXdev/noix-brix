@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { rawDeclarations } from '../src/css';
+import { parseColor } from '../src/contrast';
 import { checkTheme } from '../src/themeCheck';
 import contract from '../src/contract.json';
 import type { Vision } from '../src/perceptual';
@@ -67,6 +68,19 @@ const measured = [...(contract.pairs as Measured[]), ...indicators];
 const optionalRoles = (
     contract as unknown as { optionalRoles: { token: string; fallback: string; group: string }[] }
 ).optionalRoles;
+
+/** Whether every registered theme declares `token` with an alpha under 1, in both modes. */
+function translucentEverywhere(token: string): boolean {
+    return Object.entries(registry).every(([theme, file]) => {
+        const css = read(file);
+        return [`[data-brix-theme='${theme}']`, `.dark [data-brix-theme='${theme}']`].every(
+            (selector) => {
+                const value = rawDeclarations(css, selector)[token];
+                return value !== undefined && parseColor(value).alpha < 1;
+            },
+        );
+    });
+}
 
 /** Every token an entry may name: the roles, and the optional roles with their fallback. */
 const nameable = new Set<string>([
@@ -191,7 +205,16 @@ describe('token contract', () => {
             expect(names.has(pair.over), `${pair.over} is a role`).toBe(true);
             if (pair.mix !== undefined) {
                 expect(pair.mix, `${pair.text} mix`).toBeGreaterThan(0);
-                expect(pair.mix, `${pair.text} mix`).toBeLessThan(1);
+                if (pair.mix === 1) {
+                    // A share of 1 is `on` standing whole over `over`, which says something only
+                    // for a role every theme declares with an alpha of its own: the code editor's
+                    // selection band, `--code-selection` at its own 40% over the code surface
+                    // (the owner's palette decision of 2026-12-25). For an opaque role it would
+                    // be the text on `on` with `over` hidden, which is a pair without a wash.
+                    expect(translucentEverywhere(pair.on), `${pair.on} is translucent`).toBe(true);
+                } else {
+                    expect(pair.mix, `${pair.text} mix`).toBeLessThan(1);
+                }
             }
             expect(pair.min, `${pair.text} minimum`).toBeGreaterThanOrEqual(4.5);
         }

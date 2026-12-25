@@ -510,7 +510,9 @@ onMounted(async () => {
      * coincidence while a role declares it. A rung is also the wrong thing to name where text is
      * read over it, and the comment token is read over this band. The band stays under 3:1 and
      * is recorded in `contract.json` rather than enforced: a share high enough to see as a band
-     * on every theme swallows that token.
+     * on every theme swallows that token. The text over it is in the contract too since
+     * 2026-12-25: the eight syntax inks recorded (the comment at 1.67, kingfisher), the code ink
+     * enforced (5.87 at worst).
      *
      * SELECTION IS THE ONE LONG SELECTOR, and the length is specificity rather than caution: the
      * library's base theme writes the focused selection as
