@@ -7178,6 +7178,36 @@
         "types": []
       },
       {
+        "id": "chart-marks",
+        "title": "Chart marks",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "CHART_SERIES_COLOURS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "5",
+            "description": "The categorical palette's colours: the five series roles, `--series-1` to `--series-5`."
+          },
+          {
+            "name": "chartMarkKey",
+            "kind": "function",
+            "signature": "(event: ChartMarkKeyEvent, index: number, count: number) => ChartMarkAction | null",
+            "value": null,
+            "description": "What a key does on a chart whose marks are a list (a pie's slices, a funnel's steps): the listbox rule of \"Keyboard ends\" (stage 25, X-7 A). `index` is the mark the keyboard holds, `-1` for none, and `count` how many marks there are."
+          },
+          {
+            "name": "foldOther",
+            "kind": "function",
+            "signature": "<T>(items: readonly T[], max: number, valueOf: (item: T) => number) => FoldedParts<T>",
+            "value": null,
+            "description": "The parts of a whole, split into those drawn in their own colour and those folded into one \"Other\" mark (stage 25, X-2 A)."
+          }
+        ],
+        "types": ["ChartMarkAction", "ChartMarkKeyEvent", "FoldedParts"]
+      },
+      {
         "id": "meter",
         "title": "Meter",
         "family": null,

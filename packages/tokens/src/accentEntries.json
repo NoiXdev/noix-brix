@@ -826,6 +826,36 @@
       "against": "--muted-foreground",
       "min": 3,
       "site": "sortable-tree/sortableTreeClasses.ts — the handle, the chevron and the action glyphs on a row that carries the \"into\" mark: the 10% --primary wash over a card, spelled the wash as the ink and the glyph as the ground; 4.65 5.59 4.76 6.13 4.81 6.44 in house order, 4.65 at worst (kingfisher light); gantt-chart/ganttChartClasses.ts — the handle and the chevron on a row under the \"into\" mark"
+    },
+    {
+      "index": 152,
+      "ink": "--primary",
+      "alpha": 0.3,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "enforced": false,
+      "site": "stage 25, ahead of the code that draws it (heatmap/, treemap-chart/) — the sequential scale's 30% step, --primary at 30% over a card, read against the card; the same 30% wash is a lit sankey link; 1.71 2.18 1.69 1.74 1.57 1.81 in house order"
+    },
+    {
+      "index": 153,
+      "ink": "--primary",
+      "alpha": 0.53,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "enforced": false,
+      "site": "stage 25, ahead of the code that draws it (heatmap/, treemap-chart/) — the sequential scale's 53% step, --primary at 53% over a card, read against the card; 2.77 4.22 2.76 2.79 2.34 3.02 in house order"
+    },
+    {
+      "index": 154,
+      "ink": "--primary",
+      "alpha": 0.77,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "enforced": false,
+      "site": "stage 25, ahead of the code that draws it (heatmap/, treemap-chart/) — the sequential scale's 77% step, --primary at 77% over a card, read against the card; 5.05 7.54 5.02 4.39 3.67 4.94 in house order"
     }
   ]
 }

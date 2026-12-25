@@ -174,7 +174,7 @@ describe('checkTheme', () => {
     it('measures the series and the syntax sets as readings', () => {
         const report = checkTheme(renamed('harbor'), { theme: 'harbor' });
         const kinds = new Set(report.readings.map((reading) => reading.kind));
-        expect([...kinds].sort()).toEqual(['indicator', 'pair', 'series', 'set', 'syntax']);
+        expect([...kinds].sort()).toEqual(['indicator', 'pair', 'ramp', 'series', 'set', 'syntax']);
         const apart = report.readings.find(
             (reading) => reading.kind === 'series' && reading.label.includes('under deuteranopia'),
         );
@@ -314,13 +314,14 @@ describe('what a consumer will actually write', () => {
     });
 
     it('reads every top-level key of the contract, so a new one cannot pass unread', () => {
-        // checkTheme reads `roles`, `optionalRoles`, `pairs`, `indicators`, `series`, `sets`
-        // and `syntax`; the contract has no metadata keys. Another key fails here until the check
+        // checkTheme reads `roles`, `optionalRoles`, `pairs`, `indicators`, `series`, `sets`,
+        // `ramps` and `syntax`; the contract has no metadata keys. Another key fails here until the check
         // reads it (ADR 0021).
         expect(Object.keys(contract).sort()).toEqual([
             'indicators',
             'optionalRoles',
             'pairs',
+            'ramps',
             'roles',
             'series',
             'sets',
@@ -679,5 +680,64 @@ describe('formatThemeReport', () => {
         const text = formatThemeReport(report);
         expect(text).toContain('--ring');
         expect(text).toContain(DARK_ABOVE('harbor'));
+    });
+});
+
+/**
+ * `ramps` holds ordered scales: one role washed over a ground at rising shares, with a role of its
+ * own for zero. Each step is read against the one below it, zero against the first share
+ * included, in every vision, and held to the entry's distance (stage 25, X-3 A).
+ */
+describe('the ramps', () => {
+    const VISIONS = ['normal', 'deuteranopia', 'protanopia', 'tritanopia'];
+    const ramp = (report: ReturnType<typeof checkTheme>) =>
+        report.readings.filter((reading) => reading.kind === 'ramp');
+
+    it('measures the sequential scale step by step in every theme and vision', () => {
+        for (const theme of ['graphite', 'kingfisher', 'noix']) {
+            const css = readFileSync(
+                resolve(import.meta.dirname, `../src/themes/${theme}.css`),
+                'utf8',
+            );
+            const readings = ramp(checkTheme(css, { theme }));
+            // Four neighbouring steps, four visions, three selectors.
+            expect(readings, theme).toHaveLength(4 * VISIONS.length * 3);
+            expect(readings[0]!.label).toBe(
+                'sequential: --muted and 30% --primary over --card under normal',
+            );
+            expect(readings.map((reading) => reading.label)).toContain(
+                'sequential: 77% --primary over --card and 100% --primary over --card under tritanopia',
+            );
+            for (const reading of readings) {
+                expect(reading.floor).toBe(0.09);
+                expect(reading.enforced).toBe(true);
+                expect(reading.passes, `${theme} ${reading.label}`).toBe(true);
+            }
+        }
+    });
+
+    it('reads graphite dark at its worst, the figure the page measured', () => {
+        const readings = ramp(checkTheme(graphite, { theme: 'graphite' }));
+        const worst = Math.min(...readings.map((reading) => reading.value));
+        expect(worst).toBeCloseTo(0.0994, 4);
+    });
+
+    it('a theme whose --primary is its card fails it, and the report prints three decimals', () => {
+        const css = renamed('harbor').replace(
+            /(\[data-brix-theme='harbor'\] \{[\s\S]*?--primary:)([^;]*);/,
+            '$1 var(--card);',
+        );
+        const report = checkTheme(css, { theme: 'harbor' });
+        const light = ramp(report).filter((reading) => reading.mode === 'light');
+        const steps = light.filter((reading) => !reading.label.startsWith('sequential: --muted'));
+        expect(steps).toHaveLength(3 * VISIONS.length);
+        for (const reading of steps) {
+            expect(reading.value, reading.label).toBe(0);
+            expect(reading.passes, reading.label).toBe(false);
+        }
+        expect(report.ok).toBe(false);
+        expect(formatThemeReport(report)).toContain(
+            'sequential: 30% --primary over --card and 53% --primary over --card under normal: 0.000 < 0.090',
+        );
     });
 });

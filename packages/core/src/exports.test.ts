@@ -327,6 +327,13 @@ describe('package exports', () => {
         expect(typeof barrel.formatShare).toBe('function');
     });
 
+    it("offers the charts' shared folding and mark keys from the barrel", async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.foldOther).toBe('function');
+        expect(typeof barrel.chartMarkKey).toBe('function');
+        expect(barrel.CHART_SERIES_COLOURS).toBe(5);
+    });
+
     it("offers the meter's shares, leading options, reading and labels from the barrel", async () => {
         const barrel = await import('./index');
         for (const name of ['leadingIndexes', 'meterShares', 'readMeter']) {

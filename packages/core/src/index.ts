@@ -180,6 +180,7 @@ export * from './stepper';
 export * from './tabScroll';
 export * from './timeSeries';
 export * from './segmentShares';
+export * from './chartMarks';
 export * from './meter';
 export * from './progress';
 export * from './tasks';

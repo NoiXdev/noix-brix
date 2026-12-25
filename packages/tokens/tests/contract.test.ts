@@ -445,6 +445,58 @@ describe('token contract', () => {
         });
     });
 
+    /**
+     * `ramps` holds ordered scales, which `sets` cannot spell: a wash of a role at rising shares
+     * over a ground, with a role of its own for zero, each step held apart from the one below it.
+     */
+    describe('the ramps list', () => {
+        type Ramp = {
+            name: string;
+            role: string;
+            over: string;
+            shares: number[];
+            zero: string;
+            minDistance: number;
+            visions: string[];
+            site?: string;
+        };
+        const ramps = (contract as unknown as { ramps: Ramp[] }).ramps;
+
+        it('names each ramp once, points it at roles and orders its shares', () => {
+            expect(ramps.length).toBeGreaterThan(0);
+            expect([...new Set(ramps.map((ramp) => ramp.name))]).toHaveLength(ramps.length);
+            for (const ramp of ramps) {
+                expect(ramp.name, ramp.name).toMatch(/^[a-z0-9-]+$/);
+                for (const token of [ramp.role, ramp.over, ramp.zero]) {
+                    expect(nameable.has(token), `${ramp.name}: ${token} is a role`).toBe(true);
+                }
+                expect(ramp.shares.length, ramp.name).toBeGreaterThan(1);
+                for (const [index, share] of ramp.shares.entries()) {
+                    expect(share, ramp.name).toBeGreaterThan(
+                        index === 0 ? 0 : ramp.shares[index - 1]!,
+                    );
+                    expect(share, ramp.name).toBeLessThanOrEqual(1);
+                }
+                expect(ramp.minDistance, ramp.name).toBeGreaterThan(0);
+                expect([...ramp.visions].sort(), ramp.name).toEqual(
+                    ['deuteranopia', 'normal', 'protanopia', 'tritanopia'].sort(),
+                );
+                expect(ramp.site, `${ramp.name} names where it is drawn`).toBeTruthy();
+            }
+        });
+
+        it("holds the sequential scale to the series entry's own threshold", () => {
+            const sequential = ramps.find((ramp) => ramp.name === 'sequential');
+            expect(sequential).toMatchObject({
+                role: '--primary',
+                over: '--card',
+                shares: [0.3, 0.53, 0.77, 1],
+                zero: '--muted',
+            });
+            expect(sequential!.minDistance).toBe(entryOf('series').minDistance);
+        });
+    });
+
     it('measures a syntax token against the code surface, not the card', () => {
         const syntax = entryOf('syntax');
         expect(syntax.against).toBe('--code-surface');

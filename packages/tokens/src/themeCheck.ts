@@ -1,5 +1,5 @@
 import contractJson from './contract.json';
-import { contrastRatio } from './contrast';
+import { contrastRatio, wash } from './contrast';
 import { rawDeclarations, resolveDeclaration } from './css';
 import { perceptualDistance, type Vision } from './perceptual';
 import {
@@ -18,7 +18,7 @@ import {
  *
  * It reads the contract from this package (`contract.json`), looks for the theme's light
  * selector and both of its dark preludes in the text it is given, and measures every `pairs`,
- * `indicators`, `series`, `syntax` and `sets` entry the way this repository's own suites do — the same
+ * `indicators`, `series`, `syntax`, `sets` and `ramps` entry the way this repository's own suites do — the same
  * compositing, the same per-mode overrides, the same floors. The three shipped themes are held
  * to the bar through this very function, so there is one logic and it is the published one.
  *
@@ -41,7 +41,7 @@ import {
  */
 
 export type ThemeMode = 'light' | 'dark';
-export type ReadingKind = 'pair' | 'indicator' | 'series' | 'syntax' | 'set';
+export type ReadingKind = 'pair' | 'indicator' | 'series' | 'syntax' | 'set' | 'ramp';
 
 export interface ThemeReport {
     /** The theme name the check looked for. */
@@ -61,11 +61,12 @@ export interface ThemeReport {
     /** Every measurement, in both modes (dark under each of its two preludes). */
     readings: {
         kind: ReadingKind;
-        /** What was measured, naming its roles, shares and — for a set — the vision. */
+        /** What was measured, naming its roles, shares and — for a set or a ramp — the vision. */
         label: string;
         mode: ThemeMode;
         selector: string;
-        /** The figure: a contrast ratio, or an OKLab distance for two roles of a set. */
+        /** The figure: a contrast ratio, or an OKLab distance for two roles of a set or two
+         *  neighbouring steps of a ramp. */
         value: number;
         /** The floor the entry asks for in this mode. */
         floor: number;
@@ -140,6 +141,23 @@ interface NamedSet extends SetEntry {
     recorded?: [number, number];
 }
 
+/**
+ * A ramp of `ramps`: an ordered scale drawn as one role washed over a ground at rising shares,
+ * with a role of its own for zero below the first share. Each step is held apart from the one
+ * below it by `minDistance` in ΔEok under every vision, zero from the first share included, so
+ * a reader can tell every step from its neighbour. A wash of a role is what a `set` cannot
+ * spell, which is why a ramp is a kind of its own.
+ */
+interface RampEntry {
+    name: string;
+    role: string;
+    over: string;
+    shares: number[];
+    zero: string;
+    minDistance: number;
+    visions: Vision[];
+}
+
 const contract = contractJson as unknown as {
     roles: Role[];
     optionalRoles: OptionalRole[];
@@ -148,6 +166,7 @@ const contract = contractJson as unknown as {
     series: SetEntry;
     syntax: SetEntry;
     sets: NamedSet[];
+    ramps: RampEntry[];
 };
 
 /**
@@ -427,6 +446,31 @@ export function checkTheme(css: string, options: { theme: string }): ThemeReport
                 }
             }
         }
+
+        // A ramp's steps, zero first, each read against the one below it.
+        for (const ramp of contract.ramps) {
+            const steps = [
+                { label: ramp.zero, colour: () => read(ramp.zero) },
+                ...ramp.shares.map((share) => ({
+                    label: `${Math.round(share * 100)}% ${ramp.role} over ${ramp.over}`,
+                    colour: () => wash(read(ramp.role), read(ramp.over), share),
+                })),
+            ];
+            for (const [index, step] of steps.slice(1).entries()) {
+                const below = steps[index]!;
+                for (const vision of ramp.visions) {
+                    take(
+                        {
+                            kind: 'ramp',
+                            label: `${ramp.name}: ${below.label} and ${step.label} under ${vision}`,
+                            floor: ramp.minDistance,
+                            enforced: true,
+                        },
+                        () => perceptualDistance(below.colour(), step.colour(), vision),
+                    );
+                }
+            }
+        }
     }
 
     report.ok =
@@ -440,13 +484,16 @@ export function checkTheme(css: string, options: { theme: string }): ThemeReport
 
 /** A report as plain text, with the roles, the selectors and the figures. */
 /**
- * A distance reading: a series, syntax or set reading whose floor is a ΔEok, under 1. The report
+ * A distance reading: a series, syntax, set or ramp reading whose floor is a ΔEok, under 1. The report
  * prints its value and floor to three decimals, because two would print a failing 0.088 as its
  * own floor of 0.09; a contrast ratio keeps two decimals and its floor as written.
  */
 function isDistance(reading: { kind: string; floor: number }): boolean {
     return (
-        (reading.kind === 'series' || reading.kind === 'syntax' || reading.kind === 'set') &&
+        (reading.kind === 'series' ||
+            reading.kind === 'syntax' ||
+            reading.kind === 'set' ||
+            reading.kind === 'ramp') &&
         reading.floor < 1
     );
 }
