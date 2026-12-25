@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 26, block press in the availability grid's other views</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 26 mockups, drawn for the owner's approval before any code is written
+   (issue #226): E, a pressable entry per block in a day cell of the day
+   columns (`scale="days"`); P, `block-press` from the phone's bars
+   (`layout="compact"`) with a tap slop; T, a title on a colour tone
+   (`tone: { colour }`) and on a consumer pair, with a contrast-gated ink, as
+   CalendarView draws its events. Nothing here is built.
+
+   Every colour is a role, or a value core's tone derivation gives for a
+   colour (`@noix-dev/brix-tokens/tone`, `toneFromColour`), typed in below from
+   its run over the shipped grounds. The shipped parts are restated from their
+   class strings: availability-grid/availabilityGridClasses.ts (AVAILABILITY_BOX,
+   AVAILABILITY_HEAD, AVAILABILITY_ROW, AVAILABILITY_NAME, AVAILABILITY_CELL,
+   AVAILABILITY_TIMELINE, AVAILABILITY_BLOCK, AVAILABILITY_BLOCK_BUTTON,
+   AVAILABILITY_BLOCK_TENTATIVE, AVAILABILITY_OFF_HOURS, AVAILABILITY_DAY_HEAD,
+   AVAILABILITY_DAY_CELL, AVAILABILITY_DAY_CELL_OFF, AVAILABILITY_DAY_FILL,
+   AVAILABILITY_DAY_CLOSED, AVAILABILITY_COMPACT_ROW, AVAILABILITY_COMPACT_NAME,
+   AVAILABILITY_BAR, AVAILABILITY_BAR_BLOCK, AVAILABILITY_AXIS), the state
+   tones' fills and inks (`stateToneDotClasses`, the INK map), badge/index.ts
+   (colourToneClasses, customToneClasses), and calendar-view/calendarClasses.ts
+   (CALENDAR_ROW, CALENDAR_MORE, CALENDAR_MORE_PANEL, CALENDAR_MORE_HEADING,
+   CALENDAR_EDGE) for the parts this stage borrows.
+
+   The shipped themes bind no info role, so `--info` is read through the
+   wiring's fallback, `var(--info, var(--primary))`, as the application does.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar. Zones drawn
+   with a hatched review outline (`.rv`) are annotations for the reader, never
+   part of the design.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.ns code,table.ch code,.lede code,.st code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.under{color:var(--destructive);font-weight:700}
+.under::after{content:" \25BC";font-size:.8em}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;max-width:100%}
+.api{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:0 24px}
+.api>div>p{margin-top:var(--s4);font-size:12px;font-weight:700}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr));gap:24px 28px;align-items:start}
+.vr{display:grid;gap:8px;align-content:start;justify-items:start;min-width:0}
+.vr.full{justify-items:stretch}
+.vr+.vr{margin-top:20px}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground)}
+.phone{width:min(100%,360px);padding:16px;border-radius:24px;background:var(--background);box-shadow:0 0 0 1px var(--border),0 0 0 8px color-mix(in oklab,var(--foreground) 8%,transparent)}
+/* review annotations, not part of the design */
+.rv{position:absolute;pointer-events:none;border:1px dashed color-mix(in oklab,var(--foreground) 45%,transparent);background:repeating-linear-gradient(45deg,color-mix(in oklab,var(--foreground) 10%,transparent) 0 2px,transparent 2px 6px);border-radius:3px}
+.rvn{font-size:10.5px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+
+/* ---- the grid, restated -------------------------------------------------- */
+.ag-box{overflow:hidden;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:12px;max-width:100%}
+.ag-scroll{overflow-x:auto;padding-block:4px}
+.ag-content{position:relative;width:max-content;min-width:100%}
+.ag-head{display:flex;height:44px;border-bottom:1px solid var(--border)}
+.ag-row{display:flex;height:48px;border-bottom:1px solid var(--border)}
+.ag-row:last-child{border-bottom:0}
+.ag-hname{position:sticky;inset-inline-start:0;z-index:10;display:flex;align-items:flex-end;width:180px;flex:none;border-inline-end:1px solid var(--border);background:var(--card);padding:0 12px 6px;font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.ag-name{position:sticky;inset-inline-start:0;z-index:10;display:flex;align-items:center;gap:10px;width:180px;flex:none;border-inline-end:1px solid var(--border);background:var(--card);padding:0 12px}
+.ag-face{display:inline-grid;place-items:center;width:28px;height:28px;flex:none;border-radius:6px;background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);font-size:11px;font-weight:700}
+.ag-nl{display:grid;min-width:0}
+.ag-nl b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;font-weight:600;color:var(--foreground)}
+.ag-nl small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11.5px;color:var(--muted-foreground)}
+/* day columns */
+.ag-dh{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;width:var(--dw,36px);flex:none;border-inline-end:1px solid var(--border);padding-bottom:6px}
+.ag-dh:last-child{border-inline-end:0}
+.ag-dh i{font-style:normal;font-size:10.5px;line-height:12px;color:var(--muted-foreground)}
+.ag-dh b{font-size:11.5px;line-height:14px;font-weight:700;color:var(--foreground);font-variant-numeric:tabular-nums}
+.ag-day{position:relative;isolation:isolate;height:100%;width:var(--dw,36px);flex:none;border-inline-end:1px solid var(--border);cursor:pointer;outline:none}
+.ag-day:last-child{border-inline-end:0}
+.ag-day.off{background:var(--muted)}
+.ag-day.focus{box-shadow:inset 0 0 0 2px var(--ring)}
+.ag-fill{position:absolute;inset-inline:6px;bottom:8px;border-radius:3px;background:var(--muted-foreground)}
+.ag-closed{position:absolute;inset:4px;border-radius:3px;background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--muted-foreground) 35%,transparent) 0 3px,transparent 3px 7px)}
+/* E-A: an entry per block, untitled, stacked from the top, the cell's foot left free */
+.ag-entry{position:absolute;inset-inline:4px;height:14px;border:0;padding:0;border-radius:3px;cursor:pointer}
+.ag-entry.e1{top:4px}.ag-entry.e2{top:20px}
+.ag-more{position:absolute;inset-inline:4px;top:20px;height:14px;border:0;padding:0;border-radius:3px;background:transparent;font-size:10.5px;line-height:14px;font-weight:600;color:var(--primary-on-wash);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-variant-numeric:tabular-nums}
+.ring-out{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring);z-index:10}
+/* E-B: the count over the share bar */
+.ag-count{position:absolute;inset-inline:4px;top:4px;height:16px;border:0;padding:0;border-radius:99px;background:var(--muted);color:var(--foreground);font-size:10.5px;font-weight:700;line-height:16px;font-variant-numeric:tabular-nums;cursor:pointer}
+.ag-day.off .ag-count{box-shadow:0 0 0 1px var(--border)}
+/* E-C: titled chips in wide columns */
+.ag-chip{position:absolute;inset-inline:4px;height:18px;display:flex;align-items:center;padding:0 5px;border:0;border-radius:4px;font-family:inherit;font-size:10.5px;line-height:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;text-align:start}
+.ag-chip.c1{top:4px}.ag-chip.c2{top:24px}
+/* the state tones, as a block draws them (fill and gated ink) */
+.tn-neutral{background:var(--muted-foreground);color:var(--card)}
+.tn-info{background:var(--info,var(--primary));color:var(--info-foreground,var(--primary-foreground))}
+.tn-success{background:var(--success);color:var(--success-foreground)}
+.tn-warning{background:var(--warning);color:var(--warning-foreground)}
+.tn-danger{background:var(--destructive);color:var(--destructive-foreground,var(--background))}
+.tn-ooo{background:var(--warning);color:var(--warning-foreground)}
+.tn-tent{--bi:var(--muted-foreground);border:1.5px dashed var(--bi);background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--bi) 35%,transparent) 0 3px,transparent 3px 7px);color:var(--foreground)}
+/* a colour tone: --w the wash, --ink/--inkd and --mk/--mkd the derived ink and mark per mode */
+.ct-mark{background:var(--mk)}
+.dark .ct-mark{background:var(--mkd)}
+/* T-A: an opaque plate of the 10% wash over the card, a 1.5px inset outline in the mark, the ink */
+.ct-plate{background:color-mix(in srgb,var(--w) 10%,var(--card));box-shadow:inset 0 0 0 1.5px var(--mk);color:var(--ink)}
+.dark .ct-plate{box-shadow:inset 0 0 0 1.5px var(--mkd);color:var(--inkd)}
+/* T-B: CalendarView's look, the plate with a 3px start edge in the mark */
+.ct-edge{background:color-mix(in srgb,var(--w) 10%,var(--card));border-inline-start:3px solid var(--mk);color:var(--ink)}
+.dark .ct-edge{border-inline-start-color:var(--mkd);color:var(--inkd)}
+/* T-C: the solid mark under white or black, whichever reads higher (--on, --ond) */
+.ct-solid{background:var(--mk);color:var(--on)}
+.dark .ct-solid{background:var(--mkd);color:var(--ond)}
+/* T-D, rejected: the theme's --card or --foreground on the mark (--td, --tdd) */
+.ct-theme{background:var(--mk);color:var(--td)}
+.dark .ct-theme{background:var(--mkd);color:var(--tdd)}
+/* a consumer pair under T-A, read through --brix-tone-wash and --brix-tone-ink */
+.ct-plate.ring-out{box-shadow:inset 0 0 0 1.5px var(--mk),0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.dark .ct-plate.ring-out{box-shadow:inset 0 0 0 1.5px var(--mkd),0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.cp-plate{background:color-mix(in srgb,var(--brix-tone-wash) 10%,var(--card));box-shadow:inset 0 0 0 1.5px var(--brix-tone-wash);color:var(--brix-tone-ink)}
+.cp-solid{background:var(--brix-tone-wash)}
+/* the hours, full layout */
+.ag-cell{position:relative;isolation:isolate;flex:none;padding-inline:18px}
+.ag-tl{position:relative;height:100%;width:var(--tw,560px);background:repeating-linear-gradient(to right,var(--border) 0 1px,transparent 1px var(--hr,56px))}
+.ag-off{position:absolute;inset-block:0;background:var(--muted)}
+:where(.ag-blk,.cp-blk){border:0}
+.ag-blk{position:absolute;inset-block:8px;display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;border-radius:5px;padding:0 6px;font-family:inherit;font-size:11.5px;line-height:15px;font-weight:600;white-space:nowrap;cursor:pointer}
+.ag-blk span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ag-hl{position:absolute;top:4px;padding-inline-start:4px;font-size:10.5px;line-height:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+/* the phone */
+.cp-axis{position:relative;margin:8px 12px 0;height:36px;border-bottom:1px solid var(--border)}
+.cp-row{display:grid;gap:4px;border-bottom:1px solid var(--border);padding:8px 12px}
+.cp-row:last-child{border-bottom:0}
+.cp-name{display:flex;min-width:0;align-items:center;gap:8px;font-size:12.5px}
+.cp-name b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600;color:var(--foreground)}
+.cp-name small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12.5px;color:var(--muted-foreground)}
+.cp-face{display:inline-grid;place-items:center;width:22px;height:22px;flex:none;border-radius:5px;background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);font-size:9px;font-weight:700}
+.cp-bar{position:relative;height:22px;border-radius:4px;background:repeating-linear-gradient(to right,var(--border) 0 1px,transparent 1px var(--hr,30.4px))}
+.cp-bar.clip{overflow:hidden}
+.cp-blk{position:absolute;inset-block:0;padding:0;border-radius:3px;cursor:pointer}
+.cp-blk.pressed{box-shadow:0 0 0 1px var(--card),0 0 0 3px var(--primary);z-index:5}
+.cp-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:13px}
+/* the "+n" panel, CalendarView's restated */
+.ag-panel{width:256px;padding:8px;border-radius:12px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 12px 32px color-mix(in oklab,var(--foreground) 14%,transparent)}
+.ag-panel h4{margin:0;padding:0 6px 4px;font-size:12px;font-weight:600}
+.ag-panel ol{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+.ag-prow{display:flex;width:100%;min-width:0;align-items:center;gap:5px;margin:1px 0;padding:0 6px;border:0;border-radius:4px;background:transparent;text-align:start;font-size:11.5px;line-height:18px;white-space:nowrap;color:var(--foreground);cursor:pointer}
+.ag-prow.hov{background:color-mix(in srgb,var(--muted) 50%,var(--popover))}
+.ag-prow .dot{width:7px;height:7px;flex:none;border-radius:50%}
+.ag-prow .tm{flex:none;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.ag-prow .lb{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis}
+</style>
+</head>
+<body class="mark">
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 26 — block press in the availability grid's other views</h1>
+<p class="lede"><b>PROPOSED, not yet approved.</b> Issue #226 asks three things of <code>AvailabilityGrid</code>, which answers <code>block-press</code> (#218) only on the full layout's hours today (<code>blocksPressable = listensForBlocks &amp;&amp; !compact &amp;&amp; !dayScale</code>, and <code>pressRow</code> returns on a block). <b>E</b>, an entry per block in a day cell of the day columns (<code>scale="days"</code>, <code>dayColumns="month"</code>), pressed to open it, while the cell itself still creates. <b>P</b>, <code>block-press</code> from the phone's bars (<code>layout="compact"</code>), with a tap slop so a narrow bar can be hit, while a tap on empty time still creates. <b>T</b>, a title on a block with a colour tone (<code>tone: { colour }</code>) or a consumer pair, which <code>blockTone</code> draws as a fill alone today (<code>titled: false</code>), with an ink the contrast maths has passed, as <code>CalendarView</code> draws its events. Each choice is numbered, the recommended one first.</p>
+<p class="lede">The examples come from the bicycle workshop: its benches, the paint booth and the frame jig bay through December 2026, today Thursday 10 December, the jobs coloured by the workshop's job categories (<code>apps/playground/src/fixtures/jobCategories.ts</code>: Rental <code>#fde68a</code>, Storage <code>#808080</code>, E-bike <code>#0000ff</code>, Frame repair <code>#14161a</code>, Tyres <code>oklch(0.72 0.3 145)</code>, Brake service <code>#f97316</code>). Every figure an entry holds is the theme gate's own (<code>checkTheme</code>); the rest were measured by hand with <code>packages/tokens/src/contrast.ts</code> over the roles read with <code>css.ts</code>, and every colour tone's values come from <code>toneFromColour</code> over the shipped grounds, in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark), pair path for inks and indicator path for fills, edges and rings. Entries are named by their spelling first and by their place in <code>contract.json</code> today (119 <code>pairs</code>, 146 <code>indicators</code>, 71 <code>roles</code>) second. Readings under their floor are marked <span class="under">like this</span>.</p>
+<p class="toc"><a class="lk" href="#e">E Entries in a day</a><a class="lk" href="#p">P The phone's bars</a><a class="lk" href="#t">T A title on a colour</a><a class="lk" href="#decisions">Open choices</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= E ======================= -->
+<section class="sec" id="e">
+  <header>
+    <p class="n">Stage 26 · AvailabilityGrid · E (#226)</p>
+    <h2>E — an entry per block in a day cell</h2>
+    <p><b>The problem.</b> The day columns draw one 36px column per day (<code>AVAILABILITY_DAY_CELL</code>, <code>w-9</code>) in a 48px row (<code>h-12</code>), and a day shows how much of it is taken as one bar of the neutral fill (<code>AVAILABILITY_DAY_FILL</code>). A month of the workshop's rooms is a plan read by day: a press on a day books it (the shipped <code>slot-press</code>, with the day's first free working instant), and a booking already in it has nothing to press. A titled chip does not fit in 36px: 28px of width is left inside the cell's 4px, four characters of 10.5px type.</p>
+    <p><b>The proposal.</b> While <code>block-press</code> has a listener, a day draws its blocks as <b>entries</b> in place of the share bar: 14px bars across the cell, 4px in, in the block's own tone (its fill, or its look under T), untitled, stacked from the top in time order, the cell's foot left free (E-1 A). A day with three or more draws its first entry and <b>"+n"</b> in the second place, which opens the day's whole list in a panel, <code>CalendarView</code>'s "+n more" panel restated (E-2 A). The focus follows <code>CalendarView</code>'s month: the day cells stay the one roving stop, and Tab from the active day walks its entries, then "+n", then leaves the grid (E-3 A). A press, Enter or Space on an entry or a panel row is <code>block-press</code> and nothing else; on "+n" it opens the panel; anywhere else on the cell it is the shipped <code>slot-press</code> (E-4 A). Without the listener the cell is drawn exactly as today.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="vr full">
+      <p class="st">Recommended (E-1 A): <code>scale="days"</code>, <code>dayColumns="month"</code>, with <code>@block-press</code> and <code>@slot-press</code>; the first fourteen of December's 31 days, the rest scrolls. Thursday 10 holds the focus (the shipped inset ring); Tab from it reaches its entry, drawn here with the recipe's outset ring</p>
+      <div data-days="entries" style="width:100%"></div>
+    </div>
+    <div class="cols" style="margin-top:20px">
+      <div class="vr">
+        <p class="st">E-2 A: "+n" on Wednesday 9 at Bench 1 opens the day's list (<code>CALENDAR_MORE_PANEL</code> on <code>--popover</code>); the row under the pointer takes the 50% <code>--muted</code> wash</p>
+        <div data-panel></div>
+      </div>
+      <div class="vr">
+        <p class="st">Today, and without a <code>block-press</code> listener after this stage: the share bar</p>
+        <div data-days="shipped" style="width:100%"></div>
+        <p class="st" style="margin-top:12px">E-1 B, not recommended: the share bar kept, a count over it that opens the panel</p>
+        <div data-days="count" style="width:100%"></div>
+        <p class="st" style="margin-top:12px">E-1 C, not recommended: 96px columns with titled chips; the month is 2976px wide, five days fill the box</p>
+        <div data-days="wide" style="width:100%"></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">Reading the entries</h3>
+  <ul class="kb">
+    <li><b>Geometry.</b> An entry is <code>absolute inset-x-1 h-3.5 rounded-[3px]</code> at <code>top-1</code> and <code>top-5</code>; the cell's last 14px take no entry, so every day keeps a free strip a press books. A block over several days is one entry per day, each pressing the same block, as a block drawn on several days is one stop per day in the hours. A partly closed day keeps its closed share as the closure's hatch (<code>AVAILABILITY_DAY_CLOSED_PART</code>), standing on the cell's foot under the entries, where the share bar stood below it before, so the free strip can show closed time; a press there still books the day's first free instant. A day its closures cover is hatched whole and draws no entry, because no block lies on it.</li>
+    <li><b>Names.</b> An entry is a <code>button</code> named by the words the row's hours give a block (<code>blockWords</code>: its kind, its times, its title, the day), with the overlap where one is marked, and its tooltip shows them. The cell's own name keeps its day and its share ("Thursday 10 December: Partly busy, 3 hours of 10 hours") and leaves the blocks out, as the hours' cell does once its blocks are buttons. "+n" is named "2 more on Wednesday 9 December" (<code>availabilityGridMoreName</code>).</li>
+    <li><b>Keys</b> (E-3 A, <code>CalendarView</code>'s month). The day cells keep the shipped keys: the arrows move a day in the reading direction or a row and clamp, Home and End, Enter or Space calls <code>slot-press</code> (a held key once). Only the active day's entries are in the Tab sequence: Tab from the day walks them in time order, then "+n", then leaves the grid; Shift+Tab walks back to the day. Escape on an entry returns to its day. Enter or Space on an entry calls <code>block-press</code> once however long it is held; on "+n" it opens the panel, whose rows are reached by Tab and the arrows, and which returns the focus to "+n" when it closes.</li>
+    <li><b>The focus ring.</b> An entry takes the hours' block ring (<code>AVAILABILITY_BLOCK_BUTTON</code>, outset, its <code>--background</code> gap), lifted to layer 10 inside the cell, which becomes <code>isolate</code>: it sits 4px in, which is the 4px the ring and its gap ask for. It reads against the card 9.34 12.11 9.65 6.46 <b>4.09</b> 7.51, and on a day with no working hours against <code>--muted</code> 8.56 10.22 8.84 5.58 <b>3.76</b> 6.47, both entries already. On the bare entry fill an inset ring would be <code>--ring</code> on <code>--primary</code> for an info entry, 1.00 in five pairs of six.</li>
+    <li><b>Disabled.</b> A disabled grid keeps its entries' stops and presses nothing (<code>aria-disabled</code>, not faded), as its block buttons do. A day with no free time (<code>aria-disabled</code> on the cell) still has pressable entries.</li>
+    <li><b>Left over.</b> An entry is 28 by 14px, under the 24px target of WCAG 2.5.8 and beside its neighbour, as a short block in the hours is today (<code>docs/residuals.md</code>); the panel is the way to a large target, and a touch application turns the grid's control size, which does not reach the entries (proposed: it does not, the cell's size is fixed by the month's fit).</li>
+  </ul>
+
+  <h3 class="dh">Figures</h3>
+  <table class="ch">
+    <thead><tr><th>Part</th><th>Pairing</th><th>House order</th><th>Entry</th></tr></thead>
+    <tbody>
+      <tr><td>Neutral entry</td><td><code>--muted-foreground</code> against the card · against <code>--muted</code></td><td class="fig">5.49 6.93 5.60 7.20 5.54 7.61 · 5.03 5.85 5.13 6.21 5.09 6.56</td><td>the radio circle's and the rail dot's</td></tr>
+      <tr><td>Info entry</td><td><code>--info</code> (its primary) against the card</td><td class="fig">9.34 12.11 9.65 6.46 5.79 7.51</td><td>the <code>--info</code> against a card entry</td></tr>
+      <tr><td>Success entry</td><td><code>--success</code> against the card · against <code>--muted</code></td><td class="fig">5.48 9.32 5.48 8.71 5.48 8.93 · 5.03 7.86 5.02 7.52 5.03 7.70</td><td>the status dot's · the toast's</td></tr>
+      <tr><td>Warning and out-of-office entry</td><td><code>--warning</code> against the card · against <code>--muted</code></td><td class="fig">5.02 9.61 5.02 8.98 5.02 9.21 · 4.60 8.11 4.60 7.75 4.61 7.94</td><td>the sparkline's · the toast's</td></tr>
+      <tr><td>Danger entry</td><td><code>--destructive</code> against the card · against <code>--muted</code></td><td class="fig">4.90 6.24 6.57 5.83 5.69 6.86 · 4.50 5.26 6.02 5.04 5.22 5.91</td><td>the sparkline's · the toast's</td></tr>
+      <tr><td>Colour entry</td><td>the derived mark against the card and <code>--muted</code></td><td class="fig">3.00 at least, by the derivation</td><td>no entry: the derivation's readings</td></tr>
+      <tr><td>"+n"</td><td><code>--primary-on-wash</code> plain on the card · on <code>--muted</code></td><td class="fig">9.34 12.12 9.65 6.46 5.79 7.51 · 8.57 10.23 8.84 5.58 5.32 6.47</td><td>the stat tile's retry link · the search select's action row</td></tr>
+      <tr><td>Panel row</td><td><code>--foreground</code> on <code>--popover</code> · its time <code>--muted-foreground</code> on it</td><td class="fig">19.79 17.17 17.80 14.11 17.39 14.59 · 5.51 6.91 5.60 7.20 5.54 7.61</td><td>the eighty-seventh and forty-first of <code>pairs</code></td></tr>
+      <tr><td>Panel row, hovered</td><td><code>--foreground</code> on a 50% <code>--muted</code> wash over <code>--popover</code></td><td class="fig">18.96 15.79 17.07 13.13 16.72 13.55</td><td>the calendar view's hovered row entry</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= P ======================= -->
+<section class="sec" id="p">
+  <header>
+    <p class="n">Stage 26 · AvailabilityGrid · P (#226)</p>
+    <h2>P — <code>block-press</code> from the phone's bars</h2>
+    <p><b>The problem.</b> On a phone each row is a name line over a 22px bar (<code>AVAILABILITY_BAR</code>, <code>aria-hidden</code>, <code>overflow-hidden</code>) that fits <code>compactHours</code> to the width. A tap on empty time already places the range or calls <code>slot-press</code>; a tap on a bar calls nothing. At 360px, with 16px either side of the box and the row's 12px padding, the bar is 304px for the default <code>[8, 18]</code>: <b>30.4px an hour</b>, so the issue's 15px bar is a half-hour booking, and a quarter-hour is 7.6px.</p>
+    <p><b>The proposal.</b> While <code>block-press</code> listens, a tap picks a block by a slop of 20px from its edges, which never takes more than a third of a free gap from either side, so the middle third of every gap still books (P-1 B). The block under the finger wins; else the nearest edge within the slop; at an equal distance the block that starts first. A tap beyond every slop is the shipped tap on empty time. The slop is not drawn; the block a tap took shows a pressed ring from the finger's touch to its lift (P-2 A). For the keyboard and a screen reader, the row's blocks become buttons in the bar, one roving stop with the hours' keys, and the bar drops its <code>aria-hidden</code> and its clip so their ring is whole (P-3 A). The slop is the pointer's alone.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr">
+        <p class="st">Recommended: <code>layout="compact"</code> at 360px, Thursday 10 December, <code>compactHours</code> [8, 18]; the half-hour brake bleed at Bench 2 is pressed (P-2 A)</p>
+        <div class="phone" data-phone="main"></div>
+      </div>
+      <div class="vr">
+        <p class="st">The same, right to left: the slop and the nearest edge are measured in the bar's own direction</p>
+        <div class="phone" dir="rtl" data-phone="rtl"></div>
+      </div>
+      <div class="vr">
+        <p class="st">Review drawing, not the design: where a tap goes in Bench 2's bar under each P-1 choice (hatched: opens the nearer block; clear: books)</p>
+        <div data-zones style="width:100%"></div>
+      </div>
+      <div class="vr">
+        <p class="st">P-3 A: the keyboard on the phone; the second block holds the focus, the recipe's outset ring outside its gap, room for it above (the 4px gap to the name line) and below (the row's 8px)</p>
+        <div class="phone" data-phone="focus"></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">Reading the phone</h3>
+  <ul class="kb">
+    <li><b>Which block a tap takes.</b> From the tap's place on the bar, in px: a block whose box holds it (blocks that overlap: the one drawn last, the later start); else every block whose nearest edge lies within its slop, the nearest of them; a tie to the block that starts first in time, whatever the direction. A block's slop on a side is 20px, or a third of the free gap to the next block or the bar's end on that side if that is less. The phone draws no edge grips for the range, so none competes with the slop. A tap that ends a drag, or comes within 300ms of a drop, is no press, as on the full layout.</li>
+    <li><b>The figures for Bench 2.</b> A 15.2px half-hour at 15:00 next to a 45.6px block at 16:00: the 15.2px gap between them gives 5.1px to each side and keeps its middle 5.1px for booking (about 10 minutes, under the 15-minute snap); the other sides take the full 20px. Under P-1 A the whole gap would open a block, and a booking between two jobs half an hour apart would take the full layout.</li>
+    <li><b>The pressed ring</b> (P-2 A) is a 2px <code>--primary</code> ring outside a 1px <code>--card</code> gap (<code>shadow-[0_0_0_1px_var(--card),0_0_0_3px_var(--primary)]</code>, the conflict ring's shape in the lift ring's ink), drawn while the finger is down and taken away on the lift or when the tap turns into a scroll: <code>--primary</code> against the card 9.34 12.11 9.65 6.46 5.79 7.51 and against <code>--muted</code> 8.56 10.22 8.84 5.58 5.32 6.47, the stepper's and the month navigator's entries. It is the one cue that says which of two near bars a tap took.</li>
+    <li><b>The keyboard</b> (P-3 A). While <code>block-press</code> listens, each block in a bar is a <code>button</code> named by <code>blockWords</code>, one roving stop for the phone's rows with the hours' keys (core's <code>timelineFocusKey</code> and <code>timelineFocusMove</code>: the arrows clamp, ArrowUp and ArrowDown go to the nearest row holding a block, Home and End to the row's ends), Enter presses once, and the stop sits before the controls under the box. The bar is then neither <code>aria-hidden</code> nor <code>overflow-hidden</code>: its blocks already lie inside it, so dropping the clip only lets the ring through, and the decorative parts (hour lines, off-hours, closures, the edges, the now line) keep <code>aria-hidden</code> each. The ring is <code>AVAILABILITY_BLOCK_BUTTON</code>: against the card 4.09 at worst and against off-hours <code>--muted</code> 3.76 (noix light).</li>
+    <li><b>Left over.</b> A bar is 22px tall and a half-hour 15px wide, under the 24px target; the slop is the pointer's answer to that, and the keyboard needs none (<code>docs/residuals.md</code>, "a short block under the 24px target size", closed for the pointer on the phone).</li>
+  </ul>
+</section>
+
+<!-- ======================= T ======================= -->
+<section class="sec" id="t">
+  <header>
+    <p class="n">Stage 26 · AvailabilityGrid · T (#226)</p>
+    <h2>T — a title on a colour tone and on a consumer pair</h2>
+    <p><b>The problem.</b> A block with a state tone is its dot fill at full strength under the tone's gated foreground (the INK map: <code>text-card</code> on the neutral fill, <code>text-info-foreground</code>, <code>text-success-foreground</code>, <code>text-warning-foreground</code>, <code>text-destructive-foreground</code>, each a <code>pairs</code> entry). A colour tone is filled with its derived <b>mark</b> and a consumer pair with its <code>--brix-tone-wash</code>, and neither carries a title (<code>titled: false</code>), because nothing promises an ink on that fill: the derivation's <b>ink</b> is held at 4.5:1 on the colour's 10% wash, never on its mark, and a pair's <code>ink</code> is defined on its 10% wash too. A plan coloured by job category shows no names. <code>CalendarView</code> draws the same tones as the 10% wash under the derived ink, with a 3px start edge in the mark (<code>colourToneClasses.tone</code>, <code>CALENDAR_EDGE</code>).</p>
+    <p><b>The proposal.</b> A titled block with a colour tone or a pair is drawn on an <b>opaque plate</b> of its 10% wash over the card (<code>bg-[color-mix(in_srgb,var(--brix-tone-wash)_10%,var(--card))]</code>, so hour lines and a closure's hatch do not show through, as the timeline rows' opaque plate and the tree diagram's drop mark), its title in the derived ink, and its whole edge in the mark as a 1.5px inset outline, which carries the block's extent at 3:1 against the plate and against the card or <code>--muted</code> round it (T-1 A). That is <code>CalendarView</code>'s pairing exactly, the ink held by the derivation and the pair by its owner, with the start edge carried round the block. Where nothing is written on a block (the phone's bars, a day's entries) a colour tone keeps its solid mark and a pair its solid wash, as today (T-2 A). A tentative block keeps its hatch and its <code>--foreground</code> title, as built.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="vr full">
+      <p class="st">Recommended (T-1 A): the hours of Thursday 10 December, 8:00 to 18:00, each job in its category's colour, and one block with a consumer pair (<code>{ wash: '--success', ink: '--success-on-wash' }</code>, standing for an application's own two properties, the caller's to measure); the E-bike service holds the focus</p>
+      <div data-hours="plate" style="width:100%"></div>
+    </div>
+    <div class="vr full">
+      <p class="st">Today: the solid mark and the solid wash, no title</p>
+      <div data-hours="today" style="width:100%"></div>
+    </div>
+    <div class="vr full">
+      <p class="st">T-1 B, not recommended: <code>CalendarView</code>'s look unchanged, the plate with a 3px start edge; the end of a block lies on the plate's 1.00 to 1.30 against the card</p>
+      <div data-hours="edge" style="width:100%"></div>
+    </div>
+    <div class="vr full">
+      <p class="st">T-1 C, not recommended: the solid mark under white or black, whichever reads higher on it (4.58 at least on any opaque colour), a new part of the derivation</p>
+      <div data-hours="solid" style="width:100%"></div>
+    </div>
+    <div class="vr full">
+      <p class="st">T-1 D, rejected: the theme's <code>--card</code> or <code>--foreground</code> on the mark, whichever reads higher; the dark pane shows the Storage, E-bike and Frame repair titles under 4.5, and Storage reads 4.40 in noix light</p>
+      <div data-hours="theme" style="width:100%"></div>
+    </div>
+    <div class="cols" style="margin-top:20px">
+      <div class="vr">
+        <p class="st">T-2 A: the phone's bars keep the solid mark where nothing is written</p>
+        <div class="phone" data-phone="colour"></div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">Figures for the six job categories</h3>
+  <p class="ns">The derivation's values are the same in the three themes, because it is derived over all their grounds at once; the readings move with each theme's card. The plate is read as the gate's <code>wash()</code> composites it, 10% of the wash over the card in gamma sRGB, which is what <code>color-mix(in srgb, …)</code> draws. Over a popover the figures are the card's, because the shipped themes bind the two to one value.</p>
+  <table class="ch">
+    <thead><tr><th>Category</th><th>Wash · mark light / dark · ink light / dark</th><th>T-1 A ink on the plate</th><th>T-1 A outline against the plate</th><th>Plate against the card</th><th>T-1 C white or black on the mark</th><th>T-1 D <code>--card</code> or <code>--foreground</code> on the mark</th></tr></thead>
+    <tbody>
+      <tr><td>Rental</td><td class="fig"><code>#fde68a</code> · <code>#a18b2b</code> / <code>#fde68a</code> · <code>#826d00</code> / <code>#fde68a</code></td><td class="fig">4.98 11.24 4.98 10.36 4.98 10.71</td><td class="fig">3.30 11.24 3.30 10.36 3.30 10.71</td><td class="fig">1.02 1.28 1.02 1.30 1.02 1.29</td><td class="fig">6.24 16.86 6.24 16.86 6.24 16.86 (black)</td><td class="fig">5.89 14.40 5.29 13.44 5.17 13.78</td></tr>
+      <tr><td>Storage</td><td class="fig"><code>#808080</code> · <code>#808080</code> / <code>#808080</code> · <code>#696969</code> / <code>#9a9a9a</code></td><td class="fig">4.90 5.65 4.90 5.27 4.90 5.42</td><td class="fig">3.53 4.03 3.53 3.75 3.53 3.86</td><td class="fig">1.12 1.13 1.12 1.13 1.12 1.13</td><td class="fig">5.32 in all six (black)</td><td class="fig">5.01 4.54 4.51 <span class="under">4.24</span> <span class="under">4.40</span> <span class="under">4.35</span></td></tr>
+      <tr><td>E-bike</td><td class="fig"><code>#0000ff</code> · <code>#0000ff</code> / <code>#2964ff</code> · <code>#0000ff</code> / <code>#568aff</code></td><td class="fig">7.01 5.49 7.01 5.18 7.01 5.29</td><td class="fig">7.01 3.70 7.01 3.49 7.01 3.56</td><td class="fig">1.23 1.01 1.23 1.00 1.23 1.00</td><td class="fig">8.59 4.82 8.59 4.82 8.59 4.82 (white)</td><td class="fig">8.59 4.61 8.59 <span class="under">4.06</span> 8.59 <span class="under">4.09</span></td></tr>
+      <tr><td>Frame repair</td><td class="fig"><code>#14161a</code> · <code>#14161a</code> / <code>#707378</code> · <code>#14161a</code> / <code>#8b8e93</code></td><td class="fig">14.78 5.45 14.78 5.15 14.78 5.27</td><td class="fig">14.78 3.77 14.78 3.56 14.78 3.64</td><td class="fig">1.23 1.00 1.23 1.01 1.23 1.01</td><td class="fig">18.11 4.76 18.11 4.76 18.11 4.76 (white)</td><td class="fig">18.11 4.56 18.11 <span class="under">4.01</span> 18.11 <span class="under">4.05</span></td></tr>
+      <tr><td>Tyres</td><td class="fig"><code>#00c737</code> (mapped) · <code>#009d29</code> / <code>#00c737</code> · <code>#007b1e</code> / <code>#00c737</code></td><td class="fig">4.96 6.76 4.96 6.28 4.96 6.42</td><td class="fig">3.26 6.76 3.26 6.28 3.26 6.42</td><td class="fig">1.10 1.16 1.10 1.17 1.10 1.17</td><td class="fig">5.85 9.22 5.85 9.22 5.85 9.22 (black)</td><td class="fig">5.52 7.88 4.96 7.35 4.85 7.54</td></tr>
+      <tr><td>Brake service</td><td class="fig"><code>#f97316</code> · <code>#dd6200</code> / <code>#f97316</code> · <code>#ae4c00</code> / <code>#f97316</code></td><td class="fig">4.95 5.61 4.95 5.20 4.95 5.38</td><td class="fig">3.26 5.61 3.26 5.20 3.26 5.38</td><td class="fig">1.11 1.14 1.11 1.15 1.11 1.14</td><td class="fig">5.82 7.49 5.82 7.49 5.82 7.49 (black)</td><td class="fig">5.49 6.40 4.93 5.97 4.82 6.12</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>What holds them.</b> Under T-1 A every figure is a floor the derivation already promises for any colour: its ink reads 4.5:1 on its 10% wash over every shipped ground, and its mark 3:1 against every ground and against that wash (<code>toneFromColour</code>'s readings, which a consumer holds in their own test). The plate itself reads 1.00 to 1.30 against the card, which is what a wash is for; the outline carries the block. So no <code>contract.json</code> entry can or need hold a colour block, as none holds a colour event. Under T-1 C the white or black ink clears 4.58 on any opaque colour, but it is no part of <code>DerivedTone</code> today: <code>DerivedTone</code> and <code>DerivedToneShape</code> would gain a fill ink per mode, a tone a caller derived ahead would lack it until derived again, and a pair would still have no ink on its solid wash. Under T-1 D the theme's own inks fall under 4.5 for Storage, E-bike and Frame repair in dark, and for Storage in noix light, and further for the violet <code>#7c3aed</code> the playground draws (3.77 in graphite dark).</p>
+  <p class="ns"><b>A consumer pair.</b> Under T-1 A a pair is drawn as <code>CalendarView</code> draws it, the 10% plate of <code>--brix-tone-wash</code>, its <code>--brix-tone-ink</code> title, and the outline in <code>--brix-tone-wash</code> at full strength. The pair's owner measures those two pairings in their own run of the exported theme check, as for a badge's pair; the grid can measure nothing it is given by name. The example names <code>--success</code> and <code>--success-on-wash</code> in place of an application's own properties: its title reads 6.70 9.84 6.70 9.09 6.70 9.33 on the plate and its outline 4.78 7.80 4.78 7.21 4.78 7.40 against it, by hand. A pair whose ink is not held on its wash is drawn as given, as a badge's is.</p>
+</section>
+
+<!-- ======================= decisions ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 26 · Open choices</p>
+    <h2>What the owner decides</h2>
+    <p>Each with the recommendation first.</p>
+  </header>
+  <p class="dh">E — entries in a day cell</p>
+  <ol class="dec">
+    <li><b>E-1, the entry.</b> <span class="prop rec">recommended</span> A, while <code>block-press</code> listens, a day's blocks as untitled 14px entries in the block's tone, 4px in, stacked from the top in time order, in place of the share bar, the cell's last 14px left free to book; the cell keeps its 36px, so a month still fits as it does. The other ways are B, the share bar kept and a count ("2") over it, a 28 by 16px button that opens the day's list, so every entry is a second press away and no tone is seen; and C, 96px columns while something listens, with titled chips (seven characters), which makes a month 2976px wide and reads five days in a box.</li>
+    <li><b>E-2, a full day.</b> <span class="prop rec">recommended</span> A, at three or more blocks the first entry and "+n" (<code>availabilityGridMore</code>, "+{count}"), which opens the day's list in a panel through the <code>PopoverPanel</code> shell: <code>CalendarView</code>'s "+n more" panel restated (its heading the row's name and the day, <code>availabilityGridDayList</code>, "{name}, {day}"; each row the tone's dot, the time and the title, a button that calls <code>block-press</code>), returning the focus to "+n" when it closes. The other ways are B, two entries and no "+n", the rest in the cell's name and tooltip only, which leaves a third booking with nothing to press; and C, the row as tall as its fullest day, which breaks the 48px row the hours and the name column share.</li>
+    <li><b>E-3, the keys.</b> <span class="prop rec">recommended</span> A, <code>CalendarView</code>'s month: the day cells stay the one roving stop with the shipped keys, and Tab from the active day walks its entries and "+n", then leaves; Escape on an entry returns to its day. The other ways are B, the entries in the roving set (ArrowDown walks a day's entries before the next row), which makes the rows uneven to walk and differs from the calendar; and C, the ARIA grid's widget mode (F2 into a day, Escape out), which no family here uses.</li>
+    <li><b>E-4, the two presses.</b> <span class="prop rec">recommended</span> A, an entry or a panel row calls <code>block-press</code> with <code>{ row, block }</code> as given and never <code>slot-press</code>; "+n" opens the panel and calls neither; the rest of the cell, its number in the head excluded, calls the shipped <code>slot-press</code> with the day's first free working instant, and a day with none stays <code>aria-disabled</code> for it while its entries stay pressable. The other way is B, a press on an entry that also says the slot when nothing listens for blocks, which the issue does not ask for.</li>
+  </ol>
+  <p class="dh">P — the phone's bars</p>
+  <ol class="dec">
+    <li><b>P-1, the slop.</b> <span class="prop rec">recommended</span> B, 20px from each edge, at most a third of a free gap from either side, the block under the finger first, then the nearest edge, a tie to the earlier block; the middle third of every gap books. The other ways are A, the issue's rule as written, 20px and the nearest edge, under which a gap narrower than 40px (79 minutes at 30.4px an hour) opens a block wherever it is tapped; and C, a 44px target centred on each block, a slop of (44 − width) / 2 a side and none for a block 44px or wider, 14.4px for a half-hour block.</li>
+    <li><b>P-2, showing it.</b> <span class="prop rec">recommended</span> A, the slop is not drawn, and the block a tap took shows a 2px <code>--primary</code> ring outside a 1px <code>--card</code> gap from the finger's touch to its lift. The other ways are B, nothing, so a tap between two near bars gives no sign of which it took until the caller's sheet opens; and C, the slop drawn as a faint wash round every block, which doubles every block's look on a screen of them.</li>
+    <li><b>P-3, the keyboard.</b> <span class="prop rec">recommended</span> A, the blocks in the bars as buttons, one roving stop with the hours' keys, the bar no longer <code>aria-hidden</code> or <code>overflow-hidden</code>, its decorative parts hidden each. The other ways are B, a list of the row's blocks under its bar, <code>CalendarDayList</code>'s rows restated, which a phone screen of many rows pays for in height; and C, nothing, which leaves a keyboard and a screen reader on a phone with no way to a block.</li>
+  </ol>
+  <p class="dh">T — a title on a colour</p>
+  <ol class="dec">
+    <li><b>T-1, the titled look.</b> <span class="prop rec">recommended</span> A, an opaque plate of the 10% wash over the card, the derived ink (a pair's ink), and a 1.5px inset outline in the mark (a pair's wash): the calendar's pairing, held by the derivation, with the edge carried round the block. The other ways are B, <code>CalendarView</code>'s look unchanged, the plate and a 3px start edge, whose far end lies on a plate of 1.00 to 1.30 against the card; C, the solid mark under white or black, whichever reads higher, a new fill ink in <code>DerivedTone</code> for every caller who derives ahead, and no answer for a pair; and D, the theme's ink on the mark, under 4.5 for three of the six categories (above), rejected.</li>
+    <li><b>T-2, where no title is written.</b> <span class="prop rec">recommended</span> A, the phone's bars and a day's entries keep the solid mark (a pair its solid wash), as every untitled block is a solid fill, because there the fill carries the block alone (3:1 by the derivation). The other way is B, the plate and the outline everywhere, one look per tone, on which a 14px entry is mostly outline.</li>
+    <li><b>T-3, a narrow block.</b> <span class="prop rec">recommended</span> A, the plate and the outline at every width in the hours, the title where it fits, as a state tone's block shows its title where it fits. The other way is B, the solid mark below the width a title needs, which makes a block change its look when the hours are resized.</li>
+  </ol>
+  <p class="ns"><b>What the build would add beyond the page.</b> E: three label keys in all six catalogues (<code>availabilityGridMore</code>, <code>availabilityGridMoreName</code>, <code>availabilityGridDayList</code>), the class strings <code>AVAILABILITY_DAY_ENTRY</code> and <code>AVAILABILITY_DAY_MORE</code> and the panel's, restated in both packages; <code>blocksPressable</code> split by view; the twenty-second kind of inset ring is not needed, because the entries take the outset one. P: a pure function in core for the slop (<code>availabilityTapBlock</code>: the tap's px, the blocks' boxes, the slop), with its suite; <code>AVAILABILITY_BAR_PRESSED</code>; the bar's clip and <code>aria-hidden</code> made conditional. T: <code>blockTone</code> gives <code>titled: true</code> for a colour and a pair, with <code>AVAILABILITY_BLOCK_PLATE</code> (<code>bg-[color-mix(in_srgb,var(--brix-tone-wash)_10%,var(--card))]</code>, the outline as <code>inset-ring-[1.5px] inset-ring-(color:--brix-tone-mark) dark:inset-ring-(color:--brix-tone-mark-dark)</code> for a colour and <code>inset-ring-(color:--brix-tone-wash)</code> for a pair, an inset ring and not a shadow, so it composes with the focus ring and <code>AVAILABILITY_CONFLICT</code>, as <code>AVAILABILITY_HANDLE</code>'s <code>inset-ring-2</code> does); nothing in the tone derivation. <b>No new contract entry</b>: the state fills and every ring and ink are entries already, a colour is held by its derivation and a pair by its owner. The docblock of <code>AvailabilityBlock.tone</code>, which says a pair or a colour is drawn "with no title on it", the API data, the usage examples and the docs page's notes follow.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+  // The job categories' derived tones, from toneFromColour over the shipped grounds:
+  // wash, light mark and ink, dark mark and ink; `on` the higher of white and black on the
+  // mark per mode (T-1 C); `td` the higher of the theme's --card and --foreground (T-1 D).
+  var CAT={
+    rental:{w:'#fde68a',mk:'#a18b2b',ink:'#826d00',mkd:'#fde68a',inkd:'#fde68a',on:'#000',ond:'#000',td:'var(--foreground)',tdd:'var(--card)'},
+    storage:{w:'#808080',mk:'#808080',ink:'#696969',mkd:'#808080',inkd:'#9a9a9a',on:'#000',ond:'#000',td:'var(--foreground)',tdd:'var(--foreground)'},
+    ebike:{w:'#0000ff',mk:'#0000ff',ink:'#0000ff',mkd:'#2964ff',inkd:'#568aff',on:'#fff',ond:'#fff',td:'var(--card)',tdd:'var(--foreground)'},
+    frame:{w:'#14161a',mk:'#14161a',ink:'#14161a',mkd:'#707378',inkd:'#8b8e93',on:'#fff',ond:'#fff',td:'var(--card)',tdd:'var(--foreground)'},
+    tyres:{w:'#00c737',mk:'#009d29',ink:'#007b1e',mkd:'#00c737',inkd:'#00c737',on:'#000',ond:'#000',td:'var(--foreground)',tdd:'var(--card)'},
+    brake:{w:'#f97316',mk:'#dd6200',ink:'#ae4c00',mkd:'#f97316',inkd:'#f97316',on:'#000',ond:'#000',td:'var(--foreground)',tdd:'var(--card)'}
+  };
+  function catStyle(c){var t=CAT[c];return '--w:'+t.w+';--mk:'+t.mk+';--ink:'+t.ink+';--mkd:'+t.mkd+';--inkd:'+t.inkd+';--on:'+t.on+';--ond:'+t.ond+';--td:'+t.td+';--tdd:'+t.tdd}
+  function look(tone,mode){
+    if(tone.cat)return {cls:mode==='today'?'ct-mark':'ct-'+mode,style:catStyle(tone.cat)};
+    if(tone.pair)return {cls:mode==='today'||mode==='solid'||mode==='theme'||mode==='mark'?'cp-solid':'cp-plate',style:'--brix-tone-wash:var(--success);--brix-tone-ink:var(--success-on-wash)'};
+    return {cls:'tn-'+tone.state,style:''};
+  }
+  function untitled(tone){
+    if(tone.cat)return {cls:'ct-mark',style:catStyle(tone.cat)};
+    if(tone.pair)return {cls:'cp-solid',style:'--brix-tone-wash:var(--success)'};
+    return {cls:'tn-'+tone.state,style:''};
+  }
+  function face(s){return '<span class="ag-face" aria-hidden="true">'+esc(s)+'</span>'}
+
+  // ---- E: the day columns ---------------------------------------------------------------------
+  var WD=['Tue','Wed','Thu','Fri','Sat','Sun','Mon'];
+  var DAYS=[];for(var i=1;i<=14;i++)DAYS.push({n:i,wd:WD[(i-1)%7],off:((i-1)%7===5)});
+  // per row: day -> list of blocks {t:title,tone}; share for the shipped bar
+  var R=[
+    {name:'Bench 1',sec:'Drivetrain',ini:'B1',d:{
+      2:[{t:'Frame alignment #1041',tone:{cat:'frame'}}],
+      3:[{t:'Wheel build #1048',tone:{cat:'tyres'}},{t:'Brake bleed #1045',tone:{cat:'brake'}}],
+      9:[{t:'Chain and cassette #1050',tone:{state:'info'}},{t:'E-bike service #1052',tone:{cat:'ebike'}},{t:'Brake bleed #1053',tone:{cat:'brake'}}],
+      10:[{t:'E-bike service #1055',tone:{cat:'ebike'}}],
+      11:[{t:'Spring service #1057',tone:{state:'success'}}]
+    },share:{2:.3,3:.6,9:.9,10:.4,11:.2}},
+    {name:'Bench 2',sec:'Wheels and brakes',ini:'B2',d:{
+      1:[{t:'Rental fleet check',tone:{cat:'rental'}}],
+      4:[{t:'Storage intake',tone:{cat:'storage'}}],
+      8:[{t:'Wheel truing',tone:{state:'neutral',tent:true}}],
+      10:[{t:'Brake bleed #1059',tone:{cat:'brake'}},{t:'Tyre change #1060',tone:{cat:'tyres'}}],
+      14:[{t:'Mara Linden away',tone:{state:'warning',ooo:true}}]
+    },share:{1:.2,4:.5,8:.3,10:.5,14:1}},
+    {name:'Paint booth',sec:'Booth',ini:'PB',d:{
+      2:[{t:'Frame respray',tone:{state:'info'}}],
+      7:[{t:'Frame respray #1046',tone:{state:'info'}}],
+      9:[{t:'Booth filter change',tone:{state:'danger'}}]
+    },share:{2:.5,7:.7,9:.3},closed:{12:1,13:1}}
+  ];
+  function entryLook(b){
+    if(b.tone.tent)return {cls:'tn-tent',style:''};
+    if(b.tone.ooo)return {cls:'tn-ooo',style:''};
+    return untitled(b.tone);
+  }
+  function days(mode){
+    var dw=mode==='wide'?96:36;
+    var shown=mode==='wide'?DAYS.slice(7,12):DAYS;
+    var head='<div class="ag-head"><div class="ag-hname">Rooms and benches</div>'+shown.map(function(d){return '<div class="ag-dh" aria-hidden="true"><i>'+d.wd+'</i><b>'+d.n+'</b></div>'}).join('')+'</div>';
+    var rows=R.map(function(r,ri){
+      var cells=shown.map(function(d){
+        var bl=r.d[d.n]||[];
+        var focus=mode==='entries'&&ri===0&&d.n===10;
+        var inner='';
+        if(r.closed&&r.closed[d.n]){inner='<span class="ag-closed" aria-hidden="true"></span>'}
+        else if(mode==='shipped'||mode==='count'){
+          var s=r.share[d.n];
+          if(s)inner+='<span class="ag-fill" aria-hidden="true" style="height:calc((100% - 1rem) * '+s+')"></span>';
+          if(mode==='count'&&bl.length)inner+='<button type="button" class="ag-count" data-new aria-label="'+bl.length+' bookings on '+d.wd+' '+d.n+' December">'+bl.length+'</button>';
+        } else if(mode==='entries'){
+          var list=bl.length>=3?[bl[0]]:bl;
+          list.forEach(function(b,k){
+            var l=entryLook(b);
+            inner+='<button type="button" class="ag-entry e'+(k+1)+' '+l.cls+(focus&&k===0?' ring-out':'')+'" style="'+l.style+'" title="'+esc(b.t)+'" aria-label="'+esc(b.t)+', '+d.wd+' '+d.n+' December" data-new></button>';
+          });
+          if(bl.length>=3)inner+='<button type="button" class="ag-more" data-new aria-label="'+(bl.length-1)+' more on '+d.wd+' '+d.n+' December">+'+(bl.length-1)+'</button>';
+        } else if(mode==='wide'){
+          bl.slice(0,2).forEach(function(b,k){
+            var l=b.tone.tent?{cls:'tn-tent',style:''}:b.tone.ooo?{cls:'tn-ooo',style:''}:look(b.tone,'plate');
+            inner+='<button type="button" class="ag-chip c'+(k+1)+' '+l.cls+'" style="'+l.style+'" data-new>'+esc(b.t)+'</button>';
+          });
+        }
+        return '<div class="ag-day'+(d.off?' off':'')+(focus?' focus':'')+'" role="gridcell" tabindex="'+(focus?0:-1)+'">'+inner+'</div>';
+      }).join('');
+      return '<div class="ag-row" role="row"><div class="ag-name" role="rowheader">'+face(r.ini)+'<span class="ag-nl"><b>'+esc(r.name)+'</b><small>'+esc(r.sec)+'</small></span></div>'+cells+'</div>';
+    }).join('');
+    return '<div class="ag-box"><div class="ag-scroll"><div class="ag-content" role="grid" aria-label="December 2026" style="--dw:'+dw+'px">'+head+rows+'</div></div></div>';
+  }
+  document.querySelectorAll('[data-days]').forEach(function(el){
+    var m=el.dataset.days;
+    el.innerHTML=days(m);
+    if(m!=='entries'){el.querySelectorAll('.ag-content').forEach(function(c){c.style.setProperty('--dw',m==='wide'?'96px':'36px')})}
+  });
+  function panel(){
+    var rows=[['dot','08:00–11:00','Chain and cassette #1050','tn-info',''],['dot','11:00–14:00','E-bike service #1052','ct-mark',catStyle('ebike')],['dot','14:30–17:00','Brake bleed #1053','ct-mark',catStyle('brake')]];
+    return '<div class="ag-panel" role="dialog" aria-label="Bench 1, Wednesday 9 December" data-new><h4>Bench 1, Wednesday 9 December</h4><ol>'+rows.map(function(r,i){
+      return '<li><button type="button" class="ag-prow'+(i===1?' hov':'')+'"><span class="dot '+r[3]+'" style="'+r[4]+'"></span><span class="tm"><bdi dir="ltr">'+r[1]+'</bdi></span><span class="lb">'+esc(r[2])+'</span></button></li>';
+    }).join('')+'</ol></div>';
+  }
+  document.querySelectorAll('[data-panel]').forEach(function(el){el.innerHTML=panel()});
+
+  // ---- T: the hours -----------------------------------------------------------------------------
+  var HR=56;
+  var H=[
+    {name:'Bench 1',sec:'Drivetrain',ini:'B1',off:[[0,.5]],b:[[1,2.5,'Frame alignment #1041',{cat:'frame'}],[3,5,'E-bike service #1055',{cat:'ebike'},true],[6,7.5,'Rental fleet check',{cat:'rental'}]]},
+    {name:'Bench 2',sec:'Wheels and brakes',ini:'B2',off:[[9,10]],b:[[0.5,2,'Tyre change #1060',{cat:'tyres'}],[2.5,3.5,'Storage intake',{cat:'storage'}],[7,7.5,'Brake bleed',{cat:'brake'}],[8,9,'Workshop open day',{pair:true}]]},
+    {name:'Paint booth',sec:'Booth',ini:'PB',off:[],b:[[2,4.5,'Frame respray',{state:'info'}],[5,6,'Booth filter change',{state:'danger'}]]}
+  ];
+  function hours(mode){
+    var marks='';for(var h=0;h<10;h+=2)marks+='<span class="ag-hl" style="inset-inline-start:'+(h*HR)+'px">'+String(8+h).padStart(2,'0')+':00</span>';
+    var head='<div class="ag-head"><div class="ag-hname">Rooms and benches</div><div class="ag-cell"><div class="ag-tl" style="background:none">'+marks+'</div></div></div>';
+    var rows=H.map(function(r){
+      var off=r.off.map(function(o){return '<span class="ag-off" aria-hidden="true" style="inset-inline-start:'+(o[0]*HR)+'px;width:'+((o[1]-o[0])*HR)+'px"></span>'}).join('');
+      var blocks=r.b.map(function(b){
+        var l=look(b[3],mode);
+        var titled=!!b[3].state||(mode!=='today'&&!(b[3].pair&&(mode==='solid'||mode==='theme')));
+        var foc=mode==='plate'&&b[4];
+        return '<button type="button" class="ag-blk '+l.cls+(foc?' ring-out':'')+'" style="'+l.style+';inset-inline-start:'+(b[0]*HR)+'px;width:'+((b[1]-b[0])*HR)+'px"'+((b[3].cat||b[3].pair)&&mode!=='today'?' data-new':'')+' aria-label="Busy '+esc(b[2])+'">'+(titled?'<span>'+esc(b[2])+'</span>':'')+'</button>';
+      }).join('');
+      return '<div class="ag-row"><div class="ag-name">'+face(r.ini)+'<span class="ag-nl"><b>'+esc(r.name)+'</b><small>'+esc(r.sec)+'</small></span></div><div class="ag-cell"><div class="ag-tl">'+off+blocks+'</div></div></div>';
+    }).join('');
+    return '<div class="ag-box"><div class="ag-scroll"><div class="ag-content">'+head+rows+'</div></div></div>';
+  }
+  document.querySelectorAll('[data-hours]').forEach(function(el){el.innerHTML=hours(el.dataset.hours)});
+
+  // ---- P: the phone -----------------------------------------------------------------------------
+  var PH=30.4; // px an hour: a 304px bar over [8, 18]
+  var P=[
+    {name:'Bench 1',sec:'Drivetrain',ini:'B1',b:[[1,2.5,{cat:'frame'}],[3,5,{cat:'ebike'}],[6,7.5,{cat:'rental'}]]},
+    {name:'Bench 2',sec:'Wheels and brakes',ini:'B2',b:[[0.5,2,{cat:'tyres'}],[7,7.5,{cat:'brake'},'press'],[8,9.5,{state:'info'}]]},
+    {name:'Bay 3',sec:'Frame jig',ini:'B3',b:[[2,4.5,{state:'neutral'}],[5,6,{state:'danger'}]]}
+  ];
+  function phone(mode){
+    var marks='';for(var h=0;h<10;h+=2)marks+='<span class="ag-hl" style="inset-inline-start:'+(h*PH)+'px">'+String(8+h).padStart(2,'0')+':00</span>';
+    var rows=P.map(function(r,ri){
+      var blocks=r.b.map(function(b,bi){
+        var l=untitled(b[2]);
+        var pressed=mode!=='colour'&&mode!=='focus'&&b[3]==='press';
+        var foc=mode==='focus'&&ri===0&&bi===1;
+        return '<button type="button" class="cp-blk '+l.cls+(pressed?' pressed':'')+(foc?' ring-out':'')+'" style="'+l.style+';inset-inline-start:'+(b[0]*PH)+'px;width:'+((b[1]-b[0])*PH)+'px"'+(pressed||foc?' data-new':'')+' tabindex="'+(foc?0:-1)+'"></button>';
+      }).join('');
+      return '<div class="cp-row"><div class="cp-name">'+'<span class="cp-face" aria-hidden="true">'+r.ini+'</span><b>'+esc(r.name)+'</b><small>'+esc(r.sec)+'</small></div><div class="cp-bar'+(mode==='colour'?' clip':'')+'">'+blocks+'</div></div>';
+    }).join('');
+    return '<div class="ag-box" style="width:100%"><div class="cp-axis" aria-hidden="true">'+marks+'</div>'+rows+'</div><div class="cp-ctrl"><span style="font-weight:600;font-variant-numeric:tabular-nums">Thursday 10 December</span></div>';
+  }
+  document.querySelectorAll('[data-phone]').forEach(function(el){el.innerHTML=phone(el.dataset.phone)});
+
+  // Review drawing: Bench 2's bar under P-1 A, B and C, with the zones a tap opens a block in.
+  function zones(){
+    var bl=[[0.5,2],[7,7.5],[8,9.5]].map(function(b){return [b[0]*PH,b[1]*PH]});
+    var end=10*PH;
+    function draw(rule,label){
+      var z='';
+      bl.forEach(function(b,i){
+        var before=i===0?b[0]:b[0]-bl[i-1][1];
+        var after=i===bl.length-1?end-b[1]:bl[i+1][0]-b[1];
+        var s1,s2,w=b[1]-b[0];
+        if(rule==='A'){s1=Math.min(20,i===0?before:before/2);s2=Math.min(20,i===bl.length-1?after:after/2)}
+        else if(rule==='B'){s1=Math.min(20,before/3);s2=Math.min(20,after/3)}
+        else {var c=Math.max(0,(44-w)/2);s1=Math.min(c,i===0?before:before/2);s2=Math.min(c,i===bl.length-1?after:after/2)}
+        z+='<span class="rv" style="inset-inline-start:'+(b[0]-s1)+'px;width:'+(w+s1+s2)+'px;inset-block:-3px"></span>';
+      });
+      var blocks=bl.map(function(b,i){var t=[{cat:'tyres'},{cat:'brake'},{state:'info'}][i];var l=untitled(t);return '<span class="cp-blk '+l.cls+'" style="'+l.style+';inset-inline-start:'+b[0]+'px;width:'+(b[1]-b[0])+'px"></span>'}).join('');
+      return '<p class="rvn">'+label+'</p><div class="cp-bar" style="width:304px;margin:4px 0 12px">'+blocks+z+'</div>';
+    }
+    return '<div class="ag-box" style="padding:10px 12px;width:330px;max-width:100%">'+draw('B','P-1 B, recommended: 20px, at most a third of a gap')+draw('A','P-1 A: 20px, the nearest edge (a gap under 40px all opens)')+draw('C','P-1 C: a 44px target, (44 − width) / 2 a side')+'</div>';
+  }
+  document.querySelectorAll('[data-zones]').forEach(function(el){el.innerHTML=zones()});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String((x.dataset.mark==='on')===on))});
+      return;
+    }
+    var v=e.target.closest('[data-bar-v]');if(!v)return;
+    state.theme=v.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(state.theme===x.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

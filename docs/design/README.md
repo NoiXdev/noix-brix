@@ -54,6 +54,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-23-gantt-tree-diagram.html`                                   | a Gantt chart and a tree diagram, two new families: approved 2026-12-25                          | —    |
 | `stage-24-workflow-builder.html`                                     | a workflow builder and a rule builder, two new families: approved 2026-12-25                     | —    |
 | `stage-25-charts-and-graphs.html`                                    | the remaining chart and diagram kinds, nine new families: approved on 2026-12-25                 | —    |
+| `stage-26-availability-press.html`                                   | block press in the availability grid's day columns and phone bars, coloured titles: proposed     | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                        | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                         | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                        | —    |
@@ -11380,6 +11381,70 @@ shared words in `labels/common.ts`: 90 new keys, listed on the page.
 `--card`, 10.76 at worst), `indicators` plus 9, all recorded (each series against its own wash, the
 scale's first three steps, a resting sankey link), one `ramps` entry and one recorded `sets` entry
 (`rise-fall-total`); `roles` stays 71.
+
+## Stage 26: block press in the availability grid's other views (`stage-26-availability-press.html`, 2026-12-25)
+
+**Status: proposed.** Issue #226, three pieces, each with its choices numbered on the page and the
+recommended one first; every pairing is measured in house order with `contrast.ts`, and every
+colour tone's values come from `toneFromColour` over the shipped grounds. No new contract entry is
+proposed.
+
+**E, entries in a day cell** (`scale="days"`, `dayColumns="month"`). The cell is 36px by 48px, so
+a titled chip does not fit (28px inside its 4px).
+
+- **E-1 A**, while `block-press` listens, a day's blocks as untitled 14px entries in the block's
+  tone, 4px in, stacked from the top in time order, in place of the share bar, the cell's last 14px
+  left free to book; B the share bar and a count that opens the day's list; C 96px columns with
+  titled chips, a 2976px month.
+- **E-2 A**, at three or more the first entry and "+n", which opens `CalendarView`'s "+n more"
+  panel restated, each row a `block-press` button; B two entries and no "+n"; C the row as tall as
+  its fullest day.
+- **E-3 A**, `CalendarView`'s month keys: the day cells stay the one roving stop with the shipped
+  keys, Tab from the active day walks its entries and "+n", then leaves, Escape returns to the day;
+  B the entries in the roving set; C the grid's widget mode.
+- **E-4 A**, an entry or a panel row calls `block-press` only, "+n" opens the panel, the rest of
+  the cell calls the shipped `slot-press`; B an entry that also says the slot.
+- The entries take the hours' outset block ring (`AVAILABILITY_BLOCK_BUTTON`), 4.09 against the
+  card and 3.76 against `--muted` at worst (noix light), lifted to layer 10 in an `isolate` cell.
+  An entry is 28 by 14px, under the 24px target, as a short block in the hours already is.
+
+**P, the phone's bars** (`layout="compact"`). At 360px the bar of `[8, 18]` is 304px, 30.4px an
+hour, so the issue's 15px bar is a half-hour booking.
+
+- **P-1 B**, a slop of 20px from each edge, at most a third of a free gap from either side, the
+  block under the finger first, then the nearest edge, a tie to the earlier block, so the middle
+  third of every gap still books; A the issue's 20px and the nearest edge, under which a gap under
+  40px (79 minutes) opens a block wherever tapped; C a 44px target, (44 − width) / 2 a side.
+- **P-2 A**, the slop not drawn, and the block a tap took shows a 2px `--primary` ring outside a
+  1px `--card` gap while the finger is down (5.79 against the card and 5.32 against `--muted` at
+  worst, entries already); B nothing; C the slop drawn as a wash.
+- **P-3 A**, the blocks in the bars as buttons, one roving stop with the hours' keys, the bar no
+  longer `aria-hidden` or `overflow-hidden`, so the outset ring is whole; B a list of the row's
+  blocks under its bar; C nothing. The slop is the pointer's alone.
+
+**T, a title on a colour tone and on a consumer pair.** The derivation's ink is held at 4.5:1 on
+the colour's 10% wash, never on its mark, and a pair's ink is defined on its wash too.
+
+- **T-1 A**, a titled colour or pair block drawn on an opaque plate of its 10% wash over the card
+  (`color-mix(in srgb, …)`), the derived ink (a pair's ink) and a 1.5px inset outline in the mark
+  (a pair's wash): `CalendarView`'s pairing, held by the derivation, the start edge carried round
+  the block. For the six job categories the ink reads 4.90 at worst on the plate and the outline
+  3.26 against it; the plate is 1.00 to 1.30 against the card. B `CalendarView`'s look unchanged,
+  a 3px start edge; C the solid mark under white or black (4.58 at least), a new fill ink in
+  `DerivedTone` and no answer for a pair; D the theme's `--card` or `--foreground` on the mark,
+  under 4.5 for Storage, E-bike and Frame repair (4.01 at worst, graphite dark), rejected.
+- **T-2 A**, where no title is written (the phone's bars, a day's entries) the solid mark, or a
+  pair's solid wash, as today; B the plate everywhere.
+- **T-3 A**, the plate and the outline at every width in the hours, the title where it fits; B the
+  solid mark below the width a title needs.
+
+**Labels.** Three keys in the six catalogues: `availabilityGridMore` ("+{count}"),
+`availabilityGridMoreName` ("{count} more on {day}") and `availabilityGridDayList` ("{name},
+{day}").
+
+**Contract.** No new entry: the state fills, the rings and the panel's inks are entries already, a
+colour is held by its derivation and a pair by its owner. `AvailabilityBlock.tone`'s docblock,
+which says a pair or a colour carries no title, changes with T.
 
 ## The palette decisions (`palette-decisions.html`, 2026-12-25)
 
