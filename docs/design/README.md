@@ -9407,8 +9407,8 @@ shapes are the recipe's.
 - **While the range can be moved, its edges' grips take a press** within about 5px of an edge, over
   a block there.
 - **Left over** (`docs/residuals.md`): the range's layer over a focused ring, the ring over the
-  overlap ring, no block buttons on a phone's bar or in the day columns, and a short block under
-  the 24px target size.
+  overlap ring, and a short block under the 24px target size. The phone's bars and the day columns
+  drew no block buttons until stage 26, which presses a block there (below, "Stage 26 as built").
 
 ## Stage 13: chat, as built (`stage-13-chat.html`, 2026-12-19)
 
@@ -11542,6 +11542,64 @@ the colour's 10% wash, never on its mark, and a pair's ink is defined on its was
 **Contract.** No new entry: the state fills, the rings and the panel's inks are entries already, a
 colour is held by its derivation and a pair by its owner. `AvailabilityBlock.tone`'s docblock,
 which says a pair or a colour carries no title, changes with T.
+
+### Stage 26 as built (2026-12-25)
+
+Built in core, Vue and React. Core gains `availabilityDayBlocks` (a day's blocks within the shown
+hours, in time order, and which are drawn: every one under three, else the first and a count) and
+`availabilityTapBlock` with `AVAILABILITY_TAP_SLOP` (P-1 B's slop: the block under the tap, the
+later start of two that overlap there, else the nearest edge within the slop capped at a third of
+the free gap on that side, a tie to the earlier start). No contract entry was added; the day
+list's inks and its ring are sites of the entries that hold them (the 41st, 68th, 75th, 76th, 86th
+and 87th of `pairs`, the 84th of `indicators`).
+
+**What the shipped parts do differently from the page, or settle where it left a choice** (both
+packages):
+
+- **A row of the "+n" panel closes the panel** when pressed, as `CalendarView`'s rows do (not in a
+  disabled grid, where the row presses nothing); Escape closes it and returns the focus to "+n".
+  The arrows walk the rows and wrap (core's `movePanelFocus`), and Enter presses once however long
+  it is held.
+- **The panel's rows draw the inset ring** (`AVAILABILITY_MORE_ROW`), as every control inside a
+  popover panel does; "+n" itself draws the outset ring of an entry, lifted to layer 10.
+- **An entry's and a panel row's name always carry the day**, whatever the number of days shown:
+  the row's name, then the block's kind, times, title and day. The cell's own words keep the day and
+  its share, and leave the blocks out. "+n" is named "{count} more on {day}" and has no tooltip.
+- **A day that draws entries stands its closed part on the cell's foot**, where the share bar's
+  closed part stood on the taken share; the share bar itself is not drawn. A closed day that holds
+  bookings draws its entries and "+n" over its hatch (the review's ruling).
+- **The day stop follows the focus**: a day whose entry or "+n" takes the focus becomes the grid's
+  one stop (`focusin` in Vue, React's bubbling `onFocus`). Escape on a row of the list is the
+  panel's, which closes and returns to "+n", also where the panel is drawn in place.
+- **A tap's slop reaches across a closure**: a closure is no bookable time, so a tap on one within
+  20px of a block presses the block, and one beyond every slop presses nothing. The pressed ring
+  and the tap agree, and a row whose calendar is not shown takes no block.
+- **A phone's bar draws its off hours and closures in a clipped layer** (`AVAILABILITY_BAR_CLIP`),
+  so its rounded corners hold while the bar itself no longer clips and the block buttons beside the
+  layer draw their rings whole.
+- **A press on an entry, on "+n" or in the day's list never reaches the cell's slot press**: the
+  cell ignores a click whose target is inside one of them or inside the list's panel, which matters
+  where a portal target of `null` draws the panel in place, inside the cell; portalled, the panel's
+  clicks do not reach the cell at all.
+- **A titled colour or pair block's plate is an inline property** (`--brix-tone-plate`, the wash's
+  10% over `--card` mixed in sRGB), which the plate's class reads: a class naming
+  `--brix-tone-wash` raw is refused by `portability.test.ts`, which holds raw values to the
+  contract's roles.
+- **The pressed ring is computed at the pointer's down** from the same slop as the tap, and let go
+  at up, cancel or leave. A tap that the slop gives a block calls `block-press` and is no slot press;
+  a tap beyond every slop is the slot press or places the range, as before.
+- **A bar whose blocks are buttons** is `isolate overflow-visible` (`AVAILABILITY_BAR_OPEN`), and
+  each decorative part inside it (off hours, closures, the suggestion, the range's edges, the now
+  line, a no-permission bar's words, a loading bar's skeleton) is `aria-hidden` on its own.
+- **The usage examples are unchanged**: neither listens for `block-press`, and the example rules
+  keep an optional prop out. The server and hydration suites render the day columns and the phone
+  bars with `block-press` as two variants (`VARIANTS`, `examples/serverHarness.ts`). Both playgrounds' month and phone demos listen and print what was
+  opened, and the month's 15th holds three bookings, which draws its first and "+2".
+- **The Vue template reads an entry from a list** (`dayEntries`) rather than calling `dayEntry` in a
+  class position, because `parity:check` reads a same-directory function called there whole.
+- **Left over** (`docs/residuals.md`): an entry under the 24px target, a disabled day's pressable
+  entries, a day's share in words alone once entries are drawn, no overlap ring on a phone's bar,
+  the pressed ring held to the first block, and "+n" opening in a disabled grid.
 
 ## The palette decisions (`palette-decisions.html`, 2026-12-25)
 

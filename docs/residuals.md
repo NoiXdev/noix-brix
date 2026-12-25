@@ -8018,11 +8018,33 @@ boxes.
   - **The focus ring covers an overlapped block's overlap ring** while the block holds focus: both
     are box shadows, and the ring and its gap reach 4px, past the overlap ring's 3px. The block's
     name and the summary still say the overlap.
-  - **The phone's bars and the day columns draw no block buttons.** A bar is `aria-hidden` and 22px
-    tall, and the day columns draw no blocks, so a block there cannot be pressed at all.
+  - **The phone's bars and the day columns draw no block buttons.** Closed by stage 26
+    (2026-12-25): a phone's bars are buttons and a day draws its blocks as entries (below).
   - **A short block is under the 24px target size.** A block is 32px tall, but its width is its
     length: 15 minutes is 14px at one day's 56px an hour and 10px at several days' 40px. Nothing
     enlarges its target, and a keyboard reaches it all the same.
+- **Block press in the day columns and on a phone's bars (stage 26, 2026-12-25) is settled in
+  jsdom only.** Not seen in a browser: the plate and its outline under a closure's hatch and the hour
+  lines, a day's entries and "+n" in a 36px cell, the pressed ring on a real touch, and the slop
+  against a real finger. What is left:
+  - **A day's entry is 28 by 14px**, under the 24px target size, as a short block in the hours is;
+    the slop is the phone's alone and the day columns have none. A keyboard reaches every entry.
+  - **A day with no free working time is an `aria-disabled` gridcell holding pressable entries.**
+    The entries are not disabled, but a screen reader may carry the cell's state onto them.
+  - **A day that draws entries no longer draws its share bar.** How much of the day is taken is in
+    the cell's words alone, and a day of three or more shows only its first block; the rest are in
+    the "+n" panel.
+  - **A closed day's entries sit on its hatch.** The entry's fill is read against the card, not the
+    35% hatch under it, which no entry spells (the hatch is a gradient the gate cannot read).
+  - **A phone's bar still draws no overlap ring.** The bar is no longer clipped while its blocks
+    are buttons (its off hours and closures sit in a clipped layer of their own), but the ring was
+    not added; the block's name and the summary carry the overlap. The range's edges, the
+    suggestion and the now line are outside that layer and are not clipped at the bar's corners.
+  - **The pressed ring follows the press, not the finger.** It is the block the tap would take at
+    the pointer's down, and it lets go on up, cancel or leave; a finger that slides along the bar
+    keeps the first block ringed until it lifts.
+  - **"+n" opens in a disabled grid.** Its panel's rows are `aria-disabled` and press nothing, as
+    the entries do; the list stays readable.
 
 ## Tabs: where the active tab is placed, and where it is not
 
