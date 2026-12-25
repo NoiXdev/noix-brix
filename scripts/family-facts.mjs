@@ -226,7 +226,7 @@ function* files(dir) {
 function importedPackages(source, ignored) {
     const found = new Set();
     for (const [, , spec] of withoutComments(source).matchAll(
-        /(?:(?<![:\w$.])from\s*|\bimport\s*\(?\s*)(['"])([^'"]+)\1/g,
+        /(?:(?<![:\w$.-])from\s*|\bimport\s*\(?\s*)(['"])([^'"]+)\1/g,
     )) {
         if (spec.startsWith('.') || spec.startsWith('/')) continue;
         const parts = spec.split('/');

@@ -292,6 +292,17 @@ describe('familyFacts, over a throwaway tree', () => {
         ]);
     });
 
+    it('reads no package from a key that ends in from', () => {
+        // A custom property such as `'--brix-x-from': share(a), '--brix-x-to': share(b)` holds
+        // `from'` followed by a quoted run, which is no import.
+        const files = {
+            ...base,
+            [`${UI}/components/chip/style.ts`]:
+                "export const style = { '--brix-x-from': '0%', '--brix-x-to': '50%' };\n",
+        };
+        assert.deepEqual(familyFacts(tree(files))['chip'].deps, ['@tiptap/vue-3', '@vueuse/core']);
+    });
+
     it('counts a role utility through variants, modifiers and an opacity suffix', () => {
         // bg-primary/10, dark:text-muted-foreground, hover:!bg-primary. The test file's
         // classes are assertions and not bindings, and `text-sm` / `ring-3` name no role.
