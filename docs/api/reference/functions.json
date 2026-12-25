@@ -3136,6 +3136,383 @@
         "types": ["FrameListBounds", "FrameListSize", "FrameSeparatorKey", "FrameSeparatorSide"]
       },
       {
+        "id": "gantt-chart",
+        "title": "Gantt chart",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "GANTT_ROUTE_STUB",
+            "kind": "constant",
+            "signature": "number",
+            "value": "8",
+            "description": "How far a connector leaves a bar before it turns, in px."
+          },
+          {
+            "name": "GANTT_SCALES",
+            "kind": "constant",
+            "signature": "readonly GanttScale[]",
+            "value": null,
+            "description": "The scales in order, the widest first: what the zoom steps through."
+          },
+          {
+            "name": "GANTT_WORK_WEEK",
+            "kind": "constant",
+            "signature": "readonly number[]",
+            "value": null,
+            "description": "Monday to Friday."
+          },
+          {
+            "name": "ganttAddWorkDays",
+            "kind": "function",
+            "signature": "(date: string, count: number, calendar?: GanttCalendar) => string",
+            "value": null,
+            "description": "`date` moved by `count` working days, as 'YYYY-MM-DD'; `date` itself when it does not read."
+          },
+          {
+            "name": "ganttCarryKey",
+            "kind": "function",
+            "signature": "(event: Pick<KeyboardEvent, \"key\" | \"shiftKey\" | \"altKey\" | \"ctrlKey\" | \"metaKey\">, rtl: boolean) => GanttCarryKey | null",
+            "value": null,
+            "description": "A carry key from a keydown: ArrowLeft and ArrowRight in the reading direction, Shift with them for the end, PageUp and PageDown, Home and End, ArrowUp and ArrowDown. A key with Alt, Ctrl or Meta is the browser's (`null`)."
+          },
+          {
+            "name": "ganttClampProgress",
+            "kind": "function",
+            "signature": "(progress: unknown) => number",
+            "value": null,
+            "description": "A progress clamped to 0..1, or 0 when it does not read."
+          },
+          {
+            "name": "ganttDate",
+            "kind": "function",
+            "signature": "(day: number) => string",
+            "value": null,
+            "description": "The 'YYYY-MM-DD' date of a day number."
+          },
+          {
+            "name": "ganttDatesChange",
+            "kind": "function",
+            "signature": "(tasks: readonly GanttTaskLike[], key: string, part: GanttPart, moved: Pick<GanttMoved, \"place\" | \"places\" | \"pushed\">, by: \"pointer\" | \"key\") => GanttChange",
+            "value": null,
+            "description": "The change a dates drop asks for: the carried task's dates (a phase's span) and every other task it moved, a phase's own tasks first and then the successors it pushed, so the caller can write every date it moved."
+          },
+          {
+            "name": "ganttDatesStep",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "Where a dates carry goes for `key`: the whole task moves a working day, a week (five working days of a Monday-to-Friday week; seven calendar days rounded to the next open day otherwise) or to the first and last place `limits` allow, keeping its length in working days; `part` `'start'` or `'end'` (or a `-end` key) moves one end alone, never past the other (a task keeps one working day). Every place lands on open days and inside `limits`. A milestone moves its one day."
+          },
+          {
+            "name": "ganttDayAt",
+            "kind": "function",
+            "signature": "(offset: number, rangeStart: number, scale: GanttScale, weekStart?: number, calendar?: GanttCalendar) => number",
+            "value": null,
+            "description": "The day a pointer is over, snapped: a day at the day, week and month scales, and at the quarter scale the nearest week's first open day, its week starting on `weekStart` (0 Sunday to 6 Saturday, Monday when unset). `offset` is px from the time's inline start."
+          },
+          {
+            "name": "ganttDayNumber",
+            "kind": "function",
+            "signature": "(date: unknown) => number | null",
+            "value": null,
+            "description": "The day number of a 'YYYY-MM-DD' date, or `null` when it does not read as a real date."
+          },
+          {
+            "name": "ganttDays",
+            "kind": "function",
+            "signature": "(calendar?: GanttCalendar) => GanttDays",
+            "value": null,
+            "description": "The calendar as the maths reads it; a work week with no open day falls back to Monday to Friday."
+          },
+          {
+            "name": "ganttDescendants",
+            "kind": "function",
+            "signature": "(tasks: readonly GanttTaskLike[], key: string) => Set<string>",
+            "value": null,
+            "description": "Every key under `key`, its children's children included, not `key` itself."
+          },
+          {
+            "name": "ganttLeafGraph",
+            "kind": "function",
+            "signature": "(tasks: readonly GanttTaskLike[]) => Map<string, GanttEdge[]>",
+            "value": null,
+            "description": "The successor graph the push, the loop check and the critical path share: every link from a task or a phase to a task or a phase, with each phase expanded to its leaves on both sides, keyed by the predecessor leaf. A phase that depends on a task makes each of its tasks a successor of it, and a task that depends on a phase is a successor of each of that phase's tasks. A link inside one branch (a phase on its own task, a task on itself) is no edge: it holds nothing, so it never freezes a carry as a loop would."
+          },
+          {
+            "name": "ganttLinkEnds",
+            "kind": "function",
+            "signature": "(kind: GanttLinkKind) => { from: \"start\" | \"end\"; to: \"start\" | \"end\"; }",
+            "value": null,
+            "description": "The ends of a link's kind: which end of the predecessor and of the successor it joins."
+          },
+          {
+            "name": "ganttLinkFloor",
+            "kind": "function",
+            "signature": "(tasks: readonly GanttTaskLike[], key: string, calendar?: GanttCalendar, places?: ReadonlyMap<string, GanttPlace>) => GanttFloor",
+            "value": null,
+            "description": "How early a task may be placed by its own links and its phases' links, read against `places` (the drawn places, `ganttPlaces` when unset): finish to start and start to start hold its start, finish to finish and start to finish its end. A phase's links hold the start of every task under it; its end-holding links hold the phase's span, which `ganttMoveDates` reads (`phaseEndNeed`). A link from inside the task's own branch, or the phase's, holds nothing, because it moves with it."
+          },
+          {
+            "name": "ganttLinkKind",
+            "kind": "function",
+            "signature": "(fromEnd: \"start\" | \"end\", toEnd: \"start\" | \"end\") => GanttLinkKind",
+            "value": null,
+            "description": "The link a link carry or a pointer would make, and the kind its two ends give."
+          },
+          {
+            "name": "ganttLinkPush",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The successors a new or changed link pushes, read as if the link were in place: `ganttPush` over the tasks with `to`'s dependencies set (`ganttWithLink`), refused as `ganttMoveDates` refuses a place: when a pushed task is locked (`readonly` or `disabled`), would leave `limits`, or the link loops."
+          },
+          {
+            "name": "ganttLinks",
+            "kind": "function",
+            "signature": "(task: GanttTaskLike) => GanttResolvedLink[]",
+            "value": null,
+            "description": "A task's dependencies with their kind and lag read; a malformed entry is left out."
+          },
+          {
+            "name": "ganttLinkTargets",
+            "kind": "function",
+            "signature": "(tasks: readonly GanttTaskLike[], from: string, order: readonly string[]) => { key: string; loop: boolean; }[]",
+            "value": null,
+            "description": "The tasks a link carry from `from` may land on, in `order` (the drawn rows): every other task that is planned, not read-only or disabled, and not one the link would loop through."
+          },
+          {
+            "name": "ganttLinkWords",
+            "kind": "function",
+            "signature": "(link: GanttResolvedLink, predecessor: string, labels: GanttLinkWordsLabels) => string",
+            "value": null,
+            "description": "A dependency in words: \"After Order chains and cassettes finishes\", and with a lag its working days after a comma."
+          },
+          {
+            "name": "ganttLocked",
+            "kind": "function",
+            "signature": "(tasks: readonly GanttTaskLike[], key: string) => string | null",
+            "value": null,
+            "description": "Why a task may not be moved: the key of the task that locks it, the task's own when it is `readonly` or `disabled`, else the nearest phase above it that is, or `null` when it may be moved. A read-only phase is never moved, so neither is anything under it. Each call builds its lookup again: to ask for many tasks, as a loop over the rows does, build one with `ganttLocks`."
+          },
+          {
+            "name": "ganttLocks",
+            "kind": "function",
+            "signature": "(tasks: readonly GanttTaskLike[]) => (key: string) => string | null",
+            "value": null,
+            "description": "`ganttLocked` for every task of one list: a lookup built once, to ask for each row in a render. It reads each task's `readonly` and `disabled` when it is asked, and knows the tasks the list held when it was built, so a family builds it again when the list changes."
+          },
+          {
+            "name": "ganttLoop",
+            "kind": "function",
+            "signature": "(tasks: readonly GanttTaskLike[], from: string, to: string) => string[] | null",
+            "value": null,
+            "description": "The loop a new link would close, or `null`: the keys from `to` round to `from` when `to` (which would come after `from`) is already before it, `[from]` for a task linked to itself. A link to or from a phase's own branch counts as a loop too, because a phase follows its tasks, and a loop through a phase's tasks is found on the successor graph (`ganttLeafGraph`)."
+          },
+          {
+            "name": "ganttMoveDates",
+            "kind": "function",
+            "signature": "(tasks: readonly GanttTaskLike[], key: string, place: GanttPlace, part?: GanttPart, calendar?: GanttCalendar, options?: GanttMoveOptions) => GanttMoved",
+            "value": null,
+            "description": "Where a dates change of `key` to `place` puts every task: a phase moves each task under it by the same working days; with `scheduling` `'push'` the task is first clamped to the earliest place its own links (and its phases' links) allow, then its successors are pushed (`ganttPush`, with the moved tasks fixed). A place that would take the task or a pushed task outside `limits`, or move a locked task (`readonly` or `disabled`, or under such a phase: the task itself, one it pushes, or one under a phase it carries; `ganttLocked`), is refused, and so is any place while the links loop."
+          },
+          {
+            "name": "ganttMoveTo",
+            "kind": "function",
+            "signature": "(place: GanttPlace, start: number, days: GanttDays) => GanttPlace",
+            "value": null,
+            "description": "`place` moved to start on the open day `start`, keeping its length in open days."
+          },
+          {
+            "name": "ganttOpenDay",
+            "kind": "function",
+            "signature": "(day: number, days: GanttDays, direction?: 1 | -1) => number",
+            "value": null,
+            "description": "The first open day on or after `day` (`direction` 1) or on or before it (-1)."
+          },
+          {
+            "name": "ganttOwnPlace",
+            "kind": "function",
+            "signature": "(task: GanttTaskLike) => GanttPlace | null",
+            "value": null,
+            "description": "A leaf task's own place from its dates, or `null` when it is not planned."
+          },
+          {
+            "name": "ganttPhases",
+            "kind": "function",
+            "signature": "(tasks: readonly GanttTaskLike[]) => Set<string>",
+            "value": null,
+            "description": "Whether a task is a phase: some task is drawn under it, and it is not a milestone."
+          },
+          {
+            "name": "ganttPlaces",
+            "kind": "function",
+            "signature": "(tasks: readonly GanttTaskLike[], override?: ReadonlyMap<string, GanttPlace>) => Map<string, GanttPlace>",
+            "value": null,
+            "description": "Where every task is: a leaf's (and a milestone's) from its dates, a phase's from its first child's start to its last child's end, worked out from the leaves up. A task not planned, and a phase with no planned child, has none. `override` replaces the dates of the leaves it names."
+          },
+          {
+            "name": "ganttProgress",
+            "kind": "function",
+            "signature": "(tasks: readonly GanttTaskLike[], calendar?: GanttCalendar, places?: ReadonlyMap<string, GanttPlace>) => Map<string, number>",
+            "value": null,
+            "description": "Every task's progress, 0 to 1: a leaf's own, a phase's its children's weighted by their working days (a milestone weighs one day)."
+          },
+          {
+            "name": "ganttProgressAt",
+            "kind": "function",
+            "signature": "(share: number) => number",
+            "value": null,
+            "description": "A pointer's progress over a bar, snapped to 5%."
+          },
+          {
+            "name": "ganttProgressStep",
+            "kind": "function",
+            "signature": "(progress: number, key: GanttCarryKey) => number",
+            "value": null,
+            "description": "A progress carry's next value: ArrowLeft and ArrowRight by 5% in the reading direction, PageUp and PageDown by 25%, Home 0 and End 1, snapped to 5% and clamped."
+          },
+          {
+            "name": "ganttPush",
+            "kind": "function",
+            "signature": "(tasks: readonly GanttTaskLike[], changed: ReadonlyMap<string, GanttPlace>, calendar?: GanttCalendar) => GanttPushed[] | null",
+            "value": null,
+            "description": "The successors a change pushes forward, in the order they were pushed: every task whose link would no longer hold with the `changed` places is moved later, as little as the link allows and keeping its length in working days, and its own successors after it; nothing is ever pulled earlier. A phase with links of its own is moved whole, every task under it by the same working days. The keys in `changed` are fixed: the push never moves them (a carry clamps them to their own links first, `ganttLinkFloor`). `null` when the links hold a loop."
+          },
+          {
+            "name": "ganttRange",
+            "kind": "function",
+            "signature": "(places: Iterable<GanttPlace>, given?: { start?: string; end?: string; }, today?: string | null) => GanttPlace",
+            "value": null,
+            "description": "The days a range shows: the given one where both ends read (widened to hold every place), else the tasks' span with a week either side (a given start or end widened to any task beyond it), else four weeks from a given start (or up to a given end), else the four weeks round `today`. With no tasks, no range and no `today` it reads the clock, unless `today` is `null`, which says the day is not known yet (a server's render): the range then starts on day 0 until the caller knows today."
+          },
+          {
+            "name": "ganttRoute",
+            "kind": "function",
+            "signature": "(from: GanttBox, to: GanttBox, kind: GanttLinkKind, rowHeight: number) => GanttPoint[]",
+            "value": null,
+            "description": "A connector's elbows, from the predecessor's end (finish) or start to the successor's start or end, orthogonal, measured from the inline start so a right-to-left chart mirrors them. It leaves the bar by a stub, turns down (or up) to the line between the rows when it has to come back, runs across, and enters the successor's anchor from outside. `rowHeight` is a row's height and the anchors sit at each row's middle."
+          },
+          {
+            "name": "ganttRoutePath",
+            "kind": "function",
+            "signature": "(points: readonly GanttPoint[]) => string",
+            "value": null,
+            "description": "A route as an svg path's `d`, in the order its points are given."
+          },
+          {
+            "name": "ganttScaleWidth",
+            "kind": "function",
+            "signature": "(scale: GanttScale) => number",
+            "value": null,
+            "description": "The width of a day at each scale, in px."
+          },
+          {
+            "name": "ganttSchedule",
+            "kind": "function",
+            "signature": "(tasks: readonly GanttTaskLike[], calendar?: GanttCalendar, places?: ReadonlyMap<string, GanttPlace>) => GanttSchedule",
+            "value": null,
+            "description": "The critical path over the tasks as they are drawn: a leaf's late finish is the latest its successors allow (the plan's last day when it has none), and a leaf with no working day of slack between its end and its late finish is critical. A phase is critical when one of its tasks is. The links are read on the successor graph `ganttPush` reads; a loop leaves nothing critical."
+          },
+          {
+            "name": "ganttShiftDays",
+            "kind": "function",
+            "signature": "(day: number, count: number, days: GanttDays, direction?: 1 | -1) => number",
+            "value": null,
+            "description": "The day `count` open days after `day` (before it when negative). From a closed day the count starts at the next open day in that direction, so a count of 0 is the nearest open day on or after `day` (on or before it when `direction` is -1)."
+          },
+          {
+            "name": "ganttSnap",
+            "kind": "function",
+            "signature": "(scale: GanttScale, by?: \"pointer\" | \"key\") => \"day\" | \"week\"",
+            "value": null,
+            "description": "What a change snaps to: a pointer to a day, or to a week at the quarter scale; the keys always step a working day."
+          },
+          {
+            "name": "ganttToday",
+            "kind": "function",
+            "signature": "(timeZone?: string, now?: number) => string",
+            "value": null,
+            "description": "Today in `timeZone` (the runtime's when unset), as 'YYYY-MM-DD'."
+          },
+          {
+            "name": "ganttWeekday",
+            "kind": "function",
+            "signature": "(day: number) => number",
+            "value": null,
+            "description": "The weekday of a day number, 0 Sunday to 6 Saturday."
+          },
+          {
+            "name": "ganttWithLink",
+            "kind": "function",
+            "signature": "(dependsOn: readonly (string | GanttLink)[] | undefined, link: GanttLink, action: \"add\" | \"change\" | \"remove\") => GanttLink[]",
+            "value": null,
+            "description": "A task's dependencies with a new link set (`add`, `change`) or taken out (`remove`)."
+          },
+          {
+            "name": "ganttWords",
+            "kind": "function",
+            "signature": "(task: Pick<GanttTaskLike, \"label\" | \"milestone\">, facts: GanttWordsFacts, labels: GanttWordsLabels) => string",
+            "value": null,
+            "description": "A row's name: what its bar shows, in words. \"Wait for delivery, 9 to 16 December, working days: 6, 60% done, Mara Linden, …\". A task with no dates says it is not planned; a milestone says its one date. Each part is left out when its fact is."
+          },
+          {
+            "name": "ganttWorkDayCount",
+            "kind": "function",
+            "signature": "(start: number, end: number, days: GanttDays) => number",
+            "value": null,
+            "description": "How many open days lie from `start` to `end`, both inclusive; 0 when `end` is before `start`."
+          },
+          {
+            "name": "ganttWorkDays",
+            "kind": "function",
+            "signature": "(start: string, end: string, calendar?: GanttCalendar) => number",
+            "value": null,
+            "description": "The working days from `start` to `end`, both 'YYYY-MM-DD' and inclusive; 0 when either does not read or `end` is before `start`."
+          },
+          {
+            "name": "ganttZoom",
+            "kind": "function",
+            "signature": "(scale: GanttScale, by: 1 | -1) => GanttScale",
+            "value": null,
+            "description": "The scale one step narrower (`by` 1, zooming out) or wider (-1), clamped at the ends."
+          },
+          {
+            "name": "isGanttScale",
+            "kind": "function",
+            "signature": "(scale: unknown) => scale is GanttScale",
+            "value": null,
+            "description": "Whether `scale` is one of the four scales."
+          }
+        ],
+        "types": [
+          "GanttBox",
+          "GanttCalendar",
+          "GanttCarryKey",
+          "GanttChange",
+          "GanttDatesStep",
+          "GanttDays",
+          "GanttEdge",
+          "GanttFloor",
+          "GanttLink",
+          "GanttLinkKind",
+          "GanttLinkPushed",
+          "GanttLinkWordsLabels",
+          "GanttMoved",
+          "GanttMoveOptions",
+          "GanttPart",
+          "GanttPlace",
+          "GanttPoint",
+          "GanttPushed",
+          "GanttResolvedLink",
+          "GanttScale",
+          "GanttSchedule",
+          "GanttTaskLike",
+          "GanttWordsFacts",
+          "GanttWordsLabels"
+        ]
+      },
+      {
         "id": "group-text",
         "title": "Group text",
         "family": null,
@@ -3839,6 +4216,13 @@
             "description": "The labels the frames family reads, with their English defaults."
           },
           {
+            "name": "GANTT_CHART_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the Gantt chart family reads, with their English defaults."
+          },
+          {
             "name": "ICON_PICKER_LABELS",
             "kind": "constant",
             "signature": null,
@@ -4311,6 +4695,7 @@
           "FilterCheckMenuLabels",
           "FormFieldLabels",
           "FramesLabels",
+          "GanttChartLabels",
           "IconPickerLabels",
           "ImageCropDialogUiLabels",
           "ImageUploadUiLabels",

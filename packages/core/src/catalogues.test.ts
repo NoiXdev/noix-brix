@@ -21,6 +21,7 @@ const romanian: Record<string, string> = ro;
  * explained.
  */
 const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
+    ganttChartQuarter: 'A quarter is written Q and its number before the year in German too.',
     timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
     timelineRowsWindowDays:
         "A row's window over two days is each day and time and an en dash, in every language.",
@@ -211,6 +212,7 @@ const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
  * above: a reason each, because this is where an untranslated key would hide.
  */
 const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
+    ganttChartWeek: 'A week is "week" and its number in Dutch too.',
     timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
     timelineRowsWindowDays:
         "A row's window over two days is each day and time and an en dash, in every language.",

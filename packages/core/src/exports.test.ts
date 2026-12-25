@@ -729,6 +729,39 @@ describe('package exports', () => {
         );
     });
 
+    it("offers the Gantt chart's maths and its labels from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'ganttAddWorkDays',
+            'ganttCarryKey',
+            'ganttDatesChange',
+            'ganttDatesStep',
+            'ganttLeafGraph',
+            'ganttLinkFloor',
+            'ganttLinkPush',
+            'ganttLinkTargets',
+            'ganttLocked',
+            'ganttLocks',
+            'ganttLoop',
+            'ganttMoveDates',
+            'ganttPlaces',
+            'ganttProgress',
+            'ganttPush',
+            'ganttRoute',
+            'ganttSchedule',
+            'ganttWords',
+            'ganttWorkDays',
+        ] as const) {
+            expect(typeof barrel[name], name).toBe('function');
+        }
+        expect(barrel.GANTT_SCALES).toEqual(['day', 'week', 'month', 'quarter']);
+        expect(Object.keys(barrel.GANTT_CHART_LABELS)).toHaveLength(92);
+        // The plan carry's words are the tree navigation's, one value each.
+        expect(barrel.GANTT_CHART_LABELS.treeNavPickedUpIn).toBe(
+            barrel.TREE_NAV_LABELS.treeNavPickedUpIn,
+        );
+    });
+
     it("offers the numeric keypad's forwarded-key rules, its claim and its labels from the barrel", async () => {
         const barrel = await import('./index');
         expect(typeof barrel.keypadKeyOf).toBe('function');

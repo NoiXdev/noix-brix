@@ -90,6 +90,7 @@ import { TIME_PICKER_LABELS } from './labels/time-picker';
 import { TIME_ZONE_SELECT_LABELS } from './labels/time-zone-select';
 import { TIMELINE_LABELS } from './labels/timeline';
 import { TIMELINE_ROWS_LABELS } from './labels/timeline-rows';
+import { GANTT_CHART_LABELS } from './labels/gantt-chart';
 import { SORTABLE_TREE_LABELS } from './labels/sortable-tree';
 import { RULE_BUILDER_LABELS } from './labels/rule-builder';
 import { TREE_DIAGRAM_LABELS } from './labels/tree-diagram';
@@ -2365,6 +2366,156 @@ export interface UiLabels {
     timelineRowsWindowDays: string;
     /** A time with its day, in a timeline's announcements over several days; takes `{day}` and `{time}`. */
     timelineRowsDayTime: string;
+    /** A Gantt task's name with its dates; takes `{label}`, `{start}` and `{end}`. */
+    ganttChartTask: string;
+    /** The working days a Gantt task spans, in its name; takes `{count}`. */
+    ganttChartWorkDays: string;
+    /** A Gantt milestone's name; takes `{label}` and `{date}`. */
+    ganttChartMilestone: string;
+    /** How much of a Gantt task is done; takes `{percent}`. */
+    ganttChartDone: string;
+    /** Said of a Gantt task with no dates. */
+    ganttChartNotPlanned: string;
+    /** How far a Gantt task ends after its baseline; takes `{count}`. */
+    ganttChartLater: string;
+    /** How far a Gantt task ends before its baseline; takes `{count}`. */
+    ganttChartEarlier: string;
+    /** Said of a Gantt task on the critical path. */
+    ganttChartOnCritical: string;
+    /** Said of a locked Gantt task, and the reason its edits are disabled. */
+    ganttChartLocked: string;
+    /** A finish to start dependency in words; takes `{label}`. */
+    ganttChartFinishToStart: string;
+    /** A start to start dependency in words; takes `{label}`. */
+    ganttChartStartToStart: string;
+    /** A finish to finish dependency in words; takes `{label}`. */
+    ganttChartFinishToFinish: string;
+    /** A start to finish dependency in words; takes `{label}`. */
+    ganttChartStartToFinish: string;
+    /** A dependency's lag in working days, after its sentence; takes `{count}`. */
+    ganttChartLagDays: string;
+    /** The finish to start kind of a dependency. */
+    ganttChartKindFS: string;
+    /** The start to start kind of a dependency. */
+    ganttChartKindSS: string;
+    /** The finish to finish kind of a dependency. */
+    ganttChartKindFF: string;
+    /** The start to finish kind of a dependency. */
+    ganttChartKindSF: string;
+    /** The name of a dependency's kind. */
+    ganttChartKind: string;
+    /** The name of a dependency's lag field, with its unit. */
+    ganttChartLag: string;
+    /** The name of a Gantt chart's task column when it is given no label. */
+    ganttChartTasks: string;
+    /** The name of a Gantt chart's scale choice. */
+    ganttChartScale: string;
+    /** The day scale. */
+    ganttChartScaleDay: string;
+    /** The week scale. */
+    ganttChartScaleWeek: string;
+    /** The month scale. */
+    ganttChartScaleMonth: string;
+    /** The quarter scale. */
+    ganttChartScaleQuarter: string;
+    /** A week in a Gantt chart's head; takes `{week}`. */
+    ganttChartWeek: string;
+    /** A quarter in a Gantt chart's head; takes `{quarter}` and `{year}`. */
+    ganttChartQuarter: string;
+    /** The toggle that shows the critical path. */
+    ganttChartCritical: string;
+    /** The toggle that shows the baseline. */
+    ganttChartBaseline: string;
+    /** The name of the Gantt chart's column set choice. */
+    ganttChartColumns: string;
+    /** The name of the separator that resizes the task column. */
+    ganttChartColumnWidth: string;
+    /** The line an empty Gantt chart draws. */
+    ganttChartEmpty: string;
+    /** The start column. */
+    ganttChartStart: string;
+    /** The end column. */
+    ganttChartEnd: string;
+    /** The duration column, in working days. */
+    ganttChartDuration: string;
+    /** The progress column. */
+    ganttChartProgress: string;
+    /** The assignee column. */
+    ganttChartAssignee: string;
+    /** The row menu's command that opens a task. */
+    ganttChartOpen: string;
+    /** The row menu's command that carries a task's dates. */
+    ganttChartChangeDates: string;
+    /** The row menu's command that carries a task's start. */
+    ganttChartChangeStart: string;
+    /** The row menu's command that carries a task's end. */
+    ganttChartChangeEnd: string;
+    /** The row menu's command that carries a task's progress. */
+    ganttChartChangeProgress: string;
+    /** A milestone's menu command that carries its date. */
+    ganttChartMoveDate: string;
+    /** The row menu's command that carries a task in the plan. */
+    ganttChartMoveInPlan: string;
+    /** The row menu's command that carries a new dependency. */
+    ganttChartLinkTo: string;
+    /** The row menu's command that opens a task's dependencies. */
+    ganttChartDependencies: string;
+    /** Removes a dependency in the dependencies panel. */
+    ganttChartRemove: string;
+    /** Removes the pressed connector's dependency. */
+    ganttChartRemoveLink: string;
+    /** The row menu's command that adds a task below. */
+    ganttChartAddBelow: string;
+    /** The row that adds a task at the end of a phase. */
+    ganttChartAddTask: string;
+    /** The name of the field a new task is typed in. */
+    ganttChartNewTask: string;
+    /**
+     * Describes a Gantt task drawn where it was dropped while the answer waits; takes `{label}`.
+     */
+    ganttChartMoving: string;
+    /** The tasks a dates carry pushes, after its place; takes `{count}`. */
+    ganttChartTasksAfter: string;
+    /** Said when a carry stops at the plan's first day; takes `{date}`. */
+    ganttChartPlanStarts: string;
+    /** Said when a carry stops at the plan's last day; takes `{date}`. */
+    ganttChartPlanEnds: string;
+    /** Said when a link carry skips a task that would loop; takes `{label}` and `{other}`. */
+    ganttChartSkipped: string;
+    /** Why a link that would make a loop is refused. */
+    ganttChartLoop: string;
+    /** Said when the caller refuses a change; takes `{label}` and `{reason}`. */
+    ganttChartNotChanged: string;
+    /** Said when a carry is put back; takes `{label}`. */
+    ganttChartPutBack: string;
+    /** The hint word for a working day's step. */
+    ganttChartKeyDay: string;
+    /** The hint word for a week's step. */
+    ganttChartKeyWeek: string;
+    /** The hint words for Shift with an arrow. */
+    ganttChartKeyEnd: string;
+    /** The hint word for the lag's step. */
+    ganttChartKeyLag: string;
+    /** The hint word for switching the target's end. */
+    ganttChartKeyEnds: string;
+    /** The hint word for walking the tasks. */
+    ganttChartKeyTarget: string;
+    /** The tip's words while a pointer drags. */
+    ganttChartRelease: string;
+    /** Why a change is refused: the task it would push or drop into is locked; takes `{label}`. */
+    ganttChartLockedTask: string;
+    /** Said when a link carry has no task to land on; takes `{label}`. */
+    ganttChartNoTargets: string;
+    /** Said when a plan carry would drop into a task, which then becomes a phase; takes `{label}`. */
+    ganttChartBecomesPhase: string;
+    /** The name of the dependencies panel; takes `{label}`. */
+    ganttChartDependenciesOf: string;
+    /** The dependencies panel with no link in it. */
+    ganttChartNoDependencies: string;
+    /** Said when a link is removed; takes `{label}`, the predecessor. */
+    ganttChartLinkRemoved: string;
+    /** Said when a change is held at the task's own links; takes `{date}`. */
+    ganttChartLinkHolds: string;
     /** The name of a sortable tree row's menu of actions; takes `{label}`. */
     sortableTree: string;
     /** Describes a sortable tree row drawn at its new place while the answer waits; takes `{label}`. */
@@ -2579,6 +2730,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...AVAILABILITY_GRID_LABELS,
     ...CHAT_LABELS,
     ...TIMELINE_ROWS_LABELS,
+    ...GANTT_CHART_LABELS,
     ...SORTABLE_TREE_LABELS,
     ...RULE_BUILDER_LABELS,
     ...TREE_DIAGRAM_LABELS,
