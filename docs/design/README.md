@@ -11046,6 +11046,106 @@ spelling and place; the readings no entry holds (muted ink on a drop wash at 4.0
 text) are avoided and said so. A bar's tone edge against its own wash has no spelling, as the
 calendar's bar edge has none.
 
+### Stage 23, B: the tree diagram, as built (2026-12-25)
+
+**Status: built in both packages**, with every recommendation the page prints for B, and B-10 A:
+the filter hides; `filter="dim"` is not shipped. `TreeDiagram` is in the barrel of both packages
+with the types `TreeDiagramNode`, `TreeDiagramTone`, `TreeDiagramAction`, `TreeDiagramMoveRequest`,
+`TreeDiagramMoveAnswer` and `TreeDiagramNodeSlotProps`. Core holds the layout in `treeDiagram.ts`
+(`treeDiagramLayout`, an iterative Buchheim, Jünger and Leipert pass under a virtual root, in four
+orientations, mirrored right to left, with `compact` stacks), and the pure helpers beside it: the
+drawn rows, the open set to a level, the scope under a root, a branch, the paths to the root, the
+depth, the count under each node, the filter's hits and marks, the path, the fit, the zoom about a
+point, the reveal, the nodes in view and the pointer's place, each one walk over the rows (a 10,000
+node tree is pinned well inside a second). The family adds no contract entry.
+
+**Labels.** `labels/tree-diagram.ts` holds 44 keys, 26 of them new (the page counted 31): the
+sortable tree's and the tree navigation's carry sentences, hints and "Move", the location map's two
+zoom words and the sortable list's Space and drop words are named from `common.ts`, as the sortable
+tree reads them. The French "Moving" line takes the sortable tree's wording and its narrow no-break
+space, and the percent in "Zoom" takes the language's space before `%`.
+
+**Deviations from the page.**
+
+- **The node menu is an `actions` prop, not a `menu` slot**, as on the sortable tree: the menu is
+  `RowActionsMenu`, which takes rows, not markup. The family's own rows (Open, Show from here, Fit
+  the branch, Open and Shut the branch, Move) come first; a disabled node offers the family's rows
+  only.
+- **`selected` is a generic prop with its event in Vue** (`S extends string | string[] | null`),
+  not a `defineModel`, so a caller's `v-model:selected` of `string | null` passes the strict
+  `v-model` check, as `Pagination`'s does. React keeps the prop translation.
+- **The rings keep their width by not scaling the canvas**, where the page compensates every ring
+  by the zoom (`calc(2px/var(--brix-tree-zoom))`, which `portability.test.ts` would refuse). A
+  node's box is placed at `x·zoom, y·zoom` and sized `w·zoom × h·zoom`, and only its content is
+  scaled (`TREE_DIAGRAM_NODE_INNER`, from the box's padding edge), so the focus, selected and current
+  rings are the recipe's 2px at every zoom; the 4px start edge stays 4px too. The connectors are an
+  SVG at the zoom's size with a `viewBox` at zoom 1, and keep their 1.5px by
+  `vector-effect: non-scaling-stroke`; the "+n" count, the spinner and the drop line are placed at
+  the zoom and not scaled.
+- **The box is written `dir="ltr"`** and the canvas inside it takes the page's direction: the layout
+  is mirrored in core, so the box scrolls left to right in both, and the zoom about a point, the
+  pan, the minimap and the window `virtual` draws share one arithmetic. On a right-to-left page the
+  root is brought into view on mount.
+- **The zoom plate has no percentage row**: the zoom in words is the Fit button's `title`. The
+  plate is the location map's buttons (in, out) with the page's Fit to the box and Fit the branch,
+  whose glyph is the page's own, drawn inline: Fit the branch fits the focused node's branch, else
+  the selected node's, else the tree's tab stop's.
+- **The box takes its height from the caller's class**, and is never shorter than 272px
+  (`min-h-68` in `TREE_DIAGRAM_BOX`): the zoom plate's four buttons at its top end corner take 141px
+  with their 8px inset, and the minimap at its bottom end corner at most 120px (a 100px picture in
+  its 6px padding, `box-content`, 8px in), so the two never meet.
+- `TREE_DIAGRAM_HIT` adds `bg-transparent text-inherit` to the `--warning` underline, so a `mark`
+  draws no user-agent fill. `TREE_DIAGRAM_MORE` takes no ring: the "+n" badge is `aria-hidden` and
+  no tab stop, the branch opens from the node. The "into" mark's wash is drawn opaque
+  (`bg-[color-mix(in_srgb,var(--primary)_10%,var(--card))]`) so the connectors under it do not show
+  through. The gate composites a share in gamma sRGB, so that opaque mix is the colour the drop
+  wash entries over a card read, and they hold it.
+- **`compact` stacks only down and up.** Across, it does nothing; a stacked leaf is drawn 24px in
+  from its parent's start, and every unit of a compact tree is 24px wider for it. A stack reserves
+  its depth: its parent takes a chain of undrawn walks in the tidy pass, one a level the stack
+  covers, so no branch beside it is drawn under it (a property suite pins no overlap over random
+  trees, four orientations, both directions, both templates). Between two stacked siblings the
+  pointer's drop line is drawn across, in the 12px between them.
+- **`surface="card"`** gives the zoom plate and the minimap the card's ground (`TREE_DIAGRAM_ON_CARD`).
+
+**Behaviour the page leaves open, as built.**
+
+- **The filter** draws the hits and their ancestors; with no hit it draws the whole tree and says
+  "No match". It opens the ancestors of the hits and, when it is cleared, shuts only those it
+  opened. A filter given at the first render opens them too.
+- **The "+n" count** is every node under a shut branch, not its children. An `unloaded` node with no
+  known children draws a bare "+", and opening it asks `load` (`onLoad`) whoever opens it: a key,
+  `*`, the menu, "Open everything", a level, the filter or the caller's `open`, and a node open
+  from the first render asks once the tree is mounted. `openDepth` opens
+  every level up to and including it, and, while `open` is not given and nobody has opened or shut
+  a node, it follows the prop and the rows (a load's children); what a filter opens, one given at
+  mount included, is said in `open` but does not count as a person's change.
+- **The zoom.** Ctrl or ⌘ with the wheel zooms continuously (`zoom · e^(−0.002·deltaY)`, lines and
+  pages turned into pixels), held unrounded across a gesture so small steps add up; two fingers on
+  the box pinch about their middle (`touch-action: pan-x pan-y` leaves one finger to scroll), and
+  Safari's `gesturechange` does the same. A second finger stops a node drag the first began. The
+  zoom about a point allows for the box's 4px padding. `+` and `-` say the new zoom politely.
+- **A Shift range** grows and shrinks from its anchor: a plain press, Space, a toggle or a focus
+  move without Shift sets the anchor and the selection it adds to, and a range is that selection
+  with the span from the anchor to the focus. A selection changed from outside clears the anchor.
+- **Under `virtual`** the tab stop is always drawn, wherever it is, and is brought into view (not
+  focused) on mount and after Fit.
+- **A lift clears the filter**, so the place drawn is the place dropped; what the filter opened
+  stays open, and the "picked up" line stands. The polite line is cleared, and the current hit
+  reset, only by a new filter or a new set of hits, so a drop the caller applies, or a load, keeps
+  the line it said. While a pointer drags over the dragged node's own branch the box shows
+  `cursor-not-allowed` and the polite line says why, once each time it starts.
+- **A locked node** is never lifted and refuses to take a node into it; a drop into the carried
+  node's own branch is refused with the reason "It is in its own branch" (`treeDiagramOwnBranch`).
+- **The menu's Move in React** lifts once the menu has shut and leaves the focus to the menu's own
+  return, as the sortable tree's does.
+
+**Playgrounds.** Both family pages draw the page's scenes that can be drawn live: down as cards with
+a selected path, across as pills, compact with several selected and the minimap, right to left, a
+filter, a branch that fails to load once and then loads, a refused move into the hire fleet, an
+empty tree in a card and a tree in a form. The fixture, `fixtures/workshopPeople.ts`, names neither
+package.
+
 ## Stage 24: a workflow builder and a rule builder (`stage-24-workflow-builder.html`, 2026-12-25)
 
 **Status: approved by the owner on 2026-12-25, with every recommendation the page prints**, W-3 A

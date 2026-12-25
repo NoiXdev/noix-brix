@@ -8346,3 +8346,27 @@ they leave. Figures are the gate's own maths, in house order where six are given
   height from `control-size.css`, while the remove button (32px high) and "Add a rule" and "Add a
   group" (32px at least) keep their size: no rule there names them. Whether they join the touch
   rules is the owner's.
+
+## Tree diagram: what no browser has seen, and what is left
+
+- **No browser has rendered the family.** What keeps the rings at 2px is read from inline styles in
+  jsdom only: a node's content scaled from its padding edge, the connectors' SVG at the zoom's size
+  with a `viewBox` at zoom 1 and `non-scaling-stroke`, the "+n" count, the spinner and the drop
+  line placed at the zoom, and the box written `dir="ltr"` round a mirrored canvas. None of it has
+  been looked at, in any engine.
+- **Most of the pointer drag is not driven by a suite.** The suites drive the pan (off the
+  scrollbars, held only past 3px, never from a node or the "+n" count) and a pointer lift under a
+  filter; the drag past the lift, with its "into" mark, the drop line, the copy and the refusal
+  under the pointer, is read from core's figures, the class strings and the code; jsdom lays
+  nothing out, so `virtual` draws against a 1200×800 view there and on a server.
+- **A pinch and Safari's `gesturechange` are unverified on a device.** Two touch pointers are
+  driven in the suites, with synthetic coordinates, and a `touchmove` with two touches is held
+  from the browser (`preventDefault()`, a listener that is not passive) so its own two-finger pan
+  does not cancel the pointers; no phone, tablet or trackpad has pinched it.
+- **The focus ring on a node under the "into" mark** is drawn on the drop wash, the data table's
+  entry over a card, enforced since the palette decisions of 2026-12-25 (3.55 at worst, noix
+  light).
+- **The hint bar names its keys in glyphs** (`←`, `→`, `↑`, `↓`, `Esc`), as the sortable tree's
+  does.
+- **A node's corner radius and its 4px start edge do not follow the zoom**, so at 25% a card is a
+  50×16 box with 12px corners: what keeps the rings at 2px keeps these at their size too.
