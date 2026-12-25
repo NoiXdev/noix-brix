@@ -132,6 +132,7 @@ import { DateTimePicker } from '@noix-dev/brix-react/date-time-picker';
 import { CalendarView } from '@noix-dev/brix-react/calendar-view';
 import { MonthNavigator } from '@noix-dev/brix-react/month-navigator';
 import { RecurrenceField } from '@noix-dev/brix-react/recurrence-field';
+import { RuleBuilder } from '@noix-dev/brix-react/rule-builder';
 ```
 
 An application that never imports the paths installs and builds without the library.
@@ -705,6 +706,15 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   came from it. `timeZone`, `locale`, `weekStart` and `disabled` work as on the date fields.
   Core's `parseRecurrence`, `formatRecurrence` and `describeRecurrence` do the same work outside
   the field.
+- `RuleBuilder`, from `@noix-dev/brix-react/rule-builder` (see "Families behind their own path"
+  above): groups of field, operator and value rules joined by "All of these" or "Any of these",
+  nesting to `maxDepth` (2 by default, up to 3). The model is core's `RuleGroup` (`value`,
+  `onValueChange`, `defaultValue`); `fields` lists what a rule can test, each with a `type`
+  (`choice`, `boolean`, `number`, `money`, `text`, `set`, `date`) that picks its operators and
+  its value control, and `renderValue` draws a rule's value yourself (return `undefined` to keep
+  the builder's). `invalid` shows "Choose a value" under a rule with none; `readonly` draws
+  every rule as its words; `formatValue` words a value your way. A rule the fields do not know is kept. Core's `ruleWords`, `ruleProblems` and the
+  editing functions (`addRule`, `removeRule`, `updateRule`) do the same work outside it.
 - `Comments`: `CommentMessage`, `CommentThread`, `isBlankBody`, `levelByKey`, `levelOptions`,
   `levelTone`, `narrowestLevel` and `toneInk`, with the types `CommentNode` and `CommentLevel`,
   and `CommentComposer` from `@noix-dev/brix-react/comment-composer` (see "Families behind their

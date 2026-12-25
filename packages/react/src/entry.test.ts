@@ -729,6 +729,7 @@ describe('the comment composer door', () => {
         expect(under('components/calendar-view/')).toEqual([]);
         expect(under('components/month-navigator/')).toEqual([]);
         expect(under('components/recurrence-field/')).toEqual([]);
+        expect(under('components/rule-builder/')).toEqual([]);
         const named = (test: (name: string) => boolean) => [...packages].filter(test);
         expect(named((name) => name.startsWith('@tiptap/'))).toEqual([]);
         expect(named((name) => name === 'chart.js')).toEqual([]);
@@ -1093,6 +1094,43 @@ describe('the recurrence field door', () => {
     it('is not reachable from the root barrel', () => {
         expect(read('./index.ts')).not.toMatch(/recurrence-field/);
         expect(Object.keys(barrel)).not.toContain('RecurrenceField');
+    });
+});
+
+// The rule builder door, restated from the Vue package's own case: a date rule's value is a
+// DatePicker, which carries the date libraries, so it is a door for what it imports.
+describe('the rule builder door', () => {
+    const read = (relative: string): string =>
+        readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+    const directory = `${dirname(fileURLToPath(import.meta.url))}/components/rule-builder/`;
+    const sources = (): string[] =>
+        readdirSync(directory)
+            .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+            .map((file) => readFileSync(`${directory}${file}`, 'utf8'));
+
+    it('exports exactly RuleBuilder', async () => {
+        const door = await import('./components/rule-builder');
+        expect(Object.keys(door)).toEqual(['RuleBuilder']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const manifest: { exports: Record<string, string> } = JSON.parse(read('../package.json'));
+        expect(manifest.exports['./rule-builder']).toBe('./src/components/rule-builder/index.ts');
+    });
+
+    it('takes its date field from the date picker family and names no library itself', () => {
+        const all = sources();
+        expect(all.some((source) => /from '\.\.\/date-picker'/.test(source))).toBe(true);
+        for (const source of all) {
+            expect(source).not.toMatch(
+                /from '(?:@internationalized\/date|react-aria|react-stately|radix-ui)(?:\/[^']*)?'/,
+            );
+        }
+    });
+
+    it('is not reachable from the root barrel', () => {
+        expect(read('./index.ts')).not.toMatch(/rule-builder/);
+        expect(Object.keys(barrel)).not.toContain('RuleBuilder');
     });
 });
 

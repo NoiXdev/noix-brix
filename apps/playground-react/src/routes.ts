@@ -68,6 +68,7 @@ import { KeycapView } from './views/KeycapView';
 import { SpinnerView } from './views/SpinnerView';
 import { SearchFieldView } from './views/SearchFieldView';
 import { FilterBarView } from './views/FilterBarView';
+import { RuleBuilderView } from './views/RuleBuilderView';
 import { MessageListView } from './views/MessageListView';
 import { MessageReaderView } from './views/MessageReaderView';
 import { LabelView } from './views/LabelView';
@@ -225,6 +226,7 @@ export const routes: FamilyRoute[] = [
     { path: '/spinner', family: 'spinner', view: SpinnerView },
     { path: '/search-field', family: 'search-field', view: SearchFieldView },
     { path: '/filter-bar', family: 'filter-bar', view: FilterBarView },
+    { path: '/rule-builder', family: 'rule-builder', view: RuleBuilderView },
     { path: '/message-list', family: 'message-list', view: MessageListView },
     { path: '/message-reader', family: 'message-reader', view: MessageReaderView },
     { path: '/label', family: 'label', view: LabelView },
