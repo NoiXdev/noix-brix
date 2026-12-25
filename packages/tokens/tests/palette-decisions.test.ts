@@ -14,6 +14,9 @@ import contract from '../src/contract.json';
 const themes = resolve(import.meta.dirname, '../src/themes');
 const sheet = (name: string) => readFileSync(resolve(themes, `${name}.css`), 'utf8');
 const light = (name: string) => rawDeclarations(sheet(name), `[data-brix-theme='${name}']`);
+const root: unknown = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, '../../../package.json'), 'utf8'),
+);
 
 interface Entry {
     ink?: string;
@@ -94,5 +97,23 @@ describe('decision 2, the four kingfisher pairings', () => {
         );
         expect(pairs).toHaveLength(1);
         expectEnforced(pairs[0]!, 'the sidebar chip');
+    });
+});
+
+describe('decision 3, the accent sets', () => {
+    it("deepens amber light's primary, ring and bar, and keeps its ink", () => {
+        const amber = rawDeclarations(
+            sheet('kingfisher'),
+            "[data-brix-theme='kingfisher'] [data-brix-accent='amber']",
+        );
+        expect(amber['--primary']).toBe('#a34c17');
+        expect(amber['--ring']).toBe('#a34c17');
+        expect(amber['--accent-base']).toBe('#d4621f');
+        expect(amber['--primary-on-wash']).toBe('#8f4214');
+    });
+
+    it("walks the sets in the repository's gate, and not in the exported check", () => {
+        const scripts = (root as { scripts: Record<string, string> }).scripts;
+        expect(scripts['theme:check']).toContain('tests/accent-sets.test.ts');
     });
 });

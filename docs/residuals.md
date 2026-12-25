@@ -1019,14 +1019,24 @@ The label catalogues (`packages/core/src/catalogues/`, ADR 0035 and its amendmen
 
 ## Tokens and themes
 
-### Accent sets are measured by no gate
+### Accent sets are walked by the repository's suite, and `checkTheme` does not walk them
 
-Only `kingfisher` ships accent sets; `graphite` and `noix` state in as many words that they ship
-none, and `docs/specs/2026-11-30-wave-3-layout-and-navigation.md` records that an accented section
-therefore renders identically to an unaccented one under those two. Nothing measures the sets that
-do exist, so a kingfisher accent set could become unreadable without a gate noticing.
+Closed on 2026-12-25 for this repository: `tests/accent-sets.test.ts`, part of `theme:check`,
+holds every kingfisher set to every entry (ADR 0021's amendment). The exported `checkTheme` still
+reads a theme's three selectors only, by the owner's ruling, so a consumer's own sets are measured
+by nothing unless they take the same steps (`docs/usage.md`).
 
-**Repair:** an entry kind in the contract for a `data-brix-accent` subtree, measured per set.
+- **Amber dark's today ring on a selected day reads 1.00 against the fill.** The date panel's
+  today ring (`date-picker/CalendarPanel.vue`) is `--brand-alt-light`, `#fb923c`, and amber dark's
+  `--primary` is that same orange, so on a selected today the ring is the fill's own colour
+  (the theme-level entry is recorded at 1.03-1.53). Any orange dark primary collides with the
+  orange ring. The chosen day keeps its fill and `aria-current`; the suite records the reading for
+  the set. **Repair:** the owner's, if ever: a ring that leaves the orange in that set, or a set
+  primary that does.
+- **The info-success distance under a set is recorded per set.** No shipped theme binds the info
+  roles, so under amber and indigo the info tone is the set's primary, which sits further from
+  success than the theme's teal (amber light 0.203 under normal vision, indigo dark 0.215); the
+  suite records those readings for each set rather than widening the theme-level range.
 
 ### Nothing holds the current and resting inks apart
 
@@ -8231,9 +8241,10 @@ resize are pinned by the code and not by a paint.
 - **A sheet left open while the viewport widens stays open.** The bar is hidden from `md` up by a
   class, and nothing closes its sheet when the bar is hidden: a sheet opened on a phone and kept
   open across a rotation into a wider layout stays over the page until it is dismissed.
-- **The accent sets are not measured against the bar**, as they are not against the column:
-  kingfisher's amber `--accent-base` reads 2.91 against `--sidebar` in light (invariant 3), and
-  the current entry's 3px bar inherits it.
+- **Closed on 2026-12-25: the accent sets against the bar.** The theme gate walks every accent set
+  since the owner's palette decision (`tests/accent-sets.test.ts`), and the bar is the column's
+  `--accent-base` against `--sidebar` entry: kingfisher's amber binds `#d4621f` in light now and
+  reads 3.61 there, where `#e8732a` read 2.91. The current entry's 3px bar inherits it.
 - **Three to five entries is not enforced.** More entries share the width and their labels are cut
   sooner; a `section` or a group in `items` is not drawn.
 

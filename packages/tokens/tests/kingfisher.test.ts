@@ -128,7 +128,7 @@ describe('kingfisher', () => {
                 dark: ['#5eead4', 'color-mix(in oklab, #5eead4 12%, transparent)'],
             },
             amber: {
-                light: ['#e8732a', '#fcefe6'],
+                light: ['#d4621f', '#fcefe6'],
                 dark: ['#fb923c', 'color-mix(in oklab, #fb923c 12%, transparent)'],
             },
             indigo: {
@@ -150,8 +150,9 @@ describe('kingfisher', () => {
     /** The one set whose text ink is not its own primary, which is why the token exists. */
     it('gives the amber set a darker ink than its primary', () => {
         const amber = declaredBy(css, `${T} [data-brix-accent='amber']`);
-        expect(amber['--primary']).toBe('#b4551a');
+        // The owner's palette decision of 2026-12-25 deepened the light primary and the bar.
+        expect(amber['--primary']).toBe('#a34c17');
         expect(amber['--primary-on-wash']).toBe('#8f4214');
-        expect(amber['--accent-base']).toBe('#e8732a');
+        expect(amber['--accent-base']).toBe('#d4621f');
     });
 });

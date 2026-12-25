@@ -68,8 +68,8 @@ export const navRowCurrentClass =
  *
  * What carries it instead is the ink, `--primary-on-wash`, which the contract gates at 4.5:1 —
  * and this is the case the family's note about two cues was written for. The argument there is
- * that the bar can fail inside an accent set (amber's reads 2.91 in light mode) and the ink must
- * be able to stand alone. In a panel it stands alone by design rather than by accident.
+ * that the bar can fail inside an accent set (amber's read 2.91 in light mode until 2026-12-25)
+ * and the ink must be able to stand alone. In a panel it stands alone by design rather than by accident.
  */
 export const navRowBarlessClass = 'before:content-none';
 

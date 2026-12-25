@@ -30,12 +30,11 @@ export type NavSectionProps = Omit<ComponentProps<'div'>, 'title'> & {
  * `[data-brix-accent]` would match. The dot is drawn only under an accent. The attribute is
  * written after the consumer's props, so it is the `accent` prop's and nothing else's.
  *
- * WHAT ACCENT SETS DO NOT GUARANTEE. The bar beside the current row reads `--accent-base`, and
- * both inks of a row are gated at 4.5:1 at THEME level only: kingfisher's accent sets rebind
- * `--accent-base` and `--primary-on-wash` for the subtree, and the gate walks theme-and-mode
- * selectors only, so inside an accented section nothing measures either. The Vue `NavSection`
- * carries the figures; one of the twelve is under its floor (amber's bar in light mode, 2.91),
- * which is why the current row is also said by its ink and not only by the bar. This component's
+ * WHAT ACCENT SETS GUARANTEE. The bar beside the current row reads `--accent-base`, and both
+ * inks of a row are gated at 4.5:1; since 2026-12-25 the repository's gate walks kingfisher's
+ * accent sets too (`packages/tokens/tests/accent-sets.test.ts`). The Vue `NavSection` carries
+ * the figures; none of the twelve is under its floor now (amber's bar in light mode read 2.91),
+ * and the current row is said by its ink as well as by the bar. This component's
  * part is to draw no colour of its own, and the suite scans this file's source to hold it to that.
  *
  * The section resets depth to 0, so its rows read depth 0 even when it sits inside a group. It

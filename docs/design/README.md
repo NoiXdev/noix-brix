@@ -585,7 +585,9 @@ big it is. `Section` is `Section`, `SectionHeader`, `SectionTitle`, `SectionDesc
     `teal` matches the theme's own `#0d4f4f` for those, so no button or ring changes under it,
     while `--accent-tint` does move (`#e7efef` against `#eef2f2`). `Section` is the first component
     in the package to set `data-brix-accent`, so this capability arrives with it. The component's
-    docblock and the page say so, and the page shows a primary button in each.
+    docblock and the page say so, and the page shows a primary button in each. Changed on 2026-12-25
+    by the palette decisions: amber's light `--primary` and `--ring` are `#a34c17` and its
+    `--accent-base` `#d4621f`, and `--accent-head-ink` is removed from every set.
 
 **A card named as a region (stage 3), with no new look.** `Card` takes `region`: the root then
 carries `role="region"` and `aria-labelledby` naming its first `CardTitle` (the title's own `id`, or
@@ -11183,3 +11185,9 @@ records the decisions and the entries they promoted.
   register entry clears its floor and is enforced, the idle-timer chip over a sidebar (5.19 at
   worst). The slider's marker tick against `--primary` falls from 1.97 to 1.70 in kingfisher light
   and stays inside its recorded range.
+- **3, the accent sets, option B, as built.** The repository's `theme:check` walks each set over its
+  theme (`packages/tokens/tests/accent-sets.test.ts`); the exported `checkTheme` does not, by the
+  owner's ruling. amber light binds `--accent-base` `#d4621f` and `--primary` and `--ring`
+  `#a34c17`; `--primary-on-wash` stays `#8f4214`. Amber dark's today ring on a selected day reads
+  1.00 against the fill and is recorded for the set, not fixed; amber's and indigo's info-success
+  distances are recorded per set too.

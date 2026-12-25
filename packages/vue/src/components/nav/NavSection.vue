@@ -23,11 +23,11 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  * blank or whitespace-only name is no accent, so it never renders `data-brix-accent=""`, which
  * `[data-brix-accent]` would match. The dot is drawn only under an accent.
  *
- * WHAT ACCENT SETS DO NOT GUARANTEE. The bar beside the current row reads `--accent-base`.
- * Both inks of a row (`--primary-on-wash` current, `--sidebar-foreground` resting) are gated at
- * 4.5:1 at THEME level only. Kingfisher's accent sets rebind `--accent-base` and
- * `--primary-on-wash` for the subtree, and the gate walks theme-and-mode selectors only, so
- * inside an accented section nothing measures either the bar or the current row's ink. Figures
+ * WHAT ACCENT SETS GUARANTEE. The bar beside the current row reads `--accent-base`. Both inks of
+ * a row (`--primary-on-wash` current, `--sidebar-foreground` resting) are gated at 4.5:1, and
+ * since 2026-12-25 the repository's gate walks kingfisher's accent sets too
+ * (`packages/tokens/tests/accent-sets.test.ts`), so the bar and the current row's ink are
+ * measured inside an accented section. The exported `checkTheme` does not walk sets. Figures
  * below were taken from the declared values with `packages/tokens/src/contrast.ts`, each column
  * on the path its own contract entry is read by: the bar is an INDICATOR, so the ink is washed
  * over its ground and the ground is passed raw, and the ink is a PAIR, so the ground is washed
@@ -38,11 +38,12 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  *
  *            bar on the column (floor 3)    current row's ink (floor 4.5)
  *   teal     light 8.95   dark 12.11        light 8.57   dark 10.23
- *   amber    light 2.91   dark  7.91        light 6.51   dark  6.69
+ *   amber    light 3.61   dark  7.91        light 6.51   dark  6.69
  *   indigo   light 7.17   dark  8.99        light 6.87   dark  7.59
  *
- * One of the twelve is under its floor: amber's bar in light mode, 2.91. At that spot the ink
- * reads 6.51, which is why the current row is also said by its ink and not only by the bar. That
+ * None of the twelve is under its floor. Amber's bar in light mode read 2.91 until the owner's
+ * palette decision of 2026-12-25 bound it to `#d4621f`; the current row is said by its ink as
+ * well as by the bar all the same, and it reads 6.51 at that spot. That
  * is `NavItem`'s doing; this component's part is to draw no colour of its own, so nothing here
  * can cut across it, and the test scans this file's source to hold it to that.
  *

@@ -92,3 +92,9 @@ entry that has left its range upwards.
    it would make a promise of the default badge's ink that the neutral tone carries today. The idle-timer chip's resting ink over a sidebar is enforced (5.19 at
    worst). The theme's carried-over look moves with them, which the owner accepted, and the
    dormant `--accent-head-ink` is retired rather than promoted to a role.
+3. **The accent sets.** The repository's `theme:check` walks each accent set laid over its
+   theme, and `checkTheme` does not (ADR 0021's amendment of the same date). kingfisher's amber
+   light set binds `--accent-base` `#d4621f` (3.61 against the column, it read 2.91) and
+   `--primary` and `--ring` `#a34c17` (5.05 on its own wash, it read 4.31). A set's unenforced
+   readings that the theme-level ranges do not describe are recorded per set in the suite,
+   amber dark's today ring on a selected day (1.00) among them.

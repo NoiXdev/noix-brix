@@ -312,21 +312,23 @@
     --accent-tint: #e7efef;
 }
 
-/* Contrast on white: 4.9:1 — passes, with the least headroom of the three. */
+/* Contrast on white: 5.8:1. A step deeper than the #b4551a it was (4.9:1) since the owner's
+   palette decision of 2026-12-25, when the repository's suite began walking the sets
+   (tests/accent-sets.test.ts): #b4551a read 4.31 as a glyph on its own 10% wash over a card or
+   a popover (the hovered chevron, Today, Done) and 4.04 on a notice line, under 4.5. */
 [data-brix-theme='kingfisher'] [data-brix-accent='amber'],
 [data-brix-theme='kingfisher'][data-brix-accent='amber'] {
-    --primary: #b4551a;
-    --ring: #b4551a;
-    /* The only set whose primary cannot double as text on its own wash: #b4551a clears
-       AA on white by 4.94:1, and a 10% wash of it takes that to 4.31 — under the bar,
-       on the label of an active filter chip at 12.8px. The darker ink restores 6.2:1,
-       level with indigo (6.4) and teal (7.9), so no set is the weak one. Measured in a
-       running application; the hue itself is unchanged, so border, badge and wash still
-       read as the brand orange. */
+    --primary: #a34c17;
+    --ring: #a34c17;
+    /* The only set whose primary is not its text ink on its own wash. The primary reads
+       5.05 there; the darker ink reads 6.15, level with indigo (6.4) and teal (7.9), so
+       no set is the weak one. */
     --primary-on-wash: #8f4214;
-    /* The bright orange is 3.0:1 on white and fails for text. It is reserved for the
-       accent — the bar and the group dot — and is never a text or button-fill colour. */
-    --accent-base: #e8732a;
+    /* The bar and the group dot. The bright orange (#e8732a) read 2.91:1 against the
+       column, under the 3:1 a bar needs; this is kingfisher's own deep orange from before
+       the 2026-12-25 decision, 3.61 against the column. It is never a text or
+       button-fill colour. */
+    --accent-base: #d4621f;
     --accent-tint: #fcefe6;
 }
 

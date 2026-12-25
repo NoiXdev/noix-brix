@@ -898,6 +898,13 @@ hue follows:
 <main data-brix-accent="indigo">…</main>
 ```
 
+`checkTheme` does not walk a theme's accent sets: it reads the theme's three selectors. A
+theme author who ships sets measures them as this repository does its own
+(`packages/tokens/tests/accent-sets.test.ts`): lay each set's tokens over the theme's rule in
+each mode, after resolving the theme's own references there, and hand the result to
+`checkTheme` as a flat sheet under the theme's selectors. A set restates `--primary-on-wash`
+in both modes, and in light every one of its two selector arrangements, in dark all four.
+
 ### An accent from one colour, at run time
 
 When the colour is only known at run time (one a person picks, say),
@@ -1568,7 +1575,9 @@ names the pairing, the mode, the selector and the number.
 What the check does **not** cover:
 
 - **Accent sets** (`data-brix-accent`) are not walked. A theme that ships them
-  has to look at each one in both modes.
+  measures each one in both modes, by the recipe in "Use the stylesheet" above,
+  beside the accent set example: lay each set over the theme's rule and check the
+  result.
 - **The recorded ranges** are not applied. The contract marks some entries as
   recorded rather than enforced, with the range they read in the three shipped
   palettes. Your theme gets their figures in the report, never a failure: those

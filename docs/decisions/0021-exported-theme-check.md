@@ -1,5 +1,8 @@
 # 0021 — The contract and the theme check are exported, as a function and not a binary
 
+Amended on 2026-12-25: the repository walks its accent sets, and `checkTheme` still does not
+("Amendment (2026-12-25)" below).
+
 Amends [0003](0003-token-contract-shape.md) (the limit on what a consumer can verify).
 
 ## Context
@@ -67,3 +70,26 @@ additive; changing existing ones is not. If applying the recorded ranges turns o
 consumers want for a theme derived from a shipped one, that can be an option on `checkTheme`,
 off by default. The cost of a wrong decision here is mostly documentation and a version bump:
 the function is a thin layer over the maths the package already shipped.
+
+## Amendment (2026-12-25): the accent sets are walked by the repository, not by `checkTheme`
+
+The owner's palette decision on the accent sets (`docs/design/palette-decisions.html`, decision 3,
+option B) asked for the sets to be measured, and ruled where: in the repository's own
+`theme:check` suite, not in the public function. `tests/accent-sets.test.ts` lays each set a
+registered theme declares over that theme's rule in each mode, after resolving the theme's own
+references there (invariant 2), and hands the result to `checkTheme` as a flat sheet under the
+theme's three selectors. So every entry a theme is held to holds each set, enforced at its floor,
+and every unenforced one at its recorded range, or at a range the suite records for that set with
+its reason, because the contract's ranges describe the theme-level palettes and a set is a
+different palette by design.
+
+`checkTheme` keeps the behaviour this record gives it: it does not walk accent sets, and its
+documentation says so. A consumer whose theme ships sets can take the same steps, which
+`docs/usage.md` gives. Making the function walk them is still a public-API decision of its own: it
+would change what a passing report means for every theme that has sets. If it is taken later, the
+suite's overlay is the method, and its per-set ranges are what the report would have to carry.
+
+The first walk found what no gate had: amber light failed five enforced entries (the bar at 2.91
+against the column, a glyph on its own wash at 4.13 to 4.31, a notice line at 4.04). Amber light's
+`--accent-base` is `#d4621f` and its `--primary` and `--ring` `#a34c17` since; amber dark's today
+ring on a selected day stays at 1.00 against the fill, recorded for the set and not fixed.
