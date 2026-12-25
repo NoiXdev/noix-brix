@@ -80,6 +80,7 @@ import TagInput from './components/tag-input/TagInput.vue';
 import RecipientField from './components/recipient-field/RecipientField.vue';
 import TreeNav from './components/tree-nav/TreeNav.vue';
 import SortableTree from './components/sortable-tree/SortableTree.vue';
+import RuleBuilder from './components/rule-builder/RuleBuilder.vue';
 import TimeZoneSelect from './components/time-zone-select/TimeZoneSelect.vue';
 import TimePicker from './components/time-picker/TimePicker.vue';
 import DatePicker from './components/date-picker/DatePicker.vue';
@@ -2179,6 +2180,17 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'rule-builder',
+        part: 'Add a rule',
+        mount: () =>
+            h(RuleBuilder, {
+                fields: [{ key: 'job.note', label: 'Note', type: 'text' }],
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-slot="rule-builder-add-rule"]'),
+        event: 'click',
+    },
+    {
         family: 'sortable-list',
         part: 'a handle',
         mount: () =>
@@ -2621,6 +2633,8 @@ const ANCESTOR: Record<string, string> = {
     board: "A card and the collapse buttons act, a card's handle also by a pointer drag, whose engine listens on the window and, on the root, prevents a held finger's contextmenu and a dragging finger's touchmove without stopping them; a consumer listener lands on the root around the columns.",
     'repeatable-rows':
         "The add, remove and reorder buttons and the caller's controls act, a reorder button also by a pointer drag, whose engine listens on the window and, on the group, prevents a held finger's contextmenu and a dragging finger's touchmove without stopping them; a consumer listener lands on the group around the rows.",
+    'rule-builder':
+        'Add a rule, Add a group, the remove buttons and every shipped field of a rule act; a consumer listener lands on the root around them.',
     'sortable-list':
         "A handle and the move buttons act, a handle also by a pointer drag, whose engine listens on the window and, on the root, prevents a held finger's contextmenu and a dragging finger's touchmove without stopping them; a consumer listener lands on the root around the list; a `SortableGroup`'s root is an ancestor of its lists, and its engine prevents a held finger's contextmenu and a dragging finger's touchmove there without stopping them.",
     'dashboard-grid':
@@ -3422,6 +3436,7 @@ describe('the families', () => {
             'rating',
             'repeatable-rows',
             'rich-editor',
+            'rule-builder',
             'segmented-choice',
             'slider',
             'sortable-list',

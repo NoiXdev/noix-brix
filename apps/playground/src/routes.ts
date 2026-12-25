@@ -373,6 +373,12 @@ export const routes = [
         component: () => import('./views/FilterBarView.vue'),
     },
     {
+        path: '/rule-builder',
+        name: 'rule-builder',
+        meta: { nav: 'Rule builder' },
+        component: () => import('./views/RuleBuilderView.vue'),
+    },
+    {
         path: '/message-list',
         name: 'message-list',
         meta: { nav: 'Message list' },

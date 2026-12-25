@@ -223,6 +223,7 @@ import { PointMap } from '../src/components/point-map/index';
 import { QrCode } from '../src/components/qr-code/index';
 import { RecurrenceField } from '../src/components/recurrence-field/index';
 import { RichEditor } from '../src/components/rich-editor/index';
+import { RuleBuilder } from '../src/components/rule-builder/index';
 
 /**
  * The props a component declares, so that a required prop does not hide the probe. `need`
@@ -884,6 +885,10 @@ function noop(): void {}
     <RowActions v-bind="need(RowActions)" title="x" />
     <RowActions v-bind="need(RowActions)" @click="noop" />
     <RowActions v-bind="need(RowActions)" @focus="noop" />
+    <RuleBuilder v-bind="need(RuleBuilder)" id="x" />
+    <RuleBuilder v-bind="need(RuleBuilder)" title="x" />
+    <RuleBuilder v-bind="need(RuleBuilder)" @click="noop" />
+    <RuleBuilder v-bind="need(RuleBuilder)" @focus="noop" />
     <SaveBar v-bind="need(SaveBar)" id="x" />
     <SaveBar v-bind="need(SaveBar)" title="x" />
     <SaveBar v-bind="need(SaveBar)" @click="noop" />

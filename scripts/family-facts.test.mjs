@@ -130,6 +130,7 @@ describe('familyFacts, over the real tree', () => {
             'result-window',
             'rich-editor',
             'row-actions',
+            'rule-builder',
             'save-bar',
             'search-field',
             'search-select',

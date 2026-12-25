@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "family": "rule-builder",
+  "title": "Rule builder",
+  "group": "Data",
+  "summary": "A rule builder: groups of field, operator and value rules joined by \"All of these\" or \"Any of these\" (a segmented choice, in words, never the symbols), with \"and\" or \"or\" between a group's rules, as stage 24's approved page draws it.",
+  "playground": {
+    "vue": "/rule-builder",
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue/rule-builder",
+    "peers": ["@internationalized/date"],
+    "components": [
+      {
+        "name": "RuleBuilder",
+        "importPath": "@noix-dev/brix-vue/rule-builder",
+        "peers": ["@internationalized/date"],
+        "description": "A rule builder: groups of field, operator and value rules joined by \"All of these\" or \"Any of these\" (a segmented choice, in words, never the symbols), with \"and\" or \"or\" between a group's rules, as stage 24's approved page draws it. A group nests to `maxDepth` (2 by default, up to 3), drawn indented behind a 2px start rule.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "RuleGroup",
+            "required": false,
+            "default": "undefined",
+            "description": "The rules. Leave it out and the builder keeps its own, starting empty.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "fields",
+            "type": "readonly RuleField[]",
+            "required": true,
+            "default": null,
+            "description": "The fields a rule can test, listed in this order and grouped by their `group`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxDepth",
+            "type": "number",
+            "required": false,
+            "default": "2",
+            "description": "How deep groups nest, the outer group being 1: 2 by default, clamped to 1 to 3.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Names the builder (its `role=\"group\"`); \"All of these\" or \"Any of these\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readonly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws every rule as its words, at full strength, with no remove or add buttons.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "RuleWordsOptions['formatValue']",
+            "required": false,
+            "default": "undefined",
+            "description": "Words a value is read as, in a rule's name and under `readonly`: return `undefined` to keep the builder's (an option's label, Yes or No, an amount, else the value).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "invalid",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows the problems: the message under a rule with no value, and the invalid edges.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: RuleGroup",
+            "description": "The whole group, after every change.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "value",
+            "props": "RuleBuilderValueSlotProps",
+            "description": "The caller's control for a rule's value, given the rule, its field, `update`, whether its message shows, the message's id and the part's name. Draw nothing for a rule (a `v-if`) and the builder draws its own."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["RuleBuilderValueSlotProps"],
+    "example": "<script setup lang=\"ts\">\nimport {\n    ruleWords,\n    RULE_BUILDER_LABELS,\n    type RuleField,\n    type RuleGroup,\n} from '@noix-dev/brix-core';\nimport { RuleBuilder } from '@noix-dev/brix-vue/rule-builder';\nimport { ref } from 'vue';\n\n// Which repair jobs get a text when they are done.\nconst fields: RuleField[] = [\n    { key: 'customer.wantsText', label: 'Wants a text', group: 'Customer', type: 'boolean' },\n    { key: 'bill.paid', label: 'Paid', group: 'Bill', type: 'boolean' },\n    { key: 'job.total', label: 'Total', group: 'Job', type: 'money', currency: 'EUR' },\n    { key: 'job.readySince', label: 'Ready since', group: 'Job', type: 'date' },\n];\nconst rules = ref<RuleGroup>({\n    key: 'g1',\n    match: 'all',\n    rules: [\n        { key: 'r1', field: 'customer.wantsText', operator: 'is', value: true },\n        { key: 'r2', field: 'bill.paid', operator: 'is', value: true },\n    ],\n});\n</script>\n\n<template>\n    <RuleBuilder v-model=\"rules\" :fields=\"fields\" label=\"Send a text when\" />\n    <p>{{ ruleWords(rules, fields, RULE_BUILDER_LABELS) }}</p>\n</template>\n"
+  },
+  "react": null
+}

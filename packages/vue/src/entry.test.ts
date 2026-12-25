@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import * as calendarView from './components/calendar-view';
 import * as monthNavigator from './components/month-navigator';
 import * as recurrenceField from './components/recurrence-field';
+import * as ruleBuilder from './components/rule-builder';
 import * as chart from './components/chart';
 import * as codeEditor from './components/code-editor';
 import * as commentComposer from './components/comments/composer';
@@ -506,6 +507,35 @@ describe('the recurrence field door', () => {
         const source = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
         expect(source).not.toMatch(/recurrence-?field/i);
         expect(Object.keys(barrel)).not.toContain('RecurrenceField');
+    });
+});
+
+// The rule builder carries no library of its own: a date rule's value is a DatePicker, which
+// carries the date library, so it is a door for the recurrence field's reason (ADR 0014's
+// amendment of 2026-12-25).
+describe('the rule builder door', () => {
+    it('exports exactly RuleBuilder on its subpath', () => {
+        expect(Object.keys(ruleBuilder)).toEqual(['RuleBuilder']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        expect(pkg.exports['./rule-builder']).toBe('./src/components/rule-builder/index.ts');
+    });
+
+    it('takes its date field from the date picker family and names no library itself', () => {
+        const source = readFileSync(
+            resolve(__dirname, 'components/rule-builder/RuleBuilderGroup.vue'),
+            'utf8',
+        );
+        expect(source).toMatch(/from '\.\.\/date-picker'/);
+        expect(source).not.toMatch(/from '(?:@internationalized\/date|reka-ui)'/);
+    });
+
+    it('is not reachable from the root barrel', () => {
+        const source = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        expect(source).not.toMatch(/rule-?builder/i);
+        expect(Object.keys(barrel)).not.toContain('RuleBuilder');
     });
 });
 

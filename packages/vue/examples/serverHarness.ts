@@ -162,6 +162,7 @@ export const DOORS_COVERED: readonly string[] = [
     'qr-code',
     'recurrence-field',
     'rich-editor',
+    'rule-builder',
 ];
 
 /** What one suite records for a client-only door: nothing at all, or a first error. */

@@ -172,6 +172,7 @@ describe('the server suite itself', () => {
             'qr-code',
             'recurrence-field',
             'rich-editor',
+            'rule-builder',
         ]);
         expect([...DOOR_FAMILIES].every((family) => exampleFamilies.includes(family))).toBe(true);
         // The barrel's examples and the doors' together are every example, once.
@@ -212,6 +213,7 @@ describe('the server suite itself', () => {
             'qr-code',
             'recurrence-field',
             'rich-editor',
+            'rule-builder',
         ]);
         expect(Object.keys(DOORS_CLIENT_ONLY)).toEqual([
             'chart',
