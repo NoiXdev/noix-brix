@@ -17,6 +17,7 @@
 #   @noix-dev/brix-vue/calendar-view            the calendar view: a door because it IMPORTS the date
 #                                        picker's calendar, as the range picker does
 #   @noix-dev/brix-vue/month-navigator          the month navigator: a door for the calendar view's reason
+#   @noix-dev/brix-vue/gantt-chart              the Gantt chart: a door for the calendar view's reason
 #   @noix-dev/brix-vue/recurrence-field         the recurrence field: a door because its last date is a
 #                                        DatePicker, which carries the date library
 #   @noix-dev/brix-vue/rule-builder             the rule builder: a door because a date rule's value is a
@@ -689,6 +690,7 @@ import { MonthNavigator } from '@noix-dev/brix-vue/month-navigator';
 import { RecurrenceField } from '@noix-dev/brix-vue/recurrence-field';
 // The rule builder, a door because a date rule's value is the date picker.
 import { RuleBuilder } from '@noix-dev/brix-vue/rule-builder';
+import { GanttChart } from '@noix-dev/brix-vue/gantt-chart';
 // The two cropper families, through their own subpaths: the doors that carry `cropperjs`, which
 // is installed in this application (a declared dependency above); the scenario at the end does not
 // declare it.
@@ -762,6 +764,7 @@ createApp({
             h(MonthNavigator, { date: '2026-11-27', marks: [{ day: '2026-11-27' }], weekNumbers: true }),
             h(RecurrenceField, { modelValue: 'FREQ=WEEKLY;BYDAY=FR', start: '2026-11-27', 'aria-label': 'Repeats' }),
             h(RuleBuilder, { fields: [{ key: 'job.readySince', label: 'Ready since', type: 'date' }], label: 'Rules' }),
+            h(GanttChart, { tasks: [{ key: 'fit', label: 'Fit the groupset', start: '2026-11-27', end: '2026-11-30' }], label: 'Frame rebuild', today: '2026-11-27' }),
             // Both cropper doors, rendered for the reason the date fields are: used, so a bundler
             // resolves them. `src: null` keeps the dialog from touching the cropper at run time.
             h(ImageCropDialog, { open: false, src: null, onApply: () => {}, onCancel: () => {} }),

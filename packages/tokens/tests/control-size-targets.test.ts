@@ -252,6 +252,11 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
  * declares and the reason. Pinned by figure, so a change to either is a visible edit.
  */
 const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; why: string }> = {
+    "[data-slot='gantt-chart-grip']": {
+        declares: { width: '1.5rem' },
+        fixed: true,
+        why: "the approved page's 24px grip past a bar's end (G-12): it stands on the bar's 24px, and the row's menu carries every edit a grip makes",
+    },
     "[data-slot='availability-grid-bar']": {
         declares: { height: '1.75rem' },
         fixed: true,
@@ -637,6 +642,13 @@ const NOT_A_TARGET = new Set([
     // is pressed on its own.
     "[data-slot='numeric-keypad']",
     "[data-slot='numeric-keypad-key'][data-key='backspace'] > svg",
+    // The Gantt chart sets its rows' height for its parts: a row is read, its tree item pressed
+    // through the row's full height.
+    "[data-slot='gantt-chart'][data-scale]",
+    // Where a grip stands past a bar's end, and the link dots a finger never sees.
+    "[data-slot='gantt-chart-grip'][data-edge='start']",
+    "[data-slot='gantt-chart-grip'][data-edge='end']",
+    "[data-slot='gantt-chart-link-dot']",
 ]);
 
 describe('touch hit targets', () => {

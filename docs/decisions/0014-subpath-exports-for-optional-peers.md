@@ -557,3 +557,23 @@ reason: a barrel that reached the family would reach `CalendarPanel.vue`.
 **Not measured for this door.** The proof was not run for this amendment, and no run exported
 `RuleBuilder` from either barrel on purpose, so the claim that the graph checks catch it rests on
 the date fields' runs, which reach the libraries through the same file.
+
+## Amendment (2026-12-25): the Gantt chart door, a door for what it imports
+
+`@noix-dev/brix-vue/gantt-chart` exports `GanttChart`, and the barrel does not name it (stage 23's
+approved page, G-13 A). It is a door for the calendar view's reason: the week scale's marks take
+the week start from the date fields' calendar (`resolveWeekStart` in
+`date-picker/CalendarPanel.vue`), which carries the date library. It declares no peer of its own
+and names no library itself, which the entry suite holds. The schedule is worked out in core
+(`ganttChart.ts`), with no library: calendar dates counted in UTC days, working days, the push,
+the critical path and the connectors' routes.
+
+The Vue door is in `DOORS_COVERED`: its example renders under a server and hydrates without a
+warning (ADR 0034), because it is given `today` and reads the document only once mounted.
+
+The proof's lists name the door beside the month navigator: its first Vue application imports it
+from its subpath and renders it. The bare Vue application needs no new line, for the month
+navigator's reason: a barrel that reached the family would reach `CalendarPanel.vue`.
+
+**Not run.** The proof was not run for this door, and no run exported `GanttChart` from the barrel
+on purpose, so the claim that the graph checks catch it rests on the date fields' runs.

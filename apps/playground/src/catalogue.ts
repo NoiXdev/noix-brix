@@ -129,6 +129,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Month navigator', 'month-navigator'),
             shipped('Availability grid', 'availability-grid'),
             shipped('Timeline rows', 'timeline-rows'),
+            shipped('Gantt chart', 'gantt-chart'),
             shipped('Recurrence', 'recurrence-field'),
         ],
     },

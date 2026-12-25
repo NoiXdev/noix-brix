@@ -116,6 +116,7 @@ import Sparkline from './components/sparkline/Sparkline.vue';
 import Spinner from './components/spinner/Spinner.vue';
 import SegmentedBar from './components/segmented-bar/SegmentedBar.vue';
 import TimelineRows from './components/timeline-rows/TimelineRows.vue';
+import GanttChart from './components/gantt-chart/GanttChart.vue';
 import Meter from './components/meter/Meter.vue';
 import MeterList from './components/meter/MeterList.vue';
 import ProgressBar from './components/progress-bar/ProgressBar.vue';
@@ -1879,6 +1880,38 @@ const ROWS: Row[] = [
         veto: 'none',
     },
     {
+        family: 'gantt-chart',
+        part: 'the root',
+        mount: () =>
+            h(GanttChart, {
+                tasks: [
+                    {
+                        key: 'order',
+                        label: 'Order the frame',
+                        start: '2026-12-01',
+                        end: '2026-12-04',
+                    },
+                    {
+                        key: 'fit',
+                        label: 'Fit the groupset',
+                        start: '2026-12-07',
+                        end: '2026-12-09',
+                    },
+                ],
+                label: 'Frame rebuild',
+                today: '2026-12-01',
+                ...on('keydown'),
+            } as never),
+        target: (root) => $(root, '[data-slot="gantt-chart-name"]'),
+        event: 'keydown',
+        init: { key: 'ArrowDown' },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) =>
+            root.querySelectorAll('[data-slot="gantt-chart-name"]')[1]!.getAttribute('tabindex') ===
+            '0',
+        veto: 'none',
+    },
+    {
         family: 'breadcrumbs',
         part: 'the nav',
         mount: () =>
@@ -3379,6 +3412,7 @@ describe('the families', () => {
             'tree-nav: the root, dragover',
             'sortable-tree: the root, keydown',
             'tree-diagram: the root, keydown',
+            'gantt-chart: the root, keydown',
             'breadcrumbs: the nav, dragover',
             'breadcrumbs: the nav, drop',
             'context-menu: the target, contextmenu',

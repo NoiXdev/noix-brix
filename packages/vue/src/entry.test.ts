@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as calendarView from './components/calendar-view';
 import * as monthNavigator from './components/month-navigator';
+import * as ganttChart from './components/gantt-chart';
 import * as recurrenceField from './components/recurrence-field';
 import * as ruleBuilder from './components/rule-builder';
 import * as chart from './components/chart';
@@ -453,6 +454,35 @@ describe('the calendar view door', () => {
 // The month navigator carries no library of its own either: it reads the week start from the date
 // picker family, as the calendar view does, so it is a door for the same reason (ADR 0014's
 // amendment of 2026-12-17).
+// The Gantt chart carries no library of its own either: it reads the week start from the date
+// picker family, as the calendar view does, so it is a door for the same reason (ADR 0014's
+// amendment of 2026-12-25).
+describe('the Gantt chart door', () => {
+    it('exports exactly GanttChart on its subpath', () => {
+        expect(Object.keys(ganttChart)).toEqual(['GanttChart']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        expect(pkg.exports['./gantt-chart']).toBe('./src/components/gantt-chart/index.ts');
+    });
+
+    it('takes the week start from the date picker family and names no library itself', () => {
+        const source = readFileSync(
+            resolve(__dirname, 'components/gantt-chart/GanttChart.vue'),
+            'utf8',
+        );
+        expect(source).toMatch(/from '\.\.\/date-picker\/CalendarPanel\.vue'/);
+        expect(source).not.toMatch(/from '(?:@internationalized\/date|reka-ui)'/);
+    });
+
+    it('is not reachable from the root barrel', () => {
+        const source = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        expect(source).not.toMatch(/gantt-?chart/i);
+        expect(Object.keys(barrel)).not.toContain('GanttChart');
+    });
+});
+
 describe('the month navigator door', () => {
     it('exports exactly MonthNavigator on its subpath', () => {
         expect(Object.keys(monthNavigator)).toEqual(['MonthNavigator']);

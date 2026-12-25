@@ -156,6 +156,7 @@ export const DOORS_COVERED: readonly string[] = [
     'date-picker',
     'date-range-picker',
     'date-time-picker',
+    'gantt-chart',
     'location-map',
     'month-navigator',
     'point-map',

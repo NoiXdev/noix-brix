@@ -216,6 +216,7 @@ import { CommentComposer } from '../src/components/comments/composer';
 import { DatePicker, UntilDatePicker } from '../src/components/date-picker/index';
 import { DateRangePicker } from '../src/components/date-range-picker/index';
 import { DateTimePicker } from '../src/components/date-time-picker/index';
+import { GanttChart } from '../src/components/gantt-chart/index';
 import { ImageCropDialog } from '../src/components/image-crop-dialog/index';
 import { ImageUpload } from '../src/components/image-upload/index';
 import { LocationMap } from '../src/components/location-map/index';
@@ -609,6 +610,10 @@ function noop(): void {}
     <FrameSplit v-bind="need(FrameSplit)" title="x" />
     <FrameSplit v-bind="need(FrameSplit)" @click="noop" />
     <FrameSplit v-bind="need(FrameSplit)" @focus="noop" />
+    <GanttChart v-bind="need(GanttChart)" id="x" />
+    <GanttChart v-bind="need(GanttChart)" title="x" />
+    <GanttChart v-bind="need(GanttChart)" @click="noop" />
+    <GanttChart v-bind="need(GanttChart)" @focus="noop" />
     <IconPicker v-bind="need(IconPicker)" id="x" />
     <IconPicker v-bind="need(IconPicker)" title="x" />
     <IconPicker v-bind="need(IconPicker)" @click="noop" />

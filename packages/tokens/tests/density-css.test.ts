@@ -161,6 +161,18 @@ describe('density CSS', () => {
             declared(`[data-brix-table-density='${level}'] [data-slot='table-head']`);
         const MENU = "[data-slot='table-cell'] [data-slot='row-actions']";
 
+        it("draws the Gantt chart's rows and bars at every step", () => {
+            const gantt = (level: string) =>
+                declared(`[data-brix-table-density='${level}'] [data-slot='gantt-chart']`);
+            expect(gantt('comfortable')).toEqual({ '--brix-gantt-row': '2.75rem' });
+            expect(gantt('compact')).toEqual({ '--brix-gantt-row': '2rem' });
+            // The dense step's 22px bar in its 28px row.
+            expect(gantt('dense')).toEqual({
+                '--brix-gantt-row': '1.75rem',
+                '--brix-gantt-bar': '1.375rem',
+            });
+        });
+
         it('draws the approved values', () => {
             expect(cell('comfortable')).toEqual({ 'padding-block': '0.625rem' });
             expect(head('comfortable')).toEqual({ height: '2.25rem' });

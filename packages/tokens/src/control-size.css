@@ -1503,3 +1503,23 @@
 [data-brix-control-size='touch'] [data-slot='availability-grid-bar'] {
     height: 1.75rem;
 }
+/* A Gantt chart's rows are 44px and its bars 24px at the touch size whatever the table density
+   (stage 23's approved page); `[data-scale]`, which the chart always writes, lifts the rule over
+   the density's. Its grips are 24px past a bar's ends and it draws no link dots, as for a coarse
+   pointer: a finger draws a link from the row's menu. */
+[data-brix-control-size='touch'] [data-slot='gantt-chart'][data-scale] {
+    --brix-gantt-row: 2.75rem;
+    --brix-gantt-bar: 1.5rem;
+}
+[data-brix-control-size='touch'] [data-slot='gantt-chart-grip'] {
+    width: 1.5rem;
+}
+[data-brix-control-size='touch'] [data-slot='gantt-chart-grip'][data-edge='start'] {
+    inset-inline-start: -0.75rem;
+}
+[data-brix-control-size='touch'] [data-slot='gantt-chart-grip'][data-edge='end'] {
+    inset-inline-end: -0.75rem;
+}
+[data-brix-control-size='touch'] [data-slot='gantt-chart-link-dot'] {
+    display: none;
+}

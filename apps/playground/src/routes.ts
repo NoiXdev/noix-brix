@@ -655,6 +655,12 @@ export const routes = [
         component: () => import('./views/CalendarViewView.vue'),
     },
     {
+        path: '/gantt-chart',
+        name: 'gantt-chart',
+        meta: { nav: 'Gantt chart' },
+        component: () => import('./views/GanttChartView.vue'),
+    },
+    {
         path: '/timeline-rows',
         name: 'timeline-rows',
         meta: { nav: 'Timeline rows' },

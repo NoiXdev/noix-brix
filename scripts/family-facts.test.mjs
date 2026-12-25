@@ -90,6 +90,7 @@ describe('familyFacts, over the real tree', () => {
             'filter-check-menu',
             'form-field',
             'frames',
+            'gantt-chart',
             'icon-picker',
             'image-crop-dialog',
             'image-upload',
