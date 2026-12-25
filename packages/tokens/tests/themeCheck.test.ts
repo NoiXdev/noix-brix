@@ -139,12 +139,14 @@ describe('checkTheme', () => {
 
     it('yields no reading for a mode an entry is not drawn in', () => {
         const report = checkTheme(renamed('harbor'), { theme: 'harbor' });
-        // `--input` against the page is drawn in dark only (`modes: { light: null }`).
-        const input = report.readings.filter((reading) =>
-            reading.label.startsWith('--input against --background'),
+        // The date panel's today ring in dark, `--brand-alt-light` against a popover, is drawn in
+        // dark only (`modes: { light: null }`). (`--input` against the page was this example
+        // until the palette decisions of 2026-12-25 measured that edge in light too.)
+        const ring = report.readings.filter((reading) =>
+            reading.label.startsWith('--brand-alt-light against --popover'),
         );
-        expect(input.length).toBeGreaterThan(0);
-        expect(input.every((reading) => reading.mode === 'dark')).toBe(true);
+        expect(ring.length).toBeGreaterThan(0);
+        expect(ring.every((reading) => reading.mode === 'dark')).toBe(true);
     });
 
     it('applies a per-mode override to the share it names', () => {

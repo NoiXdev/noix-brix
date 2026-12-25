@@ -106,3 +106,7 @@ entry that has left its range upwards.
    the code ink over it an enforced one (ADR 0016's amendment of the same date). A pair's `mix`
    may be 1 for a role every theme declares translucent, which is how the band is spelled: its
    own alpha over the code surface. `pairs` holds 119 entries.
+6. **The resting edges.** Accepted as they are, with no new role. The `--input` entries read
+   light too now, where the date picker's open-end label and toggle and the PIN field's readout
+   draw `border-input` (1.26 1.28 1.26, as `--border`).
+7. **The appearance swatch's ring.** Accepted and recorded: the swatch is seen by its fill.

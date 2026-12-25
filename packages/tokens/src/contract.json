@@ -1323,25 +1323,19 @@
       "ink": "--input",
       "against": "--background",
       "min": 3,
-      "site": "button/index.ts:27 — the outline button, written dark:border-input, so light draws no such edge; numeric-keypad/ — a key's resting edge, the outline button's (dark), read against the page",
-      "modes": {
-        "light": null
-      },
+      "site": "button/index.ts:27 — the outline button, written dark:border-input, so light draws no such edge; numeric-keypad/ — a key's resting edge, the outline button's (dark), read against the page; date-picker/UntilDatePicker.vue — the open-end label and the toggle at rest, written border-input in both modes, read against the page; pin-field/PinField.vue — the read-only readout box (BOX_READOUT), border-input in both modes. In light the edge reads 1.26 1.28 1.26 (kingfisher, graphite, noix), as --border does, because every theme binds the two to one value there; recorded since the owner's palette decision of 2026-12-25 accepted the resting edges as they are",
       "enforced": false,
-      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
-      "recorded": [1.48, 1.82]
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; the owner's palette decision of 2026-12-25 accepted these edges as they are, with no new role: none of them is the only thing that identifies its control. An optional 3:1 edge role is ready (docs/design/palette-decisions.html, decision 6, option B) if a family is found whose edge is the only cue.",
+      "recorded": [1.26, 1.82]
     },
     {
       "ink": "--input",
       "against": "--card",
       "min": 3,
-      "site": "button/index.ts:27 — the same edge where the button sits on a card; numeric-keypad/ — a key's resting edge, the outline button's (dark), read against a card",
-      "modes": {
-        "light": null
-      },
+      "site": "button/index.ts:27 — the same edge where the button sits on a card; numeric-keypad/ — a key's resting edge, the outline button's (dark), read against a card; date-picker/UntilDatePicker.vue — the open-end label and the toggle at rest, written border-input in both modes, read against a card; pin-field/PinField.vue — the read-only readout box (BOX_READOUT), border-input in both modes. In light the edge reads 1.26 1.28 1.26 (kingfisher, graphite, noix), as --border does, because every theme binds the two to one value there; recorded since the owner's palette decision of 2026-12-25 accepted the resting edges as they are",
       "enforced": false,
-      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
-      "recorded": [1.5, 1.66]
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; the owner's palette decision of 2026-12-25 accepted these edges as they are, with no new role: none of them is the only thing that identifies its control. An optional 3:1 edge role is ready (docs/design/palette-decisions.html, decision 6, option B) if a family is found whose edge is the only cue.",
+      "recorded": [1.26, 1.66]
     },
     {
       "ink": "--border",
@@ -1349,7 +1343,7 @@
       "min": 3,
       "site": "tabs/Tabs.vue:109 — the resting pill's edge; pagination/Pagination.vue:206 — the pager's container; keycap/Keycap.vue — a key's edge, read on the page; frames/FrameListDetail — the 1px rule between the list pane and the detail pane (the list pane's `border-e`, and a resizable frame's separator at rest), read on the page; frames/FrameInspector — the 1px rule between the main region and the panel (the panel's `border-s`, and a resizable frame's separator at rest, the same SEPARATOR string), and the rule under the panel's head, read on the page; numeric-keypad/ — a key's resting edge, the outline button's (light), read against the page; message-list/messageListClasses.ts — the rule under each row and the thread count's ring, decoration, read on the page; dashboard-grid/ — the empty box's dashed edge in the plain view, read against the page; sortable-list/SortableList — a grouped empty list's dashed edge, read against the page; message-reader/messageReaderClasses.ts — the rule under the header; chat/chatClasses.ts — the day and new dividers' rules, a reaction chip's and an attachment's edge, and a muted row's outlined count; recipient-field/ — the dashed --border outline a dragged chip leaves in its place, on the field box over the page; the copy under the pointer carries the chip; location-map/ — the map box's resting edge, recorded: the imagery inside it shows where the box is; point-map/ — the map box's resting edge, the location map's, recorded; and the empty plate's ring-border; sortable-tree/sortableTreeClasses.ts — an empty tree's dashed --border edge (SORTABLE_TREE_EMPTY), on the page; the line carries it",
       "enforced": false,
-      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; the owner's palette decision of 2026-12-25 accepted these edges as they are, with no new role: none of them is the only thing that identifies its control. An optional 3:1 edge role is ready (docs/design/palette-decisions.html, decision 6, option B) if a family is found whose edge is the only cue.",
       "recorded": [1.26, 1.57]
     },
     {
@@ -1358,7 +1352,7 @@
       "min": 3,
       "site": "keycap/Keycap.vue — a key's edge, read against its own --muted face and against a --muted surface the keycap is placed on; message-reader/messageReaderClasses.ts — the neutral banner's bottom edge; timeline-rows/timelineRowsClasses.ts — over several days, the grid's hour lines and 2px day rule where they cross the closed time's --muted",
       "enforced": false,
-      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; the owner's palette decision of 2026-12-25 accepted these edges as they are, with no new role: none of them is the only thing that identifies its control. An optional 3:1 edge role is ready (docs/design/palette-decisions.html, decision 6, option B) if a family is found whose edge is the only cue.",
       "recorded": [1.15, 1.37]
     },
     {
@@ -1367,7 +1361,7 @@
       "min": 3,
       "site": "appearance-picker/AppearancePicker.vue:375 — divide-border between rows on a card; row-actions/RowActions.vue:222 — a row rule; numeric-keypad/ — a key's resting edge, the outline button's (light), read against a card; sortable-list/ — a grouped empty list's 1px dashed edge, on a card; availability-grid/availabilityGridClasses.ts — the hour lines, the row rules and the name column's edge; recipient-field/ — the dashed --border outline a dragged chip leaves in its place, on the field box over a card; timeline-rows/timelineRowsClasses.ts — an hour line and the head's and a row's rule (`bg-border`, `border-border`), and over several days the grid's hour lines (TIMELINE_ROWS_TIMELINE), its 2px day rule (TIMELINE_ROWS_DAY_RULE) and the name column's edge, on the card; sortable-tree/sortableTreeClasses.ts — an empty tree's dashed --border edge, on a card; calendar-view/calendarClasses.ts — a month's rules between the day cells and the weeks, which a taller head (stage 22, H) draws over more of the cell; calendar-view/calendarClasses.ts — the wall's rules between its days, on its card",
       "enforced": false,
-      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; the owner's palette decision of 2026-12-25 accepted these edges as they are, with no new role: none of them is the only thing that identifies its control. An optional 3:1 edge role is ready (docs/design/palette-decisions.html, decision 6, option B) if a family is found whose edge is the only cue.",
       "recorded": [1.26, 1.43]
     },
     {
@@ -1378,7 +1372,7 @@
       "min": 3,
       "site": "split-button/SplitButton.vue:103 — border-l-primary-foreground/35, the join between the two halves",
       "enforced": false,
-      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; the owner's palette decision of 2026-12-25 accepted these edges as they are, with no new role: none of them is the only thing that identifies its control. An optional 3:1 edge role is ready (docs/design/palette-decisions.html, decision 6, option B) if a family is found whose edge is the only cue.",
       "recorded": [1.74, 2.63]
     },
     {
@@ -1389,7 +1383,7 @@
       "min": 3,
       "site": "card/Card.vue:22, dialog/Dialog.vue:211, select/SelectContent.vue:44, menu/menuClasses.ts, appearance-picker/AppearancePicker.vue:375 — ring-foreground/10, read against the panel it rings",
       "enforced": false,
-      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; the owner's palette decision of 2026-12-25 accepted these edges as they are, with no new role: none of them is the only thing that identifies its control. An optional 3:1 edge role is ready (docs/design/palette-decisions.html, decision 6, option B) if a family is found whose edge is the only cue.",
       "recorded": [1.13, 1.24]
     },
     {
@@ -1400,7 +1394,7 @@
       "min": 3,
       "site": "the same five sites, read against the page beyond the panel: a ring-1 is painted outside the border box, so the ink composites over the page and is read on both of its sides",
       "enforced": false,
-      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; the owner's palette decision of 2026-12-25 accepted these edges as they are, with no new role: none of them is the only thing that identifies its control. An optional 3:1 edge role is ready (docs/design/palette-decisions.html, decision 6, option B) if a family is found whose edge is the only cue.",
       "recorded": [1.23, 1.28]
     },
     {
@@ -1411,7 +1405,7 @@
       "min": 3,
       "site": "appearance-picker/AppearanceSegment.vue:145 — ring-foreground/25 on the swatch, read against the group's bg-muted behind it",
       "enforced": false,
-      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; the owner's palette decision of 2026-12-25 accepted these edges as they are, with no new role: none of them is the only thing that identifies its control. An optional 3:1 edge role is ready (docs/design/palette-decisions.html, decision 6, option B) if a family is found whose edge is the only cue.",
       "recorded": [1.7, 2.23]
     },
     {
@@ -1422,7 +1416,7 @@
       "min": 3,
       "site": "appearance-picker/AppearanceSegment.vue:145 — the same ring, read against the --primary fill it circles",
       "enforced": false,
-      "why": "Clears 3:1 against the fill in five of the six theme/mode pairs and misses in graphite dark; off the diagonal the graphite swatch misses in every dark mode, because the swatch carries the offered theme while the ground is the current one. Recorded with the other edges, since it is the same palette decision.",
+      "why": "Clears 3:1 against the fill in five of the six theme/mode pairs and misses in graphite dark; off the diagonal the graphite swatch misses in every dark mode, because the swatch carries the offered theme while the ground is the current one. Accepted and recorded by the owner's palette decision of 2026-12-25 (decision 7, option A): the fill alone reads 5.32 or more against the group in every pair, so the swatch is seen by its fill and the theme's name beside it carries the choice; the ring is a second edge nothing depends on.",
       "recorded": [2.65, 5.18]
     },
     {
@@ -1517,7 +1511,7 @@
       "min": 3,
       "site": "nav-sidebar, which slice D ships — the guide line the rows of an open group hang from, read against the column it is drawn in; tree-nav/ — the guide line a tree's open folder hangs its rows from (navKidsClass)",
       "enforced": false,
-      "why": "The nesting guide line of the navigation column (nav-sidebar, slice D), read against the column itself. `--sidebar-border` reads 1.20 to 1.43 against `--sidebar`, which is under 3:1 in all three themes and both modes — no theme draws this role at a figure that would clear it. It is recorded rather than enforced because it is a hairline beside the cues that carry the state: which row is active is said by that row's fill, by its ink and by the bar beside it, and all three are gated above. Closing it means darkening a role in three themes, which is the same open palette decision the other recorded edges are waiting on and is the owner's, not this slice's. THIS FIGURE IS ONE SIDE. The same role also draws the rail's outer edge, against `--background`, which is a different colour from `--sidebar` in every theme and both modes; an edge with two sides is two entries rather than one figure that is wrong on one of them, and that second side is the entry below.",
+      "why": "The nesting guide line of the navigation column (nav-sidebar, slice D), read against the column itself. `--sidebar-border` reads 1.20 to 1.43 against `--sidebar`, which is under 3:1 in all three themes and both modes — no theme draws this role at a figure that would clear it. It is recorded rather than enforced because it is a hairline beside the cues that carry the state: which row is active is said by that row's fill, by its ink and by the bar beside it, and all three are gated above. Closing it means darkening a role in three themes, which the owner's palette decision on the resting edges (2026-12-25) declined: the edges are accepted as they are. THIS FIGURE IS ONE SIDE. The same role also draws the rail's outer edge, against `--background`, which is a different colour from `--sidebar` in every theme and both modes; an edge with two sides is two entries rather than one figure that is wrong on one of them, and that second side is the entry below.",
       "recorded": [1.2, 1.43]
     },
     {
@@ -1526,7 +1520,7 @@
       "min": 3,
       "site": "nav/navClasses.ts — the column's own outer edge against the page beside it (`border-e border-sidebar-border` on `navSidebarClass`, so the 216px column and the 56px rail both draw it). The other side of the same role is the guide-line entry above, read against the column; nav/NavTabBar — the tab bar's top edge (border-t border-sidebar-border on NAV_TAB_BAR) against the page above it, stage 19",
       "enforced": false,
-      "why": "The outer edge of the navigation column, read against the page it is drawn against rather than the column it is drawn in. `--sidebar-border` reads 1.26 to 1.57 there — 1.26 at worst in noix light, under 3:1 in all three themes and both modes, as the guide-line side is. The two sides are separate entries because `--sidebar` and `--background` are different colours in every theme and both modes, so one figure would be wrong on one of them. It is recorded rather than enforced for the guide line's reason and is the same open palette decision: the edge separates two surfaces that are themselves distinguishable, and nothing is read on it or from it. Worth knowing before a theme is changed on the strength of this: every shipped theme binds `--sidebar-border` and `--border` to the same value today, which is why this range equals the `--border` against `--background` entry's; they are two roles all the same, and a theme is free to part them.",
+      "why": "The outer edge of the navigation column, read against the page it is drawn against rather than the column it is drawn in. `--sidebar-border` reads 1.26 to 1.57 there — 1.26 at worst in noix light, under 3:1 in all three themes and both modes, as the guide-line side is. The two sides are separate entries because `--sidebar` and `--background` are different colours in every theme and both modes, so one figure would be wrong on one of them. It is recorded rather than enforced for the guide line's reason and the owner's palette decision on the resting edges (2026-12-25) accepted it as it is: the edge separates two surfaces that are themselves distinguishable, and nothing is read on it or from it. Worth knowing before a theme is changed on the strength of this: every shipped theme binds `--sidebar-border` and `--border` to the same value today, which is why this range equals the `--border` against `--background` entry's; they are two roles all the same, and a theme is free to part them.",
       "recorded": [1.26, 1.57]
     },
     {
@@ -1688,7 +1682,7 @@
       "min": 3,
       "site": "dialog/ — the bottom sheet's grab handle, read against the --popover panel; chart/ — the rule above a stacked chart's total in its readout; location-map/ — the map box's resting edge in the field's dialog; frames/FrameInspector — the rule under the sheet's head (PANE_HEAD), read against the sheet's --popover panel",
       "enforced": false,
-      "why": "The bottom sheet's grab handle, a 40 by 4px bar of `--border` on the sheet's `--popover` panel, as the date field's private sheet already draws it. It reads 1.26 to 1.43 across the three themes and both modes, under 3:1 everywhere. The handle is decoration, `aria-hidden`: the close button, Escape and the scrim are what close the sheet, so nothing depends on seeing it. It is measured to catch a theme that bound `--border` to the panel's own value (1.00, a handle with no extent), and raising it to 3:1 would be one more edge in the palette decision on resting edges (CLAUDE.md, invariant 3).",
+      "why": "The bottom sheet's grab handle, a 40 by 4px bar of `--border` on the sheet's `--popover` panel, as the date field's private sheet already draws it. It reads 1.26 to 1.43 across the three themes and both modes, under 3:1 everywhere. The handle is decoration, `aria-hidden`: the close button, Escape and the scrim are what close the sheet, so nothing depends on seeing it. It is measured to catch a theme that bound `--border` to the panel's own value (1.00, a handle with no extent), and the owner's palette decision on the resting edges (2026-12-25) accepted it as it is rather than raising it to 3:1.",
       "recorded": [1.26, 1.43]
     },
     {

@@ -1065,9 +1065,12 @@ gate's indicator path:
   5.14 3.61 5.92.
 
 The tightest enforced figure the same ground added is a pair: `--muted-foreground` on a 50%
-`--muted` wash, 4.53 over the page and over a card in kingfisher light, 0.03 over the floor.
+`--muted` wash, 4.53 over the page and over a card in kingfisher light, 0.03 over the floor, until
+that theme's light ink moved on 2026-12-25 (5.28 now).
 
-**Repair:** the palette decisions that own them; no family changes its look for them.
+**Repair:** the handle needs none: the owner's palette decision of 2026-12-25 accepted it as it is,
+with the other resting edges. The count's fill is a fill, not a resting edge, and no decision names
+it; it stays recorded, for the palette decision that owns it. No family changes its look for them.
 
 ### The four table density steps: half a pixel, and two cut labels
 
@@ -8308,3 +8311,13 @@ they leave. Figures are the gate's own maths, in house order where six are given
   syntax inks over it read 1.67 to 5.10 and are recorded pairs, and the code ink over it is enforced
   (5.87 at worst). Selected code under the comment ink stays under 3:1 in every theme, by the owner's
   choice of a band that can be seen.
+- **Accepted: the resting edges under 3:1** (decision 6, option A). `--input`, `--border`, the
+  split button's divider and the panels' `ring-foreground/10` stay as they are and recorded; no new
+  role. The light `border-input` edges the record had no row for (the date picker's open-end label
+  and toggle, the PIN field's readout) are recorded now: 1.26 1.28 1.26 against the page and a card,
+  as `--border` reads, since every theme binds the two to one value in light. An optional 3:1 edge
+  role is ready on the page if a family is found whose edge is the only cue.
+- **Accepted: the appearance swatch's ring** (decision 7, option A). Against the fill it circles it
+  reads 4.81 4.59 5.18 2.65 3.13 3.08, graphite dark under 3:1, and off the diagonal graphite's
+  swatch is under 3:1 in every dark mode (2.65 to 2.76). The fill reads 5.32 or more against the
+  group, and the theme's name carries the choice.

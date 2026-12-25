@@ -11197,3 +11197,8 @@ records the decisions and the entries they promoted.
 - **5, the selection band, option A, as built.** The band is kept. The eight syntax inks on it are
   recorded pairs (1.67 to 5.10) and `--code-foreground` on it is enforced (5.87 at worst), the band
   spelled as `--code-selection` at a `mix` of 1 over `--code-surface`.
+- **6, the resting edges, option A, as built.** Accepted as they are, no new role. The light
+  `border-input` edges are recorded in the `--input` entries, which now read both modes (1.26 to
+  1.82 against the page, 1.26 to 1.66 against a card).
+- **7, the appearance swatch's ring, option A, as built.** Accepted and recorded; the entry's reason
+  says so.

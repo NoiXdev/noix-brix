@@ -172,3 +172,19 @@ describe('decision 5, the selection band', () => {
         expectEnforced(code[0]!, 'the code ink on the band');
     });
 });
+
+describe('decisions 6 and 7, the resting edges and the swatch ring', () => {
+    it('reads the --input edge in light as well, still recorded', () => {
+        for (const against of ['--background', '--card']) {
+            const entry = indicator('--input', against);
+            expect(entry.enforced, against).toBe(false);
+            expect((entry as Entry & { modes?: unknown }).modes, against).toBeUndefined();
+            expect(entry.recorded?.[0], against).toBe(1.26);
+        }
+    });
+
+    it('says in each recorded edge that the owner accepted it', () => {
+        expect(indicator('--input', '--background').why).toContain('2026-12-25');
+        expect(indicator('--foreground', '--primary', 0.25, '--muted').why).toContain('decision 7');
+    });
+});
