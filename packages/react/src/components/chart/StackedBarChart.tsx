@@ -24,8 +24,8 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { useAppearanceRevision } from './appearanceRevision';
 import { useChartInstance } from './useChartInstance';
 import { barAt, readoutPlace, type BarHit } from './barReadout';
+import { BAR_PLOT } from './chartClasses';
 import {
-    BAR_PLOT,
     READOUT,
     READOUT_HEADING,
     READOUT_ROW,
@@ -33,7 +33,7 @@ import {
     READOUT_TOTAL,
     READOUT_TOTAL_VALUE,
     READOUT_VALUE,
-} from './chartClasses';
+} from '../../lib/chartReadout';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's

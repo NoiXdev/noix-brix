@@ -7,7 +7,8 @@ import { createSSRApp, defineComponent, h, nextTick } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { Bar as BarStub } from 'vue-chartjs';
 import { provideUiLabels } from '../../labels';
-import { READOUT, BAR_PLOT } from './chartClasses';
+import { BAR_PLOT } from './chartClasses';
+import { READOUT } from '../../lib/chartReadout';
 import StackedBarChart from './StackedBarChart.vue';
 
 // See BarChart.test.ts: `Bar` is replaced and the colour strings handed to chart.js are asserted.

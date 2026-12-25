@@ -6,7 +6,8 @@ import { type ComponentProps, StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
-import { BAR_PLOT, READOUT } from './chartClasses';
+import { BAR_PLOT } from './chartClasses';
+import { READOUT } from '../../lib/chartReadout';
 import { StackedBarChart } from './StackedBarChart';
 
 // See BarChart.test.tsx: `Chart` is replaced by a recording class and the colour strings handed

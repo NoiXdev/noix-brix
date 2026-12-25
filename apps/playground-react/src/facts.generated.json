@@ -162,12 +162,12 @@
   "chart": {
     "composes": {},
     "deps": ["@noix-dev/brix-core", "@noix-dev/brix-tokens", "chart.js"],
-    "files": 17,
+    "files": 18,
     "fixed": 0,
-    "lines": 5781,
-    "roles": 15,
+    "lines": 5792,
+    "roles": 5,
     "source": "brix",
-    "tests": 7
+    "tests": 8
   },
   "chat": {
     "composes": {

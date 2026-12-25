@@ -30,12 +30,13 @@ import { EmptyState } from '../empty-state';
 import { useAppearanceRevision } from './appearanceRevision';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
 import {
+    LEGEND_BUTTON,
     READOUT,
     READOUT_HEADING,
     READOUT_RANGE,
     READOUT_ROW,
     READOUT_VALUE,
-} from './chartClasses';
+} from '../../lib/chartReadout';
 import {
     casingPlugin,
     crosshairPlugin,
@@ -212,8 +213,6 @@ function LineCanvas({
 
 const PLOT =
     'relative h-64 w-full rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
-const LEGEND_BUTTON =
-    'inline-flex items-center gap-[7px] rounded-md px-2 py-[3px] text-[12.5px] text-foreground hover:bg-muted aria-[pressed=false]:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 /**
  * A time series: one line per series over shared timestamps, on a linear axis of epoch

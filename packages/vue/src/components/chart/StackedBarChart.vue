@@ -29,8 +29,8 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { useAppearanceRevision } from './appearanceRevision';
 import { barAt, readoutPlace, type BarHit } from './barReadout';
+import { BAR_PLOT } from './chartClasses';
 import {
-    BAR_PLOT,
     READOUT,
     READOUT_HEADING,
     READOUT_ROW,
@@ -38,7 +38,7 @@ import {
     READOUT_TOTAL,
     READOUT_TOTAL_VALUE,
     READOUT_VALUE,
-} from './chartClasses';
+} from '../../lib/chartReadout';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
 
 interface StackDataset {
