@@ -221,6 +221,7 @@ describe('the root barrel', () => {
             'TimerChip',
             'ToastHost',
             'Tooltip',
+            'TreeDiagram',
             'TreeNav',
             'TreeNavSection',
             'UPDATE_POLL_MS',

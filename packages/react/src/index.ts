@@ -73,6 +73,15 @@ export type {
     SortableTreeNode,
     SortableTreeRowEndProps,
 } from './components/sortable-tree';
+export { TreeDiagram } from './components/tree-diagram';
+export type {
+    TreeDiagramAction,
+    TreeDiagramMoveAnswer,
+    TreeDiagramMoveRequest,
+    TreeDiagramNode,
+    TreeDiagramNodeSlotProps,
+    TreeDiagramTone,
+} from './components/tree-diagram';
 export type { RadioOption } from './components/radio-group';
 export type { SegmentedOption } from './components/segmented-choice';
 export { Rating } from './components/rating';

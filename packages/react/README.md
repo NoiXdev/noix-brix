@@ -436,6 +436,15 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   back (`false`), refuses with a reason drawn under the tree (a string) or is waited for (a
   promise). `actions(row)` draws a row's buttons and its menu; `empty` and `rowEnd` replace the
   empty line and add to a row's end. It is in the barrel.
+- `TreeDiagram`, with the types `TreeDiagramNode`, `TreeDiagramTone`, `TreeDiagramAction`,
+  `TreeDiagramMoveRequest`, `TreeDiagramMoveAnswer` and `TreeDiagramNodeSlotProps`: a tree drawn as
+  a diagram, an organisation chart or a breakdown. `nodes` are given flat, each naming its parent
+  by `parentKey`, and laid out by core's tidy tree (`orientation`: `down`, `up`, `across`,
+  `across-reverse`) as cards or pills (`template`), joined by connectors. `open`, `selected`,
+  `root`, `query` and `zoom` follow the prop translation. The tree view's keys walk it, Space
+  selects, Enter calls `onNodeOpen`; the filter hides what it does not find; `onLoad` loads an
+  `unloaded` branch; `onMove` answers a move as `SortableTree`'s does. Below `compactBelow` it is
+  an indented outline. It is in the barrel.
 - `Board`, with the types `BoardColumn`, `BoardCard`, `BoardMove` and `BoardMoveAnswer`: columns of
   cards a person moves. `columns` and `cards` in; every drop that changes a card's place asks
   `onMove`, which moves the card in the caller's data or returns a reason that refuses it.
