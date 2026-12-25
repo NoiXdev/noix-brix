@@ -575,5 +575,12 @@ The proof's lists name the door beside the month navigator: its first Vue applic
 from its subpath and renders it. The bare Vue application needs no new line, for the month
 navigator's reason: a barrel that reached the family would reach `CalendarPanel.vue`.
 
-**Not run.** The proof was not run for this door, and no run exported `GanttChart` from the barrel
-on purpose, so the claim that the graph checks catch it rests on the date fields' runs.
+The React twin takes the same door under the same name, `@noix-dev/brix-react/gantt-chart`, for
+the same reason: it takes `resolveWeekStart` from `date-picker/CalendarPanel.tsx`, the one React
+file that imports the three date libraries, and names none of them itself. The proof's React
+application imports it from its subpath and renders it, with a bundle witness for the family (its
+separator's `data-slot`, written in `GanttChart.tsx` alone), and the React date graph check reaches
+`gantt-chart/` beside the month navigator and the recurrence field.
+
+**Not run.** The proof was not run for either door, and no run exported `GanttChart` from either
+barrel on purpose, so the claim that the graph checks catch it rests on the date fields' runs.

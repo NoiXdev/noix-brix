@@ -728,6 +728,7 @@ describe('the comment composer door', () => {
         expect(under('components/date-range-picker/')).toEqual([]);
         expect(under('components/date-time-picker/')).toEqual([]);
         expect(under('components/calendar-view/')).toEqual([]);
+        expect(under('components/gantt-chart/')).toEqual([]);
         expect(under('components/month-navigator/')).toEqual([]);
         expect(under('components/recurrence-field/')).toEqual([]);
         expect(under('components/rule-builder/')).toEqual([]);
@@ -1015,6 +1016,45 @@ describe('the calendar view door', () => {
     it('is not reachable from the root barrel', () => {
         expect(read('./index.ts')).not.toMatch(/calendar-view/);
         expect(Object.keys(barrel)).not.toContain('CalendarView');
+    });
+});
+
+// The Gantt chart door, restated from the Vue package's own case: its week scale takes the week
+// start from the date picker family's calendar, as the calendar view does, so it is a door too.
+describe('the Gantt chart door', () => {
+    const read = (relative: string): string =>
+        readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+    const directory = `${dirname(fileURLToPath(import.meta.url))}/components/gantt-chart/`;
+    const sources = (): string[] =>
+        readdirSync(directory)
+            .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+            .map((file) => readFileSync(`${directory}${file}`, 'utf8'));
+
+    it('exports exactly GanttChart', async () => {
+        const door = await import('./components/gantt-chart');
+        expect(Object.keys(door)).toEqual(['GanttChart']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const manifest: { exports: Record<string, string> } = JSON.parse(read('../package.json'));
+        expect(manifest.exports['./gantt-chart']).toBe('./src/components/gantt-chart/index.ts');
+    });
+
+    it('takes the week start from the date picker family and names no library itself', () => {
+        const all = sources();
+        expect(all.some((source) => /from '\.\.\/date-picker\/CalendarPanel'/.test(source))).toBe(
+            true,
+        );
+        for (const source of all) {
+            expect(source).not.toMatch(
+                /from '(?:@internationalized\/date|react-aria|react-stately|radix-ui)(?:\/[^']*)?'/,
+            );
+        }
+    });
+
+    it('is not reachable from the root barrel', () => {
+        expect(read('./index.ts')).not.toMatch(/gantt-chart/);
+        expect(Object.keys(barrel)).not.toContain('GanttChart');
     });
 });
 

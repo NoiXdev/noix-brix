@@ -11149,7 +11149,7 @@ package.
 
 ### Stage 23, G: the Gantt chart, as built (2026-12-25)
 
-Built in the Vue package behind `@noix-dev/brix-vue/gantt-chart`, with its maths in core
+Built in both packages behind `@noix-dev/brix-vue/gantt-chart` and `@noix-dev/brix-react/gantt-chart`, with its maths in core
 (`ganttChart.ts`) and its words in `labels/gantt-chart.ts`. The owner approved every mode of the
 page, and every mode is built; what follows is what the built family does against the page.
 
@@ -11233,7 +11233,15 @@ page, and every mode is built; what follows is what the built family does agains
   and the suites in both packages assert that a grip, a link dot and a handle each reach their
   answer.
 
-The React twin follows in its own commit, from the same class strings.
+The React twin draws the same class strings (`parity:check` holds them equal) and takes the same
+keys, answers and live words. Its render state is one immutable object in `useState`, written only
+through `write`, with a mirror ref for the handlers and a separate ref for scratch values. Two
+things differ by the engine and are recorded rather than hidden: the wheel is taken by a native
+listener (`passive: false`), because React's own wheel listener is passive and cannot cancel the
+page's scroll, so a consumer's `onWheel` runs after the chart's zoom rather than before it; and a
+carry ends when focus leaves the row only after a second look a task later, because the menu
+library returns the focus to the row a task after its menu closes and the first look finds the
+page's body. Neither is seen in a browser (`docs/residuals.md`).
 
 ## Stage 24: a workflow builder and a rule builder (`stage-24-workflow-builder.html`, 2026-12-25)
 

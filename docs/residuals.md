@@ -8392,3 +8392,8 @@ they leave. Figures are the gate's own maths, in house order where six are given
 - **The hint bar names its keys in English glyphs**, as the sortable tree's does.
 - **The proof has not been run for the door**, and no run exported `GanttChart` from the barrel on
   purpose (ADR 0014's amendment of 2026-12-25).
+- **The React twin's two engine differences are seen in jsdom only.** A consumer's `onWheel` runs
+  after the chart's own Ctrl and wheel step, because the step is a native listener (React's wheel
+  listener is passive); and a carry that loses the focus to the page's body looks a second time a
+  task later before it puts the task back, because the menu library returns the focus to the row
+  only after its menu closes. Neither the order nor the second look is measured in a browser.

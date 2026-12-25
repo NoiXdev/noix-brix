@@ -128,6 +128,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/select', family: 'select' },
     { path: '/session', family: 'session' },
     { path: '/timeline', family: 'timeline' },
+    { path: '/gantt-chart', family: 'gantt-chart' },
     { path: '/timeline-rows', family: 'timeline-rows' },
     { path: '/timer-chip', family: 'timer-chip' },
     { path: '/split-button', family: 'split-button' },

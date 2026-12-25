@@ -130,6 +130,7 @@ import { DatePicker, UntilDatePicker } from '@noix-dev/brix-react/date-picker';
 import { DateRangePicker } from '@noix-dev/brix-react/date-range-picker';
 import { DateTimePicker } from '@noix-dev/brix-react/date-time-picker';
 import { CalendarView } from '@noix-dev/brix-react/calendar-view';
+import { GanttChart } from '@noix-dev/brix-react/gantt-chart';
 import { MonthNavigator } from '@noix-dev/brix-react/month-navigator';
 import { RecurrenceField } from '@noix-dev/brix-react/recurrence-field';
 import { RuleBuilder } from '@noix-dev/brix-react/rule-builder';
@@ -696,6 +697,16 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   the zone's short name. `timeZone` (the runtime's when unset; give it when the rows are drawn on a
   server) and `locale` read them, an optional `axis` sets the run, and a change is written back as
   an instant in the form given. It is in the barrel.
+- `GanttChart`, from `@noix-dev/brix-react/gantt-chart` (see "Families behind their own path"
+  above): tasks in phases as bars over calendar days at four scales, with progress, milestones,
+  dependencies, today's line, weekends and closed days, the critical path and a baseline, beside a
+  task column read as a tree. `open`, `selected`, `scale`, `critical`, `baseline` and
+  `columnWidth` follow the prop translation; `onTaskOpen` reports Enter or a double click and
+  `onRangeChange` the days drawn. With `editable` a task's dates, ends, progress, links and place in
+  the plan are carried by keyboard and dragged by pointer, and every change goes to an answer,
+  `onChange`, `onMove`, `onLink` or `onAdd`, which keeps it, refuses it (`false`), refuses it with a
+  reason (a string) or is waited for (a promise). `task` replaces a row's label and `empty` the line
+  of an empty chart.
 - `MonthNavigator`, from `@noix-dev/brix-react/month-navigator` (see "Families behind their own
   path" above): a small month of six weeks that moves a larger view. `date` ('YYYY-MM-DD') and
   `month` ('YYYY-MM') follow the prop translation (`onDateChange`, `onMonthChange`, `defaultDate`,

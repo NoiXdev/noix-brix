@@ -6,7 +6,7 @@
   "summary": "A Gantt chart: tasks in phases over calendar days, with dependencies, to plan and reschedule.",
   "playground": {
     "vue": "/gantt-chart",
-    "react": null
+    "react": "/gantt-chart"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -356,5 +356,453 @@
     ],
     "example": "<script setup lang=\"ts\">\nimport { GanttChart, type GanttTask } from '@noix-dev/brix-vue/gantt-chart';\nimport { ref } from 'vue';\n\nconst tasks = ref<GanttTask[]>([\n    { key: 'parts', label: 'Parts' },\n    {\n        key: 'order',\n        parentKey: 'parts',\n        label: 'Order the frame',\n        start: '2026-12-01',\n        end: '2026-12-04',\n        progress: 1,\n    },\n    {\n        key: 'fit',\n        parentKey: 'parts',\n        label: 'Fit the groupset',\n        start: '2026-12-07',\n        end: '2026-12-09',\n        dependsOn: ['order'],\n    },\n    {\n        key: 'ready',\n        label: 'Ready for pickup',\n        start: '2026-12-10',\n        milestone: true,\n        dependsOn: ['fit'],\n    },\n]);\n</script>\n\n<template>\n    <GanttChart :tasks=\"tasks\" label=\"Frame rebuild\" today=\"2026-12-07\" />\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react/gantt-chart",
+    "peers": ["@internationalized/date", "react-aria", "react-stately"],
+    "components": [
+      {
+        "name": "GanttChart",
+        "importPath": "@noix-dev/brix-react/gantt-chart",
+        "peers": ["@internationalized/date", "react-aria", "react-stately"],
+        "description": "A Gantt chart: tasks in phases, each a bar over calendar days, with its progress, milestones, dependencies of four kinds with a lag, today's line, weekends and closed days, the critical path, a baseline, assignees and a column set beside the names. Read-only unless `editable`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "ref",
+            "type": "Ref<HTMLDivElement>",
+            "required": false,
+            "default": null,
+            "description": "The chart's root.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tasks",
+            "type": "T[]",
+            "required": true,
+            "default": null,
+            "description": "The tasks, flat, each under a phase by `parentKey`, in the order they are drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The task column's name, and the head's title.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "editable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether tasks can be moved, resized, linked, moved in the plan and added.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "range",
+            "type": "{ start: string; end: string }",
+            "required": false,
+            "default": null,
+            "description": "The days shown; unset, the tasks' span with a week either side.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "bounds",
+            "type": "{ start?: string; end?: string }",
+            "required": false,
+            "default": null,
+            "description": "Where an edit may reach; unset, anywhere.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "today",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Today, 'YYYY-MM-DD'; unset, the clock in `timeZone`, read once the chart is mounted.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The IANA zone today is read in; the runtime's when unset.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The language dates are written in; the page's when unset.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "weekStart",
+            "type": "WeekStart",
+            "required": false,
+            "default": null,
+            "description": "The day a week starts on, for the week scale's marks; the locale's when unset.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "workWeek",
+            "type": "number[]",
+            "required": false,
+            "default": null,
+            "description": "The open weekdays, 0 Sunday to 6 Saturday; Monday to Friday when unset.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "closed",
+            "type": "string[] | ((date: string) => boolean)",
+            "required": false,
+            "default": null,
+            "description": "The closed dates, or a test of a date.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "scheduling",
+            "type": "'push' | 'free'",
+            "required": false,
+            "default": "'push'",
+            "description": "Whether a change pushes its successors (`push`) or leaves them (`free`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "columns",
+            "type": "GanttColumn[]",
+            "required": false,
+            "default": null,
+            "description": "The column set beside the names, in order: the head's \"Columns\" chooses and orders it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onColumnsChange",
+            "type": "(columns: GanttColumn[]) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultColumns",
+            "type": "GanttColumn[]",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "toolbar",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether the built-in head is drawn; without it the models are the caller's to drive.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "surface",
+            "type": "'card' | 'page'",
+            "required": false,
+            "default": "'card'",
+            "description": "What the box stands on: a card (the default) or the page's own ground.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "menuRows",
+            "type": "(task: T) => GanttMenuRow[]",
+            "required": false,
+            "default": null,
+            "description": "More rows in a task's menu, after the chart's own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onChange",
+            "type": "Answer<GanttChartChange>",
+            "required": false,
+            "default": null,
+            "description": "The task's dates or progress changed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onMove",
+            "type": "Answer<GanttChartMove>",
+            "required": false,
+            "default": null,
+            "description": "A task moved in the plan.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onLink",
+            "type": "Answer<GanttChartLink>",
+            "required": false,
+            "default": null,
+            "description": "A dependency was added, changed or removed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onAdd",
+            "type": "Answer<GanttChartAdd>",
+            "required": false,
+            "default": null,
+            "description": "A task was typed in the column; the caller writes it into `tasks`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The open phases' keys; unset, every phase is open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selected",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "The selected task's key.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSelectedChange",
+            "type": "(selected: string | null) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultSelected",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "scale",
+            "type": "GanttScale",
+            "required": false,
+            "default": null,
+            "description": "The scale of the time.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onScaleChange",
+            "type": "(scale: GanttScale) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultScale",
+            "type": "GanttScale",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "critical",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the critical path is drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onCriticalChange",
+            "type": "(critical: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultCritical",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "baseline",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the baseline is drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onBaselineChange",
+            "type": "(baseline: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultBaseline",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "columnWidth",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The task column's width in px, the column set included: 160 to half the box.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onColumnWidthChange",
+            "type": "(columnWidth: number) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultColumnWidth",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onTaskOpen",
+            "type": "(task: T) => void",
+            "required": false,
+            "default": null,
+            "description": "A task was opened: Enter on its row, a double press, or \"Open\" in its menu.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRangeChange",
+            "type": "(range: GanttChartRange) => void",
+            "required": false,
+            "default": null,
+            "description": "The days drawn changed, or the scale.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "task",
+            "type": "(scope: GanttTaskScope<T>) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A row's label in the task column; nothing pressable.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "bar",
+            "type": "(scope: GanttTaskScope<T>) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A bar's text, inside the bar or after it; nothing pressable.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "empty",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What an empty chart draws, in place of its line.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [
+      "GanttBy",
+      "GanttChartAdd",
+      "GanttChartAnswer",
+      "GanttChartChange",
+      "GanttChartLink",
+      "GanttChartMove",
+      "GanttChartPushed",
+      "GanttChartRange",
+      "GanttColumn",
+      "GanttMenuRow",
+      "GanttTask",
+      "GanttTaskScope"
+    ],
+    "example": "import { GanttChart, type GanttTask } from '@noix-dev/brix-react/gantt-chart';\n\nconst tasks: GanttTask[] = [\n    { key: 'parts', label: 'Parts' },\n    {\n        key: 'order',\n        parentKey: 'parts',\n        label: 'Order the frame',\n        start: '2026-12-01',\n        end: '2026-12-04',\n        progress: 1,\n    },\n    {\n        key: 'fit',\n        parentKey: 'parts',\n        label: 'Fit the groupset',\n        start: '2026-12-07',\n        end: '2026-12-09',\n        dependsOn: ['order'],\n    },\n    {\n        key: 'ready',\n        label: 'Ready for pickup',\n        start: '2026-12-10',\n        milestone: true,\n        dependsOn: ['fit'],\n    },\n];\n\nexport function Example() {\n    return <GanttChart tasks={tasks} label=\"Frame rebuild\" today=\"2026-12-07\" />;\n}\n"
+  }
 }
