@@ -143,8 +143,9 @@ gives the grounds of the three shipped themes; a theme of your own passes
 
 The colour is never changed. The on-wash ink and the ring move in lightness to
 reach 4.5:1 and 3:1, on their own grounds and on every enforced contract entry
-that draws them; a colour that still fails somewhere is applied as given, and
-the report lists every reading and every contract entry it touches. One colour
+that draws them whose grounds the theme's grounds give; a colour that still
+fails somewhere is applied as given, and the report lists every reading and
+every contract entry it touches. One colour
 serves both modes, so a colour dark enough for light fails in dark wherever the
 colour itself is drawn (`--primary`, and `--accent-base` and an unbound
 `--info`, which are the colour). The sheet is derived from the theme's grounds

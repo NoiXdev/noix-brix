@@ -6,8 +6,9 @@
  * The colour itself is `--primary` in both modes and is never moved. The roles that carry text
  * or mark focus on a ground (`--primary-on-wash`, `--ring`) are the colour moved in OKLCH
  * lightness only, hue kept, until they reach their floor on the grounds they are defined on and
- * on every enforced contract entry that draws them as its ink and whose ground the theme's grounds
- * give (a navigation row's `--sidebar-accent`, for one); where no lightness clears an entry, the
+ * on every enforced contract entry that draws them and whose ground the theme's grounds give (a
+ * navigation row's `--sidebar-accent`, for one; for the ring also an entry that reads a wash
+ * against it, the ring as its ground); where no lightness clears an entry, the
  * role keeps the lightness its own grounds need and the entry fails in the report. Chroma is given
  * up only where the moved colour would leave sRGB, and only as far as the gamut needs. Everything
  * returned is a `#rrggbb` hex value that `./contrast` reads.
@@ -110,7 +111,8 @@ interface Ground {
 
 /**
  * One thing a searched role must read on: a ground of the role's own definition, or an enforced
- * contract entry that draws the role as its ink. `ratio` is the figure for a trial value.
+ * contract entry that draws the role, as its ink or as a wash's ground. `ratio` is the figure for
+ * a trial value.
  */
 interface Target {
     label: string;
@@ -633,7 +635,8 @@ function reading(
  * reaches its end without the floor. The first lightness that clears is taken.
  *
  * `own` are the grounds the role is defined on, and `entries` the enforced contract entries that
- * draw the role as their ink. The search first asks for both; if no lightness clears them all, it
+ * read the role: those that draw it as their ink, and those that read a wash against it, with the
+ * role as their ground. The search first asks for both; if no lightness clears them all, it
  * asks for `own` alone, and the entry that cannot be met is left to fail in the report. Only `own`
  * can make it throw. Every target is a reading of the result.
  */
@@ -702,7 +705,9 @@ function brandRungs(lch: Lch): Record<string, { hex: string; reduced: boolean }>
 
 /**
  * The enforced `pairs` and `indicators` entries drawn in `mode` whose ink is `token` (named, or an
- * optional role the grounds leave unbound that falls back to it), as search targets. Every other
+ * optional role the grounds leave unbound that falls back to it), as search targets, and the
+ * enforced indicators whose ground is `token`: a wash read against it, as a focused block's ring
+ * on its tone wash is spelled (the wash as the ink, the ring as the ground). Every other
  * role of the entry must resolve from `fixed` (the roles of the colour alone), the surfaces or the
  * theme's other roles; an entry that needs a role none of them gives, or either searched role, or a
  * value the colour maths refuses, is skipped here (the report says so, or throws, as before).
@@ -758,11 +763,33 @@ function entryTargets(
     }
     for (const source of accentEntries.indicators) {
         const indicator = effective(source, mode);
-        if (
-            indicator === null ||
-            indicator.enforced === false ||
-            resolve(indicator.ink) !== token
-        ) {
+        if (indicator === null || indicator.enforced === false) {
+            continue;
+        }
+        if (resolve(indicator.against) === token && resolve(indicator.ink) !== token) {
+            // The searched role is the ground: a wash read against it, as a focused block's
+            // ring on its tone wash is spelled (the wash as the ink, the ring as the ground).
+            // A wash with its own backdrop does not move with the trial, so it is composited
+            // once; one without composites over the trial ring, as `indicatorRatio` reads it.
+            targets.push(
+                attempt(() => {
+                    const ink = value(indicator.ink);
+                    const alpha = indicator.alpha ?? 1;
+                    const inked =
+                        indicator.over === undefined
+                            ? null
+                            : wash(ink, value(indicator.over), alpha);
+                    parseColor(inked ?? ink);
+                    return {
+                        label: describeIndicatorInk(indicator),
+                        min: indicator.min,
+                        ratio: (trial) => contrastRatio(inked ?? wash(ink, trial, alpha), trial),
+                    };
+                }),
+            );
+            continue;
+        }
+        if (resolve(indicator.ink) !== token) {
             continue;
         }
         targets.push(

@@ -1,8 +1,7 @@
 # 0033 — An accent from one colour, derived at run time by the tokens package
 
-Amended on 2026-12-25: the ring entries the owner's palette decisions enforced with the ring as
-their ink now hold the derived ring; those with the ring as their ground are reported only
-("Amendment (2026-12-25)" below).
+Amended on 2026-12-25: the derived ring holds every enforced entry that draws it, as its ink
+and as the ground a wash is read against ("Amendment (2026-12-25)" below).
 
 Builds on [0021](0021-exported-theme-check.md) (the contract and the theme check are exported)
 and [0032](0032-shadow-root-wrapper.md) (inside a shadow root, an inner wrapper carries the theme).
@@ -136,19 +135,24 @@ owner's taste, the entries can be reported instead, as before this ruling. If a 
 one more token in each rule and one more line in this record. If constructed stylesheets prove
 unreliable somewhere, the `<style>` path is already there and can become the only one.
 
-## Amendment (2026-12-25): the ring is held where the palette decisions enforced it as an ink
+## Amendment (2026-12-25): the ring holds every enforced entry that draws it
 
-The search moves `--ring` until it clears every enforced contract entry that draws it as its ink
-and whose ground the theme's grounds give, and leaves an unenforced one to the report. The owner's
-palette decision on the ring bundle (ADR 0006's amendment of the same date) enforced `--ring`
-against `--sidebar-accent` and against `--accent`, so the search now holds a derived ring there
-too. The same decision enforced seven entries that read a wash against the ring, the ring as their
-ground: the calendar's ring on its success, warning, danger and info washes, the tree row's and the
-data table's drop-mark rings. The search reads only entries whose ink is the searched role, so it
-does not hold the ring there, and the report says when one fails: `#3d6b8e` in kingfisher dark fails
-the 10% `--warning` wash over a card against the ring at 2.97. Nothing else about the module
-changed. Measured over the suite's sweep of 288 colours (24
-hues, five lightnesses, three chromas, the ones inside sRGB) on the three shipped themes' grounds
-in both modes, 440 of the 1,728 derivations move their `--ring` a step, all of them on graphite's
-and noix's grounds, and no other role moves. A consumer who pinned a derived ring for such a colour
-sees it change.
+The search moves `--ring` until it clears every enforced contract entry that draws it and whose
+grounds the theme's grounds give, and leaves an unenforced one to the report. An entry draws the
+ring in one of two spellings: as its ink (the ring against a ground), or as its ground, a wash
+read against the ring, which is how a focused block's inset ring on its tone wash is written. The
+owner's palette decision on the ring bundle (ADR 0006's amendment of the same date) enforced the
+ring against `--sidebar-accent` and against `--accent`, and seven entries of the second spelling:
+the calendar's ring on its success, warning, danger and info washes and the drop-mark rings of
+the tree row and the data table row. The search holds all of them, together with the three of the
+second spelling that were enforced before (a hovered row's and a guide's `--muted` washes).
+
+Measured over the suite's sweep of 288 colours (24 hues, five lightnesses, three chromas, the ones
+inside sRGB) on the three shipped themes' grounds in both modes: before the search held these
+entries, its rings left 880 enforced ring readings failing across the 1,728 derivations, and now
+none. Against the module as it stood before the palette decisions, 440 derivations moved their
+`--ring` a step for the ink entries; the ground entries move 390 of them, measured against the
+module that held those (115 in kingfisher light, 85 in kingfisher dark, 75 in graphite light, 115
+in noix light), and no other role moves. The usage example `#3d6b8e` in kingfisher dark derives `#477599`, where
+the 10% `--warning` wash over a card read 2.97 against the earlier ring and reads 3.02. A consumer
+who pinned a derived ring for such a colour sees it change.

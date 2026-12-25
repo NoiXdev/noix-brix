@@ -6483,16 +6483,20 @@ tarball, finds the module in the bundle, and derives twelve roles in both modes 
 stylesheet over graphite's grounds in Node.
 
 **One colour for both modes fails in dark, where the colour itself is drawn.** `#3d6b8e`, the
-playground's default, passes everything in light over all three themes. In dark it fails 12
-enforced entries in graphite and 6 in kingfisher and noix (re-derived after the search covered the
-entries). The six all three share: `--primary` as a link's ink on the page and on a card (4.5:1),
-as the time and date footers' ink on a popover and on that footer's 10% `--primary` hover wash
-(4.5:1), and as the task and dialog bar against its `--muted` track and the ticked option box
-against the highlighted row's `--accent` fill (3:1). Graphite adds `--primary` against a card and
-a popover, `--accent-base` against the column, and `--info`, unbound and so the colour, against a
-card, a popover and the column (3:1). Every one draws the colour unmoved; no entry of the moved ink
-or ring fails. That is the owner's ruling (a failing colour is returned and reported); a second
-colour for dark is not in this slice.
+playground's default, passes everything in light over all three themes. In dark it fails 31
+enforced entries in graphite, 20 in kingfisher and 22 in noix (re-derived after the search held the
+ring where it is the ground a wash is read against). Every one is of one kind: the colour itself,
+read on a ground or a wash, or as the ground a wash or a fill is read against. As an ink or a
+shape, `--primary` fails as a link on the page and on a card, as the footers' ink on a popover and
+on their 10% `--primary` hover wash, and against the `--muted` track, the highlighted row's
+`--accent` and a filled navigation row (3:1 or 4.5:1 as the entry asks); graphite adds `--primary`
+against a card, a popover and the column, `--accent-base` against the column, and `--info`, unbound
+and so the colour, against a card, a popover and the column, and all three themes `--info` against
+`--muted`. As a ground, the colour is what a 2px `--primary` edge or a lift ring is, and the washes
+read against it fail: its own 10% and 20% washes, the 10% tone washes over a card, the 40% and 50%
+`--muted` washes and the field box's 30% `--input` wash (3:1). No entry of the moved ink or ring
+fails. That is the owner's ruling (a failing colour is returned and reported); a second colour for
+dark is not in this slice.
 
 **The search can move the ink further than the washes need.** `--primary-on-wash` and `--ring`
 also clear every enforced entry that draws them on a ground the theme gives (the navigation

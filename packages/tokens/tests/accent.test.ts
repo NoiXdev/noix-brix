@@ -98,17 +98,26 @@ describe('accentRoles', () => {
         const ring = report.roles.find((role) => role.token === '--ring')!;
         // Its two grounds, then the enforced entries it is drawn on whose grounds the call gives:
         // the month navigator's ring against a card and against a popover, and a data table
-        // card's outset ring against the page.
+        // card's outset ring against the page; and the enforced entries that read a wash against
+        // it, the ring as their ground: the calendar's info block (the unbound info tone falls
+        // back to the primary) and the drop-marked data table row over the page and over a card.
         expect(ring.readings.map((each) => each.against)).toEqual([
             '--background',
             '--card',
+            '10% --info over --card',
             '--card',
             '--popover',
             '--background',
+            '10% --primary over --background',
+            '10% --primary over --card',
         ]);
         for (const reading of ring.readings) {
-            expect(reading.ratio).toBeCloseTo(contrastRatio(roles['--ring']!, '#ffffff'), 6);
+            const ground = reading.against.startsWith('10% ')
+                ? wash('#0d4f4f', '#ffffff', 0.1)
+                : '#ffffff';
+            expect(reading.ratio).toBeCloseTo(contrastRatio(roles['--ring']!, ground), 6);
             expect(reading.min).toBe(3);
+            expect(reading.passes).toBe(true);
         }
         const foreground = report.roles.find((role) => role.token === '--primary-foreground')!;
         expect(foreground.readings[0]!.ratio).toBeCloseTo(contrastRatio('#ffffff', '#0d4f4f'), 6);
