@@ -1972,7 +1972,7 @@ which is why the proof asserts one copy in its Vue, React and Nuxt applications.
 
 It also means the `exports` map **is** the public API, that a syntax a consumer's toolchain
 cannot read is a breaking change, and that `src/index.ts` is the only door for the families in the barrel and **not** for
-fifteen — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
+sixteen — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
 from the number written here before, because it was stale by three the first time anyone checked.
 `DatePicker`, `DateRangePicker` and `DateTimePicker` ship as `@noix-dev/brix-vue/date-picker`,
 `@noix-dev/brix-vue/date-range-picker` and `@noix-dev/brix-vue/date-time-picker`, and carry
@@ -1986,6 +1986,8 @@ takes the week-start rule from `date-picker/CalendarPanel.vue` and declares no p
 (the ADR's amendment of 2026-12-17). `RecurrenceField` ships as
 `@noix-dev/brix-vue/recurrence-field` for the same reason: its builder's last date is a
 `DatePicker`, and it declares no peer of its own either (the ADR's amendment of 2026-12-19).
+`RuleBuilder` ships as `@noix-dev/brix-vue/rule-builder` for the same reason: a date rule's value
+is a `DatePicker`, and it declares no peer of its own (the ADR's amendment of 2026-12-25).
 `RichEditor`, `CodeEditor`, the two bar charts and the line chart ship as `@noix-dev/brix-vue/rich-editor`,
 `@noix-dev/brix-vue/code-editor` and `@noix-dev/brix-vue/chart`, and carry the fourteen editor packages (the eight they always need, with
 `@codemirror/lint` for the code editor's diagnostics and the rich editor's five preset libraries,
@@ -2061,8 +2063,8 @@ once listed here as planned — `rich-editor`, `code-editor`, `chart` — have a
 **The React package takes the same doors under the same names** (ADR 0014's two amendments of
 2026-12-08 and its amendment of 2026-12-09), and which of its families are doors is read from
 `packages/react/package.json`'s `exports` map, never from a count written here. Today that map
-names `calendar-view`, `month-navigator` and `recurrence-field` (doors for the date libraries
-they reach through `../date-picker`),
+names `calendar-view`, `month-navigator`, `recurrence-field` and `rule-builder` (doors for the
+date libraries they reach through `../date-picker`),
 `image-crop-dialog` and `image-upload` (`cropperjs`, `^2.3.1`), `chart` (`chart.js`,
 `^4.6.1`), `code-editor` (`codemirror`, `@codemirror/state`, `@codemirror/view`,
 `@codemirror/language` and `@lezer/highlight`, and `@codemirror/lint`, `^6.9.8`, which the
@@ -2077,7 +2079,8 @@ them carry no library of their own and are doors for what they import: `ImageUpl
 crop dialog, and `CommentComposer` and `ChatComposer` import the rich editor; the range and the date-and-time picker
 reach their libraries only through `../date-picker`, as in Vue, and so do `calendar-view` and
 `month-navigator`, which take only the calendar's week-start rule and the private date defaults
-from there, and `recurrence-field`, which takes the week-start rule and draws a `DatePicker`. The React families drive their
+from there, `recurrence-field`, which takes the week-start rule and draws a `DatePicker`, and
+`rule-builder`, which draws a `DatePicker` for a date rule's value. The React families drive their
 libraries with no wrapping package, so nothing stands for `vue-chartjs` and `@tiptap/core` is
 declared where the Vue package declares `@tiptap/vue-3`; and the date doors declare `react-aria`
 and `react-stately`, which the Vue ones do not, because the React calendar is React Aria's where
@@ -2948,7 +2951,8 @@ code:
 - **The prop translation is fixed**, so a consumer who knows one package can read the other.
   The default `v-model` is `value`, `onValueChange` and `defaultValue`; a named model `x` is `x`,
   `onXChange` and `defaultX`. An event is an `on…` callback. The default slot is `children`; a
-  named slot is a prop that takes a node or a render function. Fallthrough attributes are DOM props, and `className`
+  named slot is a prop that takes a node or a render function, and one whose name is the model's
+  (`value`) takes a `render` prefix (`RuleBuilder`'s `renderValue`). Fallthrough attributes are DOM props, and `className`
   lands on the same element the Vue class does. Two rules follow from how React composes
   props, and the Vue package keeps the first (ADR 0025). On one element a consumer's event
   handler runs first and the component's own after it, in both packages (measured in jsdom with
