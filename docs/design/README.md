@@ -52,7 +52,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-21-recurrence-timeline.html`                                  | a weekday's place in the recurrence builder, timeline days: approved 2026-12-24                  | —    |
 | `stage-22-wall-calendar-destructive-ink.html`                        | a wall calendar, a growing day head, a solid destructive ink: approved 2026-12-24                | —    |
 | `stage-23-gantt-tree-diagram.html`                                   | a Gantt chart and a tree diagram, two new families: approved 2026-12-25                          | —    |
-| `stage-24-workflow-builder.html`                                     | a workflow builder and a rule builder, two new families: a proposal, awaiting the owner          | —    |
+| `stage-24-workflow-builder.html`                                     | a workflow builder and a rule builder, two new families: approved 2026-12-25                     | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: proposal, awaiting the owner               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                         | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                        | —    |
@@ -11044,7 +11044,8 @@ calendar's bar edge has none.
 
 ## Stage 24: a workflow builder and a rule builder (`stage-24-workflow-builder.html`, 2026-12-25)
 
-**Status: proposal, awaiting the owner.** Two new families, W and R, each with its choices numbered
+**Status: approved by the owner on 2026-12-25, with every recommendation the page prints**, W-3 A
+among them (every built-in kind in this stage). Two new families, W and R, each with its choices numbered
 on the page and the recommended one first; every pairing is measured in house order on the page,
 and neither family as recommended needs a new contract entry (`pairs` stays 110, `indicators` 146,
 `roles` 71). One core change is proposed (W-8).
