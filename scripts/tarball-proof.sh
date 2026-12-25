@@ -19,6 +19,8 @@
 #   @noix-dev/brix-vue/month-navigator          the month navigator: a door for the calendar view's reason
 #   @noix-dev/brix-vue/recurrence-field         the recurrence field: a door because its last date is a
 #                                        DatePicker, which carries the date library
+#   @noix-dev/brix-vue/rule-builder             the rule builder: a door because a date rule's value is a
+#                                        DatePicker, for the recurrence field's reason
 #   @noix-dev/brix-vue/image-crop-dialog        the cropper dialog and the image field built on it: the
 #   @noix-dev/brix-vue/image-upload             doors that carry `cropperjs` (ADR 0014)
 #   @noix-dev/brix-vue/qr-code                  the QR code: the door that carries `uqr`, loaded with
@@ -92,6 +94,7 @@
 #   @noix-dev/brix-react/calendar-view       the calendar view, a door for what it imports, as in Vue
 #   @noix-dev/brix-react/month-navigator     the month navigator, a door for the same reason
 #   @noix-dev/brix-react/recurrence-field    the recurrence field, a door for what it imports, as in Vue
+#   @noix-dev/brix-react/rule-builder        the rule builder, a door for what it imports, as in Vue
 #   @noix-dev/brix-react/styles.css          its Tailwind source declaration
 # The one entry left: `./package.json`, in all four. Nothing imports it — a resolver reads it
 # — so there is no door here to open.
@@ -684,6 +687,8 @@ import { CalendarView } from '@noix-dev/brix-vue/calendar-view';
 import { MonthNavigator } from '@noix-dev/brix-vue/month-navigator';
 // The recurrence field, a door because its last date is the date picker.
 import { RecurrenceField } from '@noix-dev/brix-vue/recurrence-field';
+// The rule builder, a door because a date rule's value is the date picker.
+import { RuleBuilder } from '@noix-dev/brix-vue/rule-builder';
 // The two cropper families, through their own subpaths: the doors that carry `cropperjs`, which
 // is installed in this application (a declared dependency above); the scenario at the end does not
 // declare it.
@@ -756,6 +761,7 @@ createApp({
             h(CalendarView, { events: [{ id: 1, title: 'Wheel build', start: '2026-11-27T09:30' }], date: '2026-11-27' }),
             h(MonthNavigator, { date: '2026-11-27', marks: [{ day: '2026-11-27' }], weekNumbers: true }),
             h(RecurrenceField, { modelValue: 'FREQ=WEEKLY;BYDAY=FR', start: '2026-11-27', 'aria-label': 'Repeats' }),
+            h(RuleBuilder, { fields: [{ key: 'job.readySince', label: 'Ready since', type: 'date' }], label: 'Rules' }),
             // Both cropper doors, rendered for the reason the date fields are: used, so a bundler
             // resolves them. `src: null` keeps the dialog from touching the cropper at run time.
             h(ImageCropDialog, { open: false, src: null, onApply: () => {}, onCancel: () => {} }),
@@ -1710,6 +1716,8 @@ import { CalendarView } from '@noix-dev/brix-react/calendar-view';
 import { MonthNavigator } from '@noix-dev/brix-react/month-navigator';
 // The recurrence field, a door because its last date is the date picker.
 import { RecurrenceField } from '@noix-dev/brix-react/recurrence-field';
+// The rule builder, a door because a date rule's value is the date picker.
+import { RuleBuilder } from '@noix-dev/brix-react/rule-builder';
 // The QR code, through its own subpath: the door that carries `uqr`, installed in this application;
 // section 10's application does not declare it. The generator is loaded with `import()`.
 import { QrCode } from '@noix-dev/brix-react/qr-code';
@@ -1850,6 +1858,7 @@ createRoot(document.getElementById('app')).render(
         <CalendarView events={[{ id: 1, title: 'Wheel build', start: '2026-12-10T09:30:00Z' }]} defaultDate="2026-12-10" />
         <MonthNavigator defaultDate="2026-12-10" marks={[{ day: '2026-12-10' }]} weekNumbers />
         <RecurrenceField defaultValue="FREQ=WEEKLY;BYDAY=TH" start="2026-12-10" aria-label="Repeats" />
+        <RuleBuilder fields={[{ key: 'job.readySince', label: 'Ready since', type: 'date' }]} label="Rules" />
     </UiLabelsProvider>,
 );
 JS
@@ -2087,7 +2096,9 @@ grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
 # in `components/calendar-view/CalendarView.tsx` alone, the month navigator's its week column's
 # `data-slot`, `month-navigator-week-col`, written in `components/month-navigator/MonthNavigator.tsx`
 # alone, the recurrence field's its builder's `data-slot`, `recurrence-field-builder`, written in
-# `components/recurrence-field/RecurrenceField.tsx` alone, and the QR code's its skeleton's
+# `components/recurrence-field/RecurrenceField.tsx` alone, the rule builder's its Add a group
+# button's `data-slot`, `rule-builder-add-group`, written in
+# `components/rule-builder/RuleBuilder.tsx` alone, and the QR code's its skeleton's
 # `data-slot`, `qr-code-skeleton`, written in `components/qr-code/QrCode.tsx` alone, and the map's
 # its attribution's `data-slot`, `location-map-attribution`, written in
 # `components/location-map/LocationMap.tsx` alone, and the point map's its Show all button's
@@ -2107,6 +2118,7 @@ REACT_DOOR_FAMILY_WITNESSES=(
     'calendar-view-agenda-day|calendar-view-agenda-day|CalendarView|calendar-view'
     'month-navigator-week-col|month-navigator-week-col|MonthNavigator|month-navigator'
     'recurrence-field-builder|recurrence-field-builder|RecurrenceField|recurrence-field'
+    'rule-builder-add-group|rule-builder-add-group|RuleBuilder|rule-builder'
     'qr-code-skeleton|qr-code-skeleton|QrCode|qr-code'
     'location-map-attribution|location-map-attribution|LocationMap|location-map'
     'point-map-fit|point-map-fit|PointMap|point-map'
@@ -2379,7 +2391,7 @@ const noDoorFamilyFromBarrel = {
         // writes for one of them (the family imports the first two by subpath, so the stand-in's id
         // carries `react-aria/useCalendar` and the like, which the `[\/]` after the name matches).
         const dates = ids.filter((id) =>
-            /[\/]@noix-dev[\/]brix-react[\/].*[\/](date-picker|date-range-picker|date-time-picker|calendar-view|month-navigator|recurrence-field)[\/]|(^|[\/\0:])(react-aria([\/?:]|$)|react-stately([\/?:]|$)|@internationalized[\/])/.test(id),
+            /[\/]@noix-dev[\/]brix-react[\/].*[\/](date-picker|date-range-picker|date-time-picker|calendar-view|month-navigator|recurrence-field|rule-builder)[\/]|(^|[\/\0:])(react-aria([\/?:]|$)|react-stately([\/?:]|$)|@internationalized[\/])/.test(id),
         );
         if (dates.length > 0) {
             throw new Error(

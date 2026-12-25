@@ -11168,6 +11168,64 @@ against `--accent` (2.90 in noix light), in the owner's ring bundle. Avoided: a 
 light), which turns `--foreground` as `SORTABLE_TREE_META` does. The canvas depends on stage 23's
 B-4 and B-6 being approved, not on its B-1.
 
+**R as built, and how it differs from the page.** `RuleBuilder` shipped in both packages behind the
+R-4 A door, with the page's model, props, event and slot. The model, the operator table, the words
+and every edit are core's (`ruleBuilder.ts`), so W can write a branch's `when` with the same
+functions. Where the page left a choice open, or the build had to part from it:
+
+- **A new rule's field takes the focus and opens its list** by being pressed once it holds the
+  focus, because `SearchSelect` has no way to be opened from outside and its API stays as it is;
+  its search field then holds the focus. A press that changes nothing (a refused group) moves no
+  focus, and nor does one whose change the parent does not take: the focus waits for the group
+  written and is dropped when another is drawn.
+- **A change of field always drops the value** (a choice's option, an amount in another
+  currency's units), and keeps the operator only where the new type takes it. `ruleProblems` also
+  counts a choice's value none of its options holds, a text of white space only and a rule whose
+  key an earlier rule or group holds (`duplicate`).
+- **`RuleField`** is `{ key, label, type, group?, phrase?, options?, currency? }`: `group` groups
+  the field list ("Customer › Wants a text" in the trigger), `phrase` is the words a rule reads by
+  in place of "group › label" ("Customer wants a text is Yes"), `options` are a choice's and a
+  set's values, and `currency` a money field's (EUR when not given). A money amount is held in minor
+  units, as `MoneyField` holds it, and read in words as "EUR 120.00", the same in every language.
+- **The `value` slot is given more than the page names**: `{ rule, field, update }` and also
+  `invalid`, `describedBy` (the message's id), `label` ("Value") and `readonly`, so the caller's control can
+  carry the invalid edge, the description and a name; under `readonly` no problem is drawn, so it is
+  given `invalid: false` and no `describedBy`. A slot that draws nothing for a rule (a
+  `v-if`) keeps the builder's control. In React the slot is `renderValue`, because `value` is the
+  model, and `undefined` or `null` keeps the builder's.
+- **A new nested group takes the other match** ("Any of these" under "All of these"), with one empty
+  rule whose field takes the focus. **Removing a nested group's last rule removes the group**; an
+  empty group loaded that way is drawn as it is.
+- **Only a missing value and a shared key print a message.** A rule with no field or no operator
+  draws the invalid edge on that part and no words; a rule whose key another rule holds draws the
+  edge on its field and "This rule is listed twice" (`ruleBuilderDuplicate`), because nothing else
+  tells the two apart. Core's `ruleProblems` names all four kinds for the caller's own count. Rows
+  are keyed by place and key, so two such rules are both drawn (`docs/residuals.md`).
+- **A value its field's type cannot draw** (an object on a text field, say: core's
+  `ruleValueFits`) is drawn in a read-only input as it is, as an unknown field's value is, and
+  kept.
+- **`readonly` draws each rule as its words** (`RULE_BUILDER_WORDS`, `--foreground` at 14px, the
+  body ink on the page and on a card, entries already) and each group's match as its words in the
+  head's own string, with no field, operator, value, remove or add controls, so nothing is faded:
+  a halved ink is under every floor. Disabled controls at full strength would have needed a look
+  of their own on six shipped parts. A rule whose field or type the builder does not know reads
+  like its siblings, its key in place of the field. The value slot is still asked, with
+  `readonly`, and what it draws stands for the value after the rule's other words.
+- **`formatValue(value, field)`** words a value as the caller reads it (a date, an amount, a
+  `{ "$data": … }` reference), in a rule's name and under `readonly`; `undefined` keeps the
+  builder's. A rule with nothing chosen is named "Field: Not set" (`ruleBuilderEmptyRule`, a key
+  of its own, so a language words it whole).
+- **The head's "Match" word is `aria-hidden`**, and names the segmented choice instead
+  (`groupLabel`), so it is read once.
+- **Class strings beyond the page's three**: `RULE_BUILDER` (the root, `@container`, which the
+  520px query needs), `RULE_BUILDER_RULES`, `RULE_BUILDER_PARTS` (`contents`, and the three parts'
+  own grid under 520px), `RULE_BUILDER_VALUE`, `RULE_BUILDER_MESSAGE`, `RULE_BUILDER_HEAD`,
+  `RULE_BUILDER_FOOT`, `RULE_BUILDER_WORDS`, `RULE_BUILDER_ADD` and `RULE_BUILDER_REMOVE`. "Add a rule" and "Add a group"
+  are `--primary-on-wash` plain, underlined under the pointer, with the outset ring; the remove
+  button is a 28 x 32 ghost glyph in `--muted-foreground`, `--foreground` under the pointer.
+- **No contract entry**, as the page measured. The figures were not re-measured in a browser
+  (`docs/residuals.md`, "Rule builder").
+
 ## The palette decisions (`palette-decisions.html`, 2026-12-25)
 
 **Status: approved on 2026-12-25.** The owner took every recommendation on the page. Each group is

@@ -533,3 +533,27 @@ the sheet into the root's own stylesheet (`docs/usage.md`), where the restated u
 the root with the rest of the package's classes. The proof's graph checks already fail on any
 module path under `leaflet`, the sheet's included; the first applications' built CSS is asserted to
 carry it. Not run.
+
+## Amendment (2026-12-25): the rule builder door, a door for what it imports
+
+`@noix-dev/brix-vue/rule-builder` and `@noix-dev/brix-react/rule-builder` export `RuleBuilder`
+(and the type `RuleBuilderValueSlotProps`), and neither barrel names it. It is a door for the
+recurrence field's reason, as stage 24's approved page decided (R-4 A): a rule on a `date` field
+draws a `DatePicker` for its value, which carries the date library, or the three date libraries in
+React. It declares no peer of its own and names no library itself, which each package's entry
+suite holds. The model, its operators, its words and its edits are core's (`ruleBuilder.ts`), with
+no library, so a caller that only reads or writes rules needs no door at all.
+
+The Vue door is in `DOORS_COVERED`: its example renders under a server and hydrates without a
+warning (ADR 0034).
+
+The proof names it the usual ways. Its first Vue application and its React application import it
+from its subpath and render it. The React application asserts a family witness held to the
+one-writer rule, the Add a group button's `data-slot`, `rule-builder-add-group`, written in
+`RuleBuilder.tsx` alone, and the bare React application's date check names the family's directory
+beside the recurrence field. The bare Vue application needs no new line, for the month navigator's
+reason: a barrel that reached the family would reach `CalendarPanel.vue`.
+
+**Not measured for this door.** The proof was not run for this amendment, and no run exported
+`RuleBuilder` from either barrel on purpose, so the claim that the graph checks catch it rests on
+the date fields' runs, which reach the libraries through the same file.

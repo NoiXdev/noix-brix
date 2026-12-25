@@ -10,7 +10,7 @@ accent sets and density are set. For installation and a three-line start, see th
 import { Button, Dialog, Tabs } from '@noix-dev/brix-vue';
 ```
 
-Six components are **not** in that barrel, because they draw a calendar or reach the
+Seven components are **not** in that barrel, because they draw a calendar or reach the
 date fields' one, and that calendar needs a third-party library. Import each from its own
 path:
 
@@ -24,11 +24,13 @@ import { CalendarView } from '@noix-dev/brix-vue/calendar-view';
 import { MonthNavigator } from '@noix-dev/brix-vue/month-navigator';
 // The recurrence field's last date is a date field, so it is a door as well.
 import { RecurrenceField } from '@noix-dev/brix-vue/recurrence-field';
+// A date rule's value is a date field, so the rule builder is a door as well.
+import { RuleBuilder } from '@noix-dev/brix-vue/rule-builder';
 ```
 
 `@internationalized/date` is an optional peer dependency of `@noix-dev/brix-vue`. If you
-render one of the three date fields, the calendar view, the month navigator or the recurrence
-field, install it yourself
+render one of the three date fields, the calendar view, the month navigator, the recurrence
+field or the rule builder, install it yourself
 (`pnpm add @internationalized/date`): those subpaths rely on you declaring it.
 No other module of `@noix-dev/brix-vue` imports it. It is nonetheless present in your
 dependency tree when you declare nothing, transitively through `reka-ui`, which the
@@ -329,10 +331,12 @@ import { CalendarView } from '@noix-dev/brix-react/calendar-view';
 import { MonthNavigator } from '@noix-dev/brix-react/month-navigator';
 // The recurrence field's last date is a date field, so it is a door as well.
 import { RecurrenceField } from '@noix-dev/brix-react/recurrence-field';
+// A date rule's value is a date field, so the rule builder is a door as well.
+import { RuleBuilder } from '@noix-dev/brix-react/rule-builder';
 ```
 
 `react-aria` (`^3.54.0`), `react-stately` (`^3.52.0`) and `@internationalized/date` (`^3.12.4`)
-are optional peer dependencies of `@noix-dev/brix-react`. If you render a date field, the calendar view, the month navigator or the recurrence field, install them
+are optional peer dependencies of `@noix-dev/brix-react`. If you render a date field, the calendar view, the month navigator, the recurrence field or the rule builder, install them
 yourself. Nothing in the root barrel imports the paths or the libraries, so an application that
 never imports them installs and builds without them. The date fields take the same props as the Vue
 ones (`locale`, `format`, `weekStart`, and on the date and time field its zone, model and bounds)
@@ -474,9 +478,9 @@ of English defaults into your bundle, wherever it is called; the components neve
 ## Server rendering
 
 Every family in the root barrel of `@noix-dev/brix-vue` renders under a server and hydrates
-without a warning ([ADR 0034](decisions/0034-vue-server-rendering.md)). So do ten doors:
+without a warning ([ADR 0034](decisions/0034-vue-server-rendering.md)). So do eleven doors:
 `calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker`, `location-map`,
-`month-navigator`, `point-map`, `qr-code`, `recurrence-field` and `rich-editor`. The
+`month-navigator`, `point-map`, `qr-code`, `recurrence-field`, `rich-editor` and `rule-builder`. The
 other doors are client-only: `chart`, `chat-composer`, `code-editor`, `comment-composer`,
 `image-crop-dialog` and `image-upload`. The crop dialog and the image field cannot even be imported where there is no
 `HTMLElement`, so import them on the client only, for example as an async component that is
@@ -738,8 +742,8 @@ export default defineNuxtPlugin((nuxtApp) => {
 });
 ```
 
-**`pages/index.vue`.** The page draws barrel families and two of the eight covered doors, the date
-picker and the calendar view, and they render on the server; the other six covered doors are
+**`pages/index.vue`.** The page draws barrel families and two of the eleven covered doors, the date
+picker and the calendar view, and they render on the server; the other nine covered doors are
 covered by the package's own server suites, not by this application. The chart is the one
 client-only door the page draws: inside `<ClientOnly>`, here with a fallback text, and with its
 optional peers installed, or the build fails although the server never draws it. The other

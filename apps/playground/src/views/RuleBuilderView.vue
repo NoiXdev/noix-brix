@@ -85,7 +85,7 @@ const shown = pickUpRules();
             <DemoBlock
                 title="Narrow, at the touch size"
                 note="Below 520px of its own width a rule stacks its three parts beside the remove
-                      button. Under `data-brix-control-size='touch'` every part is 44px."
+                      button. Under `data-brix-control-size='touch'` the fields take the touch size."
             >
                 <div data-brix-control-size="touch" class="max-w-[360px]">
                     <RuleBuilder v-model="narrow" :fields="jobFields" label="Send a text when" />

@@ -8321,3 +8321,31 @@ they leave. Figures are the gate's own maths, in house order where six are given
   reads 4.81 4.59 5.18 2.65 3.13 3.08, graphite dark under 3:1, and off the diagonal graphite's
   swatch is under 3:1 in every dark mode (2.65 to 2.76). The fill reads 5.32 or more against the
   group, and the theme's name carries the choice.
+
+## Rule builder: what no browser has seen, and what is left
+
+- **No browser has drawn it.** The families' suites and both playground pages' suites run in jsdom;
+  the page's figures, the 520px container query that stacks a rule's parts, the touch size and
+  the right-to-left scene have not been looked at, and the playground's contrast walk has not been
+  run over the page.
+- **A value the builder cannot draw for its field is shown, not edited.** A `{ "$data": … }`
+  reference on a text field (W-18 A), or any value its field's type cannot draw (core's
+  `ruleValueFits`), is drawn in a read-only input as it is, JSON for an object, as a field the
+  builder does not know draws its value, until the caller draws it through the `value` slot
+  (`renderValue`); the rule keeps it.
+- **Two rules that share a key are edited and removed together.** The builder never makes one
+  (`ruleKey` takes a free key), so they come only from loaded data. Both are drawn, keyed by their
+  place, and under `invalid` both mark their field with "This rule is listed twice"; but every
+  write finds a rule by its key, so an edit or a remove reaches both, and their message ids are
+  one id. Telling them apart needs a key of their own, which is the caller's data to fix.
+- **A rule's name reads a date as written** (`2027-01-18`) and a caller's reference as JSON unless
+  the caller gives `formatValue`.
+- **The money amount is read as "EUR 120.00" in every language** unless the caller gives
+  `formatValue`, so the rule's name does not follow the reader's number format by itself.
+- **A React consumer installs the date libraries even with no date field**, the cost R-4 A names.
+- **The proof was not run** for the door; its lists name it.
+- **The touch size grows the fields but not the builder's own buttons.** Under
+  `data-brix-control-size='touch'` the search select, the selects and the inputs take the touch
+  height from `control-size.css`, while the remove button (32px high) and "Add a rule" and "Add a
+  group" (32px at least) keep their size: no rule there names them. Whether they join the touch
+  rules is the owner's.
