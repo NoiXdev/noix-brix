@@ -81,6 +81,7 @@ export function RecurrenceFieldView() {
     const [german, setGerman] = useState('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;UNTIL=20270630');
     const [moved, setMoved] = useState('FREQ=WEEKLY;BYDAY=MO');
     const [movedStart, setMovedStart] = useState(START);
+    const [follow, setFollow] = useState(true);
     const [course, setCourse] = useState('FREQ=WEEKLY;BYDAY=TU;COUNT=10');
     const [courseOff, setCourseOff] = useState(['2027-01-26T18:00']);
     // The open bench every Saturday, with no end: weekly only, and never ending.
@@ -418,7 +419,9 @@ export function RecurrenceFieldView() {
                     </DemoBlock>
                     <DemoBlock
                         title="A moved start"
-                        note="The weekday came from the start, so it follows the start when it moves."
+                        note="The weekday came from the start, so it follows the start when it moves. With
+                              Follow the start off, a stored rule keeps its days and writes
+                              nothing."
                     >
                         <div className="grid max-w-md gap-2">
                             <FormField label="Sharpen the chisels">
@@ -428,11 +431,20 @@ export function RecurrenceFieldView() {
                                         value={moved}
                                         onValueChange={setMoved}
                                         start={movedStart}
+                                        followStart={follow}
                                         locale="en-GB"
                                     />
                                 )}
                             </FormField>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <label className="flex items-center gap-2 text-sm">
+                                    <input
+                                        type="checkbox"
+                                        checked={follow}
+                                        onChange={(event) => setFollow(event.target.checked)}
+                                    />
+                                    Follow the start
+                                </label>
                                 <Button
                                     type="button"
                                     variant="outline"

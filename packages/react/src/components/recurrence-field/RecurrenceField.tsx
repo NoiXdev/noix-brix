@@ -148,6 +148,11 @@ export type RecurrenceFieldProps = Omit<
     occurrencesError?: boolean;
     /** Called when "Try again" is pressed beside the line that says the dates could not be listed. */
     onOccurrencesRetry?: () => void;
+    /**
+     * Rewrites the rule when `start` moves (core's `followStart`); `false` leaves its text as it
+     * is and writes nothing, for an event whose stored rule must keep its days.
+     */
+    followStart?: boolean;
     /** Greys the field out; nothing opens. */
     disabled?: boolean;
 };
@@ -236,7 +241,9 @@ const POSITIONS: RecurrencePosition[] = [1, 2, 3, 4, -1];
  * start follow the new one, and the field writes the rewritten rule (core's `followStart`). It
  * does so from a prop change, which a form does not do itself: never on the first render, never
  * when the value changes in the same render as the start, and never for a kept rule or a part the
- * person chose differently.
+ * person chose differently. `followStart={false}` turns it off, for an event that already has a
+ * stored rule: a moved start then leaves the rule's text as it is and writes nothing, while the
+ * sentence, the dates and the off-start warning still read the rule from the new start.
  *
  * `className` and `style` land on the root; every other prop (`id`, `aria-*`, handlers) on the
  * trigger, so `{...field.attrs}` from a `FormField` reaches it. Wording is the label contract's
@@ -264,6 +271,7 @@ export function RecurrenceField({
     occurrencesPending = false,
     occurrencesError = false,
     onOccurrencesRetry,
+    followStart: follow = true,
     disabled = false,
     className,
     style,
@@ -353,13 +361,13 @@ export function RecurrenceField({
     useEffect(() => {
         const before = seen.current;
         seen.current = { start, text };
-        if (before.start === start || before.text !== text) return;
+        if (!follow || before.start === start || before.text !== text) return;
         // A rule outside the limits is kept as given, as a rule the field cannot read is.
         const read = parseRecurrence(text, { start: before.start, timeZone });
         if (read.kind === 'rule' && !recurrenceWithin(read.rule, { frequencies, ends })) return;
         const next = followStart(text, before.start, start, { timeZone, weekStart: firstWeekday });
         if (next !== text) setCurrent(next);
-    }, [start, text, timeZone, firstWeekday, setCurrent, frequencies, ends]);
+    }, [start, text, timeZone, firstWeekday, setCurrent, frequencies, ends, follow]);
 
     // --- The builder. ---
 

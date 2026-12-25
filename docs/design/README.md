@@ -11598,3 +11598,19 @@ reads 9.34 9.63 9.65 6.23 5.79 6.05 in house order, and 6.29 under amber dark; t
 selected-day entries (the thirteenth and fourteenth of `indicators`) name every site and are
 enforced at 3:1. A today that is not selected keeps the orange ring, and a day inside a range,
 on its `bg-primary/20` band, keeps it too.
+
+## Consumer requests, 2026-12-25
+
+Two requests that add an option to a shipped family and draw no new look, so no page was made.
+
+### Recurrence field: an opt-out for following a moved start, as built (issue 227)
+
+`RecurrenceField` takes `followStart` (Vue `follow-start`), `true` by default, which is the
+behaviour of Stage 13's decision 7: a start that moves on its own rewrites the parts of the rule
+that came from it, and the field writes the rewritten rule. With `false` the field leaves the
+rule's text as it is and writes nothing, for an event that already has a stored rule (a weekly
+series on Mondays whose first date moves to a Tuesday still repeats on Mondays). Everything that
+reads the start still reads the new one: the sentence, the presets, the dates under the field and
+the builder's off-start warning. Turning the prop back on writes nothing by itself; only a start
+that moves after it does. Both packages, with suites in each; the playground's "A moved start"
+block has a "Follow the start" checkbox beside its button.

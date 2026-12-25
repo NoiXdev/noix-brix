@@ -156,6 +156,15 @@
             "source": "brix"
           },
           {
+            "name": "followStart",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Rewrites the rule when `start` moves (core's `followStart`); `false` leaves its text as it is and writes nothing, for an event whose stored rule must keep its days.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "disabled",
             "type": "boolean",
             "required": false,
@@ -383,6 +392,15 @@
             "default": null,
             "description": "Called when \"Try again\" is pressed beside the line that says the dates could not be listed.",
             "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "followStart",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Rewrites the rule when `start` moves (core's `followStart`); `false` leaves its text as it is and writes nothing, for an event whose stored rule must keep its days.",
+            "kind": "prop",
             "source": "brix"
           },
           {

@@ -22,6 +22,7 @@ const german = ref('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;UNTIL=20270630');
 
 const moved = ref('FREQ=WEEKLY;BYDAY=MO');
 const movedStart = ref(START);
+const follow = ref(true);
 
 // The evening repair course: ten Tuesdays at 18:00 from 19 January 2027, one of them called off.
 const COURSE_START = '2027-01-19T18:00';
@@ -381,7 +382,8 @@ function moveStart(): void {
             </DemoBlock>
             <DemoBlock
                 title="A moved start"
-                note="The weekday came from the start, so it follows the start when it moves."
+                note="The weekday came from the start, so it follows the start when it moves. With
+                      Follow the start off, a stored rule keeps its days and writes nothing."
             >
                 <div class="grid max-w-md gap-2">
                     <FormField v-slot="{ attrs }" label="Sharpen the chisels">
@@ -389,10 +391,15 @@ function moveStart(): void {
                             v-bind="attrs"
                             v-model="moved"
                             :start="movedStart"
+                            :follow-start="follow"
                             locale="en-GB"
                         />
                     </FormField>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="flex items-center gap-2 text-sm">
+                            <input v-model="follow" type="checkbox" />
+                            Follow the start
+                        </label>
                         <Button type="button" variant="outline" @click="moveStart">
                             Move the start
                         </Button>

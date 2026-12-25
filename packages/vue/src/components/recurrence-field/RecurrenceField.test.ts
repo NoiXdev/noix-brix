@@ -585,6 +585,61 @@ describe('RecurrenceField, a moved start', () => {
         expect(kept.values).toEqual([]);
         expect(chosen.values).toEqual([]);
     });
+
+    it('writes nothing with follow-start off, while the dates read the new start', async () => {
+        const { wrapper, values } = await mountField({
+            modelValue: 'FREQ=WEEKLY;BYDAY=MO',
+            followStart: false,
+            preview: true,
+        });
+        const dates = () =>
+            [...document.querySelectorAll('[data-slot="recurrence-field-date"] label')].map(
+                (label) => label.textContent,
+            );
+        expect(dates().slice(0, 2)).toEqual(['Mon, 18 Jan 2027', 'Mon, 25 Jan 2027']);
+        // Moved from a Monday to Tuesday 26 January: the series still repeats on Mondays.
+        await wrapper.setProps({ start: '2027-01-26' });
+        await flushPromises();
+        await settle();
+        expect(values).toEqual([]);
+        expect(trigger().textContent).toContain('Every week on Monday');
+        expect(dates().slice(0, 2)).toEqual(['Tue, 26 Jan 2027', 'Mon, 1 Feb 2027']);
+    });
+
+    it('writes nothing when follow-start is switched back on', async () => {
+        const { wrapper, values } = await mountField({
+            modelValue: 'FREQ=WEEKLY;BYDAY=MO',
+            followStart: false,
+        });
+        await wrapper.setProps({ start: '2027-01-26' });
+        await wrapper.setProps({ followStart: true });
+        await flushPromises();
+        await settle();
+        expect(values).toEqual([]);
+    });
+
+    it('warns of the new start with follow-start off', async () => {
+        const { wrapper } = await mountField({
+            modelValue: 'FREQ=WEEKLY;BYDAY=MO',
+            followStart: false,
+        });
+        await wrapper.setProps({ start: '2027-01-26' });
+        await settle();
+        await openBuilder();
+        expect(inDialog('[data-slot="recurrence-field-note"]')?.textContent?.trim()).toBe(
+            'The start, 26 January 2027, is not on this pattern. It still counts as the first time.',
+        );
+    });
+
+    it('still follows the start with follow-start on, as by default', async () => {
+        const { wrapper, values } = await mountField({
+            modelValue: 'FREQ=WEEKLY;BYDAY=MO',
+            followStart: true,
+        });
+        await wrapper.setProps({ start: '2027-01-26' });
+        await flushPromises();
+        expect(values).toEqual(['FREQ=WEEKLY;BYDAY=TU']);
+    });
 });
 
 describe('RecurrenceField, its words', () => {

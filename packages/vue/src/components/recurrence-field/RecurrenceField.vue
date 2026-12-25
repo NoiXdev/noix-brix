@@ -7,7 +7,7 @@ import {
     RECURRENCE_OCCURRENCE_LIMIT,
     describeRecurrence,
     expandRecurrence,
-    followStart,
+    followStart as followRuleStart,
     formatLabel,
     formatRecurrence,
     formatRecurrenceDate,
@@ -167,7 +167,9 @@ defineOptions({ inheritAttrs: false });
  * start follow the new one, and the field writes the rewritten rule (core's `followStart`). It
  * does so from a prop change, which a form does not do itself: never on the first render, never
  * when the value changes in the same tick as the start, and never for a kept rule or a part the
- * person chose differently.
+ * person chose differently. `:follow-start="false"` turns it off, for an event that already has a
+ * stored rule: a moved start then leaves the rule's text as it is and writes nothing, while the
+ * sentence, the dates and the off-start warning still read the rule from the new start.
  *
  * `class` and `style` land on the root; every other attribute (`id`, `aria-*`, listeners) on the
  * trigger, so `v-bind="attrs"` from a `FormField` reaches it. Wording is the label contract's
@@ -226,6 +228,11 @@ const props = withDefaults(
              * moves the focus to the dates' group.
              */
             occurrencesError?: boolean;
+            /**
+             * Rewrites the rule when `start` moves (core's `followStart`); `false` leaves its text
+             * as it is and writes nothing, for an event whose stored rule must keep its days.
+             */
+            followStart?: boolean;
             /** Greys the field out; nothing opens. */
             disabled?: boolean;
             class?: HTMLAttributes['class'];
@@ -246,6 +253,7 @@ const props = withDefaults(
         occurrencesLimited: false,
         occurrencesPending: false,
         occurrencesError: false,
+        followStart: true,
         disabled: false,
         class: undefined,
     },
@@ -372,11 +380,11 @@ function choose(next: unknown): void {
 // --- A moved start (decision 7). ---
 
 watch([() => props.start, value], ([start, now], [before, then]) => {
-    if (start === before || now !== then) return;
+    if (!props.followStart || start === before || now !== then) return;
     // A rule outside the limits is kept as given, as a rule the field cannot read is.
     const read = parseRecurrence(now, { start: before, timeZone: props.timeZone });
     if (read.kind === 'rule' && !recurrenceWithin(read.rule, limits.value)) return;
-    const next = followStart(now, before, start, {
+    const next = followRuleStart(now, before, start, {
         timeZone: props.timeZone,
         weekStart: firstWeekday.value,
     });
