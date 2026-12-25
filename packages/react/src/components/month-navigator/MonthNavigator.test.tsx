@@ -72,6 +72,18 @@ describe('MonthNavigator', () => {
         ]);
     });
 
+    it('draws a selected today ring in the fill ink', () => {
+        const { container } = draw({ date: '2026-12-09' });
+        const today = day(container, '2026-12-09');
+        expect(classes(today)).toEqual(
+            expect.arrayContaining([
+                'bg-primary',
+                'shadow-[inset_0_0_0_2px_var(--primary),inset_0_0_0_3.5px_var(--primary-foreground)]',
+            ]),
+        );
+        expect(classes(today).join(' ')).not.toContain('var(--brand-alt');
+    });
+
     it('draws each day state with the panel strings', () => {
         const { container } = draw({ date: '2026-12-11', min: '2026-12-03' });
         expect(classes(day(container, '2026-12-31'))).not.toContain('text-muted-foreground/60');

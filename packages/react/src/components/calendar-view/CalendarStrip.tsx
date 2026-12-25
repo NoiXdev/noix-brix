@@ -23,7 +23,7 @@ function weekStartOf(day: string): number {
  * Private. The compact presentation's week strip: seven `aria-pressed` buttons in one group named
  * by the week, in one roving tab stop (the chosen day, or the day the arrows last focused while it
  * is in the week). Each day draws its weekday, its number (the chosen day's filled, today's ringed,
- * a chosen today's ring drawn as an outline outside the fill) and up to three dots, all hidden from
+ * a chosen today's ring drawn inset on the fill in its ink) and up to three dots, all hidden from
  * assistive technology: the day's name says them. ArrowLeft and ArrowRight move in the reading
  * direction and stop at the week's ends, Home and End go to them, a press, Enter or Space chooses
  * the day (`onChoose`), PageUp and PageDown ask for the week before or after (`onPage`), and focus

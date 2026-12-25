@@ -42,6 +42,12 @@ export const MONTH_NAVIGATOR_DAY_LARGE = 'h-10 text-sm';
 export const MONTH_NAVIGATOR_DAY_OUTSIDE = 'text-muted-foreground/60';
 export const MONTH_NAVIGATOR_DAY_TODAY =
     'shadow-[inset_0_0_0_1.5px_var(--brand-alt)] dark:shadow-[inset_0_0_0_1.5px_var(--brand-alt-light)]';
+/**
+ * Today when it is selected: the ring in the fill's ink, which the fill's own pair holds, 2px in
+ * from the edge behind a strip of the fill, so the 2px inset focus ring never covers it.
+ */
+export const MONTH_NAVIGATOR_DAY_TODAY_SELECTED =
+    'shadow-[inset_0_0_0_2px_var(--primary),inset_0_0_0_3.5px_var(--primary-foreground)]';
 /** The shown range: an opaque `--muted` band, square inside and rounded at its ends. */
 export const MONTH_NAVIGATOR_DAY_BAND = 'bg-muted rounded-none';
 export const MONTH_NAVIGATOR_DAY_BAND_START = 'rounded-s-lg';

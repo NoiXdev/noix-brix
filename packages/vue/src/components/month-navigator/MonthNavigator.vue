@@ -46,6 +46,7 @@ import {
     MONTH_NAVIGATOR_DAY_OUTSIDE,
     MONTH_NAVIGATOR_DAY_SELECTED,
     MONTH_NAVIGATOR_DAY_TODAY,
+    MONTH_NAVIGATOR_DAY_TODAY_SELECTED,
     MONTH_NAVIGATOR_GRID,
     MONTH_NAVIGATOR_HEAD,
     MONTH_NAVIGATOR_HIDDEN,
@@ -297,7 +298,10 @@ function dayClass(day: string, outside: boolean, disabled: boolean, column: numb
         MONTH_NAVIGATOR_DAY,
         props.large && MONTH_NAVIGATOR_DAY_LARGE,
         outside && MONTH_NAVIGATOR_DAY_OUTSIDE,
-        day === todayDay.value && MONTH_NAVIGATOR_DAY_TODAY,
+        day === todayDay.value &&
+            (day === selected.value
+                ? MONTH_NAVIGATOR_DAY_TODAY_SELECTED
+                : MONTH_NAVIGATOR_DAY_TODAY),
         inBand && MONTH_NAVIGATOR_DAY_BAND,
         inBand && (day === band.value!.start || column === 0) && MONTH_NAVIGATOR_DAY_BAND_START,
         inBand && (day === band.value!.end || column === 6) && MONTH_NAVIGATOR_DAY_BAND_END,

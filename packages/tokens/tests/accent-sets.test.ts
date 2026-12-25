@@ -61,11 +61,6 @@ const SET_RANGES: Record<string, Record<string, Record<string, [number, number]>
             'info-success: --info and --success under tritanopia': [0.248, 0.248],
         },
         dark: {
-            // The date panel's today ring on a selected day (`date-picker/CalendarPanel.vue`): the
-            // set's dark --primary is #fb923c, kingfisher's --brand-alt-light, so the ring is the
-            // fill's own colour. Any orange dark primary collides with the orange ring; the chosen
-            // day keeps its fill and `aria-current`. Kept, not fixed (docs/residuals.md).
-            '--brand-alt-light against --primary': [1.0, 1.0],
             'info-success: --info and --success under normal': [0.252, 0.252],
             'info-success: --info and --success under tritanopia': [0.299, 0.299],
         },
@@ -220,6 +215,27 @@ describe('the accent sets, walked by the gate', () => {
                 ).toBeGreaterThanOrEqual(floor);
             }
         }
+    });
+
+    it('reads the today ring on a selected day in the fill ink, under amber dark too', () => {
+        // The set's dark --primary is #fb923c, kingfisher's --brand-alt-light, so the orange ring
+        // the date panel drew on a selected today was the fill's own colour (1.00). The ring takes
+        // the fill's ink since the owner's decision of 2026-12-25, enforced at 3:1.
+        const amber = walked.find(({ accent }) => accent === 'amber')!;
+        const rings = amber.report.readings.filter(
+            ({ mode, label }) =>
+                mode === 'dark' && label.startsWith('--primary-foreground against --primary'),
+        );
+        expect(rings.length).toBeGreaterThan(0);
+        for (const { value, enforced } of rings) {
+            expect(enforced).toBe(true);
+            expect(value).toBeGreaterThanOrEqual(3);
+        }
+        expect(
+            amber.report.readings.filter(({ label }) =>
+                label.includes('--brand-alt-light against --primary'),
+            ),
+        ).toEqual([]);
     });
 
     it("holds every unenforced reading to its range, or to the set's own", () => {

@@ -8,6 +8,9 @@ import DateRangePicker from './DateRangePicker.vue';
 process.env.TZ = 'Europe/London';
 
 const RING = 'shadow-[inset_0_0_0_1.5px_var(--brand-alt)]';
+// Today on a range's end takes the fill's ink for its ring (the owner's decision of 2026-12-25).
+const RING_ON_FILL =
+    'shadow-[inset_0_0_0_2px_var(--primary),inset_0_0_0_3.5px_var(--primary-foreground)]';
 
 const mounted: VueWrapper[] = [];
 
@@ -62,7 +65,10 @@ function ringed(): string[] {
     return [
         ...new Set(
             [...document.body.querySelectorAll<HTMLElement>('[data-date]')]
-                .filter((cell) => cell.className.includes(RING))
+                .filter(
+                    (cell) =>
+                        cell.className.includes(RING) || cell.className.includes(RING_ON_FILL),
+                )
                 .map((cell) => cell.dataset.date!),
         ),
     ];

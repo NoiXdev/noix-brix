@@ -45,6 +45,7 @@ import {
     MONTH_NAVIGATOR_DAY_OUTSIDE,
     MONTH_NAVIGATOR_DAY_SELECTED,
     MONTH_NAVIGATOR_DAY_TODAY,
+    MONTH_NAVIGATOR_DAY_TODAY_SELECTED,
     MONTH_NAVIGATOR_GRID,
     MONTH_NAVIGATOR_HEAD,
     MONTH_NAVIGATOR_HIDDEN,
@@ -293,7 +294,8 @@ export function MonthNavigator({
             MONTH_NAVIGATOR_DAY,
             large && MONTH_NAVIGATOR_DAY_LARGE,
             outside && MONTH_NAVIGATOR_DAY_OUTSIDE,
-            day === todayDay && MONTH_NAVIGATOR_DAY_TODAY,
+            day === todayDay &&
+                (day === selected ? MONTH_NAVIGATOR_DAY_TODAY_SELECTED : MONTH_NAVIGATOR_DAY_TODAY),
             inBand && MONTH_NAVIGATOR_DAY_BAND,
             inBand && (day === band.start || column === 0) && MONTH_NAVIGATOR_DAY_BAND_START,
             inBand && (day === band.end || column === 6) && MONTH_NAVIGATOR_DAY_BAND_END,

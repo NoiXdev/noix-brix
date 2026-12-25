@@ -272,17 +272,24 @@ function dayClass(iso: string, viewMonth: number, dayMonth: number): string {
     const end = 'data-range-end' in marks;
     const bothEnds = Boolean(props.range?.from && props.range?.to);
     const selected = !props.range && iso === props.selected;
+    const filled = selected || start || end;
     return cn(
         'text-foreground hover:bg-primary/10 w-full rounded-lg tabular-nums transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
         props.large ? 'h-10 text-sm' : 'h-8 text-[12.5px]',
         dayMonth !== viewMonth && 'text-muted-foreground/60',
-        // Today: an orange ring, next to the aria-current mark.
+        // Today: an orange ring, next to the aria-current mark. On the selected fill the ring is
+        // the fill's ink, which the fill's own pair holds (5.79 at worst, noix light): the orange
+        // read 1.05 to 3.08 against it in light and 1.03 to 1.53 in dark. It stands 2px in from
+        // the edge behind a strip of the fill, so the 2px inset focus ring never covers it and
+        // the two are not taken for each other (the owner's decision of 2026-12-25).
         iso === todayIso.value &&
-            'shadow-[inset_0_0_0_1.5px_var(--brand-alt)] dark:shadow-[inset_0_0_0_1.5px_var(--brand-alt-light)]',
+            (filled
+                ? 'shadow-[inset_0_0_0_2px_var(--primary),inset_0_0_0_3.5px_var(--primary-foreground)]'
+                : 'shadow-[inset_0_0_0_1.5px_var(--brand-alt)] dark:shadow-[inset_0_0_0_1.5px_var(--brand-alt-light)]'),
         'data-in-range' in marks && 'bg-primary/20 rounded-none',
         bothEnds && start && !end && 'rounded-r-none',
         bothEnds && end && !start && 'rounded-l-none',
-        (selected || start || end) &&
+        filled &&
             'bg-primary text-primary-foreground hover:bg-primary focus-visible:ring-primary-foreground font-bold',
         !isWithin(iso, props.min, props.max) &&
             'text-muted-foreground/50 cursor-not-allowed line-through hover:bg-transparent',

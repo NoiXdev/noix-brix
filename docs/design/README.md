@@ -7248,7 +7248,7 @@ new site). **Under the floor**: the rule under the strip (the recorded `--border
 row rule); a caller's danger badge on a hovered row, 4.43 in kingfisher light, a wash over a wash
 with no spelling, which travels with the destructive-hover decision. The weekday on a hovered day
 clears its floor by only 0.03 in kingfisher light. **Under the floor in a rejected option**: the date panel's ring
-on a filled chosen today, 1.03 to 3.08.
+on a filled chosen today, 1.05 to 3.08 in light and 1.03 to 1.53 in dark.
 
 **What the shipped parts do differently from the page:** see "Stage 12: calendar view on a phone,
 as built" below.
@@ -8360,8 +8360,9 @@ and the last day 00:00 until its end, in the agenda and in the compact list alik
   caller's danger badge on a hovered row reads 4.43 5.02 5.33 4.70 4.68 5.45 and the rule under the
   strip 1.26 1.32 1.28 1.33 1.26 1.43, as the page says.
 - **Today's ring on the strip day's hover wash** (fix wave, by hand with `contrast.ts`, no
-  entry): a strip day under the pointer takes `hover:bg-muted/50`, so a chosen today's outline,
-  and an unchosen today's inset ring, which draws the same colour, read against that wash: 2.91
+  entry): a strip day under the pointer takes `hover:bg-muted/50`, so an unchosen today's inset
+  ring reads against that wash (a chosen today's ring is drawn on its fill since the palette
+  decisions' deviation of 2026-12-25, and is no longer read against it): 2.91
   7.28 5.45 7.26 5.84 6.76 in house order, **under 3:1 in kingfisher light only**, against the
   card's 3.04 7.91 5.69 7.80 6.08 7.28. The day's name and `aria-current` carry today; it travels
   with the rung decisions (`docs/residuals.md`).
@@ -11246,9 +11247,9 @@ records the decisions and the entries they promoted.
 - **3, the accent sets, option B, as built.** The repository's `theme:check` walks each set over its
   theme (`packages/tokens/tests/accent-sets.test.ts`); the exported `checkTheme` does not, by the
   owner's ruling. amber light binds `--accent-base` `#d4621f` and `--primary` and `--ring`
-  `#a34c17`; `--primary-on-wash` stays `#8f4214`. Amber dark's today ring on a selected day reads
-  1.00 against the fill and is recorded for the set, not fixed; amber's and indigo's info-success
-  distances are recorded per set too.
+  `#a34c17`; `--primary-on-wash` stays `#8f4214`. Amber dark's today ring on a selected day read
+  1.00 against the fill and was recorded for the set at first; the deviation below closed it.
+  amber's and indigo's info-success distances are recorded per set.
 - **4, the danger wash ink, option A, as built.** `--destructive-on-wash` is `#c00012` in kingfisher
   light, `#f58b7f` in graphite dark and `#ad2619` in noix light; 18 readings move, and the chosen
   row's danger badge is enforced (4.60 at worst).
@@ -11260,3 +11261,24 @@ records the decisions and the entries they promoted.
   1.82 against the page, 1.26 to 1.66 against a card).
 - **7, the appearance swatch's ring, option A, as built.** Accepted and recorded; the entry's reason
   says so.
+
+**Deviation, approved by the owner on 2026-12-25: the today ring on a selected day.** The approved
+pages draw today's ring in `--brand-alt` (`--brand-alt-light` in dark) on every day, the selected
+one included, and on the compact strip's chosen today as an outline 2px outside the fill. Against
+the selected `--primary` fill the orange read 1.05 to 3.08 in light and 1.03 to 1.53 in dark, and
+1.00 under kingfisher's amber set in dark, whose `--primary` is that orange; no single colour
+clears both the fill and the grounds (2.58 at best). The owner chose the fill's ink: a today ring
+on a selected day is an inset 1.5px ring of `--primary-foreground`, as the focus ring there already
+is, in every theme and both packages. On the date panel's selected day and a range's ends
+(`date-picker/CalendarPanel.vue`, `dayClass`) and the month navigator's selected today
+(`MONTH_NAVIGATOR_DAY_TODAY_SELECTED`) the ring stands 2px in from the edge behind a strip of the
+fill, `shadow-[inset_0_0_0_2px_var(--primary),inset_0_0_0_3.5px_var(--primary-foreground)]`, so
+the 2px inset focus ring, drawn over the same edge, never covers it and the two are not taken for
+each other (the owner's second decision of 2026-12-25). The strip's chosen today
+(`CALENDAR_STRIP_NUMBER_CHOSEN_TODAY`) keeps a 1.5px inset ring with no gap, on the fill now rather
+than outside it, because the strip's focus ring is drawn on the day button and never reaches the
+number. It
+reads 9.34 9.63 9.65 6.23 5.79 6.05 in house order, and 6.29 under amber dark; the contract's two
+selected-day entries (the thirteenth and fourteenth of `indicators`) name every site and are
+enforced at 3:1. A today that is not selected keeps the orange ring, and a day inside a range,
+on its `bg-primary/20` band, keeps it too.

@@ -1026,13 +1026,6 @@ holds every kingfisher set to every entry (ADR 0021's amendment). The exported `
 reads a theme's three selectors only, by the owner's ruling, so a consumer's own sets are measured
 by nothing unless they take the same steps (`docs/usage.md`).
 
-- **Amber dark's today ring on a selected day reads 1.00 against the fill.** The date panel's
-  today ring (`date-picker/CalendarPanel.vue`) is `--brand-alt-light`, `#fb923c`, and amber dark's
-  `--primary` is that same orange, so on a selected today the ring is the fill's own colour
-  (the theme-level entry is recorded at 1.03-1.53). Any orange dark primary collides with the
-  orange ring. The chosen day keeps its fill and `aria-current`; the suite records the reading for
-  the set. **Repair:** the owner's, if ever: a ring that leaves the orange in that set, or a set
-  primary that does.
 - **The info-success distance under a set is recorded per set.** No shipped theme binds the info
   roles, so under amber and indigo the info tone is the set's primary, which sits further from
   success than the theme's teal (amber light 0.203 under normal vision, indigo dark 0.215); the
@@ -5582,7 +5575,7 @@ never read as saying anything about the scripts.
   event in a crowded day is still reachable from "+n more", which is the only way to the rest of
   that day in the month, unless `showAllEvents` lists them in the cell.
 - **The compact presentation was not seen in a browser** (stage 12, 2026-12-18). The strip, its
-  dots, the filled chosen number, the outline ring 2px outside a chosen today's fill, the day list
+  dots, the filled chosen number, the inset `--primary-foreground` ring on a chosen today's fill, the day list
   and their touch sizes are read from the class strings, `control-size.css` and the suites; no
   browser has painted them and the `?dev` instrument was not run on the "On a phone" blocks. Under
   `layout="auto"` a Vue page draws one full frame before a phone turns compact (a React client
@@ -5600,8 +5593,8 @@ never read as saying anything about the scripts.
   on the 50% `--muted` wash over a card, 4.53 6.36 5.37 6.70 5.33 7.07, the table row's entry.
 - **Today's ring on a hovered strip day reads 2.91 in kingfisher light**, under 3:1: `--brand-alt`
   against the 50% `--muted` wash over a card (2.91 7.28 5.45 7.26 5.84 6.76 in house order, by hand
-  with `contrast.ts`), for a chosen today's outline and an unchosen today's inset ring alike. The
-  day's name and `aria-current` carry today, so it travels with the rung decisions beside the
+  with `contrast.ts`), for an unchosen today's inset ring; a chosen today's ring is drawn on its
+  fill and is not read against the wash. The day's name and `aria-current` carry today, so it travels with the rung decisions beside the
   date fields' ring.
 - **The agenda and the week order a timed job over several days differently.** The agenda places
   it among the day's timed rows by the minute its part starts; the week draws it in its all-day

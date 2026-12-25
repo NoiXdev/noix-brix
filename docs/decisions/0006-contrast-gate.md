@@ -96,8 +96,11 @@ entry that has left its range upwards.
    theme, and `checkTheme` does not (ADR 0021's amendment of the same date). kingfisher's amber
    light set binds `--accent-base` `#d4621f` (3.61 against the column, it read 2.91) and
    `--primary` and `--ring` `#a34c17` (5.05 on its own wash, it read 4.31). A set's unenforced
-   readings that the theme-level ranges do not describe are recorded per set in the suite,
-   amber dark's today ring on a selected day (1.00) among them.
+   readings that the theme-level ranges do not describe are recorded per set in the suite.
+   Amber dark's today ring on a selected day read 1.00, the orange ring on an orange fill; the
+   owner's decision of the same date gives a today ring on a selected day the fill's ink,
+   `--primary-foreground`, in every theme, and the two selected-day entries are enforced (5.79 at
+   worst, noix light; 6.29 under amber dark).
 4. **The danger wash ink.** `--destructive-on-wash` is its own deeper (or, in dark, lighter)
    value where it fell short on a ground a step off the page: `#c00012` in kingfisher light,
    `#f58b7f` in graphite dark and `#ad2619` in noix light. The danger badge on a chosen row's

@@ -1426,7 +1426,7 @@
       "modes": {
         "dark": null
       },
-      "site": "date-picker/CalendarPanel.vue:211 — the inset ring marking today, on the popover surface the panel sits on; calendar-view/ — the same ring on today's number in a month cell and a week column, on a card, which is the popover's colour in every theme and mode; month-navigator/ — today's inset ring on a day, in a popover and on a card; calendar-view/ — the compact strip's today number, and the outline 2px outside a chosen today's fill, on the card"
+      "site": "date-picker/CalendarPanel.vue (dayClass) — the inset ring marking today, on the popover surface the panel sits on; calendar-view/ — the same ring on today's number in a month cell and a week column, on a card, which is the popover's colour in every theme and mode; month-navigator/ — today's inset ring on a day, in a popover and on a card; calendar-view/ — the compact strip's today number when it is not chosen, on the card"
     },
     {
       "ink": "--brand-alt-light",
@@ -1435,31 +1435,25 @@
       "modes": {
         "light": null
       },
-      "site": "date-picker/CalendarPanel.vue:211 — the same ring in dark mode, which takes the lighter role; calendar-view/ — the same ring on today's number in dark mode, on a card; month-navigator/ — today's inset ring on a day, in a popover and on a card; calendar-view/ — the compact strip's today number, and the outline 2px outside a chosen today's fill, on the card"
+      "site": "date-picker/CalendarPanel.vue (dayClass) — the same ring in dark mode, which takes the lighter role; calendar-view/ — the same ring on today's number in dark mode, on a card; month-navigator/ — today's inset ring on a day, in a popover and on a card; calendar-view/ — the compact strip's today number when it is not chosen, on the card"
     },
     {
-      "ink": "--brand-alt",
+      "ink": "--primary-foreground",
       "against": "--primary",
       "min": 3,
       "modes": {
         "dark": null
       },
-      "site": "date-picker/CalendarPanel.vue:211 — the today ring on a selected day, read against the --primary fill it sits on",
-      "enforced": false,
-      "why": "Under 3:1 in light mode in graphite (1.70) and noix (1.05); kingfisher clears it (3.08). The ring is the only visual cue that a selected day is today: the selected fill and bold weight say selected, exactly as on any other selected day. Where the ring is under 3:1 it is effectively absent, so for a sighted user a selected today is indistinguishable from any other selected day. aria-current=\"date\" is still set and is tested, so the information is not lost to assistive technology. The component draws it this way; the figures are recorded rather than enforced, pending the owner's decision.",
-      "recorded": [1.05, 3.08]
+      "site": "date-picker/CalendarPanel.vue (dayClass) — the today ring on a selected day or a range's end, which takes the fill's ink on the --primary fill, 2px in from the edge behind a strip of the fill so the inset focus ring never covers it, by the owner's decisions of 2026-12-25 (the orange ring read 1.05 to 3.08 there in light and 1.03 to 1.53 in dark); month-navigator/monthNavigatorClasses.ts — MONTH_NAVIGATOR_DAY_TODAY_SELECTED, the same ring on a selected today; calendar-view/calendarClasses.ts — CALENDAR_STRIP_NUMBER_CHOSEN_TODAY, the compact strip's chosen today, a 1.5px inset ring of the fill's ink on the chosen number's fill, with no gap because the strip's focus ring is drawn on the day button and never covers the number, where an orange outline stood 2px outside it on the card: in light, 9.34 9.65 5.79 (kingfisher, graphite, noix)"
     },
     {
-      "ink": "--brand-alt-light",
+      "ink": "--primary-foreground",
       "against": "--primary",
       "min": 3,
       "modes": {
         "light": null
       },
-      "site": "date-picker/CalendarPanel.vue:211 — the today ring on a selected day in dark mode, read against the --primary fill it sits on",
-      "enforced": false,
-      "why": "Under 3:1 in dark mode in every theme: kingfisher 1.53, graphite 1.21, noix 1.03. The ring is the only visual cue that a selected day is today: the selected fill and bold weight say selected, exactly as on any other selected day. Where the ring is under 3:1 it is effectively absent, so for a sighted user a selected today is indistinguishable from any other selected day. aria-current=\"date\" is still set and is tested, so the information is not lost to assistive technology. The component draws it this way; the figures are recorded rather than enforced, pending the owner's decision.",
-      "recorded": [1.03, 1.53]
+      "site": "date-picker/CalendarPanel.vue (dayClass) — the today ring on a selected day or a range's end, which takes the fill's ink on the --primary fill, 2px in from the edge behind a strip of the fill so the inset focus ring never covers it, by the owner's decisions of 2026-12-25 (the orange ring read 1.05 to 3.08 there in light and 1.03 to 1.53 in dark); month-navigator/monthNavigatorClasses.ts — MONTH_NAVIGATOR_DAY_TODAY_SELECTED, the same ring on a selected today; calendar-view/calendarClasses.ts — CALENDAR_STRIP_NUMBER_CHOSEN_TODAY, the compact strip's chosen today, a 1.5px inset ring of the fill's ink on the chosen number's fill, with no gap because the strip's focus ring is drawn on the day button and never covers the number, where an orange outline stood 2px outside it on the card: in dark, 9.63 6.23 6.05 (kingfisher, graphite, noix), and 6.29 under kingfisher's amber set, whose dark --primary is the orange ring's own colour"
     },
     {
       "ink": "--code-foreground",

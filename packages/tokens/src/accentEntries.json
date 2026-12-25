@@ -312,25 +312,23 @@
     },
     {
       "index": 12,
-      "ink": "--brand-alt",
+      "ink": "--primary-foreground",
       "against": "--primary",
       "min": 3,
       "modes": {
         "dark": null
       },
-      "site": "date-picker/CalendarPanel.vue:211 — the today ring on a selected day, read against the --primary fill it sits on",
-      "enforced": false
+      "site": "date-picker/CalendarPanel.vue (dayClass) — the today ring on a selected day or a range's end, which takes the fill's ink on the --primary fill, 2px in from the edge behind a strip of the fill so the inset focus ring never covers it, by the owner's decisions of 2026-12-25 (the orange ring read 1.05 to 3.08 there in light and 1.03 to 1.53 in dark); month-navigator/monthNavigatorClasses.ts — MONTH_NAVIGATOR_DAY_TODAY_SELECTED, the same ring on a selected today; calendar-view/calendarClasses.ts — CALENDAR_STRIP_NUMBER_CHOSEN_TODAY, the compact strip's chosen today, a 1.5px inset ring of the fill's ink on the chosen number's fill, with no gap because the strip's focus ring is drawn on the day button and never covers the number, where an orange outline stood 2px outside it on the card: in light, 9.34 9.65 5.79 (kingfisher, graphite, noix)"
     },
     {
       "index": 13,
-      "ink": "--brand-alt-light",
+      "ink": "--primary-foreground",
       "against": "--primary",
       "min": 3,
       "modes": {
         "light": null
       },
-      "site": "date-picker/CalendarPanel.vue:211 — the today ring on a selected day in dark mode, read against the --primary fill it sits on",
-      "enforced": false
+      "site": "date-picker/CalendarPanel.vue (dayClass) — the today ring on a selected day or a range's end, which takes the fill's ink on the --primary fill, 2px in from the edge behind a strip of the fill so the inset focus ring never covers it, by the owner's decisions of 2026-12-25 (the orange ring read 1.05 to 3.08 there in light and 1.03 to 1.53 in dark); month-navigator/monthNavigatorClasses.ts — MONTH_NAVIGATOR_DAY_TODAY_SELECTED, the same ring on a selected today; calendar-view/calendarClasses.ts — CALENDAR_STRIP_NUMBER_CHOSEN_TODAY, the compact strip's chosen today, a 1.5px inset ring of the fill's ink on the chosen number's fill, with no gap because the strip's focus ring is drawn on the day button and never covers the number, where an orange outline stood 2px outside it on the card: in dark, 9.63 6.23 6.05 (kingfisher, graphite, noix), and 6.29 under kingfisher's amber set, whose dark --primary is the orange ring's own colour"
     },
     {
       "index": 16,

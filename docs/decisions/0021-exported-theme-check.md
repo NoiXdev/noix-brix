@@ -92,4 +92,5 @@ suite's overlay is the method, and its per-set ranges are what the report would 
 The first walk found what no gate had: amber light failed five enforced entries (the bar at 2.91
 against the column, a glyph on its own wash at 4.13 to 4.31, a notice line at 4.04). Amber light's
 `--accent-base` is `#d4621f` and its `--primary` and `--ring` `#a34c17` since; amber dark's today
-ring on a selected day stays at 1.00 against the fill, recorded for the set and not fixed.
+ring on a selected day read 1.00 against the fill, recorded for the set until the owner gave that
+ring the fill's ink the same day (ADR 0006's amendment), and it reads 6.29 now.

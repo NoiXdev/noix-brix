@@ -167,7 +167,7 @@ describe('CalendarStrip', () => {
         expect(focusedDay()).toBe('2026-12-17');
     });
 
-    it('rings today, fills the chosen number, and draws the ring outside the fill on a chosen today', () => {
+    it('rings today, fills the chosen number, and draws the ring on the fill in its ink on a chosen today', () => {
         const { rerender } = draw();
         const number = (day: string) => dayButton(day).children[1]!.classList;
         const has = (day: string, classes: string) =>
@@ -179,6 +179,9 @@ describe('CalendarStrip', () => {
         rerender(week('2026-12-09'));
         expect(has('2026-12-09', CALENDAR_STRIP_NUMBER_CHOSEN)).toBe(true);
         expect(has('2026-12-09', CALENDAR_STRIP_NUMBER_CHOSEN_TODAY)).toBe(true);
+        expect(CALENDAR_STRIP_NUMBER_CHOSEN_TODAY).toBe(
+            'shadow-[inset_0_0_0_1.5px_var(--primary-foreground)]',
+        );
         expect(tokens(CALENDAR_TODAY_RING).some((t) => number('2026-12-09').contains(t))).toBe(
             false,
         );

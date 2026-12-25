@@ -43,8 +43,7 @@ function named(entry: Entry, keys: string[], mode: 'light' | 'dark'): string[] {
 /**
  * The non-derived roles the entries naming a derived role name, apart from the three grounds,
  * over both modes. One table of roles serves both modes of a theme: a role named in one mode
- * only (the calendar's today ring reads `--brand-alt` in light and `--brand-alt-light` in dark)
- * is given in both, where it is harmless.
+ * only is given in both, where it is harmless.
  */
 function namedRoles(): Set<string> {
     const roles = new Set<string>();
@@ -76,6 +75,12 @@ const SELECTORS = {
 
 const optional = new Set(contract.optionalRoles.map((role) => role.token));
 
+/**
+ * Roles the grounds give that no entry naming a derived role reads, pinned by name. Returned in
+ * earlier releases, so kept for compatibility; no derived-role entry reads them.
+ */
+const KEPT_FOR_COMPATIBILITY = ['--brand-alt', '--brand-alt-light'];
+
 describe('accentGrounds', () => {
     for (const theme of ['kingfisher', 'graphite', 'noix']) {
         const css = readFileSync(
@@ -94,9 +99,12 @@ describe('accentGrounds', () => {
                     expect(grounds.popover, selector).toBe(read('--popover'));
                     // An optional role the theme leaves unbound is not a ground: under an accent
                     // it reads as its fallback, which is a derived role.
-                    const expected = [...namedRoles()].filter(
-                        (token) => !optional.has(token) || raw[token] !== undefined,
-                    );
+                    const expected = [
+                        ...[...namedRoles()].filter(
+                            (token) => !optional.has(token) || raw[token] !== undefined,
+                        ),
+                        ...KEPT_FOR_COMPATIBILITY,
+                    ];
                     expect(Object.keys(grounds.roles ?? {}).sort()).toEqual(expected.sort());
                     for (const token of expected) {
                         expect(grounds.roles![token], `${token} under ${selector}`).toBe(
@@ -107,6 +115,11 @@ describe('accentGrounds', () => {
             });
         }
     }
+
+    it('keeps the compatibility roles only while no derived-role entry reads them', () => {
+        const named = namedRoles();
+        expect(KEPT_FOR_COMPATIBILITY.filter((token) => named.has(token))).toEqual([]);
+    });
 
     it('knows no other theme', () => {
         expect(accentGrounds('a-theme-of-ones-own')).toBeUndefined();

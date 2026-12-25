@@ -95,6 +95,38 @@ describe('CalendarPanel grid', () => {
         expect(day('2026-11-10').className).not.toContain('var(--brand-alt)');
     });
 
+    // The orange ring read 1.05 to 3.08 against the selected fill in light and 1.03 to 1.53 in
+    // dark, so on a selected today it
+    // takes the fill's ink (the owner's decision of 2026-12-25), which the contract enforces.
+    it('draws the today ring of a selected today in the fill ink', () => {
+        mountPanel({ selected: '2026-11-03' });
+
+        expect(day('2026-11-03').className).toContain(
+            'shadow-[inset_0_0_0_2px_var(--primary),inset_0_0_0_3.5px_var(--primary-foreground)]',
+        );
+        expect(day('2026-11-03').className).not.toContain('var(--brand-alt');
+        expect(day('2026-11-10').className).not.toContain('var(--primary-foreground)');
+    });
+
+    // A range's end is the same fill, so today on it takes the same ring; a today inside the
+    // range sits on the bg-primary/20 band and keeps the orange.
+    it('draws the fill-ink ring on a range end that is today', () => {
+        mountPanel({ range: { from: '2026-11-03', to: '2026-11-06' } });
+        expect(day('2026-11-03').className).toContain(
+            'shadow-[inset_0_0_0_2px_var(--primary),inset_0_0_0_3.5px_var(--primary-foreground)]',
+        );
+        expect(day('2026-11-03').className).not.toContain('var(--brand-alt');
+    });
+
+    it('keeps the orange ring on a today inside a range', () => {
+        mountPanel({ range: { from: '2026-11-01', to: '2026-11-05' } });
+        expect(day('2026-11-03').className).toContain('bg-primary/20');
+        expect(day('2026-11-03').className).toContain(
+            'shadow-[inset_0_0_0_1.5px_var(--brand-alt)]',
+        );
+        expect(day('2026-11-03').className).not.toContain('var(--primary-foreground)');
+    });
+
     // A selected day takes the primary fill, and a ring in --ring over it measured 1.00:1 in
     // five of six theme/mode pairs, so the focus ring on that branch is the fill's own ink.
     it('draws the focus ring of a selected day in the fill ink, and of any other in --ring', () => {

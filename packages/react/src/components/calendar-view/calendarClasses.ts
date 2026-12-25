@@ -516,9 +516,12 @@ export const CALENDAR_STRIP_NUMBER =
 /** The chosen day's circle: the month navigator's selected fill. */
 export const CALENDAR_STRIP_NUMBER_CHOSEN = 'bg-primary font-bold text-primary-foreground';
 
-/** Today when it is chosen: the today ring as an outline 2px outside the fill, on the card. */
+/**
+ * Today when it is chosen: the today ring inset on the fill, in the fill's ink, which the fill's
+ * own pair holds (5.79 at worst, noix light), as the date panel's selected today draws it.
+ */
 export const CALENDAR_STRIP_NUMBER_CHOSEN_TODAY =
-    'outline-[1.5px] outline-offset-2 outline-brand-alt dark:outline-brand-alt-light';
+    'shadow-[inset_0_0_0_1.5px_var(--primary-foreground)]';
 
 /** The row of up to three dots under a strip day's number. */
 export const CALENDAR_STRIP_DOTS = 'mt-[3px] flex h-1.5 gap-[3px]';

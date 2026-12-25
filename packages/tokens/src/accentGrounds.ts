@@ -9,6 +9,10 @@
  * `background`, `card` and `popover`, and not repeated in `roles`. One value here is translucent:
  * kingfisher's dark `--input`, which the recipient field's drop bar entries wash over a surface, so
  * it is read with the alpha the entry gives it over that surface, as the theme gate reads it.
+ *
+ * `--brand-alt` and `--brand-alt-light` were returned in earlier releases, so kept for
+ * compatibility: no entry naming a derived role reads them since the today ring on a selected day
+ * took the fill's ink (2026-12-25).
  */
 
 import type { AccentGrounds } from './accent';
