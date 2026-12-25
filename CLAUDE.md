@@ -116,7 +116,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **five** kinds of entry — **119**
-`pairs`, ink on a ground at 4.5:1, **146** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **147** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -1315,6 +1315,22 @@ same colour: the outline, the wash, a title on it, and the focus ring on it, the
 drop-mark ring, enforced since 2026-12-25 at 3.55 in noix light. Each of those entries names the
 family as a site.
 
+**One indicator arrived with the Gantt chart**, the hundred-and-forty-seventh of `indicators`,
+enforced at 3:1: the critical path's connector where it crosses a weekend, `--foreground` against
+`--muted`, 18.15 14.48 16.31 12.18 15.96 12.58 in house order, graphite dark the thinnest. The
+pairing is held as text by the twenty-fourth of `pairs`, but an indicator is spelled as one, as the
+hundred-and-first is beside the twenty-ninth. Everything else the chart reads by was an entry
+already and names it as a site, as the approved page lists: the task column's inks on `--card`, a
+hovered row's 50% `--muted` wash and a selected row's opaque `--muted` (whose muted inks turn
+`--foreground`, because `--muted-foreground` there read 4.34 in kingfisher light, 5.05 since
+2026-12-25), a bar's tone ink on its 10% wash over the plate's `--card`, the progress strip and the
+knob in `--primary`, the connectors, the summary bars, the baseline and the separator's grip in
+`--muted-foreground` against `--card` and `--muted`, a milestone's `--foreground` against `--card`,
+the inset ring against `--card`, `--muted` and the hover wash, and the recorded day rules, weekends
+and closed days' hatch. A bar's tone edge on its own wash, and a connector across the hatch, have
+no spelling (`docs/residuals.md`). Figures are the gate's own, indicator path, in all three themes
+and both dark preludes.
+
 #### Five pairings this system drew that nothing measured
 
 The rung half of the rule was broken in exactly one place. Its **purpose** — never draw text
@@ -2002,7 +2018,7 @@ which is why the proof asserts one copy in its Vue, React and Nuxt applications.
 
 It also means the `exports` map **is** the public API, that a syntax a consumer's toolchain
 cannot read is a breaking change, and that `src/index.ts` is the only door for the families in the barrel and **not** for
-sixteen — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
+seventeen — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
 from the number written here before, because it was stale by three the first time anyone checked.
 `DatePicker`, `DateRangePicker` and `DateTimePicker` ship as `@noix-dev/brix-vue/date-picker`,
 `@noix-dev/brix-vue/date-range-picker` and `@noix-dev/brix-vue/date-time-picker`, and carry
@@ -2011,7 +2027,9 @@ as `@noix-dev/brix-vue/image-crop-dialog` and `@noix-dev/brix-vue/image-upload`,
 declared the same way. `ImageUpload` carries no import of the library itself: it statically
 imports the crop dialog, which is why it is behind a door (the ADR's amendment of 2026-11-27).
 `FileUpload`, the plain dropzone of the same slice, needs no library and is in the barrel.
-`MonthNavigator` ships as `@noix-dev/brix-vue/month-navigator` for the calendar view's reason: it
+`GanttChart` ships as `@noix-dev/brix-vue/gantt-chart` for the same reason: its week scale takes
+the week start from `date-picker/CalendarPanel.vue`, and it declares no peer of its own (the ADR's
+amendment of 2026-12-25). `MonthNavigator` ships as `@noix-dev/brix-vue/month-navigator` for the calendar view's reason: it
 takes the week-start rule from `date-picker/CalendarPanel.vue` and declares no peer of its own
 (the ADR's amendment of 2026-12-17). `RecurrenceField` ships as
 `@noix-dev/brix-vue/recurrence-field` for the same reason: its builder's last date is a
@@ -2093,7 +2111,7 @@ once listed here as planned — `rich-editor`, `code-editor`, `chart` — have a
 **The React package takes the same doors under the same names** (ADR 0014's two amendments of
 2026-12-08 and its amendment of 2026-12-09), and which of its families are doors is read from
 `packages/react/package.json`'s `exports` map, never from a count written here. Today that map
-names `calendar-view`, `month-navigator`, `recurrence-field` and `rule-builder` (doors for the
+names `calendar-view`, `month-navigator`, `recurrence-field`, `rule-builder` and `gantt-chart` (doors for the
 date libraries they reach through `../date-picker`),
 `image-crop-dialog` and `image-upload` (`cropperjs`, `^2.3.1`), `chart` (`chart.js`,
 `^4.6.1`), `code-editor` (`codemirror`, `@codemirror/state`, `@codemirror/view`,
@@ -2110,7 +2128,8 @@ crop dialog, and `CommentComposer` and `ChatComposer` import the rich editor; th
 reach their libraries only through `../date-picker`, as in Vue, and so do `calendar-view` and
 `month-navigator`, which take only the calendar's week-start rule and the private date defaults
 from there, `recurrence-field`, which takes the week-start rule and draws a `DatePicker`, and
-`rule-builder`, which draws a `DatePicker` for a date rule's value. The React families drive their
+`rule-builder`, which draws a `DatePicker` for a date rule's value, and `gantt-chart`, which takes
+only the calendar's week-start rule from there. The React families drive their
 libraries with no wrapping package, so nothing stands for `vue-chartjs` and `@tiptap/core` is
 declared where the Vue package declares `@tiptap/vue-3`; and the date doors declare `react-aria`
 and `react-stately`, which the Vue ones do not, because the React calendar is React Aria's where
@@ -2269,9 +2288,9 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 `--background` and `--card` are the same colour in all three themes (1.00), and in dark they
 are **1.08–1.10** apart.
 
-**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Twenty-one kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **sixty-three declarations**, out of
-the **one hundred and forty-three** lines that grep prints. Three more are declarations but not of a
+**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Twenty-two kinds of
+site keep `ring-2 ring-inset`, with no offset and no gap — **sixty-four declarations**, out of
+the **one hundred and forty-four** lines that grep prints. Three more are declarations but not of a
 focus ring: the board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`,
 `BOARD_COLUMN_OVER`), an edge, the calendar view's tentative dot
 (`calendar-view/calendarClasses.ts`, `CALENDAR_DOT_TENTATIVE`), a 1.5px ring that draws the dot
@@ -2550,13 +2569,21 @@ page or a card (4.09 at worst, noix light) and over a selected row's opaque `--m
 worst, noix light, enforced). The diagram's cards keep the recipe's outset ring: they stand apart
 on the canvas, and are drawn at the zoom rather than scaled, so the ring is 2px at every zoom.
 
+**The twenty-second kind is one declaration in one family**: a Gantt chart's task cell
+(`GANTT_CHART_NAME`, `gantt-chart/ganttChartClasses.ts`). The rows sit edge to edge inside a
+scroller under a sticky task column, and the column is one tab stop with a roving `tabindex`, so
+an outset ring and its gap would land on the next row or clip at the scroller's edge. Its ink is
+`--ring` against `--card` (4.09 at worst, noix light), on a selected row's opaque `--muted` (3.76,
+noix light, enforced) and on a hovered row's 50% wash (3.94), and a row under the "into" mark draws
+it on the drop wash, the data table's drop-mark entry, enforced at 3.55 in noix light.
+
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and forty-one** lines: **sixty-three**
+`grep -rn ring-inset packages/react/src` prints **one hundred and forty-two** lines: **sixty-four**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's nineteen, one each of the fourth to the eighth, the ninth's
-two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two, the sixteenth's three, the seventeenth's one, the eighteenth's one, the nineteenth's one, the twentieth's one and the twenty-first's one), the board tray's over-limit edge, the calendar view's tentative dot and a muted conversation's outlined count, which are not focus rings, **three**
+two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two, the sixteenth's three, the seventeenth's one, the eighteenth's one, the nineteenth's one, the twentieth's one, the twenty-first's one and the twenty-second's one), the board tray's over-limit edge, the calendar view's tentative dot and a muted conversation's outlined count, which are not focus rings, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
 docblock in `AutoFillDialog.tsx`) and **seventy-two** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in
@@ -2800,7 +2827,7 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   the panel calls the chain's `closeAll` from there.
 
 - **A tree view clamps on its vertical axis, and its horizontal axis opens, enters, shuts or
-  climbs.** `TreeNav` is the first, `SortableTree` the second and `TreeDiagram` the third, in both packages. The tree is one tab stop (the current row,
+  climbs.** `TreeNav` is the first, `SortableTree` the second, `TreeDiagram` the third and the Gantt chart's task column the fourth, in both packages. The tree is one tab stop (the current row,
   else the row focused last, else the first) with a roving `tabindex`, not
   `aria-activedescendant`. ArrowUp and ArrowDown walk the drawn rows and clamp by the listbox
   rule; Home and End go to the first and the last drawn row. ArrowRight in the reading direction
@@ -2835,7 +2862,7 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
 family that moves an item by keyboard copies it: `SortableList`, `Board`, the reorder handle of
 `RepeatableRows`, the column menu's handle with `reorder` (whose Tab drops and then closes the
 panel, as Tab always does there), `DashboardGrid`'s move handle and an editable block of
-`CalendarView`'s hours views, a `TreeNav` row with `movable`, a block of `TimelineRows`, a `SortableTree` row and a `TreeDiagram` node, in both packages. The grid's second axis is a second dimension: the
+`CalendarView`'s hours views, a `TreeNav` row with `movable`, a block of `TimelineRows`, a `SortableTree` row, a `TreeDiagram` node and a `GanttChart` task's dates, ends, progress, link and place, in both packages. The grid's second axis is a second dimension: the
 four arrows move one cell (ArrowLeft and ArrowRight in the reading direction), Home and End go to
 the first and the last column the widget fits, ArrowDown stops one row below the lowest other
 widget, and what the widget would overlap is pushed down; its resize handle is a second carry whose
@@ -2881,6 +2908,18 @@ ArrowLeft and ArrowRight move it by `step` in the reading direction; ArrowUp and
 to the nearest row that way whose window holds its length, skipping those that cannot; Shift with
 ArrowLeft or ArrowRight moves its end. All of these are clamped to the row's window. Space or Enter
 drops, and only a drop that moved calls `onChange` (`by: 'key'`).
+The Gantt chart's carries have no handle: with `editable`, Space on a task's row lifts its dates
+and Enter still says `task-open`; ArrowLeft and ArrowRight move them by a working day in the
+reading direction, PageUp and PageDown by a week, Home and End to the first and last place the
+drawn range and `bounds` allow, and Shift with an arrow its end; with `bounds` unset the steps
+reach anywhere. The row's menu lifts the start, the end, the progress (ArrowLeft and ArrowRight by
+5%, PageUp and PageDown by 25%, Home and End), a link (ArrowUp and ArrowDown walk the tasks, the
+ones that would loop skipped and said with the one landed on, ArrowLeft and ArrowRight the lag,
+Shift with them the target's end) and the plan, which is the sortable tree's carry. Successors are
+pushed live; a carry that would move or push a locked task, or a link that would push one past
+`bounds`, is refused and said; up and down, the plan carry passes over a locked phase to the place
+just after it, or just before it going up; and only a drop that changed something calls
+`onChange`, `onMove` or `onLink`.
 
 **A recipient moved between fields is a stepped move, not a carry** (the approved recipient page's
 R5). In a `RecipientFieldGroup`, Alt+ArrowUp and Alt+ArrowDown on a chip's remove button move the
@@ -2891,7 +2930,9 @@ Space, Enter nor Escape is the move's. A held key moves once.
 **A native drag adds no key.** A data table row dragged onto a folder row, a crumb or a tree row,
 and files dropped on a `DropArea`, are pointer gestures (ADR 0039); their keyboard way is a row or
 selection action of the caller's ("Move to…", `moveTo`) and the caller's upload buttons
-(`pickFiles`), never a key on the row.
+(`pickFiles`), never a key on the row. A Gantt chart's pointer link, drawn from a selected bar's
+end dots, and its row handle's drag are pointer gestures too; their keyboard way is the row menu's
+"Link to…" and "Move in the plan" carries, never a key on the dot or the handle.
 
 ## Measuring this system in a browser
 
