@@ -202,6 +202,7 @@ import {
     TimerChip,
     ToastHost,
     Tooltip,
+    TreeDiagram,
     TreeNav,
     TreeNavSection,
     UpdateNotice,
@@ -1157,6 +1158,10 @@ function noop(): void {}
     <Tooltip v-bind="need(Tooltip)" @click="noop" />
     <Tooltip v-bind="need(Tooltip)" @focus="noop" />
     <Tooltip v-bind="need(Tooltip)" :collision-padding="8" />
+    <TreeDiagram v-bind="need(TreeDiagram)" id="x" />
+    <TreeDiagram v-bind="need(TreeDiagram)" title="x" />
+    <TreeDiagram v-bind="need(TreeDiagram)" @click="noop" />
+    <TreeDiagram v-bind="need(TreeDiagram)" @focus="noop" />
     <TreeNav v-bind="need(TreeNav)" id="x" />
     <TreeNav v-bind="need(TreeNav)" title="x" />
     <TreeNav v-bind="need(TreeNav)" @click="noop" />

@@ -577,6 +577,12 @@ export const routes = [
         component: () => import('./views/SortableTreeView.vue'),
     },
     {
+        path: '/tree-diagram',
+        name: 'tree-diagram',
+        meta: { nav: 'Tree diagram' },
+        component: () => import('./views/TreeDiagramView.vue'),
+    },
+    {
         path: '/board',
         name: 'board',
         meta: { nav: 'Board' },

@@ -162,6 +162,7 @@ describe('familyFacts, over the real tree', () => {
             'timer-chip',
             'toast',
             'tooltip',
+            'tree-diagram',
             'tree-nav',
             'update-notice',
             'user-menu',

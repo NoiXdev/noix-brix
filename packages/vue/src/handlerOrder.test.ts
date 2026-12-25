@@ -81,6 +81,7 @@ import RecipientField from './components/recipient-field/RecipientField.vue';
 import TreeNav from './components/tree-nav/TreeNav.vue';
 import SortableTree from './components/sortable-tree/SortableTree.vue';
 import RuleBuilder from './components/rule-builder/RuleBuilder.vue';
+import TreeDiagram from './components/tree-diagram/TreeDiagram.vue';
 import TimeZoneSelect from './components/time-zone-select/TimeZoneSelect.vue';
 import TimePicker from './components/time-picker/TimePicker.vue';
 import DatePicker from './components/date-picker/DatePicker.vue';
@@ -1858,6 +1859,26 @@ const ROWS: Row[] = [
         veto: 'none',
     },
     {
+        family: 'tree-diagram',
+        part: 'the root',
+        mount: () =>
+            h(TreeDiagram, {
+                nodes: [
+                    { key: 'owner', label: 'Mara Lind' },
+                    { key: 'bench', parentKey: 'owner', label: 'Repair bench' },
+                ],
+                label: 'Workshop people',
+                ...on('keydown'),
+            } as never),
+        target: (root) => $(root, '[data-slot="tree-diagram-node"]'),
+        event: 'keydown',
+        init: { key: 'ArrowDown' },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) =>
+            document.activeElement === root.querySelectorAll('[data-slot="tree-diagram-node"]')[1],
+        veto: 'none',
+    },
+    {
         family: 'breadcrumbs',
         part: 'the nav',
         mount: () =>
@@ -2692,6 +2713,8 @@ const DOCUMENT_LEVEL: Record<string, string> = {
         "The same two as row-actions: each body row with actions is registered with core's registry, and the open menu is the row actions' menu. A drag of rows adds capture-phase dragend and drop listeners that let the faded rows go, and a drop mark a capture-phase dragend listener that lets the mark go; they prevent nothing. While the table is mounted it also holds a press watch (`watchMenuPresses`), so the capture-phase pointerdown and keydown listeners stay on the document with no row menu; they prevent nothing.",
     'sortable-tree':
         "The same two as row-actions: each row is registered with core's registry while it has a menu, and the open menu is the row actions' menu. While a row is carried by the keyboard, core's carry guard listens for Escape on the window in the capture phase; a pointer drag's listeners are the pointer engine's, on the window.",
+    'tree-diagram':
+        "While a node is carried by the keyboard, core's carry guard listens for Escape on the window in the capture phase; a pointer drag's listeners are the pointer engine's, on the window, and the open menu is the row actions' menu.",
     'tree-nav':
         "The same two as row-actions: each row is registered with core's registry while the tree has actions, and the open menu is the row actions' menu. A drag adds a document dragend listener, which prevents nothing.",
 };
@@ -3355,6 +3378,7 @@ describe('the families', () => {
             'tree-nav: the root, keydown',
             'tree-nav: the root, dragover',
             'sortable-tree: the root, keydown',
+            'tree-diagram: the root, keydown',
             'breadcrumbs: the nav, dragover',
             'breadcrumbs: the nav, drop',
             'context-menu: the target, contextmenu',
@@ -3474,6 +3498,7 @@ describe('the families', () => {
             'data-table',
             'row-actions',
             'sortable-tree',
+            'tree-diagram',
             'tree-nav',
         ]);
         // It holds no family on its own: each is in ROWS or in one of the four lists as well.

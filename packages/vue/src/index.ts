@@ -252,6 +252,15 @@ export {
     type SortableTreeRowEndProps,
 } from './components/sortable-tree';
 export {
+    TreeDiagram,
+    type TreeDiagramAction,
+    type TreeDiagramMoveAnswer,
+    type TreeDiagramMoveRequest,
+    type TreeDiagramNode,
+    type TreeDiagramNodeSlotProps,
+    type TreeDiagramTone,
+} from './components/tree-diagram';
+export {
     Select,
     SelectContent,
     SelectField,

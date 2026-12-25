@@ -1,0 +1,299 @@
+{
+  "schema": 1,
+  "family": "tree-diagram",
+  "title": "Tree diagram",
+  "group": "Data",
+  "summary": "A tree drawn as a diagram: an organisation chart, a breakdown, a family of parts.",
+  "playground": {
+    "vue": "/tree-diagram",
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "TreeDiagram",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A tree drawn as a diagram: an organisation chart, a breakdown, a family of parts. Nodes are given flat, each naming its parent by `parentKey`, and laid out by core's tidy tree (`treeDiagramLayout`) down, up, across or across in reverse, as cards or pills, joined by orthogonal connectors. Below `compactBelow` it is drawn as an indented outline instead.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "nodes",
+            "type": "TreeDiagramNode[]",
+            "required": true,
+            "default": null,
+            "description": "The nodes, flat: a node names its parent by `parentKey`; siblings keep this order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The tree's name, as a screen reader hears it and as the head shows it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "orientation",
+            "type": "TreeDiagramOrientation",
+            "required": false,
+            "default": "'down'",
+            "description": "Where the children go: `down` (the default), `up`, `across` or `across-reverse`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "compact",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Stack the children of a node whose children are all leaves; down and up only.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "template",
+            "type": "'card' | 'pill'",
+            "required": false,
+            "default": "'card'",
+            "description": "`card` (200×64, the default) or `pill` (150×32).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selected",
+            "type": "S",
+            "required": false,
+            "default": "undefined",
+            "description": "The selected node (written `v-model:selected`): a key or `null` under `single`, a list of keys under `multiple`. Its type is the value bound to it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selection",
+            "type": "'single' | 'multiple' | 'none'",
+            "required": false,
+            "default": "'single'",
+            "description": "`single` (the default), `multiple` or `none`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "openDepth",
+            "type": "number",
+            "required": false,
+            "default": "2",
+            "description": "The deepest level open at first when `open` is not given: 2.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "highlightPath",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draw the connectors from a selected node to the root in `--primary`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "minimap",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draw the minimap in the box's bottom end corner.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "virtual",
+            "type": "boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "Draw only the nodes in view: on above 200 drawn nodes by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "toolbar",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draw the head (the filter and \"Levels\") and the zoom plate.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "compactBelow",
+            "type": "'sm' | 'md' | false",
+            "required": false,
+            "default": "'sm'",
+            "description": "Below this breakpoint the tree is an outline: `sm`, or `false` for never.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "surface",
+            "type": "'page' | 'card'",
+            "required": false,
+            "default": "'page'",
+            "description": "The ground the diagram sits on: on `card`, the zoom plate and the minimap take it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "fit",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Fit the tree into the box when it is first drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "load",
+            "type": "(key: string) => Promise<unknown>",
+            "required": false,
+            "default": "undefined",
+            "description": "Asked for the children of an `unloaded` node as it opens.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "move",
+            "type": "(move: TreeDiagramMoveRequest) => TreeDiagramMoveAnswer",
+            "required": false,
+            "default": "undefined",
+            "description": "A node was moved: the answer keeps it or puts it back.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "(node: TreeDiagramNode) => TreeDiagramAction[]",
+            "required": false,
+            "default": "undefined",
+            "description": "A node's own menu rows, after the family's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The open nodes; `openDepth` decides while it is not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "root",
+            "type": "string | null",
+            "required": false,
+            "default": "null",
+            "description": "The node the tree is shown from, or `null` for its true root.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "query",
+            "type": "string",
+            "required": false,
+            "default": "\"\"",
+            "description": "The filter's text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "zoom",
+            "type": "number",
+            "required": false,
+            "default": "1",
+            "description": "The zoom, from 0.25 to 2.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [
+          "v-model:selected",
+          "v-model:open",
+          "v-model:query",
+          "v-model:root",
+          "v-model:zoom"
+        ],
+        "events": [
+          {
+            "name": "node-open",
+            "payload": "node: TreeDiagramNode",
+            "description": "Enter on a node, or \"Open\" in its menu.",
+            "source": "brix"
+          },
+          {
+            "name": "update:selected",
+            "payload": "value: S",
+            "description": "The selection changed.",
+            "source": "brix"
+          },
+          {
+            "name": "match-change",
+            "payload": "match: { index: number; count: number; key: string | null }",
+            "description": "The filter's current hit changed: its index from 1, the count and its key.",
+            "source": "brix"
+          },
+          {
+            "name": "update:open",
+            "payload": "value: string[] | undefined",
+            "description": "Emitted with the new value when `open` changes.",
+            "source": "brix"
+          },
+          {
+            "name": "update:query",
+            "payload": "value: string",
+            "description": "Emitted with the new value when `query` changes.",
+            "source": "brix"
+          },
+          {
+            "name": "update:root",
+            "payload": "value: string | null",
+            "description": "Emitted with the new value when `root` changes.",
+            "source": "brix"
+          },
+          {
+            "name": "update:zoom",
+            "payload": "value: number",
+            "description": "Emitted with the new value when `zoom` changes.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "node",
+            "props": "TreeDiagramNodeSlotProps",
+            "description": "A card's content, in the card's box. It must hold nothing that can be pressed."
+          },
+          {
+            "name": "empty",
+            "props": "",
+            "description": "What an empty tree draws."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [
+      "TreeDiagramAction",
+      "TreeDiagramMoveAnswer",
+      "TreeDiagramMoveRequest",
+      "TreeDiagramNode",
+      "TreeDiagramNodeSlotProps",
+      "TreeDiagramTone"
+    ],
+    "example": "<script setup lang=\"ts\">\nimport { moveTreeRow } from '@noix-dev/brix-core';\nimport { TreeDiagram, type TreeDiagramMoveRequest, type TreeDiagramNode } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst people = ref<TreeDiagramNode[]>([\n    { key: 'owner', label: 'Mara Lind', detail: 'Owner', face: { initials: 'ML' } },\n    { key: 'bench', parentKey: 'owner', label: 'Repair bench', detail: 'Jonas Weber' },\n    { key: 'jonas', parentKey: 'bench', label: 'Jonas Weber', detail: 'Mechanic' },\n    { key: 'ada', parentKey: 'bench', label: 'Ada Novak', detail: 'Mechanic' },\n    { key: 'shop', parentKey: 'owner', label: 'Shop floor', detail: 'Lea Brandt' },\n]);\nconst selected = ref<string | null>(null);\n\nfunction move(request: TreeDiagramMoveRequest) {\n    people.value = moveTreeRow(people.value, request);\n}\n</script>\n\n<template>\n    <TreeDiagram v-model:selected=\"selected\" label=\"Workshop people\" :nodes=\"people\" :move=\"move\" />\n    <p>Selected: {{ selected ?? 'nobody' }}</p>\n</template>\n"
+  },
+  "react": null
+}

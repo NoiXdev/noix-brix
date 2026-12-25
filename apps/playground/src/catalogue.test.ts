@@ -7,8 +7,8 @@ const allEntries = () => catalogue.flatMap((group) => group.entries);
 
 describe('the catalogue', () => {
     test('holds every family in the catalogue', () => {
-        expect(familyCount).toBe(122);
-        expect(shippedCount).toBe(122);
+        expect(familyCount).toBe(123);
+        expect(shippedCount).toBe(123);
     });
 
     test('has a page for each of the eighteen data families', () => {
@@ -26,6 +26,7 @@ describe('the catalogue', () => {
             { name: 'Filter menu', status: 'shipped', route: 'filter-check-menu' },
             { name: 'Sortable list', status: 'shipped', route: 'sortable-list' },
             { name: 'Sortable tree', status: 'shipped', route: 'sortable-tree' },
+            { name: 'Tree diagram', status: 'shipped', route: 'tree-diagram' },
             { name: 'Board', status: 'shipped', route: 'board' },
             { name: 'Dashboard grid', status: 'shipped', route: 'dashboard-grid' },
             { name: 'Filter bar', status: 'shipped', route: 'filter-bar' },
@@ -59,6 +60,6 @@ describe('the catalogue', () => {
             'Foundations',
             'Patterns',
         ]);
-        expect(allEntries()).toHaveLength(128);
+        expect(allEntries()).toHaveLength(129);
     });
 });
