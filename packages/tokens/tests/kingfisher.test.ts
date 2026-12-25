@@ -15,10 +15,10 @@ import frozen from './fixtures/kingfisher-frozen.json';
  * departure. Both groups are hand-typed copies of the theme file; the exact-contract test
  * below is what requires them to be present. The rest of the fixture was extracted once, from
  * the stylesheet the look lives in today, and is frozen: a change to any value here is a
- * change to a running application's appearance and has to be made on purpose. Three were, on
+ * change to a running application's appearance and has to be made on purpose. Four were, on
  * 2026-12-25, by the owner's palette decision: the light `--muted-foreground` (oklch(0.556 0 0)
- * to oklch(0.52 0 0)), `--brand-alt-dark` in both modes (#d4621f to #a84f18) and the dark
- * `--brand-ink` (#5b6b6b to #a3b3b3).
+ * to oklch(0.52 0 0)), `--brand-alt-dark` in both modes (#d4621f to #a84f18), the dark
+ * `--brand-ink` (#5b6b6b to #a3b3b3) and the light `--destructive-on-wash` (#d40014 to #c00012).
  *
  * Values are compared resolved, not as written — `--primary: var(--brand)` and
  * `--primary: #0d4f4f` paint the same colour, and it is the colour that is frozen.

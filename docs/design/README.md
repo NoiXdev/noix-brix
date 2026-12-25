@@ -11191,3 +11191,6 @@ records the decisions and the entries they promoted.
   `#a34c17`; `--primary-on-wash` stays `#8f4214`. Amber dark's today ring on a selected day reads
   1.00 against the fill and is recorded for the set, not fixed; amber's and indigo's info-success
   distances are recorded per set too.
+- **4, the danger wash ink, option A, as built.** `--destructive-on-wash` is `#c00012` in kingfisher
+  light, `#f58b7f` in graphite dark and `#ad2619` in noix light; 18 readings move, and the chosen
+  row's danger badge is enforced (4.60 at worst).

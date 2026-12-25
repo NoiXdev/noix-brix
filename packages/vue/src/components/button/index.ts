@@ -35,17 +35,18 @@ export const buttonVariants = cva(
                     'bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground',
                 ghost: 'hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground',
                 // Role ink on a wash of itself: the shape `--destructive-on-wash` exists for, and
-                // the variant names it. That ink differs from `--destructive` in exactly one
-                // place, kingfisher light (`#d40014` against `#e30117`); graphite, noix and
-                // kingfisher dark alias it. So naming it moves one rendered colour in the whole
-                // system, and it is the one that read 4.11 (now 4.63).
+                // the variant names it. That ink differs from `--destructive` in three places
+                // since the owner's palette decision of 2026-12-25: kingfisher light (`#c00012`
+                // against `#e30117`), graphite dark (`#f58b7f` against `#f27163`) and noix
+                // light (`#ad2619` against `#c22d1f`); the other three alias it. Kingfisher
+                // light's is the one that read 4.11 as the solid (5.42 now).
                 //
                 // The wash is 10% in both modes. At 20% in dark, a button on a dialog's panel
                 // (`--popover`, lighter than the page in dark) measured 4.29 in graphite dark
                 // against 4.72 on a page; a component cannot know its host, so it clears the
-                // worse one. At 10% it is 5.09. Resting figures, ink on wash over the page / over a
-                // panel, light then dark, graphite / noix / kingfisher: light 5.58 / 4.87 / 4.63
-                // on both; dark 5.09 / 5.88 / 5.49 over a panel.
+                // worse one. At 10% it is 6.17 (5.09 before that ink moved). Resting figures, ink on wash over the page / over a
+                // panel, light then dark, graphite / noix / kingfisher: light 5.58 / 5.86 / 5.42
+                // on both; dark 6.17 / 5.88 / 5.49 over a panel.
                 //
                 // Under the pointer the wash turns into the solid variant's rest (stage 18, F3-5
                 // option A): `--destructive-foreground` on a solid `--destructive`, the urgent

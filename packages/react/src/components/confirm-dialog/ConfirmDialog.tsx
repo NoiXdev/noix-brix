@@ -117,7 +117,7 @@ const NOTE_LINE = 'col-start-2';
  * *lighter* than the page, so no figure taken against `--background` applies:
  * - the warning band is `--destructive` at full strength as its edge (4.90-6.86:1 against the
  *   panel; the source's pale edge, and a halved one, measure 1.5-2.1:1) around a 10% wash of the
- *   same role carrying `--destructive-on-wash` ink (4.63-5.88:1). The wash is 10% in both
+ *   same role carrying `--destructive-on-wash` ink (5.42-6.17:1). The wash is 10% in both
  *   modes: 20% would pull the ink to 3.83-4.91:1 in dark;
  * - the refusal is `--destructive` text on the bare panel (4.90-6.86:1);
  * - the subject sits in a `--muted` tint inside a `--border` hairline, which is decoration

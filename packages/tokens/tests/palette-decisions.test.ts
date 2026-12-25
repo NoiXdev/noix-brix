@@ -117,3 +117,28 @@ describe('decision 3, the accent sets', () => {
         expect(scripts['theme:check']).toContain('tests/accent-sets.test.ts');
     });
 });
+
+describe('decision 4, the danger wash ink', () => {
+    const dark = (name: string) =>
+        rawDeclarations(sheet(name), `.dark [data-brix-theme='${name}']`);
+
+    it('gives the danger ink its own value where it fell short', () => {
+        expect(light('kingfisher')['--destructive-on-wash']).toBe('#c00012');
+        expect(dark('graphite')['--destructive-on-wash']).toBe('#f58b7f');
+        expect(light('noix')['--destructive-on-wash']).toBe('#ad2619');
+        expect(dark('kingfisher')['--destructive-on-wash']).toBe('var(--destructive)');
+        expect(light('graphite')['--destructive-on-wash']).toBe('var(--destructive)');
+        expect(dark('noix')['--destructive-on-wash']).toBe('var(--destructive)');
+    });
+
+    it("enforces the danger badge on a chosen row's --muted", () => {
+        const pairs = (contract as unknown as { pairs: Entry[] }).pairs.filter(
+            (pair) =>
+                pair.text === '--destructive-on-wash' &&
+                pair.on === '--destructive' &&
+                pair.over === '--muted',
+        );
+        expect(pairs).toHaveLength(1);
+        expectEnforced(pairs[0]!, 'the chosen row');
+    });
+});

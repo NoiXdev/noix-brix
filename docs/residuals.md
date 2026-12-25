@@ -3203,7 +3203,8 @@ Listed only so this file is not read as the whole picture.
   success 6.13 8.21 6.16 7.78 6.13 7.91, warning 6.40 7.40 6.40 7.05 6.41 7.27, and danger
   **4.26** 4.60 5.13 **4.39** **4.48** 5.08, so a danger badge on a hovered row is under 4.5 in
   three of the six. They were not added to the contract; decision 6 of the mockup leaves it, and
-  a page that puts a toned badge in a row accepts it. Owner item with the palette decisions.
+  a page that puts a toned badge in a row accepts it. **Closed on 2026-12-25** by the owner's
+  palette decision on the danger wash ink: the danger figures read 4.99 4.60 5.13 5.33 5.39 5.08.
 - **A disabled trigger and a panel closed around the focus.** When the panel closes while the
   focus is inside it and the row is `disabled`, the focus cannot go to the row and falls to the
   document. Owner note, no code.
@@ -3394,10 +3395,9 @@ Listed only so this file is not read as the whole picture.
   0.03 of headroom), the value 18.96 15.97 17.02 13.18 16.61 13.68, `--destructive` 4.70 5.81 6.29
   5.45 5.44 6.43, and the 10% washes of the tones under their inks: info 7.59 9.02 7.85 5.09 4.80
   5.94, success 6.40 9.08 6.40 8.39 6.40 8.62, warning 6.66 8.19 6.64 7.68 6.63 7.89, danger 4.43
-  5.07 5.32 4.72 4.68 5.50. **The danger badge in kingfisher light, 4.43, is under 4.5.** It is the
-  destructive wash a step darker than on a card, and it goes with the owner's palette decision on
-  the danger wash ink (`--destructive-on-wash`), parked apart since stage 18 closed the button's
-  hover.
+  5.07 5.32 4.72 4.68 5.50. **The danger badge in kingfisher light, 4.43, was under 4.5.** It is the
+  destructive wash a step darker than on a card. **Closed on 2026-12-25** by the owner's palette
+  decision on the danger wash ink (`--destructive-on-wash`): 5.19 5.07 5.32 5.73 5.63 5.50 by hand.
   The summary size sits on the page but takes the same mix with `--card`; the two are one colour
   in light and not in dark, and the dark figure over the page was not taken.
 - **Loading ends silently, and loading is announced from a line that exists before its text.** The
@@ -5585,12 +5585,11 @@ never read as saying anything about the scripts.
   `layout="auto"` a Vue page draws one full frame before a phone turns compact (a React client
   render reads the viewport at once; a hydrated page draws full until it has hydrated); that frame
   has not been watched either.
-- **A caller's danger status badge on a hovered compact row reads 4.43 in kingfisher light**
-  (4.43 5.02 5.33 4.70 4.68 5.45 in house order): the badge's 10% `--destructive` wash over the
-  row's 50% `--muted` wash over a card, a wash over a wash with no spelling. It travels with the
-  owner's palette decision on the danger wash ink (`--destructive-on-wash`), parked apart since
-  stage 18 closed the button's hover, as the stat tile's and the table's do. Info, success and warning
-  clear.
+- **Closed on 2026-12-25: a caller's danger status badge on a hovered compact row** read 4.43 in
+  kingfisher light (4.43 5.02 5.33 4.70 4.68 5.45 in house order): the badge's 10% `--destructive`
+  wash over the row's 50% `--muted` wash over a card, a wash over a wash with no spelling. The
+  owner's palette decision on the danger wash ink deepened it: 5.19 5.02 5.33 5.71 5.63 5.45 by
+  hand. Info, success and warning clear.
 - **The rule under the compact strip is a row rule**, `--border` against a card, recorded at 1.26
   1.32 1.28 1.33 1.26 1.43 and not enforced, as every row rule is; the pressed day carries the
   choice.
@@ -6909,8 +6908,8 @@ frame"). This one is not:
 - **A status on a hovered row.** A hovered row is the 50% `--muted` wash over the page
   (`hover:bg-muted/50`), and a badge on it is its own 10% tone wash over that wash: a wash over a
   wash, which no entry can spell. The badge's tones over a chosen row's opaque `--muted` are entries
-  (the danger tone recorded at 4.26-5.13, under 4.5 in three theme/mode pairs), and the stat tile's
-  hovered danger badge, a near but different ground, reads 4.43 by hand.
+  (the danger tone enforced since 2026-12-25, 4.60 at worst; it was recorded at 4.26-5.13), and the
+  stat tile's hovered danger badge, a near but different ground, reads 5.07 at worst by hand.
 
 **Repair:** the ground spelled as a wash for a pair, the repair the card list and the presence
 family name too.
@@ -8301,3 +8300,7 @@ they leave. Figures are the gate's own maths, in house order where six are given
   idle-timer chip's resting ink over a sidebar is enforced at 5.19 (it was recorded at 4.46). The
   dormant `--accent-head-ink` is retired. These move the look kingfisher carries over, which the
   owner accepted; `tests/fixtures/kingfisher-frozen.json` holds the new values.
+- **Closed: the danger wash ink** (decision 4). `--destructive-on-wash` is `#c00012` in kingfisher
+  light, `#f58b7f` in graphite dark and `#ad2619` in noix light; the other three pairs alias
+  `--destructive` as before. A danger badge on a chosen row's `--muted` is enforced, 4.60 at worst
+  (kingfisher dark); on a hovered tile and on a hovered compact row it reads 5.02 at worst by hand.

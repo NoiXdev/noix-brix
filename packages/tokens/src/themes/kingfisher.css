@@ -68,12 +68,15 @@
        oklch(0.704 0.191 22.216). Restoring either oklch would look like a tidy-up and
        would put the gate back where it cannot answer. */
     --destructive: #e30117;
-    /* Not var(--destructive), which is what the other two themes write and what this
-       theme's own dark block writes: the clamped solid measures 4.115 as its own ink
-       on a 10% wash of itself over --background, under the 4.5 the pair is gated at.
-       The same hue darkened until it clears, at 4.626. In dark the solid is light on
-       a dark ground and reaches 6.229 on its own wash, so there it does alias. */
-    --destructive-on-wash: #d40014;
+    /* Not var(--destructive), which is what this theme's own dark block writes: the
+       clamped solid measures 4.115 as its own ink on a 10% wash of itself over
+       --background, under the 4.5 the pair is gated at. The same hue darkened until it
+       cleared there, #d40014 at 4.626, still fell under on a ground a step off the page
+       (4.26 on a chosen row's --muted, 4.43 on a hovered tile), so since the owner's
+       palette decision of 2026-12-25 it is deeper again: 5.42 on its wash over the page
+       and 4.99 over --muted. In dark the solid is light on a dark ground and reaches
+       6.229 on its own wash, so there it does alias. */
+    --destructive-on-wash: #c00012;
     --warning: #b45309;
     --warning-foreground: #ffffff;
     --warning-on-wash: #7c4206;

@@ -191,7 +191,10 @@
        rung stands as it is, at 6.0:1 on a 10% wash of itself. */
     --primary-on-wash: var(--brand-light);
     --destructive: #f27163;
-    --destructive-on-wash: var(--destructive);
+    /* Lighter than the solid: var(--destructive) read 5.56 on its 10% wash over the page
+       but 4.39 over a chosen row's --muted and 4.72 on a hovered tile, under 4.5. Since the
+       owner's palette decision of 2026-12-25 it reads 6.75 and 5.33 there. */
+    --destructive-on-wash: #f58b7f;
     --warning: #f0b429;
     --warning-foreground: #1a1205;
     --warning-on-wash: #fbbf24;

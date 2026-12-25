@@ -108,7 +108,7 @@
     "dark": "#ff6568"
   },
   "--destructive-on-wash": {
-    "light": "#d40014",
+    "light": "#c00012",
     "dark": "#ff6568"
   },
   "--warning": {

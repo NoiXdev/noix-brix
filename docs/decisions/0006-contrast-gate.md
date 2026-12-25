@@ -98,3 +98,7 @@ entry that has left its range upwards.
    `--primary` and `--ring` `#a34c17` (5.05 on its own wash, it read 4.31). A set's unenforced
    readings that the theme-level ranges do not describe are recorded per set in the suite,
    amber dark's today ring on a selected day (1.00) among them.
+4. **The danger wash ink.** `--destructive-on-wash` is its own deeper (or, in dark, lighter)
+   value where it fell short on a ground a step off the page: `#c00012` in kingfisher light,
+   `#f58b7f` in graphite dark and `#ad2619` in noix light. The danger badge on a chosen row's
+   opaque `--muted` is enforced (4.60 at worst, kingfisher dark; it read 4.26).

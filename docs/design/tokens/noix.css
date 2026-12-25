@@ -73,7 +73,10 @@
        on the wash. */
     --primary-on-wash: var(--primary);
     --destructive: #c22d1f;
-    --destructive-on-wash: var(--destructive);
+    /* Deeper than the solid: var(--destructive) read 4.87 on its 10% wash over the page
+       but 4.48 over a chosen row's --muted and 4.68 on a hovered tile, under 4.5 on the
+       first. Since the owner's palette decision of 2026-12-25 it reads 5.86 and 5.39. */
+    --destructive-on-wash: #ad2619;
     --warning: #b45309;
     --warning-foreground: #ffffff;
     --warning-on-wash: #7c4206;

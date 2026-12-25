@@ -403,7 +403,7 @@
       "over": "--background",
       "mix": 0.1,
       "min": 4.5,
-      "site": "recurrence-field/recurrenceFieldClasses.ts — a date's badge in the danger tone (occurrenceBadge, or the caller's own badge), on the page; 4.63 at worst, kingfisher light"
+      "site": "recurrence-field/recurrenceFieldClasses.ts — a date's badge in the danger tone (occurrenceBadge, or the caller's own badge), on the page; 5.42 at worst, kingfisher light"
     },
     {
       "text": "--primary-on-wash",
@@ -728,7 +728,7 @@
       "over": "--card",
       "mix": 0.08,
       "min": 4.5,
-      "site": "chart/LineChart.vue — a danger threshold's label, on its 8% band over the card; 4.80 at worst, kingfisher light; on its plate of the card and the band wherever a range band is shown, so a band under it does not lower it (3.57 in kingfisher light on a 14% band over the danger band, without the plate)"
+      "site": "chart/LineChart.vue — a danger threshold's label, on its 8% band over the card; 5.62 at worst, kingfisher light; on its plate of the card and the band wherever a range band is shown, so a band under it does not lower it (3.57 in kingfisher light on a 14% band over the danger band, without the plate)"
     },
     {
       "text": "--code-foreground",
@@ -1093,10 +1093,7 @@
       "over": "--muted",
       "mix": 0.1,
       "min": 4.5,
-      "site": "table/TableRow.vue — a badge in the danger tone (`badge/index.ts`, stateToneClasses: --destructive-on-wash on its 10% --destructive wash) on a chosen row's opaque --muted (`data-[state=selected]:bg-muted`), the list row stage 10 draws in a FrameListDetail's list pane; a wash over an opaque --muted, which the badge's entries over the page, a card and a popover do not cover; 4.26 4.60 5.13 4.39 4.48 5.08 in house order, 4.26 at worst (kingfisher light)",
-      "enforced": false,
-      "why": "A danger badge on a chosen list row reads under 4.5 in kingfisher light, graphite dark and noix light: the opaque --muted under the wash is a step darker (or lighter in dark) than the page the badge's own entry is measured on. It is the danger badge on a ground one step off the page, the shape the stat tile's hovered danger badge already has (4.43 by hand), so it travels with the owner's palette decision on the danger wash ink (--destructive-on-wash), parked apart since stage 18 closed the button's hover, rather than with a darker ink chosen here.",
-      "recorded": [4.26, 5.13]
+      "site": "table/TableRow.vue — a badge in the danger tone (`badge/index.ts`, stateToneClasses: --destructive-on-wash on its 10% --destructive wash) on a chosen row's opaque --muted (`data-[state=selected]:bg-muted`), the list row stage 10 draws in a FrameListDetail's list pane; a wash over an opaque --muted, which the badge's entries over the page, a card and a popover do not cover; 4.99 4.60 5.13 5.33 5.39 5.08 in house order, 4.60 at worst (kingfisher dark); enforced since the owner's palette decision of 2026-12-25 deepened the ink in kingfisher light, graphite dark and noix light (it read 4.26 at worst)"
     },
     {
       "text": "--foreground",
