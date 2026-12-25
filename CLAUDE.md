@@ -115,7 +115,7 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **five** kinds of entry — **110**
+theme, in light and under both dark preludes. It holds **five** kinds of entry — **119**
 `pairs`, ink on a ground at 4.5:1, **146** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
@@ -181,7 +181,8 @@ numbered them as though they were. Re-derive them from the file rather than adju
 them.) The **fourth** and the **twelfth** arrived with the idle-timer chip: the
 warning ink on a card, because a chip a consumer puts in a top bar sits on whichever surface
 that bar is, and the resting chip's ink on a sidebar, which is recorded rather than enforced
-because it reads 4.46 in one theme and mode and darkening an ink is a palette decision with an
+because it read 4.46 in one theme and mode until the palette decisions of 2026-12-25 darkened that
+ink (it is enforced now, 5.19 at worst); darkening an ink is a palette decision with an
 owner of its own. The **tenth, thirteenth, fourteenth and sixteenth** arrived ahead of
 the component that draws them: four of the five labels a navigation column prints — a resting
 row's and a hovered row's (`--sidebar-foreground` on the column and on `--sidebar-accent`), the
@@ -219,13 +220,13 @@ them until the fix wave, while counting them. All three are read on the figures 
 INDICATOR path produces, which washes the ink over its ground and reads the ground raw — not
 the pair path, which washes the ground as well; the two differ in the third decimal wherever a
 theme writes a value in `oklch`, and the difference has now cost two documents a wrong digit.
-A navigation row's focus ring against the column it sits in (`--ring`, enforced, 3.12 at worst
+A navigation row's focus ring against the column it sits in (`--ring`, enforced, 3.90 at worst
 in noix light to 12.11 in kingfisher dark — and deliberately not `--sidebar-ring`, which reads
 2.44 (graphite light, a hex value, so the same on both paths) and 2.47 (kingfisher light, on the
 indicator path; the pair path reads 2.48) against the same column); **the same ring against the
 fill a hovered or active row takes** (`--sidebar-accent` is then its ground, because an inset
-ring is painted inside the border box: recorded at 2.90-10.22, and the 2.90 is noix light,
-**under the 3:1 a non-text indicator needs** — it is in the decision bundle below); and the
+ring is painted inside the border box: enforced since 2026-12-25, 3.61 at worst in noix light,
+where it read 2.90 before that theme's `--ring` was darkened); and the
 column's own outer edge against the page (`--sidebar-border` again, recorded at 1.26-1.57,
 the other side of the guide line's 1.20-1.43).
 
@@ -1305,13 +1306,13 @@ Every figure below was measured over the pairing's own ground with
 `packages/tokens/src/contrast.ts`, in all three themes and both modes, and reproduced
 independently from the WCAG 2.1 definition. Re-derive them before trusting them.
 
-| the pairing                                              | where it is written                                           | kingfisher          | graphite / noix |
-| -------------------------------------------------------- | ------------------------------------------------------------- | ------------------- | --------------- |
-| badge hue `orange`: rung ink on a rung's wash            | `packages/vue/src/components/badge/index.ts`                  | **3.40** light      | 6.99 / 7.84     |
-| badge hue `neutral` and the column menu's `off` tag      | `badge/index.ts`, `data-table/ColumnMenu.vue`                 | **4.34** light      | 5.13 / 5.09     |
-| the demo's table head on an accent tint                  | `apps/playground/src/views/JobsView.vue`, `JobRecordView.vue` | **4.05–4.20** light | 4.76 / 4.96     |
-| kingfisher dark `--brand-ink` on `--background`          | `packages/tokens/src/themes/kingfisher.css`                   | **3.54** dark       | both restated   |
-| the code editor's selection band under the comment token | `packages/vue/src/components/code-editor/CodeEditor.vue`      | **1.67** both modes | 2.12 / 2.06     |
+| the pairing                                              | where it is written                                           | kingfisher                          | graphite / noix |
+| -------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------- | --------------- |
+| badge hue `orange`: rung ink on a rung's wash            | `packages/vue/src/components/badge/index.ts`                  | 4.99 light (was **3.40**)           | 6.99 / 7.84     |
+| badge hue `neutral` and the column menu's `off` tag      | `badge/index.ts`, `data-table/ColumnMenu.vue`                 | 5.05 light (was **4.34**)           | 5.13 / 5.09     |
+| the demo's table head on an accent tint                  | `apps/playground/src/views/JobsView.vue`, `JobRecordView.vue` | 4.72–4.89 light (was **4.05–4.20**) | 4.76 / 4.96     |
+| kingfisher dark `--brand-ink` on `--background`          | `packages/tokens/src/themes/kingfisher.css`                   | 9.10 dark (was **3.54**)            | both restated   |
+| the code editor's selection band under the comment token | `packages/vue/src/components/code-editor/CodeEditor.vue`      | **1.67** both modes                 | 2.12 / 2.06     |
 
 1. **badge hue `orange`** (the `hue` prop, not a semantic `tone`) — `--brand-alt-dark` / `--brand-alt-light` on a wash of `--brand-alt`.
    The one rung pairing **with text on it** that nothing measures (the initials on the two faces'
@@ -1399,7 +1400,8 @@ independently from the WCAG 2.1 definition. Re-derive them before trusting them.
    under the teal, amber and indigo sets; graphite and noix pass at 4.76 and 4.96, with no
    headroom. `themes/kingfisher.css` identifies this exact problem and ships the cure —
    `--accent-head-ink: #5a5a5a`, which restores 5.909 — but that token is dormant and
-   unreachable (invariant 11), so the demo cannot use it. The demo is a wave's acceptance
+   unreachable, so the demo cannot use it. (Closed 2026-12-25: kingfisher's light
+   `--muted-foreground` is darkened to `oklch(0.52 0 0)` and `--accent-head-ink` is removed.) The demo is a wave's acceptance
    gate and doubles as the mockup a later UI approval is checked against, which is why it
    is on this list rather than filed as demo polish.
 
@@ -1482,7 +1484,7 @@ theme and mode.
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 110 pairings
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 119 pairings
 over twenty-four inks (`--primary-on-wash` eleven times — on its own 10% wash over `--background`, over
 `--card`, over `--popover` and over `--sidebar`, where the current tree row is drop-marked, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
@@ -1507,7 +1509,7 @@ latest pill on a fill of the code ink, `--accent-foreground` once, on `--accent`
 `--primary` six times, a link on the page and on a card, the time picker's Done and the calendar's Today plain on `--popover` and on their 10% hover wash over it, and a month navigator's hovered chevron on that wash over a card and over a sidebar, `--popover-foreground` once, the overlay's
 title on its `--popover` panel,
 `--destructive` seven times, over the page, a card, a popover, the column and a board's tray, and on the field box's ground over the page and over a card, and
-`--destructive-on-wash`, which carries six of the 110: the resting wash over the page, over a card and over a
+`--destructive-on-wash`, which carries six of the 119: the resting wash over the page, over a card and over a
 popover, the badge's wash over a chosen row's `--muted` (recorded), an 8% wash over a card, and plain on a card), but the system still draws four more
 that it does not. The four are below AA in kingfisher, three in light and
 one in dark, while graphite and noix clear them, the table head by 0.26.
@@ -1534,12 +1536,14 @@ outer edge — is now an entry, closed below.
   and that holds for every **theme-level** binding: 8.95 / 12.11 / 9.07 / 6.46 / 3.12 / 7.51
   in the six theme/mode pairs, noix light setting the floor. But the accent sets rebind the
   role, and `pnpm theme:check` walks theme-and-mode selectors only, so no accent-set binding
-  is measured anywhere. Five of kingfisher's six read 7.17 to 12.11 against the column;
-  `[data-brix-accent='amber']` in light binds `#e8732a` and reads **2.91:1**, under the floor the
-  entry enforces, on the one thing `kingfisher.css` reserves that orange for — "the bar and
-  the group dot", which is verbatim what the entry's own site names. The entry is true of
-  what the gate walks; this is the hole in what it walks. Closing it is either a gate that
-  walks the accent sets or a palette decision, and both have an owner.
+  was measured anywhere until 2026-12-25, when `tests/accent-sets.test.ts` joined
+  `pnpm theme:check` and began walking every set over its theme in both modes and all selector
+  arrangements. Five of kingfisher's six read 7.17 to 12.11 against the column;
+  `[data-brix-accent='amber']` in light bound `#e8732a` and read **2.91:1**, under the floor
+  the entry enforces, and binds `#d4621f` now, 3.61 (the owner's palette decision, with
+  `--primary` and `--ring` at `#a34c17`). Amber dark's today ring on a selected day reads 1.00
+  and is recorded in that suite and in `docs/residuals.md`; the public `checkTheme` still walks
+  theme-and-mode selectors only.
 
 The badge's semantic tones (`tone`: `neutral`, `info`, `success`, `warning`, `danger`) are the
 role-bound alternative to the hue tones: `neutral` is opaque `--muted` under `--foreground` and the
@@ -1596,7 +1600,7 @@ button actually drew at **4.38** — a pass, in the one place a reader is told t
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 110 entries and a gate that is
+Knowing this is the difference between a gate with 119 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 
@@ -2131,48 +2135,11 @@ them as it clips this panel. Inside a target the stacking layers rank the overla
 another, and against the page only if the target is not inside a lower stacking context (ADR
 0018's amendment of 2026-12-10).
 
-### 11. `--accent-head-ink` is declared, dormant, and unreachable by anything
+### 11. (retired 2026-12-25)
 
-kingfisher's three accent sets declare it, in light and in dark. Nothing can read it, for
-three reasons at once:
-
-- it is **not a role**. `contract.json` does not list it, so no theme is required to bind
-  it — and graphite and noix do not, not even as a theme-level fallback. Under either of
-  them `var(--accent-head-ink)` resolves to nothing.
-- it has **no `@theme inline` alias**. `packages/tokens/src/wiring.css` carries
-  `--color-accent-base` and `--color-accent-tint` and no counterpart for this one, so
-  `text-accent-head-ink` does not compile at all (invariant 3's last paragraph: a utility
-  naming a token the wiring does not alias compiles to nothing).
-- **nothing reads it.** `grep -rn accent-head-ink` finds the theme file, the vendored copy
-  under `docs/design/tokens/`, `tests/kingfisher.test.ts`, which pins its value, and one
-  comment in `apps/playground/src/views/JobsView.vue` that points back here. Every hit is
-  a definition, a pin or prose — no declaration anywhere resolves it.
-
-It exists because kingfisher measured a real problem and shipped the cure in a form nothing
-can use: `#5a5a5a` restores **5.909:1** where `--muted-foreground` on an accent tint
-measures 4.05–4.20 (invariant 3, pairing 3). The cure is unreachable, so the demo draws the
-failing pairing instead.
-
-It stays as it is on purpose, and the reason is not a technical one: the spec lists the
-accent-set tokens — this one included — as contract surface, while the plan says accent sets
-are **not** in `roles`. `--accent-base` and `--accent-tint` were promoted to roles with a
-theme-level fallback; this one fell into the gap between the two documents. Which of them is
-right is a planning decision, not something to settle inside a fix round, so this is
-recorded rather than promoted or deleted.
-
-Making it work takes all three of these, together:
-
-1. an entry in `contract.json`'s `roles` for both modes — which makes `theme:check` demand
-   it from graphite and noix as well, and is the point of doing it;
-2. a theme-level fallback in every theme, so `var()` resolves outside `[data-brix-accent]`;
-3. `--color-accent-head-ink: var(--accent-head-ink)` in `wiring.css`'s `@theme inline`.
-
-Doing one or two of them is worse than doing none: a role in the contract with no alias is a
-token the gate demands and no utility can use, and an alias with no contract entry compiles
-a class that silently resolves to nothing under two themes out of three. Until all three
-land, **do not reach for this token.** A theme-private token with no contract entry is the
-state it is in, and it is the state that fails silently later — which is why it has an
-invariant of its own instead of a comment.
+`--accent-head-ink` is removed from kingfisher's accent sets: the darkened light
+`--muted-foreground` clears the table head on every accent tint (4.72 at worst), so the dormant
+cure is gone and nothing remains to guard. The number is kept so that later invariants keep theirs.
 
 ## The control-state recipe
 
@@ -2195,12 +2162,12 @@ focus-visible:ring-offset-background
 
 Full strength, always with the gap. It is the only form that survives `--ring` being the
 same colour as `--primary`, which it is in **five of the six** theme/mode pairs — noix light
-is the single exception, and even there the two are 1.77 apart. Without the gap, a ring on a
+is the single exception, and even there the two are 1.42 apart. Without the gap, a ring on a
 `bg-primary` button measures **1.00** against the button's own fill. A halved ring is not an
 indicator either: `ring-ring/50` measures **1.79–3.92** against the page and **1.79–3.91**
 against a card, under the 3:1 a non-text indicator needs. At full strength the same ring
-measures **3.28–13.38** against the page and **3.28–12.11** against a card; the 3.28 is noix
-light, which clears 3:1 with nothing to spare and is the number to re-measure if a theme is
+measures **4.09–13.38** against the page and **4.09–12.11** against a card; the 4.09 is noix
+light (`--ring` `#008a9e` since the palette decisions of 2026-12-25), and is the number to re-measure if a theme is
 recoloured.
 
 A control that already draws a resting edge may recolour it as a second cue —
