@@ -715,6 +715,11 @@ recorded: today's ring in light, `--brand-alt`, against the column at 2.91-5.79 
 at 2.78-5.58, **under 3:1 in kingfisher light**, where the same ring reads 3.04 against a popover. It
 is the date fields' panel's ring, which the approved page keeps as one decision with the panel's,
 and the day's name and `aria-current` carry today, so it travels with the rung decisions below.
+A selected today's ring is the fill's ink since the owner's decisions of 2026-12-25
+(`MONTH_NAVIGATOR_DAY_TODAY_SELECTED`), drawn 2px in from the edge behind a strip of the fill so
+the inset focus ring never covers it: `--primary-foreground` against `--primary`, the thirteenth
+and fourteenth of `indicators`, enforced at 3:1 (5.79 at worst, noix light), where the orange read
+1.05 to 3.08 against the fill in light and 1.03 to 1.53 in dark.
 Everything else the family reads by was an entry already and names it as a site: the dots against a
 card, a popover, the column and the band, the band against its three grounds, the weekday heads and
 week numbers in `--muted-foreground`, and a banded day's `--foreground` on `--muted`. A dot on the
@@ -1331,7 +1336,8 @@ independently from the WCAG 2.1 definition. Re-derive them before trusting them.
 
    **Eight production sites bind a rung, not two** (re-derived with the month navigator, which
    added one, as the presence family had before it; the calendar view's today ring had been missed
-   before that, and its compact strip's outline is a second string in the same file, not a ninth),
+   before that; its compact strip's chosen today drew an outline in a second string of the same file
+   until 2026-12-25, when that string turned to the fill's ink and stopped binding a rung),
    and the command has to
    be able to find them: `grep -rnE -- '--brand|brand-alt' packages/vue/src` reaches all eight. A bare `--brand`
    does **not** — a utility is written `text-brand-alt`, with no `--` in it, so the family whose
@@ -1356,19 +1362,26 @@ independently from the WCAG 2.1 definition. Re-derive them before trusting them.
      `--brand` as a shadow, and nothing is read on that, which is the case the last line of this
      section allows.
    - `components/date-picker/CalendarPanel.vue` draws today's day with an inset 1.5px shadow of
-     `--brand-alt` (`--brand-alt-light` in dark). It is a ring, not ink: no text is read on
-     it, and the day's own number is `--foreground`. That makes the badge's `orange` the
+     `--brand-alt` (`--brand-alt-light` in dark), unless the day is selected or a range's end: there
+     the ring is `--primary-foreground`, the fill's ink, 2px in from the edge behind a strip of the
+     fill so the inset focus ring never covers it, by the owner's decisions of 2026-12-25, because
+     the orange read 1.05 to 3.08 against the `--primary` fill in light and 1.03 to 1.53 in dark.
+     It is a ring, not ink:
+     no text is read on it, and the day's own number is `--foreground`. That makes the badge's `orange` the
      one site where a rung's own ink carries **text** again (the two faces' initials are a role's
      ink on a mix that reaches a rung) — `UntilDatePicker`'s open-end label named
      `text-brand` until the date-component fix wave, measured **2.93** in noix light, and now
      names `text-primary`, which `noix` binds to `--brand-dark` for exactly this reason.
-     `components/calendar-view/calendarClasses.ts` draws the same ring on its today cell, and on a
-     chosen today in the compact strip an outline 2px outside the filled number
-     (`CALENDAR_STRIP_NUMBER_CHOSEN_TODAY`, `outline-brand-alt dark:outline-brand-alt-light`, a
-     utility form the grep above reaches through `brand-alt`), read against the card (3.04 at worst, kingfisher light, the date panel's `--popover` entry with a
-     new site), and
-     `components/month-navigator/monthNavigatorClasses.ts` (`MONTH_NAVIGATOR_DAY_TODAY`) on its
-     today day, the panel's string; against the column its light ring is recorded at 2.91-5.79
+     `components/calendar-view/calendarClasses.ts` draws the same ring on its today cell and on
+     the compact strip's unchosen today, read against the card (3.04 at worst, kingfisher light,
+     the date panel's `--popover` entry with a new site); a chosen today in the strip takes the
+     fill's ink as a 1.5px inset ring on the filled number (`CALENDAR_STRIP_NUMBER_CHOSEN_TODAY`),
+     where an outline 2px outside it stood until 2026-12-25, and binds no rung; it needs no gap,
+     because the strip's focus ring is drawn on the day button and never reaches the number.
+     `components/month-navigator/monthNavigatorClasses.ts` draws it too (`MONTH_NAVIGATOR_DAY_TODAY`)
+     on its today day, the panel's string, with the panel's gapped ring in the fill's ink on a
+     selected today; against the
+     column its light ring is recorded at 2.91-5.79
      and against the band's `--muted` at 2.78-5.58, both under 3:1 in kingfisher light only, and
      the dark ring is enforced (invariant 3, the month navigator's paragraph).
    - `components/presence/presenceClasses.ts` (`AVATAR_FACE`) takes `RecordAvatar`'s gradient
@@ -1546,9 +1559,10 @@ outer edge — is now an entry, closed below.
   arrangements. Five of kingfisher's six read 7.17 to 12.11 against the column;
   `[data-brix-accent='amber']` in light bound `#e8732a` and read **2.91:1**, under the floor
   the entry enforces, and binds `#d4621f` now, 3.61 (the owner's palette decision, with
-  `--primary` and `--ring` at `#a34c17`). Amber dark's today ring on a selected day reads 1.00
-  and is recorded in that suite and in `docs/residuals.md`; the public `checkTheme` still walks
-  theme-and-mode selectors only.
+  `--primary` and `--ring` at `#a34c17`). Amber dark's today ring on a selected day read 1.00, the
+  orange ring on the set's orange fill; since the owner gave that ring the fill's ink,
+  `--primary-foreground`, it reads 6.29 and the suite enforces it. The public `checkTheme` still
+  walks theme-and-mode selectors only.
 
 The badge's semantic tones (`tone`: `neutral`, `info`, `success`, `warning`, `danger`) are the
 role-bound alternative to the hue tones: `neutral` is opaque `--muted` under `--foreground` and the
