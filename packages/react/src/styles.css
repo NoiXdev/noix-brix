@@ -3,6 +3,10 @@
    and is not repeated. The path is relative to this file on purpose. */
 @source './components';
 
+/* The chart kinds' shared readout, legend and mark-focus strings sit outside the component tree,
+   in `lib/chartReadout.ts`; `packages/vue/src/styles.css` says why the file is named on its own. */
+@source './lib/chartReadout.ts';
+
 /* The directory above is scanned whole, and the suites sit in it. Both suite extensions are
    excluded so a fixture class in a test never compiles into a consumer's stylesheet. */
 @source not './components/**/*.test.ts';

@@ -56,6 +56,14 @@
 */
 @source './components';
 
+/* The chart kinds' readout, legend and mark-focus strings live outside the component tree, in a
+   private module every chart family imports (`lib/chartReadout.ts`), so the declaration above does
+   not reach them: a class written only there (`min-w-[170px]`, `stroke-ring`) would compile in
+   this workspace, where the playground scans the whole package, and drop out of a consumer's
+   stylesheet with nothing to say so. The file is named on its own rather than the whole `lib/`
+   directory, which also holds suites and modules with no classes in them. */
+@source './lib/chartReadout.ts';
+
 /* The declaration above hands a whole directory to the scanner, and the suites sit in it:
    a fixture class in a test — `h-14`, a caller-override string — would compile into the
    stylesheet of whoever imports this file, where nothing uses it. In this workspace that
