@@ -183,6 +183,15 @@
             "source": "brix"
           },
           {
+            "name": "onBlockPress",
+            "type": "(press: AvailabilityBlockPress) => void",
+            "required": false,
+            "default": null,
+            "description": "A press on a block (written `@block-press`): its row and the block as given. Giving it draws every block of the hours as a button, the blocks one tab stop.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "draft",
             "type": "AvailabilityDraft | null",
             "required": false,
@@ -236,6 +245,7 @@
     ],
     "types": [
       "AvailabilityBlock",
+      "AvailabilityBlockPress",
       "AvailabilityClosure",
       "AvailabilityDraft",
       "AvailabilityRow",
@@ -403,6 +413,15 @@
             "source": "brix"
           },
           {
+            "name": "onBlockPress",
+            "type": "(press: AvailabilityBlockPress) => void",
+            "required": false,
+            "default": null,
+            "description": "A press on a block: its row and the block as given. Giving it draws every block of the hours as a button, the blocks one tab stop.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
             "name": "now",
             "type": "string | number",
             "required": false,
@@ -510,6 +529,7 @@
     ],
     "types": [
       "AvailabilityBlock",
+      "AvailabilityBlockPress",
       "AvailabilityClosure",
       "AvailabilityDraft",
       "AvailabilityRow",

@@ -1,9 +1,23 @@
-<script setup lang="ts">
+<script lang="ts">
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+</script>
+
+<script setup lang="ts" generic="T extends TimelineTime = string">
 import {
     TIMELINE_ROWS_LABELS,
+    availabilityHourMarks,
+    availabilityInstant,
+    availabilityRepeats,
+    availabilityZoneName,
+    availabilityZoneShortName,
+    calendarLocale,
+    calendarText,
     carryEscapeGuard,
     formatLabel,
     isHeldCarryKey,
+    isTimeZone,
     timelineAxis,
     timelineCarryKey,
     timelineCarryStep,
@@ -11,33 +25,45 @@ import {
     timelineDrag,
     timelineFocusKey,
     timelineFocusMove,
+    timelineForm,
     timelineFreeLane,
     timelineHourMarks,
     timelineLanes,
+    timelineMixed,
     timelineRowPlace,
+    timelineRunAxis,
+    timelineRunSpan,
     timelineShare,
     timelineSpan,
     timelineStep,
     timelineWords,
+    zonedDay,
+    type AvailabilityAxis,
     type DragState,
     type TimelineDragKind,
     type TimelinePlace,
     type TimelineRowWindow,
     type TimelineSpan,
+    type TimelineTime,
+    type TimelineWords,
 } from '@noix-dev/brix-core';
 import {
     computed,
     nextTick,
     onBeforeUnmount,
+    onMounted,
     ref,
     shallowRef,
     useId,
     useTemplateRef,
     watch,
+    watchEffect,
+    type FunctionalComponent,
     type HTMLAttributes,
 } from 'vue';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
+import { usePageLanguage } from '../../lib/pageLanguage';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { usePointerDrag } from '../../lib/pointerDrag';
 import { Keycap } from '../keycap';
@@ -50,12 +76,19 @@ import {
     TIMELINE_ROWS_BLOCK_TIME,
     TIMELINE_ROWS_BLOCK_TITLE,
     TIMELINE_ROWS_BOX,
+    TIMELINE_ROWS_CELL,
     TIMELINE_ROWS_CLOSED,
     TIMELINE_ROWS_CLOSED_AFTER,
     TIMELINE_ROWS_CLOSED_BEFORE,
     TIMELINE_ROWS_CONTENT,
     TIMELINE_ROWS_COPY,
     TIMELINE_ROWS_COPY_BLOCK,
+    TIMELINE_ROWS_DAY_LABEL,
+    TIMELINE_ROWS_DAY_RULE,
+    TIMELINE_ROWS_DAYS_CONTENT,
+    TIMELINE_ROWS_DAYS_HEAD,
+    TIMELINE_ROWS_DAYS_PAD,
+    TIMELINE_ROWS_DAYS_SCROLL,
     TIMELINE_ROWS_EDGE,
     TIMELINE_ROWS_HANDLE,
     TIMELINE_ROWS_HANDLE_BAR,
@@ -64,20 +97,29 @@ import {
     TIMELINE_ROWS_HEAD,
     TIMELINE_ROWS_HEAD_AXIS,
     TIMELINE_ROWS_HEAD_LABEL,
+    TIMELINE_ROWS_HEAD_NAME,
+    TIMELINE_ROWS_HEAD_TIMELINE,
     TIMELINE_ROWS_HINT,
     TIMELINE_ROWS_HINT_GROUP,
+    TIMELINE_ROWS_HOUR_DAY,
+    TIMELINE_ROWS_HOUR_DAYS,
     TIMELINE_ROWS_HOUR_LABEL,
+    TIMELINE_ROWS_HOUR_LABEL_UNDER_DAY,
     TIMELINE_ROWS_HOUR_LINE,
     TIMELINE_ROWS_LABEL,
     TIMELINE_ROWS_LABEL_SECONDARY,
     TIMELINE_ROWS_LABEL_TEXT,
     TIMELINE_ROWS_LANE,
     TIMELINE_ROWS_LIFTED,
+    TIMELINE_ROWS_NAME,
     TIMELINE_ROWS_PAD,
+    TIMELINE_ROWS_PLATE,
     TIMELINE_ROWS_ROOT,
     TIMELINE_ROWS_ROW,
     TIMELINE_ROWS_SCROLL,
     TIMELINE_ROWS_STATUS,
+    TIMELINE_ROWS_TIMELINE,
+    TIMELINE_ROWS_ZONE,
     blockTone,
 } from './timelineRowsClasses';
 import type {
@@ -124,6 +166,23 @@ import type {
  * every change with it as the reason. Write such a handler as a block or a function that returns
  * nothing.
  *
+ * OVER SEVERAL DAYS, the times are instants (ISO strings with an offset, or epoch ms) read in
+ * `timeZone`, as `AvailabilityGrid` takes them (an ISO string with no offset is read in the
+ * runtime's zone, as `Date` reads it, and `timeZone` is best given on a server), and the rows are drawn in the grid's box: its
+ * scroller, its sticky 160px name column, its head (44px, and 56px with a day's name on a line of
+ * its own over the hours), 40px an hour with several days and 56px with one, its hour lines, its 2px
+ * day rule at each midnight and its "Times in {zone}" line above the box. The axis is the grid's
+ * run of hours (core's `availabilityRunAxis`), so a night the clocks go back is an hour longer and
+ * its hour from 02:00 is drawn twice, each label and each time in it with the zone's short name,
+ * and a night they go forward has no 02:00. A block over midnight is one block, its time plain,
+ * and moves, resizes and carries as one; it sits on an opaque plate (`TIMELINE_ROWS_PLATE`), so
+ * the hour lines and the day rule never run through its wash. When the run reaches a second day,
+ * a block's name and the announcements say each time's day and a row's second line its weekdays.
+ * The form is the first time given (the axis, else the first row's window, else the first
+ * block): `'HH:MM'` draws today's one day, an instant the days; a time in the other form does not
+ * read. A change is written back as ISO strings with the zone's offset then (core's
+ * `availabilityInstant`).
+ *
  * READ AS a group per row, named by its label and its second line (two references, so a reader
  * hears a pause between them), holding one button per block whose name is its title, its row and
  * its two times. The blocks are one tab stop with a roving `tabindex`: ArrowLeft and ArrowRight go to the block before or after in the row, ArrowUp
@@ -143,13 +202,23 @@ const props = withDefaults(
     defineProps<
         {
             /** The rows, top to bottom. */
-            rows: TimelineRow[];
+            rows: TimelineRow<T>[];
             /** The blocks, each on a row by `rowId`. */
-            blocks: TimelineBlock[];
+            blocks: TimelineBlock<T>[];
             /** The minutes a move snaps to: a whole number from 1 to 1440. */
             step?: number;
-            /** The shown time as `'HH:MM'`; unset, the whole hours round every row's window. */
-            axis?: { start: string; end: string };
+            /**
+             * The shown time as `'HH:MM'`, or as two instants over several days; unset, the whole
+             * hours round every row's window.
+             */
+            axis?: { start: TimelineTime; end: TimelineTime };
+            /**
+             * The IANA zone instants are drawn and read in; the runtime's when unset. Give it when the rows
+             * are drawn on a server, whose zone is not the reader's, or the two draw different hours.
+             */
+            timeZone?: string;
+            /** The language days, times and the zone are written in; the page's when unset. */
+            locale?: string;
             /** Whether nothing can be moved; a block still selects and opens. */
             readonly?: boolean;
             /**
@@ -157,11 +226,18 @@ const props = withDefaults(
              * end, how, the block and where it was. `false` puts it back; a string puts it back and
              * is said as the reason; a promise is waited for.
              */
-            onChange?: (change: TimelineRowsChange) => TimelineRowsAnswer;
+            onChange?: (change: TimelineRowsChange<TimelineBlock<T>>) => TimelineRowsAnswer;
             class?: HTMLAttributes['class'];
         } & /* @vue-ignore */ Omit<ElementPassThrough, 'onChange'>
     >(),
-    { step: undefined, axis: undefined, readonly: false, onChange: undefined },
+    {
+        step: undefined,
+        axis: undefined,
+        timeZone: undefined,
+        locale: undefined,
+        readonly: false,
+        onChange: undefined,
+    },
 );
 
 /** The selected block's id: the one a press or the focus chose, which shows its edge handles. */
@@ -169,11 +245,11 @@ const selected = defineModel<string | null>('selected', { default: null });
 
 const emit = defineEmits<{
     /** A block was opened: Enter on it at rest, or a double click. */
-    open: [block: TimelineBlock];
+    open: [block: TimelineBlock<T>];
 }>();
 
 defineSlots<{
-    block?(scope: TimelineBlockScope): unknown;
+    block?(scope: TimelineBlockScope<TimelineBlock<T>, TimelineRow<T>>): unknown;
 }>();
 
 const labels = useFamilyLabels(TIMELINE_ROWS_LABELS);
@@ -185,17 +261,101 @@ const box = useTemplateRef<HTMLElement>('box');
 
 const step = computed(() => timelineStep(props.step));
 
-/** The rows as the maths reads them; a window that does not read is the whole day. */
+// --- the form: one day's 'HH:MM', or instants over several days ------------------------------------
+
+/** The form every time is read in, as the first one given is. */
+const instant = computed(
+    () =>
+        timelineForm(
+            props.axis?.start ?? props.rows[0]?.window?.start ?? props.blocks[0]?.start,
+        ) === 'instant',
+);
+const zone = computed(() =>
+    props.timeZone !== undefined && isTimeZone(props.timeZone) ? props.timeZone : undefined,
+);
+const pageLanguage = usePageLanguage();
+const locale = computed(() => calendarLocale(props.locale ?? pageLanguage.value));
+const text = computed(() => calendarText(locale.value, zone.value));
+const mounted = ref(false);
+onMounted(() => (mounted.value = true));
+
+/** Every time the rows are given, in the order the form is read. */
+const allTimes = () => [
+    props.axis?.start,
+    props.axis?.end,
+    ...props.rows.flatMap((row) => [row.window?.start, row.window?.end]),
+    ...props.blocks.flatMap((block) => [block.start, block.end]),
+];
+// A time in the other form does not read; said once, in development, so the caller can find it.
+let warnedMixed = false;
+onMounted(() => {
+    if (process.env.NODE_ENV === 'production') return;
+    watchEffect(() => {
+        if (warnedMixed || !timelineMixed(instant.value ? 'instant' : 'clock', allTimes())) return;
+        warnedMixed = true;
+        console.warn(
+            '[brix] TimelineRows: some times are in the other form. The first time given decides ' +
+                "between 'HH:MM' and instants; a time in the other form does not read, so its row " +
+                'is open over the whole day or run and its block is not drawn.',
+        );
+    });
+});
+
+/** The grid's run of hours, in the instant form: minutes on it are real minutes from its start. */
+const run = computed<AvailabilityAxis | null>(() =>
+    instant.value
+        ? timelineRunAxis(
+              props.rows.map((row) => ({ start: row.window?.start, end: row.window?.end })),
+              props.axis,
+              zone.value,
+          )
+        : null,
+);
+/** Whether the run reaches a second day: the head names each day and the words say them. */
+const several = computed(() => (run.value?.days.length ?? 0) > 1);
+
+/** A span in minutes on the axis, read in the form the rows take. */
+function spanOf(start: unknown, end: unknown): TimelineSpan | null {
+    return run.value ? timelineRunSpan(run.value, start, end) : timelineSpan(start, end);
+}
+/** The instant (epoch ms) at minutes on the run. */
+const msAt = (minutes: number) => (run.value?.bounds[0]?.[0] ?? 0) + minutes * 60_000;
+/** A time as it is printed: `'HH:MM'`, or the run's wall time, with the zone's short name in an hour that comes twice. */
+function printed(minutes: number): string {
+    if (!run.value) return timelineClock(minutes);
+    const ms = msAt(minutes);
+    const time = text.value.time(ms);
+    if (!availabilityRepeats(ms, zone.value)) return time;
+    return `${time} ${availabilityZoneShortName(locale.value, zone.value, ms)}`.trim();
+}
+/** A time as it is written back: `'HH:MM'`, or an ISO string with the zone's offset then. */
+function written(minutes: number, side: 'start' | 'end'): string {
+    return run.value ? availabilityInstant(run.value, minutes, side) : timelineClock(minutes);
+}
+/** The day a time on the run falls on, 'YYYY-MM-DD'. */
+const dayOf = (minutes: number) => zonedDay(msAt(minutes), zone.value);
+/** A time with its day's name, for the announcements over several days. */
+const withDay = (minutes: number) =>
+    formatLabel(labels.value.timelineRowsDayTime, {
+        day: text.value.dayName(dayOf(minutes)),
+        time: printed(minutes),
+    });
+
+/** The rows as the maths reads them; a window that does not read is the whole day, or the run. */
 const rowWindows = computed<TimelineRowWindow[]>(() =>
     props.rows.map((row) => ({
         id: row.id,
-        window: timelineSpan(row.window?.start, row.window?.end) ?? { start: 0, end: 24 * 60 },
+        window: spanOf(row.window?.start, row.window?.end) ?? {
+            start: 0,
+            end: run.value ? run.value.total : 24 * 60,
+        },
     })),
 );
 const windowOf = (rowId: string) => rowWindows.value.find((row) => row.id === rowId)?.window;
 const rowOf = (rowId: string) => props.rows.find((row) => row.id === rowId);
 
 const axis = computed<TimelineSpan>(() => {
+    if (run.value) return { start: 0, end: run.value.total };
     const given = props.axis ? timelineSpan(props.axis.start, props.axis.end) : null;
     // A given axis that does not read falls back to the windows'.
     return timelineAxis(
@@ -203,16 +363,70 @@ const axis = computed<TimelineSpan>(() => {
         given,
     );
 });
-const hourMarks = computed(() =>
-    timelineHourMarks(axis.value)
+/**
+ * The hour labels: every whole hour of the day, or the grid's marks over the run, an hour that comes
+ * twice labelled at both of its starts with the zone's short name.
+ */
+const hourMarks = computed(() => {
+    const shown = run.value;
+    if (shown) {
+        return availabilityHourMarks(shown).map((mark) => ({
+            key: `${mark.day}-${mark.hour}-${mark.repeat ?? 0}`,
+            text: text.value.hour(mark.hour),
+            zone:
+                mark.repeat === undefined
+                    ? ''
+                    : availabilityZoneShortName(locale.value, zone.value, msAt(mark.at)),
+            share: share(mark.at),
+        }));
+    }
+    return timelineHourMarks(axis.value)
         .filter((at) => at < axis.value.end)
-        .map((at) => ({ at, text: timelineClock(at), share: share(at) })),
-);
+        .map((at) => ({ key: String(at), text: timelineClock(at), zone: '', share: share(at) }));
+});
 const share = (minutes: number) => `${timelineShare(minutes, axis.value) * 100}%`;
+/** Over several days, each day's name at its start in the head. */
+const dayMarks = computed(() =>
+    several.value && run.value
+        ? run.value.days.map((day, index) => ({
+              key: day,
+              share: share(run.value!.starts[index]!),
+              label: text.value.dayName(day),
+          }))
+        : [],
+);
+/** The grid's day rule at each midnight on the run. */
+const dayRules = computed(() => (run.value ? run.value.starts.slice(1).map(share) : []));
+/** The timeline's width over the run: 40px an hour with several days, 56px with one. */
+const timelineWidth = computed(() =>
+    run.value
+        ? `${(run.value.total / 60) * (several.value ? TIMELINE_ROWS_HOUR_DAYS : TIMELINE_ROWS_HOUR_DAY)}px`
+        : undefined,
+);
+/** Over several days a row's timeline sits in the grid's cell; today's form takes none. */
+const cellAttrs = computed(() => (run.value ? { class: TIMELINE_ROWS_CELL } : {}));
+/** Today's form: a row's axis with no wrapper, its children as they are. */
+const Bare: FunctionalComponent = (_props, { slots }) => slots.default?.();
+const hourShare = computed(() => (run.value ? `calc(100% * 60 / ${run.value.total})` : undefined));
+
+// The runtime's zone is the reader's, which a server cannot know: named only once mounted.
+const zoneLine = computed(() => {
+    if (!run.value) return '';
+    const id = zone.value ?? (mounted.value ? runtimeZone() : undefined);
+    const name = availabilityZoneName(locale.value, id, msAt(0));
+    return name ? formatLabel(labels.value.timelineRowsZone, { zone: name }) : '';
+});
+function runtimeZone(): string | undefined {
+    try {
+        return new Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+        return undefined;
+    }
+}
 
 /** A block's place in its data, or `null` when its times or its row do not read. */
-function dataPlace(block: TimelineBlock): TimelinePlace | null {
-    const span = timelineSpan(block.start, block.end);
+function dataPlace(block: TimelineBlock<T>): TimelinePlace | null {
+    const span = spanOf(block.start, block.end);
     if (span === null || !windowOf(block.rowId)) return null;
     return { rowId: block.rowId, ...span };
 }
@@ -285,7 +499,7 @@ const layout = computed(() =>
                 place: shownPlaces.value.get(String(block.id)),
             }))
             .filter(
-                (entry): entry is { block: TimelineBlock; id: string; place: TimelinePlace } =>
+                (entry): entry is { block: TimelineBlock<T>; id: string; place: TimelinePlace } =>
                     entry.place !== undefined && entry.place.rowId === row.id,
             );
         const rest = restLanes.value.get(row.id);
@@ -307,7 +521,10 @@ const layout = computed(() =>
         return {
             row,
             window: windowOf(row.id)!,
-            height: count * TIMELINE_ROWS_LANE + TIMELINE_ROWS_PAD,
+            // Over several days the first lane is the grid's 48px row.
+            height: run.value
+                ? count * TIMELINE_ROWS_LANE + 2 * TIMELINE_ROWS_DAYS_PAD - TIMELINE_ROWS_PAD
+                : count * TIMELINE_ROWS_LANE + TIMELINE_ROWS_PAD,
             blocks: drawn,
         };
     }),
@@ -328,31 +545,71 @@ const tabStop = computed(() => {
     return ids[0] ?? null;
 });
 
-const movable = (block: TimelineBlock) => !props.readonly && !block.locked;
+const movable = (block: TimelineBlock<T>) => !props.readonly && !block.locked;
 
-function words(block: TimelineBlock, place: TimelinePlace) {
-    return timelineWords(block.title, rowOf(place.rowId)?.label ?? '', place);
+/** The words a block is named and announced by; over several days each time with its day. */
+function words(block: TimelineBlock<T>, place: TimelinePlace): TimelineWords {
+    const row = rowOf(place.rowId)?.label ?? '';
+    if (!run.value) return timelineWords(block.title, row, place);
+    const at = several.value ? withDay : printed;
+    return { title: block.title, row, start: at(place.start), end: at(place.end) };
 }
-const nameOf = (block: TimelineBlock, place: TimelinePlace) =>
-    formatLabel(labels.value.timelineRowsBlock, { ...words(block, place) });
-const secondLine = (row: TimelineRow) => {
+function nameOf(block: TimelineBlock<T>, place: TimelinePlace): string {
+    if (!several.value)
+        return formatLabel(labels.value.timelineRowsBlock, { ...words(block, place) });
+    return formatLabel(labels.value.timelineRowsBlockDays, {
+        title: block.title,
+        row: rowOf(place.rowId)?.label ?? '',
+        startDay: text.value.dayName(dayOf(place.start)),
+        start: printed(place.start),
+        endDay: text.value.dayName(dayOf(place.end)),
+        end: printed(place.end),
+    });
+}
+const secondLine = (row: TimelineRow<T>) => {
     if (row.secondary !== undefined) return row.secondary;
     const window = windowOf(row.id)!;
-    return formatLabel(labels.value.timelineRowsWindow, {
-        start: timelineClock(window.start),
-        end: timelineClock(window.end),
+    if (!several.value) return timeLine(window);
+    const startDay = text.value.weekday(dayOf(window.start));
+    const endDay = text.value.weekday(dayOf(window.end));
+    // A window inside one day says its weekday once, before the two times.
+    if (dayOf(window.start) === dayOf(window.end)) {
+        return formatLabel(labels.value.timelineRowsWindow, {
+            start: formatLabel(labels.value.timelineRowsDayTime, {
+                day: startDay,
+                time: printed(window.start),
+            }),
+            end: printed(window.end),
+        });
+    }
+    return formatLabel(labels.value.timelineRowsWindowDays, {
+        startDay,
+        start: printed(window.start),
+        endDay,
+        end: printed(window.end),
     });
 };
 const timeLine = (place: TimelineSpan) =>
     formatLabel(labels.value.timelineRowsWindow, {
-        start: timelineClock(place.start),
-        end: timelineClock(place.end),
+        start: printed(place.start),
+        end: printed(place.end),
     });
 
 function blockStyle(place: TimelineSpan, lane: number) {
+    const width =
+        (timelineShare(place.end, axis.value) - timelineShare(place.start, axis.value)) * 100;
+    if (run.value) {
+        // Over several days a block keeps 1px from its neighbours and the rules, on its plate.
+        return {
+            insetInlineStart: `calc(${share(place.start)} + 1px)`,
+            width: `calc(${width}% - 2px)`,
+            top: `${TIMELINE_ROWS_DAYS_PAD + lane * TIMELINE_ROWS_LANE}px`,
+            height: `${TIMELINE_ROWS_LANE - TIMELINE_ROWS_PAD}px`,
+        };
+    }
     return {
         insetInlineStart: share(place.start),
-        width: `${(timelineShare(place.end, axis.value) - timelineShare(place.start, axis.value)) * 100}%`,
+        width: `${width}%`,
         top: `${TIMELINE_ROWS_PAD + lane * TIMELINE_ROWS_LANE}px`,
         height: `${TIMELINE_ROWS_LANE - TIMELINE_ROWS_PAD}px`,
     };
@@ -403,7 +660,7 @@ function isThenable(value: unknown): value is PromiseLike<boolean | string | voi
 
 /** Asks the caller about a drop that changed a block's place, and says the outcome. */
 function ask(
-    block: TimelineBlock,
+    block: TimelineBlock<T>,
     home: TimelinePlace,
     place: TimelinePlace,
     by: 'pointer' | 'key',
@@ -437,14 +694,14 @@ function ask(
         answer = props.onChange?.({
             id,
             rowId: place.rowId,
-            start: timelineClock(place.start),
-            end: timelineClock(place.end),
+            start: written(place.start, 'start'),
+            end: written(place.end, 'end'),
             by,
             block,
             from: {
                 rowId: home.rowId,
-                start: timelineClock(home.start),
-                end: timelineClock(home.end),
+                start: written(home.start, 'start'),
+                end: written(home.end, 'end'),
             },
         });
     } catch {
@@ -464,7 +721,7 @@ const samePlace = (a: TimelinePlace, b: TimelinePlace) =>
 
 // --- the keyboard carry --------------------------------------------------------------------------------
 
-function lift(block: TimelineBlock): void {
+function lift(block: TimelineBlock<T>): void {
     const home = dataPlace(block);
     if (home === null) return;
     const id = String(block.id);
@@ -515,7 +772,7 @@ function moveCarry(event: KeyboardEvent, target: HTMLElement): void {
     if (next.rowId !== current.place.rowId) refocus(current.id);
 }
 
-function onBlockKeydown(event: KeyboardEvent, block: TimelineBlock): void {
+function onBlockKeydown(event: KeyboardEvent, block: TimelineBlock<T>): void {
     const id = String(block.id);
     const target = event.currentTarget as HTMLElement;
     const current = carry.value;
@@ -693,7 +950,7 @@ const drag = usePointerDrag(box, {
     },
 });
 
-function onBlockPointerdown(event: PointerEvent, block: TimelineBlock): void {
+function onBlockPointerdown(event: PointerEvent, block: TimelineBlock<T>): void {
     const id = String(block.id);
     if (!movable(block) || pending.value !== null || carry.value !== null) return;
     const home = dataPlace(block);
@@ -727,7 +984,7 @@ function onBlockPointerdown(event: PointerEvent, block: TimelineBlock): void {
 }
 
 /** A press selects; core's pointer engine swallows the click a drag's release makes. */
-function onBlockClick(block: TimelineBlock): void {
+function onBlockClick(block: TimelineBlock<T>): void {
     selected.value = String(block.id);
 }
 
@@ -748,11 +1005,61 @@ const rootClass = computed(() => cn(TIMELINE_ROWS_ROOT, props.class));
 </script>
 
 <template>
-    <div ref="root" v-bind="$attrs" data-slot="timeline-rows" :class="rootClass">
+    <div
+        ref="root"
+        v-bind="$attrs"
+        data-slot="timeline-rows"
+        :data-days="run ? (several ? 'several' : 'one') : undefined"
+        :class="rootClass"
+    >
+        <p v-if="zoneLine" data-slot="timeline-rows-zone" :class="TIMELINE_ROWS_ZONE">
+            {{ zoneLine }}
+        </p>
         <div ref="box" :class="TIMELINE_ROWS_BOX">
-            <div :class="TIMELINE_ROWS_SCROLL">
-                <div :class="TIMELINE_ROWS_CONTENT">
+            <div :class="run ? TIMELINE_ROWS_DAYS_SCROLL : TIMELINE_ROWS_SCROLL">
+                <div :class="run ? TIMELINE_ROWS_DAYS_CONTENT : TIMELINE_ROWS_CONTENT">
                     <div
+                        v-if="run"
+                        aria-hidden="true"
+                        data-slot="timeline-rows-head"
+                        :data-days="several ? 'several' : undefined"
+                        :class="TIMELINE_ROWS_DAYS_HEAD"
+                    >
+                        <div :class="TIMELINE_ROWS_HEAD_NAME" />
+                        <div :class="TIMELINE_ROWS_CELL">
+                            <div
+                                :class="TIMELINE_ROWS_HEAD_TIMELINE"
+                                :style="{ width: timelineWidth }"
+                            >
+                                <span
+                                    v-for="mark in dayMarks"
+                                    :key="mark.key"
+                                    data-slot="timeline-rows-day"
+                                    :class="TIMELINE_ROWS_DAY_LABEL"
+                                    :style="{ insetInlineStart: mark.share }"
+                                    >{{ mark.label }}</span
+                                >
+                                <span
+                                    v-for="mark in hourMarks"
+                                    :key="mark.key"
+                                    data-slot="timeline-rows-hour"
+                                    :class="
+                                        cn(
+                                            TIMELINE_ROWS_HOUR_LABEL,
+                                            several && TIMELINE_ROWS_HOUR_LABEL_UNDER_DAY,
+                                        )
+                                    "
+                                    :style="{ insetInlineStart: mark.share }"
+                                    >{{ mark.text
+                                    }}<template v-if="mark.zone"
+                                        ><br />{{ mark.zone }}</template
+                                    ></span
+                                >
+                            </div>
+                        </div>
+                    </div>
+                    <div
+                        v-else
                         aria-hidden="true"
                         data-slot="timeline-rows-head"
                         :class="TIMELINE_ROWS_HEAD"
@@ -761,7 +1068,7 @@ const rootClass = computed(() => cn(TIMELINE_ROWS_ROOT, props.class));
                         <div :class="TIMELINE_ROWS_HEAD_AXIS">
                             <span
                                 v-for="mark in hourMarks"
-                                :key="mark.at"
+                                :key="mark.key"
                                 :class="TIMELINE_ROWS_HOUR_LABEL"
                                 :style="{ insetInlineStart: mark.share }"
                                 >{{ mark.text }}</span
@@ -781,7 +1088,10 @@ const rootClass = computed(() => cn(TIMELINE_ROWS_ROOT, props.class));
                         :data-row="entry.row.id"
                         :class="TIMELINE_ROWS_ROW"
                     >
-                        <div data-slot="timeline-rows-label" :class="TIMELINE_ROWS_LABEL">
+                        <div
+                            data-slot="timeline-rows-label"
+                            :class="run ? TIMELINE_ROWS_NAME : TIMELINE_ROWS_LABEL"
+                        >
                             <span
                                 :id="`${rootId}-row-${rowIndex}`"
                                 :class="TIMELINE_ROWS_LABEL_TEXT"
@@ -794,153 +1104,194 @@ const rootClass = computed(() => cn(TIMELINE_ROWS_ROOT, props.class));
                                 >{{ secondLine(entry.row) }}</span
                             >
                         </div>
-                        <div
-                            :ref="(element) => setAxis(entry.row.id, element)"
-                            data-slot="timeline-rows-axis"
-                            :class="TIMELINE_ROWS_AXIS"
-                            :style="{ height: `${entry.height}px` }"
-                        >
-                            <span
-                                v-for="mark in hourMarks"
-                                :key="mark.at"
-                                aria-hidden="true"
-                                :class="TIMELINE_ROWS_HOUR_LINE"
-                                :style="{ insetInlineStart: mark.share }"
-                            />
-                            <span
-                                v-if="entry.window.start > axis.start"
-                                aria-hidden="true"
-                                data-slot="timeline-rows-closed"
-                                :class="cn(TIMELINE_ROWS_CLOSED, TIMELINE_ROWS_CLOSED_BEFORE)"
-                                :style="{ insetInlineStart: 0, width: share(entry.window.start) }"
-                            />
-                            <span
-                                v-if="entry.window.end < axis.end"
-                                aria-hidden="true"
-                                data-slot="timeline-rows-closed"
-                                :class="cn(TIMELINE_ROWS_CLOSED, TIMELINE_ROWS_CLOSED_AFTER)"
-                                :style="{
-                                    insetInlineStart: share(entry.window.end),
-                                    insetInlineEnd: 0,
-                                }"
-                            />
-                            <button
-                                v-for="item in entry.blocks"
-                                :key="item.id"
-                                type="button"
-                                data-slot="timeline-rows-block"
-                                :data-block="item.id"
-                                :data-selected="selected === item.id ? '' : undefined"
-                                :data-carried="carry?.id === item.id ? '' : undefined"
-                                :tabindex="tabStop === item.id ? 0 : -1"
-                                :aria-label="nameOf(item.block, item.place)"
-                                :aria-describedby="movable(item.block) ? instructionsId : undefined"
-                                :aria-busy="pending?.id === item.id ? 'true' : undefined"
-                                :class="
-                                    cn(
-                                        TIMELINE_ROWS_BLOCK,
-                                        blockTone(item.block.tone).wash,
-                                        TIMELINE_ROWS_EDGE,
-                                        movable(item.block) && TIMELINE_ROWS_BLOCK_MOVABLE,
-                                        selected === item.id &&
-                                            movable(item.block) &&
-                                            carry === null &&
-                                            TIMELINE_ROWS_BLOCK_OPEN,
-                                        carry?.id === item.id && TIMELINE_ROWS_LIFTED,
-                                        copy?.block === item.block && TIMELINE_ROWS_BLOCK_GHOST,
-                                    )
-                                "
-                                :style="{
-                                    ...blockTone(item.block.tone).style,
-                                    ...blockStyle(item.place, item.lane),
-                                }"
-                                @keydown="onBlockKeydown($event, item.block)"
-                                @focus="selected = item.id"
-                                @focusout="onBlockFocusout"
-                                @pointerdown="onBlockPointerdown($event, item.block)"
-                                @click="onBlockClick(item.block)"
-                                @dblclick="emit('open', item.block)"
-                            >
-                                <slot
-                                    name="block"
-                                    :block="item.block"
-                                    :row="entry.row"
-                                    :start="timelineClock(item.place.start)"
-                                    :end="timelineClock(item.place.end)"
-                                    :moving="carry?.id === item.id"
-                                >
-                                    <span :class="TIMELINE_ROWS_BLOCK_TITLE">{{
-                                        item.block.title
-                                    }}</span>
-                                    <span :class="TIMELINE_ROWS_BLOCK_TIME">{{
-                                        timeLine(item.place)
-                                    }}</span>
-                                </slot>
-                                <template
-                                    v-if="
-                                        selected === item.id &&
-                                        movable(item.block) &&
-                                        carry === null
-                                    "
-                                >
-                                    <span
-                                        aria-hidden="true"
-                                        data-slot="timeline-rows-handle"
-                                        data-edge="start"
-                                        :class="
-                                            cn(TIMELINE_ROWS_HANDLE, TIMELINE_ROWS_HANDLE_START)
-                                        "
-                                        ><span :class="TIMELINE_ROWS_HANDLE_BAR"
-                                    /></span>
-                                    <span
-                                        aria-hidden="true"
-                                        data-slot="timeline-rows-handle"
-                                        data-edge="end"
-                                        :class="cn(TIMELINE_ROWS_HANDLE, TIMELINE_ROWS_HANDLE_END)"
-                                        ><span :class="TIMELINE_ROWS_HANDLE_BAR"
-                                    /></span>
-                                </template>
-                            </button>
+                        <component :is="run ? 'div' : Bare" v-bind="cellAttrs">
                             <div
-                                v-if="copy !== null && copy.place.rowId === entry.row.id"
-                                aria-hidden="true"
-                                data-slot="timeline-rows-copy"
-                                :class="TIMELINE_ROWS_COPY"
+                                :ref="(element) => setAxis(entry.row.id, element)"
+                                data-slot="timeline-rows-axis"
+                                :class="run ? TIMELINE_ROWS_TIMELINE : TIMELINE_ROWS_AXIS"
                                 :style="{
-                                    insetInlineStart: share(copy.place.start),
-                                    width: blockStyle(copy.place, 0).width,
+                                    height: `${entry.height}px`,
+                                    width: timelineWidth,
+                                    '--brix-availability-hour': hourShare,
                                 }"
                             >
-                                <div
+                                <template v-if="!run">
+                                    <span
+                                        v-for="mark in hourMarks"
+                                        :key="mark.key"
+                                        aria-hidden="true"
+                                        :class="TIMELINE_ROWS_HOUR_LINE"
+                                        :style="{ insetInlineStart: mark.share }"
+                                    />
+                                </template>
+                                <span
+                                    v-if="entry.window.start > axis.start"
+                                    aria-hidden="true"
+                                    data-slot="timeline-rows-closed"
+                                    :class="cn(TIMELINE_ROWS_CLOSED, TIMELINE_ROWS_CLOSED_BEFORE)"
+                                    :style="{
+                                        insetInlineStart: 0,
+                                        width: share(entry.window.start),
+                                    }"
+                                />
+                                <span
+                                    v-if="entry.window.end < axis.end"
+                                    aria-hidden="true"
+                                    data-slot="timeline-rows-closed"
+                                    :class="cn(TIMELINE_ROWS_CLOSED, TIMELINE_ROWS_CLOSED_AFTER)"
+                                    :style="{
+                                        insetInlineStart: share(entry.window.end),
+                                        insetInlineEnd: 0,
+                                    }"
+                                />
+                                <span
+                                    v-for="at in dayRules"
+                                    :key="`day-${at}`"
+                                    aria-hidden="true"
+                                    data-slot="timeline-rows-day-rule"
+                                    :class="TIMELINE_ROWS_DAY_RULE"
+                                    :style="{ insetInlineStart: at }"
+                                />
+                                <template v-if="run">
+                                    <span
+                                        v-for="item in entry.blocks"
+                                        :key="`plate-${item.id}`"
+                                        aria-hidden="true"
+                                        data-slot="timeline-rows-plate"
+                                        :class="TIMELINE_ROWS_PLATE"
+                                        :style="blockStyle(item.place, item.lane)"
+                                    />
+                                </template>
+                                <button
+                                    v-for="item in entry.blocks"
+                                    :key="item.id"
+                                    type="button"
+                                    data-slot="timeline-rows-block"
+                                    :data-block="item.id"
+                                    :data-selected="selected === item.id ? '' : undefined"
+                                    :data-carried="carry?.id === item.id ? '' : undefined"
+                                    :tabindex="tabStop === item.id ? 0 : -1"
+                                    :aria-label="nameOf(item.block, item.place)"
+                                    :aria-describedby="
+                                        movable(item.block) ? instructionsId : undefined
+                                    "
+                                    :aria-busy="pending?.id === item.id ? 'true' : undefined"
                                     :class="
                                         cn(
                                             TIMELINE_ROWS_BLOCK,
-                                            blockTone(copy.block.tone).wash,
+                                            blockTone(item.block.tone).wash,
                                             TIMELINE_ROWS_EDGE,
-                                            TIMELINE_ROWS_COPY_BLOCK,
-                                            TIMELINE_ROWS_LIFTED,
+                                            movable(item.block) && TIMELINE_ROWS_BLOCK_MOVABLE,
+                                            selected === item.id &&
+                                                movable(item.block) &&
+                                                carry === null &&
+                                                TIMELINE_ROWS_BLOCK_OPEN,
+                                            carry?.id === item.id && TIMELINE_ROWS_LIFTED,
+                                            copy?.block === item.block && TIMELINE_ROWS_BLOCK_GHOST,
                                         )
                                     "
-                                    :style="blockTone(copy.block.tone).style"
+                                    :style="{
+                                        ...blockTone(item.block.tone).style,
+                                        ...blockStyle(item.place, item.lane),
+                                    }"
+                                    @keydown="onBlockKeydown($event, item.block)"
+                                    @focus="selected = item.id"
+                                    @focusout="onBlockFocusout"
+                                    @pointerdown="onBlockPointerdown($event, item.block)"
+                                    @click="onBlockClick(item.block)"
+                                    @dblclick="emit('open', item.block)"
                                 >
                                     <slot
                                         name="block"
-                                        :block="copy.block"
+                                        :block="item.block"
                                         :row="entry.row"
-                                        :start="timelineClock(copy.place.start)"
-                                        :end="timelineClock(copy.place.end)"
-                                        :moving="true"
+                                        :start="written(item.place.start, 'start')"
+                                        :end="written(item.place.end, 'end')"
+                                        :moving="carry?.id === item.id"
                                     >
                                         <span :class="TIMELINE_ROWS_BLOCK_TITLE">{{
-                                            copy.block.title
+                                            item.block.title
                                         }}</span>
-                                        <span :class="TIMELINE_ROWS_BLOCK_TIME">{{
-                                            timeLine(copy.place)
-                                        }}</span>
+                                        <span
+                                            :dir="run ? 'ltr' : undefined"
+                                            :class="TIMELINE_ROWS_BLOCK_TIME"
+                                            >{{ timeLine(item.place) }}</span
+                                        >
                                     </slot>
+                                    <template
+                                        v-if="
+                                            selected === item.id &&
+                                            movable(item.block) &&
+                                            carry === null
+                                        "
+                                    >
+                                        <span
+                                            aria-hidden="true"
+                                            data-slot="timeline-rows-handle"
+                                            data-edge="start"
+                                            :class="
+                                                cn(TIMELINE_ROWS_HANDLE, TIMELINE_ROWS_HANDLE_START)
+                                            "
+                                            ><span :class="TIMELINE_ROWS_HANDLE_BAR"
+                                        /></span>
+                                        <span
+                                            aria-hidden="true"
+                                            data-slot="timeline-rows-handle"
+                                            data-edge="end"
+                                            :class="
+                                                cn(TIMELINE_ROWS_HANDLE, TIMELINE_ROWS_HANDLE_END)
+                                            "
+                                            ><span :class="TIMELINE_ROWS_HANDLE_BAR"
+                                        /></span>
+                                    </template>
+                                </button>
+                                <div
+                                    v-if="copy !== null && copy.place.rowId === entry.row.id"
+                                    aria-hidden="true"
+                                    data-slot="timeline-rows-copy"
+                                    :class="TIMELINE_ROWS_COPY"
+                                    :style="
+                                        run
+                                            ? blockStyle(copy.place, 0)
+                                            : {
+                                                  insetInlineStart: share(copy.place.start),
+                                                  width: blockStyle(copy.place, 0).width,
+                                              }
+                                    "
+                                >
+                                    <div
+                                        :class="
+                                            cn(
+                                                TIMELINE_ROWS_BLOCK,
+                                                blockTone(copy.block.tone).wash,
+                                                TIMELINE_ROWS_EDGE,
+                                                TIMELINE_ROWS_COPY_BLOCK,
+                                                TIMELINE_ROWS_LIFTED,
+                                            )
+                                        "
+                                        :style="blockTone(copy.block.tone).style"
+                                    >
+                                        <slot
+                                            name="block"
+                                            :block="copy.block"
+                                            :row="entry.row"
+                                            :start="written(copy.place.start, 'start')"
+                                            :end="written(copy.place.end, 'end')"
+                                            :moving="true"
+                                        >
+                                            <span :class="TIMELINE_ROWS_BLOCK_TITLE">{{
+                                                copy.block.title
+                                            }}</span>
+                                            <span
+                                                :dir="run ? 'ltr' : undefined"
+                                                :class="TIMELINE_ROWS_BLOCK_TIME"
+                                                >{{ timeLine(copy.place) }}</span
+                                            >
+                                        </slot>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        </component>
                     </div>
                 </div>
             </div>

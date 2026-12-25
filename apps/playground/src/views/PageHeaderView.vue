@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Badge, Button, Card, PageHeader, Tabs } from '@noix-dev/brix-vue';
+import { Avatar, Badge, Button, Card, PageHeader, Tabs } from '@noix-dev/brix-vue';
 import { computed, getCurrentInstance } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -54,6 +54,31 @@ const tabs = [
                         </template>
                         <template #tabs>
                             <Tabs kind="links" :model-value="tab" :items="tabs" list-label="Job" />
+                        </template>
+                    </PageHeader>
+                </Card>
+            </DemoBlock>
+            <DemoBlock
+                title="A visual before the name"
+                note="The `leading` slot sits before the title block, outside the heading, centred
+                      against the heading and the description. The avatar names the customer
+                      already, so it is `decorative`; a picture that says something carries its own
+                      name. The heading's name stays the title."
+            >
+                <Card data-brix-page-shape class="gap-0 py-0">
+                    <PageHeader
+                        title="Mara Linden"
+                        title-as="h2"
+                        description="Customer since 2019 · 3 bikes on file"
+                    >
+                        <template #leading>
+                            <Avatar name="Mara Linden" size="lg" decorative />
+                        </template>
+                        <template #badges>
+                            <Badge tone="success">Regular</Badge>
+                        </template>
+                        <template #actions>
+                            <Button variant="outline">New job</Button>
                         </template>
                     </PageHeader>
                 </Card>

@@ -3,7 +3,7 @@
   "family": "nav",
   "title": "Navigation",
   "group": "Structure & overlays",
-  "summary": "A navigation column of sections, groups and rows, as a full column, a narrow rail or a drawer, and the top bar's button that opens the drawer.",
+  "summary": "A navigation column of sections, groups and rows, as a full column, a narrow rail or a drawer, the top bar's button that opens the drawer, and a phone's tab bar.",
   "playground": {
     "vue": "/nav",
     "react": "/nav"
@@ -257,6 +257,15 @@
             "source": "brix"
           },
           {
+            "name": "match",
+            "type": "LinkMatch",
+            "required": false,
+            "default": null,
+            "description": "How the object door matches `current` against the rows' `to`: `exact` (the default), the same destination; `prefix`, also a page under a row's path at a segment boundary (`/settings` is current on `/settings/users`, never on `/settingsx`). The longest row wins and the root (`/`) and a route object match exactly only, so at most one destination is current (two rows with that same `to` both are).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "closeOnNavigate",
             "type": "boolean",
             "required": false,
@@ -346,10 +355,99 @@
           }
         ],
         "exposed": []
+      },
+      {
+        "name": "NavTabBar",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A tab bar for phones (stage 19's approved page, T2): three to five destinations at the foot of the screen, beside the navigation column a phone keeps in a drawer. It reads the same `NavNode` rows as `NavSidebar`'s object door (`label`, `to`, `icon`, `count`, `countTone`, `countLabel`), draws them through the same link door, and takes the column's ground, `--sidebar`, so every pairing it draws is one the column already holds (see `NAV_TAB_BAR`).",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The bar's accessible name, as a navigation landmark's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "items",
+            "type": "NavNode[]",
+            "required": true,
+            "default": null,
+            "description": "The bar's entries: three to five rows. A section or a group is not drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "more",
+            "type": "NavNode[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The rest of the navigation, opened in a sheet by a last \"More\" entry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "current",
+            "type": "LinkTarget",
+            "required": false,
+            "default": "undefined",
+            "description": "The current page, matched against the rows' `to` (a route object by content).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "match",
+            "type": "LinkMatch",
+            "required": false,
+            "default": "undefined",
+            "description": "How `current` is matched: `exact` (the default) or `prefix`, as in `NavSidebar`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "countCap",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "How high a visible count may read: above it the count reads `cap+`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hideFrom",
+            "type": "'md' | 'lg' | null",
+            "required": false,
+            "default": "'md'",
+            "description": "The breakpoint from which the bar is hidden; `null` hides it at none.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "select",
+            "payload": "node: NavNode",
+            "description": "A bar entry without a link was pressed.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "sheet-footer",
+            "props": "",
+            "description": "Pinned below the sheet's rows, outside their scroller, such as a user menu's row; the sheet keeps the bottom safe area under it."
+          }
+        ],
+        "exposed": []
       }
     ],
     "types": ["NavCountTone", "NavNode"],
-    "example": "<script setup lang=\"ts\">\nimport { NavSidebar, type NavNode } from '@noix-dev/brix-vue';\n\nconst items: NavNode[] = [\n    { label: 'Repair jobs', to: '/jobs' },\n    { label: 'Parts', to: '/parts' },\n];\n</script>\n\n<template>\n    <NavSidebar aria-label=\"Workshop\" :items=\"items\" current=\"/jobs\" />\n</template>\n"
+    "example": "<script setup lang=\"ts\">\nimport { NavSidebar, NavTabBar, type NavNode } from '@noix-dev/brix-vue';\n\nconst items: NavNode[] = [\n    { label: 'Repair jobs', to: '/jobs' },\n    { label: 'Parts', to: '/parts' },\n    { label: 'Customers', to: '/customers' },\n];\n</script>\n\n<template>\n    <NavSidebar aria-label=\"Workshop\" :items=\"items\" current=\"/jobs\" />\n    <NavTabBar label=\"Workshop\" :items=\"items\" current=\"/jobs\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -641,6 +739,15 @@
             "source": "brix"
           },
           {
+            "name": "match",
+            "type": "LinkMatch",
+            "required": false,
+            "default": null,
+            "description": "How the object door matches `current` against the rows' `to`: `exact` (the default), the same destination; `prefix`, also a page under a row's path at a segment boundary (`/settings` is current on `/settings/users`, never on `/settingsx`). The longest row wins and the root (`/`) and a route object match exactly only, so at most one destination is current (two rows with that same `to` both are).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "closeOnNavigate",
             "type": "boolean",
             "required": false,
@@ -735,9 +842,112 @@
         "events": [],
         "slots": [],
         "exposed": []
+      },
+      {
+        "name": "NavTabBar",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A tab bar for phones (stage 19's approved page, T2): three to five destinations at the foot of the screen, beside the navigation column a phone keeps in a drawer. It reads the same `NavNode` rows as `NavSidebar`'s object door (`label`, `to`, `icon`, `count`, `countTone`, `countLabel`), draws them through the same link door, and takes the column's ground, `--sidebar`, so every pairing it draws is one the column already holds (see `NAV_TAB_BAR`).",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "onSelect",
+            "type": "(node: NavNode) => void",
+            "required": false,
+            "default": null,
+            "description": "A bar entry without a link was pressed (the Vue `select` event).",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The bar's accessible name, as a navigation landmark's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "items",
+            "type": "NavNode[]",
+            "required": true,
+            "default": null,
+            "description": "The bar's entries: three to five rows. A section or a group is not drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "more",
+            "type": "NavNode[]",
+            "required": false,
+            "default": null,
+            "description": "The rest of the navigation, opened in a sheet by a last \"More\" entry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "current",
+            "type": "LinkTarget",
+            "required": false,
+            "default": null,
+            "description": "The current page, matched against the rows' `to` (a route object by content).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "match",
+            "type": "LinkMatch",
+            "required": false,
+            "default": null,
+            "description": "How `current` is matched: `exact` (the default) or `prefix`, as in `NavSidebar`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "countCap",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "How high a visible count may read: above it the count reads `cap+`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hideFrom",
+            "type": "'md' | 'lg' | null",
+            "required": false,
+            "default": "'md'",
+            "description": "The breakpoint from which the bar is hidden; `null` hides it at none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "NavNavigate",
+            "required": false,
+            "default": null,
+            "description": "Delivered to the bar's links and to every row of the sheet: called with the destination and the press for a primary press without modifier keys on a link with a string `to` and no `target` other than `_self`; cancel the event and route. It overrides the link door, as on `NavSidebar`. React-only.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "sheetFooter",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Pinned below the sheet's rows, outside their scroller, such as a user menu's row (the Vue `#sheet-footer` slot); the sheet keeps the bottom safe area under it.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
       }
     ],
     "types": ["NavCountTone", "NavNode"],
-    "example": "import { NavSidebar, type NavNode } from '@noix-dev/brix-react';\n\nconst items: NavNode[] = [\n    { label: 'Repair jobs', to: '/jobs' },\n    { label: 'Parts', to: '/parts' },\n];\n\nexport function Example() {\n    return (\n        <NavSidebar\n            aria-label=\"Workshop\"\n            items={items}\n            current=\"/jobs\"\n            onNavigate={(to, event) => {\n                event.preventDefault();\n                window.history.pushState(null, '', to);\n            }}\n        />\n    );\n}\n"
+    "example": "import { NavSidebar, NavTabBar, type NavNode } from '@noix-dev/brix-react';\n\nconst items: NavNode[] = [\n    { label: 'Repair jobs', to: '/jobs' },\n    { label: 'Parts', to: '/parts' },\n    { label: 'Customers', to: '/customers' },\n];\n\nexport function Example() {\n    const navigate = (to: string, event: { preventDefault(): void }) => {\n        event.preventDefault();\n        window.history.pushState(null, '', to);\n    };\n    return (\n        <>\n            <NavSidebar aria-label=\"Workshop\" items={items} current=\"/jobs\" onNavigate={navigate} />\n            <NavTabBar label=\"Workshop\" items={items} current=\"/jobs\" onNavigate={navigate} />\n        </>\n    );\n}\n"
   }
 }

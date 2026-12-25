@@ -4,6 +4,13 @@ import type { LinkTarget } from '@noix-dev/brix-core';
  * One row of a `UserMenu`. A row with no `kind` (or `kind: 'action'`) is the action row every
  * existing `items` array means: choosing it emits `select` with its `id`.
  *
+ * An action row may say what it opens with `opens`, `'dialog'` or `'menu'`: it then carries
+ * `aria-haspopup` with that value and draws the menu family's own chevron at its end (the one a
+ * sub-menu's trigger draws, `aria-hidden`), after the hint when it has one. Choosing it still
+ * emits `select`; the caller opens the dialog or the panel.
+ * `'menu'` means the caller opens a `role="menu"` panel on select: the row is not a sub-menu
+ * (compose `MenuSub` for that) and ArrowRight does not open it. A link row has no `opens`.
+ *
  * A `link` row is the same row drawn over an anchor, so it can be opened in a new tab or copied:
  * give exactly one of `to`, an in-application destination (a path or a route object) that goes
  * through the application's link door (`createLinkDoor`), else its registered `RouterLink`, else a
@@ -21,7 +28,14 @@ import type { LinkTarget } from '@noix-dev/brix-core';
  * `value` back in.
  */
 export type UserMenuItem =
-    | { kind?: 'action'; id: string; label: string; hint?: string; disabled?: boolean }
+    | {
+          kind?: 'action';
+          id: string;
+          label: string;
+          hint?: string;
+          opens?: 'dialog' | 'menu';
+          disabled?: boolean;
+      }
     | {
           kind: 'link';
           id: string;

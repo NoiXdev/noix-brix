@@ -2,6 +2,7 @@ import type { Editor } from '@tiptap/vue-3';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RichEditor from './RichEditor.vue';
+import type { RichEditorJson } from './value';
 
 /**
  * A preset whose library cannot be loaded: the table library stands for one that is not
@@ -138,6 +139,41 @@ describe('RichEditor with a preset that cannot be loaded', () => {
         expect(wrapper.emitted('update:modelValue')).toBeUndefined();
         editor.commands.insertContent('x');
         expect(wrapper.emitted('update:modelValue')).toHaveLength(1);
+    });
+
+    it('holds a JSON value read-only when it holds a preset node, and offers a plain one', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const mountJson = async (modelValue: RichEditorJson) => {
+            const wrapper = mount(RichEditor<'json'>, {
+                props: { format: 'json', modelValue, tables: true },
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            for (let tries = 0; tries < LOAD_TRIES && editorOf(wrapper) === undefined; tries += 1) {
+                await settle();
+            }
+            await settle();
+            return { wrapper, editor: editorOf(wrapper)! };
+        };
+        const cell = { type: 'tableCell', content: [{ type: 'paragraph' }] };
+        const held = await mountJson({
+            type: 'doc',
+            content: [{ type: 'table', content: [{ type: 'tableRow', content: [cell] }] }],
+        });
+        expect(held.wrapper.emitted('preset-error')).toHaveLength(1);
+        expect(held.editor.isEditable).toBe(false);
+        held.editor.commands.insertContent('x');
+        await settle();
+        expect(held.wrapper.emitted('update:modelValue')).toBeUndefined();
+
+        const plain = await mountJson({
+            type: 'doc',
+            content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Bench 3' }] }],
+        });
+        expect(plain.editor.isEditable).toBe(true);
+        plain.editor.commands.insertContent('x');
+        expect(typeof plain.wrapper.emitted('update:modelValue')?.[0]?.[0]).toBe('object');
     });
 
     describe('the merge fields, whose typed trigger cannot be loaded', () => {

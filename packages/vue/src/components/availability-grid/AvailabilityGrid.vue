@@ -5,6 +5,7 @@ import {
     availabilityAxis,
     availabilityCellMove,
     availabilityConflicts,
+    availabilityDayAt,
     availabilityDayColumns,
     availabilityDays,
     availabilityDrag,
@@ -14,12 +15,14 @@ import {
     availabilityPieces,
     availabilityPlace,
     availabilityRange,
+    availabilityRepeats,
     availabilityRowEntries,
     availabilityShift,
     availabilitySlot,
     availabilitySnap,
     availabilitySummary,
     availabilityZoneName,
+    availabilityZoneShortName,
     addDays,
     addMonths,
     calendarDate,
@@ -29,15 +32,19 @@ import {
     formatLabel,
     isTimeZone,
     normalizePresence,
+    timelineFocusKey,
+    timelineFocusMove,
     zonedDay,
     type AvailabilityAxisRange,
     type AvailabilityCellKey,
     type AvailabilityConflict,
     type AvailabilityDayState,
+    type AvailabilityEntry,
     type AvailabilityKey,
     type AvailabilitySlot,
     type BreakpointName,
     type DragState,
+    type TimelineFocusBlock,
 } from '@noix-dev/brix-core';
 import {
     computed,
@@ -71,7 +78,9 @@ import {
     AVAILABILITY_BAR_BLOCK,
     AVAILABILITY_BAR_WORDS,
     AVAILABILITY_BLOCK,
+    AVAILABILITY_BLOCK_BUTTON,
     AVAILABILITY_BLOCK_GLYPH,
+    AVAILABILITY_BLOCK_PRESSABLE,
     AVAILABILITY_BLOCK_TENTATIVE,
     AVAILABILITY_BLOCK_TITLE,
     AVAILABILITY_BOX,
@@ -145,6 +154,7 @@ import {
 } from './availabilityGridClasses';
 import type {
     AvailabilityBlock,
+    AvailabilityBlockPress,
     AvailabilityDraft,
     AvailabilityRow,
     AvailabilitySuggestion,
@@ -179,8 +189,8 @@ declare const process: { env: { NODE_ENV?: string } };
  *
  * READ AS A TABLE: its caption names the days and the zone, each row header is the name, the
  * secondary line and the presence word, and each cell says the row's blocks and working hours in
- * time order and how the row stands over the range. Blocks are not tab stops; a block's tooltip
- * is for the pointer. A polite line says the summary once the range rests for 500ms, and the day
+ * time order and how the row stands over the range. Blocks are not tab stops unless the caller
+ * listens for a press on one (below); a block's tooltip is then also its name. A polite line says the summary once the range rests for 500ms, and the day
  * when it changes. On a phone (`layout`, `compactBelow`), one bar per row fits `compactHours` of
  * `date` to the width, and Earlier, Later, Shorter and Longer move the range.
  *
@@ -192,6 +202,25 @@ declare const process: { env: { NODE_ENV?: string } };
  * or on a disabled grid calls nothing. It is a function prop, as the board's `onMove` is, so the
  * grid follows a listener that comes or goes; `@slot-press.once` is not read. The hours have no tab
  * stop per slot, so a keyboard creates through the caller's own control (the day columns have one).
+ *
+ * OPEN A BLOCK: given `onBlockPress` (written `@block-press`), every block of the hours on the full
+ * layout is a button named by its row and the words the row's cell would say for it (its kind,
+ * times and title, its day with several, and the overlap where the range overlaps it), which its
+ * tooltip shows; the cell then leaves its blocks out, and the blocks are drawn in time order. A
+ * press on it (a click, not the release of a drag, or Enter, once however long it is held) calls it
+ * with `{ row, block }`, both as given, so the caller finds its own record by the block's `id`. It
+ * moves no range and is no slot press. The blocks are one tab stop with a roving `tabindex`, as a
+ * timeline row's are: ArrowLeft and ArrowRight go to the block before or after in its row in the
+ * reading direction, ArrowUp and ArrowDown to the nearest row holding a block, at the block closest
+ * in time, Home and End to the row's first and last, and every key clamps; a block that crosses
+ * days is one stop per day it is drawn on, and it is remembered by the block's `id` where given,
+ * else by its index. The stop sits before the range's handles. A disabled grid's blocks keep their
+ * stop and press nothing: they are `aria-disabled` and not faded, because fading halves a title's
+ * ink (`AVAILABILITY_BLOCK_BUTTON` gives the figure). While the range can be moved, within about
+ * 5px of one of its edges the edge's grip lies over the block and takes the press, moving that
+ * edge. The focus ring is the recipe's outset one, read beyond its gap. The phone's bars and the
+ * day columns draw no block buttons. Without it the blocks are drawn as before. It is a function
+ * prop, as `onSlotPress` is; `@block-press.once` is not read.
  *
  * CLOSURES (`row.closures`) are hatched bands under a row's blocks: a closed morning, a closed day.
  * They carry no words; the label is in the band's tooltip and the row's cell. A press on a closure
@@ -260,6 +289,11 @@ const props = withDefaults(
              * a press from placing the range into this.
              */
             onSlotPress?: (slot: AvailabilitySlot) => void;
+            /**
+             * A press on a block (written `@block-press`): its row and the block as given. Giving it
+             * draws every block of the hours as a button, the blocks one tab stop.
+             */
+            onBlockPress?: (press: AvailabilityBlockPress) => void;
         } & /* @vue-ignore */ ElementPassThrough
     >(),
     {
@@ -308,6 +342,8 @@ const draft = defineModel<AvailabilityDraft | null>('draft', { default: null });
 const labels = useFamilyLabels(AVAILABILITY_GRID_LABELS);
 /** Whether the caller listens for a press: only then does a press create rather than place. */
 const listensForSlots = computed(() => props.onSlotPress !== undefined);
+/** Whether the caller listens for a press on a block: only then is a block a button. */
+const listensForBlocks = computed(() => props.onBlockPress !== undefined);
 const uid = useId();
 const captionId = `${uid}-caption`;
 
@@ -478,7 +514,12 @@ function write(next: AvailabilityAxisRange): void {
 const summary = computed(() =>
     availabilitySummary(props.rows, dragged.value ? instants(dragged.value) : draft.value),
 );
-const time = (instant: string | number) => text.value.time(instant);
+/** A time as the grid prints it; one in the hour the clocks go back carries the zone's short name. */
+const time = (instant: string | number) => {
+    const printed = text.value.time(instant);
+    if (!printed || !availabilityRepeats(instant, zone.value)) return printed;
+    return `${printed} ${availabilityZoneShortName(locale.value, zone.value, instant)}`.trim();
+};
 
 /** The busy blocks the range overlaps, as the range is drawn (during a drag too). */
 const conflicts = computed(() =>
@@ -551,10 +592,7 @@ const timeHandle = useTemplateRef<HTMLElement>('timeHandle');
 const timeValue = computed(() => {
     const shown = range.value;
     if (!shown || !rangeText.value) return '';
-    const day =
-        axis.value.days[
-            Math.min(axis.value.days.length - 1, Math.floor(shown.start / axis.value.span))
-        ]!;
+    const day = axis.value.days[availabilityDayAt(axis.value, shown.start)]!;
     return formatLabel(labels.value.availabilityGridTimeValue, {
         ...rangeText.value,
         day: text.value.dayName(day),
@@ -797,12 +835,23 @@ const suggestionLine = computed(() => {
 
 // --- what is drawn ---------------------------------------------------------------------------------
 
-/** Each hour's label at the real minute its wall hour starts (a day the clocks change keeps it). */
+/**
+ * Each hour's label at the real minute its wall hour starts; an hour that comes twice is labelled at
+ * both of its starts, each with the zone's short name on a second line.
+ */
 const hourMarks = computed(() =>
     availabilityHourMarks(axis.value).map((mark) => ({
-        key: `${mark.day}-${mark.hour}`,
+        key: `${mark.day}-${mark.hour}-${mark.repeat ?? 0}`,
         at: mark.at,
         label: text.value.hour(mark.hour),
+        zone:
+            mark.repeat === undefined
+                ? ''
+                : availabilityZoneShortName(
+                      locale.value,
+                      zone.value,
+                      availabilityInstant(axis.value, mark.at, 'start'),
+                  ),
     })),
 );
 const several = computed(() => axis.value.days.length > 1);
@@ -811,12 +860,12 @@ const dayMarks = computed(() =>
     several.value
         ? axis.value.days.map((day, index) => ({
               key: day,
-              at: index * axis.value.span,
+              at: axis.value.starts[index]!,
               label: text.value.dayName(day),
           }))
         : [],
 );
-const dayRules = computed(() => axis.value.days.slice(1).map((_, i) => (i + 1) * axis.value.span));
+const dayRules = computed(() => axis.value.starts.slice(1));
 
 const nowAt = computed(() => {
     if (props.now === undefined && !mounted.value) return null;
@@ -839,6 +888,10 @@ function blockText(block: AvailabilityBlock): string {
 
 interface DrawnBlock {
     key: string;
+    /** The block's place in the roving set: its row, its index and its piece. */
+    id: string;
+    /** Its index in `row.blocks`. */
+    index: number;
     from: number;
     to: number;
     kind: string;
@@ -851,7 +904,7 @@ interface DrawnBlock {
 }
 
 function drawnBlocks(row: AvailabilityRow): DrawnBlock[] {
-    return (row.blocks ?? []).flatMap((block, index) => {
+    const drawn = (row.blocks ?? []).flatMap((block, index) => {
         const tone = blockTone(block.tone);
         const kind = block.kind ?? 'busy';
         const look =
@@ -865,19 +918,53 @@ function drawnBlocks(row: AvailabilityRow): DrawnBlock[] {
             start: time(block.start),
             end: time(block.end),
         });
+        const conflict = conflicted.value.has(`${row.id}#${index}`);
+        // The stop is remembered by the caller's id where it gives one, else by the index.
+        const own = block.id !== undefined ? `id:${block.id}` : `at:${index}`;
         return availabilityPieces(axis.value, block.start, block.end).map((piece, part) => ({
             key: `${index}-${part}`,
+            id: `${row.id}#${own}-${part}`,
+            index,
             from: piece.from,
             to: piece.to,
             kind,
             title: blockText(block),
             titled: kind !== 'busy' || tone.titled,
-            tip,
+            tip: blocksPressable.value ? blockWords(row, block, index, piece.from, conflict) : tip,
             look,
             style: tone.style,
-            conflict: conflicted.value.has(`${row.id}#${index}`),
+            conflict,
         }));
     });
+    // A button is read in the order drawn, so the blocks a reader can press go in time order.
+    return blocksPressable.value ? drawn.sort((a, b) => a.from - b.from) : drawn;
+}
+
+/**
+ * A block button's words, which its tooltip shows and its name ends with: the entry the row's cell
+ * would say for it (its kind, times, title and day), and the overlap where the range overlaps it.
+ */
+function blockWords(
+    row: AvailabilityRow,
+    block: AvailabilityBlock,
+    index: number,
+    from: number,
+    conflict: boolean,
+): string {
+    const days = axis.value.days;
+    const day = days[availabilityDayAt(axis.value, from)]!;
+    const words = entryWords({
+        kind: block.kind ?? 'busy',
+        start: block.start,
+        end: block.end,
+        ...(block.title ? { title: block.title } : {}),
+        day,
+    });
+    if (!conflict) return words;
+    const title = conflictTitle(row, { rowId: row.id, of: 'block', index });
+    return title === null
+        ? words
+        : `${words}. ${formatLabel(labels.value.availabilityGridConflict, { title, name: row.name })}`;
 }
 
 /** A row's closures as drawn: their pieces on the axis and their tooltip's words. */
@@ -916,27 +1003,33 @@ function offHours(row: AvailabilityRow): { from: number; to: number }[] {
     return off;
 }
 
+const BLOCK_KINDS = new Set<string>(['busy', 'tentative', 'out-of-office']);
+
+/** A line of a row's cell, and a block button's name: kind, times, title, and day with several. */
+function entryWords(entry: AvailabilityEntry): string {
+    const span = formatLabel(labels.value.availabilityGridSpan, {
+        what: kindWord(entry.kind),
+        start: time(entry.start),
+        end: time(entry.end),
+    });
+    const words = entry.title ? `${span}, ${entry.title}` : span;
+    return several.value && entry.day
+        ? formatLabel(labels.value.availabilityGridOnDay, {
+              day: text.value.dayName(entry.day),
+              span: words,
+          })
+        : words;
+}
+
 function cellWords(row: AvailabilityRow): string {
     const access = row.access ?? 'shown';
     if (access === 'no-permission') return labels.value.availabilityGridNoPermission;
     if (access === 'loading') return labels.value.availabilityGridLoading;
     if (access === 'error') return labels.value.availabilityGridError;
-    const lines = availabilityRowEntries(row, axis.value).map((entry) => {
-        const span = formatLabel(labels.value.availabilityGridSpan, {
-            what: kindWord(entry.kind),
-            start: time(entry.start),
-            end: time(entry.end),
-        });
-        const words = entry.title ? `${span}, ${entry.title}` : span;
-        return `${
-            several.value && entry.day
-                ? formatLabel(labels.value.availabilityGridOnDay, {
-                      day: text.value.dayName(entry.day),
-                      span: words,
-                  })
-                : words
-        }.`;
-    });
+    // A block button names its own block, so the cell does not say the blocks a second time.
+    const lines = availabilityRowEntries(row, axis.value)
+        .filter((entry) => !blocksPressable.value || !BLOCK_KINDS.has(entry.kind))
+        .map((entry) => `${entryWords(entry)}.`);
     const state = draft.value ? summary.value.states[row.id] : undefined;
     if (state === 'busy') lines.push(`${labels.value.availabilityGridBusyInDraft}.`);
     else if (state === 'tentative') lines.push(`${labels.value.availabilityGridTentativeInDraft}.`);
@@ -959,6 +1052,86 @@ function presenceWord(row: AvailabilityRow): string {
 /** A row's avatar is the presence family's, without a badge when the viewer may not see it. */
 function facePresence(row: AvailabilityRow) {
     return (row.access ?? 'shown') === 'no-permission' ? undefined : row.presence;
+}
+
+// --- pressing a block ------------------------------------------------------------------------------
+
+/** Whether blocks are buttons: a listener is given, on the hours of the full layout. */
+const blocksPressable = computed(() => listensForBlocks.value && !compact.value && !dayScale.value);
+
+/** Every drawn block's piece, in the rows' order, as the focus moves through them. */
+const focusBlocks = computed<TimelineFocusBlock[]>(() =>
+    blocksPressable.value
+        ? props.rows
+              .filter((row) => (row.access ?? 'shown') === 'shown')
+              .flatMap((row) =>
+                  drawnBlocks(row).map((block) => ({
+                      id: block.id,
+                      rowId: row.id,
+                      start: block.from,
+                  })),
+              )
+        : [],
+);
+/** The block focused last; the stop stays there while it is drawn. */
+const blockFocus = ref<string | null>(null);
+/** The block that holds the one tab stop: the one focused last, else the first row's earliest. */
+const blockStop = computed(() => {
+    const all = focusBlocks.value;
+    if (blockFocus.value !== null && all.some((block) => block.id === blockFocus.value)) {
+        return blockFocus.value;
+    }
+    const first = all[0];
+    if (!first) return null;
+    return all
+        .filter((block) => block.rowId === first.rowId)
+        .reduce((best, block) => (block.start < best.start ? block : best)).id;
+});
+
+/** The id of the words a block button's name starts with; the tooltip's id follows it. */
+const blockNameId = (rowIndex: number, block: DrawnBlock) =>
+    `${uid}-block-${rowIndex}-${block.key}`;
+
+/** What a block button's name starts with: its row. Its entry's words follow, from the tooltip. */
+const blockPrefix = (row: AvailabilityRow) => `${row.name},`;
+
+/** A block's press: `onBlockPress` with its row and the block, unless the grid is disabled. */
+function pressBlock(row: AvailabilityRow, block: DrawnBlock): void {
+    if (props.disabled) return;
+    const given = row.blocks?.[block.index];
+    if (given) props.onBlockPress?.({ row, block: given });
+}
+
+/** A click on a block: a press, unless it is the release that ends a drag. */
+function onBlockClick(row: AvailabilityRow, block: DrawnBlock): void {
+    if (Date.now() - dropped < 300) return;
+    pressBlock(row, block);
+}
+
+function onBlockKey(event: KeyboardEvent, row: AvailabilityRow, block: DrawnBlock): void {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        // A held key presses once.
+        if (!event.repeat) pressBlock(row, block);
+        return;
+    }
+    const target = event.currentTarget as HTMLElement;
+    const key = timelineFocusKey(event, getComputedStyle(target).direction === 'rtl');
+    if (key === null) return;
+    event.preventDefault();
+    const next = timelineFocusMove(
+        props.rows.map((each) => each.id),
+        focusBlocks.value,
+        block.id,
+        key,
+    );
+    if (next === null || next === block.id) return;
+    blockFocus.value = next;
+    const found = [...(scroller.value?.querySelectorAll<HTMLElement>(BLOCK_SLOT) ?? [])].find(
+        (element) => element.dataset.block === next,
+    );
+    found?.focus();
 }
 
 // --- the day columns -------------------------------------------------------------------------------
@@ -1226,7 +1399,8 @@ const lengthText = computed(() =>
                         :key="mark.key"
                         :class="AVAILABILITY_HOUR_LABEL"
                         :style="{ insetInlineStart: percent(mark.at) }"
-                        >{{ mark.label }}</span
+                        >{{ mark.label
+                        }}<template v-if="mark.zone"><br />{{ mark.zone }}</template></span
                     >
                     <span
                         v-if="range"
@@ -1433,7 +1607,10 @@ const lengthText = computed(() =>
                                                 )
                                             "
                                             :style="{ insetInlineStart: percent(mark.at) }"
-                                            >{{ mark.label }}</span
+                                            >{{ mark.label
+                                            }}<template v-if="mark.zone"
+                                                ><br />{{ mark.zone }}</template
+                                            ></span
                                         >
                                         <span
                                             v-if="suggestionBox"
@@ -1661,28 +1838,77 @@ const lengthText = computed(() =>
                                             </Tooltip>
                                             <Tooltip
                                                 v-for="block in drawnBlocks(row)"
-                                                :key="block.key"
+                                                :key="block.id"
+                                                :as="blocksPressable ? 'label' : 'description'"
                                             >
                                                 <template #trigger>
-                                                    <span
+                                                    <component
+                                                        :is="blocksPressable ? 'button' : 'span'"
+                                                        :type="
+                                                            blocksPressable ? 'button' : undefined
+                                                        "
                                                         data-slot="availability-grid-block"
+                                                        :data-block="
+                                                            blocksPressable ? block.id : undefined
+                                                        "
                                                         :data-kind="block.kind"
                                                         :data-conflict="
                                                             block.conflict ? '' : undefined
                                                         "
-                                                        aria-hidden="true"
+                                                        :aria-hidden="
+                                                            blocksPressable ? undefined : 'true'
+                                                        "
+                                                        :aria-labelledby="
+                                                            blocksPressable
+                                                                ? blockNameId(rowIndex, block)
+                                                                : undefined
+                                                        "
+                                                        :aria-disabled="
+                                                            blocksPressable && disabled
+                                                                ? 'true'
+                                                                : undefined
+                                                        "
+                                                        :tabindex="
+                                                            blocksPressable
+                                                                ? block.id === blockStop
+                                                                    ? 0
+                                                                    : -1
+                                                                : undefined
+                                                        "
                                                         :class="
                                                             cn(
                                                                 AVAILABILITY_BLOCK,
                                                                 block.look,
                                                                 block.conflict &&
                                                                     AVAILABILITY_CONFLICT,
+                                                                blocksPressable &&
+                                                                    AVAILABILITY_BLOCK_BUTTON,
+                                                                blocksPressable &&
+                                                                    !disabled &&
+                                                                    AVAILABILITY_BLOCK_PRESSABLE,
                                                             )
                                                         "
                                                         :style="{
                                                             ...block.style,
                                                             ...box(block.from, block.to),
                                                         }"
+                                                        @click="
+                                                            blocksPressable &&
+                                                            onBlockClick(row, block)
+                                                        "
+                                                        @keydown="
+                                                            blocksPressable &&
+                                                            onBlockKey($event, row, block)
+                                                        "
+                                                        @focus="
+                                                            blocksPressable &&
+                                                            (blockFocus = block.id)
+                                                        "
+                                                        ><span
+                                                            v-if="blocksPressable"
+                                                            :id="blockNameId(rowIndex, block)"
+                                                            hidden
+                                                            >{{ blockPrefix(row) }}</span
                                                         ><ClockIcon
                                                             v-if="block.kind === 'out-of-office'"
                                                             :class="AVAILABILITY_BLOCK_GLYPH"
@@ -1695,7 +1921,7 @@ const lengthText = computed(() =>
                                                             "
                                                             :class="AVAILABILITY_BLOCK_TITLE"
                                                             >{{ block.title }}</span
-                                                        ></span
+                                                        ></component
                                                     >
                                                 </template>
                                                 <template #content>{{ block.tip }}</template>

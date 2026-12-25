@@ -199,6 +199,48 @@ describe('Input', () => {
             expect(classes).toContain('text-center');
         });
 
+        it('draws the compact sm geometry, the select trigger sm string', () => {
+            const { container } = render(<Input size="sm" />);
+            const classes = classesOf(container);
+            expect(classes).toEqual(
+                expect.arrayContaining([
+                    'h-7',
+                    'rounded-[min(var(--radius-md),10px)]',
+                    'py-0.5',
+                    'px-2.5',
+                ]),
+            );
+            expect(classes).not.toContain('h-8');
+            expect(classes).not.toContain('rounded-lg');
+            expect(classes).not.toContain('py-1');
+            expect(field(container).getAttribute('data-size')).toBe('sm');
+        });
+
+        it('keeps the 16px phone text and every state at size="sm"', () => {
+            const { container } = render(<Input size="sm" />);
+            expect(classesOf(container)).toEqual(
+                expect.arrayContaining([
+                    'text-base',
+                    'md:text-sm',
+                    'border-muted-foreground',
+                    'focus-visible:ring-2',
+                    'focus-visible:ring-offset-2',
+                    'focus-visible:ring-offset-background',
+                    'aria-invalid:border-destructive',
+                    'aria-invalid:ring-3',
+                    'disabled:opacity-50',
+                ]),
+            );
+        });
+
+        it('writes data-size only for a size other than the default', () => {
+            expect(field(render(<Input />).container).getAttribute('data-size')).toBeNull();
+            cleanup();
+            expect(field(render(<Input size="lg" />).container).getAttribute('data-size')).toBe(
+                'lg',
+            );
+        });
+
         it('consumes size instead of handing it to the native <input size> attribute', () => {
             const { container } = render(<Input size="lg" />);
             expect(field(container).getAttribute('size')).toBeNull();

@@ -260,8 +260,8 @@ describe('CommentComposer', () => {
         });
     });
 
-    // Fails if: the blank check goes back to `trim()`, which posts an untouched editor — the
-    // editor leaves `<p></p>` behind.
+    // Fails if: the blank check goes back to `trim()`, which posts an empty body — a stored body
+    // or another editor's can be `<p></p>`.
     it('refuses to submit a body that is blank HTML', () => {
         for (const body of ['<p></p>', '<p><br></p>', '<p>&nbsp;</p>', '', '   ', '<p>  \n</p>']) {
             const { container, onSubmit } = at({ value: body });
@@ -713,6 +713,21 @@ describe('CommentComposer', () => {
                 'aria-label',
             ),
         ).toBe('Sichtbarkeit');
+    });
+
+    // Fails if: an emptied draft is reported as markup rather than as an untouched one's ''.
+    it('reports a typed draft cleared again as an empty string', () => {
+        const onValueChange = vi.fn();
+        const { container } = at({ value: '', onValueChange });
+        act(() => {
+            editorIn(container).commands.insertContent('Spoke');
+        });
+        act(() => {
+            editorIn(container).commands.selectAll();
+            editorIn(container).commands.deleteSelection();
+        });
+
+        expect(onValueChange.mock.calls.at(-1)).toEqual(['']);
     });
 
     // Fails if: the editor's edits stop reaching the consumer, so nothing a reader types is kept.

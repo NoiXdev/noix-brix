@@ -6,6 +6,7 @@ import {
     availabilityAxis,
     availabilityCellMove,
     availabilityConflicts,
+    availabilityDayAt,
     availabilityDayColumns,
     availabilityDays,
     availabilityDrag,
@@ -15,12 +16,14 @@ import {
     availabilityPieces,
     availabilityPlace,
     availabilityRange,
+    availabilityRepeats,
     availabilityRowEntries,
     availabilityShift,
     availabilitySlot,
     availabilitySnap,
     availabilitySummary,
     availabilityZoneName,
+    availabilityZoneShortName,
     calendarDate,
     calendarLocale,
     calendarText,
@@ -28,16 +31,20 @@ import {
     formatLabel,
     isTimeZone,
     normalizePresence,
+    timelineFocusKey,
+    timelineFocusMove,
     zonedDay,
     type AvailabilityAxis,
     type AvailabilityAxisRange,
     type AvailabilityCellKey,
     type AvailabilityConflict,
     type AvailabilityDayState,
+    type AvailabilityEntry,
     type AvailabilityKey,
     type AvailabilitySlot,
     type BreakpointName,
     type DragState,
+    type TimelineFocusBlock,
 } from '@noix-dev/brix-core';
 import {
     useEffect,
@@ -76,7 +83,9 @@ import {
     AVAILABILITY_BAR_BLOCK,
     AVAILABILITY_BAR_WORDS,
     AVAILABILITY_BLOCK,
+    AVAILABILITY_BLOCK_BUTTON,
     AVAILABILITY_BLOCK_GLYPH,
+    AVAILABILITY_BLOCK_PRESSABLE,
     AVAILABILITY_BLOCK_TENTATIVE,
     AVAILABILITY_BLOCK_TITLE,
     AVAILABILITY_BOX,
@@ -150,6 +159,7 @@ import {
 } from './availabilityGridClasses';
 import type {
     AvailabilityBlock,
+    AvailabilityBlockPress,
     AvailabilityDraft,
     AvailabilityRow,
     AvailabilitySuggestion,
@@ -194,6 +204,11 @@ export interface AvailabilityGridProps extends Omit<
      * day's first free working instant) and its day. Giving it turns a press from placing the range into this.
      */
     onSlotPress?: (slot: AvailabilitySlot) => void;
+    /**
+     * A press on a block: its row and the block as given. Giving it draws every block of the hours
+     * as a button, the blocks one tab stop.
+     */
+    onBlockPress?: (press: AvailabilityBlockPress) => void;
     /** Where the now line is drawn, an instant; the clock when not given. */
     now?: string | number;
     /** The handles and buttons fade and take nothing. */
@@ -225,6 +240,7 @@ type Grip = 'time' | 'length' | 'band' | 'start' | 'end';
 declare const process: { env: { NODE_ENV?: string } };
 
 const BLOCK_SLOT = '[data-slot="availability-grid-block"]';
+const BLOCK_KINDS = new Set<string>(['busy', 'tentative', 'out-of-office']);
 const CLOSURE_SLOT = '[data-slot="availability-grid-closure"]';
 
 /** Whether a drag ended under 300ms ago: the click that ends it is no press. */
@@ -339,8 +355,8 @@ function minutesAt(axis: AvailabilityAxis, element: Element | null, x: number): 
  *
  * READ AS A TABLE: its caption names the days and the zone, each row header is the name, the
  * secondary line and the presence word, and each cell says the row's blocks and working hours in
- * time order and how the row stands over the range. Blocks are not tab stops; a block's tooltip
- * is for the pointer. A polite line says the summary once the range rests for 500ms, and the day
+ * time order and how the row stands over the range. Blocks are not tab stops unless the caller
+ * listens for a press on one (below); a block's tooltip is then also its name. A polite line says the summary once the range rests for 500ms, and the day
  * when it changes. On a phone (`layout`, `compactBelow`), one bar per row fits `compactHours` of
  * `date` to the width, and Earlier, Later, Shorter and Longer move the range.
  *
@@ -351,6 +367,24 @@ function minutesAt(axis: AvailabilityAxis, element: Element | null, x: number): 
  * (of any kind) or a closure, on a row that does not show its calendar, or on a disabled grid calls
  * nothing. The hours have no tab stop per slot, so a keyboard creates through the caller's own
  * control (the day columns have one).
+ *
+ * OPEN A BLOCK: given `onBlockPress`, every block of the hours on the full layout is a button named
+ * by its row and the words the row's cell would say for it (its kind, times and title, its day with
+ * several, and the overlap where the range overlaps it), which its tooltip shows; the cell then
+ * leaves its blocks out, and the blocks are drawn in time order. A press on it (a click, not the
+ * release of a drag, or Enter, once however long it is held) calls it with `{ row, block }`, both
+ * as given, so the caller finds its own record by the block's `id`. It moves no range and is no
+ * slot press. The blocks are one tab stop with a roving `tabIndex`, as a timeline row's are:
+ * ArrowLeft and ArrowRight go to the block before or after in its row in the reading direction,
+ * ArrowUp and ArrowDown to the nearest row holding a block, at the block closest in time, Home and
+ * End to the row's first and last, and every key clamps; a block that crosses days is one stop per
+ * day it is drawn on, and it is remembered by the block's `id` where given, else by its index. The
+ * stop sits before the range's handles. A disabled grid's blocks keep their stop and press nothing:
+ * they are `aria-disabled` and not faded, because fading halves a title's ink
+ * (`AVAILABILITY_BLOCK_BUTTON` gives the figure). While the range can be moved, within about 5px of
+ * one of its edges the edge's grip lies over the block and takes the press, moving that edge. The
+ * focus ring is the recipe's outset one, read beyond its gap. The phone's bars and the day columns
+ * draw no block buttons. Without it the blocks are drawn as before.
  *
  * CLOSURES (`row.closures`) are hatched bands under a row's blocks: a closed morning, a closed day.
  * They carry no words; the label is in the band's tooltip and the row's cell. A press on a closure
@@ -392,6 +426,7 @@ export function AvailabilityGrid({
     onSuggestionUse,
     onRetry,
     onSlotPress,
+    onBlockPress,
     now,
     disabled = false,
     invalid = false,
@@ -465,6 +500,8 @@ export function AvailabilityGrid({
 
     /** The day columns: on the full layout only, where a phone keeps its hours. */
     const dayScale = scale === 'days' && !compact;
+    /** Whether blocks are buttons: a listener is given, on the hours of the full layout. */
+    const blocksPressable = onBlockPress !== undefined && !compact && !dayScale;
     const columns = useMemo(() => availabilityDayColumns(date, dayColumns), [date, dayColumns]);
     const byMonth = dayColumns === 'month' || !Number.isFinite(dayColumns);
     const shownDays = dayScale ? columns : axis.days;
@@ -561,7 +598,12 @@ export function AvailabilityGrid({
             ),
         [rows, countedStart, countedEnd],
     );
-    const time = (instant: string | number) => text.time(instant);
+    /** A time as the grid prints it; one in the hour the clocks go back carries the zone's short name. */
+    const time = (instant: string | number) => {
+        const printed = text.time(instant);
+        if (!printed || !availabilityRepeats(instant, zone)) return printed;
+        return `${printed} ${availabilityZoneShortName(locale, zone, instant)}`.trim();
+    };
 
     /** The busy blocks the range overlaps, as the range is drawn (during a drag too). */
     const conflicts = useMemo(
@@ -606,7 +648,7 @@ export function AvailabilityGrid({
         length: { min: number; max: number; now: number };
     } | null = null;
     if (range && rangeText) {
-        const day = axis.days[Math.min(axis.days.length - 1, Math.floor(range.start / axis.span))]!;
+        const day = axis.days[availabilityDayAt(axis, range.start)]!;
         timeValue = formatLabel(labels.availabilityGridTimeValue, {
             ...rangeText,
             day: text.dayName(day),
@@ -809,22 +851,33 @@ export function AvailabilityGrid({
         : '';
 
     // --- what is drawn ---------------------------------------------------------------------------------
-    /** Each hour's label at the real minute its wall hour starts (a day the clocks change keeps it). */
+    /**
+     * Each hour's label at the real minute its wall hour starts; an hour that comes twice is labelled
+     * at both of its starts, each with the zone's short name on a second line.
+     */
     const hourMarks = availabilityHourMarks(axis).map((mark) => ({
-        key: `${mark.day}-${mark.hour}`,
+        key: `${mark.day}-${mark.hour}-${mark.repeat ?? 0}`,
         at: mark.at,
         label: text.hour(mark.hour),
+        zone:
+            mark.repeat === undefined
+                ? ''
+                : availabilityZoneShortName(
+                      locale,
+                      zone,
+                      availabilityInstant(axis, mark.at, 'start'),
+                  ),
     }));
     const several = axis.days.length > 1;
     /** With several days, each day's name on its own line above its hours. */
     const dayMarks = several
         ? axis.days.map((day, index) => ({
               key: day,
-              at: index * axis.span,
+              at: axis.starts[index]!,
               label: text.dayName(day),
           }))
         : [];
-    const dayRules = axis.days.slice(1).map((_, i) => (i + 1) * axis.span);
+    const dayRules = axis.starts.slice(1);
 
     let nowAt: number | null = null;
     if (now !== undefined || mounted) {
@@ -879,8 +932,51 @@ export function AvailabilityGrid({
                   });
     }
 
-    const drawnBlocks = (row: AvailabilityRow) =>
-        (row.blocks ?? []).flatMap((block, index) => {
+    /** A line of a row's cell, and a block button's name: kind, times, title, and day with several. */
+    const entryWords = (entry: AvailabilityEntry): string => {
+        const span = formatLabel(labels.availabilityGridSpan, {
+            what: kindWord(entry.kind),
+            start: time(entry.start),
+            end: time(entry.end),
+        });
+        const words = entry.title ? `${span}, ${entry.title}` : span;
+        return several && entry.day
+            ? formatLabel(labels.availabilityGridOnDay, {
+                  day: text.dayName(entry.day),
+                  span: words,
+              })
+            : words;
+    };
+
+    /**
+     * A block button's words, which its tooltip shows and its name ends with: the entry the row's
+     * cell would say for it (its kind, times, title and day), and the overlap where the range
+     * overlaps it.
+     */
+    const blockWords = (
+        row: AvailabilityRow,
+        block: AvailabilityBlock,
+        index: number,
+        from: number,
+        conflict: boolean,
+    ): string => {
+        const day = axis.days[availabilityDayAt(axis, from)]!;
+        const words = entryWords({
+            kind: block.kind ?? 'busy',
+            start: block.start,
+            end: block.end,
+            ...(block.title ? { title: block.title } : {}),
+            day,
+        });
+        if (!conflict) return words;
+        const title = conflictTitle(row, { rowId: row.id, of: 'block', index });
+        return title === null
+            ? words
+            : `${words}. ${formatLabel(labels.availabilityGridConflict, { title, name: row.name })}`;
+    };
+
+    const drawnBlocks = (row: AvailabilityRow) => {
+        const drawn = (row.blocks ?? []).flatMap((block, index) => {
             const tone = blockTone(block.tone);
             const kind = block.kind ?? 'busy';
             const look =
@@ -894,19 +990,28 @@ export function AvailabilityGrid({
                 start: time(block.start),
                 end: time(block.end),
             });
+            const conflict = conflicted.has(`${row.id}#${index}`);
+            // The stop is remembered by the caller's id where it gives one, else by the index.
+            const own = block.id !== undefined ? `id:${block.id}` : `at:${index}`;
             return availabilityPieces(axis, block.start, block.end).map((piece, part) => ({
                 key: `${index}-${part}`,
+                /** The block's place in the roving set: its row, its id or index, and its piece. */
+                id: `${row.id}#${own}-${part}`,
+                index,
                 from: piece.from,
                 to: piece.to,
                 kind,
                 title: blockText(block),
                 titled: kind !== 'busy' || tone.titled,
-                tip,
+                tip: blocksPressable ? blockWords(row, block, index, piece.from, conflict) : tip,
                 look,
                 style: tone.style as CSSProperties,
-                conflict: conflicted.has(`${row.id}#${index}`),
+                conflict,
             }));
         });
+        // A button is read in the order drawn, so the blocks a reader can press go in time order.
+        return blocksPressable ? drawn.sort((a, b) => a.from - b.from) : drawn;
+    };
 
     /** A row's closures as drawn: their pieces on the axis and their tooltip's words. */
     const drawnClosures = (row: AvailabilityRow) =>
@@ -946,22 +1051,10 @@ export function AvailabilityGrid({
         if (access === 'no-permission') return labels.availabilityGridNoPermission;
         if (access === 'loading') return labels.availabilityGridLoading;
         if (access === 'error') return labels.availabilityGridError;
-        const lines = availabilityRowEntries(row, axis).map((entry) => {
-            const span = formatLabel(labels.availabilityGridSpan, {
-                what: kindWord(entry.kind),
-                start: time(entry.start),
-                end: time(entry.end),
-            });
-            const words = entry.title ? `${span}, ${entry.title}` : span;
-            return `${
-                several && entry.day
-                    ? formatLabel(labels.availabilityGridOnDay, {
-                          day: text.dayName(entry.day),
-                          span: words,
-                      })
-                    : words
-            }.`;
-        });
+        // A block button names its own block, so the cell does not say the blocks a second time.
+        const lines = availabilityRowEntries(row, axis)
+            .filter((entry) => !blocksPressable || !BLOCK_KINDS.has(entry.kind))
+            .map((entry) => `${entryWords(entry)}.`);
         const state = draft ? summary.states[row.id] : undefined;
         if (state === 'busy') lines.push(`${labels.availabilityGridBusyInDraft}.`);
         else if (state === 'tentative') lines.push(`${labels.availabilityGridTentativeInDraft}.`);
@@ -1053,6 +1146,83 @@ export function AvailabilityGrid({
                 start: one.firstFree,
             };
         });
+    };
+
+    // --- pressing a block --------------------------------------------------------------------------
+
+    /** Every drawn block's piece, in the rows' order, as the focus moves through them. */
+    const focusBlocks: TimelineFocusBlock[] = blocksPressable
+        ? rows
+              .filter((row) => (row.access ?? 'shown') === 'shown')
+              .flatMap((row) =>
+                  drawnBlocks(row).map((block) => ({
+                      id: block.id,
+                      rowId: row.id,
+                      start: block.from,
+                  })),
+              )
+        : [];
+    /** The block focused last; the stop stays there while it is drawn. */
+    const [blockFocus, setBlockFocus] = useState<string | null>(null);
+    /** The block that holds the one tab stop: the one focused last, else the first row's earliest. */
+    let blockStop: string | null = null;
+    if (blockFocus !== null && focusBlocks.some((block) => block.id === blockFocus)) {
+        blockStop = blockFocus;
+    } else if (focusBlocks[0]) {
+        const firstRow = focusBlocks[0].rowId;
+        blockStop = focusBlocks
+            .filter((block) => block.rowId === firstRow)
+            .reduce((best, block) => (block.start < best.start ? block : best)).id;
+    }
+
+    type DrawnBlock = ReturnType<typeof drawnBlocks>[number];
+    // A span carries no `type`, and is given none: the cast keeps one element type for both.
+    const BlockTag = (blocksPressable ? 'button' : 'span') as 'button';
+
+    /** The id of the words a block button's name starts with; the tooltip's id follows it. */
+    const blockNameId = (rowIndex: number, block: DrawnBlock) =>
+        `${uid}-block-${rowIndex}-${block.key}`;
+
+    /** What a block button's name starts with: its row. Its entry's words follow, from the tooltip. */
+    const blockPrefix = (row: AvailabilityRow) => `${row.name},`;
+
+    /** A block's press: `onBlockPress` with its row and the block, unless the grid is disabled. */
+    const pressBlock = (row: AvailabilityRow, block: DrawnBlock) => {
+        if (disabled) return;
+        const given = row.blocks?.[block.index];
+        if (given) onBlockPress?.({ row, block: given });
+    };
+
+    const onBlockKey = (
+        event: ReactKeyboardEvent<HTMLElement>,
+        row: AvailabilityRow,
+        block: DrawnBlock,
+    ) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            // A held key presses once.
+            if (!event.repeat) pressBlock(row, block);
+            return;
+        }
+        const key = timelineFocusKey(
+            event,
+            getComputedStyle(event.currentTarget).direction === 'rtl',
+        );
+        if (key === null) return;
+        event.preventDefault();
+        const next = timelineFocusMove(
+            rows.map((each) => each.id),
+            focusBlocks,
+            block.id,
+            key,
+        );
+        if (next === null || next === block.id) return;
+        setBlockFocus(next);
+        const found = [...(scroller.current?.querySelectorAll<HTMLElement>(BLOCK_SLOT) ?? [])].find(
+            (element) => element.dataset.block === next,
+        );
+        found?.focus();
     };
 
     /** The cell that holds the grid's one tab stop. */
@@ -1258,6 +1428,12 @@ export function AvailabilityGrid({
                                         style={{ insetInlineStart: percent(mark.at) }}
                                     >
                                         {mark.label}
+                                        {mark.zone ? (
+                                            <>
+                                                <br />
+                                                {mark.zone}
+                                            </>
+                                        ) : null}
                                     </span>
                                 ))}
                             {range ? (
@@ -1522,6 +1698,12 @@ export function AvailabilityGrid({
                                                             }}
                                                         >
                                                             {mark.label}
+                                                            {mark.zone ? (
+                                                                <>
+                                                                    <br />
+                                                                    {mark.zone}
+                                                                </>
+                                                            ) : null}
                                                         </span>
                                                     ))}
                                                     {suggestionBox ? (
@@ -1827,23 +2009,103 @@ export function AvailabilityGrid({
                                                         {(row.access ?? 'shown') === 'shown' ? (
                                                             drawnBlocks(row).map((block) => (
                                                                 <Tooltip
-                                                                    key={block.key}
+                                                                    key={block.id}
                                                                     content={block.tip}
+                                                                    as={
+                                                                        blocksPressable
+                                                                            ? 'label'
+                                                                            : 'description'
+                                                                    }
                                                                     trigger={
-                                                                        <span
+                                                                        <BlockTag
+                                                                            type={
+                                                                                blocksPressable
+                                                                                    ? 'button'
+                                                                                    : undefined
+                                                                            }
                                                                             data-slot="availability-grid-block"
+                                                                            data-block={
+                                                                                blocksPressable
+                                                                                    ? block.id
+                                                                                    : undefined
+                                                                            }
                                                                             data-kind={block.kind}
                                                                             data-conflict={
                                                                                 block.conflict
                                                                                     ? ''
                                                                                     : undefined
                                                                             }
-                                                                            aria-hidden="true"
+                                                                            aria-hidden={
+                                                                                blocksPressable
+                                                                                    ? undefined
+                                                                                    : 'true'
+                                                                            }
+                                                                            aria-labelledby={
+                                                                                blocksPressable
+                                                                                    ? blockNameId(
+                                                                                          rowIndex,
+                                                                                          block,
+                                                                                      )
+                                                                                    : undefined
+                                                                            }
+                                                                            aria-disabled={
+                                                                                blocksPressable &&
+                                                                                disabled
+                                                                                    ? 'true'
+                                                                                    : undefined
+                                                                            }
+                                                                            tabIndex={
+                                                                                blocksPressable
+                                                                                    ? block.id ===
+                                                                                      blockStop
+                                                                                        ? 0
+                                                                                        : -1
+                                                                                    : undefined
+                                                                            }
+                                                                            onClick={
+                                                                                blocksPressable
+                                                                                    ? () => {
+                                                                                          if (
+                                                                                              !justDropped(
+                                                                                                  dropped.current,
+                                                                                              )
+                                                                                          ) {
+                                                                                              pressBlock(
+                                                                                                  row,
+                                                                                                  block,
+                                                                                              );
+                                                                                          }
+                                                                                      }
+                                                                                    : undefined
+                                                                            }
+                                                                            onKeyDown={
+                                                                                blocksPressable
+                                                                                    ? (event) =>
+                                                                                          onBlockKey(
+                                                                                              event,
+                                                                                              row,
+                                                                                              block,
+                                                                                          )
+                                                                                    : undefined
+                                                                            }
+                                                                            onFocus={
+                                                                                blocksPressable
+                                                                                    ? () =>
+                                                                                          setBlockFocus(
+                                                                                              block.id,
+                                                                                          )
+                                                                                    : undefined
+                                                                            }
                                                                             className={cn(
                                                                                 AVAILABILITY_BLOCK,
                                                                                 block.look,
                                                                                 block.conflict &&
                                                                                     AVAILABILITY_CONFLICT,
+                                                                                blocksPressable &&
+                                                                                    AVAILABILITY_BLOCK_BUTTON,
+                                                                                blocksPressable &&
+                                                                                    !disabled &&
+                                                                                    AVAILABILITY_BLOCK_PRESSABLE,
                                                                             )}
                                                                             style={{
                                                                                 ...block.style,
@@ -1853,6 +2115,19 @@ export function AvailabilityGrid({
                                                                                 ),
                                                                             }}
                                                                         >
+                                                                            {blocksPressable ? (
+                                                                                <span
+                                                                                    id={blockNameId(
+                                                                                        rowIndex,
+                                                                                        block,
+                                                                                    )}
+                                                                                    hidden
+                                                                                >
+                                                                                    {blockPrefix(
+                                                                                        row,
+                                                                                    )}
+                                                                                </span>
+                                                                            ) : null}
                                                                             {block.kind ===
                                                                             'out-of-office' ? (
                                                                                 <ClockIcon
@@ -1875,7 +2150,7 @@ export function AvailabilityGrid({
                                                                                     {block.title}
                                                                                 </span>
                                                                             ) : null}
-                                                                        </span>
+                                                                        </BlockTag>
                                                                     }
                                                                 />
                                                             ))

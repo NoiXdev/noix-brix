@@ -34,6 +34,11 @@ afterEach(() => {
 });
 
 const moves: TreeNavMoveEvent[] = [];
+/** Whether the caller refuses every move (answers `false` and writes nothing). */
+let refuse = false;
+afterEach(() => {
+    refuse = false;
+});
 
 /** A caller that owns the rows and the open folders, and writes every move. */
 function draw(props: Partial<TreeNavProps> = {}, start = FRONT_DESK, opened = ['suppliers']) {
@@ -58,7 +63,9 @@ function draw(props: Partial<TreeNavProps> = {}, start = FRONT_DESK, opened = ['
                 onMove={(move) => {
                     // The tree's own part of the move; the row and `from` are held in the answer suite.
                     moves.push({ key: move.key, parentKey: move.parentKey, index: move.index });
+                    if (refuse) return false;
                     set(moveTreeNavRow(latest, move));
+                    return undefined;
                 }}
             />
         );
@@ -409,6 +416,90 @@ describe('TreeNav, moving rows', () => {
         press(row('Tyres'), 'ArrowRight');
         await settle();
         expect(open.value).toContain('frames');
+    });
+
+    // Fails if: ArrowRight into a shut leaf leaves it shut, so the row is drawn nowhere, the focus
+    // is lost and Enter cannot drop it (#221).
+    it('opens a shut leaf the row goes into, and drops it there', async () => {
+        const { open } = draw();
+        await liftByKeyboard('Brakes and cables');
+        expect(press(row('Brakes and cables'), 'ArrowRight').defaultPrevented).toBe(true);
+        await settle();
+        expect(open.value).toContain('tyres');
+        expect(live()).toBe('In Tyres, 1 of 1.');
+        expect(names().slice(2, 4)).toEqual(['2:Tyres', '3:Brakes and cables']);
+        expect(document.activeElement).toBe(row('Brakes and cables'));
+        press(row('Brakes and cables'), 'Enter');
+        await settle();
+        expect(moves).toEqual([{ key: 'brakes', parentKey: 'tyres', index: 0 }]);
+        expect(open.value).toContain('tyres');
+        expect(document.activeElement).toBe(row('Brakes and cables'));
+    });
+
+    // Fails if: a leaf the carry opened stays open after Escape or a refused drop.
+    it('shuts the leaf it opened again on Escape and on a refused drop', async () => {
+        const { open } = draw();
+        await liftByKeyboard('Brakes and cables');
+        press(row('Brakes and cables'), 'ArrowRight');
+        await settle();
+        expect(open.value).toContain('tyres');
+        press(row('Brakes and cables'), 'Escape');
+        await settle();
+        expect(open.value).toEqual(['suppliers']);
+        expect(moves).toEqual([]);
+
+        refuse = true;
+        await liftByKeyboard('Brakes and cables');
+        press(row('Brakes and cables'), 'ArrowRight');
+        await settle();
+        expect(open.value).toContain('tyres');
+        press(row('Brakes and cables'), 'Enter');
+        await settle();
+        expect(moves).toEqual([{ key: 'brakes', parentKey: 'tyres', index: 0 }]);
+        expect(open.value).toEqual(['suppliers']);
+        expect(document.activeElement).toBe(row('Brakes and cables'));
+    });
+
+    // Fails if: a held ArrowRight opens a shut leaf, which a held key never does.
+    it('opens no shut leaf on a held ArrowRight', async () => {
+        const { open } = draw();
+        await liftByKeyboard('Brakes and cables');
+        expect(
+            press(row('Brakes and cables'), 'ArrowRight', { repeat: true }).defaultPrevented,
+        ).toBe(true);
+        await settle();
+        expect(open.value).toEqual(['suppliers']);
+        expect(live()).toBe('Brakes and cables picked up, in Suppliers, 2 of 3.');
+        press(row('Brakes and cables'), 'ArrowRight');
+        await settle();
+        expect(open.value).toContain('tyres');
+    });
+
+    // Fails if: a row the carry only passed through stays open after a drop that kept the row
+    // elsewhere, or after a drop where it was.
+    it('shuts what the carry opened on a drop that does not end there', async () => {
+        const { open } = draw();
+        await liftByKeyboard('Brakes and cables');
+        press(row('Brakes and cables'), 'ArrowRight');
+        await settle();
+        press(row('Brakes and cables'), 'ArrowLeft');
+        await settle();
+        press(row('Brakes and cables'), 'Enter');
+        await settle();
+        expect(moves).toEqual([]);
+        expect(open.value).toEqual(['suppliers']);
+
+        await liftByKeyboard('Brakes and cables');
+        press(row('Brakes and cables'), 'ArrowRight');
+        await settle();
+        press(row('Brakes and cables'), 'ArrowLeft');
+        await settle();
+        press(row('Brakes and cables'), 'ArrowUp');
+        await settle();
+        press(row('Brakes and cables'), 'Enter');
+        await settle();
+        expect(moves).toEqual([{ key: 'brakes', parentKey: 'suppliers', index: 0 }]);
+        expect(open.value).toEqual(['suppliers']);
     });
 
     // Fails if: a new rows array mid-carry loses the carry or the place its neighbours hold.

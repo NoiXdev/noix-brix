@@ -1,7 +1,19 @@
 import type { RichEditorKitOptions } from '@noix-dev/brix-core';
-import { type AnyExtension, Editor } from '@tiptap/core';
-import { type RefObject, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { type AnyExtension, Editor, getSchema } from '@tiptap/core';
+import {
+    type RefObject,
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useReducer,
+    useRef,
+    useState,
+} from 'react';
 import { editorKit, roundTrips } from './kit';
+import { htmlOf, isBlank, type RichEditorJson, readsJson, sameHtml, sameJson } from './value';
+
+/** A document as the family hands it over: HTML, or the library's JSON (`null` is empty). */
+export type EditorValue = string | RichEditorJson | null;
 
 /**
  * What the key handler reads of the editor's view: a composition and where the caret is, and the
@@ -19,13 +31,27 @@ export interface KeyView {
 /** What the editor is built from and held to, as of the latest commit. */
 export interface EditorInputs {
     /** The parent's document, or `undefined` while the editor keeps its own. */
-    value: string | undefined;
+    value: EditorValue | undefined;
     /** The starting document when no `value` is given. Read once, when the editor is built. */
-    defaultValue: string | undefined;
+    defaultValue: EditorValue | undefined;
+    /**
+     * Whether the documents are the library's JSON rather than HTML: seeded as JSON, compared as
+     * a structure and reported as `getJSON()`. Read once, at the first render.
+     */
+    json: boolean;
+    /**
+     * Called with `true` when a JSON value the schema cannot read arrives, after the editor was
+     * made read-only over the empty document drawn in its place, and with `false` when a value it
+     * reads is seeded (the caller makes the editor editable again). Read when it is called.
+     */
+    onUnreadable?: (unreadable: boolean) => void;
     /** The attributes of the editable area, already merged with the content styles. */
     attributes: Record<string, string>;
-    /** Called with the document as HTML after every edit of the editor's own. */
-    onUpdate: (html: string) => void;
+    /**
+     * Called with the document (HTML, `''` while it is one empty text block, or its JSON) after
+     * every edit of the editor's own.
+     */
+    onUpdate: (value: string | RichEditorJson) => void;
     /** What the feature list keeps of the kit, and whether the link is added. Read at the build. */
     kitOptions: RichEditorKitOptions;
     /** Whether a feature list was given, which holds every node and mark to its kept attributes. */
@@ -61,25 +87,13 @@ export interface EditorInputs {
     onKeyDown: (view: KeyView, event: KeyboardEvent) => boolean;
 }
 
-/** Whether a document is one empty text block, the state the placeholder is drawn in. */
-function isBlank(doc: {
-    childCount: number;
-    firstChild: { isTextblock: boolean; content: { size: number } } | null;
-}): boolean {
-    return (
-        doc.childCount === 1 &&
-        doc.firstChild !== null &&
-        doc.firstChild.isTextblock &&
-        doc.firstChild.content.size === 0
-    );
-}
-
 /** What a load of the presets hands the build. */
 export interface LoadedPresets {
     extensions: AnyExtension[];
     /**
      * Turns a value into what the editor is seeded with (the merge fields' chips), at the build
-     * and at every re-seed. The comparison with the document's HTML reads the raw value.
+     * and at every re-seed of an HTML value. The comparison with the document's HTML reads the
+     * raw value.
      */
     prepare?: (html: string) => string;
     /** The editor is built with them. */
@@ -112,6 +126,12 @@ export interface LoadedPresets {
  * which is the Vue family's deliberate choice; a value that arrives later is external and
  * re-seeds it the same way. A commit that leaves `value` where it was does not hold the document
  * to it again, as the Vue watch fires on a change and at no other time.
+ *
+ * JSON. With `json` the value seeds the editor as the library's JSON, every edit reports
+ * `getJSON()`, and the comparison reads the value through the schema and compares it with the
+ * document as a structure (`sameJson`), so a new object equal to the document leaves the caret
+ * where it is. A JSON value the schema cannot read never reaches the library: the empty document
+ * is seeded in its place, the editor is made read-only over it and `onUnreadable` is told.
  *
  * `value` GONE. A parent that stops giving a value (`undefined` after a string) hands the
  * document to the editor: it stays as it is, nothing is re-seeded, and edits are still reported.
@@ -155,7 +175,21 @@ export function useEditorInstance(inputs: EditorInputs): {
     // The inputs of the latest commit, read by the build and by the update listener.
     const latestRef = useRef(inputs);
     // The value last seen, so a commit that does not move it does not re-seed the document.
-    const lastValueRef = useRef<string | undefined>(undefined);
+    const lastValueRef = useRef<EditorValue | undefined>(undefined);
+    // Read once, as the schema is: a running editor bound in one form is not handed the other.
+    const [json] = useState(inputs.json);
+    /**
+     * After a JSON seed: a value the schema could not read holds the editor read-only, over the
+     * empty document seeded in its place; one it read is said, so the caller lets the hold go.
+     */
+    const heldUnread = useCallback(
+        (current: Editor, bad: boolean) => {
+            if (!json) return;
+            if (bad) current.setEditable(false, false);
+            latestRef.current.onUnreadable?.(bad);
+        },
+        [json],
+    );
     /** What the running editor is seeded with from a value; the presets can change it. */
     const prepareRef = useRef<(html: string) => string>((html) => html);
     // The serialised attributes the running editor carries, so its own build is not repeated.
@@ -189,17 +223,26 @@ export function useEditorInstance(inputs: EditorInputs): {
         ) => {
             const { value, defaultValue, attributes, kitOptions, restricted, extensions } =
                 latestRef.current;
+            // Read here rather than at the first render, so a value that arrived in between is
+            // the one seeded.
+            const seeded = value === undefined ? defaultValue : value;
+            const list = [...editorKit(kitOptions, restricted), ...added, ...extensions];
+            const readable =
+                !json || readsJson(seeded as RichEditorJson | null | undefined, getSchema(list));
             built = new Editor({
                 element: host,
-                // Read here rather than at the first render, so a value that arrived in between
-                // is the one seeded.
-                content: prepare(value ?? defaultValue ?? ''),
-                extensions: [...editorKit(kitOptions, restricted), ...added, ...extensions],
+                content: json
+                    ? readable
+                        ? ((seeded ?? null) as RichEditorJson | null)
+                        : null
+                    : prepare((seeded ?? '') as string),
+                extensions: list,
                 editable: editable && !latestRef.current.readonly,
                 editorProps: editorProps(),
                 // An editor held read-only is never reported, whatever ran a command on it.
                 onUpdate: ({ editor: changed }) => {
-                    if (changed.isEditable) latestRef.current.onUpdate(changed.getHTML());
+                    if (changed.isEditable)
+                        latestRef.current.onUpdate(json ? changed.getJSON() : htmlOf(changed));
                 },
                 onTransaction: () => bump(),
             });
@@ -208,10 +251,14 @@ export function useEditorInstance(inputs: EditorInputs): {
             lastValueRef.current = value;
             appliedKeyRef.current = JSON.stringify([attributes, latestRef.current.markEmpty]);
             setEditor(built);
+            return { seeded, readable };
         };
         const { presets } = latestRef.current;
-        if (presets === undefined) build([]);
-        else
+        if (presets === undefined) {
+            const { readable } = build([]);
+            const done = built as Editor | null;
+            if (done !== null) heldUnread(done, !readable);
+        } else
             void presets().then(
                 (loaded) => {
                     if (cleaned) {
@@ -219,15 +266,19 @@ export function useEditorInstance(inputs: EditorInputs): {
                         return;
                     }
                     loaded.accept();
-                    build(loaded.extensions, true, loaded.prepare);
+                    const { readable } = build(loaded.extensions, true, loaded.prepare);
+                    const done = built as Editor | null;
+                    if (done !== null) heldUnread(done, !readable);
                 },
                 (error: unknown) => {
                     if (cleaned) return;
-                    const { value, defaultValue } = latestRef.current;
-                    build([], false);
+                    const { seeded } = build([], false);
                     const plain = built as Editor | null;
                     const editable =
-                        plain !== null && roundTrips(value ?? defaultValue ?? '', plain);
+                        plain !== null &&
+                        (json
+                            ? sameJson(seeded as RichEditorJson | null | undefined, plain)
+                            : roundTrips((seeded ?? '') as string, plain));
                     // Without an update: the parent is told nothing it did not do.
                     if (editable && !latestRef.current.readonly) plain.setEditable(true, false);
                     latestRef.current.onPresetsFailed?.(error, editable);
@@ -241,7 +292,7 @@ export function useEditorInstance(inputs: EditorInputs): {
             if (editorRef.current === done) editorRef.current = null;
             setEditor((current) => (current === done ? null : current));
         };
-    }, [editorProps]);
+    }, [editorProps, json, heldUnread]);
 
     // Every commit: a value that moved, and differs from the document, re-seeds it.
     useLayoutEffect(() => {
@@ -250,8 +301,24 @@ export function useEditorInstance(inputs: EditorInputs): {
         const { value } = inputs;
         if (value === lastValueRef.current) return;
         lastValueRef.current = value;
-        if (value === undefined || value === current.getHTML()) return;
-        current.commands.setContent(prepareRef.current(value), { emitUpdate: false });
+        if (value === undefined) return;
+        if (json) {
+            const next = value as RichEditorJson | null;
+            // The document already (an unreadable value's empty stand-in, given `null`): nothing
+            // to seed, but a hold ends all the same.
+            if (sameJson(next, current)) {
+                heldUnread(current, false);
+                return;
+            }
+            const readable = readsJson(next, current.schema);
+            current.commands.setContent(readable ? next : null, { emitUpdate: false });
+            heldUnread(current, !readable);
+            return;
+        }
+        if (sameHtml(value as string, current)) return;
+        current.commands.setContent(prepareRef.current(value as string), {
+            emitUpdate: false,
+        });
     });
 
     const attributesKey = JSON.stringify([inputs.attributes, inputs.markEmpty]);

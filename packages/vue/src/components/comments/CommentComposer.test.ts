@@ -127,8 +127,8 @@ describe('CommentComposer', () => {
         });
     });
 
-    // Fails if: the blank check goes back to `trim()`, which posts an untouched editor — the
-    // editor leaves `<p></p>` behind, and one of the two sources posts exactly that today.
+    // Fails if: the blank check goes back to `trim()`, which posts an empty body — a stored body
+    // or another editor's can be `<p></p>`, and one of the two sources posts exactly that today.
     it('refuses to submit a body that is blank HTML', async () => {
         for (const body of ['<p></p>', '<p><br></p>', '<p>&nbsp;</p>', '']) {
             const wrapper = at({ modelValue: body });

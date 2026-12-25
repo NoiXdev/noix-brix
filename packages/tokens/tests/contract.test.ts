@@ -65,7 +65,7 @@ const measured = [...(contract.pairs as Measured[]), ...indicators];
 
 /** The optional roles: a theme may leave them unbound, and they read as their fallback then. */
 const optionalRoles = (
-    contract as unknown as { optionalRoles: { token: string; fallback: string }[] }
+    contract as unknown as { optionalRoles: { token: string; fallback: string; group: string }[] }
 ).optionalRoles;
 
 /** Every token an entry may name: the roles, and the optional roles with their fallback. */
@@ -148,8 +148,27 @@ describe('token contract', () => {
             expect(role.token, role.token).toMatch(/^--[a-z0-9-]+$/);
             expect(names.has(role.token), `${role.token} is not in roles`).toBe(false);
             expect(names.has(role.fallback), `${role.fallback} is a role`).toBe(true);
+            expect(role.group, `${role.token} names its group`).toMatch(/^[a-z]+$/);
         }
         expect(contract.roles).toHaveLength(71);
+    });
+
+    /**
+     * A theme binds an optional role's group whole or not at all (ADR 0031's amendment of
+     * 2026-12-24), so a group is the unit a theme chooses. The solid destructive fill's ink is a
+     * group of its own, so that a theme that binds the info three need not bind it.
+     */
+    it('groups the optional roles: the info three, and the solid destructive ink alone', () => {
+        const groups = new Map<string, string[]>();
+        for (const role of optionalRoles) {
+            groups.set(role.group, [...(groups.get(role.group) ?? []), role.token]);
+        }
+        expect(Object.fromEntries(groups)).toEqual({
+            info: ['--info', '--info-foreground', '--info-on-wash'],
+            destructive: ['--destructive-foreground'],
+        });
+        const ink = optionalRoles.find((role) => role.token === '--destructive-foreground');
+        expect(ink?.fallback).toBe('--background');
     });
 
     it('asks for both modes on every role', () => {
@@ -181,8 +200,8 @@ describe('token contract', () => {
     /**
      * A pair may differ by mode. `disabled:bg-input/50` in light is
      * `dark:disabled:bg-input/80` in dark, the field's dark fill (`dark:bg-input/30`) has no
-     * light counterpart at all, and the destructive button hovers at `/20` in light and `/30`
-     * in dark — so a single `mix` for a pair describes at most one of the two modes, and the
+     * light counterpart at all, and the field box's ground is a 30% `--input` wash in dark and
+     * transparent in light (`modes.light` `mix` 0) — so a single `mix` for a pair describes at most one of the two modes, and the
      * other goes unmeasured while the gate reports a pass. `modes` carries the difference:
      * a per-mode object overrides `over`, `mix` and `min`, and `null` says the pairing is not
      * drawn in that mode and must not be measured there.

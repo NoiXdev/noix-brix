@@ -52,7 +52,9 @@ import { Spinner } from '../spinner';
  * application has signed the person in again (the monitor's `reauthenticated()`), pass
  * `signedInAgain`: while it is true and the phase is `active` the same dialog stays open in its
  * success state, with the success tile, `endedAgainTitle` as its name, `endedAgainText`, and one
- * "Close" button with focus, which emits `acknowledge` (call the monitor's `acknowledge()`).
+ * "Close" button with focus, which emits `acknowledge` (call the monitor's `acknowledge()`). The
+ * props of the same names replace those two catalogue words in this state only, in the dialog and
+ * in what is said aloud, as `endedText` replaces the reason sentence; a blank one is absent.
  *
  * CHECKING. `checking` (the monitor's `confirming`) swaps the warning's countdown and bar for a
  * 14px spinner and `warningChecking`, which also becomes the dialog's description; both buttons
@@ -117,6 +119,16 @@ const props = defineProps<
         warningMs?: number;
         /** Replaces the ended dialog's reason sentence, for an end the three reasons do not name. */
         endedText?: string;
+        /**
+         * Replaces `endedAgainTitle`, the success state's name, in the dialog and in what is said
+         * aloud. A blank string counts as absent.
+         */
+        endedAgainTitle?: string;
+        /**
+         * Replaces `endedAgainText`, the success state's sentence, in the dialog and in what is
+         * said aloud (so a caller can say what was kept). A blank string counts as absent.
+         */
+        endedAgainText?: string;
         /** The id of a form in the body: the primary then submits it and emits no `signIn`. */
         signInForm?: string;
         /** The person signed in again in place: with phase `active`, the success state stays open. */
@@ -125,6 +137,12 @@ const props = defineProps<
         checking?: boolean;
         /** Draws no sign-out button, in the warning or beside a body. */
         hideLogout?: boolean;
+        /**
+         * A sentence for a request the warning started that failed, such as the sign-out: drawn
+         * under the countdown as an alert while the warning is open. Blank or absent draws
+         * nothing.
+         */
+        error?: string;
     } & /* @vue-ignore */ Omit<ElementPassThrough, 'role' | 'title'>
 >();
 
@@ -252,6 +270,8 @@ function pressEndedLogout(): void {
  * not use them renders no placeholder and keeps the markup it had.
  */
 const failedLine = computed<string[]>(() => (checkFailed.value ? ['failed'] : []));
+// A `v-for`, not a `v-if`: a `v-if` leaves a comment node in the markup `again.test.ts` pins.
+const errorLine = computed<string[]>(() => (props.error?.trim() ? ['error'] : []));
 const checkRegion = computed<string[]>(() => (checkedOnce.value ? ['region'] : []));
 const againRegion = computed<string[]>(() =>
     slots.default !== undefined || again.value ? ['region'] : [],
@@ -271,6 +291,9 @@ const barPercent = computed(() => {
             : SESSION_WARNING_MS;
     return span > 0 ? Math.min(100, Math.max(0, (props.remainingMs / span) * 100)) : 0;
 });
+/** The success state's words: the caller's, unless blank, else the catalogue's. */
+const againTitle = computed(() => props.endedAgainTitle?.trim() || labels.value.endedAgainTitle);
+const againText = computed(() => props.endedAgainText?.trim() || labels.value.endedAgainText);
 const endedText = computed(() => {
     if (props.endedText !== undefined) return props.endedText;
     switch (props.reason) {
@@ -336,6 +359,15 @@ const endedText = computed(() => {
                 >
                     {{ labels.warningCheckFailed }}
                 </p>
+                <p
+                    v-for="part in errorLine"
+                    :key="part"
+                    role="alert"
+                    data-testid="session-error"
+                    class="text-destructive text-sm"
+                >
+                    {{ props.error }}
+                </p>
                 <p v-for="part in checkRegion" :key="part" role="status" class="sr-only">
                     {{ checkFailed ? labels.warningCheckFailed : '' }}
                 </p>
@@ -369,8 +401,8 @@ const endedText = computed(() => {
     <Dialog
         v-bind="attrs"
         :open="endedOpen"
-        :title="again ? labels.endedAgainTitle : labels.endedTitle"
-        :description="again ? labels.endedAgainText : endedText"
+        :title="again ? againTitle : labels.endedTitle"
+        :description="again ? againText : endedText"
         persistent
         hide-close
         role="alertdialog"
@@ -380,7 +412,7 @@ const endedText = computed(() => {
     >
         <div class="flex items-start gap-3">
             <p v-for="part in againRegion" :key="part" role="status" class="sr-only">
-                {{ againSaid ? `${labels.endedAgainTitle}. ${labels.endedAgainText}` : '' }}
+                {{ againSaid ? `${againTitle}. ${againText}` : '' }}
             </p>
             <span
                 v-if="again"
@@ -403,7 +435,7 @@ const endedText = computed(() => {
                 <slot />
             </div>
             <p v-else data-testid="session-ended-reason" class="text-muted-foreground text-sm">
-                {{ again ? labels.endedAgainText : endedText }}
+                {{ again ? againText : endedText }}
             </p>
         </div>
 

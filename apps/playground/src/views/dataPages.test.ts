@@ -296,6 +296,7 @@ describe('the data table page, stage 3 sections', () => {
             'Your own columns',
             'Small table',
             'Right-click a row',
+            'Your own row menu',
             'Rows that open per row',
             'Many rows',
             'Long lists',
@@ -304,12 +305,38 @@ describe('the data table page, stage 3 sections', () => {
         ]) {
             expect(text).toContain(title);
         }
-        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(19);
+        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(20);
         expect(document.querySelector('a[data-slot="data-table-row-link"]')).not.toBeNull();
         expect(document.querySelector('tfoot [data-slot="pagination"]')).not.toBeNull();
         expect(
             document.querySelector('[data-testid="datatable-row-menu"] [data-slot="row-actions"]'),
         ).not.toBeNull();
+    });
+
+    // Fails if: the table stops handing a right-click to the page, or the page's own menu does not
+    // open there with the row focused and give focus back to the row when it closes.
+    it("opens the page's own row menu on a right-click and gives focus back to the row", async () => {
+        mount(DataTableView, { attachTo: document.body });
+        await flushPromises();
+        const section = document.querySelector('[data-testid="datatable-own-menu"]')!;
+        expect(section.querySelector('[data-slot="row-actions"]')).toBeNull();
+        const row = section.querySelector<HTMLElement>('tbody tr[data-row-key]')!;
+        const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+        row.querySelector('td')!.dispatchEvent(menu);
+        expect(menu.defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(row);
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+        expect(items.map((item) => item.textContent?.trim())).toEqual(['Open', 'Mark as ready']);
+        expect(document.querySelector('[data-slot="menu-content"]')?.textContent).toContain(
+            row.getAttribute('data-row-key')!,
+        );
+        items[1]!.click();
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(section.textContent).toContain(`marked ${row.getAttribute('data-row-key')} ready`);
+        expect(document.activeElement).toBe(row);
     });
 
     // Fails if: the card section draws a table where a viewport answers, or loses its status.

@@ -165,6 +165,7 @@ export {
     NavMenuButton,
     NavSection,
     NavSidebar,
+    NavTabBar,
     type NavCountTone,
     type NavNode,
 } from './components/nav';
@@ -243,6 +244,14 @@ export {
     type SortableMoveAnswer,
 } from './components/sortable-list';
 export {
+    SortableTree,
+    type SortableTreeAction,
+    type SortableTreeMoveAnswer,
+    type SortableTreeMoveRequest,
+    type SortableTreeNode,
+    type SortableTreeRowEndProps,
+} from './components/sortable-tree';
+export {
     Select,
     SelectContent,
     SelectField,
@@ -255,6 +264,7 @@ export {
     SelectSeparator,
     SelectTrigger,
     SelectValue,
+    type SelectFieldModel,
     type SelectFieldOption,
 } from './components/select';
 export { SplitButton, type SplitButtonItem } from './components/split-button';
@@ -301,6 +311,7 @@ export {
 export {
     AvailabilityGrid,
     type AvailabilityBlock,
+    type AvailabilityBlockPress,
     type AvailabilityClosure,
     type AvailabilityDraft,
     type AvailabilityRow,

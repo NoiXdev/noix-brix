@@ -339,6 +339,30 @@ describe('ToastHost', () => {
         expect(wrapper.find('[data-testid="toast-error"]').exists()).toBe(false);
     });
 
+    it('draws an error given an empty message as an alert with its title alone', async () => {
+        const wrapper = mountHost();
+        toast.error('Session expired', '');
+        toast.task('Working').error('Task failed', '   ');
+        await nextTick();
+
+        const errors = wrapper.findAll('[data-testid="toast-error"]');
+        expect(errors).toHaveLength(2);
+        for (const item of errors) {
+            expect(item.attributes('role')).toBe('alert');
+            expect(item.find('[data-testid="toast-title"]').exists()).toBe(true);
+            expect(item.find('[data-testid="toast-message"]').exists()).toBe(false);
+        }
+    });
+
+    it('draws a warning given an empty message with its title alone', async () => {
+        const wrapper = mountHost();
+        toast.warning('Careful', '');
+        await nextTick();
+
+        expect(wrapper.find('[data-testid="toast-warning"]').exists()).toBe(true);
+        expect(wrapper.find('[data-testid="toast-message"]').exists()).toBe(false);
+    });
+
     it('words an error that has no message from the label contract', async () => {
         const wrapper = mountHost();
         toast.error('Saving failed');

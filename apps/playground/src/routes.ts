@@ -193,6 +193,12 @@ export const routes = [
         component: () => import('./views/LocationMapView.vue'),
     },
     {
+        path: '/point-map',
+        name: 'point-map',
+        meta: { nav: 'Point map' },
+        component: () => import('./views/PointMapView.vue'),
+    },
+    {
         path: '/cron-field',
         name: 'cron-field',
         meta: { nav: 'Cron field' },
@@ -557,6 +563,12 @@ export const routes = [
         name: 'sortable-list',
         meta: { nav: 'Sortable list' },
         component: () => import('./views/SortableListView.vue'),
+    },
+    {
+        path: '/sortable-tree',
+        name: 'sortable-tree',
+        meta: { nav: 'Sortable tree' },
+        component: () => import('./views/SortableTreeView.vue'),
     },
     {
         path: '/board',

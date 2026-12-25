@@ -427,6 +427,30 @@ describe('DataTable cards, the row states', () => {
         expect(card(1048).hasAttribute('data-menu-open')).toBe(true);
     });
 
+    // Fails if: a card with no row menu says nothing to the caller, or takes a touch's long press.
+    it("hands a mouse's right-click on a flush card to rowContextmenu, focusing it first", async () => {
+        const heard: { id: number; type: string; focused: Element | null }[] = [];
+        mountJobs({
+            flush: true,
+            rowActivatable: true,
+            onRowContextmenu: (row: Job, event: Event) =>
+                heard.push({ id: row.id, type: event.type, focused: document.activeElement }),
+        });
+        const touch = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+        Object.defineProperty(touch, 'pointerType', { value: 'touch' });
+        card(1048).querySelector('dd')!.dispatchEvent(touch);
+        expect(heard).toHaveLength(0);
+        const mouse = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+        Object.defineProperty(mouse, 'pointerType', { value: 'mouse' });
+        card(1048).querySelector('dd')!.dispatchEvent(mouse);
+        expect(mouse.defaultPrevented).toBe(false);
+        expect(heard).toEqual([{ id: 1048, type: 'contextmenu', focused: card(1048) }]);
+        card(1048).dispatchEvent(
+            new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ContextMenu' }),
+        );
+        expect(heard.map((each) => each.type)).toEqual(['contextmenu', 'keydown']);
+    });
+
     it('draws a flush list: no edge, the inset ring', () => {
         mountJobs({ flush: true, rowActivatable: true });
         expect(list()?.className).toContain('border-t');

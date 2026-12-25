@@ -129,7 +129,7 @@ type Handler = (event: SyntheticEvent) => void;
  * React reads `isPropagationStopped()` before each handler along the component tree, and this
  * is the method its own `stopPropagation()` sets.
  */
-function endReactDispatch(event: SyntheticEvent): void {
+export function endReactDispatch(event: SyntheticEvent): void {
     event.isPropagationStopped = () => true;
 }
 

@@ -56,7 +56,10 @@ type ChatComposerProps = Omit<
     ComponentProps<'div'>,
     'children' | 'defaultValue' | 'onSubmit' | 'ref'
 > & {
-    /** The message as HTML. Give it and the caller owns it; a parent that stops leaves it. */
+    /**
+     * The message as HTML: `''` while it is empty, as the editor reports it (and a caller clearing
+     * it writes `''`). Give it and the caller owns it; a parent that stops leaves it.
+     */
     value?: string;
     /** The message as HTML, on every edit, and the edited message's text as an edit starts. */
     onValueChange?: (html: string) => void;

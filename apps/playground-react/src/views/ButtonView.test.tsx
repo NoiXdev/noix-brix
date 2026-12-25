@@ -26,9 +26,60 @@ describe('the button page', () => {
             expect(anchor.getAttribute('href')).toBe('#/');
             expect(anchor.querySelector('button')).toBeNull();
         }
-        // Eight variants twice in the first block and twice in the states block, one glyph
+        // Nine variants twice in the first block and twice in the states block, one glyph
         // button more per variant, and the rest of the page.
         expect(container.querySelectorAll('button[data-slot="button"]').length).toBeGreaterThan(40);
+    });
+
+    it('draws the solid destructive ink on the button, the wash under the pointer and a choice', () => {
+        const { container } = render(<ButtonView />);
+        const block = container.querySelector('[data-testid="button-destructive-ink"]')!;
+        expect([...block.querySelectorAll('button')].map((button) => button.textContent)).toEqual([
+            'Cancel',
+            'Scrap the frame',
+            'Remove part',
+        ]);
+        expect(block.querySelector('[data-variant="destructive-solid"]')!.classList).toContain(
+            'text-destructive-foreground',
+        );
+        expect(block.querySelector('[data-variant="destructive"]')!.classList).toContain(
+            'hover:text-destructive-foreground',
+        );
+        const scrap = [...block.querySelectorAll('[data-testid="button-solid-choice"] span')].find(
+            (span) => span.textContent?.trim() === 'Scrap',
+        )!;
+        expect(scrap.classList).toContain('bg-destructive');
+        expect(scrap.classList).toContain('text-destructive-foreground');
+    });
+
+    it('draws the solid destructive variant, beside the wash on a panel, and in a danger dialog', async () => {
+        const { container } = render(<ButtonView />);
+        const block = container.querySelector('[data-testid="button-solid"]')!;
+        const solid = block.querySelectorAll(
+            '[data-slot="button"][data-variant="destructive-solid"]',
+        );
+        expect(solid.length).toBe(5);
+        expect(block.querySelector('[data-variant="destructive"]')?.textContent).toBe(
+            'Remove parts',
+        );
+        const open = Array.from(block.querySelectorAll('button')).find(
+            (button) => button.textContent === 'Delete job 1042…',
+        )!;
+        await act(async () => {
+            fireEvent.click(open);
+            await new Promise((resolve) => setTimeout(resolve, 20));
+        });
+        const dialog = document.querySelector('[role="alertdialog"]')!;
+        expect(dialog.textContent).toContain('Delete job 1042?');
+        const confirm = Array.from(dialog.querySelectorAll('button')).find(
+            (button) => button.textContent === 'Delete job',
+        )!;
+        expect(confirm.getAttribute('data-variant')).toBe('destructive-solid');
+        await act(async () => {
+            fireEvent.click(confirm);
+            await new Promise((resolve) => setTimeout(resolve, 20));
+        });
+        expect(block.textContent).toContain('Job 1042 was deleted.');
     });
 
     it('draws an icon button whose tooltip names it', () => {

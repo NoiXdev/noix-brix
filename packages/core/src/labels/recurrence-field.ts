@@ -65,6 +65,14 @@ const recurrenceField = {
     recurrenceDatesKept: '{kept} of {count} kept',
     recurrenceDatesLimit: 'Only the first {count} dates are listed.',
     recurrenceDatesShowMore: 'Show {count} more',
+    recurrencePlace: 'Place in the month',
+    recurrenceWeekday: 'Day of the week',
+    recurrenceMonth: 'Month',
+    recurrenceMonthOf: 'of',
+    recurrenceWorkdayChoice: 'Weekday (Monday to Friday)',
+    recurrenceDatesUpdating: 'Updating the dates…',
+    recurrenceDatesFailed: 'The dates could not be listed.',
+    recurrenceDatesRetry: 'Try again',
 } satisfies Partial<UiLabels>;
 
 /** The labels the recurrence field family reads, with their English defaults. */

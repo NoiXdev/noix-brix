@@ -199,3 +199,164 @@ describe('RecurrenceField, its dates', () => {
         expect(boxOf(dateRows()[0]!).hasAttribute('disabled')).toBe(true);
     });
 });
+
+describe("RecurrenceField, the caller's dates", () => {
+    // The dates the workshop's own calendar lists for the course: one moved off its Tuesday.
+    const LISTED = [
+        { value: '2027-01-19T18:00', date: '2027-01-19', time: '18:00' },
+        {
+            value: '2027-01-27T18:00',
+            date: '2027-01-27',
+            time: '18:00',
+            badge: { label: 'Moved by the workshop', tone: 'info' as const },
+        },
+        { value: '2027-02-02T18:00', date: '2027-02-02', time: '18:00', badge: null },
+    ];
+    const texts = () => dateRows().map((row) => row.querySelector('label')?.textContent);
+
+    it('lists the dates as given, expanding nothing, with their badges', () => {
+        const asked: string[] = [];
+        mountField({
+            occurrences: LISTED,
+            exdates: ['2027-02-02T18:00'],
+            occurrenceBadge: (occurrence: RecurrenceOccurrence) => {
+                asked.push(occurrence.value);
+                return null;
+            },
+        });
+        expect(texts()).toEqual([
+            'Tue, 19 Jan 2027, 18:00',
+            'Wed, 27 Jan 2027, 18:00',
+            'Tue, 2 Feb 2027, 18:00',
+        ]);
+        expect(dateRows()[1]!.querySelector('[data-slot="badge"]')?.textContent?.trim()).toBe(
+            'Moved by the workshop',
+        );
+        // Asked only for the date that gives no badge of its own; `null` is none.
+        expect(new Set(asked)).toEqual(new Set(['2027-01-19T18:00']));
+        expect(dateRows()[2]!.hasAttribute('data-excluded')).toBe(true);
+        expect(group()!.textContent).toContain('2 of 3 kept');
+        expect(more()).toBeNull();
+    });
+
+    it('writes an unticked date into the excluded dates, as for its own', async () => {
+        const { written } = mountField({ occurrences: LISTED, exdates: [] });
+        fireEvent.click(boxOf(dateRows()[1]!));
+        await settle();
+        expect(written).toEqual([['2027-01-27T18:00']]);
+        expect(dateRows()[1]!.hasAttribute('data-excluded')).toBe(true);
+    });
+
+    it('lists them for a rule the field keeps as text, never for no repeat', () => {
+        const { view } = mountField({ value: 'FREQ=MONTHLY;BYDAY=1MO,3MO', occurrences: LISTED });
+        expect(texts()).toHaveLength(3);
+        view.unmount();
+        mountField({ value: '', occurrences: LISTED });
+        expect(group()).toBeNull();
+    });
+
+    it('draws the limit line the caller asks for', () => {
+        mountField({ occurrences: LISTED, occurrencesLimited: true });
+        expect(
+            document
+                .querySelector('[data-slot="recurrence-field-dates-limit"]')
+                ?.textContent?.trim(),
+        ).toBe('Only the first 3 dates are listed.');
+    });
+
+    it('keeps the old dates while the caller fetches, their boxes disabled', () => {
+        mountField({ occurrences: LISTED, occurrencesPending: true });
+        const dates = group()!;
+        expect(dates.getAttribute('aria-busy')).toBe('true');
+        const count = document.getElementById(dates.getAttribute('aria-describedby')!)!;
+        expect(count.textContent?.trim()).toBe('Updating the dates…');
+        expect(count.querySelector('[data-slot="spinner"]')).not.toBeNull();
+        expect(count.querySelector('[role="status"]')).toBeNull();
+        expect(texts()).toHaveLength(3);
+        for (const row of dateRows()) expect(boxOf(row).hasAttribute('disabled')).toBe(true);
+    });
+
+    it('draws the waiting words with no old dates to keep', () => {
+        mountField({ occurrences: [], occurrencesPending: true });
+        expect(group()!.getAttribute('aria-busy')).toBe('true');
+        expect(group()!.textContent).toContain('Updating the dates…');
+        expect(dateRows()).toHaveLength(0);
+    });
+
+    it('says the dates could not be listed, and asks again', () => {
+        let retried = 0;
+        const base = { occurrences: LISTED, onOccurrencesRetry: () => (retried += 1) };
+        const { view } = mountField({ ...base, occurrencesError: true }, false);
+        const failed = document.querySelector('[data-slot="recurrence-field-dates-error"]')!;
+        expect(failed.querySelector('.text-destructive')?.textContent).toBe(
+            'The dates could not be listed.',
+        );
+        expect(dateRows()).toHaveLength(0);
+        expect(group()!.hasAttribute('aria-describedby')).toBe(false);
+        const retry = document.querySelector<HTMLButtonElement>(
+            '[data-slot="recurrence-field-dates-retry"]',
+        )!;
+        expect(retry.textContent?.trim()).toBe('Try again');
+        fireEvent.click(retry);
+        expect(retried).toBe(1);
+        // While the caller asks again, the waiting look wins over the failure.
+        view.rerender(
+            <RecurrenceField
+                start={START}
+                timeZone="Europe/Berlin"
+                locale="en-GB"
+                value={COURSE}
+                preview
+                {...base}
+                occurrencesError
+                occurrencesPending
+            />,
+        );
+        expect(document.querySelector('[data-slot="recurrence-field-dates-error"]')).toBeNull();
+        expect(group()!.textContent).toContain('Updating the dates…');
+    });
+
+    it('moves the focus to the group when Try again goes', () => {
+        const props = {
+            start: START,
+            timeZone: 'Europe/Berlin',
+            locale: 'en-GB',
+            value: COURSE,
+            preview: true,
+            occurrences: LISTED,
+        };
+        const { rerender } = render(<RecurrenceField {...props} occurrencesError />);
+        const retry = document.querySelector<HTMLButtonElement>(
+            '[data-slot="recurrence-field-dates-retry"]',
+        )!;
+        retry.focus();
+        fireEvent.click(retry);
+        rerender(<RecurrenceField {...props} occurrencesError occurrencesPending />);
+        expect(retry.isConnected).toBe(false);
+        expect(group()!.getAttribute('tabindex')).toBe('-1');
+        expect(document.activeElement).toBe(group());
+    });
+
+    it('shows the first five again for a new list', async () => {
+        const long = Array.from({ length: 7 }, (_, index) => {
+            const day = String(19 + index).padStart(2, '0');
+            return { value: `2027-01-${day}T18:00`, date: `2027-01-${day}`, time: '18:00' };
+        });
+        const { view } = mountField({ occurrences: long }, false);
+        fireEvent.click(more()!);
+        await settle();
+        expect(dateRows()).toHaveLength(7);
+        view.rerender(
+            <RecurrenceField
+                start={START}
+                timeZone="Europe/Berlin"
+                locale="en-GB"
+                value={COURSE}
+                preview
+                occurrences={[...long]}
+            />,
+        );
+        expect(dateRows()).toHaveLength(5);
+        expect(more()?.textContent?.trim()).toBe('Show 2 more');
+    });
+});

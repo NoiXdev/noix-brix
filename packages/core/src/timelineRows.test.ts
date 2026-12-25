@@ -10,11 +10,15 @@ import {
     timelineFits,
     timelineFocusKey,
     timelineFocusMove,
+    timelineForm,
     timelineHourMarks,
     timelineFreeLane,
     timelineLanes,
+    timelineMixed,
     timelineMinutes,
     timelineRowPlace,
+    timelineRunAxis,
+    timelineRunSpan,
     timelineShare,
     timelineSnap,
     timelineSpan,
@@ -354,5 +358,67 @@ describe('timelineWords', () => {
             start: '09:00',
             end: '10:00',
         });
+    });
+});
+
+describe('timelineForm', () => {
+    it('reads the first time as a clock or as an instant', () => {
+        expect(timelineForm('09:00')).toBe('clock');
+        expect(timelineForm('24:00')).toBe('clock');
+        expect(timelineForm(undefined)).toBe('clock');
+        expect(timelineForm('later')).toBe('clock');
+        expect(timelineForm('2027-10-22T18:00:00+02:00')).toBe('instant');
+        expect(timelineForm(1_800_000_000_000)).toBe('instant');
+        expect(timelineForm(Number.NaN)).toBe('clock');
+    });
+});
+
+describe('timelineRunAxis and timelineRunSpan', () => {
+    const ZONE = 'Europe/Berlin';
+    const windows = [
+        { start: '2027-10-22T18:00+02:00', end: '2027-10-23T08:00+02:00' },
+        { start: '2027-10-22T22:00+02:00', end: '2027-10-23T10:00+02:00' },
+        { start: '09:00', end: '15:00' },
+    ];
+
+    it('runs from the earliest window to the latest, or over the given axis', () => {
+        const run = timelineRunAxis(windows, undefined, ZONE);
+        expect(run.days).toEqual(['2027-10-22', '2027-10-23']);
+        expect(run.total).toBe(960);
+        const given = timelineRunAxis(
+            windows,
+            { start: '2027-10-22T20:00+02:00', end: '2027-10-23T06:00+02:00' },
+            ZONE,
+        );
+        expect(given.total).toBe(600);
+        // A given axis that does not read falls back to the windows'.
+        expect(timelineRunAxis(windows, { start: 'x', end: 'y' }, ZONE).total).toBe(960);
+    });
+
+    it('reads a span as real minutes from the run, through the night the clocks go back', () => {
+        const run = timelineRunAxis(
+            [{ start: '2027-10-30T20:00+02:00', end: '2027-10-31T06:00+01:00' }],
+            null,
+            ZONE,
+        );
+        expect(run.total).toBe(660);
+        expect(
+            timelineRunSpan(run, '2027-10-31T02:30:00+02:00', '2027-10-31T02:30:00+01:00'),
+        ).toEqual({ start: 390, end: 450 });
+        expect(timelineRunSpan(run, '2027-10-31T02:30:00+01:00', '2027-10-31T02:30:00+02:00')).toBe(
+            null,
+        );
+        expect(timelineRunSpan(run, '09:00', '10:00')).toBe(null);
+    });
+});
+
+describe('timelineMixed', () => {
+    it('finds a time in the other form', () => {
+        expect(timelineMixed('clock', ['09:00', '10:00', undefined])).toBe(false);
+        expect(timelineMixed('clock', ['09:00', '2027-10-22T18:00:00+02:00'])).toBe(true);
+        expect(timelineMixed('instant', ['2027-10-22T18:00:00+02:00', 1_800_000_000_000])).toBe(
+            false,
+        );
+        expect(timelineMixed('instant', ['2027-10-22T18:00:00+02:00', '09:00'])).toBe(true);
     });
 });

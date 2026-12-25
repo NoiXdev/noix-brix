@@ -18,6 +18,54 @@ describe('the button page', () => {
         expect(text).toContain('Rendered as something else');
     });
 
+    it('draws the solid destructive variant, beside the wash on a panel, and in a danger dialog', async () => {
+        const page = mount(ButtonView, { attachTo: document.body });
+        await flushPromises();
+        const block = page.get('[data-testid="button-solid"]');
+        expect(
+            block.findAll('[data-slot="button"][data-variant="destructive-solid"]'),
+        ).toHaveLength(5);
+        expect(block.get('[data-variant="destructive"]').text()).toBe('Remove parts');
+        await block
+            .findAll('button')
+            .find((button) => button.text() === 'Delete job 1042…')!
+            .trigger('click');
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        const dialog = document.querySelector('[role="alertdialog"]')!;
+        expect(dialog.textContent).toContain('Delete job 1042?');
+        const confirm = Array.from(dialog.querySelectorAll('button')).find(
+            (button) => button.textContent?.trim() === 'Delete job',
+        )!;
+        expect(confirm.getAttribute('data-variant')).toBe('destructive-solid');
+        confirm.click();
+        await flushPromises();
+        expect(block.text()).toContain('Job 1042 was deleted.');
+    });
+
+    it('draws the solid destructive ink on the button, the wash under the pointer and a choice', async () => {
+        const page = mount(ButtonView, { attachTo: document.body });
+        await flushPromises();
+        const block = page.get('[data-testid="button-destructive-ink"]');
+        expect(block.findAll('button').map((button) => button.text())).toEqual([
+            'Cancel',
+            'Scrap the frame',
+            'Remove part',
+        ]);
+        expect(block.get('[data-variant="destructive-solid"]').classes()).toContain(
+            'text-destructive-foreground',
+        );
+        expect(block.get('[data-variant="destructive"]').classes()).toContain(
+            'hover:text-destructive-foreground',
+        );
+        const scrap = block
+            .findAll('[data-testid="button-solid-choice"] span')
+            .find((span) => span.text() === 'Scrap')!;
+        expect(scrap.classes()).toEqual(
+            expect.arrayContaining(['bg-destructive', 'text-destructive-foreground']),
+        );
+    });
+
     it('draws an icon button whose tooltip names it', async () => {
         const page = mount(ButtonView, { attachTo: document.body });
         await flushPromises();

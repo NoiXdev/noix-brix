@@ -44,7 +44,13 @@ describe('the tabs page', () => {
     it('logs the source of each change, follows a link bar and caps a count', async () => {
         const { container } = render(<TabsView />);
         const text = container.textContent ?? '';
-        for (const title of ['Manual activation', 'Links', 'Count label and cap'])
+        for (const title of [
+            'Manual activation',
+            'Links',
+            'Horizontal navigation: a record page',
+            'Horizontal navigation: a top bar',
+            'Count label and cap',
+        ])
             expect(text).toContain(title);
 
         const manual = Array.from(container.querySelectorAll('[role="tablist"]')).find(
@@ -71,6 +77,19 @@ describe('the tabs page', () => {
         expect(window.location.search).toBe('?job=history');
         window.history.replaceState({}, '', '/');
 
+        // Fails if: the bars stop reading the path, or a child page stops marking its section.
+        const record = container.querySelector('[data-testid="tabs-record"] nav')!;
+        const current = (nav: Element) =>
+            [...nav.querySelectorAll('a')]
+                .filter((a) => a.getAttribute('aria-current') === 'page')
+                .map((a) => a.textContent);
+        expect(current(record)).toEqual(['Jobs']);
+        fireEvent.click(record.querySelectorAll('a')[2]!);
+        expect(current(record)).toEqual(['Invoices']);
+        const top = container.querySelector('[data-testid="tabs-topbar"] nav')!;
+        expect(current(top)).toEqual(['My bikes']);
+        expect(top.parentElement!.className).toContain('border-b-0');
+
         const waiting = container.querySelector('[data-testid="tab-count-waiting"]')!;
         expect(waiting.textContent).toBe('99+');
         expect(waiting.nextElementSibling!.textContent).toBe('140');
@@ -92,5 +111,23 @@ describe('the tabs page', () => {
         expect(
             container.querySelector('[data-testid="tabs-phone"] [data-slot="tabs-list"]'),
         ).not.toBeNull();
+    });
+    it('draws a disabled tab and one with a reason, and refuses both', () => {
+        // Reddened by: dropping `disabled` or `disabledReason` from the locked tabs.
+        const { container } = render(<TabsView />);
+        const bar = container.querySelector('[role="tablist"][aria-label="Job record, locked"]')!;
+        const tabs = Array.from(bar.querySelectorAll<HTMLElement>('[role="tab"]'));
+        expect(tabs.map((tab) => tab.getAttribute('aria-disabled'))).toEqual([
+            null,
+            'true',
+            'true',
+            null,
+        ]);
+        expect(tabs[2]!.getAttribute('aria-describedby')).toBeTruthy();
+        expect(tabs[2]!.querySelector('[data-slot="tabs-reason-text"]')!.textContent).toBe(
+            'The invoice opens once the repair is done.',
+        );
+        fireEvent.mouseDown(tabs[1]!);
+        expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
     });
 });

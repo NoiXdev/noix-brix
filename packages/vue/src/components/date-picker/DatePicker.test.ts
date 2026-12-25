@@ -845,3 +845,100 @@ describe('DatePicker types', () => {
         expect(written).toHaveLength(1);
     });
 });
+
+/**
+ * Issue 178: a container of the application's own that closes on a `document` keydown and skips a
+ * cancelled key. Opening the calendar puts focus on a day, so the Escape starts there, not in the
+ * input; the engine closes its layer from the window, after the document, and cancels nothing.
+ */
+describe('DatePicker Escape in the open calendar, under a container on the document', () => {
+    let containerClosed = 0;
+    const container = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) containerClosed += 1;
+    };
+    beforeEach(() => {
+        containerClosed = 0;
+        document.addEventListener('keydown', container);
+    });
+    // A held key's hold ends on its keyup: released here, so a failed case cannot leak one.
+    afterEach(() => {
+        document.removeEventListener('keydown', container);
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+    });
+
+    const escape = (from: Element) => {
+        const event = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+        });
+        from.dispatchEvent(event);
+        return event;
+    };
+
+    it.each([
+        ['popover', false],
+        ['bottom sheet', true],
+    ])('is claimed on a day of the %s and closes the calendar alone', async (_name, narrow) => {
+        stubMatchMedia(narrow);
+        const wrapper = mountPicker({ modelValue: '2027-03-31' });
+        await open(wrapper);
+        expect(document.activeElement).toBe(day('2027-03-31'));
+        // Vue drops an event no newer than its listener: let real time pass first.
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        const event = escape(day('2027-03-31'));
+        await settle();
+        expect(event.defaultPrevented).toBe(true);
+        expect(containerClosed).toBe(0);
+        expect(document.body.querySelector('[data-date="2027-03-31"]')).toBeNull();
+        expect(document.activeElement).toBe(input(wrapper).element);
+    });
+
+    it('leaves an Escape a control inside the calendar already cancelled alone', async () => {
+        const wrapper = mountPicker({ modelValue: '2027-03-31' });
+        await open(wrapper);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        day('2027-03-31').addEventListener('keydown', (event) => event.preventDefault(), {
+            once: true,
+        });
+
+        escape(day('2027-03-31'));
+        await settle();
+        expect(containerClosed).toBe(0);
+        expect(document.body.querySelector('[data-date="2027-03-31"]')).not.toBeNull();
+    });
+
+    it.each([
+        ['a day', () => day('2027-03-31')],
+        ['the input', (wrapper: VueWrapper) => input(wrapper).element],
+    ])('swallows the repeats of a held Escape that closed it from %s', async (_name, from) => {
+        const wrapper = mountPicker({ modelValue: '2027-03-31' });
+        await open(wrapper);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        const target = from(wrapper);
+        if (target instanceof HTMLInputElement) target.focus();
+
+        escape(target);
+        await settle();
+        expect(document.body.querySelector('[data-date="2027-03-31"]')).toBeNull();
+        const repeat = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+            repeat: true,
+        });
+        input(wrapper).element.dispatchEvent(repeat);
+        expect(repeat.defaultPrevented).toBe(true);
+        expect(containerClosed).toBe(0);
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+    });
+
+    it('leaves Escape to the container while the calendar is shut', async () => {
+        const wrapper = mountPicker({ modelValue: '2027-03-31' });
+        await settle();
+        const event = escape(input(wrapper).element);
+        expect(event.defaultPrevented).toBe(false);
+        expect(containerClosed).toBe(1);
+    });
+});

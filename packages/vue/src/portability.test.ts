@@ -52,6 +52,34 @@ function bareOptionalRoles(source: string, fallbacks: Map<string, string>): stri
 }
 
 /**
+ * Every string literal in `source`, of each quote kind matched on its own, whose class tokens name
+ * a solid `--destructive` fill (`bg-destructive` or its faded `bg-destructive/50`, under any
+ * variant) beside the page's own ground as an ink (`text-background`, `fill-background` or
+ * `stroke-background`, with or without an opacity, under any variant). Each token is trimmed of the
+ * punctuation a literal puts round it: split at a comma or a semicolon as at a space, and stripped
+ * of a brace, a bracket or a parenthesis at either end. That ink has a name of its own,
+ * `--destructive-foreground` (stage 22, D-3 A), so a string that still names `--background` on the
+ * fill would stay behind when a theme binds it. A fill and an ink in two literals apart are not
+ * caught: `cn('bg-destructive', 'text-background')`.
+ */
+function solidDestructiveOnBackground(source: string): string[] {
+    const literals = [/'[^'\n]*'/g, /"[^"\n]*"/g, /`[^`]*`/g].flatMap(
+        (kind) => source.match(kind) ?? [],
+    );
+    return literals.filter((literal) => {
+        const tokens = literal
+            .slice(1, -1)
+            .split(/[\s,;]+/)
+            .map((token) => token.replace(/^[{}()[\]]+|[{}()[\]]+$/g, ''));
+        const fill = tokens.some((token) => /^(?:[\w-]+:)*bg-destructive(?:\/50)?$/.test(token));
+        const ink = tokens.some((token) =>
+            /^(?:[\w-]+:)*(?:text|fill|stroke)-background(?:\/\d+)?$/.test(token),
+        );
+        return fill && ink;
+    });
+}
+
+/**
  * Every hex colour `source` writes in a place a colour is drawn from, as the text that leads to
  * it: anywhere inside an arbitrary value (`bg-[#…]`, `bg-[color-mix(in_oklab,#…_8%,white)]`), an
  * SVG `fill` or `stroke` however it is bound (`fill="#…"`, `:fill="'#…'"`, `fill={'#…'}`), a
@@ -268,6 +296,7 @@ describe('portability', () => {
                     'a:var(--info, var(--primary)) b:var(--info-on-wash, var(--primary-on-wash)) ' +
                         'f:bg-[var(--info,var(--primary))] g:bg-[var(--info,_var(--primary))] ' +
                         'h:var( --info-foreground ,  var( --primary-foreground ) ) ' +
+                        'i:var(--destructive-foreground, var(--background)) ' +
                         'c:bg-info/10 text-info-on-wash',
                     fallbacks,
                 ),
@@ -275,7 +304,8 @@ describe('portability', () => {
             expect(
                 bareOptionalRoles(
                     'a:var(--info) b:var(--info-foreground) c:var(--info-on-wash, #000) ' +
-                        'd:var(--info, var(--primary-on-wash)) e:var(--information)',
+                        'd:var(--info, var(--primary-on-wash)) e:var(--information) ' +
+                        'j:var(--destructive-foreground)',
                     fallbacks,
                 ),
             ).toEqual([
@@ -283,12 +313,52 @@ describe('portability', () => {
                 'var(--info-foreground)',
                 'var(--info-on-wash, #000)',
                 'var(--info, var(--primary-on-wash))',
+                'var(--destructive-foreground)',
             ]);
         });
 
         it('writes a raw value of an optional role with its fallback', () => {
             for (const file of componentFiles) {
                 expect(bareOptionalRoles(read(file), fallbacks), file).toEqual([]);
+            }
+        });
+
+        it("names the solid destructive fill's ink by its role, never --background", () => {
+            const caught: [string, string[]][] = [
+                ["a = 'bg-destructive text-background'", ["'bg-destructive text-background'"]],
+                [
+                    "b = 'bg-destructive/50 text-background/50'",
+                    ["'bg-destructive/50 text-background/50'"],
+                ],
+                [
+                    "c = 'bg-destructive/10 hover:bg-destructive hover:text-background'",
+                    ["'bg-destructive/10 hover:bg-destructive hover:text-background'"],
+                ],
+                [
+                    "d = 'bg-destructive stroke-background/80'",
+                    ["'bg-destructive stroke-background/80'"],
+                ],
+                ["e = 'bg-destructive fill-background'", ["'bg-destructive fill-background'"]],
+                // An apostrophe inside a double-quoted literal does not split it.
+                [
+                    'f = "it\'s bg-destructive text-background"',
+                    ['"it\'s bg-destructive text-background"'],
+                ],
+                // Punctuation round a token is trimmed.
+                [
+                    'g = `${x},bg-destructive,(text-background);`',
+                    ['`${x},bg-destructive,(text-background);`'],
+                ],
+                ["h = 'bg-destructive text-destructive-foreground'", []],
+                ["i = 'bg-foreground text-background'", []],
+                ["j = 'fill-destructive fill-background'", []],
+                ["k = cn('bg-destructive', 'text-background')", []],
+            ];
+            for (const [source, found] of caught) {
+                expect(solidDestructiveOnBackground(source), source).toEqual(found);
+            }
+            for (const file of componentFiles) {
+                expect(solidDestructiveOnBackground(read(file)), file).toEqual([]);
             }
         });
     });

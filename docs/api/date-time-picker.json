@@ -3,7 +3,7 @@
   "family": "date-time-picker",
   "title": "Date + time",
   "group": "Date & time",
-  "summary": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means `default-time`, 09:00 when not given) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours).",
+  "summary": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone keeps the time the field holds, else `default-time`, 09:00 when not given) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours).",
   "playground": {
     "vue": "/date-time-picker",
     "react": "/date-time-picker"
@@ -17,7 +17,7 @@
         "name": "DateTimePicker",
         "importPath": "@noix-dev/brix-vue/date-time-picker",
         "peers": ["@internationalized/date"],
-        "description": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means `default-time`, 09:00 when not given) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours). Typed ISO (`2026-03-05T14:30`) is read in any format. `id`, `name`, `data-testid`, `aria-*`, `required` and `disabled` land on the inner text input.",
+        "description": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone keeps the time the field holds, else `default-time`, 09:00 when not given) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours). Typed ISO (`2026-03-05T14:30`) is read in any format. `id`, `name`, `data-testid`, `aria-*`, `required` and `disabled` land on the inner text input.",
         "domTarget": null,
         "props": [
           {
@@ -79,7 +79,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "The time a day takes when it is picked or typed alone, `'HH:MM'`; 09:00 when not given.",
+            "description": "The time a day takes when it is picked or typed alone over an empty field, `'HH:MM'`; 09:00 when not given. Over a field that holds a value, the day keeps that value's time.",
             "kind": "prop",
             "source": "brix"
           },
@@ -154,7 +154,7 @@
         "name": "DateTimePicker",
         "importPath": "@noix-dev/brix-react/date-time-picker",
         "peers": ["@internationalized/date", "react-aria", "react-stately"],
-        "description": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means `defaultTime`, 09:00 when not given) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours). Typed ISO (`2026-03-05T14:30`) is read in any format. The value is given as `value`, `onValueChange` and `defaultValue`. `id`, `name`, `data-testid`, `aria-*`, `required`, `disabled` and `ref` land on the inner text input; `className` and `style` on the outer element.",
+        "description": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone keeps the time the field holds, else `defaultTime`, 09:00 when not given) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours). Typed ISO (`2026-03-05T14:30`) is read in any format. The value is given as `value`, `onValueChange` and `defaultValue`. `id`, `name`, `data-testid`, `aria-*`, `required`, `disabled` and `ref` land on the inner text input; `className` and `style` on the outer element.",
         "domTarget": null,
         "props": [
           {
@@ -234,7 +234,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The time a day takes when it is picked or typed alone, `'HH:MM'`; 09:00 when not given.",
+            "description": "The time a day takes when it is picked or typed alone over an empty field, `'HH:MM'`; 09:00 when not given. Over a field that holds a value, the day keeps that value's time.",
             "kind": "prop",
             "source": "brix"
           },

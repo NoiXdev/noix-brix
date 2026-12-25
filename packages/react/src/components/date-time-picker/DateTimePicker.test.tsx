@@ -1124,6 +1124,94 @@ describe('DateTimePicker zones, models, limits and defaults', () => {
     });
 });
 
+describe('DateTimePicker a date typed alone over a value', () => {
+    // Fails if: a date typed alone takes defaultTime over a field that holds a value, so retyping
+    // the date of an edit form puts its time back to 09:00 (issue 186).
+    it('keeps the time the field holds', () => {
+        const { container, emitted } = renderPicker({ model: 'wall', value: '2026-03-06T18:30' });
+        type(input(container), '10.03.2026');
+        expect(emitted).toEqual(['2026-03-10T18:30']);
+        expect(input(container).value).toBe('10.03.2026 18:30');
+    });
+
+    it('emits nothing for the same date typed alone', () => {
+        const { container, emitted } = renderPicker({ model: 'wall', value: '2026-03-06T18:30' });
+        type(input(container), '06.03.2026');
+        expect(emitted).toEqual([]);
+        expect(input(container).value).toBe('06.03.2026 18:30');
+    });
+
+    it('takes defaultTime over an empty field', () => {
+        const { container, emitted } = renderPicker({ model: 'wall', defaultTime: '07:15' });
+        type(input(container), '10.03.2026');
+        expect(emitted).toEqual(['2026-03-10T07:15']);
+    });
+
+    it('commits a typed time over the one the field holds', () => {
+        const { container, emitted } = renderPicker({ model: 'wall', value: '2026-03-06T18:30' });
+        type(input(container), '10.03.2026 08:05');
+        expect(emitted).toEqual(['2026-03-10T08:05']);
+    });
+
+    it('keeps the wall time in the field’s zone', () => {
+        // 18:30 in New York on 6 March; the suite runs in Berlin, so a time read in the runtime's
+        // zone would come out six hours off. Both dates are before either zone's summer time.
+        const { container, emitted } = renderPicker({
+            value: '2026-03-06T23:30:00.000Z',
+            timeZone: 'America/New_York',
+        });
+        expect(input(container).value).toBe('06.03.2026 18:30');
+        type(input(container), '10.03.2026');
+        expect(emitted).toEqual(['2026-03-10T22:30:00.000Z']);
+    });
+
+    it("moves a kept time onto min on min's day, as a picked day does", () => {
+        const { container, emitted } = renderPicker({
+            model: 'wall',
+            value: '2026-03-06T08:00',
+            min: '2026-03-10T10:00',
+        });
+        type(input(container), '10.03.2026');
+        expect(emitted).toEqual(['2026-03-10T10:00']);
+    });
+
+    it("pulls defaultTime up to min on an empty field's typed min day", () => {
+        const { container, emitted } = renderPicker({ model: 'wall', min: '2026-03-10T10:00' });
+        type(input(container), '10.03.2026');
+        expect(emitted).toEqual(['2026-03-10T10:00']);
+    });
+
+    it("brings defaultTime down to max on an empty field's typed max day", () => {
+        const { container, emitted } = renderPicker({
+            model: 'wall',
+            defaultTime: '23:00',
+            max: '2026-03-10T18:00',
+        });
+        type(input(container), '10.03.2026');
+        expect(emitted).toEqual(['2026-03-10T18:00']);
+    });
+
+    it('takes a time picked before any day when the day is typed', async () => {
+        const { container, emitted } = renderPicker({ model: 'wall' });
+        await open(container);
+        fireEvent.click(time('14:00'));
+        expect(emitted).toEqual([]);
+        type(input(container), '10.03.2026');
+        expect(emitted).toEqual(['2026-03-10T14:00']);
+    });
+
+    it('still refuses a date alone outside the bounds', () => {
+        const { container, emitted } = renderPicker({
+            model: 'wall',
+            value: '2026-03-12T08:00',
+            min: '2026-03-10T10:00',
+        });
+        type(input(container), '09.03.2026');
+        expect(emitted).toEqual([]);
+        expect(errorText(container)?.textContent).toBe(ERROR_TEXT);
+    });
+});
+
 describe('DateTimePicker and the shared breakpoint', () => {
     // Fails if: the narrow screen is asked of a media query of the family's own rather than
     // through useBreakpoint, built from core's BREAKPOINTS.sm.
@@ -1157,5 +1245,42 @@ describe('DateTimePicker types', () => {
             { placeholder: 'Pick a day' },
         ];
         expect(written).toHaveLength(1);
+    });
+});
+
+/**
+ * Issue 178: a container of the application's own that closes on a `document` keydown and skips a
+ * cancelled key. The engine claims Escape from the document's capture phase, so an Escape on a day
+ * or a time row closes the panel alone; this holds that it stays so.
+ */
+describe('DateTimePicker Escape in the open panel, under a container on the document', () => {
+    let containerClosed = 0;
+    const container = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) containerClosed += 1;
+    };
+    beforeEach(() => {
+        containerClosed = 0;
+        document.addEventListener('keydown', container);
+    });
+    afterEach(() => document.removeEventListener('keydown', container));
+
+    it.each([
+        ['a day', () => day('2027-03-31')],
+        ['a time row', () => time('14:30')],
+    ])('is claimed on %s and closes the panel alone', async (_name, target) => {
+        const { container: host } = renderPicker({ value: '2027-03-31T14:30' });
+        await open(host);
+        act(() => target().focus());
+
+        const event = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+        });
+        act(() => void target().dispatchEvent(event));
+        await closed();
+        expect(event.defaultPrevented).toBe(true);
+        expect(containerClosed).toBe(0);
+        expect(document.activeElement).toBe(input(host));
     });
 });

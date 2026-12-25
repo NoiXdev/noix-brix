@@ -1,0 +1,11 @@
+{
+  "close": "Close",
+  "locationMapZoomIn": "Zoom in",
+  "locationMapZoomOut": "Zoom out",
+  "locationMapLoading": "Loading the map…",
+  "pointMapMarker": "{label}, {status}",
+  "pointMapEmpty": "No places to show.",
+  "pointMapFit": "Show all",
+  "pointMapFailed": "The map could not be loaded.",
+  "pointMapHint": "Arrow keys move between the markers, Enter opens one."
+}

@@ -50,6 +50,7 @@ describe('the token overview', () => {
             expect(text).toContain(`${token}, else ${fallback}`);
             expect(backgrounds).toContain(`var(${token}, var(${fallback}))`);
         }
+        expect(text).toContain('--destructive-foreground, else --background');
     });
 
     it('keeps the gate out of the note, and the wash in it', () => {

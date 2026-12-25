@@ -74,6 +74,9 @@ export interface SearchSelectAction {
      * the row, the glyph only helps the eye.
      */
     icon?: ComponentType<{ className?: string }>;
-    /** Called once when the row is chosen, after the list has closed. */
-    onSelect: () => void;
+    /**
+     * Called once when the row is chosen, after the list has closed, with the term that was
+     * typed, trimmed (`''` when nothing was).
+     */
+    onSelect: (term: string) => void;
 }

@@ -32,6 +32,9 @@ for (const [, prelude, body] of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
     for (const raw of splitTopLevel(prelude!.trim())) {
         // The formatter breaks a long `:is()` over lines; its inner edges are read without the space.
         const selector = raw.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')');
+        // The tab bar's height, set where the attribute is: a length, not a part
+        // (`control-size-css.test.ts` pins it). The bar's entries below declare their floor.
+        if (selector === PREFIX.trim()) continue;
         expect(selector.startsWith(PREFIX), selector).toBe(true);
         const key = selector.slice(PREFIX.length);
         const into = declared.get(key) ?? new Map<string, string>();
@@ -153,6 +156,9 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='location-field-box']": {},
     // A location map's zoom buttons, 48 x 48.
     "[data-slot='location-map-zoom']": { width: true },
+    // A point map's zoom and Show all buttons, 48 x 48.
+    "[data-slot='point-map-zoom']": { width: true },
+    "[data-slot='point-map-fit']": { width: true },
     // The search field's box; its clear button is in `UNDER`.
     "[data-slot='search-field']": {},
     // The folded filter bar's Filter button; its width is its label's.
@@ -167,6 +173,10 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='nav-item']": {},
     "[data-slot='nav-group-trigger']": {},
     "[data-rail] [data-slot='nav-item']": { from: "[data-slot='nav-item']", width: true },
+    // A phone tab bar's entry and its More entry: the whole cell, 63px high in the 64px bar less
+    // its 1px top edge, at least 64px wide on a 320px phone with five; the rule names the floor.
+    "[data-slot='nav-tab']": {},
+    "[data-slot='nav-tab-more']": {},
     "[data-rail] [data-slot='nav-group-trigger']": {
         from: "[data-slot='nav-group-trigger']",
         width: true,
@@ -340,6 +350,21 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
         declares: { 'min-height': '2.75rem' },
         why: "the navigation's 44px nested row, a step below its parent's 48",
     },
+    // A sortable tree's row and its buttons (stage 20's page, decision S1-11): the row is the
+    // target a finger presses, its handle and chevron keep their box, and the buttons and the
+    // kebab that folds them are 36 x 36 inside it. 36 clears WCAG 2.5.8's 24px.
+    "[data-slot='sortable-tree-row']": {
+        declares: { 'min-height': '2.75rem' },
+        why: "the approved 44px row (stage 20, decision S1-11), the nested navigation row's height",
+    },
+    "[data-slot='sortable-tree-action']": {
+        declares: { 'min-width': '2.25rem', 'min-height': '2.25rem' },
+        why: '36 x 36, the approved row button (stage 20, decision S1-11), inside the 44px row',
+    },
+    "[data-slot='sortable-tree-more']": {
+        declares: { 'min-width': '2.25rem', 'min-height': '2.25rem' },
+        why: '36 x 36, the kebab that folds the row buttons (stage 20, decision S1-11)',
+    },
     // The calendar view's events (stage 4's page): 32px, kept under 48 on purpose, because three
     // 48px events would need a 170px week and a month of six weeks would no longer fit a screen.
     // 32 clears WCAG 2.5.8's 24px. A month row and the "+n more" panel's rows are `timed`.
@@ -414,6 +439,7 @@ const FIELD = "[data-brix-page-shape] [data-slot='form-section'] [data-slot='for
 const NOT_A_TARGET = new Set([
     // A location map's zoom plate takes the touch radius; the buttons on it are the targets.
     "[data-slot='location-map'] > :has(> [data-slot='location-map-zoom'])",
+    "[data-slot='point-map'] > :has(> [data-slot='point-map-zoom'])",
     "[data-slot='chat-composer'] [contenteditable]",
     "[data-slot='form-field-hint']",
     // The value at the end of a field's label line is read, not pressed.
@@ -499,6 +525,9 @@ const NOT_A_TARGET = new Set([
     "[data-slot='nav-sidebar-column'][data-rail] > [data-slot='nav-sidebar']",
     "[data-rail] [data-slot='nav-item']::before",
     "[data-rail] [data-slot='nav-group-trigger']::before",
+    // The tab bar's pill and its glyph, inside the entry that is the target.
+    "[data-slot='nav-tab-pill']",
+    "[data-slot='nav-tab-pill'] > svg",
     // The tree navigation's glyphs, the current row's bar and a section's heading and title.
     "[data-slot='tree-nav-row']::before",
     "[data-slot='tree-nav-icon']",
@@ -508,12 +537,12 @@ const NOT_A_TARGET = new Set([
     "[data-slot='tree-nav-section-head']",
     "[data-slot='tree-nav-section-title']",
     "[data-rail] [data-slot='tree-nav-row']::before",
-    // A month's day cell is far over 48 both ways; only its three event slots grow, to 34px. The
-    // dot of a timed row is 8px.
-    `${MONTH} [data-slot='calendar-view-day']`,
+    // A month's day cell is far over 48 both ways; only its three event slots grow, to 34px, on
+    // the week row whose tracks the cells take as a subgrid. The dot of a timed row is 8px.
+    `${MONTH} [data-slot='calendar-view-week']`,
     // A two-line month's six slots, and a two-line row's line spacing and second line: the row's
     // height is the timed row's rule.
-    `${MONTH}[data-lines='2'] [data-slot='calendar-view-day']`,
+    `${MONTH}[data-lines='2'] [data-slot='calendar-view-week']`,
     "[data-slot='calendar-view-event'][data-lines='2']",
     "[data-slot='calendar-view-event'][data-lines='2'] > span:last-child",
     // A three-line row's line spacing and its second and third lines, in the month's auto rows.
@@ -802,16 +831,21 @@ describe('touch hit targets', () => {
         const rows = px(
             declared.get("[data-slot='calendar-view-event'][data-kind='timed']")!.get('min-height'),
         );
+        // The week row carries the tracks: a head of at least 24px that grows to the tallest day
+        // header, three slots and a filler. Its cells are a subgrid of them.
         expect(
-            declared.get(`${MONTH} [data-slot='calendar-view-day']`)!.get('grid-template-rows'),
-        ).toBe('1.5rem repeat(3, 2.125rem)');
+            declared.get(`${MONTH} [data-slot='calendar-view-week']`)!.get('grid-template-rows'),
+        ).toBe('minmax(1.75rem, auto) repeat(3, 2.125rem) minmax(0.25rem, 1fr)');
         expect(px('2.125rem')).toBe(rows + 2);
-        // With `showAllEvents` a day draws rows past its three; they take the same slot.
+        // With `showAllEvents` the component writes the week's tracks inline through the lane,
+        // which an inline style reads; the month sets it to the same slot.
         expect(
-            declared.get(`${MONTH} [data-slot='calendar-view-day']`)!.get('grid-auto-rows'),
+            declared.get(`${MONTH} [data-slot='calendar-view-week']`)!.get('--brix-calendar-lane'),
         ).toBe('2.125rem');
-        // The cell's 24px number, three 34px slots and its 4px padding above and below: 134px.
-        expect(24 + 3 * (rows + 2) + 2 * 4).toBe(134);
+        expect(declared.has(`${MONTH} [data-slot='calendar-view-day']`)).toBe(false);
+        // The head's 28px floor (4px above the 24px number's row), three 34px slots and the
+        // filler's 4px floor, the cell's foot: 134px, the tracks' own, with no cell padding.
+        expect(px('1.75rem') + 3 * (rows + 2) + px('0.25rem')).toBe(134);
         for (const selector of [
             "[data-slot='calendar-view-event'][data-kind='timed']",
             BAR,
@@ -821,12 +855,14 @@ describe('touch hit targets', () => {
     });
 
     it('grows a two-line month to six slots of the same size, the second line at 13px', () => {
-        const one = declared.get(`${MONTH} [data-slot='calendar-view-day']`)!;
-        const two = declared.get(`${MONTH}[data-lines='2'] [data-slot='calendar-view-day']`)!;
-        expect(two.get('grid-template-rows')).toBe('1.5rem repeat(6, 2.125rem)');
-        // The auto rows of `showAllEvents` come from the one-line rule, which matches it too.
-        expect(two.has('grid-auto-rows')).toBe(false);
-        expect(one.get('grid-auto-rows')).toBe('2.125rem');
+        const one = declared.get(`${MONTH} [data-slot='calendar-view-week']`)!;
+        const two = declared.get(`${MONTH}[data-lines='2'] [data-slot='calendar-view-week']`)!;
+        expect(two.get('grid-template-rows')).toBe(
+            'minmax(1.75rem, auto) repeat(6, 2.125rem) minmax(0.25rem, 1fr)',
+        );
+        // The lane `showAllEvents` writes through comes from the one-line rule, which matches it too.
+        expect(two.has('--brix-calendar-lane')).toBe(false);
+        expect(one.get('--brix-calendar-lane')).toBe('2.125rem');
         // A row over two slots: 68px, of which its two 20px lines take 40.
         expect(
             declared.get("[data-slot='calendar-view-event'][data-lines='2']")!.get('row-gap'),
@@ -891,8 +927,13 @@ describe('touch hit targets', () => {
             );
         // The month's event slots and the week's lanes are one figure.
         expect(
-            declared.get(`${MONTH} [data-slot='calendar-view-day']`)!.get('grid-template-rows'),
-        ).toBe(`1.5rem repeat(3, ${declared.get(WEEK)!.get('--brix-calendar-lane')})`);
+            declared.get(`${MONTH} [data-slot='calendar-view-week']`)!.get('grid-template-rows'),
+        ).toBe(
+            `minmax(1.75rem, auto) repeat(3, ${declared.get(WEEK)!.get('--brix-calendar-lane')}) minmax(0.25rem, 1fr)`,
+        );
+        expect(
+            declared.get(`${MONTH} [data-slot='calendar-view-week']`)!.get('--brix-calendar-lane'),
+        ).toBe(declared.get(WEEK)!.get('--brix-calendar-lane'));
         // A run-on title stands where its bar's top is; its 20px line drops to the bar's middle.
         const title = declared.get("[data-slot='calendar-view-run-on']")!;
         const line = px(title.get('line-height'));

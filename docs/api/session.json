@@ -115,6 +115,24 @@
             "source": "brix"
           },
           {
+            "name": "endedAgainTitle",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces `endedAgainTitle`, the success state's name, in the dialog and in what is said aloud. A blank string counts as absent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "endedAgainText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces `endedAgainText`, the success state's sentence, in the dialog and in what is said aloud (so a caller can say what was kept). A blank string counts as absent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "signInForm",
             "type": "string",
             "required": false,
@@ -147,6 +165,15 @@
             "required": false,
             "default": "false",
             "description": "Draws no sign-out button, in the warning or beside a body.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A sentence for a request the warning started that failed, such as the sign-out: drawn under the countdown as an alert while the warning is open. Blank or absent draws nothing.",
             "kind": "prop",
             "source": "brix"
           }
@@ -298,6 +325,24 @@
             "source": "brix"
           },
           {
+            "name": "endedAgainTitle",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces `endedAgainTitle`, the success state's name, in the dialog and in what is said aloud. A blank string counts as absent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "endedAgainText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces `endedAgainText`, the success state's sentence, in the dialog and in what is said aloud (so a caller can say what was kept). A blank string counts as absent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "onStay",
             "type": "() => void",
             "required": false,
@@ -366,6 +411,15 @@
             "required": false,
             "default": null,
             "description": "Draws no sign-out button, in the warning or beside a body.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A sentence for a request the warning started that failed, such as the sign-out: drawn under the countdown as an alert while the warning is open. Blank or absent draws nothing.",
             "kind": "prop",
             "source": "brix"
           },

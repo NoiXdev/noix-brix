@@ -139,6 +139,7 @@ export function BlockingScreenView() {
                             title="Back shortly"
                             message="The booking system is being serviced. Bookings made before 09:00 are safe."
                             status="Expected back at 14:00"
+                            statusLive
                             as="div"
                             titleAs="h3"
                             logo={
@@ -158,6 +159,36 @@ export function BlockingScreenView() {
                                     Spoke &amp; Chain
                                 </>
                             }
+                        />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A notice from the workshop"
+                        note="The notice slot holds an operator's note between the message and the status:
+                          the reason note's look, start-aligned at the message's measure, with its
+                          links styled by the slot. In the overlay form it describes the panel after
+                          the message, and the opening focus stays on the action."
+                    >
+                        <BlockingScreen
+                            className="min-h-[420px] rounded-lg"
+                            as="div"
+                            titleAs="h3"
+                            title="Back shortly"
+                            message="The booking calendar is being moved to a new server."
+                            status="Expected back at 14:00"
+                            notice={
+                                <>
+                                    <p>
+                                        Bookings made before 9:00 are safe. Until we are back, call
+                                        the front desk on 020 7946 0132.
+                                    </p>
+                                    <p>
+                                        <a href="https://status.workshop.example/">
+                                            See the workshop&apos;s status page
+                                        </a>
+                                    </p>
+                                </>
+                            }
+                            action={<Button type="button">{labels.blockingRetry}</Button>}
                         />
                     </DemoBlock>
                     <DemoBlock

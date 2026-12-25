@@ -14,6 +14,7 @@ import {
     calendarResized,
     calendarSnap,
     calendarSpanDays,
+    calendarPieceState,
     calendarPieceTime,
     calendarRange,
     calendarShownDays,
@@ -87,7 +88,6 @@ import type {
 } from './calendarEvent';
 import {
     CALENDAR_AGENDA,
-    CALENDAR_AGENDA_DAY,
     CALENDAR_AGENDA_DETAIL,
     CALENDAR_AGENDA_DOT,
     CALENDAR_AGENDA_LIST,
@@ -108,20 +108,20 @@ import {
     CALENDAR_COLUMN_NUMBER,
     CALENDAR_COPY,
     CALENDAR_COPY_BLOCK,
+    agendaDayClass,
     CALENDAR_DAY,
-    CALENDAR_DAY_ALL,
     CALENDAR_DAY_FIRST,
     CALENDAR_DAY_HEAD,
     CALENDAR_DAY_HEADER,
     CALENDAR_DAY_NUMBER,
     CALENDAR_DAY_NUMBER_OUTSIDE,
-    CALENDAR_DAY_SIX,
     CALENDAR_DOT,
     CALENDAR_DOT_TENTATIVE,
     CALENDAR_EDGE,
     CALENDAR_HEAD,
     CALENDAR_HEADING_HEADER,
     CALENDAR_HEAD_CELL,
+    CALENDAR_HEAD_FLOOR,
     CALENDAR_HOUR,
     CALENDAR_HOURS,
     CALENDAR_HOURS_BODY,
@@ -131,7 +131,7 @@ import {
     CALENDAR_LIFTED,
     CALENDAR_MORE,
     CALENDAR_MORE_HEADING,
-    CALENDAR_MORE_HEADING_ROW,
+    CALENDAR_MORE_HEADER,
     CALENDAR_MORE_LIST,
     CALENDAR_MORE_PANEL,
     CALENDAR_NOW,
@@ -154,9 +154,34 @@ import {
     CALENDAR_WEEK_GRID,
     CALENDAR_WEEK_NUMBER,
     CALENDAR_WEEK_SCROLL,
+    CALENDAR_WEEK_SIX,
+    CALENDAR_WALL,
+    CALENDAR_WALL_DATE,
+    CALENDAR_WALL_DAY,
+    CALENDAR_WALL_DAYS,
+    calendarWallStack,
+    CALENDAR_WALL_DETAIL,
+    CALENDAR_WALL_EMPTY,
+    CALENDAR_WALL_ENDED,
+    CALENDAR_WALL_HEAD,
+    CALENDAR_WALL_HEADER,
+    CALENDAR_WALL_HEADING,
+    CALENDAR_WALL_HEADING_TODAY,
+    CALENDAR_WALL_ITEM,
+    CALENDAR_WALL_LIST,
+    CALENDAR_WALL_NAME,
+    CALENDAR_WALL_NOW_BADGE,
+    CALENDAR_WALL_TENTATIVE,
+    CALENDAR_WALL_TIME,
+    CALENDAR_WALL_TITLE,
+    CALENDAR_WALL_TITLE_ROW,
+    CALENDAR_WALL_TODAY,
+    CALENDAR_WALL_TODAY_BADGE,
+    CALENDAR_WALL_WEEK,
     allDayRowHeight,
     allDayRowTracks,
     hoursHeadHeight,
+    monthWeekTracks,
     ownsStyle,
     runOnBox,
     tentativeDotInk,
@@ -232,6 +257,25 @@ declare const process: { env: { NODE_ENV?: string } };
  * slot is drawn INSIDE the row's button, whose name is the event's time, title and `status`: what the
  * slot draws is not read, so give the event a `status` for the words, and put nothing interactive
  * in it.
+ *
+ * The wall (`layout="wall"`) is for a screen read from across a room, which nobody touches: no
+ * toolbar, no status line and nothing to press or focus, whatever listens. The range's title is
+ * the `titleAs` heading (with the week's number under `weekNumbers`), and the view's days are
+ * columns: the week's seven, the work week's `workDays`, the `days` view's count from `date`, the
+ * day's one, and for a month or an agenda the week of `date`. Each day is a section named by its
+ * heading (the weekday, the date, and "Today"), the `day-header` slot (kind `'heading'`) a line
+ * of its own beneath it, then a list of every event in the agenda's order and parts of the day:
+ * the time over the title (two lines at most), the `detail` on one line, the tone a 4px start
+ * edge (dashed when tentative, the title struck when cancelled), and the state and `status` as
+ * hidden words. Today's day takes a `--primary` bar and its heading the primary ink; an event of
+ * today that has ended draws its title muted, and the one under way a "Now" badge. Every size is
+ * an em of the inherited font size, so a class around the calendar scales the wall, and under
+ * 9em of its own width a day (63em for seven) the days stack; a long word in a heading, a header or
+ * a title breaks rather than run past its column. Without `date` the wall follows today, across midnight
+ * and into the next week, and `range-change` says so with `layout: 'wall'`; `update:view` and
+ * `update:date` are never emitted. `event-open`, `day-open`, `eventHref`, `editable` and
+ * `selectable` are not used in it, said once in development. A server and the first frame mark
+ * no day as today (nor the `day-header` scope's `today`) unless `now` is given.
  *
  * The compact presentation is for a phone: the toolbar without the view switch, titled by the
  * chosen day's month, then a strip of the chosen day's week over that day's list. `layout="auto"`
@@ -312,13 +356,17 @@ declare const process: { env: { NODE_ENV?: string } };
  * next press. The keyboard creates through the caller's own button and `day-open`.
  *
  * `day-header` draws read-only content for a day: beside a month cell's number, under a week
- * column's weekday (every head is then 52px), and after the day's name in the agenda's, the "+n
- * more" panel's and the compact day list's headings, in the family's default look (10.5px or
- * 11.5px semibold, muted, one line cut with an ellipsis). Its box is hidden from assistive
- * technology, and the day, the column or the heading is described by it once it has drawn
- * something, read after mount; put nothing focusable in it.
+ * column's weekday, and as a line of its own beneath the day's heading in the agenda, the "+n
+ * more" panel and the compact day list, in the family's default look (10.5px or 11.5px semibold,
+ * muted). It wraps, with no cap on its lines: a month week's head grows to the tallest header of
+ * its seven days, moving every lane of the week down with it, and the week's column heads grow to
+ * the tallest, measured after mount, after every render and on a resize, never under 52px, which a
+ * server and the first frame draw. A caller who wants one line draws one (a `truncate` class on
+ * its own content). Its box is hidden from assistive technology, and the day, the column or the
+ * heading is described by it once it has drawn something, read after mount; put nothing focusable
+ * in it.
  *
- * @slot day-header { day: string; view: CalendarViewName; kind: CalendarDayKind; today: boolean; outside: boolean } - Read-only content for a day: beside a month cell's number (`kind` `cell`), under a week column's weekday (`column`) and after the day's name in a heading (`heading`). The day is described by it once it has drawn something; nothing in it may take focus.
+ * @slot day-header { day: string; view: CalendarViewName; kind: CalendarDayKind; today: boolean; outside: boolean } - Read-only content for a day: beside a month cell's number (`kind` `cell`), under a week column's weekday (`column`) and on a line of its own beneath a heading (`heading`), wrapping. The day is described by it once it has drawn something; nothing in it may take focus.
  * @slot event-status { event: CalendarEvent } - The end of an agenda row, inside its button: a status badge, say, read by its `status`.
  * @slot event-content { event: CalendarEvent; view: CalendarViewName; day: string; kind: CalendarEventKind; area?: 'note' } - In place of an event's title, in every view, in the compact day list (`kind` `day`) and in the "+n more" list, inside the title's box: one line, cut with an ellipsis. With `eventLines` 3 a month row and a block draw their own title and ask it for the third line instead, with `area: 'note'`. Not read: give `eventLabel` its words. Drawn again when its event, the reactive state it reads or the slot's function changes, not for a plain value changed in place. Rendering nothing draws an empty title.
  */
@@ -359,7 +407,7 @@ const props = withDefaults(
             eventLines?: 1 | 2 | 3;
             /** The name of an event's button or link. `name` is the one the calendar builds (time, title, `status`, its days, 'continued' on a later piece); return it with the words `event-content` adds, so the name holds what is seen (WCAG 2.5.3). An empty or non-string result keeps the built name. */
             eventLabel?: (scope: { event: CalendarEvent; day: string; name: string }) => string;
-            /** How the view is drawn: `auto` turns compact below `compactBelow` and is full above it, `full` is always the month, the week or the agenda, and `compact` is always the week strip over the chosen day's list. Under `auto` the server and the first client frame draw full, and the view turns compact on mount where the viewport asks. */
+            /** How the view is drawn: `auto` turns compact below `compactBelow` and is full above it, `full` is always the month, the week or the agenda, `compact` is always the week strip over the chosen day's list, and `wall` is the view's days as read-only columns for a screen across a room. Under `auto` the server and the first client frame draw full, and the view turns compact on mount where the viewport asks. */
             layout?: CalendarLayout;
             /** Where `auto` turns compact: a breakpoint name, compact when the viewport is narrower than it, or a media query stating the wide side, compact when it does not match (`'(min-width: 500px)'` is compact under 500px). A name that is not a breakpoint throws. */
             compactBelow?: BreakpointName | string;
@@ -484,6 +532,63 @@ function readHeads(): void {
 }
 onMounted(readHeads);
 onUpdated(readHeads);
+
+/**
+ * The week's day head while the slot is given: the tallest column head, measured from the bottom
+ * of its header box (a head can then shrink too, which its own `scrollHeight` would not), never
+ * under CALENDAR_HEAD_FLOOR, which a server and the first frame draw. Read after mount, after every
+ * render and on a resize of a header box (a font arriving, a narrower box); written only when it
+ * changes, so a render it causes measures the same and stops.
+ */
+const headHeight = ref(CALENDAR_HEAD_FLOOR);
+let headObserver: ResizeObserver | undefined;
+const headWatched = new Set<Element>();
+function measureHead(): void {
+    const root = rootRef.value;
+    if (!root || !slots['day-header'] || !hoursView.value) {
+        // Nothing to measure any more: let go of every box the last measure watched.
+        headObserver?.disconnect();
+        headObserver = undefined;
+        headWatched.clear();
+        return;
+    }
+    const boxes = [
+        ...root.querySelectorAll<HTMLElement>(
+            '[data-slot="calendar-view-day-header"][data-kind="column"]',
+        ),
+    ];
+    let tallest = CALENDAR_HEAD_FLOOR;
+    for (const box of boxes) {
+        const head = box.parentElement;
+        if (!head) continue;
+        const style = getComputedStyle(head);
+        const foot =
+            (parseFloat(style.paddingBottom) || 0) + (parseFloat(style.borderBottomWidth) || 0);
+        const needed = box.getBoundingClientRect().bottom - head.getBoundingClientRect().top + foot;
+        tallest = Math.max(tallest, Math.ceil(needed));
+    }
+    if (tallest !== headHeight.value) headHeight.value = tallest;
+    if (typeof ResizeObserver === 'undefined') return;
+    headObserver ??= new ResizeObserver(() => measureHead());
+    for (const box of headWatched) {
+        if (!boxes.includes(box as HTMLElement)) {
+            headObserver.unobserve(box);
+            headWatched.delete(box);
+        }
+    }
+    for (const box of boxes) {
+        if (headWatched.has(box)) continue;
+        headObserver.observe(box);
+        headWatched.add(box);
+    }
+}
+onMounted(measureHead);
+onUpdated(measureHead);
+onBeforeUnmount(() => {
+    headObserver?.disconnect();
+    headObserver = undefined;
+    headWatched.clear();
+});
 /** The `aria-describedby` of a day, a column or a heading: its header's id once it drew something. */
 function describedBy(day: string, kind: CalendarDayKind): string | undefined {
     const id = headId(day, kind);
@@ -581,7 +686,8 @@ const ownDate = ref<string>(props.date ?? today.value);
 const view = computed<CalendarViewName>(() => props.view ?? ownView.value);
 const dateWarned = new Set<string>();
 const date = computed(() => {
-    const given = props.date ?? ownDate.value;
+    // The wall follows today when no date is given (W-8): it is never asked for another.
+    const given = props.date ?? (props.layout === 'wall' ? today.value : ownDate.value);
     const day = calendarDate(given);
     if (day !== null) return day;
     if (process.env.NODE_ENV !== 'production' && !dateWarned.has(String(given))) {
@@ -643,18 +749,35 @@ const stepOf = (v: CalendarViewName, day: string, n: number) =>
 // Whether the viewport is at `compactBelow` or wider; true on the server and in the first client
 // frame, so that a server's markup and the hydrating client agree.
 const wide = useBreakpoint(() => props.compactBelow, { initial: true });
+/** The wall: the view's days as read-only columns, sized for reading from across a room. */
+const wall = computed(() => props.layout === 'wall');
 const compact = computed(
-    () => props.layout === 'compact' || (props.layout !== 'full' && !wide.value),
+    () => !wall.value && (props.layout === 'compact' || (props.layout !== 'full' && !wide.value)),
 );
 /** The strip's week in the compact presentation. */
 const stripRange = computed(() => calendarRange('week', date.value, weekStartDay.value));
-/** The range drawn: the strip's week in the compact presentation, the view's otherwise. */
-const shownRange = computed(() => (compact.value ? stripRange.value : range.value));
+/** The view the wall draws its columns from: an hours view's own days, else the week (W-2). */
+const wallView = computed<CalendarViewName>(() =>
+    HOURS_VIEWS.has(view.value) ? view.value : 'week',
+);
+const wallRange = computed(() =>
+    calendarRange(
+        wallView.value,
+        date.value,
+        weekStartDay.value,
+        props.workDays,
+        rangeOptions.value,
+    ),
+);
+/** The range drawn: the wall's days, the strip's week in the compact presentation, else the view's. */
+const shownRange = computed(() =>
+    wall.value ? wallRange.value : compact.value ? stripRange.value : range.value,
+);
+const layoutName = computed(() => (wall.value ? 'wall' : compact.value ? 'compact' : 'full'));
 
 watch(
-    () => [view.value, compact.value, shownRange.value.start, shownRange.value.end] as const,
-    ([v, isCompact, start, end]) =>
-        emit('range-change', { view: v, start, end, layout: isCompact ? 'compact' : 'full' }),
+    () => [view.value, layoutName.value, shownRange.value.start, shownRange.value.end] as const,
+    ([v, layout, start, end]) => emit('range-change', { view: v, start, end, layout }),
     { immediate: true },
 );
 
@@ -662,7 +785,7 @@ watch(
 
 const title = computed(() =>
     text.value.title(
-        compact.value ? 'month' : view.value,
+        compact.value ? 'month' : wall.value ? wallView.value : view.value,
         date.value,
         weekStartDay.value,
         props.workDays,
@@ -945,7 +1068,10 @@ const weekNumberLabel = computed(() =>
         // A span of days is numbered by its first day's week; a week by its middle day's.
         n: text.value.number(
             isoWeek(
-                addDays(shownRange.value.start, view.value === 'days' && !compact.value ? 0 : 3),
+                addDays(
+                    shownRange.value.start,
+                    (wall.value ? wallView.value : view.value) === 'days' && !compact.value ? 0 : 3,
+                ),
             ),
         ),
     }),
@@ -1021,6 +1147,20 @@ const month = computed(() =>
           )
         : [],
 );
+/**
+ * The lanes a month week's fullest day takes, for its tracks (`monthWeekTracks`): every row's last
+ * lane, and the lane "+n more" stands in.
+ */
+function weekLanes(row: {
+    days: readonly { rows: readonly { row: number; lanes: number }[]; moreRow: number | null }[];
+}): number {
+    let lanes = 0;
+    for (const day of row.days) {
+        for (const item of day.rows) lanes = Math.max(lanes, item.row + item.lanes);
+        if (day.moreRow !== null) lanes = Math.max(lanes, day.moreRow + 1);
+    }
+    return lanes;
+}
 const week = computed(() =>
     hoursView.value
         ? calendarWeek(
@@ -1066,6 +1206,79 @@ const agenda = computed(() => {
         .map((day) => ({ day, pieces: calendarDayPieces(day, eventList.value, zone.value) }))
         .filter((entry) => entry.pieces.length > 0);
 });
+
+// --- the wall ------------------------------------------------------------------------------------
+
+/** The wall's columns: each of its days, with its part of every event that touches it (W-9). */
+const wallDays = computed(() => {
+    if (!wall.value) return [];
+    return calendarShownDays(
+        wallView.value,
+        date.value,
+        weekStartDay.value,
+        props.workDays,
+        rangeOptions.value,
+    ).map((day) => ({ day, pieces: calendarDayPieces(day, eventList.value, zone.value) }));
+});
+/**
+ * Today as the wall marks it: the clock is read only once mounted, so a server and the first frame
+ * mark nothing unless `now` is given.
+ */
+const wallMounted = ref(false);
+onMounted(() => {
+    wallMounted.value = true;
+});
+const wallToday = computed(() =>
+    props.now !== undefined || wallMounted.value ? today.value : null,
+);
+/** Where a part of today stands on the wall: ended, under way, or neither. */
+function wallState(piece: CalendarDayPiece<CalendarEvent>): 'ended' | 'now' | null {
+    return piece.day === wallToday.value ? calendarPieceState(piece, nowMs.value) : null;
+}
+/** The instant or day a wall entry's `<time>` names: its start, or its day for a whole day. */
+function wallDateTime(piece: CalendarDayPiece<CalendarEvent>): string {
+    if (piece.allDay || piece.startsBefore) return piece.day;
+    const ms =
+        typeof piece.event.start === 'number'
+            ? piece.event.start
+            : new Date(piece.event.start).getTime();
+    return Number.isFinite(ms) ? new Date(ms).toISOString() : piece.day;
+}
+/** The words a wall entry says without showing them: its state and the caller's `status`. */
+function wallHidden(event: CalendarEvent): string {
+    return [stateWord(event), event.status].filter((word) => word).join(', ');
+}
+/** A wall day's header scope: today is the wall's own, so a server's markup marks none. */
+function wallHeadScope(day: string): CalendarDayScope {
+    return { ...headScope(day, 'heading'), today: day === wallToday.value };
+}
+/** The id of a wall day's heading, which names its section. */
+function wallHeadingId(day: string): string {
+    return `${rootId}-wall-${day}`;
+}
+/** What the wall does not draw, said once each in development when it is given (W-4). */
+const wallWarned = new Set<string>();
+function warnWall(): void {
+    if (process.env.NODE_ENV === 'production' || !wall.value) return;
+    const given = instance?.vnode.props ?? {};
+    const heard = (name: string) => given[name] !== undefined || given[`${name}Once`] !== undefined;
+    const unused: [string, boolean][] = [
+        ['event-open', heard('onEventOpen')],
+        ['day-open', heard('onDayOpen')],
+        ['eventHref', props.eventHref !== undefined],
+        ['editable', props.editable],
+        ['selectable', props.selectable],
+    ];
+    for (const [name, on] of unused) {
+        if (!on || wallWarned.has(name)) continue;
+        wallWarned.add(name);
+        console.warn(
+            `[brix] CalendarView: the wall draws nothing to press, so \`${name}\` is not used there.`,
+        );
+    }
+}
+onMounted(warnWall);
+onUpdated(warnWall);
 
 const firstHour = computed(() => Math.max(0, Math.min(23, Math.floor(props.hours[0]))));
 const lastHour = computed(() =>
@@ -1944,12 +2157,12 @@ const emptyText = computed(() =>
         ref="root"
         data-slot="calendar-view"
         :data-view="view"
-        :data-layout="compact ? 'compact' : 'full'"
+        :data-layout="layoutName"
         :data-lines="threeLines ? '3' : twoLines ? '2' : undefined"
         :class="CALENDAR_ROOT"
-        :style="$slots['day-header'] ? { '--brix-calendar-head': '52px' } : undefined"
+        :style="$slots['day-header'] ? { '--brix-calendar-head': `${headHeight}px` } : undefined"
     >
-        <div data-slot="calendar-view-toolbar" :class="CALENDAR_TOOLBAR">
+        <div v-if="!wall" data-slot="calendar-view-toolbar" :class="CALENDAR_TOOLBAR">
             <Button type="button" variant="outline" size="sm" @click="goToday">
                 {{ labels.calendarViewTodayLabel }}
             </Button>
@@ -1990,7 +2203,144 @@ const emptyText = computed(() =>
             />
         </div>
 
-        <div v-if="compact" :class="CALENDAR_BOX">
+        <div v-if="wall" data-slot="calendar-view-wall" :class="CALENDAR_WALL">
+            <div :class="CALENDAR_WALL_TITLE_ROW">
+                <component
+                    :is="titleAs"
+                    data-slot="calendar-view-title"
+                    :class="CALENDAR_WALL_TITLE"
+                    >{{ title }}</component
+                >
+                <span v-if="weekNumbers" :class="cn(CALENDAR_TITLE_WEEK, CALENDAR_WALL_WEEK)">{{
+                    weekNumberLabel
+                }}</span>
+            </div>
+            <div
+                data-slot="calendar-view-wall-days"
+                :class="cn(CALENDAR_WALL_DAYS, calendarWallStack(wallDays.length).days)"
+                :style="{ '--brix-calendar-days': String(wallDays.length) }"
+            >
+                <section
+                    v-for="entry in wallDays"
+                    :key="entry.day"
+                    data-slot="calendar-view-wall-day"
+                    :data-day="entry.day"
+                    :data-today="entry.day === wallToday ? '' : undefined"
+                    :aria-labelledby="wallHeadingId(entry.day)"
+                    :class="
+                        cn(
+                            CALENDAR_WALL_DAY,
+                            calendarWallStack(wallDays.length).day,
+                            entry.day === wallToday && CALENDAR_WALL_TODAY,
+                        )
+                    "
+                >
+                    <div :class="CALENDAR_WALL_HEAD">
+                        <component
+                            :is="subHeading"
+                            :id="wallHeadingId(entry.day)"
+                            :class="
+                                cn(
+                                    CALENDAR_WALL_HEADING,
+                                    entry.day === wallToday && CALENDAR_WALL_HEADING_TODAY,
+                                )
+                            "
+                            :aria-describedby="describedBy(entry.day, 'heading')"
+                            >{{ text.weekdayName?.(entry.day) ?? text.weekday(entry.day) }}{{ ' '
+                            }}<span
+                                :class="
+                                    cn(
+                                        CALENDAR_WALL_DATE,
+                                        entry.day === wallToday && CALENDAR_WALL_HEADING_TODAY,
+                                    )
+                                "
+                                >{{ text.shortDay?.(entry.day) ?? text.day(entry.day) }}</span
+                            ><template v-if="entry.day === wallToday">{{ ' ' }}</template
+                            ><Badge
+                                v-if="entry.day === wallToday"
+                                tone="neutral"
+                                :class="CALENDAR_WALL_TODAY_BADGE"
+                                >{{ labels.calendarViewTodayLabel }}</Badge
+                            ></component
+                        >
+                        <div
+                            v-if="$slots['day-header']"
+                            :id="headId(entry.day, 'heading')"
+                            data-slot="calendar-view-day-header"
+                            data-kind="heading"
+                            aria-hidden="true"
+                            :class="CALENDAR_WALL_HEADER"
+                            @vue:mounted="readHeadsSoon"
+                            @vue:updated="readHeadsSoon"
+                        >
+                            <slot name="day-header" v-bind="wallHeadScope(entry.day)" />
+                        </div>
+                    </div>
+                    <ol v-if="entry.pieces.length > 0" :class="CALENDAR_WALL_LIST">
+                        <li
+                            v-for="piece in entry.pieces"
+                            :key="String(piece.event.id)"
+                            data-slot="calendar-view-event"
+                            data-kind="wall"
+                            :data-tone="toneParts(piece.event.tone).name"
+                            :data-event="String(piece.event.id)"
+                            :data-state="piece.event.state"
+                            :data-now="wallState(piece) ?? undefined"
+                            :class="
+                                cn(
+                                    CALENDAR_WALL_ITEM,
+                                    piece.event.state === 'tentative' && CALENDAR_WALL_TENTATIVE,
+                                )
+                            "
+                            :style="toneParts(piece.event.tone).style"
+                        >
+                            <span :class="CALENDAR_WALL_TIME"
+                                ><time :datetime="wallDateTime(piece)"
+                                    ><bdi dir="ltr">{{
+                                        calendarPieceTime(piece, text, labels.calendarViewAllDay)
+                                    }}</bdi></time
+                                ><Badge
+                                    v-if="wallState(piece) === 'now'"
+                                    tone="neutral"
+                                    :class="CALENDAR_WALL_NOW_BADGE"
+                                    >{{ labels.calendarViewNow }}</Badge
+                                ><slot
+                                    v-if="$slots['event-status']"
+                                    name="event-status"
+                                    :event="piece.event"
+                            /></span>
+                            <span
+                                :class="
+                                    cn(
+                                        CALENDAR_WALL_NAME,
+                                        wallState(piece) === 'ended' && CALENDAR_WALL_ENDED,
+                                        piece.event.state === 'cancelled' && CALENDAR_CANCELLED,
+                                    )
+                                "
+                                ><Content
+                                    v-if="$slots['event-content']"
+                                    :scope="{
+                                        event: piece.event,
+                                        view,
+                                        day: entry.day,
+                                        kind: 'wall',
+                                    }"
+                                /><template v-else>{{ piece.event.title }}</template></span
+                            >
+                            <span v-if="piece.event.detail" :class="CALENDAR_WALL_DETAIL">{{
+                                piece.event.detail
+                            }}</span>
+                            <span v-if="wallHidden(piece.event)" :class="CALENDAR_STATUS">{{
+                                wallHidden(piece.event)
+                            }}</span>
+                        </li>
+                    </ol>
+                    <p v-else :class="CALENDAR_WALL_EMPTY">{{ labels.calendarViewEmptyTitle }}</p>
+                </section>
+            </div>
+        </div>
+
+        <div v-else-if="compact" :class="CALENDAR_BOX">
             <CalendarStrip
                 :label="text.title('week', date, weekStartDay)"
                 :days="stripDays"
@@ -2050,7 +2400,19 @@ const emptyText = computed(() =>
                 v-for="row in month"
                 :key="row.days[0]!.day"
                 role="row"
-                :class="cn(weekNumbers ? CALENDAR_COLUMNS_WEEKS : CALENDAR_COLUMNS, CALENDAR_WEEK)"
+                data-slot="calendar-view-week"
+                :class="
+                    cn(
+                        weekNumbers ? CALENDAR_COLUMNS_WEEKS : CALENDAR_COLUMNS,
+                        CALENDAR_WEEK,
+                        twoLines && CALENDAR_WEEK_SIX,
+                    )
+                "
+                :style="
+                    showAllEvents || threeLines
+                        ? { gridTemplateRows: monthWeekTracks(weekLanes(row)) }
+                        : undefined
+                "
             >
                 <span
                     v-if="weekNumbers"
@@ -2075,14 +2437,7 @@ const emptyText = computed(() =>
                     :aria-current="cell.day === today ? 'date' : undefined"
                     :aria-label="dayName(cell.day, cell.all.length)"
                     :tabindex="cell.day === activeDay ? 0 : -1"
-                    :class="
-                        cn(
-                            CALENDAR_DAY,
-                            twoLines && CALENDAR_DAY_SIX,
-                            (showAllEvents || threeLines) && CALENDAR_DAY_ALL,
-                            col === 0 && !weekNumbers && CALENDAR_DAY_FIRST,
-                        )
-                    "
+                    :class="cn(CALENDAR_DAY, col === 0 && !weekNumbers && CALENDAR_DAY_FIRST)"
                     :aria-describedby="describedBy(cell.day, 'cell')"
                     @focusin="onDayFocus(cell.day)"
                     @click="onCellClick(cell.day, $event)"
@@ -2162,29 +2517,26 @@ const emptyText = computed(() =>
                         </template>
                         <template #panel>
                             <p
-                                :class="
-                                    cn(
-                                        CALENDAR_MORE_HEADING,
-                                        $slots['day-header'] && CALENDAR_MORE_HEADING_ROW,
-                                    )
-                                "
+                                :class="CALENDAR_MORE_HEADING"
                                 :aria-describedby="describedBy(cell.day, 'heading')"
                             >
-                                {{ text.dayName(cell.day)
-                                }}<span
-                                    v-if="$slots['day-header']"
-                                    :id="headId(cell.day, 'heading')"
-                                    data-slot="calendar-view-day-header"
-                                    data-kind="heading"
-                                    aria-hidden="true"
-                                    :class="CALENDAR_HEADING_HEADER"
-                                    @vue:mounted="readHeadsSoon"
-                                    @vue:updated="readHeadsSoon"
-                                    ><slot
-                                        name="day-header"
-                                        v-bind="headScope(cell.day, 'heading', cell.outside)"
-                                /></span>
+                                {{ text.dayName(cell.day) }}
                             </p>
+                            <div
+                                v-if="$slots['day-header']"
+                                :id="headId(cell.day, 'heading')"
+                                data-slot="calendar-view-day-header"
+                                data-kind="heading"
+                                aria-hidden="true"
+                                :class="cn(CALENDAR_HEADING_HEADER, CALENDAR_MORE_HEADER)"
+                                @vue:mounted="readHeadsSoon"
+                                @vue:updated="readHeadsSoon"
+                            >
+                                <slot
+                                    name="day-header"
+                                    v-bind="headScope(cell.day, 'heading', cell.outside)"
+                                />
+                            </div>
                             <ul :class="CALENDAR_MORE_LIST">
                                 <li v-for="item in cell.all" :key="String(item.id)">
                                     <component
@@ -2491,21 +2843,23 @@ const emptyText = computed(() =>
             >
                 <component
                     :is="subHeading"
-                    :class="CALENDAR_AGENDA_DAY"
+                    :class="agendaDayClass(describedBy(entry.day, 'heading') !== undefined)"
                     :aria-describedby="describedBy(entry.day, 'heading')"
                     >{{ text.dayName(entry.day)
                     }}<Badge v-if="entry.day === today" tone="neutral">{{
                         labels.calendarViewTodayLabel
-                    }}</Badge
-                    ><span
-                        v-if="$slots['day-header']"
-                        :id="headId(entry.day, 'heading')"
-                        data-slot="calendar-view-day-header"
-                        data-kind="heading"
-                        aria-hidden="true"
-                        :class="CALENDAR_HEADING_HEADER"
-                        ><slot name="day-header" v-bind="headScope(entry.day, 'heading')" /></span
-                ></component>
+                    }}</Badge></component
+                >
+                <div
+                    v-if="$slots['day-header']"
+                    :id="headId(entry.day, 'heading')"
+                    data-slot="calendar-view-day-header"
+                    data-kind="heading"
+                    aria-hidden="true"
+                    :class="CALENDAR_HEADING_HEADER"
+                >
+                    <slot name="day-header" v-bind="headScope(entry.day, 'heading')" />
+                </div>
                 <ol :class="CALENDAR_AGENDA_LIST">
                     <li v-for="piece in entry.pieces" :key="String(piece.event.id)">
                         <component
@@ -2563,10 +2917,11 @@ const emptyText = computed(() =>
                 space: labels.sortableListKeySpace,
             }"
         />
-        <span v-if="editable && hoursView" :id="instructionsId" :class="CALENDAR_STATUS">{{
+        <span v-if="editable && hoursView && !wall" :id="instructionsId" :class="CALENDAR_STATUS">{{
             labels.calendarViewInstructions
         }}</span>
         <span
+            v-if="!wall"
             data-slot="calendar-view-status"
             role="status"
             aria-live="polite"

@@ -12,6 +12,7 @@
 // family asks for a URL and is of no use without it — exporting it would publish a surface
 // nobody asked for, and one that reaches the library through nothing but its sibling.
 export { default as RichEditor } from './RichEditor.vue';
+export type { RichEditorExposed } from './exposed';
 export type { RichEditorAction, RichEditorMenuAction, RichEditorMenuItem } from './action';
 export type {
     RichEditorMentionItem,
@@ -19,6 +20,7 @@ export type {
     RichEditorMergeFields,
     RichEditorUpload,
 } from './presets';
+export type { RichEditorEmitted, RichEditorFormat, RichEditorJson, RichEditorValue } from './value';
 export type { MergeField, RichEditorFeature } from '@noix-dev/brix-core';
 
 // The attribute types a consumer's strict template check asks for (ADR 0037).

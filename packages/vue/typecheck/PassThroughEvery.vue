@@ -109,6 +109,7 @@ import {
     NavMenuButton,
     NavSection,
     NavSidebar,
+    NavTabBar,
     NotificationList,
     NumericKeypad,
     PageHeader,
@@ -166,6 +167,7 @@ import {
     SortableGroup,
     SortableHead,
     SortableList,
+    SortableTree,
     Sparkline,
     Spinner,
     SplitButton,
@@ -217,6 +219,7 @@ import { ImageCropDialog } from '../src/components/image-crop-dialog/index';
 import { ImageUpload } from '../src/components/image-upload/index';
 import { LocationMap } from '../src/components/location-map/index';
 import { MonthNavigator } from '../src/components/month-navigator/index';
+import { PointMap } from '../src/components/point-map/index';
 import { QrCode } from '../src/components/qr-code/index';
 import { RecurrenceField } from '../src/components/recurrence-field/index';
 import { RichEditor } from '../src/components/rich-editor/index';
@@ -758,6 +761,10 @@ function noop(): void {}
     <NavSidebar v-bind="need(NavSidebar)" title="x" />
     <NavSidebar v-bind="need(NavSidebar)" @click="noop" />
     <NavSidebar v-bind="need(NavSidebar)" @focus="noop" />
+    <NavTabBar v-bind="need(NavTabBar)" id="x" />
+    <NavTabBar v-bind="need(NavTabBar)" title="x" />
+    <NavTabBar v-bind="need(NavTabBar)" @click="noop" />
+    <NavTabBar v-bind="need(NavTabBar)" @focus="noop" />
     <NotificationList v-bind="need(NotificationList)" id="x" />
     <NotificationList v-bind="need(NotificationList)" title="x" />
     <NotificationList v-bind="need(NotificationList)" @click="noop" />
@@ -781,6 +788,10 @@ function noop(): void {}
     <PinField v-bind="need(PinField)" @click="noop" />
     <PinField v-bind="need(PinField)" @focus="noop" />
     <PinField v-bind="need(PinField)" name="x" />
+    <PointMap v-bind="need(PointMap)" id="x" />
+    <PointMap v-bind="need(PointMap)" title="x" />
+    <PointMap v-bind="need(PointMap)" @click="noop" />
+    <PointMap v-bind="need(PointMap)" @focus="noop" />
     <PopoverPanel v-bind="need(PopoverPanel)" id="x" />
     <PopoverPanel v-bind="need(PopoverPanel)" title="x" />
     <PopoverPanel v-bind="need(PopoverPanel)" @click="noop" />
@@ -990,6 +1001,10 @@ function noop(): void {}
     <SortableList v-bind="need(SortableList)" title="x" />
     <SortableList v-bind="need(SortableList)" @click="noop" />
     <SortableList v-bind="need(SortableList)" @focus="noop" />
+    <SortableTree v-bind="need(SortableTree)" id="x" />
+    <SortableTree v-bind="need(SortableTree)" title="x" />
+    <SortableTree v-bind="need(SortableTree)" @click="noop" />
+    <SortableTree v-bind="need(SortableTree)" @focus="noop" />
     <Sparkline v-bind="need(Sparkline)" id="x" />
     <Sparkline v-bind="need(Sparkline)" title="x" />
     <Sparkline v-bind="need(Sparkline)" @click="noop" />

@@ -989,6 +989,41 @@ describe('AddressField, an extra line and a default country', () => {
         ]);
     });
 
+    it('summarises an address holding only its addition without the default country', async () => {
+        await mountField({
+            value: {
+                street: '',
+                houseNumber: '',
+                addition: 'c/o Riverside Cycles',
+                postalCode: '',
+                city: '',
+                country: 'Germany',
+            },
+            withAddition: true,
+            defaultCountry: 'Germany',
+        });
+        expect(lines()).toEqual(['c/o Riverside Cycles']);
+    });
+
+    it('keeps a default country beside other parts and a different country beside an addition', async () => {
+        await mountField({ value: riverside, withAddition: true, defaultCountry: 'Germany' });
+        expect(lines().at(-1)).toBe('Germany');
+        cleanup();
+        await mountField({
+            value: {
+                ...riverside,
+                street: '',
+                houseNumber: '',
+                postalCode: '',
+                city: '',
+                country: 'Austria',
+            },
+            withAddition: true,
+            defaultCountry: 'Germany',
+        });
+        expect(lines().at(-1)).toBe('Austria');
+    });
+
     it('names the addition in the error summary', async () => {
         await mountField({
             value: riverside,
@@ -1081,6 +1116,45 @@ describe('AddressField, an extra line and a default country', () => {
         await open();
         expect(input('country')!.value).toBe('Denmark');
         await press('Save');
+        expect(heard).toEqual([]);
+    });
+});
+
+/**
+ * Issue 188: the field's dialog over a container of the application's own that closes on a
+ * `document` keydown and skips a cancelled key. The first Escape closes the dialog alone.
+ */
+describe('AddressField over a container that closes on a document Escape', () => {
+    let containerClosed = 0;
+    const container = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) containerClosed += 1;
+    };
+    afterEach(() => {
+        document.removeEventListener('keydown', container);
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+    });
+
+    it('closes only its dialog, and puts the focus back on the edit button', async () => {
+        containerClosed = 0;
+        document.addEventListener('keydown', container);
+        const { heard } = await mountField();
+        act(() => editButton().focus());
+        await open();
+        const focused = document.activeElement as HTMLElement;
+        expect(dialog()?.contains(focused)).toBe(true);
+
+        const event = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+        });
+        act(() => void focused.dispatchEvent(event));
+        await settle();
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(containerClosed).toBe(0);
+        expect(dialog()).toBeNull();
+        expect(document.activeElement).toBe(editButton());
         expect(heard).toEqual([]);
     });
 });

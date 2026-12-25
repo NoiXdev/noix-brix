@@ -10,6 +10,7 @@ const iconPicker = {
     iconPickerSearch: 'Search symbols',
     iconPickerCurrent: 'Currently chosen',
     iconPickerNone: 'No symbol',
+    iconPickerUse: 'Use {symbol}',
     iconPickerGroupSport: 'Sport',
     iconPickerGroupEvents: 'Events',
     iconPickerGroupPlaces: 'Places',

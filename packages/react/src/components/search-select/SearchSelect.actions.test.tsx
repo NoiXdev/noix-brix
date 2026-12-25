@@ -56,6 +56,7 @@ function setup(props: Partial<Props> = {}) {
 function shape(): string[] {
     return Array.from(list().children).map((li) => {
         const el = li as HTMLElement;
+        if (el.dataset.slot === 'search-select-none') return 'none';
         if (el.dataset.slot === 'search-select-action') return `action:${el.dataset.actionId}`;
         if (el.dataset.slot === 'search-select-action-rule') return 'rule';
         if (el.dataset.testid === 'search-select-create') return 'create';
@@ -150,6 +151,108 @@ describe('SearchSelect actions', () => {
         expect(screen.queryByTestId('search-select-panel')).toBeNull();
         expect(onValueChange).not.toHaveBeenCalled();
         expect(onCreate).not.toHaveBeenCalled();
+    });
+
+    it('hands onSelect the term typed, trimmed, and an empty one when nothing was', () => {
+        const list = actions();
+        setup({ actions: list });
+        open();
+        type('  Sam Brooks ');
+        fireEvent.click(actionRows()[0]!);
+        expect(list[0]!.onSelect).toHaveBeenCalledWith('Sam Brooks');
+
+        open();
+        key('End');
+        key('Enter');
+        expect(list[1]!.onSelect).toHaveBeenCalledWith('');
+    });
+
+    it('draws the empty create row before the actions, and runs an action while loading', () => {
+        const list = actions();
+        const { onCreate, rerender } = setup({
+            actions: list,
+            creatable: true,
+            createOnEmpty: true,
+        });
+        open();
+        expect(shape()).toEqual([
+            'option',
+            'option',
+            'option',
+            'create',
+            'rule',
+            'action:new',
+            'action:import',
+        ]);
+
+        rerender(
+            <SearchSelect
+                value={null}
+                options={options}
+                onCreate={onCreate}
+                actions={list}
+                creatable
+                createOnEmpty
+                loading
+            />,
+        );
+        expect(shape()).toEqual(['line:Loading…', 'rule', 'action:new', 'action:import']);
+        key('ArrowDown');
+        key('Enter');
+        expect(list[0]!.onSelect).toHaveBeenCalledTimes(1);
+        expect(onCreate).not.toHaveBeenCalled();
+    });
+
+    it('orders the none row, the options, the empty create row and the actions, and clamps', () => {
+        const list = actions();
+        const { onCreate } = setup({
+            actions: list,
+            creatable: true,
+            createOnEmpty: true,
+            noneOption: true,
+        });
+        open();
+        expect(shape()).toEqual([
+            'none',
+            'option',
+            'option',
+            'option',
+            'create',
+            'rule',
+            'action:new',
+            'action:import',
+        ]);
+        const ids = Array.from(screen.getByRole('listbox').querySelectorAll('[role="option"]')).map(
+            (el) => el.id,
+        );
+        expect(ids).toHaveLength(7);
+        key('Home');
+        expect(activeId()).toBe(ids[0]);
+        for (const id of ids.slice(1)) {
+            key('ArrowDown');
+            expect(activeId()).toBe(id);
+        }
+        key('ArrowDown');
+        expect(activeId()).toBe(ids[6]);
+        key('ArrowUp');
+        key('ArrowUp');
+        expect(activeId()).toBe(screen.getByTestId('search-select-create').id);
+        key('Enter');
+        expect(onCreate).toHaveBeenCalledTimes(1);
+        expect(onCreate).toHaveBeenCalledWith('');
+        expect(list[0]!.onSelect).not.toHaveBeenCalled();
+
+        open();
+        key('End');
+        key('Enter');
+        expect(list[1]!.onSelect).toHaveBeenCalledWith('');
+    });
+
+    it('enters at the last action on ArrowUp from no highlight with createOnEmpty', () => {
+        setup({ actions: actions(), creatable: true, createOnEmpty: true });
+        open();
+        key('ArrowUp');
+        expect(activeId()).toBe(actionRows()[1]!.id);
     });
 
     it('calls onSelect on Enter on the highlighted action and leaves the value', () => {

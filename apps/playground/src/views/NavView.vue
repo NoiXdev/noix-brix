@@ -9,6 +9,8 @@ import {
     NavMenuButton,
     NavSection,
     NavSidebar,
+    NavTabBar,
+    FrameSidebar,
     UserMenu,
 } from '@noix-dev/brix-vue';
 import type { NavNode } from '@noix-dev/brix-vue';
@@ -232,6 +234,40 @@ async function pressFor(row: HTMLElement, depth: number, what: string): Promise<
 }
 
 /**
+ * The phone tab bar (stage 19's approved page, T2): four destinations and More, whose sheet holds
+ * the rest. Each scene is a 375px phone drawn by `FrameSidebar`, whose `#tab-bar` slot keeps the bar
+ * in the frame's flow, and `hide-from` is `null` so the bar is drawn at the playground's width.
+ */
+const BoxIcon = glyph('M4 8l8-4 8 4v8l-8 4-8-4V8ZM4 8l8 4 8-4M12 12v8');
+const BookingIcon = glyph('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4');
+const tabBar = (customers = 'Customers'): NavNode[] => [
+    { label: 'Bench', to: '/bench', icon: JobIcon, count: 12 },
+    { label: 'Parts', to: '/parts', icon: BoxIcon },
+    { label: 'Bookings', to: '/bookings', icon: BookingIcon, count: 3, countTone: 'danger' },
+    { label: customers, to: '/customers', icon: CustomerIcon },
+];
+const tabMore: NavNode[] = [
+    {
+        section: 'Workshop',
+        children: [
+            { label: 'Vans', to: '/vans', icon: OverviewIcon },
+            { label: 'Invoices', to: '/invoices', icon: PriceIcon, count: 5 },
+            { label: 'Reports', to: '/reports', icon: CatalogIcon },
+        ],
+    },
+    {
+        section: 'Account',
+        children: [
+            { label: 'Profile', to: '/profile', icon: UsersIcon },
+            { label: 'Settings', to: '/settings', icon: SettingsIcon },
+            { label: 'Sign out', to: '/sign-out', icon: SignOutIcon },
+        ],
+    },
+];
+const TAB_BAR = 'nav-tab-bar-rest';
+const tabSheet = () => document.querySelector<HTMLElement>('[data-slot="nav-tab-sheet"]');
+
+/**
  * The two surfaces this family draws that are not on the page at rest, and both of them carry a
  * ground no resting element on this page has: the flyout's rows sit on `--popover` (a *lighter*
  * ground than the page in dark mode), and the drawer's column sits on `--sidebar` over a scrim.
@@ -299,6 +335,30 @@ const openStates: OpenState[] = [
             drawerOpen.value = false;
             await ticks();
             await goes(DRAWER, 'closing the drawer');
+        },
+    },
+    {
+        name: "the tab bar's More sheet",
+        open: async () => {
+            if (tabSheet()) throw new Error('the More sheet was already open');
+            const more = need(TAB_BAR).querySelector<HTMLElement>('[data-slot="nav-tab-more"]');
+            if (!more) throw new Error('no More entry in the tab bar');
+            more.click();
+            await ticks();
+            if (!(await until(() => tabSheet() !== null))) {
+                throw new Error('no More sheet after pressing More');
+            }
+        },
+        close: async () => {
+            const sheet = tabSheet();
+            if (!sheet) return;
+            sheet.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+            );
+            await ticks();
+            if (!(await until(() => tabSheet() === null))) {
+                throw new Error('the More sheet is still open after Escape');
+            }
         },
     },
 ];
@@ -769,6 +829,59 @@ const openStates: OpenState[] = [
                             <Button size="sm" type="submit">Save</Button>
                         </div>
                     </form>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A phone's tab bar, and the sheet its More entry opens"
+                note="Four destinations and More, on the column's ground. The current entry has
+                      the ink, the pill and the 3px bar; More takes the same look when the current
+                      page is in its sheet, and its dot says a count waits there. At the touch size
+                      the bar is 64px, its glyphs 24px and its labels 12px; a long label is cut.
+                      The bar is hidden from md up by default; these pass `hide-from` null."
+            >
+                <div class="flex flex-wrap gap-4">
+                    <div
+                        v-for="scene in [
+                            { id: TAB_BAR, current: '/bench', touch: false, label: 'At rest' },
+                            {
+                                id: 'nav-tab-bar-sheet',
+                                current: '/invoices',
+                                touch: false,
+                                label: 'Current page in the sheet',
+                            },
+                            {
+                                id: 'nav-tab-bar-touch',
+                                current: '/parts',
+                                touch: true,
+                                label: 'Touch size, a long label',
+                            },
+                        ]"
+                        :key="scene.id"
+                        class="border-border h-[420px] w-[375px] overflow-hidden rounded-xl border"
+                        :data-brix-control-size="scene.touch ? 'touch' : undefined"
+                    >
+                        <FrameSidebar>
+                            <p class="p-4 text-sm">{{ scene.label }}</p>
+                            <template #tab-bar>
+                                <NavTabBar
+                                    :data-testid="scene.id"
+                                    label="Workshop"
+                                    :items="
+                                        tabBar(
+                                            scene.touch ? 'Customers and suppliers' : 'Customers',
+                                        )
+                                    "
+                                    :more="tabMore"
+                                    :current="scene.current"
+                                    :hide-from="null"
+                                >
+                                    <template #sheet-footer>
+                                        <p class="px-3 py-2 text-sm">Mara Linden · Front desk</p>
+                                    </template>
+                                </NavTabBar>
+                            </template>
+                        </FrameSidebar>
+                    </div>
                 </div>
             </DemoBlock>
         </template>

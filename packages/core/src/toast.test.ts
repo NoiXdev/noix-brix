@@ -34,6 +34,21 @@ describe('toast queue', () => {
         expect(custom?.message).toBe('The job is closed.');
     });
 
+    it('stores an empty or blank message as the empty string, for every kind', () => {
+        toast.error('Session expired', '');
+        toast.error('Gone', '   ');
+        toast.warning('Careful', '');
+        expect(getToasts().map((item) => item.message)).toEqual(['', '', '']);
+    });
+
+    it('stores an empty message of a task as the empty string', () => {
+        const task = toast.task('Working');
+        task.progress(0.5, ' ');
+        expect(getToasts()[0]?.message).toBe('');
+        task.error('Failed', '');
+        expect(getToasts()[0]).toMatchObject({ kind: 'error', message: '' });
+    });
+
     it('dismisses by id and clears', () => {
         toast.success('a');
         toast.success('b');

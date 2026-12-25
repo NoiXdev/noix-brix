@@ -3,13 +3,26 @@ import {
     focusDialogTarget,
     returnFocusTo,
     takeFocusReturn,
+    watchOutsidePresses,
+    type OutsidePresses,
     type PortalTarget,
 } from '@noix-dev/brix-core';
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
-import { computed, onBeforeUpdate, shallowRef, useAttrs, watch } from 'vue';
+import {
+    computed,
+    onBeforeUnmount,
+    onBeforeUpdate,
+    onMounted,
+    shallowRef,
+    useAttrs,
+    watch,
+} from 'vue';
 import { cn } from '../../lib/cn';
+import { consumerFirst } from '../../lib/consumerFirst';
 import EngineChild, { splitForContent } from '../../lib/EngineChild.vue';
+import { holdEscape } from '../../lib/escapeHold';
+import { isLayerEscape, runListeners } from '../../lib/layerEscape';
 import { usePortalBinding } from '../../lib/portalTarget';
 import {
     DIALOG_EDGE_TRANSITION,
@@ -50,7 +63,33 @@ declare const process: { env: { NODE_ENV?: string } };
  * declared; they are `fixed`, so an ancestor with a transform or a filter becomes what they are
  * placed against. Reka stacks layers itself: with two dialogs open, Escape and an
  * outside press reach the innermost only, and focus goes back to whatever held it when that
- * dialog opened — `Dialog.test.ts` drives both rather than assuming them.
+ * dialog opened — `Dialog.test.ts` drives both rather than assuming them. A popup that is not
+ * modal, opened from inside the surface, takes a press outside by the surface's own rule (PRESS
+ * OUTSIDE below).
+ *
+ * ESCAPE. An Escape pressed inside the open surface is claimed there (`preventDefault()`) and
+ * closes the surface alone: a container of the application's own that closes on a `document`
+ * keydown and skips a cancelled key stays open. A consumer's `escape-key-down` still hears it
+ * first and can keep the surface open with `preventDefault()`, which leaves the key cancelled, as
+ * `persistent` does: a dialog that stays open on Escape is still the layer the key was pressed in,
+ * and the container under it stays open too. For a key it claims, the consumer's listener runs at
+ * the panel, in the bubble phase, before any listener on the document; a key it leaves to the
+ * engine reaches it from the window, as before. A key a control inside already claimed (a field
+ * closing its list), a composing key and a layer above the surface (a dialog opened from inside
+ * it, a tooltip) are left alone. A held Escape closes the surface and nothing round it: its
+ * repeats are swallowed until the key is up.
+ *
+ * PRESS OUTSIDE. A press outside the panel (the scrim) closes the surface, unless a control
+ * inside it holds an open popup then and the press shuts it: a picker's panel or list, a menu, a
+ * select. That popup is the topmost layer and takes the press alone, so it closes and the
+ * surface, and what was typed in it, stays; the next press closes the surface. The engine tells
+ * every layer about a press outside it, not only the topmost, so the surface reads, as the
+ * pointer goes down, which controls say they hold an open popup (`aria-expanded` on a combobox or
+ * on a control that names a popup; a disclosure is not one), holds itself open, and once the
+ * press is over closes after all if none of them shut (core's `watchOutsidePresses`): a field
+ * whose results are the surface's own content, a command window's, does not keep it open. The
+ * close then asks with `update:open` as the engine's would. A toast and `persistent` keep it open
+ * as before.
  *
  * FOCUS FROM A MENU ROW. The element that held the focus as the surface opened may have left the
  * document by the time it closes: a menu row whose action opens the dialog is taken away with
@@ -281,6 +320,25 @@ function onCloseAutoFocus(event: Event): void {
     returnFocusTo([held]);
 }
 
+// The panel's element, for the press record below: the engine's content exposes it as `$el`.
+const panelRef = shallowRef<{ $el?: unknown } | null>(null);
+function panelElement(): Element | null {
+    const element = panelRef.value?.$el;
+    return element instanceof Element ? element : null;
+}
+
+// A press outside while a control inside the panel holds an open popup is the popup's: the
+// engine closes the popup from it, and the dialog stays (PRESS OUTSIDE in the docblock). The
+// controls are read as the pointer goes down, ahead of the engine (core's `watchOutsidePresses`),
+// only while the surface is open and only in the browser.
+let presses: OutsidePresses | null = null;
+function recordPresses(open: boolean): void {
+    presses?.stop();
+    presses = open ? watchOutsidePresses(document, panelElement) : null;
+}
+onMounted(() => watch(() => props.open, recordPresses, { immediate: true }));
+onBeforeUnmount(() => recordPresses(false));
+
 // The toast stack sits outside the dialog (see the toast host). Reaching for a toast's close
 // button or link while a dialog is open is not "clicking outside": it must not dismiss the
 // dialog and lose its input. The toast host marks itself with `TOAST_HOST_ATTRIBUTE`.
@@ -289,16 +347,61 @@ function onInteractOutside(event: Event): void {
     const target = detail?.originalEvent?.target ?? event.target;
     if (
         props.persistent ||
-        (target instanceof Element && target.closest(`[${TOAST_HOST_ATTRIBUTE}]`) !== null)
+        (target instanceof Element && target.closest(`[${TOAST_HOST_ATTRIBUTE}]`) !== null) ||
+        // Held for an open popup: the surface closes itself afterwards if the popup did not shut.
+        // A consumer's `pointer-down-outside` or `interact-outside` ran first; its veto stands.
+        (!event.defaultPrevented &&
+            presses?.hold(detail?.originalEvent, () => emits('update:open', false)))
     ) {
         event.preventDefault();
     }
 }
 
+// The consumer's `escape-key-down` first, then `persistent`, which keeps the surface open.
 function onEscapeKeyDown(event: Event): void {
+    runListeners(content().engine.onEscapeKeyDown, event);
     if (props.persistent) {
         event.preventDefault();
     }
+}
+
+/** The Escapes the surface claimed on its own element, whose listeners have run already. */
+const claimed = new WeakSet<Event>();
+
+/**
+ * The engine's attributes, with the Escape listeners kept from hearing a key twice: the surface
+ * runs them itself for a key it claims (below), and the engine's window listener emits the same
+ * key again afterwards. An Escape the surface did not claim still reaches them by the engine's
+ * route.
+ */
+function engineAttrs(): Record<string, unknown> {
+    const rest = { ...content().engine };
+    delete rest.onEscapeKeyDown;
+    return {
+        ...rest,
+        onEscapeKeyDown: (event: Event) => {
+            if (!claimed.has(event)) onEscapeKeyDown(event);
+        },
+    };
+}
+
+/**
+ * An Escape inside the open surface, claimed on the panel's element so that no listener on the
+ * document sees it unclaimed (`lib/layerEscape.ts`). The engine then dismisses nothing, so the
+ * surface asks to close itself, as the engine would, once the consumer and `persistent` have not
+ * kept it open. The focus goes back as on every close.
+ */
+function onPanelKeydown(given: Event): void {
+    const event = given as KeyboardEvent;
+    if (!props.open || !isLayerEscape(event)) return;
+    claimed.add(event);
+    onEscapeKeyDown(event);
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    emits('update:open', false);
+    // A held Escape closes one layer: its repeats go to whatever has the focus then and are
+    // swallowed until the key is up (`lib/escapeHold.ts`), so a container round it stays open.
+    holdEscape();
 }
 
 // A consumer's own `aria-describedby` is theirs and is left alone; reka's id is cleared only when
@@ -379,7 +482,8 @@ const portal = usePortalBinding(() => props.portalTarget);
                 class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
             />
             <DialogContent
-                v-bind="content().engine"
+                ref="panelRef"
+                v-bind="engineAttrs()"
                 as-child
                 :class="
                     cn(
@@ -392,12 +496,11 @@ const portal = usePortalBinding(() => props.portalTarget);
                 @open-auto-focus="onOpenAutoFocus"
                 @close-auto-focus="onCloseAutoFocus"
                 @interact-outside="onInteractOutside"
-                @escape-key-down="onEscapeKeyDown"
             >
                 <EngineChild
                     :as="content().as"
                     :as-child="content().asChild"
-                    :consumer="content().listeners"
+                    :consumer="consumerFirst(content().listeners, { onKeydown: onPanelKeydown })"
                 >
                     <div
                         v-for="row in handleRows()"

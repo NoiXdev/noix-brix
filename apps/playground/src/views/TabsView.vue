@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { currentLinkItem } from '@noix-dev/brix-core';
 import { Button, FormField, Input, Tabs, type TabItem, type TabsChange } from '@noix-dev/brix-vue';
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
+import PathLinkDoor from '../components/PathLinkDoor.vue';
 import { repairJobs } from '../fixtures/workshop';
 
 const headline = repairJobs[0];
@@ -65,6 +67,27 @@ const jobSection = computed(() => {
         : 'overview';
 });
 
+/** A customer's sections and the main sections of a customer-facing site, as paths. */
+const customerLinks: TabItem[] = [
+    { value: 'overview', label: 'Overview', to: '/customers/12' },
+    { value: 'jobs', label: 'Jobs', to: '/customers/12/jobs' },
+    { value: 'invoices', label: 'Invoices', to: '/customers/12/invoices' },
+    { value: 'bikes', label: 'Bikes', to: '/customers/12/bikes' },
+    { value: 'notes', label: 'Notes', to: '/customers/12/notes' },
+    { value: 'documents', label: 'Documents', to: '/customers/12/documents' },
+];
+const mainLinks: TabItem[] = [
+    { value: 'home', label: 'Home', to: '/' },
+    { value: 'bikes', label: 'My bikes', to: '/bikes' },
+    { value: 'bookings', label: 'Bookings', to: '/bookings' },
+    { value: 'invoices', label: 'Invoices', to: '/invoices' },
+];
+// A child page of Jobs: the bar marks the section it is in.
+const recordPath = ref('/customers/12/jobs/1042');
+const sitePath = ref('/bikes/7');
+const recordCurrent = computed(() => currentLinkItem(customerLinks, recordPath.value) ?? '');
+const siteCurrent = computed(() => currentLinkItem(mainLinks, sitePath.value) ?? '');
+
 const counted: TabItem[] = [
     { value: 'open', label: 'Open jobs', count: 3, countLabel: '3 waiting on the bench' },
     { value: 'waiting', label: 'Waiting for parts', count: 140 },
@@ -89,6 +112,18 @@ const strip: TabItem[] = [
     { value: 'customer', label: 'Customer' },
     { value: 'history', label: 'History' },
 ];
+const locked: TabItem[] = [
+    { value: 'work', label: 'Work' },
+    { value: 'parts', label: 'Parts', count: 4, disabled: true },
+    {
+        value: 'invoice',
+        label: 'Invoice',
+        disabledReason: 'The invoice opens once the repair is done.',
+    },
+    { value: 'history', label: 'History' },
+];
+const lockedLine = ref('work');
+const lockedPill = ref('work');
 const toned = ref('alerts');
 const wrapped = ref('work');
 const phone = ref('alerts');
@@ -180,6 +215,30 @@ const phone = ref('alerts');
             </DemoBlock>
 
             <DemoBlock
+                title="Disabled tabs"
+                note="Parts is `disabled` and Invoice has a `disabledReason`, shown in a tooltip on
+                      hover and on keyboard focus and read as the tab's description. A disabled tab
+                      is faded and cannot be chosen, by a press, Enter or Space, or the arrows; the
+                      arrows still land on it, and its focus ring stays whole."
+            >
+                <div data-testid="tabs-disabled" class="grid gap-4">
+                    <Tabs v-model="lockedLine" :items="locked" list-label="Job record, locked">
+                        <template v-for="item in locked" :key="item.value" #[item.value]>
+                            <p class="text-muted-foreground p-3 text-sm">
+                                The {{ item.label }} section.
+                            </p>
+                        </template>
+                    </Tabs>
+                    <Tabs
+                        v-model="lockedPill"
+                        :items="locked"
+                        list-label="Job record, locked pills"
+                        variant="pill"
+                    />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
                 title="More tabs than fit"
                 note="The underline bar scrolls sideways rather than wrapping. Narrow the window and
                       step through with the arrow keys: the focused tab keeps its whole ring, and the
@@ -250,6 +309,53 @@ const phone = ref('alerts');
                 <p class="text-muted-foreground p-3 text-sm">
                     Showing the {{ jobSection }} section.
                 </p>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Horizontal navigation: a record page"
+                note="`currentLinkItem(items, path)` finds the current link from the path: the longest
+                      address that is a segment prefix of it, so the child page `/customers/12/jobs/1042`
+                      marks Jobs, and `/customers/120` would mark nothing. The bar stays blind to the
+                      route; the page passes the result as `modelValue`. A press is handed to the
+                      link door's `navigate`, which here only writes the path."
+            >
+                <div data-testid="tabs-record">
+                    <PathLinkDoor v-model="recordPath">
+                        <Tabs
+                            :model-value="recordCurrent"
+                            :items="customerLinks"
+                            list-label="Customer sections"
+                            kind="links"
+                            overflow="scroll"
+                        />
+                    </PathLinkDoor>
+                    <p class="text-muted-foreground p-3 text-sm" data-testid="tabs-record-path">
+                        {{ recordPath }}
+                    </p>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Horizontal navigation: a top bar"
+                note="The same bar in a top bar with `bar-class=&quot;border-b-0&quot;`, the bar's own
+                      rule dropped for the top bar's. The root link names only `/`, so Home
+                      does not mark every page."
+            >
+                <div
+                    class="border-border flex h-[52px] items-center gap-4 rounded-lg border px-4"
+                    data-testid="tabs-topbar"
+                >
+                    <span class="text-sm font-extrabold whitespace-nowrap">Spoke &amp; Chain</span>
+                    <PathLinkDoor v-model="sitePath">
+                        <Tabs
+                            :model-value="siteCurrent"
+                            :items="mainLinks"
+                            list-label="Main"
+                            kind="links"
+                            bar-class="border-b-0"
+                        />
+                    </PathLinkDoor>
+                </div>
             </DemoBlock>
 
             <DemoBlock

@@ -1,8 +1,8 @@
 import { mergeUiLabels, type RecurrenceOccurrence } from '@noix-dev/brix-core';
 import de from '@noix-dev/brix-core/catalogues/de.json';
 import { useState } from 'react';
-import { Button, FormField, UiLabelsProvider } from '@noix-dev/brix-react';
-import { RecurrenceField } from '@noix-dev/brix-react/recurrence-field';
+import { Button, Card, FormField, UiLabelsProvider } from '@noix-dev/brix-react';
+import { RecurrenceField, type RecurrenceListedDate } from '@noix-dev/brix-react/recurrence-field';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
@@ -24,6 +24,23 @@ function courseBadge(occurrence: RecurrenceOccurrence) {
     return null;
 }
 
+// The stock count starts on Tuesday 26 January 2027 and falls on the last Friday of each month,
+// a weekday the start is not on.
+const STOCK_START = '2027-01-26';
+
+// The dates the workshop's own calendar lists for the stock count, with its own days off.
+const STOCK_DATES: RecurrenceListedDate[] = [
+    { value: '2027-01-29', date: '2027-01-29' },
+    { value: '2027-02-26', date: '2027-02-26' },
+    {
+        value: '2027-03-25',
+        date: '2027-03-25',
+        badge: { label: 'Moved before the holiday', tone: 'info' },
+    },
+    { value: '2027-04-30', date: '2027-04-30', badge: { label: 'Bank holiday', tone: 'warning' } },
+    { value: '2027-05-28', date: '2027-05-28' },
+];
+
 /** The German catalogue for the one block that shows it; the rest of the page stays English. */
 const GERMAN = mergeUiLabels(de);
 
@@ -33,6 +50,7 @@ const GERMAN = mergeUiLabels(de);
  *
  * - **A weekly rule**: the builder open on two weekdays and a last date.
  * - **A monthly rule**: the builder open on the monthly choices.
+ * - **A place the start is not on**: the builder open on the place's selects and the off-start note.
  *
  * Each opens as a pointer does, a press on the field's trigger and a release on "Custom…", and
  * closes through the dialog's cross. A dialog that does not appear throws, naming it.
@@ -46,6 +64,11 @@ const openStates: OpenState[] = [
     {
         name: 'the builder open on a monthly rule',
         open: () => openRecurrenceBuilder('Check the compressor'),
+        close: () => closeRecurrenceBuilder(),
+    },
+    {
+        name: 'the builder open on a place the start is not on',
+        open: () => openRecurrenceBuilder('Count the stock'),
         close: () => closeRecurrenceBuilder(),
     },
 ];
@@ -66,6 +89,16 @@ export function RecurrenceFieldView() {
     const [season, setSeason] = useState('FREQ=YEARLY;BYMONTH=3;BYDAY=-1SA');
     const [inspection, setInspection] = useState('FREQ=YEARLY');
     const [saved, setSaved] = useState('none yet');
+    const [stockCount, setStockCount] = useState('FREQ=MONTHLY;BYDAY=-1FR');
+    // The trade fair: the fourth Thursday of November, a month the start is not in.
+    const [fair, setFair] = useState('FREQ=YEARLY;BYMONTH=11;BYDAY=4TH');
+    const [listedRule, setListedRule] = useState('FREQ=MONTHLY;BYDAY=-1FR');
+    const [listedOff, setListedOff] = useState(['2027-02-26']);
+    const [pendingRule, setPendingRule] = useState('FREQ=MONTHLY;BYDAY=-1FR');
+    const [failedRule, setFailedRule] = useState('FREQ=MONTHLY;BYDAY=-1FR');
+    const [keptListed, setKeptListed] = useState('FREQ=MONTHLY;BYDAY=1MO,3MO');
+    const [rtlRule, setRtlRule] = useState('FREQ=MONTHLY;BYDAY=-1FR');
+    const [retried, setRetried] = useState(0);
 
     return (
         <FamilyPage
@@ -204,10 +237,166 @@ export function RecurrenceFieldView() {
                             </FormField>
                         </div>
                     </DemoBlock>
+                    <DemoBlock
+                        title="A monthly place the start is not on"
+                        note="The last Friday, from a Tuesday start. The builder draws the place and the
+                      weekday as two selects under the option, and the note that the start is not
+                      on the pattern."
+                    >
+                        <div className="grid max-w-md">
+                            <FormField label="Count the stock">
+                                {({ attrs }) => (
+                                    <RecurrenceField
+                                        {...attrs}
+                                        value={stockCount}
+                                        onValueChange={setStockCount}
+                                        start={STOCK_START}
+                                        locale="en-GB"
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A yearly place in another month"
+                        note="The fourth Thursday of November. The yearly place has a third select, the
+                      month."
+                    >
+                        <div className="grid max-w-md">
+                            <FormField label="Visit the trade fair">
+                                {({ attrs }) => (
+                                    <RecurrenceField
+                                        {...attrs}
+                                        value={fair}
+                                        onValueChange={setFair}
+                                        start={STOCK_START}
+                                        locale="en-GB"
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="The caller's dates"
+                        note="The workshop's calendar lists the dates and their badges; the field expands
+                      nothing. Unticking one writes it into the excluded dates."
+                    >
+                        <div className="grid max-w-md gap-2">
+                            <FormField label="Stock count, listed">
+                                {({ attrs }) => (
+                                    <RecurrenceField
+                                        {...attrs}
+                                        value={listedRule}
+                                        onValueChange={setListedRule}
+                                        start={STOCK_START}
+                                        locale="en-GB"
+                                        timeZone="Europe/Berlin"
+                                        preview
+                                        occurrences={STOCK_DATES}
+                                        exdates={listedOff}
+                                        onExdatesChange={setListedOff}
+                                    />
+                                )}
+                            </FormField>
+                            <span className="text-muted-foreground text-xs">
+                                Excluded: {listedOff.join(', ') || 'none'}
+                            </span>
+                        </div>
+                    </DemoBlock>
                 </>
             }
             states={
                 <>
+                    <DemoBlock
+                        title="The caller fetching"
+                        note="The old dates stay with their boxes disabled; the count's place says the
+                      dates are updating, and the group is busy."
+                    >
+                        <div className="grid max-w-md">
+                            <FormField label="Stock count, fetching">
+                                {({ attrs }) => (
+                                    <RecurrenceField
+                                        {...attrs}
+                                        value={pendingRule}
+                                        onValueChange={setPendingRule}
+                                        start={STOCK_START}
+                                        locale="en-GB"
+                                        preview
+                                        occurrences={STOCK_DATES}
+                                        occurrencesPending
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="The caller could not list the dates"
+                        note="On a card, with Try again, which asks the caller to fetch them again."
+                    >
+                        <Card className="grid max-w-md gap-2 p-4">
+                            <FormField label="Stock count, failed">
+                                {({ attrs }) => (
+                                    <RecurrenceField
+                                        {...attrs}
+                                        value={failedRule}
+                                        onValueChange={setFailedRule}
+                                        start={STOCK_START}
+                                        locale="en-GB"
+                                        preview
+                                        occurrences={[]}
+                                        occurrencesError
+                                        onOccurrencesRetry={() => setRetried((count) => count + 1)}
+                                    />
+                                )}
+                            </FormField>
+                            <span className="text-muted-foreground text-xs">
+                                Asked again: {retried}
+                            </span>
+                        </Card>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A kept rule with the caller's dates"
+                        note="Two places in one rule, which the field cannot edit: it still lists the dates
+                      the caller hands in."
+                    >
+                        <div className="grid max-w-md">
+                            <FormField label="Oil the chains">
+                                {({ attrs }) => (
+                                    <RecurrenceField
+                                        {...attrs}
+                                        value={keptListed}
+                                        onValueChange={setKeptListed}
+                                        start={STOCK_START}
+                                        locale="en-GB"
+                                        preview
+                                        occurrences={STOCK_DATES}
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Right to left"
+                        note="The caller's dates on a card, right to left."
+                    >
+                        <div dir="rtl">
+                            <Card className="grid max-w-md p-4">
+                                <FormField label="Stock count, right to left">
+                                    {({ attrs }) => (
+                                        <RecurrenceField
+                                            {...attrs}
+                                            value={rtlRule}
+                                            onValueChange={setRtlRule}
+                                            start={STOCK_START}
+                                            locale="en-GB"
+                                            preview
+                                            occurrences={STOCK_DATES}
+                                        />
+                                    )}
+                                </FormField>
+                            </Card>
+                        </div>
+                    </DemoBlock>
                     <DemoBlock
                         title="A rule the field cannot edit"
                         note="Two days of the month in one rule. It is shown as written, with a note, and

@@ -51,9 +51,12 @@ export const TASK_TRAY_TRIGGER =
     'text-foreground hover:bg-accent aria-expanded:bg-accent focus-visible:ring-ring inline-flex h-8 items-center gap-2 rounded-md px-2.5 text-[13px] font-medium tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 export const TASK_TRAY_GLYPH = 'text-muted-foreground size-3.5 shrink-0';
 export const TASK_TRAY_BAR = 'w-12';
-/** BADGE_SHAPE on a solid --destructive under --background: the navigation's urgent count. */
+/**
+ * BADGE_SHAPE on a solid --destructive under --destructive-foreground, which reads as --background
+ * where a theme leaves it unbound: the navigation's urgent count.
+ */
 export const TASK_TRAY_FAILED =
-    'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap bg-destructive text-background';
+    'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap bg-destructive text-destructive-foreground';
 /** The panel: the notification list's panel shape, phone width and available-height cap. */
 export const TASK_TRAY_PANEL =
     'w-96 p-0 max-sm:w-[calc(100vw-16px)] max-sm:max-h-(--reka-popover-content-available-height)';

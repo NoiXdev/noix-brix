@@ -1,7 +1,10 @@
 export { default as AppearancePicker } from './AppearancePicker.vue';
 
-/** Which shape the picker takes: a settings card of rows, or one trigger with a panel. */
-export type AppearanceLayout = 'rows' | 'popover';
+/**
+ * Which shape the picker takes: a settings card of rows, one trigger with a panel, or one group
+ * drawn alone at its container's full width (`segment`), for a menu or a navigation column.
+ */
+export type AppearanceLayout = 'rows' | 'popover' | 'segment';
 
 /**
  * Which edge of the trigger the `popover` layout's panel lines up with. `start` is the

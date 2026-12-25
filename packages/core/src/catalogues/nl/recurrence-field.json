@@ -57,5 +57,13 @@
   "recurrenceDates": "Datums",
   "recurrenceDatesKept": "Behouden: {kept} van {count}",
   "recurrenceDatesLimit": "Alleen de eerste datums worden getoond (aantal: {count}).",
-  "recurrenceDatesShowMore": "Nog {count} tonen"
+  "recurrenceDatesShowMore": "Nog {count} tonen",
+  "recurrencePlace": "Plaats in de maand",
+  "recurrenceWeekday": "Dag van de week",
+  "recurrenceMonth": "Maand",
+  "recurrenceMonthOf": "van",
+  "recurrenceWorkdayChoice": "Werkdag (maandag tot en met vrijdag)",
+  "recurrenceDatesUpdating": "De datums worden bijgewerkt…",
+  "recurrenceDatesFailed": "De datums konden niet worden getoond.",
+  "recurrenceDatesRetry": "Opnieuw proberen"
 }

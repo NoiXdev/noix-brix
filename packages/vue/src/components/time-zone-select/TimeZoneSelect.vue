@@ -49,6 +49,10 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  *
  * Attributes (`id`, `name`, `aria-*`, listeners) land on the trigger, as on `SearchSelect`, and the
  * `chevron-icon`, `search-icon` and `clear-icon` slots are its.
+ *
+ * `size` is not one of its props: a `size="sm"` attribute falls through to `SearchSelect`, which
+ * then draws its compact trigger, but it is not typed or promised here, as the React field's props
+ * leave it out. The compact size reaches this field in a slice of its own.
  */
 
 const props = withDefaults(

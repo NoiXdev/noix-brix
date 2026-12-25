@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
 import { resetToneColourForTests } from '../../lib/toneColour';
 import { colourToneClasses, stateToneDotClasses, type ColourTone } from '../badge';
-import { STATUS_DOT_HOLLOW } from './statusDotClasses';
+import { STATUS_DOT_HOLLOW, STATUS_DOT_HOLLOW_XL } from './statusDotClasses';
 import { StatusDot, type StatusDotProps, type StatusDotTone } from './StatusDot';
 
 installDomShims();
@@ -107,6 +107,34 @@ describe('StatusDot', () => {
         const dot = part(draw({ tone: 'success', size: 'lg' }), 'status-dot-dot');
         expect(dot.classList).toContain('size-2.5');
         expect(dot.classList).not.toContain('size-[7px]');
+    });
+
+    it('is 20px at xl, in every form, and the ring is 2px wide', () => {
+        const sized = (props: Partial<StatusDotProps>) =>
+            part(draw({ size: 'xl', bare: true, ...props } as StatusDotProps), 'status-dot-dot');
+        for (const tone of ['success', 'warning', 'danger', 'info'] as const) {
+            const dot = sized({ tone });
+            expect(dot.classList).toContain('size-5');
+            expect(dot.classList).not.toContain('size-[7px]');
+            expect(dot.classList).toContain(stateToneDotClasses[tone]);
+        }
+        const colour = sized({ tone: { colour: '#c2410c' } });
+        expect(colour.classList).toContain('size-5');
+        expect(colour.classList).not.toContain('bg-transparent');
+        const hollow = sized({ tone: 'neutral' });
+        expect(hollow.classList).toContain('size-5');
+        for (const cls of STATUS_DOT_HOLLOW_XL.split(' ')) expect(hollow.classList).toContain(cls);
+        expect(hollow.classList).not.toContain(STATUS_DOT_HOLLOW.split(' ')[1]);
+        expect(STATUS_DOT_HOLLOW_XL).toContain('2px');
+        // Below xl the ring stays 1.5px.
+        expect(sized({ tone: 'neutral', size: 'lg' }).classList).toContain(
+            STATUS_DOT_HOLLOW.split(' ')[1],
+        );
+        const decorative = part(
+            draw({ size: 'xl', decorative: true, tone: { colour: '#c2410c' } }),
+            'status-dot-dot',
+        );
+        expect(decorative.classList).toContain('size-5');
     });
 });
 

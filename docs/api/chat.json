@@ -626,7 +626,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "The message as HTML.",
+            "description": "The message as HTML: `''` while it is empty, as the editor reports it (and a caller clearing it writes `''`).",
             "kind": "prop",
             "source": "brix"
           },
@@ -1540,7 +1540,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The message as HTML. Give it and the caller owns it; a parent that stops leaves it.",
+            "description": "The message as HTML: `''` while it is empty, as the editor reports it (and a caller clearing it writes `''`). Give it and the caller owns it; a parent that stops leaves it.",
             "kind": "prop",
             "source": "brix"
           },

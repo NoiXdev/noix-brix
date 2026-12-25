@@ -11,41 +11,48 @@ written down here, under that record's heading — the house rule in `CLAUDE.md`
 that, because the record is the only thing a reviewer can check the component against
 afterwards, and a deviation nobody wrote down is indistinguishable from a mistake.
 
-| file                                     | what was approved                                                                       | wave |
-| ---------------------------------------- | --------------------------------------------------------------------------------------- | ---- |
-| `index.html`                             | the appearance picker, entry layout, marks                                              | 1    |
-| `wave-2-shell.html`                      | the playground shell and the family page                                                | 2    |
-| `wave-2-warning-swatch.html`             | the proposed warning family, in all themes                                              | 2    |
-| `crop-variants.html`                     | one original, several crops; the form state                                             | 2    |
-| `slice-f.html`                           | the time, colour, icon, PIN and address fields                                          | 2    |
-| `slice-e.html`                           | the syntax palette and both editors                                                     | 2    |
-| `slice-h.html`                           | the session, update, build and pick surfaces                                            | 2    |
-| `wave-3-layout.html`                     | the three frames, the sidebar menu, Section and Box, the mode switch                    | 3    |
-| `comments.html`                          | the comment family: both densities, the thread, the composer, the level model           | 3    |
-| `framework-switch.html`                  | the playground's framework switch in the top bar, the page at the root                  | —    |
-| `row-selection.html`                     | the data table's box column: header box, a row that may not be picked                   | —    |
-| `toast-progress.html`                    | the toast's countdown and task bars in two positions, the dialog's busy line            | —    |
-| `stage-5-gaps.html`                      | the gap-closing stage's new looks, approved on 2026-12-13                               | —    |
-| `stage-6-settings-and-qr.html`           | the settings parts, an untitled empty state, the QR code, approved 2026-12-14           | —    |
-| `stage-7-actions-and-levels.html`        | a bare status dot, select actions, a muted threshold, approved 2026-12-15               | —    |
-| `stage-9-presence.html`                  | the avatar with a presence badge, the presence chip, the stack, 2026-12-17              | —    |
-| `stage-10-month-navigator.html`          | a month on its own: marks, the shown range, week numbers, 2026-12-17                    | —    |
-| `stage-10-table-cards.html`              | the data table drawing its rows as cards below a breakpoint, 2026-12-17                 | —    |
-| `stage-10-list-detail.html`              | a list pane beside a detail pane, one column on a phone, 2026-12-17                     | —    |
-| `stage-11-message-list.html`             | a dense list of messages: one active row, a selection of several, 2026-12-18            | —    |
-| `stage-11-tree-nav.html`                 | a tree of folders for the navigation column, rows as drop targets, 2026-12-18           | —    |
-| `stage-11-recipient-field.html`          | a field of recipient chips: name and address, groups, a paste, 2026-12-18               | —    |
-| `stage-12-meter.html`                    | a bar for a value out of a maximum, and a list of them per option, 2026-12-18           | —    |
-| `stage-12-numeric-keypad.html`           | an on-screen number pad for a touch screen, beside a PIN field, 2026-12-18              | —    |
-| `stage-12-rich-editor-merge-fields.html` | placeholders in the rich editor as chips, and a menu on the toolbar, 2026-12-18         | —    |
-| `stage-12-dashboard-grid.html`           | widgets on a column grid, moved and resized in an edit mode, 2026-12-18                 | —    |
-| `stage-12-sortable-connected.html`       | sortable lists joined in a group, and a list of lists, 2026-12-18                       | —    |
-| `stage-12-calendar-phone.html`           | the calendar view on a phone: a week strip over one day's list, 2026-12-18              | —    |
-| `stage-12-custom-tones.html`             | tones from any colour, with an ink and a mark derived per mode, 2026-12-18              | —    |
-| `stage-12-progress-and-transfers.html`   | a progress bar, and a list of background tasks in a tray, 2026-12-18                    | —    |
-| `stage-12-drag-and-drop.html`            | one drag model across families: a drop area, rows that drag and take a drop, 2026-12-18 | —    |
-| `table-density-steps.html`               | the four ordered table density steps, approved on 2026-12-13 and shipped                | —    |
-| `appearance-picker-density-grid.html`    | the panel's table density as two rows, approved on 2026-12-13 and shipped               | —    |
+| file                                                                 | what was approved                                                                                | wave |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ---- |
+| `index.html`                                                         | the appearance picker, entry layout, marks                                                       | 1    |
+| `wave-2-shell.html`                                                  | the playground shell and the family page                                                         | 2    |
+| `wave-2-warning-swatch.html`                                         | the proposed warning family, in all themes                                                       | 2    |
+| `crop-variants.html`                                                 | one original, several crops; the form state                                                      | 2    |
+| `slice-f.html`                                                       | the time, colour, icon, PIN and address fields                                                   | 2    |
+| `slice-e.html`                                                       | the syntax palette and both editors                                                              | 2    |
+| `slice-h.html`                                                       | the session, update, build and pick surfaces                                                     | 2    |
+| `wave-3-layout.html`                                                 | the three frames, the sidebar menu, Section and Box, the mode switch                             | 3    |
+| `comments.html`                                                      | the comment family: both densities, the thread, the composer, the level model                    | 3    |
+| `framework-switch.html`                                              | the playground's framework switch in the top bar, the page at the root                           | —    |
+| `row-selection.html`                                                 | the data table's box column: header box, a row that may not be picked                            | —    |
+| `toast-progress.html`                                                | the toast's countdown and task bars in two positions, the dialog's busy line                     | —    |
+| `stage-5-gaps.html`                                                  | the gap-closing stage's new looks, approved on 2026-12-13                                        | —    |
+| `stage-6-settings-and-qr.html`                                       | the settings parts, an untitled empty state, the QR code, approved 2026-12-14                    | —    |
+| `stage-7-actions-and-levels.html`                                    | a bare status dot, select actions, a muted threshold, approved 2026-12-15                        | —    |
+| `stage-9-presence.html`                                              | the avatar with a presence badge, the presence chip, the stack, 2026-12-17                       | —    |
+| `stage-10-month-navigator.html`                                      | a month on its own: marks, the shown range, week numbers, 2026-12-17                             | —    |
+| `stage-10-table-cards.html`                                          | the data table drawing its rows as cards below a breakpoint, 2026-12-17                          | —    |
+| `stage-10-list-detail.html`                                          | a list pane beside a detail pane, one column on a phone, 2026-12-17                              | —    |
+| `stage-11-message-list.html`                                         | a dense list of messages: one active row, a selection of several, 2026-12-18                     | —    |
+| `stage-11-tree-nav.html`                                             | a tree of folders for the navigation column, rows as drop targets, 2026-12-18                    | —    |
+| `stage-11-recipient-field.html`                                      | a field of recipient chips: name and address, groups, a paste, 2026-12-18                        | —    |
+| `stage-12-meter.html`                                                | a bar for a value out of a maximum, and a list of them per option, 2026-12-18                    | —    |
+| `stage-12-numeric-keypad.html`                                       | an on-screen number pad for a touch screen, beside a PIN field, 2026-12-18                       | —    |
+| `stage-12-rich-editor-merge-fields.html`                             | placeholders in the rich editor as chips, and a menu on the toolbar, 2026-12-18                  | —    |
+| `stage-12-dashboard-grid.html`                                       | widgets on a column grid, moved and resized in an edit mode, 2026-12-18                          | —    |
+| `stage-12-sortable-connected.html`                                   | sortable lists joined in a group, and a list of lists, 2026-12-18                                | —    |
+| `stage-12-calendar-phone.html`                                       | the calendar view on a phone: a week strip over one day's list, 2026-12-18                       | —    |
+| `stage-12-custom-tones.html`                                         | tones from any colour, with an ink and a mark derived per mode, 2026-12-18                       | —    |
+| `stage-12-progress-and-transfers.html`                               | a progress bar, and a list of background tasks in a tray, 2026-12-18                             | —    |
+| `stage-12-drag-and-drop.html`                                        | one drag model across families: a drop area, rows that drag and take a drop, 2026-12-18          | —    |
+| `stage-16-compact-picker-menu-slots-save-bar.html`                   | a one-group appearance segment, user menu slots, an always-visible save bar: approved 2026-12-23 | —    |
+| `stage-17-blocking-notice-user-menu-status.html`                     | a notice on the blocking screen, a status line in the user menu's head: approved 2026-12-23      | —    |
+| `stage-18-compact-fields-flush-card-solid-destructive-link-bar.html` | compact fields, a flush card, a solid destructive button, horizontal links: approved 2026-12-23  | —    |
+| `stage-19-note-tab-bar-range-band-map.html`                          | a dialog's note, a phone tab bar, a chart's range band, many map points: approved 2026-12-23     | —    |
+| `stage-20-sortable-tree.html`                                        | a sortable tree for page content, rows moved at any depth: approved 2026-12-24                   | —    |
+| `stage-21-recurrence-timeline.html`                                  | a weekday's place in the recurrence builder, timeline days: approved 2026-12-24                  | —    |
+| `stage-22-wall-calendar-destructive-ink.html`                        | a wall calendar, a growing day head, a solid destructive ink: approved 2026-12-24                | —    |
+| `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                         | —    |
+| `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                        | —    |
 
 `index.html` carries a review bar along its top: that is part of the review tool, not part
 of the design.
@@ -117,7 +124,7 @@ region, 55/45, stacking below 640px of frame width. The record's own frames are 
 `.split`, `.panel-brand`, `.panel-image` and `.panel-form` in `style.css`. The five form states
 and the brand, image and no-brand fillings are demonstrations on the playground's Frames page, not
 published parts: they are an application's own screens, and what the package ships is the frame
-that holds any of them. Eight departures, each measured in Chrome 156:
+that holds any of them. Nine departures, the first eight measured in Chrome 156:
 
 1. **The form region centres with `safe` alignment** (`items-center-safe justify-center-safe`),
    where the record centres plainly. Plain centring on an overflowing flex box puts half the
@@ -156,12 +163,20 @@ that holds any of them. Eight departures, each measured in Chrome 156:
    filling collapses the 55/45 columns (495 and 405 px become 3000 and 64) and a tall one grows
    the region past the frame. The form region needs neither, because `overflow-auto` already
    suppresses a grid item's automatic minimum size.
+9. **`brandFrom` drops the brand region below a width of the frame, and the record has no such
+   state** (the owner's decision on issue 171). Below that width the brand region is `hidden` and
+   the form is drawn alone in the brand-less frame's region, not in `FrameCentred`'s column: it
+   keeps the region's 32px padding (24px below 640px), centres the form on both axes from 640px of
+   frame width up and top-aligns it below, scrolls inside the frame and caps no width, where the
+   centred column is at most 560px wide, padded 18px, 20px and 24px, top-aligned and scrolled by
+   the document. Both shapes exist already, so no mockup was made; from that width up the frame is
+   the 55/45 split and never stacks at 640px. Not measured in a browser.
 
 Two further departures found while building the page:
 
-9. **The frame takes its height from the caller.** The record's `.frame` is `height:620px`; the
-   root here is `h-full`, so every use wraps it in a box with a height, as the demonstrations do.
-10. **The stacked demonstration is a 390px box without the phone chrome.** The record's `.phone`
+10. **The frame takes its height from the caller.** The record's `.frame` is `height:620px`; the
+    root here is `h-full`, so every use wraps it in a box with a height, as the demonstrations do.
+11. **The stacked demonstration is a 390px box without the phone chrome.** The record's `.phone`
     frame draws a 6px border and a 36px radius around the same stacked layout; the demonstration
     draws the ordinary frame box at the phone's width, since it is the container width that
     stacks the frame, not the bezel.
@@ -169,27 +184,27 @@ Two further departures found while building the page:
 Three more, each in the demonstrations and not in the component, each re-derived from `style.css`
 and from the compiled bundle:
 
-11. **The headings are 30px where the record draws 28px.** The form headings and the brand `h2`
+12. **The headings are 30px where the record draws 28px.** The form headings and the brand `h2`
     use `text-3xl`, which resolves to `--text-3xl:1.875rem` (30px); the record's `.fhead h1` and
     `.panel-brand h2` are `--t-xl`, 28px. The scale has no 28px step (`--text-2xl` is 24px), and an
     off-scale arbitrary size on the design system's own reference page would be worse than a
     recorded 2px, so the demonstration snaps to the nearest step.
-12. **The strength meter's segments are rounder.** `rounded-sm` is `calc(var(--radius) - 4px)`:
+13. **The strength meter's segments are rounder.** `rounded-sm` is `calc(var(--radius) - 4px)`:
     4px under graphite (`--radius` 0.5rem), 6px under kingfisher and 8px under noix, where the
     record's `.meter i` is a fixed 2px (`style.css:137`). The theme-relative radius is the
     package's own scale; there is no fixed 2px step.
-13. **The code key's tracking is 0.05em where the record draws 0.08em.** `tracking-wider` resolves
+14. **The code key's tracking is 0.05em where the record draws 0.08em.** `tracking-wider` resolves
     to `--tracking-wider:.05em`; the record's `.mono` is `letter-spacing:.08em` (`style.css:142`).
     The image panel's tag takes the same class against the record's `.06em` (`style.css:110`). The
     scale has no 0.08em or 0.06em step.
-14. **The code key's radius is fixed where the record's follows the theme**, which is the mirror of
-    deviation 12. The page draws `rounded`, a flat 4px; the record's `.mono` is
+15. **The code key's radius is fixed where the record's follows the theme**, which is the mirror of
+    deviation 13. The page draws `rounded`, a flat 4px; the record's `.mono` is
     `border-radius:calc(var(--radius) - 4px)` (`style.css:142`), and `--radius` is 0.5rem under
     graphite, 0.625rem under kingfisher and 0.75rem under noix, so the record's key is 4px, 6px and
-    8px by theme. The two agree under graphite alone. Deviation 12 runs the other way — there the
+    8px by theme. The two agree under graphite alone. Deviation 13 runs the other way — there the
     record is fixed and the page scales — and the pair is worth reading together: a record drawn in
     one theme cannot say which of its values were meant to follow the theme and which were not.
-15. **The brand copy's quieter register is colour alpha, not element opacity, and it is one step
+16. **The brand copy's quieter register is colour alpha, not element opacity, and it is one step
     stronger than the record's.** The record softens `.panel-brand p` with `opacity:.85` and
     `.panel-brand small` with `opacity:.7` (`style.css:104`, `:105`). Two things follow that the
     record cannot see. First, `measureContrast.ts` refuses any reading when element opacity is
@@ -4711,6 +4726,38 @@ close (outline), Save (solid), all `sm`. Every ink and mark is an entry already 
 - **The buttons wrap and end-align** (`flex-wrap justify-end`), so the German labels fit at 375px,
   and the bar pads its foot by `env(safe-area-inset-bottom)`.
 
+## Save bar, always visible (`stage-16-compact-picker-menu-slots-save-bar.html`, S3)
+
+Shipped as the record draws S3 in both packages, with the three recommended choices: `persistent`
+draws the bar in every state and, while clean or once "Saved" has cleared, takes no role and no
+name and leaves its status line empty; `discardable` (default `!persistent`) draws Discard while
+dirty, saving or failed; `secondary` (Vue `#secondary`, React `secondary`) is drawn first in the
+row as `data-slot="save-bar-secondary"` (`flex gap-2`), documented as holding `type="button"`
+controls only, with a development warning, once per bar, when it holds a submit (S3-1, a native
+button with no `type` included); `single` draws one submit, `name="intent" value="save-close"`, so
+Enter in a field saves and closes (S3-2), and drops the top shadow (`shadow-none`), the only class
+change; Save stays enabled while clean (S3-3). The intent contract is unchanged and documented as
+what a form reads (`event.submitter.value`). No new label and no new pairing. Without the new props
+both suites pin the markup verbatim, as taken from the component before the change, over eight
+cases (the Vue pin with its `<!--v-if-->` placeholders taken out). An `aria-label` you pass names
+the root only while it is a region, in both packages (Vue declares it as a prop for that).
+
+**Where it departs from the record.**
+
+- **`single` with `saveAndClose` warns once in development**, as the record's API comment says, and
+  draws the one submit.
+- **The focus rule for a persistent bar**: when the focused button leaves (Discard, after a save or
+  a discard), the focus goes to the first submit still drawn, Save (or `single`'s one submit), with
+  the box check and `focus-lost` as before. A bar that is not persistent keeps today's rule (Try
+  again after a failure, otherwise the root).
+- **`secondary` is drawn only while the bar is drawn**: always with `persistent`, and without it
+  only while the bar shows (so beside "Saved" too, which draws no buttons). The record draws the
+  slot in persistent samples only.
+- **In the dialog sample the record draws the bar at 12px 20px with a 16px lower radius**; the
+  shipped `single` keeps the bar's own `px-[18px] pt-2.5` and `rounded-b-xl`, because the record
+  names the shadow as the only class change. A dialog passes its own radius (`rounded-b-2xl`), as
+  the playground does.
+
 ## StatTile toned value (`stage-3d-additions.html`, "StatTile", variant A)
 
 `valueTone` (default `false`) inks the 28px value in the state's tone, drawn plain on the card:
@@ -7435,7 +7482,9 @@ badge in the header. **Open**: a description is read after the name and some rea
 it; a `dayLabel` resolver (3B) can follow if that proves too quiet.
 
 **What the shipped parts do differently from the page:** none yet; recorded here as the family
-lands.
+lands. **Superseded on 2026-12-24 by stage 22's H** ("Stage 22, H: the growing day head, as
+built"): 1A and 2B no longer hold; the header wraps with no cap, in a month head the week row sizes
+and in week heads measured to the tallest.
 
 ## Stage 13: calendar editing (`stage-13-calendar-edit.html`, 2026-12-18)
 
@@ -8856,7 +8905,8 @@ half, and no contract entry: the header and the detail are new sites of existing
   header "drew something" when its box holds a node with text or an element after the slot ran;
   only then is the day described by it. Vue draws the box through a private functional `DayHead`
   with vnode hooks to see the slot's result, which carries one `eslint-disable` for the hook names.
-  The head variable is set on the root, so every head of the week is 52px while the slot is given.
+  The head variable is set on the root, so every head of the week is 52px while the slot is given
+  (since stage 22, H, the tallest head measured, never under 52px).
 - **A two-line row carries `data-lines`**, the "+n more" panel's rows included, and draws its lines
   with `row-gap: 0` at the touch size, the second at 13px; those rules are pinned in
   `tokens/tests/control-size-targets.test.ts`.
@@ -9320,6 +9370,38 @@ layout; a phone keeps its hours. Decided in code:
 **Not built**: an Enter on an hour slot; a ring on a phone's bar, which its `overflow-hidden` would
 clip (the words carry the overlap there). Both are in `docs/residuals.md`.
 
+## Availability grid: pressing a block, as built (no page, 2026-12-24)
+
+A block may carry the caller's `id`, and given `onBlockPress` (`@block-press` in Vue) a press on a
+block says `{ row, block }`, both as given. Without the listener nothing changes. No new look: the
+shapes are the recipe's.
+
+- **Every block of the hours on the full layout is a button**, named by its row and then the words
+  the row's cell would say for it: its kind, times and title, its day with several days, and the
+  overlap where the range overlaps it. The tooltip shows those words and is the name's second
+  half (`as="label"`), and the cell leaves its blocks out, so a screen reader hears each block once.
+  The buttons are drawn in time order. A press is a click that does not end a drag, or Enter, once
+  however long it is held; Space is the button's own. It moves no range and is no slot press.
+- **A disabled grid's blocks keep their stop and press nothing**: `aria-disabled`, and not faded,
+  because fading halves a title's ink, and `--card` on the neutral fill reads 4.74 at worst
+  (kingfisher light).
+- **The blocks are one tab stop with a roving `tabindex`**, with the timeline rows' keys (core's
+  `timelineFocusKey` and `timelineFocusMove`): the arrows clamp, Home and End go to the row's ends.
+  The stop sits before the range's handles, so the Tab sequence grows by one, not by a block each.
+  A block drawn on several days is one stop per day, and the stop is remembered by the block's `id`
+  where it has one, else by its index.
+- **The focus ring is the recipe's outset one** (`AVAILABILITY_BLOCK_BUTTON`), read beyond its
+  `--background` gap against the card or the off-hours `--muted` (3.28 and 3.01 at worst, noix
+  light). An inset ring was rejected: on the info fill it is `--ring` on `--primary`, 1.00 in five
+  theme and mode pairs of six, and on the other fills a ground no entry holds. A focused block is
+  lifted to layer 10 (ADR 0018, the split button's precedent) inside a cell that is `isolate`, so a
+  neighbouring block does not paint over its ring and the block stays under the sticky names.
+- **While the range can be moved, its edges' grips take a press** within about 5px of an edge, over
+  a block there.
+- **Left over** (`docs/residuals.md`): the range's layer over a focused ring, the ring over the
+  overlap ring, no block buttons on a phone's bar or in the day columns, and a short block under
+  the 24px target size.
+
 ## Stage 13: chat, as built (`stage-13-chat.html`, 2026-12-19)
 
 **Status: the first slice built in both packages on 2026-12-19** (decision 9): a new family, `chat`,
@@ -9704,3 +9786,1130 @@ keep their pointer events past its edges.
 `DerivedTone` the sketch named. Like every consumer pair it is the caller's to measure. No contract
 entry is added; every pairing is an entry's, and invariant 3's paragraph on the family gives the
 figures.
+
+## Stage 16: the compact appearance segment, as built (`stage-16-compact-picker-menu-slots-save-bar.html`, S1, 2026-12-23)
+
+**Status: built in both packages on 2026-12-23**, issue 169, with the owner's approved choices
+S1-1 to S1-3: `layout="segment"` on `AppearancePicker`, one group drawn alone at its container's
+full width. The root is `@container/appearance w-full` (`data-layout="segment"`) and holds, in
+order, the heading (only with `heading`, the panel's caps heading string), the reason's note
+(`NOTE` and `NOTE_PANEL` with `mb-2`, no `tabindex`) and the shipped `AppearanceSegment`, whose
+options take `min-w-0 flex-1 px-1 text-xs` at `size="sm"` and draw no check. The mode glyph takes
+`@max-[14.25rem]/appearance:hidden`; the theme group's track takes
+`@max-[17.5rem]/appearance:flex-col` and its options `@max-[17.5rem]/appearance:flex-none
+@max-[17.5rem]/appearance:justify-start @max-[17.5rem]/appearance:px-2`, swatches kept. Without
+`heading` the group is named by `aria-label`, with it by `aria-labelledby` on the heading. More
+than one group in `groups` (the default names four) draws the first in the picker's own order and
+warns once in development. Storage, the models, `persist` and its rollback are the other layouts'.
+Both suites compile the two thresholds with the workspace's Tailwind and assert the container
+queries they produce.
+
+**The contract.** No new pairing, as the page says: the resting option is the inherited
+`--muted-foreground` on `--muted`, 4.34 in kingfisher light, and the note is the shipped note's.
+
+**Deviations from the page.** None in a pixel or a string the page draws. Three things the page
+does not show:
+
+- The heading carries `data-slot="appearance-heading"`, which the page's sketch has no slot for.
+- The track keeps the shipped `flex-wrap`, which the page's `.seg2` does not write. It changes
+  nothing drawn: the options are `flex-1` with a basis of 0 and `min-w-0`, so they never wrap,
+  and a stacked column has no height to wrap in.
+- The page draws the mode and the theme group only. The two density groups can be drawn too, with
+  the same option strings and the same glyph threshold; the table density's four options are
+  narrow in a 228px box ("Comfortable" truncates), and no threshold of the page answers that.
+  A segment whose one group has nothing to offer (`groups: ['theme']` with no themes) draws its
+  root and nothing in it, as the other layouts drop an empty group.
+
+## Stage 16: the user menu's slots, as built (`stage-16-compact-picker-menu-slots-save-bar.html`, S2, 2026-12-23)
+
+**Status: built in both packages on 2026-12-23**, issue 170, with the owner's approved choices
+S2-1 to S2-3. `content` (a Vue slot, a React node prop) is drawn under the identity behind a
+separator, in `data-slot="user-menu-content"` with `px-2.5 pt-1 pb-2`; `footer` under the leaving
+row behind a separator, in `data-slot="user-menu-footer"` with `text-muted-foreground px-2.5
+pt-1.5 pb-1 text-[11px] leading-[1.4]`. React's `content` is left out of the trigger's attributes.
+With `content` the panel is `role="dialog"` named by the person (`aria-label`, no
+`aria-orientation`), holding the identity, the slot and a `role="menu"` of the rows named by the
+person too, and the trigger says `aria-haspopup="dialog"`; without it the panel is the shipped
+menu, which both suites pin by its markup. The family draws the Tab loop itself (core's
+`panelTabTarget`): the slot's controls in document order, then the rows as one stop, looping both
+ways, and only for a Tab pressed inside the panel (React hands a portalled overlay's key along the
+component tree, so a Tab in a menu a slot control opened would otherwise be taken). The slot keeps
+every keydown but Escape from the engine: React ends its own dispatch there and the key still
+reaches the document, Vue stops the key itself (`docs/residuals.md`). While the focus is inside the
+slot a pointer leaving a row does not take it to the panel (Vue cancels the engine's entry focus
+rather than undoing it), and the pointer moving onto a row takes it to that row. The menu family's panel learns the dialog
+form from a private key (`menu/panelDialog.ts` in Vue, where the panel is then drawn as-child over
+an element of its own because the engine writes `role="menu"` over a fallthrough; `PanelDialog`
+in React's `menu/menuContext.ts`, which the trigger reads too), and neither barrel exports it. The
+Vue trigger's `aria-haspopup="dialog"` is written by the family on its as-child button, whose own
+attribute wins the engine's merge.
+
+**The contract.** No new pairing, as the page says.
+
+**Deviations from the page.** None in a pixel or a class string the page draws. What the page
+does not show, or leaves open:
+
+- The rows' menu carries `data-slot="user-menu-rows"`, which the page's sketch has no slot for.
+- The dialog drops the engine's `aria-labelledby`, which points at the trigger, so it is named by
+  its `aria-label` alone; both suites assert the name behind either trigger.
+- Shift+Tab from the panel itself (where a press opens it) goes to the rows, the last stop; a slot
+  with no control leaves the rows as the only stop, so Tab stays on the row. The page names
+  neither case.
+- A slot that renders nothing (Vue) or a prop of `null`, `undefined`, `false` or `''` (React)
+  draws nothing, its separator and the dialog form included.
+- The playground's footer line reads "Version 1.4.2 · Connected to the bench" and its failed line
+  "Your choice was not saved, so the mode is back to what it was.", where the page writes
+  "Version 1.4.2 · Connected" and names the mode it went back to. Both are the caller's words.
+
+## Stage 17: the user menu's status line, as built (`stage-17-blocking-notice-user-menu-status.html`, S2, 2026-12-23)
+
+**Status: built in both packages on 2026-12-23**, issue 182, with the owner's approved choices
+S2-1 to S2-5. `status` (a Vue slot, a React node prop) is drawn in the open panel's identity under
+`secondary`, on a line of its own, in `data-slot="user-menu-status"` with `text-muted-foreground
+mt-1 flex min-w-0 max-w-full items-center gap-1.5 text-[11px]` and the id `<uid>-status`. It never
+replaces `secondary` and is drawn in neither trigger: the row trigger stays the name and
+`secondary`, named and described as before. While it is drawn the panel takes
+`aria-describedby` naming it: the `role="menu"` panel, or with `content` the `role="dialog"`, never
+the rows' own menu inside it. Both engines were probed first, and neither writes or overwrites the
+attribute: reka's menu content keeps a fallthrough `aria-describedby`, and in the dialog form the
+as-child merge carries it onto the dialog element; Radix's content spreads it and the menu family's
+`PANEL_STATE` does not take it off. Both suites assert the id on the panel in both forms. The slot
+is not a live region, which both docblocks say. A Vue slot that renders nothing, or a React prop of
+`null`, `undefined`, `false` or `''`, draws no line and describes nothing; without the slot the head
+is the shipped markup, which both suites pin. React's `status` is owned by no HTML attribute, so it
+needs no omission from the trigger's pass-through type; a suite asserts the trigger carries no
+`status` attribute.
+
+**The contract.** No new pairing, as the page says. The copy field's `--foreground` and the QR
+code's `--muted-foreground` entries on a 40% `--muted` wash over `--popover` name `user-menu/` as a
+site, for the chip in the slot.
+
+**Deviations from the page.** None in a pixel or a class string the page draws. What the page does
+not show, or leaves open:
+
+- The usage examples (`examples/user-menu.*`) show `PresenceChip` in `status`, as S2-5 asks, although
+  the house rule for examples keeps optional props out unless a family is meaningless without them.
+  The approved record decides it.
+- The playground's demonstration draws the avatar trigger with `secondary` and an available chip,
+  and beside it a row trigger with no `secondary` and an away chip until 14:30 set by hand, so the
+  row shows the name alone and its head the name and the status. The page draws the two states in
+  separate scenes.
+
+## Stage 17: the blocking screen's notice, as built (`stage-17-blocking-notice-user-menu-status.html`, S1, 2026-12-23)
+
+**Status: built in both packages on 2026-12-23**, issue 180, with the owner's approved choices
+S1-1 to S1-4. `notice` (a Vue slot, a React node prop) is drawn after `message` and before
+`status`, in both forms, in a `div` with `data-slot="blocking-screen-notice"`, the record's
+`NOTICE` string and `NOTICE_PAGE` (`mt-3.5 max-w-[44ch]`) or `NOTICE_OVERLAY` (`mt-1`), all three
+verbatim. In the overlay form the alertdialog's `aria-describedby` names the message and then the
+notice, each only while it is drawn (the notice alone when there is no message); the page form
+describes nothing. The notice is not live. A Vue slot that renders nothing (comments or
+whitespace only), or a React prop of `null`, `undefined`, `false`, or an empty or whitespace-only
+string, draws no notice and describes nothing; without it the panel's parts and its description
+are the shipped ones, which both suites pin. React's `notice` is owned by no HTML attribute, so it
+needs no omission from the root's pass-through type; a suite asserts the root carries no `notice`
+attribute.
+
+**The opening focus.** As the record proposes, core's `blockDocument` takes a fourth argument,
+`opening`: the opening focus goes to its first control (or to it, when it is one), and to the panel
+when it holds none, is `null`, or is not inside the panel; left out, the opening focus is the
+panel's first control, as before. It is read once: `focusInside`, which brings back a focus that
+left the panel, keeps taking the panel's first control, which may be a notice link (the record's
+third keyboard point). The family passes the action's box, or `null` when none is drawn, so the
+opening focus is "Try now", or the panel without an action, and with `busy` and no action (the
+28px spinner) the panel as well: a notice link never takes it. Without a notice nothing moves,
+because the action was already the panel's only place for a control; a link in the `logo` slot,
+which today's rule would have focused first, now also leaves the opening focus to the action, as
+the docblock always said.
+
+**The contract.** No new pairing, as the page says. The notice names `blocking-screen/` as a site
+on the neutral tone's `--foreground` on an opaque `--muted`, the search select action row's
+`--primary-on-wash` on an opaque `--muted` (its link), and `--ring` against `--muted` and against
+`--background` (the link's outset ring beyond and inside its gap).
+
+**Deviations from the page.** None in a pixel or a class string the page draws. What the page does
+not show, or leaves open:
+
+- The approved look is the reason note's colours, type and panel shape, not its string: the
+  appearance picker's note (`NOTE` with `NOTE_PANEL`) is a flex row for its glyph, where the notice
+  is a block that holds the caller's paragraphs, start-aligned (`w-full text-start`), with the
+  paragraph spacing and the link rules the record adds.
+- The usage examples are unchanged: `notice` is optional, and the house rule keeps an optional slot
+  out of an example the family is meaningful without.
+- The playground's scene is the record's page form ("Back shortly", the booking calendar's move,
+  two paragraphs and a status-page link, "Try now"), drawn in a block at 420px rather than the
+  viewport's height; its link points at an example address.
+
+## Stage 18: compact fields, a flush card, a solid destructive button, horizontal links (`stage-18-compact-fields-flush-card-solid-destructive-link-bar.html`, 2026-12-23)
+
+**Status: approved by the owner on 2026-12-23, with every recommended choice** (F1-1 to F1-5,
+F2-1 to F2-3, F3-1 to F3-6 with F3-5 option A, F4-1 to F4-4). F2 is built (below, "as built"); the rest is not yet. Four requests on
+families that ship in both packages, each with its scenes in light and dark in all three themes,
+its proposed class strings, every pairing measured in the six theme/mode pairs, and the choices
+the owner took, recommendation first.
+
+- **F1 (issues 194 and 199), one compact size.** `size="sm"` on `Input` and on `SearchSelect`'s
+  trigger, `SelectTrigger`'s shipped `sm` restated (`h-7`, the corner at
+  `min(var(--radius-md),10px)`, which is the same 8, 6 and 10px as `Button`'s `sm` cap in the three
+  themes), the text, edge, ring, invalid edge and fade unchanged, `Input`'s 16px phone text kept.
+  The trigger's glyphs drop to 14px and its clear button moves in to `right-[26px]`. A filter bar is
+  the caller's `flex flex-wrap gap-2`; one that scrolls owes `p-1 -m-1`. No new pairing.
+- **F2 (issue 197), a flush card.** `flush` drops the root's `py-4 gap-4`; the header takes `py-4`,
+  the content `pb-4` (and `pt-4` first), the footer is unchanged, and a bare child such as a
+  `DataTable flush` runs edge to edge, its `border-t` the one rule under the header. No new pairing.
+- **F3 (issue 198, and CLAUDE.md invariant 3, item 3), a solid destructive button.**
+  `variant="destructive-solid"`: `--background` on `--destructive` (the urgent count's entry, 4.90
+  at worst), its hover 10% `--foreground` mixed into the fill in sRGB (5.81 at worst, kingfisher
+  light), the stage's one new pairing; `bg-destructive/90` is rejected at 4.61. The parked hover of
+  the wash variant is put as options: A, the hover is the solid rest (approved; 4.90 at worst,
+  removing the two recorded hover entries), B, the wash kept with a full-strength edge (ink 4.63,
+  edge 4.11), C, a darker ink with no role. `warning` follows the choice, and `ConfirmDialog
+tone="danger"` draws the solid variant.
+- **F4 (issue 201), horizontal links.** No new family: `Tabs kind="links"` already draws a named
+  `nav` of door links with `aria-current`, `onNavigate` in React and `scroll`, `wrap` or `menu`
+  overflow. The page draws it on a record page, in a top bar (`barClass="border-b-0"`) and at
+  375px, and adds a core helper, `currentLink(items, path, { match })`, for a segment-aware
+  prefix match. Two alternative top-bar looks are drawn and not chosen; the pill one keeps the
+  outset ring because an inset one reads 2.85 in noix light. No new pairing for the approved look.
+
+### F1, the compact size, as built (issues 194 and 199, 2026-12-23)
+
+**Status: built in both packages on 2026-12-23**, with the owner's approved choices F1-1 to F1-5.
+`Input` takes `size?: 'sm' | 'default' | 'lg'` and `SearchSelect` `size?: 'sm' | 'default'`. At
+`sm` the field adds the page's `h-7 rounded-[min(var(--radius-md),10px)] py-0.5` over its default
+string (`px-2.5` and `text-base md:text-sm` kept), and the trigger adds `h-7 gap-1
+rounded-[min(var(--radius-md),10px)] px-2 py-0.5 [&_svg:not([class*=size-])]:size-3.5`, its clear
+button `right-[26px] [&_svg:not([class*=size-])]:size-3.5` and its label's clear room `pr-5`. Every
+colour, the ring, the invalid edge and halo and the fade are the default's. The siblings (F1-5),
+`TimeZoneSelect` among them, keep their one size: the React `TimeZoneSelectProps` leaves `size`
+out of its type, as the Vue field's props do not declare it. In Vue a `size` attribute still falls through to
+`SearchSelect` and draws the compact trigger, untyped; the field's docblock says so.
+
+**The contract.** No new pairing, as the page says.
+
+**Deviations from the page.** None in a pixel. What the page does not show, or leaves open:
+
+- `data-size` is drawn for a size other than `default` only, on the input and on the trigger, so a
+  field or a select given no size (or `default`) draws the markup it drew before; the page's API
+  note says `data-size` without saying when. `Input size="lg"` now writes `data-size="lg"` too.
+- The family's own glyphs carry `size-4`, which the page's `[&_svg:not([class*=size-])]` does not
+  reach, so at `sm` the default chevron and clear glyph are given `size-3.5` themselves; the page's
+  rule is kept for a caller's glyph in the `chevron-icon` or `clear-icon` slot (React:
+  `chevronIcon`, `clearIcon`) that names no size. A mark's glyph (`option-mark`, React `renderMark`) drops to 14px
+  at `sm` too, a package icon's `size-4` included, by `[&_[data-slot=search-select-mark]_svg]:size-3.5`
+  on the trigger.
+- A trailing hint (`hintInTrigger`) or the unavailable tag keeps the clear room after itself at
+  `me-5` in place of `me-6`, the label's `pr-5` beside it; the page names only the label.
+- Under `data-brix-control-size="touch"` the touch rules raise an `sm` field and trigger as they
+  raise the default ones (height, type, padding, corner); they restate no `gap`, so an `sm`
+  trigger keeps its 4px gap there, and its clear button still sits clear of the chevron.
+- The contract takes no new entry: the sites of the field-ground, resting-edge, invalid-edge and
+  focus-ring entries now name `input/Input.vue` and `search-select/SearchSelect.vue`, `sm` included.
+- The playgrounds draw the filter bar, the trigger's states at `sm` and the field's states at `sm`
+  on the search select's page, and the field's states and a filter bar in a card's header on the
+  input's page. The phone and the scrolling bar (F1-3) and the chip look (F1-4 B) are not drawn:
+  the bar is the caller's, and the chip was not chosen.
+
+**F4 as built (2026-12-23).** Built as approved (F4-1 A, F4-2 A, F4-3 A, F4-4 none), with one
+change of name. The segment-aware match is core's `currentLink(targets, current, match)`, which the
+link door's current marking (issue 202) added first: `match` is `'exact'` by default, the root and
+a route object match exactly only, a fragment and a trailing slash are ignored, the longest destination
+wins, and of two equal ones the earlier one whose query the path holds, else the earlier. The page's `currentLink(items, path, { match })`
+is therefore the thin adapter `currentLinkItem(items, path, { match })` in core's `linkBar.ts`: it
+reads the items' `to`, hands them to `currentLink`, defaults `match` to `'prefix'` (a bar marks the
+section a page is in) and gives back the item's `value` for `modelValue` (`value` in React). No
+class string and no pairing changed. Both playgrounds draw the record page and the top bar on the
+Tabs page over paths that exist nowhere (a stand-in door whose `navigate` writes the path,
+`onNavigate` in React). The usage example of Tabs is unchanged: a family has one, and the helper's
+entry is in the functions reference.
+
+### Stage 18, F2: the flush card, as built (issue 197, 2026-12-23)
+
+**Status: built in both packages**, with the owner's approved choices F2-1 to F2-3. `Card` takes
+`flush` (a boolean, `data-flush` on the root, written empty and only when set). `CardHeader` and
+`CardContent` read it through the card's group, `CardFooter` is unchanged, and a bare child
+(a flush `DataTable`, a list) runs to the edges, clipped by the card's `overflow-hidden` and
+`rounded-xl`. Both suites compile the strings the parts draw and read the rules that come out. The
+Card docblock says that the table's top rule is the only line under the header, so a header takes no
+`border-b`.
+
+**The contract.** No new pairing, as the page says; the flush table's rule, header row and cells are
+the entries the page names.
+
+**Deviation from the page's class strings: the root's two rules are written twice.** The page
+puts `data-flush:gap-0 data-flush:py-0` on the root and says they win for `size="sm"` by being
+written after the size rules. Compiled with the workspace's Tailwind (4.3.5) the order is the other
+one: `[data-flush]` rules come out before `[data-size="sm"]` rules and have the same reach, so a
+small flush card kept its `py-3 gap-3`. The root therefore also carries
+`data-[size=sm]:data-flush:gap-0 data-[size=sm]:data-flush:py-0`, a compound attribute rule that
+is stronger whatever the order. The header and content strings are the page's, with the small
+size's compound rule (`group-data-[size=sm]/card:group-data-flush/card:…`) already stronger. The
+content's small-size values are `pb-3` and `first:pt-3`, as the page's "and 3 under size=sm" says.
+
+**Open edge.** The group is the card, so a card that is not flush, nested in a flush one, draws
+the outer card's flush room in its header and content on top of its own, as a nested card reads the
+outer card's size today; and a flush card inside a small card takes the small header and content
+padding. Not changed, and both docblocks say it. `SettingsCard` (React) omits `flush` from its
+props, where it would be a no-op; the Vue one does not declare it.
+
+**Playgrounds.** Both card pages draw the page's four scenes in a block "A flush card" (a table with
+a header and a footer, a list with no footer, a table alone, content before a table), with the
+bicycle workshop's parts and mechanics. The usage examples stay as they were: `flush` is optional
+and the family is not meaningless without it.
+
+## Stage 18: the solid destructive button, as built (`stage-18-compact-fields-flush-card-solid-destructive-link-bar.html`, F3, 2026-12-23)
+
+**Status: built in both packages on 2026-12-23**, issue 198, with the owner's approved choices F3-1
+to F3-6 and F3-5 option A. `Button` takes a ninth variant, `destructive-solid`: `bg-destructive
+text-background hover:bg-[color-mix(in_srgb,var(--destructive)_90%,var(--foreground))]`, the page's
+colour with its operands written the other way round (below), with the base recipe's ring, invalid edge and fade. The wash variant's hover is the solid
+rest (`hover:bg-destructive hover:text-background`), `warning`'s a solid `--warning` under
+`--warning-foreground`, and `ConfirmDialog` with `tone="danger"` draws its confirm button with the
+solid variant, and so does every caller of it with that tone, the dialog's discard question
+included. A disabled-with-a-reason button of the new variant halves its fill and ink
+(`bg-destructive/50 text-background/50`, and the hover restated at half), and the two wash variants'
+faded hover restates the faded ink as well, because their hover now changes the ink.
+
+**The contract.** The five hover entries of the two wash variants go (the destructive hover's two,
+recorded at 3.58-4.68, and the warning hover's three), and the new pairing is the last of `pairs`:
+`--background` on 10% `--foreground` over `--destructive`, enforced at 4.5:1, reading 5.81 7.52 7.45
+6.83 6.54 8.04 in house order on the gate's pair path, the page's figures. The hovered fill against
+the page and a panel, which the page measures and names no entry for, is two new enforced
+indicators, the mix spelled as the ink (`--foreground` at 0.1 over `--destructive`) against
+`--background` and `--popover`: 5.81 7.52 7.45 6.83 6.54 8.04 and 5.81 6.81 7.45 6.31 6.54 7.35.
+The resting pair (the urgent count's), the warning pair, the fill's `--destructive` and `--warning`
+indicators against the page and the panel, and the ring's against both name the button as a site.
+`pairs` goes from 114 to 110 and `indicators` from 136 to 138.
+
+**Deviations from the page.**
+
+- The page's hover strings for option A and for warning are bare `hover:` utilities; as built they
+  are also restated under `dark:` (`dark:hover:bg-destructive`, `dark:hover:bg-warning`, in place of
+  the `/30` washes). Both variants keep `dark:bg-*/10`, which ties with a bare `hover:` fill on
+  specificity and is emitted after it, so without the restatement a hovered wash button in dark kept
+  its 10% wash under `--background` ink. `buttonCascade.test.*` compiles the strings and resolves
+  both modes.
+- The page's comment beside the new variant names `dark:aria-invalid:border-destructive`; the base
+  already carries it, so the variant's string does not repeat it.
+- The hover's operands are swapped: the page writes `color-mix(in_srgb,var(--foreground)_10%,
+var(--destructive))`, as built it is `color-mix(in_srgb,var(--destructive)_90%,var(--foreground))`,
+  the same sRGB colour. Tailwind emits an arbitrary `color-mix()` fill twice, a fallback of its first
+  colour and the mix behind `@supports (color: color-mix(in lab, red, red))`; with the page's order
+  a browser that cannot read `color-mix()` drew the hovered button as `--background` on
+  `--foreground`, and with the swap it draws the resting `--destructive`, so the fallback is the
+  solid rest. The contract entry and the figures are unchanged (5.81 at worst), and the cascade
+  suites resolve the swapped string.
+- The playground draws the page's scenes in one block on the button page: the solid variant with
+  a glyph, plain, disabled and at `sm`; a panel with the wash's "Remove parts" beside the solid
+  "Delete job"; and a danger confirmation opened from an outline button. The focused and hovered
+  states are left to the pointer and the keyboard, as the page's other demos are.
+
+## Stage 19: a dialog's note, a phone tab bar, a range band, a map of many points (`stage-19-note-tab-bar-range-band-map.html`, 2026-12-23)
+
+**Status: approved by the owner on 2026-12-23, with every recommendation the page prints. T1 is
+built (below); the rest of the page is not built yet.** Four pieces of work, each with its choices numbered on the page and the
+approved one first in each.
+
+- **T1, a note on the confirm dialog** (issue 203). `note: string | readonly string[]` on
+  `ConfirmDialog`, one paragraph per string in `data-slot="confirm-dialog-note"`, drawn after the
+  warning and before the error, in the description's `--muted-foreground` at 12px behind a 14px
+  info glyph in the same ink. It takes no tone. The dialog's sr-only description becomes the
+  description, the warning and the note, in the order drawn (T1-4 D2), which also describes the
+  warning for the first time. No new pairing: the forty-first of `pairs` and the forty-sixth of
+  `indicators`, 4.73 and 4.74 at worst (kingfisher light).
+- **T2, a tab bar for phones** (issue 204). `NavTabBar`, a part of the `nav` family: `items`, three
+  to five `NavNode` rows, and `more`, the rest of the nodes, sections included, which a last "More"
+  entry opens in the dialog family's sheet drawn by a `NavSidebar` column. The current entry
+  matches `current` and carries `aria-current="page"`; a count is the column's count pill at the
+  icon's top end. The bar is the column's `--sidebar` ground, so every pairing it draws is an entry
+  already (the current ink on its `--sidebar-accent` pill 5.11, the `--accent-base` bar 3.12 and
+  the inset ring 3.12, all noix light at worst); one new recorded indicator, the sheet's handle,
+  `--border` against `--sidebar` at 1.20-1.43. A `tab-bar` slot on `FrameSidebar` draws it in the
+  frame's flow below `md` (`hideFrom`), and `--brix-nav-tab-bar-height` (3.5rem, 4rem at the
+  touch size) serves a bar placed `fixed` at layer 30 outside a frame. Entries are 56px high, 64px
+  at the touch size; the bottom safe area is padding under the cells. The accent sets are not
+  measured against the bar, as they are not against the column (kingfisher's amber `--accent-base`
+  reads 2.91 there, invariant 3).
+- **T3, a range band on the line chart** (issue 205). `range: { low, high }` on a `LineSeries`,
+  drawn as a 14% wash of the series' role in both modes, under the grid, with the line in the
+  casing the area already brings, so the line keeps the card the `series` entry measures (without
+  it `--series-5` would read 2.64 on its band in every light mode). Five new recorded indicators,
+  one per series role, the band against `--card`, 1.14-1.48. A range beside `area` wins and the
+  area is ignored. The readout puts the low and the high under the value in `--muted-foreground`;
+  three new label keys (`lineChartRange`, `lineChartReadoutRange`, `lineChartSummaryRange`) word the
+  readout, the status line and the summary. A band over a threshold band, and two bands
+  overlapping, are washes over washes and would go to `docs/residuals.md`.
+- **T4, a map of many points** (issue 206). `PointMap`, a new family behind its own door
+  (`point-map`) with `leaflet` as the optional peer, as `location-map`. `points` carry a state tone
+  or a colour tone and an optional `status`. Each marker is the location map's pin with its body in
+  the tone's dot fill and a glyph per state tone in `--background`, so the tone never rests on
+  colour alone; its two-tone edge holds at least 3.91 over any tile, and the body is always read
+  against its `--background` edge, the status dot's page entries (4.74 at worst). The markers are
+  one tab stop beside the map's own, roving in the caller's `points` order and clamping; Enter
+  opens a non-modal popup on `--popover` and reports `select`. The view fits the points on first
+  draw and on `fit()` or the plate's "Show all", never by itself. No clustering in this stage: the
+  library does it only through a second optional peer.
+
+The approved choices, numbered on the page: T1-1 to T1-4, T2-1 to T2-6, T3-1 to T3-4 and T4-1 to
+T4-6. When the page was approved no contract entry, label, class string or component existed for
+any of them; the entries, labels and residuals named above are what the build adds. T1, T2, T3
+and T4 are built, and their as-built notes follow this section's list.
+
+### Stage 19, T3: the range band on the line chart, as built (issue 205, 2026-12-24)
+
+**Status: built in both packages**, with the owner's approved choices T3-1 A (14% in both modes),
+T3-2 (no edges), T3-3 (the range wins over an area) and T3-4 A (the range under the value).
+`LineSeries` takes `range?: { low: (number | null)[]; high: (number | null)[] }`, padded with
+gaps like `values`. The band is drawn by a private plugin of the family (`brixRange`,
+`lineChartPlugins.ts`, the same file in both packages) in chart.js's `beforeDraw`, the hook the
+area's filler uses, so it sits under the grid; it is clipped to the plot. The readout's second
+line is the page's `READOUT_RANGE` (`text-muted-foreground col-start-2 col-span-2 -mt-[3px]
+tabular-nums`, `data-slot="line-chart-readout-range"`), and the legend's swatch draws the page's
+14 x 10 band (`data-slot="line-chart-series-range"`) behind the 2.5px line of a shown series. The
+three keys are in core's chart slice and in all six catalogues: `lineChartRange` ("{low} to
+{high}", the unit once after it), `lineChartReadoutRange` ("{label} {value}, {range}") and
+`lineChartSummaryRange` ("{summary}; a range is shown for {series}", the series joined by
+`Intl.ListFormat` in the chart's locale).
+
+**The contract.** The five recorded indicators the page names, the hundred-and-thirty-ninth to
+the hundred-and-forty-third of `indicators`, appended after the entries already there: each
+series role at 14% over `--card`, read against the card, not enforced. In house order (kingfisher light, kingfisher dark, graphite
+light, graphite dark, noix light, noix dark) `--series-1` reads 1.35 1.14 1.35 1.15 1.35 1.14,
+`--series-2` 1.28 1.21 1.28 1.22 1.28 1.22, `--series-3` 1.24 1.29 1.24 1.30 1.24 1.30,
+`--series-4` 1.19 1.36 1.19 1.39 1.19 1.37 and `--series-5` 1.15 1.46 1.15 1.48 1.15 1.47, so
+1.14-1.48 together, as the page says. The reused entries name the band as a site: the forty-first
+of `pairs` (the readout's range line), the sixty-eighth (the readout's value), the fifty-first and
+fifty-second (the threshold labels on their plates) and the threshold lines' and the crosshair's
+indicators on a card (in their casing). The `series` entry has no site field and is unchanged.
+
+**Deviations from the page, and what it left open.** None in a pixel. What the page does not show:
+
+- **The value axis takes the band's reach in as suggested ends.** chart.js reads only the lines'
+  values, so the lows and highs of the shown ranges are handed to the y scale as `suggestedMin`
+  and `suggestedMax` (with the thresholds' room, where there are thresholds). A range takes no zero
+  in, where an area does.
+- **A timestamp alone between gaps takes no band**, as the page's drawing does; a range with no two
+  places in a row that have both a low and a high is not drawn at all, and then the readout, the
+  status line, the summary, the legend and the casing do not mention it either.
+- **The readout writes no range where the low or the high is a gap** at the crosshair, and the
+  status line then says the value alone. A range without a value still draws its band, and a value
+  of `–` keeps its range line.
+- **A chart whose values are all gaps but whose range draws a band is not empty**: it draws the
+  band, where before a chart with no value showed its empty state.
+- **A caller's `summary` replaces the clause too**, as it replaces the computed summary.
+
+**Playgrounds.** Both chart pages draw the page's three scenes in a block "A range band" after the
+area's: the front bay alone, the two bays overlapping with the warning band above 26 °C, and the
+same chart with the back bay hidden. The back bay's bucket at 16:00 is a gap, so the scenes show
+the band's break. The view suites pin the swatches, the hidden series and the summary's clause. The
+usage examples are unchanged: `range` is optional and the family is not meaningless without it.
+
+### Stage 19, T1: the confirm dialog's note, as built (issue 203, 2026-12-24)
+
+**Status: built in both packages on 2026-12-24**, issue 203, with the owner's approved choices T1-1 A,
+T1-2 P3, T1-3 B and T1-4 D2. `ConfirmDialog` takes `note: string | readonly string[]`: one
+paragraph per string in `data-slot="confirm-dialog-note"`, after the warning and before the refusal,
+in `text-muted-foreground grid grid-cols-[14px_minmax(0,1fr)] gap-x-2 gap-y-1 text-xs
+leading-[1.45]` behind the info glyph (`row-span-full mt-0.5 size-3.5`, `aria-hidden`), each line
+`col-start-2`. It takes no tone. The dialog's screen-reader description is the description, the
+warning and the note joined with a space in the order drawn, else the title.
+
+**The contract.** No new entry: the note's ink is the secondary ink on a popover (the forty-first of
+`pairs`, 4.73 at worst, kingfisher light) and its glyph that ink against `--popover` (the
+forty-sixth of `indicators`, 4.74), and both sites now name `confirm-dialog/ConfirmDialog.vue`.
+
+**Deviations from the page.**
+
+- An empty string inside a list draws no paragraph either, and a note whose every string is empty
+  draws no block at all; the page names only the empty string and the empty list.
+- The page names the note's pair the forty-third of `pairs`. It is the forty-first
+  (`--muted-foreground` on `--popover`); the forty-third is `--background` on a solid `--destructive`.
+- The page's glyph is a lucide `Info`; as built it is the family's own `InfoIcon` from `icon/`.
+- The page's slot variant of T1-1 B (a link in the note) was not chosen and is not built.
+- The playground draws the page's first two scenes (the session with one note, the second factor
+  with a list of two) in a block of the states section, and the measured open state, the danger
+  dialog with a refusal, carries a note too, so the contrast instrument reads it on its panel.
+  The page's look and position alternatives are not drawn.
+
+### Stage 19, T2: the phone tab bar, as built (issue 204, 2026-12-24)
+
+**Status: built in both packages on 2026-12-24**, issue 204, with every approved choice T2-1 to
+T2-6. `NavTabBar` in both packages, `FrameSidebar`'s `tab-bar` slot (React
+`tabBar`) and `--brix-nav-tab-bar-height`, with the page's class strings and figures. Where the build
+differs from the page, or adds what the page does not say:
+
+- **Three strings the page does not list.** The entries sit in a list (`NAV_TAB_LIST`, a `<ul>`, and
+  `NAV_TAB_ITEM`, each `<li>`), because the page's markup is a landmark holding a list; and
+  `NAV_TAB` carries `cursor-pointer`, since an entry without `to` is a `<button>`.
+- **The resting glyph is faded, not the pill.** `NAV_TAB_PILL_REST` is `[&>svg]:opacity-[0.72]`
+  rather than the column's rest class on the pill, so the count pill inside it keeps its full ink
+  and its gated pairing.
+- **More is described, not renamed.** Its waiting words (`navMenuWaiting` with the sheet's total)
+  are an `aria-describedby` span, as the page says, where `NavMenuButton` puts them in its name.
+  More's dot takes the danger tone when any count in the sheet is danger (core's new
+  `navCountTone`), and More takes the current look and `data-current`, never `aria-current`, when
+  the current page is in its sheet: the sheet's row carries it.
+- **Where it sits.** The bar knows it is in the frame's slot through a private provider round the
+  slot; anywhere else it is `fixed` on layer 30. The slot's row is the frame's last, after the
+  footer, and in `scroll="document"` it is `sticky bottom-0 z-30`.
+- **A followed row closes the sheet.** `NavSidebar` now passes an enclosing follow handler on when
+  it is not itself a closing drawer, so the sheet's column closes the sheet as a drawer closes
+  itself; a modified press does not.
+- **The touch size.** `--brix-nav-tab-bar-height` is 3.5rem in the wiring, in `:where(:root,
+:host)`, and 4rem under `[data-brix-control-size='touch']` set where the attribute is: the one
+  rule in `control-size.css` without a descendant step and a slot, pinned by name. The entries
+  declare the 48px floor there; their labels are 12px and the pill 64 x 32 with a 24px glyph. The
+  sheet's rows are 44px at the normal size and the navigation rows' 48px at the touch size.
+- **The height carries a fallback.** `NAV_TAB_BAR` reads
+  `var(--brix-nav-tab-bar-height,3.5rem)`, where the page writes no fallback, so a bar drawn
+  without the tokens wiring keeps its normal height (and the packages' role check, which reads a
+  bare `var()` as a role, passes it as it passes the frame's bar height).
+- **The touch scene marks Parts current rather than focused.** The page's touch scene focuses
+  Parts; a static playground scene cannot hold a focus, so it makes Parts the current entry.
+- **Not enforced.** Three to five entries is documented, not checked; a `section` or a group in
+  `items` is not drawn in the bar.
+
+### Stage 19, T4: the map of many points, as built (issue 206, 2026-12-24)
+
+**Status: built in both packages**, with the owner's approved choices T4-1 to T4-6. `PointMap` is a
+new family behind the `point-map` door in both packages, with `leaflet` the optional peer it shares
+with `location-map`; core holds the frame (`pointMapFrame`, `POINT_MAP_ONE_ZOOM`,
+`POINT_MAP_EMPTY_ZOOM`) and the label slice (`POINT_MAP_LABELS`).
+
+**The contract.** No new entry, as the page says. The sites the page names were added to the
+entries that hold them: the five state bodies and the untoned body against `--background`, the
+recipe's ring against its gap and against `--popover`, the popup's title, status words and link on
+`--popover`, its status dots against `--popover`, the empty plate's `--foreground` on
+`--background`, and the location map's box edge and loading lines.
+
+**Deviations from the page.**
+
+- **The loader is the location map's.** The door has no `loadMap` of its own: it imports
+  `location-map/loadMap.ts` (and in React `location-map/useLeafletMap.ts`), so the one module that
+  names the library's code stays one. The location map's driver gained `fit`, `show` and `panBy`
+  for it, and its library type `fitBounds` and `panBy`; the location map draws nothing new.
+- **`z-10`, not `z-[1]`.** The open marker is raised with `z-10` inside the markers' own `isolate`
+  layer, because the stacking scale (ADR 0018) has no layer 1 and its test refuses one.
+- **No `pointMapClose`.** The close button reads the existing common `close` word ("Close"), which
+  the slice names, rather than a second key with the same English.
+- **Fit padding.** The page's room for a pin is 40px above and 24px at the sides; the foot takes
+  24px too, and a fit never zooms in past 15, the zoom one point opens at, so two points a street
+  apart do not fill the box.
+- **The popup is kept inside the box by panning the map**, once, as it opens; the page says "kept
+  inside the box" without saying how.
+- **The glyphs are drawn inline**, as the pin is: no icon was added.
+- **The popup's ring gap is `--background`**, the house recipe's `ring-offset-background`, not the
+  page's `--popover`: the close button's and a slot link's ring sit on a page-coloured seam inside
+  the popup, the recipe's known deviation (the shipped themes bind the two to one value in light).
+- **A refused colour draws the untoned pin** (the location map's `--primary` body), where the badge,
+  the chip and the status dot fall back to the neutral tone: a neutral marker would carry the ring
+  glyph and say "neutral", which the caller did not ask for.
+- **The strings carry their place.** `POINT_MAP_MARKER` is `LOCATION_MAP_MARKER`'s classes
+  written out with the page's `cursor-pointer outline-none` after them, one constant in the
+  family's own file. The popup adds `absolute z-20 -translate-x-1/2
+-translate-y-[calc(100%+50px)] leading-[1.4]` to the page's panel look, which places it above
+  its marker's head, and the empty plate adds the centring (`absolute top-1/2 left-1/2 grid
+max-w-[80%] -translate-x-1/2 -translate-y-1/2 justify-items-center gap-1.5 text-center`). Both
+  layers are ADR 0018's by meaning, inside the map's `isolate` box: `z-10` is layering inside one
+  component (the open marker over the others), `z-20` a panel anchored inside the page.
+
+**What is left.** In `docs/residuals.md`, "Point map": no clustering, the popup's place unseen in a
+browser, the colour tone measured at run time only, points across the date line, the markers' touch
+size and the arrows that ignore the reading direction.
+
+**Playgrounds.** Both point map pages draw the page's scenes: the five vans and the pick-up point
+(the popup opens on a press, with the page's job line and link), the marker legend, one point at zoom
+15, no points at zoom 3 with the plate, and tiles that cannot be drawn; and a button that calls
+`fit()`. The page's open popup is a declared open state on both pages ("Van 3's popup open", a
+press on its marker), so the walk reads the popup's pairings on `--popover`; the focused marker is
+reached by Tab only, because a script's focus sets no `:focus-visible`.
+
+## Stage 20: a sortable tree for page content (`stage-20-sortable-tree.html`, 2026-12-24)
+
+**Status: approved by the owner on 2026-12-24, with every recommendation the page prints. Built
+as S1 (below, "as built").** One piece of work, S1
+(issue 208), with its choices numbered on the page and the recommended one first in each.
+
+- **S1-1, the home.** A new family, `SortableTree` (`sortable-tree/`, in the barrel), on page
+  ground, recommended over `TreeNav` with a page surface (every nav row string names a sidebar
+  role, and the rows are links with one aria-hidden kebab and no selection), over the data table's
+  tree rows made movable (a carry inside a `treegrid` whose arrows already walk cells; right for a
+  tree with columns, and a later piece then) and over a nested `SortableGroup`, which ADR 0043
+  closes. The new family reuses core's `treeNavMove.ts` whole: the places, the keys, the pointer's
+  quarters, the sub-tree a row cannot go into and the carry's words.
+- **S1-2, core.** The move logic moves to a neutral `treeMove.ts` (`moveTreeRow`, `treeCarryKey`,
+  `treePointerPlace`, `treeSubtree`, `treeCarryWords`), and `treeNavMove.ts` re-exports each under
+  its shipped name, so `TreeNav` and its callers change nothing; the other way imports the
+  `treeNav*` names as they ship.
+- **S1-4 to S1-6, the role and the keys.** `role="tree"` with a roving `tabindex`, the fourth
+  "Keyboard ends" pattern as `TreeNav` draws it; the row's buttons are `aria-hidden` pointer targets
+  with `tabindex="-1"`, each mirrored as a row of the row's menu (Shift+F10, the ContextMenu key,
+  the kebab on a phone), "Move" first. Space lifts and Enter selects, as on the calendar and the
+  timeline, except inside a running type-ahead prefix, where Space stays a character. The carry is
+  `TreeNav`'s, with its depth axis, ArrowRight going into the row above, a leaf included. A pointer
+  drags by the sortable list's grip only, which is no tab stop; a lock in its place means the row
+  cannot be lifted, and it still takes rows beside it and into it, as core's places stand. Where
+  there is no hover, and below `sm`, TreeNav's kebab (`aria-hidden`, no tab stop) opens the menu;
+  a screen reader on a touch screen still has no way to it, TreeNav's gap too, for
+  `docs/residuals.md`.
+- **S1-7, the selection.** One selected row (`selected`, a key or `null`), drawn as the message
+  list's active row: the opaque `--muted` and a 3px `--primary` bar, the second value turning
+  `--foreground` (4.34 in `--muted-foreground` in kingfisher light otherwise). A 10% `--primary`
+  wash is rejected because it is the "into" mark's fill.
+- **S1-8, into a leaf.** The "into" mark (`TREE_NAV_ROW_DROP` restated: a 10% `--primary` wash in a
+  2px dashed `--primary` edge, inset) on a leaf's middle half, as core's quarters read it, and the
+  keyboard's ArrowRight; no row ever draws an empty slot. A drop line one level in, read from the
+  pointer's x, is drawn and not recommended.
+- **S1-9, the answer.** `TreeNav`'s answered `onMove` (`{ key, parentKey, index, row, from }`,
+  answered with a boolean, a reason or a promise of one), and, because a page has room for it, a
+  busy row drawn at its new place with `aria-busy` and the Spinner while a promise waits, and
+  `SORTABLE_REFUSAL`'s line under the tree for 6 seconds when a reason puts the row back. The
+  caller checks a cycle on its side as well; the tree never offers a row's own sub-tree.
+- **S1-13, a shut row under a pointer drag** does not open, as `TreeNav`'s own drag does not; the
+  other way wires TreeNav's 700 ms hover-open into the move.
+- **S1-10 to S1-12.** 20px a level from a 4px start, capped at `indentLimit` (8), no guide lines;
+  below `sm` the actions fold into the kebab, rows 44px and buttons 36px at the touch size; an
+  empty tree draws one line in `SORTABLE_EMPTY`'s look ("Nothing here yet.") or the caller's
+  `empty` slot.
+
+**The contract.** Two new indicators, enforced at 3:1: the chevron, handle and action glyphs on a
+row that carries the "into" mark, `--muted-foreground` against the 10% `--primary` wash, spelled
+the wash as the ink and the glyph as the ground, over `--background` (4.00 6.47 4.76 6.72 4.81 7.18
+in house order) and over `--card` (4.00 5.59 4.76 6.13 4.81 6.44), kingfisher light the thinnest;
+they would be the next two of `indicators` (the hundred-and-thirty-seventh and
+hundred-and-thirty-eighth of today's 136, later if stage 19's six pending indicators land first),
+and `pairs` stays at 114. A danger action's glyph is `--muted-foreground` at rest and
+`--destructive` only on its own hovered `--muted` fill (4.50 at worst, kingfisher light), so it
+never sits in `--destructive` on a wash that has no entry. Every other pairing is an entry already and would name the family as a site;
+the page lists them with their ordinals. The inset focus ring on a marked row reads 2.85 in noix
+light (the recorded hundred-and-twenty-first and hundred-and-twenty-second of `indicators`, the
+data table's drop mark), under 3:1, and travels with the owner's ring bundle. The second value on
+the "into" wash would read 4.00 in kingfisher light, so it turns `--foreground` there.
+
+**What the build would add beyond the page.** Four label keys in all six catalogues
+(`sortableTree`, `sortableTreeMoving`, `sortableTreeHintInto`, `sortableTreeEmpty`), the carry's
+sentences shared with `TreeNav` through `labels/common.ts`; the tree as a new kind of inset focus
+ring in the control-state recipe (the row, `ring-2 ring-inset ring-ring`, for the navigation row's
+reason: rows sit edge to edge with a 1px gap); and the family named in the carried-item paragraph
+of "Keyboard ends".
+
+### Stage 20, S1: the sortable tree, as built (issue 208, 2026-12-24)
+
+**Status: built in both packages**, with every recommendation the page prints. `SortableTree` is in
+the barrel of both packages with the types `SortableTreeNode`, `SortableTreeAction`,
+`SortableTreeMoveRequest`, `SortableTreeMoveAnswer` and `SortableTreeRowEndProps`. Core holds the
+move logic in `treeMove.ts` (`moveTreeRow`, `treeCarryHome`, `treeCarryResolve`, `treeCarryKey`,
+`treeCarryWords`, `treePointerPlace`, `treeSubtree`, the types and a `TreeMoveNode`), and
+`treeNavMove.ts` re-exports every one under its shipped `treeNav` name, the same functions. The
+carry's sentences moved to `labels/common.ts` with their keys and words unchanged; the four new
+keys are in all six catalogues.
+
+**The contract.** The two new indicators are the hundred-and-forty-fifth and hundred-and-forty-sixth
+of `indicators` (144 when the family was rebased onto stage 19's tab bar and point map, 138 when the
+build began, not the page's 136), and `pairs` stays at 110 (not the page's 114): the page counted a
+contract with stage 19's pending entries in it. Every reused entry
+the page names, found by its spelling rather than its ordinal, names the family as a site.
+
+**Deviations from the page's class strings.**
+
+- **The indent is written inline, not through `--sortable-tree-depth`.** A row's
+  `ps-[calc(4px+var(--sortable-tree-depth)*20px)]` and the drop line's
+  `start-[calc(8px+var(--sortable-tree-depth)*20px)]` name a custom property the token contract
+  does not define, which `portability.test.ts` refuses in both packages. So the row carries
+  `padding-inline-start` and the line `inset-inline-start` in its `style`, from
+  `sortableTreeIndent(depth)` and `sortableTreeLineStart(depth)` (the same figures: 4px and 8px
+  plus 20px a level), and the line takes the depth of the row it is placed against, also where an
+  `after` edge is drawn under that row's last drawn descendant. The data table writes its tree
+  indent inline the same way.
+- `SORTABLE_TREE_DROP` writes `end-1` where `SORTABLE_DROP` writes `inset-x-1`, because the start
+  is the inline one above and `inset-x-1` would set it too.
+- `SORTABLE_TREE_FIXED` is 20px wide (`w-5`), where `SORTABLE_FIXED` is 24px, so that a locked
+  row's label lines up with a movable row's under the 20px handle the page draws.
+- `SORTABLE_TREE_TOGGLE` is `TREE_NAV_TOGGLE` at `size-4` without its `-me-1`, which tightens the
+  navigation row's wider gap and is not wanted on the tree's `gap-1.5`.
+- The page names the fold and the kebab and writes no string for them. As built the actions are
+  folded by `SORTABLE_TREE_ACTIONS_FOLD` (`max-sm:hidden [@media(hover:none)]:hidden`), and the
+  kebab is `SORTABLE_TREE_MORE`, the action's look behind `hidden … max-sm:grid
+[@media(hover:none)]:grid`. An action button carries `disabled:opacity-50` as well, for
+  `disabled`, and the action's `label` as its `title`.
+- The Spinner sits in a `SORTABLE_TREE_SPIN` box (`grid size-7 shrink-0 place-items-center`), the
+  action's box, so a busy row's end keeps its width.
+
+**Behaviour the page leaves open, as built.**
+
+- **Opening on a carry.** A keyboard carry into a shut row or a leaf opens it through the `open`
+  model, so the carried row stays in sight, and a held key never opens one. A cancel or a refusal
+  shuts every row the carry opened. A kept drop shuts the ones the row does not end in: its new
+  parent and that parent's ancestors stay open.
+- **The indent cap.** `indentLimit` counts levels drawn with an indent: a row's depth is
+  `min(level - 1, indentLimit - 1)`, so the default 8 indents up to seven steps (144px past the 4px
+  start), and a deeper row is drawn at that depth.
+- **Without `onMove`.** Nothing is movable whatever `movable` says: no handle, no lock, no Space
+  lift and no "Move", because nothing could keep a move.
+- **An empty tree.** Its line, or the caller's `empty`, is drawn after the `role="tree"` element
+  rather than in it, because a tree holds treeitems only.
+- **An action button.** A press on it does not take the focus (`pointerdown` is prevented), and the
+  row is focused before the action's `onSelect` runs, so the row is the opener a dialog gives the
+  focus back to.
+
+The row menu is named "Actions for {label}" (`sortableTree`).
+The hint bar's Space key is the sortable list's word (`sortableListKeySpace`). At the touch size
+(`control-size.css`) the row is 44px and the buttons and the kebab 36px; the handle and the chevron
+keep their box. The usage examples draw no actions, because neither package exports a glyph for
+them.
+
+**Playgrounds.** Both family pages draw the page's scenes that can be drawn live: the tree on the
+page with its buttons and the locked Tools, in a card, right to left, a caller that refuses a move
+into Brakes with its reason, a caller that answers after 1.5 seconds, an empty tree, the storage
+areas at 360px and the touch size, and a tree in a form. A carry, a drag and the "into" mark are
+the live trees' own.
+
+## Stage 21: the recurrence builder and timeline days (`stage-21-recurrence-timeline.html`, 2026-12-24)
+
+**Status: approved by the owner on 2026-12-24, with every recommendation the page prints.
+R and T are built ("Stage 21, R" and "Stage 21, T", below).** Two pieces of work, R (issue 219)
+and T (issue 220), each with its choices numbered on the page and the recommended one first.
+
+**R, the recurrence builder.** The builder's monthly and yearly rows offer only the start's own
+choices today, so a rule on another weekday (the last Friday with a Tuesday start) cannot be built
+and a stored one is kept as text. And `preview` lists the dates the browser expands, which a
+caller whose own service computes them can disagree with.
+
+- **R-1 A, the monthly row.** Two options, as the rule has two kinds: "On day 26" and "On the
+  [place] [weekday]", the two selects drawn under the option while it is chosen, a `role="group"`
+  named by the option's label and each select by `aria-label`, the cron builder's "At" row. They
+  open on the start's own place and weekday. A pattern the start is not on draws the weekly row's
+  off-start note. B adds a fourth option, "On another weekday"; C puts a segmented choice of the
+  kind before the selects.
+- **R-2 A, the yearly row.** The same row with a third select, the month. This reverses the
+  2026-12-22 note that left the month to the start: `parseRecurrence`, `recurrenceOffStart` and
+  `followStart` drop the assumption that a monthly or yearly rule holds its start. `followStart`
+  then moves only a place that was the old start's own. B frees the place and weekday only.
+- **R-3 A, the working day.** "Weekday (Monday to Friday)" ends the weekday select after a
+  separator, at any place, read and written as `BYDAY=MO,TU,WE,TH,FR;BYSETPOS=n` (1 to 4, or -1).
+  B keeps it to "last", as today.
+- **R-4 A, the caller's dates.** A prop, `occurrences`: the dates to list, in the shape the field
+  already lists, each with an optional `badge`. Given, the field expands nothing; a date is
+  excluded when `exdates` names it, as today, so the caller lists its excluded dates too.
+  `occurrencesLimited` draws the limit line. A kept rule lists the caller's dates too. B is an
+  `expand` function the field awaits, C a slot for the whole list.
+- **R-5 A, while the caller fetches.** `occurrencesPending` keeps the old dates at full ink with
+  their boxes disabled (`opacity-50`, the control alone), "Updating the dates…" beside a spinner
+  in the count's place and `aria-busy` on the group; `occurrencesError` draws "The dates could not
+  be listed." with "Try again" (`occurrences-retry`, React `onOccurrencesRetry`). B replaces the
+  list with the waiting line.
+- **R-6, the day of the month**, stays the start's day in this stage.
+
+**T, timeline days, on the availability grid's terms.** A row's window and a block's times are
+`'HH:MM'` on one unnamed day, so a window from 18:00 to 08:00, a test through the night and the
+night the clocks go back cannot be said. The page's first draft drew its own axis and head; on the
+owner's word ("match the mockup to the grid") it now takes the availability grid's wherever the
+timeline can.
+
+- **T-1 A, the time.** The grid's: instants (ISO with an offset, or epoch ms) read in
+  `timeZone`, written back by core's `availabilityInstant` with the zone's offset then. `'HH:MM'`
+  stays today's one-day form on today's own axis. B reads an end before its start as the next
+  day; C takes zone-less wall date-times.
+- **T-2 A, the axis.** The grid's core axis, with one shared change. `AvailabilityAxis` carries
+  each day's position and drawn instants (`starts`, `bounds`), so each day is as long as it really
+  is, and a second constructor, `availabilityRunAxis(start, end, timeZone)`, builds one run of hours
+  across days on the same type. The pieces, hour marks, instants and ranges are then the grid's
+  functions; no `timelineInstantAxis`. **What it changes for the grid:** only a day the clocks change
+  inside its shown hours (in Europe, hours that include 02:00 to 03:00). That day is drawn 60 minutes
+  wider or narrower instead of being cut at its last drawn minute or left with an empty hour, and
+  every later day moves by that much. A block or the range in the repeated hour is drawn where today
+  it is cut, and the day rules and day names follow `starts`. A grid with 07:00 to 19:00 draws
+  nothing differently, and its hour lines stay right because every real hour is 60 minutes. B is the
+  grid's axis as it ships, which cuts the long night and cannot draw a run from Friday 18:00 to
+  Saturday 10:00. C is a timeline-only axis (the first draft's).
+- **T-3 A, the day's boundary.** The grid's several-day head: 56px, with the day's name on its own
+  line (`AVAILABILITY_DAY_LABEL`, the grid's `dayName`) and the hours under it at 40px an hour. It
+  takes the grid's hour lines (`AVAILABILITY_TIMELINE`), its 2px day rule and its 18px of room at
+  each end. One day keeps the grid's 44px head at 56px an hour. B draws no day line, only the rule
+  and 00:00 in bold.
+- **T-4 A, the name column.** The grid's sticky name column (`AVAILABILITY_NAME`, at 160px) over
+  the timeline, and the grid's scroller with its `scroll-padding-inline`. The day's name stands at
+  its day's start, as in the grid. B also sticks the day's name (the first draft's).
+- **T-5 A, a block over midnight.** The grid's pieces joined where they meet at a midnight: one
+  block over the rule, its time plain, its name saying both days. B draws the pieces as the grid
+  does.
+- **T-6 A, the hours the clocks change.** The grid's rule for the skipped hour (no label, no
+  width). With the shared axis drawing the repeated hour, both its labels and a time inside it
+  carry the zone's short name ("02:00 GMT+2", "02:00 GMT+1"), in both families, which
+  `availabilityHourMarks` supports with a `repeat` on the hour's two marks. B is the grid's rule as
+  it ships: one label, plain times, "02:30–02:30".
+- **T-7 A, the zone.** The grid's "Times in {zone}" line (`AVAILABILITY_ZONE`,
+  `availabilityZoneName`) above the box, and in the rows' caption.
+
+**Where the timeline differs from the grid**, one line each:
+
+- **Lanes:** a row grows a lane for each overlapping block (its first lane the grid's 48px),
+  because a timeline row holds several blocks.
+- **Blocks:** a block keeps a title and a time in a tone's 10% wash, because it is read and edited,
+  where the grid's busy fill is a mark.
+- **The plate:** a block sits on an opaque `--card` plate (`TIMELINE_ROWS_PLATE`), because the
+  grid's hour lines and day rule would otherwise run through a translucent wash. Where one crosses
+  it, the danger ink reads **3.69** (kingfisher light) and the info ink **4.03** (noix light), by hand
+  and by no entry.
+- **One block:** a block is joined across midnight, because it is moved, resized and carried as one
+  thing.
+- **The name column:** it is 160px, because a row holds no face. It stays beside a scroller on a
+  phone, because the grid's phone bar has no titles and nothing to carry.
+- **The window:** a row's window keeps the timeline's closed time and edges, because a grid row's
+  working hours are a band inside one day.
+
+**Contract.** No new entry for either piece. In the builder: the option's and a select's
+`--foreground` on `--popover` (the eighty-seventh of `pairs`) and, in dark, on a 30% `--input`
+wash over it (the hundred-and-fifth); the circle and a select's edge `--muted-foreground` against
+`--popover` (the forty-sixth of `indicators`), the chosen circle `--primary` against it (the
+twenty-fifth), a select's ring against its `--background` gap (the eighty-sixth, 3.28 at worst,
+noix light); the list's rows (the sixty-eighth and forty-second of `pairs`) and the highlighted
+row's ring, `--ring` against `--accent`, recorded at **2.90** in noix light (the forty-ninth of
+`indicators`, the owner's ring bundle); the note (the forty-first of `pairs`) and its `--warning`
+glyph (the sixty-sixth of `indicators`). Under the field, the readings the list has drawn since
+issue 162, with the waiting words on the count's entries and the spinner on the box's. In the
+timeline: the day's name on the twenty-ninth of `pairs`, the hours on the twenty-sixth, the zone
+line above the box on the twenty-fifth, the grid's hour lines and day rule on the recorded `--border` entries against `--card` and `--muted` (the
+fifth and fourth of `indicators`), and the blocks' tones and rings as today, the rings on a tone's
+wash recorded at **2.81 to 2.87** in noix light. Every figure on the page is the gate's maths in
+all three themes and both dark preludes, in house order.
+
+### Stage 21, R: the recurrence builder, as built (issue 219, 2026-12-24)
+
+**Status: built in both packages**, with every recommendation the page prints. Core's
+`parseRecurrence` reads a monthly or yearly place at any weekday and month, and the working day at
+any place (`BYDAY=MO,TU,WE,TH,FR;BYSETPOS=n`, n in 1 to 4 or -1), and still keeps several places,
+several months and every part it does not know. `recurrenceOffStart` says a monthly or yearly
+pattern the start is not on, and `followStart` moves a place only when it was the old start's own;
+a working-day place follows to the new start's own working day where that is the first to fourth.
+`RecurrenceListedDate` is a new type of both packages. The eight new label keys are in all six
+catalogues.
+
+**The contract.** No new entry: `pairs` stays at 110 and `indicators` at 146. Every entry the page
+names, found by its spelling, names the family as a site; the danger badge on the page (the eighth
+of `pairs`) had no site at all and now has this one.
+
+**Deviations from the page.**
+
+- **The place's group is named by `aria-label`, not `aria-labelledby`.** The radio group's label
+  ids are its own and not reachable from outside, so the group carries the option's sentence as its
+  name, the same words.
+- **The weekday select is composed from the select's parts**, because `SelectField` draws no
+  separator; the place and the month are `SelectField`s at `w-auto`, the weekday's trigger
+  `w-auto` too.
+- **An eighth key beyond the page's seven, `recurrenceMonthOf` ("of")**, is the word between the weekday and the month
+  in the yearly place, drawn `aria-hidden`, because the group's name already says the sentence.
+- **The error line's words take a constant of their own**, `RECURRENCE_DATES_ERROR_TEXT`
+  (`text-destructive`), inside the page's `RECURRENCE_DATES_ERROR` line, so "Try again" keeps the
+  Show more look (`RECURRENCE_DATES_MORE`).
+- **A spinner without words.** The page's spinner sits beside the waiting words, so it is drawn
+  without its slot (`aria-hidden`, not a live region); the words are the count's, which the group's
+  description names.
+
+**Behaviour the page leaves open, as built.**
+
+- **Pending wins over the error**, so a retry shows the waiting look; a failed list draws no
+  dates, no count and no Show more, and the group then has no description.
+- **The group is drawn while pending or failed** even with no dates to keep. The caller's dates are
+  listed for a rule the field keeps as text, never for no repeat, and only under `preview`.
+- **"Try again" hands the focus to the group.** The button goes once the caller sets
+  `occurrencesPending`, so its press moves the focus to the dates' group, which takes
+  `tabindex="-1"` (after `nextTick` in Vue, in a layout effect in React), as Show more moves it to
+  the first date it shows. The group is then `aria-busy` with the waiting words as its description.
+- **A new `occurrences` array shows the first five again**, as a new list; the field's own list
+  keeps "Show more" shown as before. A caller fetching its first list passes `[]` with
+  `occurrencesPending` for the waiting look, and each `value` is unique in the list.
+- **A caller's badge wins**, `null` included; `occurrenceBadge` is asked only for a date whose
+  `badge` is `undefined`.
+- **R-6:** a stored `BYMONTHDAY` other than the start's day stays kept.
+
+**Playgrounds.** Both family pages draw the page's scenes: the last Friday from a Tuesday start,
+the fourth Thursday of November, the caller's dates with their badges and one excluded, the waiting
+list, the failed list on a card with "Try again", a kept rule with the caller's dates, and the
+caller's dates on a card right to left. A third declared open state opens the builder on the place
+the start is not on.
+
+### Stage 21, T: timeline days, as built (issue 220, 2026-12-24)
+
+**Status: built in both packages**, with every recommendation the page prints. `TimelineRows`
+takes `timeZone` and `locale`; a row's window, a block's times and `axis` take an instant (an ISO
+string with an offset, or epoch ms) as well as `'HH:MM'`, typed `TimelineTime`. Core adds
+`timelineForm`, `timelineRunAxis` and `timelineRunSpan` to `timelineRows.ts`, and to
+`availabilityGrid.ts` the axis's `starts` and `bounds`, `availabilityRunAxis`,
+`availabilityDayAt`, `availabilityRepeats`, `availabilityZoneShortName` and the hour marks'
+`repeat`. `'HH:MM'` draws today's one day exactly as before: the family's suites pass unchanged.
+
+**The shared axis, for the grid.** Each day is as long as it really is, so a day whose shown
+hours hold the change is 60 minutes wider or narrower, every later day moves by that much, and the
+"cut" the grid drew at the long day's last drawn minute is gone; a place, a range and a key move
+now run on one continuous axis. Both grids label the hour that comes twice at both of its starts,
+each with the zone's short name on a second line, and a time inside it says the name too. A run
+axis's `span`, `first` and `last` are the run's minutes and the start's and end's wall minutes
+(`last` is 1440 at a midnight end), so a caller reading them as one day's hours reads a run.
+
+**Deviations and choices the page leaves open.**
+
+- **The form is the first time given**: the axis, else the first row's window, else the first
+  block. A time in the other form does not read, as a time that does not parse does today, and no
+  warning is drawn (`docs/residuals.md`).
+- **The run**, unset `axis`, is the earliest window's start to the latest window's end, out to
+  whole hours in the zone; a given `axis` that does not read falls back to it.
+- **Four label keys, not three.** The page names `timelineRowsZone`, `timelineRowsBlockDays` and
+  `timelineRowsWindowDays`; a window inside one day of a run reads "Fri 18:00–22:00" on the page,
+  and the announcements say each time with its day, so `timelineRowsDayTime` (`'{day} {time}'`)
+  is the fourth. It composes `timelineRowsWindow`'s start for the one-day window, and stands for
+  `{start}` and `{end}` in the carry's sentences, which keep their keys. A row's second line takes
+  the short weekday (`calendarText`'s `weekday`), a block's name the day's name (`dayName`).
+- **One day of a run** (the night the clocks go forward) keeps today's words: the block's name has
+  no days and the second line plain times.
+- **No caption.** The rows have none to name the zone in (T-7 says "and in the rows' caption"), so
+  the zone is said by the visible line above the box only; a caption would be a new label.
+- **Lanes after the first** are today's 40px, so the first lane is 48px (6px above a 36px block
+  and 6px under the last lane) and each further one adds 40px. A block keeps 1px from its
+  neighbours and the rules (`calc(pc + 1px)`, `calc(pc - 2px)`), the page's geometry.
+- **The grid's strings are restated** as `TIMELINE_ROWS_*` constants in both packages (the zone
+  line, the scroller, the head, the name column, the cell, the timeline, the day rule, the day
+  name and `top-[18px]`), with `TIMELINE_ROWS_PLATE` as the page writes it. A block's time is
+  drawn `dir="ltr"` in the run form, as the page draws it, because "02:30 CEST–02:30 CET" mixes
+  digits, a dash and letters that a right-to-left page would reorder; today's form keeps its
+  markup. The page's `<bdi>` round each hour label is not drawn: the labels are digits alone,
+  which a right-to-left page keeps in order.
+- **`TimelineBlock<T>` and `TimelineRow<T>`** take the time's form, `string` by default, so a
+  caller of today's form keeps `string` where it read a time; the props take either form.
+- **The pointer's copy** in the run form takes the block's own place, height and offset.
+- **The zone's short name is the locale's.** The playgrounds draw `en-GB`, which names Berlin's
+  "CEST" and "CET" where the page's figures read "GMT+2" and "GMT+1".
+- **The runtime's zone is named once mounted**, as in the grid, so a server draws no zone line
+  unless `timeZone` is given.
+
+**Contract.** No new entry. `timeline-rows` is a site of the twenty-fifth of `pairs` (the zone
+line on the page), the twenty-ninth (a day's name), and the fourth and fifth of `indicators` (the
+hour lines, the day rule and the name column's edge, against the closed time's `--muted` and the
+card); the twenty-sixth named the hour labels already. The plate's 3.69 and 4.03 are in
+`docs/residuals.md`.
+
+**Playgrounds.** Both family pages draw the page's scenes: the night across midnight (movable,
+written back as instants), the night the clocks go back, the night they go forward, and the night
+at 360px, left to right and right to left.
+
+## Stage 22: a wall calendar, a growing day head and a solid destructive ink (`stage-22-wall-calendar-destructive-ink.html`, 2026-12-24)
+
+**Status: approved by the owner on 2026-12-24, with every recommendation the page prints and
+the three consequences it names (the theme check's role groups, the touch rules on the week row,
+the `calendarViewNow` label). All three are built ("Stage 22, D", "Stage 22, H" and "Stage 22, W", below).** Three pieces, each with its choices
+numbered and the recommended one first; every pairing is measured in house order on the page, and
+no new contract entry is proposed.
+
+**W, the wall (#222).** A read-only presentation of `CalendarView` for a display across a room.
+
+- **W-1 A**, `layout="wall"` beside `auto`, `full` and `compact`, reported by `range-change`; B a
+  `readonly` and a `toolbar` prop on today's views; C a new family behind a door of its own.
+- **W-2 A**, the view decides the columns (the week's seven, the work week's `workDays`, the
+  `days` view's count, the day's one; a month or an agenda the week of `date`); B always the week.
+- **W-3 A**, an entry is its time over its title (two lines at most), its detail on one line and
+  its tone a 4px start edge, in the agenda's order and parts of the day; B one line.
+- **W-4 A**, nothing focusable: no grid, no tab stop, no button and no link, whatever listens, and
+  `event-open`, `day-open`, `eventHref`, `editable` and `selectable` said once in development; B
+  the agenda's buttons when something listens; C plain events in every view when nothing listens,
+  which the month's and the week's cell names and Tab walk rule out.
+- **W-5 A**, the range's title kept as the `titleAs` heading; B none.
+- **W-6 A**, every size an em of the inherited font size, so a class around the calendar scales
+  the wall; neither a density nor the control size; B a fixed scale.
+- **W-7 A**, today's column a 3px `--primary` bar and its heading in `--primary-on-wash` with the
+  neutral "Today" badge, an ended event's title muted, the running one a neutral "Now" badge (a
+  new label, `calendarViewNow`); B the badge alone; C a 10% `--primary` wash on today's column,
+  under which the muted ink reads 4.00 in kingfisher light, on no entry.
+- **W-8 A**, an omitted `date` follows today in the wall, across midnight and into the next week;
+  B the day it mounted on, as the other layouts keep.
+- **W-9 A**, every event listed; B a limit and a plain "+n more" line.
+- **W-10 A**, a container query stacks the days under 42rem of the wall's own width; B
+  `compactBelow`'s viewport rule.
+- The day's notes are the `day-header` slot, kind `'heading'`, a line of its own beneath the
+  column's heading (H-3 A).
+
+**H, the growing day head (#223).** The issue places the month's header in a 52px head; that head
+is the week's (`--brix-calendar-head`, `CALENDAR_COLUMN_DAY_TWO`), and the month's is the 24px
+first track of `CALENDAR_DAY`. Each month cell is its own grid and a bar is joined across cells, so
+the seven cells of a week must share one head height.
+
+- **H-1 A**, the week row carries the tracks (`minmax(24px,auto)`, the lanes, a `1fr` filler) and
+  every cell is a `subgrid` of them; the header wraps beside the number; the touch rules of
+  `control-size.css` move to the week row. B a head measured per week after mount; C a 40px head
+  clamped to two lines.
+- **H-2 A**, the week's tallest column head measured after mount, after every render and on a
+  resize into `--brix-calendar-head`, never under 52px; B 52px and one line, as today; C 68px.
+- **H-3 A**, in every heading (the agenda, the "+n more" panel, the phone day list and the wall)
+  the header is a wrapping line of its own beneath the heading, still its description; B
+  `CalendarDayList` only; C the span kept in the heading and wrapping.
+- **H-4 A**, no cap on the lines; B `line-clamp-3`.
+
+**D, the solid destructive ink (#224).** No `--destructive-foreground` exists; every solid
+destructive fill draws `--background` (the forty-third and hundred-and-tenth of `pairs`). White
+reads 2.87 on graphite dark's fill (the issue's figure, re-derived), 2.87 on kingfisher dark's and
+2.50 on noix dark's, and no `--destructive` can carry white in dark and still read as an ink on a
+dark card, so the dark ink is dark.
+
+- **D-1 A**, an optional role `--destructive-foreground` falling back to `--background`, with its
+  alias and utility. The optional roles take a `group`, and `partialOptionalRoles` holds per group,
+  under all three selectors, because one all-or-nothing rule across every optional role would fail
+  each consumer theme that binds the info three and not this one. `roles` stays 71 and `pairs` 110;
+  the two pairs are respelled with the same figures. B a required role (72), a breaking change for
+  every consumer theme and the counted sentences of the maintenance guide; C `--background`
+  documented; D an alias no theme can rebind; E a darker solid fill under white.
+- **D-2 A**, the fallback `--background`, so nothing moves; B `--primary-foreground` (4.96 in
+  kingfisher dark, and it follows an accent set); C white, which fails in every dark mode.
+- **D-3 A**, all eight class strings in each package take the utility (both button variants, the
+  faded reason, the navigation's two counts, the task list's failure count, the presence badge and
+  the availability grid's danger block); B the button only.
+
+**Contract.** No new entry. W and H draw on existing entries named on the page; D respells the
+forty-third and hundred-and-tenth of `pairs` with the optional ink, their figures unchanged, and
+adds a `group` to `optionalRoles`, with an amendment to ADR 0031 or a new ADR.
+
+### Stage 22, D: the solid destructive ink, as built (issue 224, 2026-12-24)
+
+D-1 A, D-2 A and D-3 A, in both packages, with the page's strings and figures:
+
+- **The role.** `contract.json`'s `optionalRoles` gains `--destructive-foreground`, falling back
+  to `--background`, and every entry a `group` (`info` for the three info roles, `destructive` for
+  it). `roles` stays 71, `pairs` 110 and `indicators` 146. The forty-third and hundred-and-tenth of
+  `pairs` take it as their `text`, with their `on`, `over` and `mix` unchanged, and read 4.90 to
+  7.50 and 5.81 to 8.04 as before, because no shipped theme binds it. The accent's slice of the
+  contract (`accentEntries.json`) is regenerated with the groups.
+- **The theme check.** `partialOptionalRoles` holds per group under all three selectors, and a
+  set's distance is enforced only for a theme that binds the group of an optional role it names:
+  `info-success` stays recorded for a theme that binds the destructive ink and no info role. The
+  report's message says "binds all of that group".
+- **The wiring.** `--color-destructive-foreground: var(--destructive-foreground, var(--background))`,
+  so `text-destructive-foreground` and its `/50` compile.
+- **The eight strings**, every solid destructive fill that carries text and the presence badge,
+  in `button/index.ts` (the `destructive` hover and `destructive-solid`),
+  `button/busy.ts` (`destructive-solid`'s faded reason, `text-destructive-foreground/50`),
+  `nav/navClasses.ts` (the danger count and the rail number), `task-list/taskListClasses.ts`
+  (`TASK_TRAY_FAILED`), `presence/presenceClasses.ts` (`AVATAR_BADGE_DANGER`) and
+  `availability-grid/availabilityGridClasses.ts` (the danger block's ink). The tree navigation,
+  the tab bar and the confirm dialog draw these strings and gained none of their own. No string in
+  `calendar-view/` draws text on a solid destructive fill, so the calendar lane's files are
+  untouched. The point map's pin glyph (`POINT_MAP_PIN_GLYPH`, `POINT_MAP_PIN_GLYPH_DOT`) stays on
+  `--background` on the danger body, because one glyph string serves every tone's body; it is in
+  `docs/residuals.md`. Both portability suites now fail any string literal that pairs a solid
+  `bg-destructive` (or its `/50`) with a `text-`, `fill-` or `stroke-background` ink.
+- **The playgrounds.** The Button page draws the page's scene in both: Cancel beside the solid
+  button, the wash variant, and a consumer's solid choice (Repair, Wait, Scrap) on the sibling
+  fills' own inks, with `text-destructive-foreground` on the last. Deviation: the choice is three
+  plain spans, not a radio group, because it shows a consumer's own markup and no family. The Vue
+  overview's optional-role tiles gain the new role; the React reference has no overview page, so
+  its scene is the Button page's alone.
+  The page's middle column (the urgent navigation count, the "2 failed" badge and the busy avatar
+  badge) is not repeated on the Button page: those are drawn on their own families' pages, which
+  take the new ink from the same strings, and the Button page carries the button half.
+- **Docs.** ADR 0031's amendment of 2026-12-24, `docs/usage.md` ("The solid destructive ink"),
+  the tokens README, and `docs/residuals.md` ("The solid destructive ink: what the optional role
+  costs and leaves open").
+
+### Stage 22, H: the growing day head, as built (issue 223, 2026-12-24)
+
+**Status: built in both packages**, with every H choice the page recommends (H-1 A, H-2 A, H-3 A,
+H-4 A); stage 13's 1A and 2B are superseded. A month's week row (`data-slot="calendar-view-week"`,
+new) carries `grid-rows-[minmax(28px,auto)_repeat(3,20px)_minmax(4px,1fr)]` and every day cell is
+`row-span-full grid-rows-subgrid` of it, so the tallest header of the seven sets one head for the
+week and every bar's pieces stay in line. The header wraps beside the number (`items-start`, the
+page's `py-[3px] leading-4 wrap-anywhere`). The week's `--brix-calendar-head` is the tallest column
+head, measured after mount, after every render and on a `ResizeObserver` of the header boxes, never
+under 52px, which a server and the first frame draw. The agenda's, the "+n more" panel's and the
+compact day list's header is a `div` of its own after the heading, which keeps `aria-describedby`.
+The touch rules of `control-size.css` moved from the day cell to the week row.
+
+**What the shipped parts do differently from the page.**
+
+- **The head is measured from the header box's bottom**, less the head's top, plus the head's
+  bottom padding and border, not from the head's `scrollHeight`: the head has the measured height,
+  so its `scrollHeight` never falls below it and a header that grows shorter would keep the old
+  height.
+- **`CALENDAR_COLUMN_HEADER` adds `whitespace-normal`.** The column head keeps `truncate` for the
+  weekday's line, whose `white-space: nowrap` the header inherits, so the header takes its wrapping
+  back; without it the page's string would not wrap.
+- **The week number spans the row** (`row-span-full` on `CALENDAR_WEEK_NUMBER`). The cells are
+  placed on their rows first, so a week number placed after them would land after the seventh day;
+  spanning the rows like a cell, it keeps its first column.
+- **`showAllEvents` and `eventLines` 3 write the tracks inline** (`monthWeekTracks`, which replaces
+  `CALENDAR_DAY_ALL`): the head, one lane per lane of the week's fullest day, never under three, and
+  the filler, the lanes through `--brix-calendar-lane`. An inline style outranks the touch rule, so
+  the touch size sets that lane to 2.125rem on the month's week row as it does on the hours views.
+  `CALENDAR_DAY_SIX` is `CALENDAR_WEEK_SIX`, on the row.
+- **The panel's header takes the heading's `px-1.5`** (`CALENDAR_MORE_HEADER`), so it stands in
+  line with the day's name; the panel's heading keeps its `pb-1`. The agenda's and the day list's
+  heading drop to `mb-0.5` (`CALENDAR_AGENDA_DAY_HEADED`) once the header drew something, read
+  after mount as the description is; `CALENDAR_MORE_HEADING_ROW` is gone.
+- **The cell's 4px above and below are the edge tracks' own.** A subgrid takes no padding of its
+  cells into its tracks, so the cell's `py-1` moved the first lane up 2px and lost its foot; the
+  cell drops it, the head track is `minmax(28px,auto)`, the number and the header take `mt-1` (a
+  padding would move the number's figure off its circle's middle), and the filler is
+  `minmax(4px,1fr)`, so every pixel is today's: a 108px week, and a touch week of 134px.
+- **The touch rules** are `minmax(1.75rem, auto) repeat(3, 2.125rem) minmax(0.25rem, 1fr)`, and
+  `repeat(6, …)` with `eventLines` 2, on `[data-slot='calendar-view-week']`; `grid-auto-rows` is
+  gone, because a subgrid has no implicit rows.
+
+**Contract.** No new entry: the header is the twenty-sixth and forty-first of `pairs` on more
+lines, the number the twenty-ninth, a taller cell's ring the eighty-third of `indicators`, and the
+rules the fifth, all of which name the family already.
+
+**Playgrounds.** Both family pages draw the page's scene, "A day header that grows": Wednesday's
+three lines in the month with the course bar across it, the work week's heads and the agenda's
+line beneath its heading.
+
+### Stage 22, W: the wall, as built (issue 222, 2026-12-24)
+
+**Status: built in both packages**, with every W choice the page recommends (W-1 A to W-10 A) and
+the new label `calendarViewNow` ("Now") in all six catalogues. `layout="wall"` draws
+`data-slot="calendar-view-wall"`: the range's title as the `titleAs` heading (with the week's
+number under `weekNumbers`), then `calendar-view-wall-days`, a grid of the view's days
+(`--brix-calendar-days`) inside an `@container`, which stacks under 9em of the wall a day. Each day is a `section`
+named by its heading (the weekday, the date and, today, the neutral "Today" badge), the
+`day-header` slot (kind `'heading'`) a line beneath it, then an `ol` of every entry in the agenda's
+order and parts of the day, or "Nothing planned". No toolbar, no status line, no grid and nothing
+focusable is drawn, whatever listens; `range-change` reports `layout: 'wall'`, and without `date`
+the wall follows today.
+
+**What the shipped parts do differently from the page.**
+
+- **Two wrappers the page draws as CSS**: the title and the week number sit in a row of their own
+  (`CALENDAR_WALL_TITLE_ROW`), and a day's heading and its header in a head box
+  (`CALENDAR_WALL_HEAD`, `grid gap-[0.15em]`), so the header keeps its place under a heading that
+  wraps.
+- **The week number is `CALENDAR_TITLE_WEEK` at `text-[0.875em]`** (`CALENDAR_WALL_WEEK`), the
+  toolbar's look scaled with the wall, not a string of its own.
+- **The badges are sized in em**: "Today" at `0.55em` of the heading and "Now" at `0.8em` of the
+  time, the neutral badge otherwise unchanged.
+- **Today's date takes the heading's ink too** (`CALENDAR_WALL_HEADING_TODAY` on the date span),
+  so the heading reads as one line in `--primary-on-wash`, the thirty-third of `pairs` plain on a
+  card.
+- **An all-day part is never ended or running**, and the state is read from `calendarPieceState`, a
+  new core function (an event with no end lasts 30 minutes, as everywhere in the family).
+- **The state and `status` are hidden words** (`sr-only`) after the entry, since the entry is no
+  button whose name could carry them; `event-status` draws after the time.
+- **`<time datetime>` is the start**, in UTC, or the day for an all-day part and for a part that
+  began on an earlier day.
+- **The day words are two optional formatters on `CalendarText`**, `weekdayName` (the long weekday)
+  and `shortDay` (day and short month), so a caller's own `CalendarText` still checks.
+- **No day is today before mount unless `now` is given**, so a server and the hydration of its
+  markup agree; the bar, the badges and the muted titles arrive on the client.
+- **W-10 A is amended: the days stack under 9em of the wall's own width a day** (owner approved,
+  2026-12-24), not under 42rem. Seen in the browser, the scene's week at 18px was 710px wide, so
+  its seven columns were 101px and "Wednesday" ran 21px into Thursday, with the Today badge over it
+  and notes and titles past the column. The threshold is a container query in em by the count of
+  days (`CALENDAR_WALL_STACK`, `calendarWallStack`): 18em for two days up to 63em for seven, and
+  none for one. A query's em resolves against the query container's font size (the wall's, checked
+  in Chromium 156), so it scales with W-6. As a fallback a day's one column is `minmax(0,1fr)` and
+  its heading `min-w-0 wrap-anywhere`, so a long word breaks rather than widening the day (the
+  header and the title already wrapped anywhere), and the Today badge wraps under the weekday.
+
+**Contract.** No new entry: the day words, times, details, header and an ended title are the
+twenty-sixth of `pairs` on a card, the headings and titles the twenty-ninth, today's heading the
+thirty-third, the badges the twenty-fourth, the rules the fifth of `indicators`, the today bar the
+thirty-third, and the tone edges the thirty-fifth, thirty-sixth, thirty-eighth, thirty-ninth and
+sixty-second; each names the wall as a site.
+
+**Playgrounds.** Both family pages draw "On a wall": the week at 18px with Wednesday's long day
+header, the work week at 15px, and a three-day box 360px wide (under its 27em), right to left,
+which stacks.

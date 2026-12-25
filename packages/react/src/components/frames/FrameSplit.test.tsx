@@ -233,3 +233,80 @@ describe('FrameSplit', () => {
         expect(root.getAttribute('data-slot')).toBe('frame-split');
     });
 });
+
+describe('FrameSplit brandFrom', () => {
+    // Class-name assertions, as the layout group above: jsdom resolves no container query.
+    // The width per name is core's BREAKPOINTS, written out literally for Tailwind to read.
+    const WIDTHS = { sm: 640, md: 768, lg: 1024, xl: 1280, '2xl': 1536 } as const;
+
+    for (const [name, width] of Object.entries(WIDTHS)) {
+        it(`drops the brand below ${width}px of the frame with brandFrom="${name}"`, () => {
+            // Fails if: brandFrom is not read, a name maps to another width, the query is the
+            // window's rather than the frame's, or the brand is hidden in another way.
+            const { container } = render(
+                <FrameSplit
+                    brandFrom={name as keyof typeof WIDTHS}
+                    brand={<p>Brand</p>}
+                    form={<p>Form</p>}
+                />,
+            );
+            const grid = gridOf(container);
+            const brand = container.querySelector<HTMLElement>(BRAND)!;
+            expect(grid.className).toMatch(/(^|\s)grid-cols-\[55fr_45fr\](\s|$)/);
+            expect(grid.className).toContain(`@max-[${width}px]/frame-split:grid-cols-1`);
+            expect(brand.className).toContain(`@max-[${width}px]/frame-split:not-only:hidden`);
+            expect(brand.className).toContain('min-h-0');
+            expect(brand.className).toContain('min-w-0');
+            // The brand stays in the markup: a server draws it and CSS alone hides it.
+            expect(brand.textContent).toBe('Brand');
+        });
+    }
+
+    it('does not stack at 640px once the brand is dropped below a width', () => {
+        // Fails if: the 640px stacking rows stay on the grid, where the hidden brand would leave
+        // the form in an auto-sized row that neither scrolls nor centres.
+        const { container } = render(
+            <FrameSplit brandFrom="lg" brand={<p>Brand</p>} form={<p>Form</p>} />,
+        );
+        const grid = gridOf(container);
+        expect(grid.className).not.toContain('grid-rows-[auto_1fr]');
+        expect(grid.className).not.toContain('@max-[640px]/frame-split:grid-cols-1');
+        expect(container.querySelector(BRAND)!.classList).toContain(
+            '@max-[1024px]/frame-split:not-only:hidden',
+        );
+    });
+
+    it('keeps the brand of a brand-only frame at every width', () => {
+        // Fails if: the hiding class loses its not-only: selector, which would leave an empty frame
+        // below that width when no form is given, or the brand region is not drawn.
+        const { container } = render(<FrameSplit brandFrom="lg" brand={<p>Brand</p>} />);
+        const grid = gridOf(container);
+        const brand = container.querySelector<HTMLElement>(BRAND)!;
+        expect(grid.children).toHaveLength(1);
+        expect(grid.firstElementChild).toBe(brand);
+        expect(brand.textContent).toBe('Brand');
+        expect(grid.className).toContain('grid-cols-1');
+        for (const token of brand.classList) {
+            if (token.endsWith(':hidden')) expect(token).toContain(':not-only:');
+        }
+    });
+
+    it("keeps today's stacking without brandFrom", () => {
+        // Fails if: an absent brandFrom adds any breakpoint class or drops the 640px band.
+        const { container } = render(<FrameSplit brand={<p>Brand</p>} form={<p>Form</p>} />);
+        expect(gridOf(container).className).toBe(
+            'grid h-full grid-cols-[55fr_45fr] @max-[640px]/frame-split:grid-cols-1 @max-[640px]/frame-split:grid-rows-[auto_1fr]',
+        );
+        expect(container.querySelector(BRAND)!.className).toBe('min-h-0 min-w-0');
+    });
+
+    it('does not land brandFrom on the root as an attribute', () => {
+        // Fails if: brandFrom stays in the rest props and is spread onto the div.
+        const { container } = render(
+            <FrameSplit brandFrom="md" brand={<p>Brand</p>} form={<p>Form</p>} />,
+        );
+        const root = container.querySelector(ROOT)!;
+        expect(root.hasAttribute('brandFrom')).toBe(false);
+        expect(root.hasAttribute('brandfrom')).toBe(false);
+    });
+});

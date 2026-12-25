@@ -623,7 +623,8 @@ describe('SortableList', () => {
         expect(liveText()).toBe('Cancelled. Lube chain is back at position 3 of 5.');
         expect(open.value).toBe(true);
         const next = await press(document.querySelector('[data-own="lube"]')!, 'Escape');
-        expect(next.defaultPrevented).toBe(false);
+        // Not swallowed: the dialog claims the key itself (issue 188) and closes on it.
+        expect(next.defaultPrevented).toBe(true);
         expect(open.value).toBe(false);
     });
 

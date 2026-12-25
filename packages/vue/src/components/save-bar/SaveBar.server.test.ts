@@ -21,4 +21,20 @@ describe('SaveBar on a server', () => {
         expect(html).toContain('Saved');
         expect(vi.getTimerCount()).toBe(0);
     });
+
+    it('draws a persistent bar and its secondary slot, and warns about nothing', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const html = await renderToString(
+            createSSRApp(() =>
+                h(
+                    SaveBar,
+                    { state: 'clean', persistent: true, single: true, saveAndClose: true },
+                    { secondary: () => h('button', 'Delete customer') },
+                ),
+            ),
+        );
+        expect(html).toContain('data-slot="save-bar-secondary"');
+        expect(html).toContain('value="save-close"');
+        expect(warn).not.toHaveBeenCalled();
+    });
 });

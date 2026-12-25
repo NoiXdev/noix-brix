@@ -126,6 +126,14 @@
  * `scroll="document"` it changes nothing, because there is no region to fill; a pane frame sizes
  * itself there. Without it the frame draws what it drew before the prop existed.
  *
+ * The `tab-bar` slot draws a phone's tab bar (`NavTabBar`) in the frame's flow, as the last row of
+ * the frame (with `barOver="content"`, of the content column), below the body and the footer, so
+ * it never lies over the content region and the content needs no room left for it. A bar there is
+ * not `fixed`, as it is outside a frame, and it hides itself from `md` up (its `hideFrom`), where
+ * the `#nav` column is drawn; the frame decides nothing by breakpoint. With `scroll="document"`
+ * the row sticks to the foot of the viewport (`sticky bottom-0 z-30`), as the bar sticks to its
+ * top. Without the slot no row is drawn and the frame draws what it drew before it existed.
+ *
  * `barOver` is meant to be set once. The two arrangements are two different trees, so changing it
  * at run time remounts the frame's contents, the bar, the navigation and the content: their scroll
  * position, open navigation groups, focus and any other state inside them are lost.
@@ -134,6 +142,7 @@ import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, ref, useSlots, useTemplateRef, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
+import { TabBarInFrame } from '../../lib/tabBarPlace';
 import type { ElementPassThrough } from '../../lib/passThrough';
 
 const props = withDefaults(
@@ -187,6 +196,11 @@ defineSlots<{
      * `barOver="content"`. Absent, no footer is drawn.
      */
     footer?: () => unknown;
+    /**
+     * A phone's tab bar (`NavTabBar`), drawn in the frame's flow at its foot, below the body and
+     * the footer, so it never lies over the content region. Absent, no row is drawn.
+     */
+    'tab-bar'?: () => unknown;
 }>();
 
 const slots = useSlots();
@@ -218,6 +232,17 @@ const BOX_FOLLOWS =
  * automatic minimum size, so the region never grows past the body in either arrangement.
  */
 const FILL = 'grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)]';
+
+/**
+ * The tab bar's row: in the frame's flow, so the content region ends above it; with
+ * `scroll="document"` it sticks to the foot of the viewport on the bar's layer, as the bar sticks
+ * to its top, so it does not scroll away with the page.
+ */
+const TAB_BAR_REGION = 'shrink-0';
+const TAB_BAR_REGION_DOCUMENT = 'sticky bottom-0 z-30 shrink-0';
+// Drawn through a `v-for`, so a frame without the slot renders no placeholder comment and its
+// markup stays what it was before the slot existed. A function: `slots` is not reactive.
+const tabBarRows = (): string[] => (hasContent(slots['tab-bar']) ? ['tab-bar'] : []);
 
 /** The footer's look, the same under the frame and under the content column. */
 const FOOTER =
@@ -305,6 +330,14 @@ defineExpose({ content, scrollToTop });
             <div v-if="hasContent(slots.footer)" data-slot="frame-footer" :class="FOOTER">
                 <slot name="footer" />
             </div>
+            <div
+                v-for="row in tabBarRows()"
+                :key="row"
+                data-slot="frame-tab-bar"
+                :class="documentScroll ? TAB_BAR_REGION_DOCUMENT : TAB_BAR_REGION"
+            >
+                <TabBarInFrame><slot name="tab-bar" /></TabBarInFrame>
+            </div>
         </div>
     </div>
     <div
@@ -371,6 +404,14 @@ defineExpose({ content, scrollToTop });
         </div>
         <div v-if="hasContent(slots.footer)" data-slot="frame-footer" :class="FOOTER">
             <slot name="footer" />
+        </div>
+        <div
+            v-for="row in tabBarRows()"
+            :key="row"
+            data-slot="frame-tab-bar"
+            :class="documentScroll ? TAB_BAR_REGION_DOCUMENT : TAB_BAR_REGION"
+        >
+            <TabBarInFrame><slot name="tab-bar" /></TabBarInFrame>
         </div>
     </div>
 </template>

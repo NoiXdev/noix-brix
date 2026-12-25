@@ -280,6 +280,28 @@ describe('NavSidebar', () => {
         drawer.unmount();
     });
 
+    // Fails if: the drawer column keeps `w-54` inside a wider (branded) panel, which leaves a strip.
+    it('fills the panel in a drawer, branded or not, and keeps w-54 outside one', async () => {
+        const plain = mount(NavSidebar, { attrs: { 'aria-label': 'Main' } });
+        const column = plain.get(COLUMN).element;
+        expect(column.className).toMatch(/(^|\s)w-54(\s|$)/);
+        expect(column.className).not.toMatch(/(^|\s)w-full(\s|$)/);
+        plain.unmount();
+        for (const branded of [false, true]) {
+            const drawer = mount(NavSidebar, {
+                props: { drawer: true, open: true },
+                attrs: { 'aria-label': 'Main' },
+                slots: branded ? { brand: () => 'Brand' } : {},
+                attachTo: document.body,
+            });
+            await flushPromises();
+            const root = document.querySelector(branded ? FRAME : COLUMN) as HTMLElement;
+            expect(root.className).toMatch(/(^|\s)w-full(\s|$)/);
+            expect(root.className).not.toMatch(/(^|\s)w-54(\s|$)/);
+            drawer.unmount();
+        }
+    });
+
     // Fix wave, I7. Fails if: the DEFAULT slot loses its scope. The three components in it read
     // the rail through an injection key the barrel does not export, so a consumer's own row — a
     // separator carrying a count, a live status line, the rows the spec names as the reason to
@@ -501,7 +523,8 @@ describe('NavSidebar', () => {
         });
         await flushPromises();
         const nav = document.querySelector(COLUMN)!;
-        expect(nav.className).toContain('w-54');
+        expect(nav.className).toContain('w-full');
+        expect(nav.className).not.toContain('w-54');
         expect(nav.className).not.toContain('w-14');
         expect(nav.textContent).toContain('Customers');
         wrapper.unmount();

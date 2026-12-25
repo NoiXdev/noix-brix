@@ -123,7 +123,7 @@ describe('shipped source and Node’s types', () => {
 
     it('finds the files that read it', () => {
         const count = roots.flatMap(sources).filter((f) => reads(readFileSync(f, 'utf8'))).length;
-        expect(count, 'a file that starts or stops reading it moves this count').toBe(41);
+        expect(count, 'a file that starts or stops reading it moves this count').toBe(44);
     });
 
     it('declares `process` in every shipped file that reads it', () => {

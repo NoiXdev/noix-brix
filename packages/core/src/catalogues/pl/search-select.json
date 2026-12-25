@@ -4,6 +4,8 @@
   "loadingResults": "Wczytywanie…",
   "noMatches": "Brak dopasowań",
   "createOption": "Utwórz „{term}”",
+  "createOptionEmpty": "Utwórz",
   "selectPlaceholder": "Wybierz…",
-  "selectUnavailable": "Niedostępne"
+  "selectUnavailable": "Niedostępne",
+  "selectNone": "Brak wyboru"
 }

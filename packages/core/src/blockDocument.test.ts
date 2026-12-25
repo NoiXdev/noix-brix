@@ -245,6 +245,96 @@ describe('blockDocument', () => {
         blocked.release();
     });
 
+    describe('the opening focus', () => {
+        const NOTE = '<div data-note><a href="/status">See the status page</a></div>';
+
+        it('goes to the first control of the element it is given, not the panel’s first', () => {
+            const { panel } = layer(`${NOTE}<div data-action><button>Try now</button></div>`);
+            const blocked = blockDocument(
+                panel,
+                [],
+                undefined,
+                panel.querySelector<HTMLElement>('[data-action]'),
+            );
+            expect(document.activeElement?.textContent).toBe('Try now');
+            // A focus that is brought back later keeps the panel's first control.
+            (document.activeElement as HTMLElement).blur();
+            blocked.focusInside();
+            expect(document.activeElement?.textContent).toBe('See the status page');
+            blocked.release();
+            expect(document.activeElement).toBe(opener);
+        });
+
+        it('takes the element itself when it is a control', () => {
+            const { panel } = layer(`${NOTE}<button data-action>Try now</button>`);
+            const blocked = blockDocument(
+                panel,
+                [],
+                undefined,
+                panel.querySelector<HTMLElement>('[data-action]'),
+            );
+            expect(document.activeElement?.textContent).toBe('Try now');
+            blocked.release();
+        });
+
+        it('goes to the panel when the element holds no control, or is null', () => {
+            const spinning = layer(`${NOTE}<div data-action><span>Checking</span></div>`);
+            let blocked = blockDocument(
+                spinning.panel,
+                [],
+                undefined,
+                spinning.panel.querySelector<HTMLElement>('[data-action]'),
+            );
+            expect(document.activeElement).toBe(spinning.panel);
+            blocked.release();
+            spinning.top.remove();
+
+            const bare = layer(NOTE);
+            blocked = blockDocument(bare.panel, [], undefined, null);
+            expect(document.activeElement).toBe(bare.panel);
+            blocked.release();
+            expect(document.activeElement).toBe(opener);
+        });
+
+        it('goes to the panel for an element outside it, or whose control is inert', () => {
+            const outside = document.createElement('button');
+            document.body.append(outside);
+            const away = layer(NOTE);
+            let blocked = blockDocument(away.panel, [], undefined, outside);
+            expect(document.activeElement).toBe(away.panel);
+            blocked.release();
+            away.top.remove();
+
+            const held = layer(`${NOTE}<div data-action inert><button>Try now</button></div>`);
+            blocked = blockDocument(
+                held.panel,
+                [],
+                undefined,
+                held.panel.querySelector<HTMLElement>('[data-action]'),
+            );
+            expect(document.activeElement).toBe(held.panel);
+            blocked.release();
+        });
+
+        it('goes to the panel when the control it picks does not take the focus', () => {
+            const { panel } = layer(`${NOTE}<div data-action><button>Try now</button></div>`);
+            const action = panel.querySelector<HTMLElement>('[data-action]')!;
+            // As a control that is not rendered refuses it: its focus() moves nothing.
+            action.querySelector('button')!.focus = () => {};
+            const blocked = blockDocument(panel, [], undefined, action);
+            expect(document.activeElement).toBe(panel);
+            blocked.release();
+            expect(document.activeElement).toBe(opener);
+        });
+
+        it('keeps the panel’s first control when it is left out', () => {
+            const { panel } = layer(`${NOTE}<div data-action><button>Try now</button></div>`);
+            const blocked = blockDocument(panel);
+            expect(document.activeElement?.textContent).toBe('See the status page');
+            blocked.release();
+        });
+    });
+
     describe('two holds lifted in either order', () => {
         /** Counts every write of `inert` on `element`: on and off. */
         function inertWrites(element: Element) {

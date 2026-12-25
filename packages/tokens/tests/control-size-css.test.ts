@@ -53,8 +53,25 @@ describe('control size CSS', () => {
         expect(rules.length).toBeGreaterThan(10);
     });
 
-    it('starts every selector at the touch value and a descendant step', () => {
-        const stray = selectors.filter((s) => !s.startsWith("[data-brix-control-size='touch'] "));
+    /**
+     * The tab bar's height is read on the document root by a caller who leaves room under the
+     * content for a bar outside a frame, so its touch value is set where the attribute is, and
+     * that rule is the one without a descendant step and a slot: it declares that property alone.
+     */
+    const ROOT = "[data-brix-control-size='touch']";
+    const rooted = rules.filter((rule) => rule.selectors.includes(ROOT));
+    const stepped = selectors.filter((s) => s !== ROOT);
+
+    it('sets only the tab bar height where the attribute is', () => {
+        expect(rooted.map((rule) => [rule.selectors, rule.declarations])).toEqual([
+            [[ROOT], [{ property: '--brix-nav-tab-bar-height', value: '4rem' }]],
+        ]);
+        // The normal height is the wiring's, weightless, so this rule wins on the root.
+        expect(wiring).toContain(':where(:root, :host) { --brix-nav-tab-bar-height: 3.5rem; }');
+    });
+
+    it('starts every other selector at the touch value and a descendant step', () => {
+        const stray = stepped.filter((s) => !s.startsWith("[data-brix-control-size='touch'] "));
         expect(stray).toEqual([]);
     });
 
@@ -68,7 +85,7 @@ describe('control size CSS', () => {
     });
 
     it('reaches every subject through a slot', () => {
-        const unslotted = selectors.filter((s) => !s.includes('[data-slot='));
+        const unslotted = stepped.filter((s) => !s.includes('[data-slot='));
         expect(unslotted).toEqual([]);
     });
 
@@ -200,6 +217,32 @@ describe('control size CSS', () => {
             {
                 selectors: [`${T}[data-slot='sortable-list-nested']`],
                 declarations: ['padding-inline-start: 3.25rem'],
+            },
+        ]);
+    });
+
+    it('reaches the sortable tree by its row, its buttons and its kebab', () => {
+        const T = "[data-brix-control-size='touch'] ";
+        expect(
+            rules
+                .filter((rule) => rule.prelude.includes('sortable-tree'))
+                .map((rule) => ({
+                    selectors: rule.selectors,
+                    declarations: rule.declarations.map(
+                        ({ property, value }) => `${property}: ${value}`,
+                    ),
+                })),
+        ).toEqual([
+            {
+                selectors: [`${T}[data-slot='sortable-tree-row']`],
+                declarations: ['min-height: 2.75rem'],
+            },
+            {
+                selectors: [
+                    `${T}[data-slot='sortable-tree-action']`,
+                    `${T}[data-slot='sortable-tree-more']`,
+                ],
+                declarations: ['min-width: 2.25rem', 'min-height: 2.25rem'],
             },
         ]);
     });
@@ -455,6 +498,9 @@ describe('control size CSS beside a page density', () => {
             'location-field-input',
             'location-map',
             'location-map-zoom',
+            'point-map',
+            'point-map-zoom',
+            'point-map-fit',
             'search-field',
             'search-field-clear',
             'filter-bar',
@@ -591,6 +637,7 @@ describe('control size CSS beside a page density', () => {
                 'calendar-view',
                 'calendar-view-grid',
                 'calendar-view-day',
+                'calendar-view-week',
                 'calendar-view-event',
                 'calendar-view-more',
                 'calendar-view-run-on',

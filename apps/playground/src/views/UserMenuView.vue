@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { applyTheme, asThemePreference, subscribeAppearance } from '@noix-dev/brix-core';
-import { Button, FormField, Input, UserMenu } from '@noix-dev/brix-vue';
+import {
+    AppearancePicker,
+    Button,
+    FormField,
+    Input,
+    PresenceChip,
+    UserMenu,
+} from '@noix-dev/brix-vue';
 import type { UserMenuItem } from '@noix-dev/brix-vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
@@ -16,6 +23,12 @@ const items = [
     { id: 'help', label: 'Help and shortcuts' },
 ];
 const leave = { id: 'sign-out', label: 'Sign out' };
+/** The rows beside a status line: the row that opens the caller's own status dialog among them. */
+const statusItems = [
+    { id: 'profile', label: 'Profile', hint: 'G P' },
+    { id: 'status', label: 'Change status…', opens: 'dialog' as const },
+    { id: 'settings', label: 'Settings', hint: 'G S' },
+];
 
 /** The key the header's appearance picker keeps the colour mode under (`storage-prefix="brix"`). */
 const MODE_KEY = 'brix.mode';
@@ -94,6 +107,20 @@ const footerItems = computed<UserMenuItem[]>(() => [
     { kind: 'link', id: 'workshop-hub', label: 'Workshop hub', href: '/hub', target: '_blank' },
 ]);
 
+/** The themes the header's picker offers, which the slot's mode group sits beside. */
+const themes = ['kingfisher', 'graphite', 'noix'];
+/** Whether the next pick in the slot's mode group is refused, to show the caller's failed line. */
+const refuseNext = ref(false);
+const failed = ref(false);
+/** The slot's save: refused once when asked, so the picker rolls the pick back. */
+async function persistMode(): Promise<void> {
+    if (refuseNext.value) {
+        refuseNext.value = false;
+        throw new Error('The workshop server did not answer.');
+    }
+    failed.value = false;
+}
+
 const chosen = ref('nothing yet');
 const name = ref('Noelia Hermann');
 
@@ -118,10 +145,15 @@ async function until(present: boolean, id: string): Promise<void> {
     }
 }
 
-async function openMeasured(): Promise<void> {
-    const trigger = need(MEASURED).querySelector<HTMLElement>('[data-slot="user-menu-trigger"]');
+/** The menu with a slot under the identity and a line at its foot. */
+const SLOTTED = 'usermenu-slots';
+/** The menu with the person's availability in its head. */
+const STATUSED = 'usermenu-status';
+
+async function openMeasured(container = MEASURED): Promise<void> {
+    const trigger = need(container).querySelector<HTMLElement>('[data-slot="user-menu-trigger"]');
     if (trigger === null) {
-        throw new Error(`no user menu trigger inside "${MEASURED}"`);
+        throw new Error(`no user menu trigger inside "${container}"`);
     }
     trigger.focus({ preventScroll: true });
     trigger.dispatchEvent(
@@ -158,7 +190,7 @@ async function closeMeasured(): Promise<void> {
 const openStates: OpenState[] = [
     {
         name: 'the user menu open, with its identity and rows',
-        open: openMeasured,
+        open: () => openMeasured(),
         close: closeMeasured,
     },
     {
@@ -179,6 +211,16 @@ const openStates: OpenState[] = [
                 'the leaving row "Sign out"',
             );
         },
+        close: closeMeasured,
+    },
+    {
+        name: 'the user menu open, with a mode group under the identity and a line at its foot',
+        open: () => openMeasured(SLOTTED),
+        close: closeMeasured,
+    },
+    {
+        name: "the user menu open, with the person's availability under the quiet line",
+        open: () => openMeasured(STATUSED),
         close: closeMeasured,
     },
 ];
@@ -226,6 +268,90 @@ const openStates: OpenState[] = [
         </template>
 
         <template #states>
+            <DemoBlock
+                title="A mode group under the identity, a version line at the foot"
+                note='`content` holds controls that are not rows: here the appearance mode group
+                      (`AppearancePicker layout="segment"`) and the line the page draws
+                      when a pick was not saved. The panel is then a dialog named by the person,
+                      with the rows in a menu of their own; Tab moves between the group and the
+                      rows, and Escape closes. `footer` is a quiet line under the leaving row.
+                      Press Refuse the next save, then pick a mode, to see the failed line.'
+            >
+                <div class="flex items-center gap-4">
+                    <div :data-testid="SLOTTED">
+                        <UserMenu
+                            name="Mara Linden"
+                            secondary="Front desk"
+                            :items="items"
+                            :leave="leave"
+                        >
+                            <template #content>
+                                <AppearancePicker
+                                    :themes="themes"
+                                    storage-prefix="brix"
+                                    layout="segment"
+                                    :groups="['mode']"
+                                    :persist="persistMode"
+                                    @persist-error="failed = true"
+                                />
+                                <p
+                                    v-if="failed"
+                                    role="alert"
+                                    data-testid="usermenu-failed"
+                                    class="text-destructive mt-2 text-xs"
+                                >
+                                    Your choice was not saved, so the mode is back to what it was.
+                                </p>
+                            </template>
+                            <template #footer>Version 1.4.2 · Connected to the bench</template>
+                        </UserMenu>
+                    </div>
+                    <Button variant="outline" size="sm" @click="refuseNext = true">
+                        Refuse the next save
+                    </Button>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="The person's availability in the head"
+                note="`status` is a line of its own under the quiet line in the open panel's head,
+                      here the presence family's `PresenceChip`. It describes the panel, so the
+                      availability is heard when the menu opens, and it is never drawn in a
+                      trigger: the row trigger beside it has no quiet line and shows the name
+                      alone, while its head shows the name and the status. A status that changes
+                      while the panel is open is read on the next opening."
+            >
+                <div class="flex items-end gap-6">
+                    <div :data-testid="STATUSED">
+                        <UserMenu
+                            name="Mara Linden"
+                            secondary="Front desk"
+                            :items="statusItems"
+                            :leave="leave"
+                        >
+                            <template #status>
+                                <PresenceChip presence="available" />
+                            </template>
+                        </UserMenu>
+                    </div>
+                    <div
+                        data-testid="status-row-trigger"
+                        class="bg-sidebar border-sidebar-border flex h-48 w-54 items-end rounded-xl border p-2"
+                    >
+                        <UserMenu
+                            trigger="row"
+                            name="Pavel Idris"
+                            :items="statusItems"
+                            :leave="leave"
+                        >
+                            <template #status>
+                                <PresenceChip presence="away" until="14:30" manual />
+                            </template>
+                        </UserMenu>
+                    </div>
+                </div>
+            </DemoBlock>
+
             <DemoBlock
                 title="The row trigger, in a column's footer"
                 note="`trigger=&quot;row&quot;`: the avatar, the name, the quiet line and an up-down
@@ -306,7 +432,11 @@ const openStates: OpenState[] = [
     :items="[{ id: 'profile', label: 'Profile' }]"
     :leave="{ id: 'sign-out', label: 'Sign out' }"
     @select="onChoose"
-/&gt;</code></pre>
+&gt;
+    &lt;template #status&gt;
+        &lt;PresenceChip :presence="user.presence" /&gt;
+    &lt;/template&gt;
+&lt;/UserMenu&gt;</code></pre>
             </DemoBlock>
         </template>
     </FamilyPage>

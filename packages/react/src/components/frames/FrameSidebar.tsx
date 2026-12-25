@@ -3,6 +3,7 @@ import type { ComponentProps, CSSProperties, ReactNode, Ref } from 'react';
 import { cn } from '../../lib/cn';
 import { useComposedRef } from '../../lib/Slot';
 import { hasContent } from '../../lib/slotContent';
+import { TabBarInFrame } from '../../lib/tabBarPlace';
 
 export type FrameSidebarProps = Omit<ComponentProps<'div'>, 'children'> & {
     /**
@@ -19,6 +20,12 @@ export type FrameSidebarProps = Omit<ComponentProps<'div'>, 'children'> & {
      * `barOver="content"`. Absent, no footer is drawn.
      */
     footer?: ReactNode;
+    /**
+     * A phone's tab bar (`NavTabBar`), drawn in the frame's flow at its foot, below the body and
+     * the footer, so it never lies over the content region (the Vue `#tab-bar` slot). Absent, no
+     * row is drawn.
+     */
+    tabBar?: ReactNode;
     /** `region` scrolls the content region inside the frame; `document` scrolls the window. */
     scroll?: 'region' | 'document';
     /** A value whose change scrolls the content region to the top, such as the route's path. */
@@ -61,6 +68,14 @@ const BOX_FOLLOWS =
  * automatic minimum size, so the region never grows past the body in either arrangement.
  */
 const FILL = 'grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)]';
+
+/**
+ * The tab bar's row: in the frame's flow, so the content region ends above it; with
+ * `scroll="document"` it sticks to the foot of the viewport on the bar's layer, as the bar sticks
+ * to its top, so it does not scroll away with the page.
+ */
+const TAB_BAR_REGION = 'shrink-0';
+const TAB_BAR_REGION_DOCUMENT = 'sticky bottom-0 z-30 shrink-0';
 
 /** The footer's look, the same under the frame and under the content column. */
 const FOOTER =
@@ -193,6 +208,14 @@ const FOOTER =
  * changes nothing, because there is no region to fill; a pane frame sizes itself there. Without it
  * the frame draws what it drew before the prop existed.
  *
+ * `tabBar` draws a phone's tab bar (`NavTabBar`) in the frame's flow, as the last row of the frame
+ * (with `barOver="content"`, of the content column), below the body and the footer, so it never
+ * lies over the content region and the content needs no room left for it. A bar there is not
+ * `fixed`, as it is outside a frame, and it hides itself from `md` up (its `hideFrom`), where the
+ * `nav` column is drawn; the frame decides nothing by breakpoint. With `scroll="document"` the row
+ * sticks to the foot of the viewport (`sticky bottom-0 z-30`), as the bar sticks to its top.
+ * Without it no row is drawn and the frame draws what it drew before it existed.
+ *
  * `barOver` is meant to be set once. The two arrangements are two different trees, so changing it
  * at run time remounts the bar and the navigation: open navigation groups, focus and any other
  * state inside them are lost. The content's own components stay mounted (the Vue family remounts
@@ -203,6 +226,7 @@ export function FrameSidebar({
     nav,
     children,
     footer,
+    tabBar,
     scroll = 'region',
     scrollKey,
     contentWidth = 'full',
@@ -246,6 +270,11 @@ export function FrameSidebar({
         observer.observe(barElement);
         return () => observer.disconnect();
     }, [measured, barElement]);
+
+    // The bar's own content, told it is in the frame; each arrangement below draws its row.
+    const tabBarInFrame = hasContent(tabBar) ? (
+        <TabBarInFrame value={true}>{tabBar}</TabBarInFrame>
+    ) : null;
 
     if (overContent) {
         return (
@@ -322,6 +351,14 @@ export function FrameSidebar({
                             {footer}
                         </div>
                     ) : null}
+                    {tabBarInFrame === null ? null : (
+                        <div
+                            data-slot="frame-tab-bar"
+                            className={documentScroll ? TAB_BAR_REGION_DOCUMENT : TAB_BAR_REGION}
+                        >
+                            {tabBarInFrame}
+                        </div>
+                    )}
                 </div>
             </div>
         );
@@ -398,6 +435,14 @@ export function FrameSidebar({
                     {footer}
                 </div>
             ) : null}
+            {tabBarInFrame === null ? null : (
+                <div
+                    data-slot="frame-tab-bar"
+                    className={documentScroll ? TAB_BAR_REGION_DOCUMENT : TAB_BAR_REGION}
+                >
+                    {tabBarInFrame}
+                </div>
+            )}
         </div>
     );
 }

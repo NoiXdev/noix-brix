@@ -41,6 +41,8 @@ describe('the calendar view page', () => {
             'Beside a date field',
             'Colour tones',
             'Day header and details',
+            'A day header that grows',
+            'On a wall',
             'Editing',
             'An agenda over a month',
             'A press on a day starts a job',
@@ -71,6 +73,10 @@ describe('the calendar view page', () => {
             'month',
             'week',
             'month',
+            'month',
+            'week',
+            'workweek',
+            'days',
             'workweek',
             'agenda',
             'month',
@@ -170,6 +176,59 @@ describe('the calendar view page', () => {
         await page.get('[data-testid="calendar-lines-1"]').trigger('click');
         await flushPromises();
         expect(block.attributes('data-lines')).toBeUndefined();
+    });
+
+    it('grows the day header in the month, the work week and the agenda', async () => {
+        const page = mount(CalendarViewView, { attachTo: document.body });
+        await flushPromises();
+        const block = page.get('[data-testid="calendar-grow"]');
+        // The month: Wednesday's header, its cell a subgrid of the week row that sizes its head.
+        const wednesday = block.get('[data-day="2026-12-09"]');
+        expect(wednesday.get('[data-slot="calendar-view-day-header"]').text()).toBe(
+            'Workshop closed from 15:00 for the stock count',
+        );
+        expect(wednesday.classes()).toContain('grid-rows-subgrid');
+        expect(wednesday.element.parentElement!.getAttribute('data-slot')).toBe(
+            'calendar-view-week',
+        );
+        // The work week: the heads read the measured height, 52px at the least.
+        await block.get('[data-testid="calendar-view-switch-workweek"]').trigger('click');
+        await flushPromises();
+        expect((block.element as HTMLElement).style.getPropertyValue('--brix-calendar-head')).toBe(
+            '52px',
+        );
+        expect(block.find('[data-kind="column"]').classes()).toContain('wrap-anywhere');
+        // The agenda: a line of its own beneath the day's heading, which it describes.
+        await block.get('[data-testid="calendar-view-switch-agenda"]').trigger('click');
+        await flushPromises();
+        const note = block
+            .findAll('[data-slot="calendar-view-day-header"]')
+            .find((box) => box.text() === 'Open 10:00 to 14:00 only')!;
+        const heading = note.element.previousElementSibling!;
+        expect(heading.getAttribute('aria-describedby')).toBe(note.attributes('id'));
+    });
+
+    it('draws the wall: the week, the work week and a narrow box right to left', async () => {
+        const page = mount(CalendarViewView, { attachTo: document.body });
+        await flushPromises();
+        const block = page.get('[data-testid="calendar-wall"]');
+        const week = block.get('[data-testid="calendar-wall-week"]');
+        expect(week.attributes('data-layout')).toBe('wall');
+        expect(week.findAll('[data-slot="calendar-view-wall-day"]')).toHaveLength(7);
+        expect(week.find('[data-slot="calendar-view-toolbar"]').exists()).toBe(false);
+        expect(block.findAll('button, a')).toHaveLength(0);
+        expect(week.get('[data-today]').attributes('data-day')).toBe('2026-12-09');
+        expect(
+            week.get('[data-day="2026-12-09"] [data-slot="calendar-view-day-header"]').text(),
+        ).toBe('Workshop closed from 15:00 for the stock count');
+        expect(
+            block
+                .get('[data-testid="calendar-wall-work"]')
+                .findAll('[data-slot="calendar-view-wall-day"]'),
+        ).toHaveLength(5);
+        const narrow = block.get('[data-testid="calendar-wall-narrow"]');
+        expect(narrow.element.parentElement!.getAttribute('dir')).toBe('rtl');
+        expect(narrow.findAll('[data-slot="calendar-view-wall-day"]')).toHaveLength(3);
     });
 
     it('lists every day of December that has a booking in the month agenda', async () => {

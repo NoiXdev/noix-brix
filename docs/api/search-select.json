@@ -120,6 +120,15 @@
             "source": "brix"
           },
           {
+            "name": "size",
+            "type": "'sm' | 'default'",
+            "required": false,
+            "default": "'default'",
+            "description": "`sm` draws the trigger 28px tall, the height of `Button size=\"sm\"`, for a filter bar of fields, pickers and buttons in one row: the corner capped at 10px, the glyphs 14px and the clear button moved in with them. The text, the edge, the focus ring, the invalid edge and the fade are the default's, and the open list is the same list. A size other than `default` is drawn as `data-size` on the trigger.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "disabled",
             "type": "boolean",
             "required": false,
@@ -138,6 +147,15 @@
             "source": "brix"
           },
           {
+            "name": "noneOption",
+            "type": "boolean | string",
+            "required": false,
+            "default": "false",
+            "description": "Draws a first row that chooses `null`: its words, or with `true` the label contract's `selectNone`. Not drawn while a term is typed. Without it the list is drawn as before.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "loading",
             "type": "boolean",
             "required": false,
@@ -151,7 +169,34 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Offers a quick-create row for a typed term that matches no option exactly.",
+            "description": "Offers a quick-create row at the end of the options for a typed term, unless `hideCreateOnExactMatch` hides it for an exact match. Choosing it emits `create` with the trimmed term.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "createOnEmpty",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With `creatable`, also offers the quick-create row while nothing is typed (\"Create new\"); choosing it emits `create` with `''`. Off by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hideCreateOnExactMatch",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "With `creatable`, hides the quick-create row while the term equals an option's label (trimmed, case folded); on by default. Off, the row stays, for a list where two entries may share a name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "createLabel",
+            "type": "(term: string) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "With `creatable`, the quick-create row's words for the trimmed term, `''` for the row `createOnEmpty` draws while nothing is typed. The label contract's `createOption` and `createOptionEmpty` when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -197,7 +242,7 @@
           {
             "name": "create",
             "payload": "term: string",
-            "description": "The term typed in the quick-create row's offer, trimmed, when that row is chosen.",
+            "description": "The term typed, trimmed, when the quick-create row is chosen: `''` for the row `createOnEmpty` draws while nothing is typed.",
             "source": "brix"
           }
         ],
@@ -273,7 +318,7 @@
             "type": "(term: string) => void",
             "required": false,
             "default": null,
-            "description": "The term typed in the quick-create row's offer, trimmed, when that row is chosen.",
+            "description": "The term typed, trimmed, when the quick-create row is chosen: `''` for the row `createOnEmpty` draws while nothing is typed.",
             "kind": "callback",
             "source": "brix"
           },
@@ -350,6 +395,15 @@
             "source": "brix"
           },
           {
+            "name": "size",
+            "type": "'sm' | 'default'",
+            "required": false,
+            "default": "'default'",
+            "description": "`sm` draws the trigger 28px tall, the height of `Button size=\"sm\"`, for a filter bar of fields, pickers and buttons in one row: the corner capped at 10px, the glyphs 14px and the clear button moved in with them. The text, the edge, the focus ring, the invalid edge and the fade are the default's, and the open list is the same list. A size other than `default` is drawn as `data-size` on the trigger.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "renderMark",
             "type": "(option: SearchSelectOption, place: 'row' | 'trigger') => ReactNode",
             "required": false,
@@ -395,6 +449,15 @@
             "source": "brix"
           },
           {
+            "name": "noneOption",
+            "type": "boolean | string",
+            "required": false,
+            "default": "false",
+            "description": "Draws a first row that chooses `null`: its words, or with `true` the label contract's `selectNone`. Not drawn while a term is typed. Without it the list is drawn as before.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "loading",
             "type": "boolean",
             "required": false,
@@ -408,7 +471,34 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Offers a quick-create row for a typed term that matches no option exactly.",
+            "description": "Offers a quick-create row at the end of the options for a typed term, unless `hideCreateOnExactMatch` hides it for an exact match. Choosing it calls `onCreate` with the trimmed term.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "createOnEmpty",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With `creatable`, also offers the quick-create row while nothing is typed (\"Create new\"); choosing it calls `onCreate` with `''`. Off by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hideCreateOnExactMatch",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "With `creatable`, hides the quick-create row while the term equals an option's label (trimmed, case folded); on by default. Off, the row stays, for a list where two entries may share a name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "createLabel",
+            "type": "(term: string) => string",
+            "required": false,
+            "default": null,
+            "description": "With `creatable`, the quick-create row's words for the trimmed term, `''` for the row `createOnEmpty` draws while nothing is typed. The label contract's `createOption` and `createOptionEmpty` when not given.",
             "kind": "prop",
             "source": "brix"
           },

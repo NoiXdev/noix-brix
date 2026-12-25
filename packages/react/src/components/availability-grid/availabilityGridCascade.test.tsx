@@ -342,3 +342,46 @@ describe('the availability grid band, compiled', () => {
         );
     });
 });
+
+describe('the availability grid block button, compiled', () => {
+    it('draws the outset focus ring with its gap beside the overlap ring, which it covers', async () => {
+        const { container } = render(
+            <AvailabilityGrid
+                rows={[
+                    {
+                        id: 'a',
+                        name: 'A',
+                        blocks: [{ id: 'job', start: at('15:00'), end: at('15:30') }],
+                    },
+                ]}
+                date="2026-12-10"
+                timeZone="Europe/Berlin"
+                locale="en-GB"
+                layout="full"
+                draft={{ start: at('15:00'), end: at('16:00') }}
+                onDraftChange={() => {}}
+                onBlockPress={() => {}}
+            />,
+        );
+        const block = container.querySelector('[data-slot="availability-grid-block"]')!;
+        expect(block.tagName).toBe('BUTTON');
+        expect(block.hasAttribute('data-conflict')).toBe(true);
+        const classes = block.getAttribute('class')!;
+        const list = await compiled([classes]);
+        const focused = scene(classes, { focused: true });
+        expectBoth(list, focused, '--tw-ring-shadow', ring(2));
+        expectBoth(list, focused, '--tw-ring-color', /var\(--color-ring\)/);
+        expectBoth(list, focused, '--tw-ring-offset-width', /2px/);
+        expectBoth(list, focused, '--tw-ring-offset-color', /var\(--color-background\)/);
+        // The overlap ring is the shadow layer, drawn under the ring layers while focused.
+        expectBoth(list, focused, '--tw-shadow', /var\(--destructive\)/);
+        expectBoth(list, scene(classes, {}), 'cursor', /^pointer$/);
+        // Lifted to layer 10 while focused, so a neighbour does not paint over its ring.
+        expectBoth(list, focused, 'z-index', /^10$/);
+        expect(resolve(scene(classes, {}), 'z-index', list)).toBeUndefined();
+        // Inside a cell that isolates it, so the lifted block stays under the sticky names.
+        const cell = block.closest('[role="cell"]')!.getAttribute('class')!;
+        const cellRules = await compiled([cell]);
+        expectBoth(cellRules, scene(cell, {}), 'isolation', /^isolate$/);
+    });
+});

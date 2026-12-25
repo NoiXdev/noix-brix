@@ -271,3 +271,51 @@ describe('SessionDialogs with the session monitor', () => {
         act(() => monitor.stop());
     });
 });
+describe('SessionDialogs, the success state worded by the caller', () => {
+    const words = {
+        endedAgainTitle: 'Back at the bench',
+        endedAgainText: 'Your bench notes are kept. If a save failed, save again.',
+    };
+
+    it('draws and says the caller words in place of the catalogue ones', async () => {
+        const all = { remainingMs: 90_000, children: signInBody };
+        const view = render(<SessionDialogs phase="ended" reason="idle" {...words} {...all} />);
+        await settle();
+        const region = byId('session-ended')!.querySelector('[role="status"]')!;
+        view.rerender(
+            <SessionDialogs phase="active" reason={null} signedInAgain {...words} {...all} />,
+        );
+        await settle();
+        const dialog = byId('session-ended')!;
+        expect(dialog.querySelector('h2')!.textContent).toBe(words.endedAgainTitle);
+        expect(byId('session-ended-reason')!.textContent!.trim()).toBe(words.endedAgainText);
+        expect(dialog.textContent).not.toContain('You are signed in again');
+        expect(dialog.textContent).not.toContain('Everything on the page is as you left it.');
+        expect(region.textContent).toBe(`${words.endedAgainTitle}. ${words.endedAgainText}`);
+    });
+
+    it('keeps the catalogue words for a blank string and for the reason state', async () => {
+        const view = await show({
+            phase: 'active',
+            signedInAgain: true,
+            endedAgainTitle: ' ',
+            endedAgainText: '',
+        });
+        const dialog = byId('session-ended')!;
+        expect(dialog.querySelector('h2')!.textContent).toBe('You are signed in again');
+        expect(byId('session-ended-reason')!.textContent!.trim()).toBe(
+            'Everything on the page is as you left it.',
+        );
+        view.unmount();
+        await show({ phase: 'ended', reason: 'idle', ...words });
+        expect(byId('session-ended')!.textContent).not.toContain(words.endedAgainText);
+        expect(byId('session-ended')!.querySelector('h2')!.textContent).toBe('Signed out');
+    });
+
+    it('overrides one word alone', async () => {
+        await show({ phase: 'active', signedInAgain: true, endedAgainText: words.endedAgainText });
+        const dialog = byId('session-ended')!;
+        expect(dialog.querySelector('h2')!.textContent).toBe('You are signed in again');
+        expect(byId('session-ended-reason')!.textContent!.trim()).toBe(words.endedAgainText);
+    });
+});

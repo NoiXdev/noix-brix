@@ -148,3 +148,73 @@ export function linkKey(to: LinkTarget | null | undefined): string {
     if (to === null || to === undefined) return '';
     return typeof to === 'string' ? to : stable(to);
 }
+
+/**
+ * How a current page is matched against a link's destination: `exact`, the same destination (a
+ * route object by content, as `linkKey` reads it); `prefix`, also a path the destination is a
+ * parent of at a segment boundary (`/settings` holds `/settings/users`, never `/settingsx`).
+ */
+export type LinkMatch = 'exact' | 'prefix';
+
+/** A path without its query and fragment, and without a trailing `/` past the root. */
+function pathOf(value: string): string {
+    const path = value.replace(/[?#].*$/, '');
+    return path.length > 1 ? path.replace(/\/+$/, '') : path;
+}
+
+/** True when every query parameter of `target` is in `current`'s query with the same value. */
+function queryHeld(target: string, current: string): boolean {
+    const query = (value: string) =>
+        new URLSearchParams(value.replace(/#.*$/, '').split('?')[1] ?? '');
+    const have = query(current);
+    for (const [name, value] of query(target)) {
+        if (!have.getAll(name).includes(value)) return false;
+    }
+    return true;
+}
+
+/**
+ * The one destination of `targets` that is the current page, or `undefined` for none. With
+ * `exact` (the default) it is the first whose `linkKey` is `current`'s. With `prefix` an exact
+ * destination still wins, and otherwise the longest string destination that `current`'s path
+ * lies under at a segment boundary, the query and the fragment of both left out. Of two equally
+ * long ones, the earlier whose query parameters are all in `current`'s query wins, else the
+ * earlier. The root (`/`) and a route object are matched exactly only, so a root row is not the
+ * current page of every page, and at most one destination is ever current (two rows that share
+ * it are both current, as with `exact`).
+ *
+ * Paths are compared as they are given: nothing is decoded and no `.` or `..` segment is
+ * resolved, so pass `current` in the form the rows' `to` are written in. A hash router passes
+ * the path after its `#`.
+ */
+export function currentLink(
+    targets: readonly LinkTarget[],
+    current: LinkTarget | null | undefined,
+    match: LinkMatch = 'exact',
+): LinkTarget | undefined {
+    if (current === null || current === undefined || current === '') return undefined;
+    const key = linkKey(current);
+    const exact = targets.find((target) => linkKey(target) === key);
+    if (exact !== undefined || match !== 'prefix' || typeof current !== 'string') return exact;
+    const at = pathOf(current);
+    let best: string | undefined;
+    for (const target of targets) {
+        if (typeof target !== 'string') continue;
+        const base = pathOf(target);
+        if (base === '' || base === '/') continue;
+        if (at !== base && !at.startsWith(`${base}/`)) continue;
+        if (best === undefined) best = target;
+        else {
+            const length = pathOf(best).length;
+            if (base.length > length) best = target;
+            else if (
+                base.length === length &&
+                !queryHeld(best, current) &&
+                queryHeld(target, current)
+            ) {
+                best = target;
+            }
+        }
+    }
+    return best;
+}

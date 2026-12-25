@@ -8,6 +8,7 @@ import {
     calendarEventName,
     calendarEventTime,
     calendarLocale,
+    calendarPieceState,
     calendarPieceTime,
     calendarText,
     calendarMonth,
@@ -1355,5 +1356,55 @@ describe('the days view', () => {
         expect(text.title('days', '2026-12-09', 1, undefined, { days: 3 })).toMatch(
             /^9\s*–\s*11 December 2026$/,
         );
+    });
+});
+
+describe('calendarPieceState', () => {
+    const zone = 'Europe/Berlin';
+    const at = (iso: string) => new Date(iso).getTime();
+    const events = [
+        {
+            id: 'check',
+            title: 'Bench check',
+            start: '2026-12-10T08:00:00+01:00',
+            end: '2026-12-10T09:00:00+01:00',
+        },
+        {
+            id: 'course',
+            title: 'Wheel truing',
+            start: '2026-12-10T10:00:00+01:00',
+            end: '2026-12-10T12:00:00+01:00',
+        },
+        { id: 'pickup', title: 'Pick-up', start: '2026-12-10T16:00:00+01:00' },
+        { id: 'count', title: 'Stock count', start: '2026-12-10', allDay: true },
+    ];
+    const pieces = calendarDayPieces('2026-12-10', events, zone);
+    const stateOf = (id: string, now: string) =>
+        calendarPieceState(
+            pieces.find((piece) => piece.event.id === id)!,
+            at(now),
+        );
+
+    it('says ended, now or nothing of a timed part, and nothing of an all-day one', () => {
+        expect(stateOf('check', '2026-12-10T10:30:00+01:00')).toBe('ended');
+        expect(stateOf('course', '2026-12-10T10:30:00+01:00')).toBe('now');
+        expect(stateOf('course', '2026-12-10T10:00:00+01:00')).toBe('now');
+        expect(stateOf('course', '2026-12-10T12:00:00+01:00')).toBe('ended');
+        expect(stateOf('pickup', '2026-12-10T10:30:00+01:00')).toBeNull();
+        expect(stateOf('count', '2026-12-10T10:30:00+01:00')).toBeNull();
+    });
+
+    it('gives an event with no end its 30 minutes', () => {
+        expect(stateOf('pickup', '2026-12-10T16:29:00+01:00')).toBe('now');
+        expect(stateOf('pickup', '2026-12-10T16:30:00+01:00')).toBe('ended');
+    });
+});
+
+describe("the wall's day words", () => {
+    it('names a weekday whole and dates a day with a short month', () => {
+        const text = calendarText('en-GB', 'Europe/Berlin');
+        expect(text.weekdayName?.('2026-12-10')).toBe('Thursday');
+        expect(text.shortDay?.('2026-12-10')).toBe('10 Dec');
+        expect(calendarText('de').weekdayName?.('2026-12-10')).toBe('Donnerstag');
     });
 });

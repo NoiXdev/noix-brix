@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/vue-3';
-import { DEFAULT_UI_LABELS, type UiLabels } from '@noix-dev/brix-core';
+import { DEFAULT_UI_LABELS, type RichEditorFeature, type UiLabels } from '@noix-dev/brix-core';
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
@@ -91,10 +91,10 @@ const aFrame = () => new Promise((resolve) => requestAnimationFrame(() => setTim
 
 /** The editor is built in `onMounted` and its content element is moved in on the next tick. */
 async function mountEditor(
-    props: InstanceType<typeof RichEditor>['$props'] = { modelValue: '<p>Rear wheel truing</p>' },
+    props: Parameters<typeof RichEditor<'html'>>[0] = { modelValue: '<p>Rear wheel truing</p>' },
     slots?: Record<string, () => unknown>,
 ): Promise<VueWrapper> {
-    const wrapper = mount(RichEditor, { props, slots, attachTo: document.body });
+    const wrapper = mount(RichEditor<'html'>, { props, slots, attachTo: document.body });
     mounted.push(wrapper);
     await flushPromises();
     await settle();
@@ -350,6 +350,54 @@ describe('RichEditor', () => {
             // Named rather than left to the comparison above: the caret is one past the X, and
             // the end of this document is 11.
             expect(editor.state.selection.from).toBe(2);
+        });
+
+        it('emits an empty string for a document typed in and cleared, as an untouched one holds', async () => {
+            const wrapper = await mountEditor({ modelValue: '' });
+            const editor = editorOf(wrapper);
+
+            editor.commands.insertContent('Spoke');
+            await settle();
+            editor.commands.selectAll();
+            editor.commands.deleteSelection();
+            await settle();
+
+            expect(wrapper.emitted('update:modelValue')?.at(-2)?.[0]).toBe('<p>Spoke</p>');
+            expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toBe('');
+        });
+
+        it('re-seeds nothing when an emptied document is echoed back, so undo still brings it back', async () => {
+            const parent: { wrapper?: VueWrapper } = {};
+            parent.wrapper = await mountEditor({
+                modelValue: '<p>Brake pads</p>',
+                'onUpdate:modelValue': (html: string) => {
+                    void parent.wrapper?.setProps({ modelValue: html });
+                },
+            });
+            const editor = editorOf(parent.wrapper);
+
+            editor.commands.selectAll();
+            editor.commands.deleteSelection();
+            await settle();
+            expect(parent.wrapper.emitted('update:modelValue')).toEqual([['']]);
+            editor.commands.undo();
+            await settle();
+
+            expect(editor.getHTML()).toBe('<p>Brake pads</p>');
+        });
+
+        it('takes the library’s own empty HTML as the empty document, and re-seeds nothing', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Valve</p>' });
+            const editor = editorOf(wrapper);
+            editor.commands.selectAll();
+            editor.commands.deleteSelection();
+            await settle();
+            const before = editor.state.doc;
+
+            await wrapper.setProps({ modelValue: '<p></p>' });
+            await settle();
+
+            expect(editor.state.doc).toBe(before);
         });
 
         it('syncs when the parent resets modelValue without re-emitting', async () => {
@@ -786,6 +834,18 @@ describe('RichEditor', () => {
                 new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, ...extra }),
             );
 
+        /** Types text one character at a time through the view, as a keyboard does, rules and all. */
+        const typeText = (editor: Editor, text: string) => {
+            for (const character of text) {
+                const { from, to } = editor.state.selection;
+                const insert = () => editor.state.tr.insertText(character, from, to);
+                const handled = editor.view.someProp('handleTextInput', (handler) =>
+                    handler(editor.view, from, to, character, insert),
+                );
+                if (handled !== true) editor.view.dispatch(insert());
+            }
+        };
+
         const action = (overrides: Record<string, unknown> = {}) => ({
             key: 'placeholder',
             label: 'Insert the customer’s name',
@@ -1019,6 +1079,137 @@ describe('RichEditor', () => {
                     },
                 });
             });
+        });
+
+        /** A stored value that carries formatting the toolbar below does not offer. */
+        const STORED =
+            '<h2>Chain wear</h2><blockquote><p>Check the <s>old</s> <code>pin</code></p></blockquote>' +
+            '<p>Done</p>';
+
+        it('drops a stored value’s formatting on the first edit without preserve', async () => {
+            const wrapper = await mountEditor({ modelValue: STORED, features: ['bold'] });
+
+            editorOf(wrapper).commands.insertContent('X');
+            await settle();
+
+            const html = wrapper.emitted<[string]>('update:modelValue')?.at(-1)?.[0] ?? '';
+            expect(html).not.toMatch(/<h2>|<blockquote>|<s>|<code>/);
+        });
+
+        it('keeps what preserve names through the first edit, with no button for it', async () => {
+            const wrapper = await mountEditor({
+                modelValue: STORED,
+                features: ['bold'],
+                preserve: ['heading2', 'blockquote', 'strike', 'code'],
+            });
+
+            editorOf(wrapper).commands.insertContent('X');
+            await settle();
+
+            expect(wrapper.emitted<[string]>('update:modelValue')?.at(-1)?.[0]).toBe(
+                `<h2>X${STORED.slice('<h2>'.length)}`,
+            );
+            expect(buttonsOf(wrapper)).toEqual(['rich-editor-bold']);
+        });
+
+        it('keeps a preserved heading level beside the toolbar’s own', async () => {
+            const wrapper = await mountEditor({
+                modelValue: '<h3>Hubs</h3><h2>Rims</h2>',
+                features: ['heading3'],
+                preserve: ['heading2'],
+            });
+
+            expect(editorOf(wrapper).getHTML()).toBe('<h3>Hubs</h3><h2>Rims</h2>');
+            expect(buttonsOf(wrapper)).toEqual(['rich-editor-heading-3']);
+        });
+
+        it('does not answer the shortcut or the typed rule of what preserve keeps', async () => {
+            // The control first: with heading 2 as a feature, both make one.
+            const control = await mountEditor({
+                modelValue: '<p>Spoke key</p>',
+                features: ['heading2'],
+            });
+            press(editorOf(control), '2', { altKey: true, code: 'Digit2' });
+            expect(editorOf(control).getHTML()).toContain('<h2>Spoke key</h2>');
+            editorOf(control).commands.setContent('');
+            typeText(editorOf(control), '## ');
+            expect(editorOf(control).getHTML()).toContain('<h2></h2>');
+
+            const wrapper = await mountEditor({
+                modelValue: '<p>Spoke key</p>',
+                features: ['bold'],
+                preserve: ['heading2', 'blockquote'],
+            });
+            const editor = editorOf(wrapper);
+            press(editor, '2', { altKey: true, code: 'Digit2' });
+            expect(editor.getHTML()).toBe('<p>Spoke key</p>');
+            editor.commands.setContent('');
+            typeText(editor, '## ');
+            typeText(editor, '> ');
+            expect(editor.getHTML()).not.toMatch(/<h2>|<blockquote>/);
+        });
+
+        it('keeps a heading level of the feature list typed beside a preserved one', async () => {
+            const wrapper = await mountEditor({
+                modelValue: '',
+                features: ['heading3'],
+                preserve: ['heading2'],
+            });
+            const editor = editorOf(wrapper);
+            press(editor, '2', { altKey: true, code: 'Digit2' });
+            expect(editor.getHTML()).not.toContain('<h2>');
+            press(editor, '3', { altKey: true, code: 'Digit3' });
+            expect(editor.getHTML()).toContain('<h3>');
+        });
+
+        it('does not autolink a typed URL under a link that preserve alone keeps', async () => {
+            const control = await mountEditor({ modelValue: '', features: ['link'] });
+            editorOf(control).commands.insertContent('https://bikes.test ');
+            expect(editorOf(control).getHTML()).toContain('<a ');
+
+            const wrapper = await mountEditor({
+                modelValue: '<p><a href="https://shop.test">Shop</a></p>',
+                features: ['bold'],
+                preserve: ['link'],
+            });
+            const editor = editorOf(wrapper);
+            expect(editor.getHTML()).toContain('href="https://shop.test"');
+            editor.commands.setContent('');
+            editor.commands.insertContent('https://bikes.test ');
+            expect(editor.getHTML()).not.toContain('<a ');
+        });
+
+        it('reads preserve once', async () => {
+            const preserve: RichEditorFeature[] = ['heading2'];
+            const wrapper = await mountEditor({ modelValue: '', features: ['bold'], preserve });
+
+            preserve.push('blockquote');
+            await wrapper.setProps({ preserve: ['blockquote', 'strike'] });
+            await settle();
+
+            expect(editorOf(wrapper).schema.nodes.heading).toBeDefined();
+            expect(editorOf(wrapper).schema.nodes.blockquote).toBeUndefined();
+            expect(editorOf(wrapper).schema.marks.strike).toBeUndefined();
+        });
+
+        it('changes nothing with preserve and no features', async () => {
+            const wrapper = await mountEditor({ modelValue: '', preserve: ['heading2'] });
+
+            expect(buttonsOf(wrapper)).toEqual(TOOLS.map(([name]) => `rich-editor-${name}`));
+            expect(editorOf(wrapper).schema.marks.underline).toBeDefined();
+        });
+
+        it('treats a preserve value that is not a list as none, and warns', async () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const wrapper = await mountEditor({
+                modelValue: STORED,
+                features: ['bold'],
+                preserve: null as never,
+            });
+
+            expect(editorOf(wrapper).schema.nodes.heading).toBeUndefined();
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(String(warn.mock.calls[0]?.[0])).toContain('`preserve`');
         });
 
         it('treats a features value that is not a list as not given, and warns', async () => {
@@ -1345,8 +1536,8 @@ describe('RichEditor', () => {
         beforeEach(shimRangeRects);
 
         /** The presets' editor is built once their libraries arrive, a little after the mount. */
-        async function mountWithPresets(props: InstanceType<typeof RichEditor>['$props']) {
-            const wrapper = mount(RichEditor, { props, attachTo: document.body });
+        async function mountWithPresets(props: Parameters<typeof RichEditor<'html'>>[0]) {
+            const wrapper = mount(RichEditor<'html'>, { props, attachTo: document.body });
             mounted.push(wrapper);
             for (let tries = 0; tries < 40 && editorOf(wrapper) === undefined; tries += 1) {
                 await settle();

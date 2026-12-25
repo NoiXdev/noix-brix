@@ -20,10 +20,12 @@ describe('the PIN field page', () => {
         await flushPromises();
         await settle();
         const lock = page.get<HTMLInputElement>('input[autocomplete="current-password"]');
-        expect(lock.attributes('maxlength')).toBe('4');
+        // With autocomplete on the input carries no maxlength; the field's filter cuts the code.
+        expect(lock.attributes('maxlength')).toBeUndefined();
         expect(page.get(`label[for="${lock.attributes('id')}"]`).text()).toBe('Bench lock PIN');
-        await lock.setValue('4821');
+        await lock.setValue('48217');
         await flushPromises();
+        expect(lock.element.value).toBe('4821');
         expect(page.text()).toContain('Lock PIN entered: ••••');
         const first = page.get<HTMLInputElement>('input[autocomplete="one-time-code"]');
         await first.setValue('730214');
@@ -61,7 +63,7 @@ describe('the PIN field page', () => {
         const repeat = second!.querySelector('input')!;
         await paste(repeat, '1111');
         expect(page.text()).toContain('Codes that did not match: 1.');
-        expect(field.textContent).toContain('The PINs do not match. Enter it again.');
+        expect(field.textContent).toContain('The PINs do not match. Enter the PIN again.');
         await paste(repeat, '4821');
         expect(page.text()).toContain('Locker PIN: set.');
         expect(field.textContent).toContain('The PINs match');

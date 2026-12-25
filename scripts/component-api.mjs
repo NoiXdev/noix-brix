@@ -541,6 +541,12 @@ function scriptBlocks(file) {
     for (const match of text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
         blocks.push({
             setup: /\bsetup\b/.test(match[1]),
+            // A generic component's type parameters, as its `generic` attribute writes them.
+            generic:
+                /\bgeneric\s*=\s*(?:"([^"]*)"|'([^']*)')/
+                    .exec(match[1])
+                    ?.slice(1)
+                    .find((text) => text !== undefined) ?? null,
             source: parse(`${file}.${blocks.length}.ts`, match[2]),
         });
     }
@@ -710,12 +716,134 @@ function vueScript(file) {
             }
         }
     }
+    // What `defineExpose` hands out, read from a generic component's script: the checker gives
+    // nothing for one (its exposed members keep a value declaration, which it filters out). A
+    // member's type is its local's, as written. Not read for any other component.
+    const generic = blocks.some((block) => block.generic !== null);
+    const exposes = [];
+    for (const block of generic ? blocks : []) {
+        for (const call of calls(block.source, 'defineExpose')) {
+            const [literal] = call.arguments;
+            if (literal === undefined || !ts.isObjectLiteralExpression(literal)) continue;
+            for (const property of literal.properties) {
+                const name = memberName(property);
+                if (name === undefined) continue;
+                const local = ts.isShorthandPropertyAssignment(property)
+                    ? name
+                    : ts.isPropertyAssignment(property) && ts.isIdentifier(property.initializer)
+                      ? property.initializer.text
+                      : undefined;
+                exposes.push({ name, local, type: localType(blocks, local) });
+            }
+        }
+    }
     let docComment = null;
     for (const block of [...blocks].sort((a, b) => Number(b.setup) - Number(a.setup))) {
         docComment = standaloneDocblock(block.source);
         if (docComment !== null) break;
     }
-    return { props, defaults, events, slots, models, emitsSource, docComment, locals };
+    return {
+        props,
+        defaults,
+        events,
+        slots,
+        models,
+        emitsSource,
+        docComment,
+        locals,
+        exposes,
+        generic,
+        typeParameters: typeParameters(file, blocks),
+    };
+}
+
+/**
+ * A generic component's type parameters that are a choice of words, by name: what each may be
+ * (its constraint, a type alias of a relative module expanded once) and its default, as written
+ * (`wordParameter`); empty for any other component.
+ */
+function typeParameters(file, blocks) {
+    const out = new Map();
+    const text = blocks.find((block) => block.generic !== null)?.generic;
+    if (text === undefined) return out;
+    const parsed = parse(`${file}.generic.ts`, `function f<${text}>() {}`);
+    const fn = parsed.statements[0];
+    for (const parameter of fn.typeParameters ?? []) {
+        const constraint = parameter.constraint;
+        const read =
+            constraint &&
+            wordParameter(
+                expandAlias(file, blocks, constraint),
+                parameter.default?.getText() ?? null,
+            );
+        if (read) out.set(parameter.name.text, read);
+    }
+    return out;
+}
+
+/**
+ * A type written out: a bare name a block imports from a relative module, whose type alias there
+ * is expanded once; anything else as written.
+ */
+function expandAlias(file, blocks, typeNode) {
+    const written = typeNode.getText();
+    if (!ts.isTypeReferenceNode(typeNode) || !ts.isIdentifier(typeNode.typeName)) return written;
+    const name = typeNode.typeName.text;
+    for (const { source } of blocks) {
+        for (const statement of source.statements) {
+            if (!ts.isImportDeclaration(statement)) continue;
+            const from = statement.moduleSpecifier.text;
+            const bindings = statement.importClause?.namedBindings;
+            if (!from.startsWith('.') || !bindings || !ts.isNamedImports(bindings)) continue;
+            const element = bindings.elements.find((e) => e.name.text === name);
+            if (element === undefined) continue;
+            const original = (element.propertyName ?? element.name).text;
+            const target = resolve(dirname(file), `${from}.ts`);
+            if (!existsSync(target)) return written;
+            const module = parse(target, read(target));
+            for (const own of module.statements) {
+                if (ts.isTypeAliasDeclaration(own) && own.name.text === original) {
+                    return own.type.getText();
+                }
+            }
+            return written;
+        }
+    }
+    return written;
+}
+
+/** A function's type as written: `(a: A) => R`, its return `void` when none is written. */
+const signatureText = (fn) =>
+    `(${fn.parameters.map((p) => p.getText()).join(', ')}) => ${fn.type?.getText() ?? 'void'}`;
+
+/**
+ * The type of a top-level local as its declaration writes it: a function's signature, a
+ * constant's annotation, a ref's type argument (`shallowRef<T>()`), an arrow's signature, or ''
+ * where nothing is written.
+ */
+function localType(blocks, name) {
+    if (name === undefined) return '';
+    for (const { source } of blocks) {
+        for (const statement of source.statements) {
+            if (ts.isFunctionDeclaration(statement) && statement.name?.text === name) {
+                return signatureText(statement);
+            }
+            if (!ts.isVariableStatement(statement)) continue;
+            for (const declaration of statement.declarationList.declarations) {
+                if (!ts.isIdentifier(declaration.name) || declaration.name.text !== name) continue;
+                if (declaration.type) return declaration.type.getText();
+                const init = declaration.initializer;
+                if (init && (ts.isArrowFunction(init) || ts.isFunctionExpression(init))) {
+                    return signatureText(init);
+                }
+                if (init && ts.isCallExpression(init) && init.typeArguments?.length === 1) {
+                    return init.typeArguments[0].getText();
+                }
+                return '';
+            }
+        }
+    }
+    return '';
 }
 
 /**
@@ -1220,10 +1348,14 @@ function vueComponent(meta, file, name, importPath) {
                 renderedBy.set(source, renderedEngineComponents(file, source));
             return renderedBy.get(source);
         };
+        // A prop typed by a bare type parameter (`format?: F`) reads as what it may be, and takes
+        // the parameter's default as its own when the component gives none.
+        const parameter = own?.type === undefined ? undefined : script.typeParameters.get(own.type);
         props.push({
             name: prop.name,
             type: oneLine(
-                own?.type ??
+                parameter?.type ??
+                    own?.type ??
                     (source === 'brix' ? withoutUndefined(prop.type) : engineType(prop.type)),
             ),
             required: prop.required,
@@ -1233,7 +1365,7 @@ function vueComponent(meta, file, name, importPath) {
                 script.defaults.has(prop.name)
                     ? script.defaults.get(prop.name)
                     : own
-                      ? undefined
+                      ? (parameter?.default ?? undefined)
                       : (prop.default ??
                         (source === 'brix'
                             ? undefined
@@ -1294,13 +1426,26 @@ function vueComponent(meta, file, name, importPath) {
             if (known.props === '') known.props = tagged.props;
         }
     }
-    const exposed = meta.exposed
+    // A generic component's exposed members come from its script (`vueScript`), which the
+    // checker drops; any other component's from the checker.
+    const members =
+        script.generic && meta.exposed.length === 0
+            ? script.exposes.map((member) => ({ name: member.name, type: member.type }))
+            : meta.exposed;
+    const exposed = members
         .filter((member) => !member.name.startsWith('$') && !propNames.has(member.name))
         .map((member) => ({
             name: member.name,
             type: oneLine(member.type),
             description:
-                (member.description ?? '') || fullText(script.locals.get(member.name)) || '',
+                (member.description ?? '') ||
+                fullText(
+                    script.locals.get(
+                        script.exposes.find((own) => own.name === member.name)?.local ??
+                            member.name,
+                    ),
+                ) ||
+                '',
         }));
     return {
         name,
@@ -1445,10 +1590,53 @@ function handle(checker, typeNode) {
     return out;
 }
 
-function reactComponent(checker, fn, name, importPath) {
-    const declarationComment = leadingComment(ts.isFunctionDeclaration(fn) ? fn : topStatement(fn));
+/** `'a' | 'b'`: a union of string literals, which is a choice of words a caller can read. */
+const LITERAL_UNION = /^'[^']*'(?:\s*\|\s*'[^']*')*$/;
+
+/**
+ * A type parameter as a prop reads it: what it may be and its default, both only when the
+ * parameter is a choice of string literals (`F extends 'html' | 'json' = 'html'`). Any other
+ * parameter stays its name, since its default is a type and not a value the prop takes.
+ */
+function wordParameter(written, fallback) {
+    // A `generic='…'` attribute writes its literals in double quotes; they read as the rest do.
+    const single = (text) => text.replace(/"([^"']*)"/g, "'$1'");
+    const type = single(written);
+    if (!LITERAL_UNION.test(type)) return undefined;
+    const given = fallback === null ? null : single(fallback);
+    return { type, default: given !== null && LITERAL_UNION.test(given) ? given : null };
+}
+
+/**
+ * For a type node that names a type parameter, the parameter's constraint written out (an alias
+ * expanded once) and its default, through `wordParameter`; `undefined` for any other node.
+ */
+function typeParameterOf(checker, typeNode) {
+    if (typeNode === undefined || !ts.isTypeReferenceNode(typeNode)) return undefined;
+    if (typeNode.typeArguments?.length) return undefined;
+    const type = checker.getTypeFromTypeNode(typeNode);
+    if (!(type.flags & ts.TypeFlags.TypeParameter)) return undefined;
+    const declaration = type.symbol?.declarations?.find(ts.isTypeParameterDeclaration);
+    const constraint = checker.getBaseConstraintOfType(type);
+    if (constraint === undefined) return undefined;
+    const written = checker.typeToString(
+        constraint,
+        undefined,
+        ts.TypeFormatFlags.InTypeAlias |
+            ts.TypeFormatFlags.NoTruncation |
+            ts.TypeFormatFlags.UseSingleQuotesForStringLiteralType,
+    );
+    return wordParameter(written, declaration?.default?.getText() ?? null);
+}
+
+function reactComponent(checker, fn, name, importPath, { docFrom, defaultsFrom } = {}) {
+    const declared = docFrom ?? fn;
+    const declarationComment = leadingComment(
+        ts.isFunctionDeclaration(declared) ? declared : topStatement(declared),
+    );
     const doc = declarationComment?.jsdoc ? declarationComment : null;
     const param = fn.parameters[0];
+    const defaultsParam = defaultsFrom?.parameters[0] ?? param;
     const props = [];
     const exposed = [];
     if (param !== undefined) {
@@ -1461,7 +1649,7 @@ function reactComponent(checker, fn, name, importPath) {
                 }
             }
         };
-        if (ts.isObjectBindingPattern(param.name)) readDefaults(param.name);
+        if (ts.isObjectBindingPattern(defaultsParam.name)) readDefaults(defaultsParam.name);
         // A component that takes `props` whole and destructures it in its body, from `props`
         // itself or from a call handed `props` (`withoutFieldWiring(props, field)`), declares its
         // defaults there. Only the body's own top-level statements are read.
@@ -1488,6 +1676,9 @@ function reactComponent(checker, fn, name, importPath) {
             if (own === undefined) continue;
             const typeNode = own.type;
             const propType = checker.getTypeOfSymbolAtLocation(symbol, param);
+            // A prop typed by a bare type parameter (`format?: F`) reads as what it may be, and
+            // takes the parameter's default as its own when the component gives none.
+            const parameter = typeParameterOf(checker, typeNode);
             const comment = own.getSourceFile().fileName.includes('node_modules')
                 ? null
                 : leadingComment(own);
@@ -1511,12 +1702,14 @@ function reactComponent(checker, fn, name, importPath) {
                               ),
                           ))
                         : oneLine(
-                              typeNode
-                                  ? typeNode.getText()
-                                  : checker.typeToString(checker.getNonNullableType(propType)),
+                              parameter
+                                  ? parameter.type
+                                  : typeNode
+                                    ? typeNode.getText()
+                                    : checker.typeToString(checker.getNonNullableType(propType)),
                           ),
                 required: (symbol.flags & ts.SymbolFlags.Optional) === 0,
-                default: noUndefined(defaults.get(symbol.name) ?? null),
+                default: noUndefined(defaults.get(symbol.name) ?? parameter?.default ?? null),
                 description: description.trim(),
                 kind: reactKind(symbol.name, typeNode, propType, checker),
                 source,
@@ -1669,7 +1862,19 @@ export function componentApi(root) {
                 }
                 if (symbol.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
                 const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0];
-                const fn = declaration && functionOf(declaration);
+                // A component written as overloads is documented from its last signature, the
+                // one `ComponentProps` reads, with its docblock from the first and its defaults
+                // from the implementation's parameter.
+                const overloads = (symbol.declarations ?? []).filter(
+                    (d) => ts.isFunctionDeclaration(d) && d.body === undefined,
+                );
+                const implementation = (symbol.declarations ?? []).find(
+                    (d) => ts.isFunctionDeclaration(d) && d.body !== undefined,
+                );
+                const fn =
+                    overloads.length > 0
+                        ? overloads.at(-1)
+                        : declaration && functionOf(declaration);
                 if (!fn || !returnsElement(checker, fn)) {
                     if (/^[A-Z][a-z]/.test(entry.name)) {
                         throw new Error(
@@ -1678,7 +1883,12 @@ export function componentApi(root) {
                     }
                     continue;
                 }
-                components.push(reactComponent(checker, fn, entry.name, entry.importPath));
+                components.push(
+                    reactComponent(checker, fn, entry.name, entry.importPath, {
+                        docFrom: overloads[0],
+                        defaultsFrom: overloads.length > 0 ? implementation : undefined,
+                    }),
+                );
             }
             const reactDoorPeers = new Map();
             for (const entry of reactEntries) {

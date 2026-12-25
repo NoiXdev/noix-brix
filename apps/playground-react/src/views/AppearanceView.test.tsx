@@ -85,13 +85,18 @@ describe('the appearance picker page', () => {
         );
     });
 
-    it('mounts the twelve pickers the Vue page mounts, with the same layouts', () => {
+    it('mounts the sixteen pickers the Vue page mounts, with the same layouts', () => {
         const { container } = render(<AppearanceView />);
         const pickers = [...container.querySelectorAll('[data-slot="appearance-picker"]')];
 
         expect(pickers.map((picker) => picker.getAttribute('data-layout'))).toEqual([
             'popover',
             'rows',
+            // The segment block: a mode and a theme picker at each of its two widths.
+            'segment',
+            'segment',
+            'segment',
+            'segment',
             'popover',
             'rows',
             'popover',
@@ -180,7 +185,7 @@ describe('the appearance picker page', () => {
 
     it('keeps the single offered theme demo to one theme, with the blank and the repeat dropped', () => {
         const { container } = render(<AppearanceView />);
-        const single = [...container.querySelectorAll('[data-slot="appearance-picker"]')][2]!;
+        const single = [...container.querySelectorAll('[data-slot="appearance-picker"]')][6]!;
         fireEvent.click(single.querySelector('[data-testid="appearance-trigger"]')!);
 
         const options = single.querySelectorAll('[data-testid^="appearance-theme-"]');
@@ -191,7 +196,7 @@ describe('the appearance picker page', () => {
 
     it('keeps a controlled picker to the page and applies nothing', () => {
         const { container } = render(<AppearanceView />);
-        const owned = [...container.querySelectorAll('[data-slot="appearance-picker"]')][5]!;
+        const owned = [...container.querySelectorAll('[data-slot="appearance-picker"]')][9]!;
         fireEvent.click(owned.querySelector('[data-testid="appearance-mode-dark"]')!);
 
         expect(container.textContent).toContain('The page holds mode dark');

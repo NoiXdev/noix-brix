@@ -9,9 +9,11 @@ import type { TabItem } from './tabItem';
 // The bar a shipped application draws, without any prop the stage-3 slice added, must be the
 // bar it drew before that slice. The expected markup is the raw `document.body.innerHTML` of
 // these same shapes rendered from a528cd21's sources, in this order, in a fresh file, so the
-// library's generated ids line up too: nothing here is normalised. Two additive differences since
-// then, both on purpose: `data-slot="tabs-bar"` on the bar's div and `scroll-px-1` on the scrolling
-// list (the room the active tab is scrolled in with). No role, name, id or structure changed.
+// library's generated ids line up too: nothing here is normalised. Three additive differences since
+// then, all on purpose: `data-slot="tabs-bar"` on the bar's div, `scroll-px-1` on the scrolling
+// list (the room the active tab is scrolled in with), and a disabled tab's fade on every trigger,
+// keyed on `aria-disabled`, which none of these tabs carries. No role, name, id or structure
+// changed.
 
 installDomShims();
 afterEach(cleanup);

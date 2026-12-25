@@ -35,6 +35,10 @@ describe('the timeline rows page', () => {
             'Read only',
             'A locked job',
             'Beside a step select',
+            'A night across midnight',
+            'The night the clocks go back',
+            'The night the clocks go forward',
+            'At 360px',
         ]) {
             expect(text).toContain(title);
         }
@@ -95,5 +99,57 @@ describe('the timeline rows page', () => {
         expect(planner.find('[data-block="chain"]').attributes('aria-label')).toBe(
             'Chain swap, Bench 2, 13:00 to 14:00',
         );
+    });
+
+    it('draws the night over two days, the endurance test one block over midnight', async () => {
+        const page = mount(TimelineRowsView, { attachTo: document.body });
+        await flushPromises();
+        const night = page.find('[data-testid="timeline-rows-night"]');
+        expect(night.attributes('data-days')).toBe('several');
+        expect(night.findAll('[data-slot="timeline-rows-day"]').map((day) => day.text())).toEqual([
+            'Friday 22 October',
+            'Saturday 23 October',
+        ]);
+        expect(night.findAll('[data-block="endurance"]')).toHaveLength(1);
+        expect(night.find('[data-block="endurance"]').text()).toContain('20:00–06:00');
+    });
+
+    it('writes a carried job back as instants', async () => {
+        const page = mount(TimelineRowsView, { attachTo: document.body });
+        await flushPromises();
+        const night = page.find('[data-testid="timeline-rows-night"]');
+        const check = () => night.find<HTMLElement>('[data-block="check"]').element;
+        check().focus();
+        press(check(), ' ');
+        await flushPromises();
+        press(check(), 'ArrowRight');
+        await flushPromises();
+        press(check(), ' ');
+        await flushPromises();
+        expect(page.find('[data-testid="timeline-rows-night-answer"]').text()).toBe(
+            'Night check: 2027-10-22T23:45:00+02:00 to 2027-10-23T00:45:00+02:00.',
+        );
+    });
+
+    it('labels the hour that comes twice, and skips the one that never comes', async () => {
+        const page = mount(TimelineRowsView, { attachTo: document.body });
+        await flushPromises();
+        const hours = (id: string) =>
+            page
+                .find(`[data-testid="${id}"]`)
+                .findAll('[data-slot="timeline-rows-hour"]')
+                .map((hour) => hour.text());
+        expect(hours('timeline-rows-back')).toHaveLength(11);
+        expect(hours('timeline-rows-back').filter((hour) => hour.startsWith('02:00'))).toHaveLength(
+            2,
+        );
+        expect(hours('timeline-rows-forward')).toEqual([
+            '00:00',
+            '01:00',
+            '03:00',
+            '04:00',
+            '05:00',
+        ]);
+        expect(page.find('[data-testid="timeline-rows-phone-rtl"]').attributes('dir')).toBe('rtl');
     });
 });

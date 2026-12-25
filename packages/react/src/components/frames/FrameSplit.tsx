@@ -1,6 +1,8 @@
+import type { BreakpointName } from '@noix-dev/brix-core';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
+import { BRAND_FROM } from './splitClasses';
 
 export type FrameSplitProps = Omit<ComponentProps<'div'>, 'children'> & {
     /** The 55% region. Absent, the form takes the whole frame. */
@@ -13,6 +15,13 @@ export type FrameSplitProps = Omit<ComponentProps<'div'>, 'children'> & {
      * they lay out side by side.
      */
     form?: ReactNode;
+
+    /**
+     * Below this width of the frame (a name of core's `BREAKPOINTS`), the brand region is not
+     * drawn and the form takes the whole frame; from it up, the 55/45 split, which then never
+     * stacks. Applies only while both regions are given. Absent, the frame stacks below 640px.
+     */
+    brandFrom?: BreakpointName;
 };
 
 /**
@@ -27,8 +36,25 @@ export type FrameSplitProps = Omit<ComponentProps<'div'>, 'children'> & {
  * The brand region is a prop with replaceable filling: the record shows it as a brand panel,
  * as an image panel, and not at all. So the component holds no brand content of its own.
  *
- * The proportions and the breakpoint are not props. The record fixes them, so neither is a
- * caller's choice, and a `size` or `ratio` prop would be a value no approval covers.
+ * The proportions and the stacking breakpoint are not props. The record fixes them, so neither
+ * is a caller's choice, and a `size` or `ratio` prop would be a value no approval covers.
+ *
+ * DROPPING THE BRAND BELOW A WIDTH. With `brandFrom` (a name of core's `BREAKPOINTS`), the brand
+ * region is not drawn below that width of the frame: it is `hidden`, so it is out of the layout
+ * and out of the accessibility tree, and the form region takes the whole frame as it does when
+ * no brand is given. From that width up the frame is today's 55/45 split, and it never stacks,
+ * so the 640px band is not drawn. The width is the frame's own, by the same container query as
+ * the stacking, and it is decided in CSS alone (one literal class per name, `splitClasses.ts`),
+ * so the frame is right before any script runs and on a server. The width is the frame's, not
+ * the window's: inside a layout with a sidebar, the window has to be wider by the sidebar's width
+ * before the brand is drawn. The brand stays in the server's HTML and is only hidden, so a picture
+ * in it still loads. It applies only while both regions are given: the hiding class carries
+ * `not-only:`, so a brand-only frame keeps its brand at every width. Without `brandFrom` nothing
+ * changes. The form drawn alone is the brand-less frame's region, not `FrameCentred`'s column: it
+ * keeps the region's 32px padding (24px below 640px), centres the form on both axes from 640px of
+ * frame width up and top-aligns it below, scrolls inside the frame and caps no width, where the
+ * centred column is 560px at most, padded 18px, 20px and 24px, top-aligned and scrolled by the
+ * document.
  *
  * Regions render only when their prop has content, so an absent or empty prop leaves no element
  * behind and the other region takes the whole frame. The form region scrolls on its own, so a
@@ -74,9 +100,11 @@ export type FrameSplitProps = Omit<ComponentProps<'div'>, 'children'> & {
  * own width and a tall one would grow the brand box past the frame. The form region needs none,
  * because `overflow-auto` already suppresses a grid item's automatic minimum size.
  */
-export function FrameSplit({ brand, form, className, ...rest }: FrameSplitProps) {
+export function FrameSplit({ brand, form, brandFrom, className, ...rest }: FrameSplitProps) {
     const hasBrand = hasContent(brand);
     const hasForm = hasContent(form);
+    // The classes that drop the brand below `brandFrom`, or none without it.
+    const dropBrand = brandFrom ? BRAND_FROM[brandFrom] : undefined;
 
     return (
         <div
@@ -88,12 +116,17 @@ export function FrameSplit({ brand, form, className, ...rest }: FrameSplitProps)
                 className={cn(
                     'grid h-full',
                     hasBrand && hasForm
-                        ? 'grid-cols-[55fr_45fr] @max-[640px]/frame-split:grid-cols-1 @max-[640px]/frame-split:grid-rows-[auto_1fr]'
+                        ? dropBrand
+                            ? cn('grid-cols-[55fr_45fr]', dropBrand.grid)
+                            : 'grid-cols-[55fr_45fr] @max-[640px]/frame-split:grid-cols-1 @max-[640px]/frame-split:grid-rows-[auto_1fr]'
                         : 'grid-cols-1',
                 )}
             >
                 {hasBrand ? (
-                    <div data-slot="frame-brand" className="min-h-0 min-w-0">
+                    <div
+                        data-slot="frame-brand"
+                        className={cn('min-h-0 min-w-0', dropBrand?.brand)}
+                    >
                         {brand}
                     </div>
                 ) : null}

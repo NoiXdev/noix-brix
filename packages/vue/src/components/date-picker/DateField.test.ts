@@ -313,6 +313,19 @@ describe('DateField layer', () => {
         expect(document.body.querySelector('[data-testid="date-field-sheet"]')).toBeNull();
     });
 
+    it('caps the popover at the height the engine leaves it, and lets it scroll there', async () => {
+        // A short window (a repair-bench tablet on its side, 260px high) leaves the calendar less
+        // room than it is tall on either side of its field; flip and shift only move a panel, so
+        // the cap is what keeps it on the screen. The engine publishes the room it measured.
+        mountField({ open: true }, {}, calendar);
+        await settle();
+        const tokens = stubCalendar()!.parentElement!.className.split(/\s+/);
+
+        expect(tokens).toContain('max-h-(--reka-popover-content-available-height)');
+        expect(tokens).toContain('overflow-y-auto');
+        expect(tokens).toContain('overflow-x-hidden');
+    });
+
     it('closes on Escape in the input and claims the key', async () => {
         const wrapper = mountField({ open: true }, {}, calendar);
         await settle();
@@ -415,7 +428,8 @@ describe('DateField on the shared sheet', () => {
             (el) =>
                 el.classList.contains('bg-border') && el.closest('[aria-hidden="true"]') !== null,
         );
-    const POPOVER = 'border-border bg-popover z-50 rounded-xl border p-2.5 shadow-lg outline-none';
+    const POPOVER =
+        'border-border bg-popover z-50 max-h-(--reka-popover-content-available-height) overflow-x-hidden overflow-y-auto rounded-xl border p-2.5 shadow-lg outline-none';
 
     // Fails if: the wide layer moves onto the dialog as well.
     it("keeps today's popover above the breakpoint", async () => {

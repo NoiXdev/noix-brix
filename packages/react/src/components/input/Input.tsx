@@ -12,11 +12,14 @@ export type InputProps = Omit<ComponentPropsWithRef<'input'>, 'size' | 'value' |
     /** Called with the field's text after every change, beside a consumer's own `onChange`. */
     onValueChange?: (value: string) => void;
     /**
-     * `default` is the compact field of a dense screen. `lg` is the roomier,
-     * phone-friendly field for a full-width entry surface; it only changes geometry, the
-     * focus/invalid/disabled tokens stay.
+     * `default` is the compact field of a dense screen. `sm` is 28px tall, the height of
+     * `Button size="sm"`, for a filter bar of fields, pickers and buttons in one row; its text
+     * stays 16px below `md`, so a phone does not zoom the page on focus. `lg` is the roomier,
+     * phone-friendly field for a full-width entry surface. Each only changes geometry, the
+     * focus/invalid/disabled tokens stay. A size other than `default` is drawn as
+     * `data-size`.
      */
-    size?: 'default' | 'lg';
+    size?: 'sm' | 'default' | 'lg';
 };
 
 /** A single-line text field. */
@@ -48,12 +51,16 @@ export function Input({
             value={current}
             onChange={handleChange}
             data-slot="input"
+            data-size={size === 'default' ? undefined : size}
             className={cn(
                 // Focus, invalid and disabled are CLAUDE.md's control-state recipe: a
                 // full-strength ring on a `--background` gap, and no halved edges. The
                 // halo this field used to focus with, `ring-ring/50` with no gap, measured
                 // 1.79-3.92 against the page.
                 'dark:bg-input/30 border-muted-foreground focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive disabled:bg-input/50 dark:disabled:bg-input/80 h-8 rounded-lg border bg-transparent px-2.5 py-1 text-base transition-colors file:h-6 file:text-sm file:font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 md:text-sm w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50',
+                // `sm` is `SelectTrigger`'s own `sm`: 28px, the corner capped at 10px. The
+                // text is unchanged, so a phone keeps the 16px that stops it zooming on focus.
+                size === 'sm' && 'h-7 rounded-[min(var(--radius-md),10px)] py-0.5',
                 // `md:text-[15px]` matters: the compact base drops to `md:text-sm` and would win.
                 // The shadow is a 4% tint of the theme's own `--brand`, not a literal
                 // colour, so the field's elevation follows the mounted theme.

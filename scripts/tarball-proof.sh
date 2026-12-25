@@ -25,6 +25,8 @@
 #                                        `import()` from one private module (ADR 0036)
 #   @noix-dev/brix-vue/location-map             the map: the door that carries `leaflet`, loaded with
 #                                        `import()` from one private module (ADR 0014)
+#   @noix-dev/brix-vue/point-map                the map of many points: a second door on `leaflet`,
+#                                        loaded through the location map's private loader
 #   @noix-dev/brix-vue/chart                    the two bar charts: the door that carries `chart.js` and
 #                                        `vue-chartjs`, and reaches `@noix-dev/brix-tokens` at run
 #                                        time through its `dependencies` entry, as the barrel does
@@ -73,6 +75,7 @@
 #   @noix-dev/brix-react/image-upload        the doors that carry `cropperjs` (ADR 0014), as the Vue two do
 #   @noix-dev/brix-react/qr-code             the QR code: the door that carries `uqr`, as the Vue one does
 #   @noix-dev/brix-react/location-map        the map: the door that carries `leaflet`, as the Vue one does
+#   @noix-dev/brix-react/point-map           the map of many points, the same peer, as the Vue one does
 #   @noix-dev/brix-react/chart               the two bar charts: the door that carries `chart.js`, and
 #                                        reaches `@noix-dev/brix-tokens` at run time, as the barrel
 #                                        does through `Badge`, `Chip` and `lib/toneColour.ts`
@@ -710,6 +713,7 @@ import { QrCode } from '@noix-dev/brix-vue/qr-code';
 // The map, through its own subpath: the door that carries `leaflet`, installed in this application;
 // the scenario at the end does not declare it. The family loads the library with `import()`.
 import { LocationMap } from '@noix-dev/brix-vue/location-map';
+import { PointMap } from '@noix-dev/brix-vue/point-map';
 import { applyTableDensity } from '@noix-dev/brix-core/appearance';
 // The label catalogue, through the ONE exports entry that is a glob. A glob is the entry a
 // `files` list drops silently: `files: ["src"]` happens to carry it, and a narrower list that
@@ -799,6 +803,12 @@ createApp({
                 tileUrl: 'https://tiles.example.test/{z}/{x}/{y}.png',
                 attribution: 'Tiles © Example Maps',
                 label: 'Pick-up point',
+            }),
+            h(PointMap, {
+                tileUrl: 'https://tiles.example.test/{z}/{x}/{y}.png',
+                attribution: 'Tiles © Example Maps',
+                label: 'Vans on the road',
+                points: [{ id: 'van-1', label: 'Van 1', lat: 50.9413, lng: 6.9583 }],
             }),
             // The data table's parts (ADR 0022), all fourteen, through the root barrel with no
             // subpath, and used in a table built by hand, which is what they are published for.
@@ -998,6 +1008,14 @@ grep -qF -- "$MAP_FAMILY_WITNESS" "${JS_FILES[@]}" ||
     fail "built JS has no map: @noix-dev/brix-vue/location-map did not carry the family"
 grep -qF -- "$MAP_LIBRARY_WITNESS" "${JS_FILES[@]}" ||
     fail "built JS has no map library: leaflet did not reach the bundle through its door"
+# The point map door, a second door on the same library: its Show all button's `data-slot`, written
+# in `components/point-map/PointMap.vue` alone. Chosen from the source, not measured in a bundle.
+POINT_MAP_FAMILY_WITNESS='point-map-fit'
+writers="$(grep -rlF -- "$POINT_MAP_FAMILY_WITNESS" "$REPO/packages/vue/src" | grep -v '\.test\.' | wc -l | tr -d ' ')"
+[ "$writers" = 1 ] ||
+    fail "the witness '$POINT_MAP_FAMILY_WITNESS' is written in $writers shipped files of packages/vue/src, not one"
+grep -qF -- "$POINT_MAP_FAMILY_WITNESS" "${JS_FILES[@]}" ||
+    fail "built JS has no point map: @noix-dev/brix-vue/point-map did not carry the family"
 # The library's stylesheet, which the door's module imports: `.leaflet-tile-pane`, a selector of
 # that sheet written in no file of either package's `src`. Not measured in a bundle.
 MAP_SHEET_WITNESS='.leaflet-tile-pane'
@@ -1503,7 +1521,7 @@ const noDateLibraryFromBrix = {
         }
         // The map, the same shape: its directory, `leaflet`, or the library's stand-in.
         const maps = [...this.getModuleIds()].filter((id) =>
-            /[\/]@noix-dev[\/]brix-vue[\/].*[\/]location-map[\/]|(^|[\/\0:])leaflet([\/?:]|$)/.test(id),
+            /[\/]@noix-dev[\/]brix-vue[\/].*[\/](location|point)-map[\/]|(^|[\/\0:])leaflet([\/?:]|$)/.test(id),
         );
         if (maps.length > 0) {
             throw new Error(
@@ -1698,6 +1716,7 @@ import { QrCode } from '@noix-dev/brix-react/qr-code';
 // The map, through its own subpath: the door that carries `leaflet`, installed in this application;
 // section 10's application does not declare it. The library is loaded with `import()`.
 import { LocationMap } from '@noix-dev/brix-react/location-map';
+import { PointMap } from '@noix-dev/brix-react/point-map';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
@@ -1815,6 +1834,12 @@ createRoot(document.getElementById('app')).render(
             tileUrl="https://tiles.example.test/{z}/{x}/{y}.png"
             attribution="Tiles © Example Maps"
             label="Pick-up point"
+        />
+        <PointMap
+            tileUrl="https://tiles.example.test/{z}/{x}/{y}.png"
+            attribution="Tiles © Example Maps"
+            label="Vans on the road"
+            points={[{ id: 'van-1', label: 'Van 1', lat: 50.9413, lng: 6.9583 }]}
         />
         {/* The date doors, used so a bundler resolves them. Every field starts closed, so no
             calendar is built, and nothing here is run anyway. */}
@@ -2065,7 +2090,8 @@ grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
 # `components/recurrence-field/RecurrenceField.tsx` alone, and the QR code's its skeleton's
 # `data-slot`, `qr-code-skeleton`, written in `components/qr-code/QrCode.tsx` alone, and the map's
 # its attribution's `data-slot`, `location-map-attribution`, written in
-# `components/location-map/LocationMap.tsx` alone.
+# `components/location-map/LocationMap.tsx` alone, and the point map's its Show all button's
+# `data-slot`, `point-map-fit`, written in `components/point-map/PointMap.tsx` alone.
 REACT_DOOR_FAMILY_WITNESSES=(
     'maxBarThickness: 28|maxBarThickness:28|BarChart|chart'
     'give it a role in its color|give it a role in its color|StackedBarChart|chart'
@@ -2083,6 +2109,7 @@ REACT_DOOR_FAMILY_WITNESSES=(
     'recurrence-field-builder|recurrence-field-builder|RecurrenceField|recurrence-field'
     'qr-code-skeleton|qr-code-skeleton|QrCode|qr-code'
     'location-map-attribution|location-map-attribution|LocationMap|location-map'
+    'point-map-fit|point-map-fit|PointMap|point-map'
 )
 for entry in "${REACT_DOOR_FAMILY_WITNESSES[@]}"; do
     IFS='|' read -r source_form bundle_form family door <<<"$entry"
@@ -2374,7 +2401,7 @@ const noDoorFamilyFromBarrel = {
         // The map door, the same shape: no module of its directory, and neither `leaflet` nor its
         // stand-in.
         const maps = ids.filter((id) =>
-            /[\/]@noix-dev[\/]brix-react[\/].*[\/]location-map[\/]|(^|[\/\0:])leaflet([\/?:]|$)/.test(id),
+            /[\/]@noix-dev[\/]brix-react[\/].*[\/](location|point)-map[\/]|(^|[\/\0:])leaflet([\/?:]|$)/.test(id),
         );
         if (maps.length > 0) {
             throw new Error(

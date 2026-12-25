@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { ICON_PICKER_LABELS, resolveGroupOrder, searchIcons } from '@noix-dev/brix-core';
+import {
+    formatLabel,
+    ICON_PICKER_LABELS,
+    ICONS,
+    resolveGroupOrder,
+    searchIcons,
+    customIconSymbol,
+} from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import type { IconEntry, IconGroup, IconPickerLabels } from '@noix-dev/brix-core';
 import { computed, nextTick, ref, useAttrs, useId, useTemplateRef, watch, watchEffect } from 'vue';
@@ -67,9 +74,11 @@ declare const process: { env: { NODE_ENV?: string } };
  * group is not shown and the chosen symbol is marked where it is found.
  *
  * WORDING comes from the labels contract (`iconPickerChoose`, `iconPickerSearch`,
- * `iconPickerCurrent`, `iconPickerNone`, and one `iconPickerGroup<Name>` per group, plus
- * `noMatches`); `labels` overrides member by member and the rest keep the contract's. Search
- * matches the catalogue's keys and the group names in use.
+ * `iconPickerCurrent`, `iconPickerNone`, `iconPickerUse`, and one `iconPickerGroup<Name>` per
+ * group, plus `noMatches`); `labels` overrides member by member and the rest keep the contract's.
+ * Search matches the catalogue's keys, an entry's `name` and the group names in use. An entry's
+ * optional `name` replaces its symbol in the trigger's description (the symbol is `aria-hidden`,
+ * the name `sr-only`), is its option's `aria-label`, and is searched too.
  *
  * SEARCH IN ANOTHER LANGUAGE is the `searchNames` prop (a symbol mapped to more search terms), not
  * contract keys: 190 symbols times every language is a translation file wearing a
@@ -95,6 +104,18 @@ declare const process: { env: { NODE_ENV?: string } };
  * THE LAYOUT, MEASURED on the running page rather than argued from its classes: eleven groups
  * (ten and the synthetic one), 12px between one group and the next, cells 44 by 44, and six to a
  * row (the first row's left edges are 46px apart, then the seventh wraps back to the first).
+ *
+ * A SYMBOL OF THE USER'S OWN. With `allowCustom`, a search text that is one emoji (core's
+ * `isSingleEmoji`: one grapheme, so a skin tone, a ZWJ sequence, a flag or a keycap counts, and a
+ * letter or a digit does not) is offered as a symbol of its own: a group at the top headed
+ * "Use 🦄" (`iconPickerUse`) holding the one cell, named the same way, which Enter and a press pick
+ * as any other. That group alone is not named by its heading, so the words are said once. A lone
+ * symbol with a text default (`❤`) is stored in its emoji form (core's `customIconSymbol`), and
+ * the cell is marked chosen when it is the stored symbol, variation selectors aside. Where the set
+ * already holds the emoji (compared without the variation selectors) it is not offered twice: its
+ * own cell is shown in its own group, and picking it stores the set's spelling. A symbol chosen so
+ * is outside the set, so the trigger shows it as it is and its spoken name is the symbol, and the
+ * panel shows it under "Currently chosen" when it opens again.
  *
  * YOUR OWN SYMBOLS. `icons` replaces the built-in catalogue and `groupOrder` orders its groups
  * (see the props). Both default to what ships, so a form that sets neither is unchanged. A
@@ -212,7 +233,9 @@ const props = withDefaults(
              * The symbols on offer, in place of the built-in catalogue. Each carries its own group
              * identifier and search keys. A group whose identifier is one of the built-in ones takes
              * its heading from the labels contract; any other group is headed by its identifier, so
-             * name the group as it should read.
+             * name the group as it should read. An entry's optional `name` is its option's accessible name
+             * (the symbol stays its text) and names the chosen symbol on the trigger; a search matches it
+             * like a key.
              */
             icons?: readonly IconEntry[];
             /**
@@ -232,6 +255,12 @@ const props = withDefaults(
              * `baeume` finds `bäume` and the other way round. It only adds matches. `false` by default.
              */
             foldDigraphs?: boolean;
+            /**
+             * Offers a search text that is one emoji as a symbol of its own ("Use 🦄"), so the user
+             * can choose a symbol the set does not hold. An emoji the set holds is shown as its own
+             * cell rather than offered again. `false` by default.
+             */
+            allowCustom?: boolean;
             class?: HTMLAttributes['class'];
         } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'disabled' | 'type'>
     >(),
@@ -248,6 +277,7 @@ const props = withDefaults(
         groupOrder: undefined,
         groupNames: undefined,
         foldDigraphs: undefined,
+        allowCustom: false,
         class: undefined,
     },
 );
@@ -303,6 +333,9 @@ const triggerName = computed(() =>
     label.value ? `${text.value.iconPickerChoose}, ${label.value}` : text.value.iconPickerChoose,
 );
 
+/** A symbol without the emoji variation selectors, so `❤` and `❤️` compare equal. */
+const bareSymbol = (symbol: string) => symbol.replace(/[\uFE0E\uFE0F]/g, '');
+
 /** Cells in a row. Fixed rather than measured, so a vertical move is arithmetic and not geometry. */
 const COLUMNS = 6;
 
@@ -320,6 +353,14 @@ const listId = useId();
 /** What is stored, as it is. An empty or blank value is no symbol. */
 const stored = computed(() => props.modelValue ?? '');
 const isEmpty = computed(() => stored.value.trim() === '');
+/** The spoken name of the chosen symbol, where its catalogue entry has one. */
+const storedName = computed(
+    () =>
+        (isEmpty.value
+            ? undefined
+            : (props.icons ?? ICONS).find((entry) => entry.symbol === stored.value)?.name) ||
+        undefined,
+);
 
 // --- The panel. ---
 
@@ -346,13 +387,20 @@ function headingFor(group: string): string {
 const headings = computed(() =>
     Object.fromEntries(order.value.map((group) => [group, headingFor(group)])),
 );
-const matches = computed(() =>
-    searchIcons(query.value, headings.value, props.searchNames, {
+/** The one emoji the search text names, with `allowCustom`; `null` otherwise. */
+const typed = computed(() =>
+    props.allowCustom ? customIconSymbol(query.value, props.icons ?? ICONS) : null,
+);
+const matches = computed(() => {
+    const found = searchIcons(query.value, headings.value, props.searchNames, {
         icons: props.icons,
         groupOrder: props.groupOrder,
         digraphs: props.foldDigraphs ?? FOLD_DIGRAPHS_BY_DEFAULT,
-    }),
-);
+    });
+    // A typed emoji the set holds is shown as its own cell: the search does not match a symbol.
+    const known = typed.value?.entry;
+    return known && !found.includes(known) ? [...found, known] : found;
+});
 
 interface Section {
     key: string;
@@ -371,6 +419,16 @@ const sections = computed<Section[]>(() => {
               })
             : null;
     const out: { key: string; heading: string; entries: IconEntry[] }[] = [];
+    // A typed emoji the set does not hold, offered first, so Enter right after typing picks it.
+    const custom = typed.value && !typed.value.entry ? typed.value.symbol : null;
+    if (custom) {
+        const use = formatLabel(text.value.iconPickerUse, { symbol: custom });
+        out.push({
+            key: 'custom',
+            heading: use,
+            entries: [{ symbol: custom, group: 'custom', keys: [], name: use }],
+        });
+    }
     if (held) {
         out.push({ key: 'held', heading: text.value.iconPickerCurrent, entries: [held] });
     }
@@ -397,6 +455,15 @@ const optionId = (index: number) => `${listId}-${index}`;
 // By the section's place, not its group's name: a group identifier may hold a space, which
 // an `aria-labelledby` would read as two ids.
 const headingId = (place: number) => `${listId}-group-${place}`;
+/**
+ * Whether a cell is the stored symbol. The offered cell compares without the variation selectors,
+ * because it holds the emoji form of what may be stored in its text form.
+ */
+function isChosen(section: Section, symbol: string): boolean {
+    return section.key === 'custom'
+        ? bareSymbol(symbol) === bareSymbol(stored.value)
+        : symbol === stored.value;
+}
 
 watch(open, (isOpen) => {
     if (!isOpen) {
@@ -559,7 +626,11 @@ const FIELD_FOCUS_OVER_HALO =
                                 )
                             "
                         >
-                            {{ isEmpty ? text.iconPickerNone : stored }}
+                            <template v-if="storedName">
+                                <span aria-hidden="true">{{ stored }}</span>
+                                <span class="sr-only">{{ storedName }}</span>
+                            </template>
+                            <template v-else>{{ isEmpty ? text.iconPickerNone : stored }}</template>
                         </span>
                         <slot name="chevron-icon"
                             ><ChevronDownIcon class="text-muted-foreground"
@@ -618,7 +689,9 @@ const FIELD_FOCUS_OVER_HALO =
                                 :key="section.key"
                                 role="group"
                                 class="mt-3 first:mt-0"
-                                :aria-labelledby="headingId(place)"
+                                :aria-labelledby="
+                                    section.key === 'custom' ? undefined : headingId(place)
+                                "
                             >
                                 <p
                                     :id="headingId(place)"
@@ -636,7 +709,8 @@ const FIELD_FOCUS_OVER_HALO =
                                         :id="optionId(cell.index)"
                                         :key="cell.entry.symbol"
                                         role="option"
-                                        :aria-selected="cell.entry.symbol === stored"
+                                        :aria-label="cell.entry.name || undefined"
+                                        :aria-selected="isChosen(section, cell.entry.symbol)"
                                         :data-active="cell.index === active || undefined"
                                         class="hover:bg-muted aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:outline-ring grid size-11 cursor-pointer place-items-center rounded-[calc(var(--radius)-6px)] text-xl leading-none select-none aria-selected:outline-2 aria-selected:-outline-offset-2 data-active:ring-foreground data-active:ring-2 data-active:ring-inset"
                                         @mousedown.prevent

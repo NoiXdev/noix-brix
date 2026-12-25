@@ -52,7 +52,16 @@
             "type": "AppearanceLayout",
             "required": false,
             "default": "'rows'",
-            "description": "`rows` draws every group in place; `popover` puts them in a panel behind one trigger button.",
+            "description": "`rows` draws every group in place; `popover` puts them in a panel behind one trigger button; `segment` draws the first group alone at its container's full width.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "heading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the group's title as a heading above the `segment` layout, which then names the group. Ignored by the other layouts.",
             "kind": "prop",
             "source": "brix"
           },
@@ -231,7 +240,16 @@
             "type": "AppearanceLayout",
             "required": false,
             "default": "'rows'",
-            "description": "`rows` draws every group in place; `popover` puts them in a panel behind one trigger button.",
+            "description": "`rows` draws every group in place; `popover` puts them in a panel behind one trigger button; `segment` draws the first group alone at its container's full width.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "heading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the group's title as a heading above the `segment` layout, which then names the group. Ignored by the other layouts.",
             "kind": "prop",
             "source": "brix"
           },

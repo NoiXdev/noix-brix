@@ -48,6 +48,22 @@ export interface MapStart {
     tileUrl: string;
     /** Whether a person may pan and zoom it by pointer: false while the map is disabled. */
     movable: boolean;
+    /** A box to open on in place of `center` and `zoom`, which the map fits (a point map's). */
+    fit?: MapFit;
+}
+
+/**
+ * A box the map fits into its element: the view that shows it whole, with room kept at the edges
+ * in CSS pixels and zoomed no closer than `maxZoom`.
+ */
+export interface MapFit {
+    southWest: LocationPoint;
+    northEast: LocationPoint;
+    /** The room kept at the start and the top, in CSS pixels. */
+    topLeft: [number, number];
+    /** The room kept at the end and the bottom, in CSS pixels. */
+    bottomRight: [number, number];
+    maxZoom: number;
 }
 
 /** What the map tells the component. */
@@ -76,6 +92,12 @@ export interface MapDriver {
     reveal(point: LocationPoint): void;
     /** Pans the view so the point is in its middle. */
     centre(point: LocationPoint): void;
+    /** Pans the view by this many CSS pixels, right and down. */
+    panBy(x: number, y: number): void;
+    /** Shows the point in the middle at this zoom. */
+    show(point: LocationPoint, zoom: number): void;
+    /** Shows the box whole, as `MapFit` says. */
+    fit(box: MapFit): void;
     zoomIn(): void;
     zoomOut(): void;
     canZoomIn(): boolean;
@@ -104,7 +126,22 @@ export function createMapDriver(
     if (start.minZoom !== undefined) options.minZoom = start.minZoom;
     if (start.maxZoom !== undefined) options.maxZoom = start.maxZoom;
     const map: LeafletMap = library.map(element, options);
-    map.setView(holdMapPoint(start.center), start.zoom, { animate: false });
+    function fit(box: MapFit): void {
+        map.fitBounds(
+            [
+                [box.southWest.lat, box.southWest.lng],
+                [box.northEast.lat, box.northEast.lng],
+            ],
+            {
+                paddingTopLeft: box.topLeft,
+                paddingBottomRight: box.bottomRight,
+                maxZoom: box.maxZoom,
+                animate: false,
+            },
+        );
+    }
+    if (start.fit) fit(start.fit);
+    else map.setView(holdMapPoint(start.center), start.zoom, { animate: false });
 
     const tileOptions: Record<string, unknown> = {};
     if (start.minZoom !== undefined) tileOptions.minZoom = start.minZoom;
@@ -194,6 +231,13 @@ export function createMapDriver(
         centre: (point) => {
             map.panTo(nearCopy(point), { animate: false });
         },
+        panBy: (x, y) => {
+            map.panBy([x, y], { animate: false });
+        },
+        show: (point, zoom) => {
+            map.setView(holdMapPoint(point), zoom, { animate: false });
+        },
+        fit,
         zoomIn: () => {
             map.zoomIn(1);
         },

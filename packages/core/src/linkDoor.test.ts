@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     anchorAttributes,
+    currentLink,
     isExternalHref,
     isInAppPath,
     linkKey,
@@ -196,5 +197,51 @@ describe('linkKey', () => {
             linkKey({ name: 'job', params: { id: 7 } }),
         );
         expect(linkKey({ name: 'job' })).not.toBe(linkKey({ name: 'jobs' }));
+    });
+});
+
+describe('currentLink', () => {
+    const rows = ['/', '/jobs', '/settings', '/settings/users', { name: 'bench' }];
+
+    // Fails if: the default stops being an exact match.
+    it('matches exactly by default', () => {
+        expect(currentLink(rows, '/settings')).toBe('/settings');
+        expect(currentLink(rows, '/settings/users/7')).toBeUndefined();
+        expect(currentLink(rows, { name: 'bench' })).toEqual({ name: 'bench' });
+        expect(currentLink(rows, undefined)).toBeUndefined();
+        expect(currentLink(rows, '')).toBeUndefined();
+    });
+
+    // Fails if: a section is not current below itself, or matches across a segment boundary.
+    it('matches a parent at a segment boundary with prefix', () => {
+        expect(currentLink(rows, '/jobs/42', 'prefix')).toBe('/jobs');
+        expect(currentLink(rows, '/jobs/', 'prefix')).toBe('/jobs');
+        expect(currentLink(rows, '/jobs?open=1#notes', 'prefix')).toBe('/jobs');
+        expect(currentLink(rows, '/jobsheet', 'prefix')).toBeUndefined();
+        expect(currentLink(['/settings'], '/settingsx', 'prefix')).toBeUndefined();
+    });
+
+    // Fails if: two rows could be current, or the root row is current on every page.
+    it('takes the longest prefix and matches the root exactly only', () => {
+        expect(currentLink(rows, '/settings/users/7', 'prefix')).toBe('/settings/users');
+        expect(currentLink(rows, '/settings/parts', 'prefix')).toBe('/settings');
+        expect(currentLink(rows, '/', 'prefix')).toBe('/');
+        expect(currentLink(rows, '/bench/7', 'prefix')).toBeUndefined();
+        expect(currentLink(['/jobs', '/jobs/'], '/jobs/1', 'prefix')).toBe('/jobs');
+    });
+
+    // Fails if: of two rows that differ only by query, the one the current query holds loses.
+    it('prefers the equal row whose query the current page holds', () => {
+        const queried = ['/jobs?state=open', '/jobs?state=done'];
+        expect(currentLink(queried, '/jobs?state=done&page=2', 'prefix')).toBe('/jobs?state=done');
+        expect(currentLink(queried, '/jobs/7?state=open', 'prefix')).toBe('/jobs?state=open');
+        expect(currentLink(queried, '/jobs/7', 'prefix')).toBe('/jobs?state=open');
+        expect(currentLink(['/jobs?state=open', '/jobs'], '/jobs/7', 'prefix')).toBe('/jobs');
+    });
+
+    // Fails if: a route object is matched by anything but its content.
+    it('matches a route object exactly under prefix too', () => {
+        expect(currentLink(rows, { name: 'bench' }, 'prefix')).toEqual({ name: 'bench' });
+        expect(currentLink(rows, { name: 'jobs' }, 'prefix')).toBeUndefined();
     });
 });

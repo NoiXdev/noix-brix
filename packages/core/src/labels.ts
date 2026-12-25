@@ -52,6 +52,7 @@ import { MONTH_NAVIGATOR_LABELS } from './labels/month-navigator';
 import { NUMERIC_KEYPAD_LABELS } from './labels/numeric-keypad';
 import { LOCATION_FIELD_LABELS } from './labels/location-field';
 import { LOCATION_MAP_LABELS } from './labels/location-map';
+import { POINT_MAP_LABELS } from './labels/point-map';
 import { TREE_NAV_LABELS } from './labels/tree-nav';
 import { NAV_LABELS } from './labels/nav';
 import { NOTIFICATION_LIST_LABELS } from './labels/notification-list';
@@ -89,6 +90,7 @@ import { TIME_PICKER_LABELS } from './labels/time-picker';
 import { TIME_ZONE_SELECT_LABELS } from './labels/time-zone-select';
 import { TIMELINE_LABELS } from './labels/timeline';
 import { TIMELINE_ROWS_LABELS } from './labels/timeline-rows';
+import { SORTABLE_TREE_LABELS } from './labels/sortable-tree';
 import { TIMER_CHIP_LABELS } from './labels/timer-chip';
 import { TOAST_LABELS } from './labels/toast';
 import { UPDATE_NOTICE_LABELS } from './labels/update-notice';
@@ -284,6 +286,8 @@ export interface UiLabels {
     navMenuWaiting: string;
     /** The accessible name of the close button in a navigation drawer's header. */
     navCloseMenu: string;
+    /** The name of a phone tab bar's last entry, and of the sheet it opens, holding the rest of the navigation. */
+    navTabBarMore: string;
     /** The hidden suffix of a menu link row that opens in a new tab. */
     menuLinkNewTab: string;
     /** The hidden prefix of a done step's label in a stepper. Keep the trailing space. */
@@ -314,6 +318,12 @@ export interface UiLabels {
     lineChartEmptyTitle: string;
     /** What a line chart says as keys move its crosshair; `{time}`, then `{values}` (label and value). */
     lineChartReadout: string;
+    /** A line chart series' range at the crosshair; `{low}` and `{high}`, the unit once after it. */
+    lineChartRange: string;
+    /** One row of a line chart's status line for a series with a range; `{label}`, `{value}`, `{range}`. */
+    lineChartReadoutRange: string;
+    /** A line chart's computed summary while a shown series has a range; `{summary}`, then `{series}`. */
+    lineChartSummaryRange: string;
     /** The word for a stacked chart's column total, in its computed description. */
     stackedBarChartTotal: string;
     /** One part of a segmented bar as it is read; `{label}`, `{value}` (with its unit), `{share}`. */
@@ -456,6 +466,8 @@ export interface UiLabels {
     calendarViewHintEnd: string;
     /** The words under a range of empty time being marked for a new event. */
     calendarViewNewEvent: string;
+    /** The badge after the time of an event under way, on the wall. */
+    calendarViewNow: string;
     /** The hidden word beside a stat tile's dash when it has no value. */
     statTileNoValue: string;
     /** What a loading stat tile announces; takes `{label}`, the tile's own label. */
@@ -959,6 +971,8 @@ export interface UiLabels {
     noMatches: string;
     /** The quick-create row of a searching control; `{term}` is what the user typed. */
     createOption: string;
+    /** A search select's quick-create row while nothing is typed. */
+    createOptionEmpty: string;
     /** Accessible name of the entry field of a morph select, which a form label cannot also name. */
     entryLabel: string;
     entryPlaceholder: string;
@@ -968,6 +982,8 @@ export interface UiLabels {
     selectPlaceholder: string;
     /** The tag beside a kept value no option of a search select holds any longer. */
     selectUnavailable: string;
+    /** A search select's first row, which chooses no value, when the caller gives no words. */
+    selectNone: string;
     /** The time picker's hour column heading, which is also the column's accessible name. */
     timePickerHour: string;
     /** The time picker's minute column heading, which is also the column's accessible name. */
@@ -1030,6 +1046,8 @@ export interface UiLabels {
     iconPickerCurrent: string;
     /** The icon picker's entry for no symbol at all, which is a value and not an absence, and what the field shows when it is empty. */
     iconPickerNone: string;
+    /** The heading and the option name of the symbol an icon picker with `allowCustom` offers when its search text is one emoji the set does not hold; `{symbol}` is that emoji. */
+    iconPickerUse: string;
     /** The headings of the icon picker's ten groups, one key each, in the order the groups appear. */
     iconPickerGroupSport: string;
     iconPickerGroupEvents: string;
@@ -1775,6 +1793,22 @@ export interface UiLabels {
     recurrenceDatesLimit: string;
     /** The button that shows the rest of the dates; `{count}` is how many more. */
     recurrenceDatesShowMore: string;
+    /** The name of the builder's select of a weekday's place in its month (first to last). */
+    recurrencePlace: string;
+    /** The name of the builder's select of the weekday a monthly or yearly place falls on. */
+    recurrenceWeekday: string;
+    /** The name of the builder's select of a yearly place's month. */
+    recurrenceMonth: string;
+    /** The word between a yearly place's weekday select and its month select ("of"). */
+    recurrenceMonthOf: string;
+    /** The weekday select's last entry, the working day: Monday to Friday. */
+    recurrenceWorkdayChoice: string;
+    /** What the list of dates says in its count's place while the caller fetches new dates. */
+    recurrenceDatesUpdating: string;
+    /** What the list of dates says when the caller could not list them. */
+    recurrenceDatesFailed: string;
+    /** The button beside that line that asks the caller for the dates again. */
+    recurrenceDatesRetry: string;
     /** The visually hidden sentence a `QrCode` carries while its code is not drawn yet. */
     qrCodeLoading: string;
     /** What a `QrCode` shows when its value is too long to draw as a code at its size. */
@@ -2023,6 +2057,16 @@ export interface UiLabels {
     locationMapFailed: string;
     /** The line over a `LocationMap` in a dialog while it has no point: the ways to set one. */
     locationMapEmpty: string;
+    /** A `PointMap` marker's name; takes `{label}` and `{status}`, and names a point with no status by its label alone. */
+    pointMapMarker: string;
+    /** What a `PointMap` with no points shows on a plate in the middle of the map. */
+    pointMapEmpty: string;
+    /** A `PointMap`'s button on the zoom plate that fits every point into view again. */
+    pointMapFit: string;
+    /** What a `PointMap` shows when the map library or its first tiles could not be loaded. */
+    pointMapFailed: string;
+    /** A `PointMap`'s description: what the keys of its markers do. */
+    pointMapHint: string;
     /** A message header's subject when the message has none. */
     messageReaderNoSubject: string;
     /** A message header's word for a recipient who is the reader. */
@@ -2305,6 +2349,28 @@ export interface UiLabels {
     timelineRowsHintRow: string;
     /** The carry hint's word for Shift with the left and right arrows: the block's end. */
     timelineRowsHintEnd: string;
+    /** The timeline rows' zone line over several days, above the box; takes `{zone}`. */
+    timelineRowsZone: string;
+    /**
+     * The name of a timeline block when the rows show several days; takes `{title}`, `{row}`,
+     * `{startDay}`, `{start}`, `{endDay}` and `{end}`.
+     */
+    timelineRowsBlockDays: string;
+    /**
+     * A timeline row's window over two days, as its second line shows it; takes `{startDay}`,
+     * `{start}`, `{endDay}` and `{end}`.
+     */
+    timelineRowsWindowDays: string;
+    /** A time with its day, in a timeline's announcements over several days; takes `{day}` and `{time}`. */
+    timelineRowsDayTime: string;
+    /** The name of a sortable tree row's menu of actions; takes `{label}`. */
+    sortableTree: string;
+    /** Describes a sortable tree row drawn at its new place while the answer waits; takes `{label}`. */
+    sortableTreeMoving: string;
+    /** The sortable tree's carry hint word for the inward arrow: into the row above, a leaf too. */
+    sortableTreeHintInto: string;
+    /** The one line an empty sortable tree draws. */
+    sortableTreeEmpty: string;
 }
 
 /**
@@ -2402,10 +2468,12 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...NUMERIC_KEYPAD_LABELS,
     ...LOCATION_FIELD_LABELS,
     ...LOCATION_MAP_LABELS,
+    ...POINT_MAP_LABELS,
     ...MESSAGE_READER_LABELS,
     ...AVAILABILITY_GRID_LABELS,
     ...CHAT_LABELS,
     ...TIMELINE_ROWS_LABELS,
+    ...SORTABLE_TREE_LABELS,
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the

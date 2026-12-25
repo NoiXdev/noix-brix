@@ -333,7 +333,10 @@ describe('RecurrenceField, the builder', () => {
         await settle();
         expect(dialog()!.textContent).toContain('On day 29');
         expect(dialog()!.textContent).toContain('On the last Friday');
-        expect(dialog()!.textContent).toContain('On the last weekday');
+        // Two options, as the rule has two kinds: the working day is in the weekday select.
+        expect(
+            dialog()!.querySelectorAll('[data-slot="recurrence-field-monthly"] [role="radio"]'),
+        ).toHaveLength(2);
         expect(dialog()!.textContent).toContain('Months without day 29 are skipped.');
         fireEvent.click(button('Apply')!);
         await settle();

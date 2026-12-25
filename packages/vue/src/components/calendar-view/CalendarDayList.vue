@@ -12,6 +12,7 @@ import type {
 } from './calendarEvent';
 import {
     CALENDAR_AGENDA_DAY,
+    CALENDAR_AGENDA_DAY_HEADED,
     CALENDAR_AGENDA_DOT,
     CALENDAR_AGENDA_LIST,
     CALENDAR_AGENDA_TIME,
@@ -37,7 +38,8 @@ type Heading = 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
  * to the strip's chosen day.
  *
  * @slot event-status { event: CalendarEvent } - The end of a row, inside its button.
- * @slot day-header - The calendar's day header, after the heading's name, drawn with `headerId`.
+ * @slot day-header - The calendar's day header, a line of its own beneath the heading, drawn with
+ *     `headerId`.
  */
 const props = defineProps<{
     /** The chosen day, 'YYYY-MM-DD'. */
@@ -115,18 +117,26 @@ function onKeydown(event: KeyboardEvent): void {
     <div data-slot="calendar-view-day-list" :data-day="day" :class="CALENDAR_DAY_LIST">
         <component
             :is="headingAs"
-            :class="cn(CALENDAR_AGENDA_DAY, CALENDAR_DAY_LIST_HEADING)"
+            :class="
+                cn(
+                    CALENDAR_AGENDA_DAY,
+                    CALENDAR_DAY_LIST_HEADING,
+                    headerId !== undefined && headerDescribed && CALENDAR_AGENDA_DAY_HEADED,
+                )
+            "
             :aria-describedby="headerId !== undefined && headerDescribed ? headerId : undefined"
-            >{{ heading }}<Badge v-if="today" tone="neutral">{{ todayLabel }}</Badge
-            ><span
-                v-if="headerId !== undefined"
-                :id="headerId"
-                data-slot="calendar-view-day-header"
-                data-kind="heading"
-                aria-hidden="true"
-                :class="CALENDAR_HEADING_HEADER"
-                ><slot name="day-header" /></span
-        ></component>
+            >{{ heading }}<Badge v-if="today" tone="neutral">{{ todayLabel }}</Badge></component
+        >
+        <div
+            v-if="headerId !== undefined"
+            :id="headerId"
+            data-slot="calendar-view-day-header"
+            data-kind="heading"
+            aria-hidden="true"
+            :class="cn(CALENDAR_HEADING_HEADER, CALENDAR_DAY_LIST_HEADING)"
+        >
+            <slot name="day-header" />
+        </div>
         <EmptyState
             v-if="rows.length === 0"
             :title="emptyTitle"

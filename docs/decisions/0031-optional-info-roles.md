@@ -84,3 +84,50 @@ the aliases and the raw CSS become dead but harmless. If the all-or-nothing rule
 is one check in `themeCheck.ts`, and loosening it lets a theme draw a bound wash under a fallback
 ink that no entry measures. Taking the roles out again means writing `--primary` back at every
 info site, which the residuals' inventory lists by file and line.
+
+## Amendment (2026-12-24): optional roles in groups, and the solid destructive ink
+
+**Context.** Every solid destructive fill draws `--background` as its ink (the forty-third and
+hundred-and-tenth of `pairs`), and the contract gave that ink no name: a consumer reached for white,
+which reads 2.87 on graphite's and kingfisher's dark fill and 2.50 on noix's. No `--destructive`
+can carry white in dark and still read as an ink on a dark card, so the dark ink is dark, which is
+what `--background` is there. What was missing is a name, and a way for a theme to choose another
+(stage 22, D, approved 2026-12-24).
+
+**Decision.**
+
+- **A fourth optional role, `--destructive-foreground`, falling back to `--background`** (D-1 A,
+  D-2 A), aliased `--color-destructive-foreground: var(--destructive-foreground, var(--background))`
+  with the utility `text-destructive-foreground`. `roles` stays at 71 and `pairs` at 110: the two
+  pairs that held `--background` on the solid fill are respelled with the new ink, and with no
+  theme binding it their figures are unchanged (4.90 and 5.81 at worst, kingfisher light).
+- **The optional roles take a `group`.** The three info roles are `info`, the new one
+  `destructive`. The all-or-nothing rule of this decision now holds per group: a theme that binds
+  one role of a group binds every role of that group under the light selector and both dark
+  preludes, or `theme:check` names each it leaves out (`partialOptionalRoles`). A theme may bind
+  one group and leave the other unbound. One rule across every optional role would have failed
+  every consumer theme that binds the info three and not this one, at its next check, for a role
+  it never asked for. The trap of invariant 1 stays closed, because the rule is still under all
+  three selectors.
+- **A set's distance follows the group it names.** `info-success`'s distance is enforced for a
+  theme that binds the info group, and recorded for one that does not, whether or not it binds the
+  destructive ink.
+- **Every solid destructive fill that carries text, and the presence badge, names the utility**
+  (D-3 A): both button variants, the faded reason, the navigation's two counts, the task list's
+  failure count, the presence badge and the availability grid's danger block, in both packages. A
+  theme that binds the role moves them all at once. The point map's pin glyph, drawn in
+  `--background` on every tone's body, does not move (`docs/residuals.md`). Both portability suites fail a string that pairs a solid `bg-destructive` with
+  `text-background`.
+- **The shipped themes bind nothing**, so no pixel moves.
+
+**Consequence.** A consumer's theme passes `theme:check` unchanged. One that binds
+`--destructive-foreground` binds it in light and both dark preludes, and the two respelled pairs
+then measure its value. An application that already declares `--destructive-foreground` (the name
+is a common one) sees every solid destructive fill take it, and its check then measures it; one that
+defines `--color-destructive-foreground` in its own `@theme` collides with the new alias. The
+`group` field is new in the contract's shape, and a reader of `optionalRoles` that typed its
+entries without it still reads them.
+
+**If this turns out wrong.** If a group is the wrong unit, the rule is one set of lines in
+`themeCheck.ts` and a field in `contract.json`. If the ink should be required, the name moves into
+`roles`, which is the breaking change this amendment avoided (D-1 B).

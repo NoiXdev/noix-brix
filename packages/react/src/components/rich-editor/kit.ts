@@ -30,24 +30,76 @@ function keepOnly(extension: AnyExtension): AnyExtension {
     return extension.extend(config as Parameters<typeof extension.extend>[0]);
 }
 
+/** What a preserve list keeps for reading only (core's `richEditorKitOptions`). */
+type Preserved = NonNullable<RichEditorKitOptions['preserved']>;
+
+/** Nothing that authors a node or a mark: its parse rules, and so its schema, stay. */
+const NO_AUTHORING = {
+    addKeyboardShortcuts: () => ({}),
+    addInputRules: () => [],
+    addPasteRules: () => [],
+};
+
+/** The config shape `extend` takes, for a node and a mark alike. */
+type ExtendConfig = Parameters<AnyExtension['extend']>[0];
+
+/**
+ * The extension as a preserve list keeps it: a kit extension it alone brought in authors
+ * nothing, and a heading keeps the shortcuts and typed rules of the feature list's levels only.
+ * The list item and its keymap are not tokens and are untouched, so Enter and Tab still work
+ * inside a stored list.
+ */
+function forReading(extension: AnyExtension, preserved: Preserved): AnyExtension {
+    if (preserved.kit.includes(extension.name)) {
+        return extension.extend(NO_AUTHORING as ExtendConfig);
+    }
+    if (extension.name !== 'heading' || preserved.headingLevels.length === 0) return extension;
+    const dropped = new Set(preserved.headingLevels);
+    const config = {
+        addKeyboardShortcuts(this: { parent: (() => Record<string, unknown>) | null }) {
+            const all = this.parent?.() ?? {};
+            return Object.fromEntries(
+                Object.entries(all).filter(([key]) => !dropped.has(Number(key.slice(-1)))),
+            );
+        },
+        // One rule per level, in the order of the levels.
+        addInputRules(this: {
+            parent: (() => unknown[]) | null;
+            options: { levels: readonly number[] };
+        }) {
+            const all = this.parent?.() ?? [];
+            return all.filter((_, index) => !dropped.has(this.options.levels[index] ?? 0));
+        },
+    };
+    return extension.extend(config as ExtendConfig);
+}
+
 /**
  * The kit and the link the editor is built from. Not restricted (no `features`): today's kit and
  * today's link, untouched. Restricted: the same, with every node and mark held to the attributes
  * above, so a pasted or seeded link keeps only its `href` (its `rel` and `target` are the fixed
  * ones, its `class` and `title` are dropped), a numbered list keeps no `start` or `type` and a
- * code block no language class.
+ * code block no language class. What `preserved` names alone is kept for reading only
+ * (`forReading`), and a link it alone keeps is neither made from a typed nor a pasted URL.
  */
 export function editorKit(options: RichEditorKitOptions, restricted: boolean): AnyExtension[] {
-    const link = Link.configure({
+    const preserved = restricted ? options.preserved : undefined;
+    const readOnlyLink = preserved?.link === true;
+    const configured = Link.configure({
         // The editor is for writing, so a click inside it places the caret rather than leaving
         // the page.
         openOnClick: false,
         HTMLAttributes: LINK_ATTRIBUTES,
+        ...(readOnlyLink ? { autolink: false, linkOnPaste: false } : {}),
     });
+    const link = readOnlyLink ? configured.extend(NO_AUTHORING as ExtendConfig) : configured;
     const kit = restricted
         ? StarterKit.extend({
               addExtensions() {
-                  return (this.parent?.() ?? []).map(keepOnly);
+                  const kept = (this.parent?.() ?? []).map(keepOnly);
+                  return preserved === undefined
+                      ? kept
+                      : kept.map((extension) => forReading(extension, preserved));
               },
           })
         : StarterKit;

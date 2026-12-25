@@ -27,6 +27,11 @@ const frameSizes = [
     { value: 'l', label: 'Large' },
     { value: 'xl', label: 'XL', disabled: true },
 ];
+const partCategories = [
+    { value: 'tyres', label: 'Tyres' },
+    { value: 'brakes', label: 'Brakes' },
+    { value: 'drivetrain', label: 'Drivetrain' },
+];
 const parts = Array.from({ length: 30 }, (_, i) => `Spoke ${i + 1}`);
 
 /**
@@ -125,6 +130,7 @@ export function SelectView() {
     const [size, setSize] = useState('default');
     const [frame, setFrame] = useState('');
     const [frameChecked, setFrameChecked] = useState('');
+    const [category, setCategory] = useState<string | null>(null);
     const [chosenBike, setChosenBike] = useState('');
     const [ownScroll, setOwnScroll] = useState('');
     const [keep, setKeep] = useState(true);
@@ -268,6 +274,26 @@ export function SelectView() {
                                         aria-describedby={describedBy}
                                         aria-invalid="true"
                                         options={frameSizes}
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="An empty entry"
+                        note="`emptyLabel` puts a leading entry in the list that stands for no value: choosing
+                      All gives `null`, and the trigger shows All while nothing is chosen."
+                    >
+                        <div className="grid max-w-xs gap-4">
+                            <FormField label="Category">
+                                {({ id, describedBy }) => (
+                                    <SelectField
+                                        id={id}
+                                        value={category}
+                                        onValueChange={setCategory}
+                                        aria-describedby={describedBy}
+                                        emptyLabel="All"
+                                        options={partCategories}
                                     />
                                 )}
                             </FormField>

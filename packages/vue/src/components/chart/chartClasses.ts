@@ -13,6 +13,8 @@ export const READOUT_HEADING = 'mb-0.5 font-bold';
 export const READOUT_ROW = 'grid grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-2';
 /** A row's value. */
 export const READOUT_VALUE = 'font-semibold tabular-nums';
+/** A line chart row's range, on a second line under its name and value. */
+export const READOUT_RANGE = 'text-muted-foreground col-start-2 col-span-2 -mt-[3px] tabular-nums';
 /** A bar's swatch: the legend's 10px square with a 2px radius, in its role. */
 export const READOUT_SWATCH = 'ms-0.5 block size-2.5 rounded-[2px]';
 /** The total row, under a rule, and its value. */

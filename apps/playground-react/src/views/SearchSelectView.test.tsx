@@ -17,12 +17,30 @@ describe('the search select page', () => {
         expect(text).toContain('Among its neighbours, with an error');
         expect(text).toContain('Descriptions and hints');
         expect(text).toContain('Groups');
+        expect(text).toContain('A none row');
         expect(text).toContain('A tree of places');
         expect(text).toContain('A mark before the label');
         expect(text).toContain('An unavailable value');
         expect(text).toContain('A kept value');
         expect(text).toContain('Search from open');
-        expect(container.querySelectorAll('[role="combobox"]').length).toBe(18);
+        expect(text).toContain('The compact size, for a filter bar');
+        expect(container.querySelectorAll('[role="combobox"]').length).toBe(26);
+    });
+
+    it('draws the compact filter bar and the trigger states at sm', () => {
+        const { container } = render(<SearchSelectView />);
+        const bar = container.querySelector('[data-testid="compact-filter-bar"]')!;
+        expect(bar.querySelector('input[data-slot="input"][data-size="sm"].h-7')).not.toBeNull();
+        expect(bar.querySelectorAll('[role="combobox"][data-size="sm"].h-7').length).toBe(3);
+        expect(bar.querySelectorAll('[data-slot="button"][data-size="sm"]').length).toBe(2);
+        const states = container.querySelector('[data-testid="compact-trigger-states"]')!;
+        const triggers = [...states.querySelectorAll('[role="combobox"]')];
+        expect(triggers.map((t) => t.getAttribute('data-size'))).toEqual(['sm', 'sm', 'sm', 'sm']);
+        expect(triggers[2]!.getAttribute('aria-invalid')).toBe('true');
+        expect((triggers[3] as HTMLButtonElement).disabled).toBe(true);
+        expect(
+            states.querySelector('[data-slot="search-select-clear"].right-\\[26px\\]'),
+        ).not.toBeNull();
     });
 
     it('puts the ids the measured states look for on one trigger each', () => {
@@ -30,6 +48,22 @@ describe('the search select page', () => {
         expect(container.querySelector('#search-select-with-a-value')).not.toBeNull();
         expect(container.querySelector('#search-select-creatable')).not.toBeNull();
         expect(container.querySelector('#search-select-shelf')).not.toBeNull();
+    });
+
+    it('chooses a mechanic and then no mechanic from the none row', () => {
+        const { container } = render(<SearchSelectView />);
+        const trigger = container.querySelector<HTMLElement>('#search-select-none-row')!;
+        expect(trigger.textContent).toContain('Assign a mechanic');
+        fireEvent.click(trigger);
+        const row = () => container.querySelector<HTMLElement>('[data-slot="search-select-none"]')!;
+        expect(row().getAttribute('aria-selected')).toBe('true');
+        fireEvent.click(container.querySelector('[data-testid="search-select-option-3"]')!);
+        expect(trigger.textContent).toContain('Priya Nair');
+
+        fireEvent.click(trigger);
+        expect(row().textContent).toBe('No mechanic yet');
+        fireEvent.click(row());
+        expect(trigger.textContent).toContain('Assign a mechanic');
     });
 
     it('draws the grouped shelf under its three headings', () => {

@@ -301,7 +301,7 @@
             "kind": "function",
             "signature": null,
             "value": null,
-            "description": "The class recipe of `Button`: call it with a `variant` (default, outline, secondary, ghost, destructive, warning, link or brand) and a `size` (default, xs, sm, lg, xl or one of the four icon sizes), both `default` when left out, to give another element a button's look."
+            "description": "The class recipe of `Button`: call it with a `variant` (default, outline, secondary, ghost, destructive, destructive-solid, warning, link or brand) and a `size` (default, xs, sm, lg, xl or one of the four icon sizes), both `default` when left out, to give another element a button's look."
           }
         ],
         "types": []
@@ -458,7 +458,7 @@
             "kind": "function",
             "signature": "(event: Event, row: Node) => boolean",
             "value": null,
-            "description": "Whether a right-click on a body row should open the row's own menu rather than the browser's: false when the event's target sits inside an `a`, `img`, `input`, `textarea`, `select` or `[contenteditable]`, or when the secondary press of the gesture went down inside a text selection that existed before it and reaches into the row, so the browser's menu stays on links, images, fields and selected text. A selection the gesture made itself (the word a right-click selects on macOS, a long press on Android) does not count, nor does any selection for a `contextmenu` raised from the keyboard. False for an event whose target is not an element. `row` is the row element, which a React caller passes for the reason `isRowActivationTarget` gives. The rule is `keepsBrowserMenu`'s, which watches the press while a menu target is registered (`registerMenuTarget`): register the rows whose menu this opens."
+            "description": "Whether a right-click on a body row should open the row's own menu rather than the browser's: false when the event's target sits inside an `a`, `img`, `input`, `textarea`, `select` or `[contenteditable]`, or when the secondary press of the gesture went down inside a text selection that existed before it and reaches into the row, so the browser's menu stays on links, images, fields and selected text. A selection the gesture made itself (the word a right-click selects on macOS, a long press on Android) does not count, nor does any selection for a `contextmenu` raised from the keyboard. False for an event whose target is not an element. `row` is the row element, which a React caller passes for the reason `isRowActivationTarget` gives. The rule is `keepsBrowserMenu`'s, which watches the press while a menu target is registered (`registerMenuTarget`): register the rows whose menu this opens, and watch the press (`watchMenuPresses`) for rows that hand their right-click on instead."
           },
           {
             "name": "orderedColumns",
@@ -913,7 +913,7 @@
             "kind": "function",
             "signature": null,
             "value": null,
-            "description": "The class recipe of `Button`: call it with a `variant` (default, outline, secondary, ghost, destructive, warning, link or brand) and a `size` (default, xs, sm, lg, xl or one of the four icon sizes), both `default` when left out, to give another element a button's look."
+            "description": "The class recipe of `Button`: call it with a `variant` (default, outline, secondary, ghost, destructive, destructive-solid, warning, link or brand) and a `size` (default, xs, sm, lg, xl or one of the four icon sizes), both `default` when left out, to give another element a button's look."
           }
         ],
         "types": []
@@ -1070,7 +1070,7 @@
             "kind": "function",
             "signature": "(event: Event, row: Node) => boolean",
             "value": null,
-            "description": "Whether a right-click on a body row should open the row's own menu rather than the browser's: false when the event's target sits inside an `a`, `img`, `input`, `textarea`, `select` or `[contenteditable]`, or when the secondary press of the gesture went down inside a text selection that existed before it and reaches into the row, so the browser's menu stays on links, images, fields and selected text. A selection the gesture made itself (the word a right-click selects on macOS, a long press on Android) does not count, nor does any selection for a `contextmenu` raised from the keyboard. False for an event whose target is not an element. `row` is the row element, which a React caller passes for the reason `isRowActivationTarget` gives. The rule is `keepsBrowserMenu`'s, which watches the press while a menu target is registered (`registerMenuTarget`): register the rows whose menu this opens."
+            "description": "Whether a right-click on a body row should open the row's own menu rather than the browser's: false when the event's target sits inside an `a`, `img`, `input`, `textarea`, `select` or `[contenteditable]`, or when the secondary press of the gesture went down inside a text selection that existed before it and reaches into the row, so the browser's menu stays on links, images, fields and selected text. A selection the gesture made itself (the word a right-click selects on macOS, a long press on Android) does not count, nor does any selection for a `contextmenu` raised from the keyboard. False for an event whose target is not an element. `row` is the row element, which a React caller passes for the reason `isRowActivationTarget` gives. The rule is `keepsBrowserMenu`'s, which watches the press while a menu target is registered (`registerMenuTarget`): register the rows whose menu this opens, and watch the press (`watchMenuPresses`) for rows that hand their right-click on instead."
           },
           {
             "name": "orderedColumns",
@@ -1496,9 +1496,9 @@
           {
             "name": "blockDocument",
             "kind": "function",
-            "signature": "(panel: HTMLElement, keep?: readonly Element[], layer?: HTMLElement) => BlockedDocument",
+            "signature": "(panel: HTMLElement, keep?: readonly Element[], layer?: HTMLElement, opening?: HTMLElement | null) => BlockedDocument",
             "value": null,
-            "description": "Hold the document under `panel`, which must already be in it. `layer` is the element the panel's overlay is drawn in (its scrim and the panel), an ancestor of `panel` or `panel` itself; left out, it is the direct child of `body` that holds the panel (a portal's container or the layer itself), which is all it ever was while overlays went to `body`. `keep` names further elements beside the layer, or beside one of its ancestors, that stay reachable, such as a live region that has to outlive the panel. The panel should carry `tabindex=\"-1\"`, so it can take the focus when it holds no control."
+            "description": "Hold the document under `panel`, which must already be in it. `layer` is the element the panel's overlay is drawn in (its scrim and the panel), an ancestor of `panel` or `panel` itself; left out, it is the direct child of `body` that holds the panel (a portal's container or the layer itself), which is all it ever was while overlays went to `body`. `keep` names further elements beside the layer, or beside one of its ancestors, that stay reachable, such as a live region that has to outlive the panel. The panel should carry `tabindex=\"-1\"`, so it can take the focus when it holds no control. The opening focus goes to the panel's first control, or, given `opening`, to that element's first control, else to the panel."
           }
         ],
         "types": ["BlockedDocument"]
@@ -1626,6 +1626,13 @@
             "description": "A timed event moved to start `to.minutes` after midnight on `to.day` in `timeZone`, its length kept (an event with no end is given the 30 minutes it is drawn): the new start and end as ISO strings with the zone's offset at each."
           },
           {
+            "name": "calendarPieceState",
+            "kind": "function",
+            "signature": "(piece: CalendarDayPiece<CalendarEventLike>, now: number) => \"ended\" | \"now\" | null",
+            "value": null,
+            "description": "Where a day's part of an event stands at `now` (epoch ms), as the wall draws today's events: `'ended'` once its end has passed, `'now'` from its start until its end, and `null` before it, for an all-day part, and for a start that does not read. An event with no end lasts the 30 minutes it is drawn. The caller asks it of today's parts only."
+          },
+          {
             "name": "calendarPieceTime",
             "kind": "function",
             "signature": "(piece: CalendarDayPiece<CalendarEventLike>, text: CalendarText, allDay: string) => string",
@@ -1679,7 +1686,7 @@
             "kind": "function",
             "signature": "(locale: string, timeZone?: string) => CalendarText",
             "value": null,
-            "description": "The words of `locale` for days and times. Days are written in UTC (they are calendar days), and times in `timeZone`, the runtime's own when none is given or `Intl` refuses it. The grid is Gregorian, so every date is written in the Gregorian calendar whatever the language's own calendar is (a Persian or a Buddhist year would name a different month over the same days), and in the language's own digits, in headings and day numbers alike. Build it once per language and zone: it holds eleven formatters."
+            "description": "The words of `locale` for days and times. Days are written in UTC (they are calendar days), and times in `timeZone`, the runtime's own when none is given or `Intl` refuses it. The grid is Gregorian, so every date is written in the Gregorian calendar whatever the language's own calendar is (a Persian or a Buddhist year would name a different month over the same days), and in the language's own digits, in headings and day numbers alike. Build it once per language and zone: it holds thirteen formatters."
           },
           {
             "name": "calendarWeek",
@@ -1965,7 +1972,7 @@
             "kind": "function",
             "signature": "(text: string, from: string, to: string, options?: { timeZone?: string; weekStart?: Weekday; }) => string",
             "value": null,
-            "description": "The rule rewritten for a start moved from `from` to `to` (decision 7 of the approved page): a weekly rule whose only day is `from`'s weekday takes `to`'s; a monthly rule on `from`'s day takes `to`'s day, on `from`'s place in the month takes `to`'s, and on the last working day keeps it when `to` is one and takes `to`'s place otherwise; a yearly rule on a place in a month takes `to`'s month and place by the same rule. A yearly rule on the start's date, and a rule that leaves its day to the start, follow by themselves. A last date is rewritten in the new start's kind when the start gains or loses a time. Anything else, a kept rule and `''` come back as given, the same string."
+            "description": "The rule rewritten for a start moved from `from` to `to` (decision 7 of the approved page): a weekly rule whose only day is `from`'s weekday takes `to`'s; a monthly rule on `from`'s day takes `to`'s day; a monthly place that was `from`'s own (the place `from` is on) takes `to`'s, and a working day's place keeps the working day at `to`'s place among them when `to` is one; a yearly place that was `from`'s own, in `from`'s month, takes `to`'s month and place by the same rule. A place the person chose, which `from` is not on, stays where it is. A yearly rule on the start's date, and a rule that leaves its day to the start, follow by themselves. A last date is rewritten in the new start's kind when the start gains or loses a time. Anything else, a kept rule and `''` come back as given, the same string."
           },
           {
             "name": "formatRecurrence",
@@ -1993,7 +2000,7 @@
             "kind": "function",
             "signature": "(text: string, options?: RecurrenceStartOptions) => RecurrenceReading",
             "value": null,
-            "description": "Reads a rule's text: `{ kind: 'none' }` for `''`, `{ kind: 'rule', rule }` for a rule the field can edit, and `{ kind: 'kept', text }` for any other text, never an error. A leading `RRULE:` is read. With `start`, a rule that leaves its day to the start (`FREQ=WEEKLY` with no `BYDAY`) is filled from it, and a monthly rule whose day is not one of the start's choices is kept; without it, nothing is filled and nothing is checked against a start."
+            "description": "Reads a rule's text: `{ kind: 'none' }` for `''`, `{ kind: 'rule', rule }` for a rule the field can edit, and `{ kind: 'kept', text }` for any other text, never an error. A leading `RRULE:` is read. A monthly or yearly place is read whatever the start's: any weekday or the working day, at the first to the fourth or the last place, and for a yearly rule in any month. With `start`, a rule that leaves its day to the start (`FREQ=WEEKLY` with no `BYDAY`) is filled from it, and a monthly rule on a day of the month other than the start's is kept; without it, nothing is filled and nothing is checked against a start. Still kept: several places (`BYDAY=1MO,3MO`), several months, a negative or listed `BYMONTHDAY`, and every part the field does not know (`BYWEEKNO`)."
           },
           {
             "name": "RECURRENCE_COUNT_MAX",
@@ -2035,7 +2042,7 @@
             "kind": "function",
             "signature": "(rule: RecurrenceRule, start: string, options?: { timeZone?: string; }) => boolean",
             "value": null,
-            "description": "Whether the start is off the rule's pattern: a weekly rule whose weekdays do not hold the start's. RFC 5545 still counts the start as the first time. A monthly or yearly rule the field edits always holds its start, so this is `false` for them, and for a start that cannot be read."
+            "description": "Whether the start is off the rule's pattern: a weekly rule whose weekdays do not hold the start's, a monthly rule on another day of the month or on a place the start is not on (the last Friday for a Tuesday start), and a yearly rule on a place, in its month, the start is not on. RFC 5545 still counts the start as the first time. `false` for a rule that leaves its day to the start, a yearly rule on the start's date, and a start that cannot be read."
           },
           {
             "name": "recurrencePositionWord",
@@ -2268,7 +2275,7 @@
             "kind": "function",
             "signature": "(event: Event, row: Node) => boolean",
             "value": null,
-            "description": "Whether a right-click on a body row should open the row's own menu rather than the browser's: false when the event's target sits inside an `a`, `img`, `input`, `textarea`, `select` or `[contenteditable]`, or when the secondary press of the gesture went down inside a text selection that existed before it and reaches into the row, so the browser's menu stays on links, images, fields and selected text. A selection the gesture made itself (the word a right-click selects on macOS, a long press on Android) does not count, nor does any selection for a `contextmenu` raised from the keyboard. False for an event whose target is not an element. `row` is the row element, which a React caller passes for the reason `isRowActivationTarget` gives. The rule is `keepsBrowserMenu`'s, which watches the press while a menu target is registered (`registerMenuTarget`): register the rows whose menu this opens."
+            "description": "Whether a right-click on a body row should open the row's own menu rather than the browser's: false when the event's target sits inside an `a`, `img`, `input`, `textarea`, `select` or `[contenteditable]`, or when the secondary press of the gesture went down inside a text selection that existed before it and reaches into the row, so the browser's menu stays on links, images, fields and selected text. A selection the gesture made itself (the word a right-click selects on macOS, a long press on Android) does not count, nor does any selection for a `contextmenu` raised from the keyboard. False for an event whose target is not an element. `row` is the row element, which a React caller passes for the reason `isRowActivationTarget` gives. The rule is `keepsBrowserMenu`'s, which watches the press while a menu target is registered (`registerMenuTarget`): register the rows whose menu this opens, and watch the press (`watchMenuPresses`) for rows that hand their right-click on instead."
           },
           {
             "name": "orderedColumns",
@@ -2958,6 +2965,29 @@
         "types": []
       },
       {
+        "id": "custom-icon",
+        "title": "Custom icon",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "customIconSymbol",
+            "kind": "function",
+            "signature": "(query: string, icons?: readonly IconEntry[]) => CustomIconSymbol | null",
+            "value": null,
+            "description": "The symbol a search text names, for a picker that lets its user choose a symbol outside the set: `null` unless the text is one emoji (`isSingleEmoji`). A lone symbol with a text default (`❤`, `©`) comes back with U+FE0F after it, so it is stored as the emoji and `❤` and `❤️` store the same value. Where the set (`icons`, the built-in catalogue by default) already holds it, compared with the emoji variation selectors (U+FE0E, U+FE0F) removed on both sides, the set's entry comes back with its own spelling, so the picker shows that entry rather than offering the symbol a second time and stores the spelling its entry's name is found by."
+          },
+          {
+            "name": "isSingleEmoji",
+            "kind": "function",
+            "signature": "(text: string) => boolean",
+            "value": null,
+            "description": "Whether `text`, trimmed, is exactly one emoji: one grapheme cluster (by `Intl.Segmenter`) whose FIRST code point is pictographic or drawn as an emoji by default, a flag (two regional indicators) or a keycap (`1️⃣`, `#️⃣`). Skin tones, ZWJ sequences and tag flags are one grapheme and count. A letter, a digit or a punctuation mark counts not even with a skin tone or an emoji after it in the same cluster (`a🏽`), and neither does a lone regional indicator, a lone skin tone, two emoji or the empty string. A cluster that asks for text presentation (U+FE0E, `©︎`) does not count. A symbol with an emoji form and a text default (`©`, `™`, `❤`) counts, because it is pictographic; `customIconSymbol` stores it in its emoji form. Where the runtime has no `Intl.Segmenter` nothing counts."
+          }
+        ],
+        "types": ["CustomIconSymbol"]
+      },
+      {
         "id": "icon-catalogue",
         "title": "Icon catalogue",
         "family": null,
@@ -3160,6 +3190,36 @@
           }
         ],
         "types": ["AttributionPart", "MapStep", "MapView"]
+      },
+      {
+        "id": "point-map",
+        "title": "Point map",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "POINT_MAP_EMPTY_ZOOM",
+            "kind": "constant",
+            "signature": "number",
+            "value": "3",
+            "description": "The zoom a map of many points opens at with nothing to show, the location map's."
+          },
+          {
+            "name": "POINT_MAP_ONE_ZOOM",
+            "kind": "constant",
+            "signature": "number",
+            "value": "15",
+            "description": "The zoom a map of many points opens at on one place, the location map's zoom on a point."
+          },
+          {
+            "name": "pointMapFrame",
+            "kind": "function",
+            "signature": "(points: readonly LocationPoint[]) => PointMapFrame",
+            "value": null,
+            "description": "The frame round `points`, each held as a map holds it (the latitude inside what the map draws, the longitude wrapped into -180 to 180). The box takes the smallest and the largest of each, so points on both sides of the date line are fitted the long way round."
+          }
+        ],
+        "types": ["PointMapFrame"]
       },
       {
         "id": "json-filter",
@@ -3384,7 +3444,7 @@
           {
             "name": "CHART_LABELS",
             "kind": "constant",
-            "signature": "Readonly<{ lineChartSummary: string; lineChartSeries: string; lineChartEmptyTitle: string; lineChartReadout: string; stackedBarChartTotal: string; }>",
+            "signature": null,
             "value": null,
             "description": "The labels the chart family reads, with their English defaults."
           },
@@ -3706,7 +3766,7 @@
           {
             "name": "NAV_LABELS",
             "kind": "constant",
-            "signature": "Readonly<{ navMenu: string; navMenuWaiting: string; navCloseMenu: string; }>",
+            "signature": "Readonly<{ navMenu: string; navMenuWaiting: string; navCloseMenu: string; navTabBarMore: string; }>",
             "value": null,
             "description": "The labels the navigation family reads, with their English defaults."
           },
@@ -3737,6 +3797,13 @@
             "signature": null,
             "value": null,
             "description": "The labels the PIN field family reads, with their English defaults."
+          },
+          {
+            "name": "POINT_MAP_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the point map family reads, with their English defaults."
           },
           {
             "name": "PRESENCE_LABELS",
@@ -3870,6 +3937,13 @@
             "signature": null,
             "value": null,
             "description": "The labels the sortable list family reads, with their English defaults."
+          },
+          {
+            "name": "SORTABLE_TREE_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the sortable tree family reads, with their English defaults."
           },
           {
             "name": "SPARKLINE_LABELS",
@@ -4055,6 +4129,7 @@
           "NumericKeypadLabels",
           "PaginationLabels",
           "PinFieldLabels",
+          "PointMapLabels",
           "PresenceLabels",
           "ProgressBarLabels",
           "ProseLabels",
@@ -4074,6 +4149,7 @@
           "SessionLabels",
           "SliderLabels",
           "SortableListLabels",
+          "SortableTreeLabels",
           "SparklineLabels",
           "SplitButtonLabels",
           "StatTileLabels",
@@ -4140,6 +4216,22 @@
         "types": ["DiffHunk", "DiffLine", "DiffOp", "DiffRow", "DiffSplitRow"]
       },
       {
+        "id": "link-bar",
+        "title": "Link bar",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "currentLinkItem",
+            "kind": "function",
+            "signature": "(items: ReadonlyArray<{ readonly value: string; readonly to?: LinkTarget | null; }>, path: string, options?: { match?: LinkMatch; }) => string | undefined",
+            "value": null,
+            "description": "The `value` of the item of a link bar that is the current page at `path`, for the bar's `modelValue` (`value` in React), or `undefined` for none. It is `currentLink` over the items' destinations: the same segment-aware rule (`/customers/12` holds `/customers/12/jobs/3`, never `/customers/120`; the query, the fragment and a trailing slash left out; the longest destination wins, the earlier of two equal ones; the root and a route object match exactly only), with `match` defaulting to `'prefix'` because a bar marks the section a page is in. An item with no `to` is never current, and a disabled item is not skipped: leave it out of `items` to skip it. Vue's `modelValue` is a required string, so a caller passes `?? ''` where none is current."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "link-door",
         "title": "Link door",
         "family": null,
@@ -4151,6 +4243,13 @@
             "signature": "(href: string, options: LinkAnchorOptions) => Record<string, string>",
             "value": null,
             "description": "The attributes of a plain anchor the browser follows: `href`, a `target` other than `_self` with `rel=\"noopener\"` for `_blank`, and `download` (empty for `true`)."
+          },
+          {
+            "name": "currentLink",
+            "kind": "function",
+            "signature": "(targets: readonly LinkTarget[], current: LinkTarget | null | undefined, match?: LinkMatch) => LinkTarget | undefined",
+            "value": null,
+            "description": "The one destination of `targets` that is the current page, or `undefined` for none. With `exact` (the default) it is the first whose `linkKey` is `current`'s. With `prefix` an exact destination still wins, and otherwise the longest string destination that `current`'s path lies under at a segment boundary, the query and the fragment of both left out. Of two equally long ones, the earlier whose query parameters are all in `current`'s query wins, else the earlier. The root (`/`) and a route object are matched exactly only, so a root row is not the current page of every page, and at most one destination is ever current (two rows that share it are both current, as with `exact`)."
           },
           {
             "name": "isExternalHref",
@@ -4188,7 +4287,14 @@
             "description": "True when a link follows in place: no `target` but `_self`, and no `download`."
           }
         ],
-        "types": ["LinkAddressProp", "LinkAnchorOptions", "LinkPlan", "LinkPlanDoor", "LinkTarget"]
+        "types": [
+          "LinkAddressProp",
+          "LinkAnchorOptions",
+          "LinkMatch",
+          "LinkPlan",
+          "LinkPlanDoor",
+          "LinkTarget"
+        ]
       },
       {
         "id": "log-view",
@@ -4905,6 +5011,13 @@
             "description": "What `draft` overlaps that makes its row busy, in row order and within a row the blocks before the closures: a `busy` or `out-of-office` block (the grid rings it) and a closure (the grid rings only the range), as `availabilitySummary` counts them. A tentative block, time outside the working hours and a row that does not show its calendar are none, and a span that only touches the range does not overlap it."
           },
           {
+            "name": "availabilityDayAt",
+            "kind": "function",
+            "signature": "(axis: AvailabilityAxis, position: number, side?: \"start\" | \"end\") => number",
+            "value": null,
+            "description": "The shown day a position on the axis falls in: a `start` (the default) in the day it begins, an `end` on a day's boundary in the day before. Clamped to the first and the last day."
+          },
+          {
             "name": "availabilityDayColumns",
             "kind": "function",
             "signature": "(date: string, count: \"month\" | number) => string[]",
@@ -4930,14 +5043,14 @@
             "kind": "function",
             "signature": "(axis: AvailabilityAxis) => AvailabilityHourMark[]",
             "value": null,
-            "description": "The hour labels of the axis: one for each wall hour of each shown day, at the real minute that hour starts. An hour the clocks skip has none; on a day an hour comes twice, the label stands at its first, and an hour past the day's last drawn minute has none."
+            "description": "The hour labels of the axis: one for each wall hour of each shown day, at the real minute that hour starts. An hour the clocks skip has none; an hour that comes twice has one at each of its starts, which carry `repeat` (1, then 2), so a family can tell the two apart."
           },
           {
             "name": "availabilityInstant",
             "kind": "function",
             "signature": "(axis: AvailabilityAxis, position: number, side: \"start\" | \"end\") => string",
             "value": null,
-            "description": "The instant at a position on the axis, as an ISO string with the zone's offset then: that many real minutes after its day's first shown hour, and no later than the day's real end. A `start` on a day's boundary is the next day's first hour; an `end` there is the day before's last."
+            "description": "The instant at a position on the axis, as an ISO string with the zone's offset then: that many real minutes after its day's first shown hour. A `start` on a day's boundary is the next day's first hour; an `end` there is the day before's last."
           },
           {
             "name": "availabilityKeyMove",
@@ -4968,11 +5081,25 @@
             "description": "A range on the axis: `null` when there is none, when it cannot be read, when it lies outside the shown hours in part or whole, and, unless the axis is continuous, when it runs over two days."
           },
           {
+            "name": "availabilityRepeats",
+            "kind": "function",
+            "signature": "(instant: string | number, timeZone?: string) => boolean",
+            "value": null,
+            "description": "Whether the wall time `timeZone` shows at an instant comes twice that day: an instant in the hour the clocks go back, at its first or its second start. A time printed there needs the zone's short name to be told apart (`availabilityZoneShortName`)."
+          },
+          {
             "name": "availabilityRowEntries",
             "kind": "function",
             "signature": "(row: AvailabilityRowLike, axis?: AvailabilityAxis) => AvailabilityEntry[]",
             "value": null,
             "description": "What a row's cell says, in time order: its blocks, its closures (a closure's `label` as its `title`) and its working hours, a block before a closure and a closure before the hours that start with it. Nothing for a row that does not show its calendar, or for a span that cannot be read. Given the `axis`, only what it draws, each with the shown day it is first drawn on (`day`)."
+          },
+          {
+            "name": "availabilityRunAxis",
+            "kind": "function",
+            "signature": "(start: string | number, end: string | number, timeZone?: string) => AvailabilityAxis",
+            "value": null,
+            "description": "A run of hours from `start` to `end` (ISO strings with an offset, or epoch ms), out to whole hours in `timeZone` (the runtime's own when none is given): one continuous run of real minutes, with the days it touches, its first day from the run's start and its last to the run's end. A run that cannot be read, or that ends before it starts, is the hour from `start` (from 08:00 to 18:00 today when `start` cannot be read either)."
           },
           {
             "name": "availabilityShift",
@@ -5008,6 +5135,13 @@
             "signature": "(locale: string, timeZone: string | undefined, at: string | number) => string",
             "value": null,
             "description": "The long name of `timeZone` in `locale` at an instant (\"Central European Time\"), the zone's id when `Intl` gives no name, and `''` with no zone (a server cannot know the reader's)."
+          },
+          {
+            "name": "availabilityZoneShortName",
+            "kind": "function",
+            "signature": "(locale: string, timeZone: string | undefined, at: string | number) => string",
+            "value": null,
+            "description": "The short name of `timeZone` in `locale` at an instant (\"GMT+2\" in English for Berlin in summer time), as `Intl` gives it with `timeZoneName: 'short'`; `''` when it gives none. With no zone, the runtime's own."
           }
         ],
         "types": [
@@ -5100,6 +5234,29 @@
         "types": ["OptionLike", "OptionSection"]
       },
       {
+        "id": "outside-press",
+        "title": "Outside press",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "openPopupOwners",
+            "kind": "function",
+            "signature": "(panel: Element) => Element[]",
+            "value": null,
+            "description": "Low level, for the dialog surfaces. The controls inside `panel` that say they hold an open popup: `aria-expanded=\"true\"` on a `combobox`, or on an element whose `aria-haspopup` is anything but `false`. A disclosure, which expands without a popup, is not one."
+          },
+          {
+            "name": "watchOutsidePresses",
+            "kind": "function",
+            "signature": "(document: Document, panel: () => Element | null | undefined) => OutsidePresses",
+            "value": null,
+            "description": "Low level, for the dialog surfaces. Listens to every `pointerdown` on `document` in the capture phase, ahead of the overlay engines' own listeners, and records the controls inside `panel()` that hold an open popup (`openPopupOwners`) against each press. A dialog surface starts it while it is open and stops it as it closes, and hands a press it would close for to `hold`."
+          }
+        ],
+        "types": ["OutsidePresses"]
+      },
+      {
         "id": "page-buttons",
         "title": "Page buttons",
         "family": null,
@@ -5127,6 +5284,13 @@
             "signature": "(count: number | undefined) => count is number",
             "value": null,
             "description": "Whether a count is one a row draws: a finite number above 0."
+          },
+          {
+            "name": "navCountTone",
+            "kind": "function",
+            "signature": "(nodes: readonly NavCountNode[]) => \"neutral\" | \"danger\" | undefined",
+            "value": null,
+            "description": "The tone of what waits in a whole menu: `danger` when any count a row draws is in the danger tone, `neutral` when counts are drawn and none of them is, and `undefined` when none is drawn. It reaches into sections and groups as `navCountTotal` does and reads only what a row draws. A tab bar's More entry draws its dot in this tone while its sheet holds a count."
           },
           {
             "name": "navCountTotal",
@@ -5213,6 +5377,29 @@
           }
         ],
         "types": []
+      },
+      {
+        "id": "panel-tab-loop",
+        "title": "Panel tab loop",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "panelTabTarget",
+            "kind": "function",
+            "signature": "(loop: PanelTabLoop) => HTMLElement | null",
+            "value": null,
+            "description": "The element Tab (or Shift+Tab) moves the focus to inside such a panel, or `null` when the panel has no stop at all. The caller cancels the key and focuses what this returns."
+          },
+          {
+            "name": "tabStops",
+            "kind": "function",
+            "signature": "(root: HTMLElement | null) => HTMLElement[]",
+            "value": null,
+            "description": "The elements Tab stops on inside `root`, in document order: links with an address, buttons, inputs, selects and text areas, a disclosure's summary, and anything with a `tabindex` of zero or more. Left out, as the browser leaves them out:"
+          }
+        ],
+        "types": ["PanelTabLoop"]
       },
       {
         "id": "pin-code",
@@ -5898,7 +6085,7 @@
           {
             "name": "richEditorKitOptions",
             "kind": "function",
-            "signature": "(features?: readonly RichEditorFeature[]) => RichEditorKitOptions",
+            "signature": "(features?: readonly RichEditorFeature[], preserve?: readonly RichEditorFeature[]) => RichEditorKitOptions",
             "value": null,
             "description": "The options the rich editor hands the kit, and whether it adds its configured link. Not given: the whole kit with its bundled link off and the configured link on, which is today's editor. Given: every optional kit extension the list does not name is `false`; the list item and its keymap stay while either list is named; headings keep exactly the levels named, and are off with none; the configured link is added only when `link` is named. An unknown token is ignored and a repeated one counts once. A value that is not a list (untyped data) counts as not given."
           },
@@ -5983,7 +6170,7 @@
             "kind": "function",
             "signature": "(event: Event, target: Element, options?: MenuTargetOptions) => boolean",
             "value": null,
-            "description": "Whether a right-click on `target` keeps the browser's own menu (\"Open link in new tab\", \"Copy\") rather than opening a row menu: true for an event inside an `a`, `img`, `input`, `textarea`, `select` or `[contenteditable]`, and for one whose secondary press went down inside a text selection that existed before the press and reaches into `target`. A selection the gesture made itself (the word a right-click selects on macOS, a long press on Android) does not count, nor does any selection for a `contextmenu` that no secondary press preceded (the ContextMenu key, Shift+F10, a long press): those open the row menu. The press is watched while any menu target is registered on the page (`registerMenuTarget`). With `ownLink` the target is itself a link and is not one of those: only a link, image or field inside it or round it is."
+            "description": "Whether a right-click on `target` keeps the browser's own menu (\"Open link in new tab\", \"Copy\") rather than opening a row menu: true for an event inside an `a`, `img`, `input`, `textarea`, `select` or `[contenteditable]`, and for one whose secondary press went down inside a text selection that existed before the press and reaches into `target`. A selection the gesture made itself (the word a right-click selects on macOS, a long press on Android) does not count, nor does any selection for a `contextmenu` that no secondary press preceded (the ContextMenu key, Shift+F10, a long press): those open the row menu. The press is watched while any menu target is registered on the page (`registerMenuTarget`) or a watch is held (`watchMenuPresses`). With `ownLink` the target is itself a link and is not one of those: only a link, image or field inside it or round it is."
           },
           {
             "name": "pressSwitchesMenu",
@@ -5997,7 +6184,7 @@
             "kind": "function",
             "signature": "(element: Element, open: (point: MenuTargetPoint) => boolean | void, options?: MenuTargetOptions) => () => void",
             "value": null,
-            "description": "Registers an element whose right-click opens a row menu, so that a right-click on it while a row menu is open switches to its menu in one gesture (or, on the open menu's own target, moves the menu to the new point). `open` is called with the pointer's point and returns `false` when the element has nothing to open there; the right-click then only closes the open menu and the browser's own menu is left alone. Returns the function that takes the element back out. While any target is registered, the secondary press is watched for `keepsBrowserMenu`. With `ownLink` the target is itself a link and the second right-click reads it as `keepsBrowserMenu` does."
+            "description": "Registers an element whose right-click opens a row menu, so that a right-click on it while a row menu is open switches to its menu in one gesture (or, on the open menu's own target, moves the menu to the new point). `open` is called with the pointer's point and returns `false` when the element has nothing to open there; the right-click then only closes the open menu and the browser's own menu is left alone. Returns the function that takes the element back out. While any target is registered (or a `watchMenuPresses` watch is held), the secondary press is watched for `keepsBrowserMenu`. With `ownLink` the target is itself a link and the second right-click reads it as `keepsBrowserMenu` does."
           },
           {
             "name": "rowMenuOpenElsewhere",
@@ -6005,6 +6192,20 @@
             "signature": "(close: () => void) => boolean",
             "value": null,
             "description": "Whether a row menu other than the one `close` belongs to holds the open slot: true while a menu closes because another took its place (a switch), when focus belongs to the new menu and the closing one must not take it back."
+          },
+          {
+            "name": "scrollClosesRowMenu",
+            "kind": "function",
+            "signature": "(target: EventTarget | null, anchor: Element | null) => boolean",
+            "value": null,
+            "description": "Whether a scroll closes an open row menu, whose panel is fixed to the window and would not follow its row. `target` is the scroll event's target and `anchor` the element the menu belongs to: its target or row, else its kebab. A scroll of the window or the document, or of an element that holds the anchor (a scroll container round the row, also across the shadow root the anchor sits in), moves the anchor and closes the menu. A scroll of anything else cannot move it and leaves the menu open: the panel's own, the anchor's own or a box inside it, and a box beside the target, such as a focused field that resets its own scroll as a right-click takes the focus from it. With no anchor in the document every scroll outside the panel closes it."
+          },
+          {
+            "name": "watchMenuPresses",
+            "kind": "function",
+            "signature": "(doc: Document) => () => void",
+            "value": null,
+            "description": "Watches the secondary press on `doc` for `keepsBrowserMenu`, as a registered target does, for an element whose right-click is read by that rule but opens no row menu of its own and so is no target: the data table's rows that hand their right-click to the caller (`rowContextmenu`). Without a watch the press is not read, and a selection that existed before it does not keep the browser's menu. The watch is counted with the targets', so the press is watched while either holds. Returns the function that ends this watch; calling it again does nothing."
           }
         ],
         "types": ["MenuTargetOptions", "MenuTargetPoint"]
@@ -6597,6 +6798,13 @@
             "description": "The block the focus moves to from `id`, clamped: `previous` and `next` the block before or after it in its row (by start, then in the order given), `first` and `last` its row's first and last, and `up` and `down` the nearest row that way holding a block, at the block whose start is closest to this one's (the earlier on a tie). `id` itself at an end, and `null` when `id` is no block. `rowIds` is the rows' order."
           },
           {
+            "name": "timelineForm",
+            "kind": "function",
+            "signature": "(first: unknown) => TimelineForm",
+            "value": null,
+            "description": "The form a time is in, as the first time a component is given decides it for all of them: an `'HH:MM'` (or nothing that reads) is `'clock'`, a number or a string `Date` reads is `'instant'`."
+          },
+          {
             "name": "timelineFreeLane",
             "kind": "function",
             "signature": "(placed: readonly { start: number; end: number; lane: number; }[], span: { start: number; end: number; }) => number",
@@ -6625,11 +6833,32 @@
             "description": "Minutes from midnight of an `'HH:MM'` time, or `null` for anything else. `'24:00'` is read as 1440, the end of the day; any other hour past 23 and a minute past 59 are refused."
           },
           {
+            "name": "timelineMixed",
+            "kind": "function",
+            "signature": "(form: TimelineForm, times: readonly unknown[]) => boolean",
+            "value": null,
+            "description": "Whether any of `times` is in the other form than `form`: an instant among `'HH:MM'` times, or an `'HH:MM'` among instants. Such a time does not read, so a component warns of it in development."
+          },
+          {
             "name": "timelineRowPlace",
             "kind": "function",
             "signature": "(rows: readonly TimelineRowWindow[], place: TimelinePlace, targetRowId: string | null) => TimelinePlace",
             "value": null,
             "description": "Where a block lands when a pointer carries it over `targetRowId`: in that row when its window can hold the block's length, else in the row it is in now (`place.rowId`), clamped to that row's window either way. A row it does not know is no target."
+          },
+          {
+            "name": "timelineRunAxis",
+            "kind": "function",
+            "signature": "(windows: readonly { start: unknown; end: unknown; }[], given: { start: unknown; end: unknown; } | null | undefined, timeZone?: string) => AvailabilityAxis",
+            "value": null,
+            "description": "The run of hours the rows show over several days: `given` when both its ends read as instants and it ends after it starts, else from the earliest window's start to the latest window's end, out to whole hours in `timeZone` (core's `availabilityRunAxis`). A window that does not read takes no part; with none that reads, the run is from 08:00 to 18:00 today."
+          },
+          {
+            "name": "timelineRunSpan",
+            "kind": "function",
+            "signature": "(axis: AvailabilityAxis, start: unknown, end: unknown) => TimelineSpan | null",
+            "value": null,
+            "description": "A span read from two instants as real minutes from the run's start, or `null` when either does not read or the end is not after the start. A span outside the run keeps its minutes (before the run they are negative)."
           },
           {
             "name": "timelineShare",
@@ -6672,9 +6901,11 @@
           "TimelineDragKind",
           "TimelineFocusBlock",
           "TimelineFocusKey",
+          "TimelineForm",
           "TimelinePlace",
           "TimelineRowWindow",
           "TimelineSpan",
+          "TimelineTime",
           "TimelineWords"
         ]
       },
@@ -6936,6 +7167,71 @@
         "types": ["TreeNavCount", "TreeNavCountTone", "TreeNavMove", "TreeNavNode"]
       },
       {
+        "id": "tree-move",
+        "title": "Tree move",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "moveTreeRow",
+            "kind": "function",
+            "signature": "<T extends TreeMoveNode>(rows: readonly T[], move: TreeMoveEvent) => T[]",
+            "value": null,
+            "description": "A copy of the flat rows with `move` applied: the row takes `parentKey` (`null` for the top, and a parent no row has reads as the top) and lands at `index` among its new siblings, clamped. The rows below it follow it, because they name it. A key no row has, or a parent that is the row itself or below it, gives an unchanged copy. The input is never changed."
+          },
+          {
+            "name": "treeCarryHome",
+            "kind": "function",
+            "signature": "(rows: readonly TreeMoveNode[], key: string) => TreeCarryPlace",
+            "value": null,
+            "description": "The carried row's own place: where it is now."
+          },
+          {
+            "name": "treeCarryKey",
+            "kind": "function",
+            "signature": "(rows: readonly TreeMoveNode[], open: Iterable<string>, key: string, place: TreeCarryPlace, pressed: string, dir?: \"ltr\" | \"rtl\") => TreeCarryStep | null",
+            "value": null,
+            "description": "Where a carried row goes for `pressed` (a `KeyboardEvent.key`); `null` for a key that is not a carry key. The places are the gaps of the drawn tree with the carried row and its sub-tree left out, each at a depth from the depth of the row below it (1 at the end) to one deeper than the row above it. ArrowUp and ArrowDown go to the next gap and keep the depth, clamped into it, but never nest under a row that does not already show children. Home goes to the first place and End to the last place of the top level, where a pointer below the last row lands. ArrowRight (ArrowLeft in a right-to-left page) goes one deeper, into the folder above, and opens it when it is shut; ArrowLeft goes one level out. A folder that waits for its children (`unloaded`, with no row under it) is never gone into. A key at an end gives the same place."
+          },
+          {
+            "name": "treeCarryResolve",
+            "kind": "function",
+            "signature": "(rows: readonly TreeMoveNode[], key: string, place: TreeCarryPlace) => { parentKey: string | null; index: number; }",
+            "value": null,
+            "description": "The parent and the index a place names in the rows as they are now. A parent that has left the rows, or that is now under the carried row, reads as the end of the top."
+          },
+          {
+            "name": "treeCarryWords",
+            "kind": "function",
+            "signature": "(rows: readonly TreeMoveNode[], key: string, place: TreeCarryPlace) => TreeCarryWords",
+            "value": null,
+            "description": "The folder, the 1-based position and the count of siblings, the carried row included."
+          },
+          {
+            "name": "treePointerPlace",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The pointer's place over the drawn rows (`drawn`, in order, each with its `rects` entry). The top quarter of a row is the place before it, the bottom quarter the place after it (before the first child of an open folder that shows others), and the middle half the row itself, the place after its last child. A folder that waits for its children (`unloaded`, with no row under it) is never a target: its top half is the place before it and its bottom half the place after it. Above the first row is before it; below the last row is the end of the top. Over the carried row or a row below it, `null`: a release there puts the row back."
+          },
+          {
+            "name": "treeSubtree",
+            "kind": "function",
+            "signature": "(rows: readonly TreeMoveNode[], key: string) => Set<string>",
+            "value": null,
+            "description": "The row and every row below it, as the tree draws them. Empty for a key no row has."
+          }
+        ],
+        "types": [
+          "TreeCarryPlace",
+          "TreeCarryStep",
+          "TreeCarryWords",
+          "TreeMoveEvent",
+          "TreeMoveNode",
+          "TreePointerTarget"
+        ]
+      },
+      {
         "id": "tree-nav-move",
         "title": "Tree nav move",
         "family": null,
@@ -6944,35 +7240,35 @@
           {
             "name": "moveTreeNavRow",
             "kind": "function",
-            "signature": "<T extends TreeNavNode>(rows: readonly T[], move: TreeNavMoveEvent) => T[]",
+            "signature": "<T extends TreeMoveNode>(rows: readonly T[], move: TreeMoveEvent) => T[]",
             "value": null,
             "description": "A copy of the flat rows with `move` applied: the row takes `parentKey` (`null` for the top, and a parent no row has reads as the top) and lands at `index` among its new siblings, clamped. The rows below it follow it, because they name it. A key no row has, or a parent that is the row itself or below it, gives an unchanged copy. The input is never changed."
           },
           {
             "name": "treeNavCarryHome",
             "kind": "function",
-            "signature": "(rows: readonly TreeNavNode[], key: string) => TreeNavCarryPlace",
+            "signature": "(rows: readonly TreeMoveNode[], key: string) => TreeCarryPlace",
             "value": null,
             "description": "The carried row's own place: where it is now."
           },
           {
             "name": "treeNavCarryKey",
             "kind": "function",
-            "signature": "(rows: readonly TreeNavNode[], open: Iterable<string>, key: string, place: TreeNavCarryPlace, pressed: string, dir?: \"ltr\" | \"rtl\") => TreeNavCarryStep | null",
+            "signature": "(rows: readonly TreeMoveNode[], open: Iterable<string>, key: string, place: TreeCarryPlace, pressed: string, dir?: \"ltr\" | \"rtl\") => TreeCarryStep | null",
             "value": null,
             "description": "Where a carried row goes for `pressed` (a `KeyboardEvent.key`); `null` for a key that is not a carry key. The places are the gaps of the drawn tree with the carried row and its sub-tree left out, each at a depth from the depth of the row below it (1 at the end) to one deeper than the row above it. ArrowUp and ArrowDown go to the next gap and keep the depth, clamped into it, but never nest under a row that does not already show children. Home goes to the first place and End to the last place of the top level, where a pointer below the last row lands. ArrowRight (ArrowLeft in a right-to-left page) goes one deeper, into the folder above, and opens it when it is shut; ArrowLeft goes one level out. A folder that waits for its children (`unloaded`, with no row under it) is never gone into. A key at an end gives the same place."
           },
           {
             "name": "treeNavCarryResolve",
             "kind": "function",
-            "signature": "(rows: readonly TreeNavNode[], key: string, place: TreeNavCarryPlace) => { parentKey: string | null; index: number; }",
+            "signature": "(rows: readonly TreeMoveNode[], key: string, place: TreeCarryPlace) => { parentKey: string | null; index: number; }",
             "value": null,
             "description": "The parent and the index a place names in the rows as they are now. A parent that has left the rows, or that is now under the carried row, reads as the end of the top."
           },
           {
             "name": "treeNavCarryWords",
             "kind": "function",
-            "signature": "(rows: readonly TreeNavNode[], key: string, place: TreeNavCarryPlace) => TreeNavCarryWords",
+            "signature": "(rows: readonly TreeMoveNode[], key: string, place: TreeCarryPlace) => TreeCarryWords",
             "value": null,
             "description": "The folder, the 1-based position and the count of siblings, the carried row included."
           },
@@ -6986,7 +7282,7 @@
           {
             "name": "treeNavSubtree",
             "kind": "function",
-            "signature": "(rows: readonly TreeNavNode[], key: string) => Set<string>",
+            "signature": "(rows: readonly TreeMoveNode[], key: string) => Set<string>",
             "value": null,
             "description": "The row and every row below it, as the tree draws them. Empty for a key no row has."
           }

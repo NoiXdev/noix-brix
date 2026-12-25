@@ -57,5 +57,13 @@
   "recurrenceDates": "Dates",
   "recurrenceDatesKept": "Dates conservées : {kept} sur {count}",
   "recurrenceDatesLimit": "Seules les {count} premières dates sont affichées.",
-  "recurrenceDatesShowMore": "Afficher {count} de plus"
+  "recurrenceDatesShowMore": "Afficher {count} de plus",
+  "recurrencePlace": "Rang dans le mois",
+  "recurrenceWeekday": "Jour de la semaine",
+  "recurrenceMonth": "Mois",
+  "recurrenceMonthOf": "en",
+  "recurrenceWorkdayChoice": "Jour ouvré (du lundi au vendredi)",
+  "recurrenceDatesUpdating": "Mise à jour des dates…",
+  "recurrenceDatesFailed": "Les dates n’ont pas pu être affichées.",
+  "recurrenceDatesRetry": "Réessayer"
 }

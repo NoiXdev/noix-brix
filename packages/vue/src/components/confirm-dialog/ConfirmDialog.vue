@@ -5,6 +5,7 @@ import { type ComponentPublicInstance, computed, mergeProps, ref, useAttrs, watc
 import { createConfirmGuard } from '../../lib/confirmGuard';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
+import { InfoIcon } from '../icon';
 import { withoutDiscard } from '../dialog/discardAttrs';
 import type { DialogPassThrough } from '../../lib/passThrough';
 
@@ -57,20 +58,34 @@ import type { DialogPassThrough } from '../../lib/passThrough';
  * - the refusal is `--destructive` text on the bare panel (4.90-6.86:1);
  * - the subject sits in a `--muted` tint inside a `--border` hairline, which is decoration
  *   (1.23-1.37:1) around text that carries the information (`--foreground`, 13.5-19.3:1).
- * - the destructive button is `Button`'s own `destructive` variant with no colour of its own,
- *   so it looks the same here as on a page. Its resting ink is 4.63-5.88:1 over the panel
- *   (hover is the variant's known-failing, parked state).
+ * - the destructive button is `Button`'s own `destructive-solid` variant with no colour of its own,
+ *   so it looks the same here as on a page: `--destructive-foreground` (`--background` where a
+ *   theme leaves it unbound) on a solid `--destructive`, 4.90-7.50:1, and 5.81-8.04:1 under the
+ *   pointer, where the fill mixes toward `--foreground`.
  * - the progress line is `--primary` on a `--muted` track, 4px high, and the label under it is
  *   `--muted-foreground` text; the bar is a graphic (3:1), the label is the text.
  * No `dark:` utility is written in this file; the roles already flip.
  *
  * PROGRESS. While `busy`, a `progress` that is not `undefined` draws a line after the description,
- * subject, warning and refusal and before the buttons: a `role="progressbar"` (0 to 100, named by
+ * subject, warning, note and refusal and before the buttons: a `role="progressbar"` (0 to 100, named by
  * the dialog's title through `aria-label`, because reka generates the title's id and does not hand
  * it out) and, when `progressLabel` is given, that text under it, also as `aria-valuetext`. A
  * fraction below 0 reads as 0 and above 1 as 1; `null` and `NaN` are indeterminate, a bar that
  * sweeps and stands still under `prefers-reduced-motion`, with no `aria-valuenow`. Nothing closes
  * or confirms by itself when it reaches 1: that stays the caller's.
+ *
+ * NOTE. `note` is advice that is neither the one-line `description` nor a consequence of
+ * confirming: "if you do not recognise this device, change your password". A string draws one
+ * paragraph, a list one paragraph per string (empty strings draw nothing, and so does an empty
+ * list), all in `data-slot="confirm-dialog-note"`, after the warning and before the refusal:
+ * what happens, to what, what it costs, what to know, what went wrong. It is neutral in every
+ * `tone`: the description's own `--muted-foreground` on the panel at the warning's 12px
+ * (4.73:1 at worst, kingfisher light) behind a 14px info glyph in the same ink, which is
+ * decoration (`aria-hidden`; 4.74:1 against the panel at worst) and says "an aside" to a sighted
+ * reader. Neither is a new pairing in the contract. The dialog's screen-reader description is the
+ * description, the warning and the note, in the order drawn, else the title, because the focus
+ * lands on Cancel and nothing in the body is read unless the reader moves through it; that
+ * describes the warning for the first time too. A note is never live.
  */
 const props = withDefaults(
     defineProps<
@@ -85,6 +100,11 @@ const props = withDefaults(
             description?: string;
             /** A consequence the title cannot carry, set off in its own band. */
             warning?: string;
+            /**
+             * Neutral advice after the warning: one paragraph for a string, one per string for a
+             * list, behind an info glyph. Empty strings and an empty list draw nothing.
+             */
+            note?: string | readonly string[];
             /** Defaults to the `confirm` label of the contract. */
             confirmLabel?: string;
             /** Defaults to the `cancel` label of the contract. */
@@ -117,6 +137,27 @@ const emit = defineEmits<{
 }>();
 
 const labels = useFamilyLabels(CONFIRM_DIALOG_LABELS);
+
+const NOTE =
+    'text-muted-foreground grid grid-cols-[14px_minmax(0,1fr)] gap-x-2 gap-y-1 text-xs leading-[1.45]';
+const NOTE_GLYPH = 'row-span-full mt-0.5 size-3.5';
+const NOTE_LINE = 'col-start-2';
+
+/** The note as its non-empty paragraphs. */
+const noteLines = computed<string[]>(() => {
+    const given = props.note;
+    const lines = given === undefined ? [] : typeof given === 'string' ? [given] : given;
+
+    return lines.filter((line) => line !== '');
+});
+
+/** What a screen reader hears on opening: the description, the warning and the note, as drawn. */
+const spokenDescription = computed<string>(
+    () =>
+        [props.description, props.warning, ...noteLines.value]
+            .filter((part): part is string => !!part)
+            .join(' ') || props.title,
+);
 
 /** The whole percentage of a measured line, `null` while it is indeterminate. */
 const percent = computed<number | null>(() => {
@@ -169,7 +210,7 @@ const dialogBindings = (): Record<string, unknown> =>
     <Dialog
         :open="props.open"
         :title="props.title"
-        :description="props.description ?? props.title"
+        :description="spokenDescription"
         :persistent="props.busy"
         hide-close
         size="md"
@@ -193,6 +234,12 @@ const dialogBindings = (): Record<string, unknown> =>
             >
                 {{ props.warning }}
             </p>
+            <div v-if="noteLines.length > 0" data-slot="confirm-dialog-note" :class="NOTE">
+                <InfoIcon :class="NOTE_GLYPH" />
+                <p v-for="(line, index) in noteLines" :key="index" :class="NOTE_LINE">
+                    {{ line }}
+                </p>
+            </div>
             <p
                 v-if="props.error"
                 role="alert"
@@ -245,7 +292,7 @@ const dialogBindings = (): Record<string, unknown> =>
             </Button>
             <Button
                 type="button"
-                :variant="props.tone === 'danger' ? 'destructive' : 'default'"
+                :variant="props.tone === 'danger' ? 'destructive-solid' : 'default'"
                 data-testid="confirm-dialog-confirm"
                 :disabled="props.busy"
                 @click="answer(() => emit('confirm'))"

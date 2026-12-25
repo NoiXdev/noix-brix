@@ -147,15 +147,18 @@ describe('checkTheme', () => {
         expect(input.every((reading) => reading.mode === 'dark')).toBe(true);
     });
 
-    it('applies a per-mode override to the floor and the share it names', () => {
+    it('applies a per-mode override to the share it names', () => {
         const report = checkTheme(renamed('harbor'), { theme: 'harbor' });
-        const hover = report.readings.filter(
-            (reading) =>
-                reading.label.includes('30% --destructive') ||
-                reading.label.includes('20% --destructive'),
+        // The invalid recipient chip's label: a 30% `--input` wash in dark, none in light.
+        const chip = report.readings.filter((reading) =>
+            /^--destructive on \d+% --input over --background$/.test(reading.label),
         );
-        expect(hover.some((reading) => reading.mode === 'light')).toBe(true);
-        expect(hover.some((reading) => reading.mode === 'dark')).toBe(true);
+        const light = chip.filter((reading) => reading.mode === 'light');
+        const dark = chip.filter((reading) => reading.mode === 'dark');
+        expect(light.length).toBeGreaterThan(0);
+        expect(dark.length).toBeGreaterThan(0);
+        expect(light.every((reading) => reading.label.includes(' 0% --input'))).toBe(true);
+        expect(dark.every((reading) => reading.label.includes(' 30% --input'))).toBe(true);
     });
 
     it('measures both dark preludes for every dark reading', () => {
@@ -325,15 +328,25 @@ describe('what a consumer will actually write', () => {
 });
 
 /**
- * The optional roles: tokens a theme may bind, each with a role it falls back to. A theme that
- * binds none of them is valid and every entry naming one is read at the fallback's value; a theme
- * that binds one binds all of them, in light and under both dark preludes (invariant 1: a role
- * bound in light and forgotten in dark keeps its light value).
+ * The optional roles: tokens a theme may bind, each with a role it falls back to and a group. A
+ * theme that binds none of them is valid and every entry naming one is read at the fallback's
+ * value; a theme that binds one role of a group binds every role of that group, in light and under
+ * both dark preludes (invariant 1: a role bound in light and forgotten in dark keeps its light
+ * value), and may leave another group unbound.
  */
 describe('optional roles', () => {
     const infoBlue = readFileSync(resolve(import.meta.dirname, 'fixtures/info-blue.css'), 'utf8');
-    const optional = (contract as unknown as { optionalRoles: { token: string }[] }).optionalRoles;
-    const tokens = optional.map((role) => role.token).sort();
+    const optional = (contract as unknown as { optionalRoles: { token: string; group: string }[] })
+        .optionalRoles;
+    const tokensOf = (group: string): string[] =>
+        optional
+            .filter((role) => role.group === group)
+            .map((role) => role.token)
+            .sort();
+    /** The solid destructive fill's ink bound under all three selectors, for `harbor`. */
+    const destructiveInk =
+        `${LIGHT('harbor')} { --destructive-foreground: #ffffff; }\n` +
+        `${DARK_ABOVE('harbor')},\n${DARK_SAME('harbor')} { --destructive-foreground: #000000; }\n`;
 
     /** Run `body` with one more pair in the contract, and take it out again whatever happens. */
     function withPair<T>(pair: Record<string, unknown>, body: () => T): T {
@@ -412,8 +425,95 @@ describe('optional roles', () => {
         expect(formatThemeReport(report)).toContain('--info-on-wash');
     });
 
-    it('names the three info roles', () => {
-        expect(tokens).toEqual(['--info', '--info-foreground', '--info-on-wash']);
+    it('names the three info roles, and the solid destructive ink in a group of its own', () => {
+        expect(tokensOf('info')).toEqual(['--info', '--info-foreground', '--info-on-wash']);
+        expect(tokensOf('destructive')).toEqual(['--destructive-foreground']);
+        expect(new Set(optional.map((role) => role.group))).toEqual(
+            new Set(['info', 'destructive']),
+        );
+    });
+
+    it('a theme that binds the info group and not the destructive one passes', () => {
+        const report = checkTheme(`${renamed('harbor')}\n${infoBlue}`, { theme: 'harbor' });
+        expect(report.partialOptionalRoles).toEqual([]);
+        expect(report.ok).toBe(true);
+    });
+
+    it('a theme that binds the destructive ink and no info role passes, info read at its fallback', () => {
+        const report = checkTheme(`${renamed('harbor')}\n${destructiveInk}`, { theme: 'harbor' });
+        expect(report.partialOptionalRoles).toEqual([]);
+        expect(report.ok).toBe(true);
+        // The info-success distance stays recorded: the info group is unbound.
+        const apart = report.readings.filter(
+            (reading) =>
+                reading.kind === 'set' &&
+                reading.label.startsWith('info-success: --info and --success under '),
+        );
+        expect(apart.length).toBeGreaterThan(0);
+        expect(apart.every((reading) => !reading.enforced)).toBe(true);
+    });
+
+    it('reads the solid destructive ink at --background unbound, and at its own value bound', () => {
+        const label = '--destructive-foreground on --destructive';
+        const values = (css: string): number[] =>
+            checkTheme(css, { theme: 'harbor' })
+                .readings.filter((reading) => reading.label === label)
+                .map((reading) => reading.value);
+        const unbound = values(renamed('harbor'));
+        expect(unbound).toHaveLength(3);
+        const background = checkTheme(renamed('harbor'), { theme: 'harbor' }).readings.filter(
+            (reading) => reading.kind === 'pair' && reading.label === label,
+        );
+        expect(background.every((reading) => reading.enforced && reading.passes)).toBe(true);
+        expect(values(`${renamed('harbor')}\n${destructiveInk}`)).not.toEqual(unbound);
+    });
+
+    it('a theme that binds the info group whole and the destructive ink in part names only the ink', () => {
+        const css =
+            `${renamed('harbor')}\n${infoBlue}\n` +
+            `${LIGHT('harbor')} { --destructive-foreground: #ffffff; }\n`;
+        const report = checkTheme(css, { theme: 'harbor' });
+        expect(report.ok).toBe(false);
+        expect([...new Set(report.partialOptionalRoles.map((entry) => entry.token))]).toEqual([
+            '--destructive-foreground',
+        ]);
+        expect(report.partialOptionalRoles.map((entry) => entry.selector).sort()).toEqual(
+            [DARK_ABOVE('harbor'), DARK_SAME('harbor')].sort(),
+        );
+    });
+
+    it('a theme that binds the destructive ink whole and the info group in part names only info', () => {
+        const without = infoBlue.replace(/^\s*--info-on-wash:.*$/gm, '');
+        const report = checkTheme(`${renamed('harbor')}\n${without}\n${destructiveInk}`, {
+            theme: 'harbor',
+        });
+        expect(report.ok).toBe(false);
+        expect([...new Set(report.partialOptionalRoles.map((entry) => entry.token))]).toEqual([
+            '--info-on-wash',
+        ]);
+        expect(report.partialOptionalRoles).toHaveLength(3);
+    });
+
+    it('a theme that binds both groups whole passes', () => {
+        const report = checkTheme(`${renamed('harbor')}\n${infoBlue}\n${destructiveInk}`, {
+            theme: 'harbor',
+        });
+        expect(report.partialOptionalRoles).toEqual([]);
+        expect(report.ok).toBe(true);
+    });
+
+    it('a theme that binds the destructive ink in light and not in dark fails, naming the dark selectors', () => {
+        const css = `${renamed('harbor')}\n${LIGHT('harbor')} { --destructive-foreground: #ffffff; }\n`;
+        const report = checkTheme(css, { theme: 'harbor' });
+        expect(report.ok).toBe(false);
+        expect(report.partialOptionalRoles.map((entry) => entry.token)).toEqual([
+            '--destructive-foreground',
+            '--destructive-foreground',
+        ]);
+        expect(report.partialOptionalRoles.map((entry) => entry.selector).sort()).toEqual(
+            [DARK_ABOVE('harbor'), DARK_SAME('harbor')].sort(),
+        );
+        expect(formatThemeReport(report)).toContain('--destructive-foreground not declared under');
     });
 });
 

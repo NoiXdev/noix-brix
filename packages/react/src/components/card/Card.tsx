@@ -9,6 +9,11 @@ import { CardRegionContext, useCardRegion } from './cardRegion';
 export type CardProps = ComponentProps<'div'> & {
     /** `sm` tightens the card's spacing and pulls its title down to a smaller size. */
     size?: 'default' | 'sm';
+    /**
+     * Drops the card's block padding and the gap between its parts, for a table or a list that
+     * runs to the card's edges. The parts keep their own room.
+     */
+    flush?: boolean;
     /** Makes the card a region named by its title. */
     region?: boolean;
     /** Makes the card a link to this destination, a path or a route object, drawn in its title. */
@@ -73,9 +78,21 @@ function plainLink(href: string | undefined): DrawnLink | null {
  * carries a glyph of its own. Do not put a linked card inside a linked card. A consumer's `onClick`
  * on the card runs after the link has acted (the link is inside the card), so a `preventDefault()`
  * there stops nothing. A card with a link and no title draws no link at all.
+ *
+ * A FLUSH CARD. `flush` is for a card whose body is a table or a list that runs to the card's
+ * edges: it drops the root's block padding and the gap between the parts. The parts keep their own
+ * room: the header takes its block padding back (16px, 12px on a small card), the content takes
+ * room below it and above it when it comes first, the footer is unchanged, and a child that is
+ * none of the three, a `DataTable` with `flush` or a list, gets nothing and reaches the edges,
+ * clipped to the card's corners. Under the header a flush table's own top rule is the only line,
+ * so give the header no `border-b`, or two rules are drawn. A card that is not flush, nested in a
+ * flush one, draws the outer card's flush room in its header and content on top of its own,
+ * because they read the flag through the group, as a nested card reads the outer card's size. A
+ * flush card inside a small card takes the small header and content padding.
  */
 export function Card({
     size = 'default',
+    flush = false,
     region = false,
     to,
     href,
@@ -97,8 +114,9 @@ export function Card({
             aria-labelledby={region && !ownName && claimed ? claimed : rest['aria-labelledby']}
             data-slot="card"
             data-size={size}
+            data-flush={flush ? '' : undefined}
             className={cn(
-                'ring-foreground/10 bg-card text-card-foreground gap-4 overflow-hidden rounded-xl py-4 text-sm ring-1 has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:gap-3 data-[size=sm]:py-3 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col',
+                'ring-foreground/10 bg-card text-card-foreground gap-4 overflow-hidden rounded-xl py-4 text-sm ring-1 has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:gap-3 data-[size=sm]:py-3 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl data-flush:gap-0 data-flush:py-0 data-[size=sm]:data-flush:gap-0 data-[size=sm]:data-flush:py-0 group/card flex flex-col',
                 link && CARD_LINKED,
                 className,
             )}

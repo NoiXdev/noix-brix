@@ -46,6 +46,17 @@ async function at(props: Record<string, unknown> = {}, attrs: Record<string, unk
 
 type Wrapper = Awaited<ReturnType<typeof at>>;
 
+/** What the clearing case drives of the editor the library hangs on its editable area. */
+type Clearable = HTMLElement & {
+    editor: {
+        commands: {
+            insertContent(text: string): boolean;
+            selectAll(): boolean;
+            deleteSelection(): boolean;
+        };
+    };
+};
+
 const area = (wrapper: Wrapper) => wrapper.get('[role="textbox"]').element as HTMLElement;
 
 function key(target: HTMLElement, init: KeyboardEventInit): KeyboardEvent {
@@ -57,6 +68,16 @@ function key(target: HTMLElement, init: KeyboardEventInit): KeyboardEvent {
 const send = (wrapper: Wrapper) => wrapper.get('[data-testid="chat-composer-send"]');
 
 describe('ChatComposer', () => {
+    it('reports a typed message cleared again as an empty string', async () => {
+        const wrapper = await at({ modelValue: '' });
+        const { editor } = area(wrapper) as Clearable;
+        editor.commands.insertContent('Spoke');
+        editor.commands.selectAll();
+        editor.commands.deleteSelection();
+        await settle();
+        expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['']);
+    });
+
     it('names the editor by its label and draws Send, the hint and no bar', async () => {
         const wrapper = await at();
         expect(area(wrapper).getAttribute('aria-label')).toBe('Message Workshop team');

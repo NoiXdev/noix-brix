@@ -57,5 +57,13 @@
   "recurrenceDates": "Terminy",
   "recurrenceDatesKept": "Zachowane terminy: {kept} z {count}",
   "recurrenceDatesLimit": "Wyświetlane są tylko pierwsze terminy, liczba: {count}.",
-  "recurrenceDatesShowMore": "Pokaż jeszcze {count}"
+  "recurrenceDatesShowMore": "Pokaż jeszcze {count}",
+  "recurrencePlace": "Pozycja w miesiącu",
+  "recurrenceWeekday": "Dzień tygodnia",
+  "recurrenceMonth": "Miesiąc",
+  "recurrenceMonthOf": "miesiąc:",
+  "recurrenceWorkdayChoice": "Dzień roboczy (od poniedziałku do piątku)",
+  "recurrenceDatesUpdating": "Aktualizowanie terminów…",
+  "recurrenceDatesFailed": "Nie udało się wyświetlić terminów.",
+  "recurrenceDatesRetry": "Spróbuj ponownie"
 }

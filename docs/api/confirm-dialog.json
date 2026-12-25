@@ -66,6 +66,15 @@
             "source": "brix"
           },
           {
+            "name": "note",
+            "type": "string | readonly string[]",
+            "required": false,
+            "default": null,
+            "description": "Neutral advice after the warning: one paragraph for a string, one per string for a list, behind an info glyph. Empty strings and an empty list draw nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "confirmLabel",
             "type": "string",
             "required": false,
@@ -286,6 +295,15 @@
             "required": false,
             "default": null,
             "description": "A consequence the title cannot carry, set off in its own band.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "note",
+            "type": "string | readonly string[]",
+            "required": false,
+            "default": null,
+            "description": "Neutral advice after the warning: one paragraph for a string, one per string for a list, behind an info glyph. Empty strings and an empty list draw nothing.",
             "kind": "prop",
             "source": "brix"
           },

@@ -252,7 +252,7 @@ describe('PinField with confirm', () => {
                     ]),
                 );
                 const message = mismatchLine(root)!;
-                expect(message.textContent).toBe('The PINs do not match. Enter it again.');
+                expect(message.textContent).toBe('The PINs do not match. Enter the PIN again.');
                 expect(message.getAttribute('role')).toBe('alert');
                 expect(message.classList).toContain('text-destructive');
                 expect(matchLine(root).textContent).toBe('');
@@ -458,7 +458,9 @@ describe('PinField with confirm', () => {
             });
             expect(root.querySelector(`${REPEAT} label`)!.textContent).toBe('Type it once more');
             pasteInto(second(root)[0]!, '1111');
-            expect(mismatchLine(root)!.textContent).toBe('The PINs do not match. Enter it again.');
+            expect(mismatchLine(root)!.textContent).toBe(
+                'The PINs do not match. Enter the PIN again.',
+            );
             pasteInto(second(root)[0]!, '4821');
             expect(matchLine(root).textContent).toBe('Both the same');
         });

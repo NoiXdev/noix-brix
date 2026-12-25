@@ -327,7 +327,7 @@ export function NumericKeypadView() {
                             />
                             {mismatch && (
                                 <p role="alert" className="text-destructive text-sm">
-                                    The PINs do not match. Enter it again.
+                                    The PINs do not match. Enter the PIN again.
                                 </p>
                             )}
                             {matched && (

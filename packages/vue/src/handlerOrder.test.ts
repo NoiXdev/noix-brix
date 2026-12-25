@@ -28,6 +28,7 @@ import NumericKeypad from './components/numeric-keypad/NumericKeypad.vue';
 import LocationField from './components/location-field/LocationField.vue';
 import { loadMap } from './components/location-map/loadMap';
 import LocationMap from './components/location-map/LocationMap.vue';
+import PointMap from './components/point-map/PointMap.vue';
 import DurationField from './components/duration-field/DurationField.vue';
 import CronField from './components/cron-field/CronField.vue';
 import RecurrenceField from './components/recurrence-field/RecurrenceField.vue';
@@ -78,6 +79,7 @@ import MultiSelect from './components/multi-select/MultiSelect.vue';
 import TagInput from './components/tag-input/TagInput.vue';
 import RecipientField from './components/recipient-field/RecipientField.vue';
 import TreeNav from './components/tree-nav/TreeNav.vue';
+import SortableTree from './components/sortable-tree/SortableTree.vue';
 import TimeZoneSelect from './components/time-zone-select/TimeZoneSelect.vue';
 import TimePicker from './components/time-picker/TimePicker.vue';
 import DatePicker from './components/date-picker/DatePicker.vue';
@@ -901,6 +903,8 @@ const DIALOG_CONTENTS: Row[] = (
     applied: () => scopeTook,
     veto: 'none',
 }));
+// Escape on the content is claimed by the surface's own keydown, bound after the consumer's
+// (`consumerFirst`), which stands down on a cancelled key as the engine's window listener does.
 DIALOG_CONTENTS.push({
     family: 'dialog',
     part: 'the content on Escape',
@@ -920,8 +924,9 @@ DIALOG_CONTENTS.push({
 
 /**
  * `PopoverPanel`'s panel, the same shape: its own keydown is the focus scope's, which loops Tab
- * inside the panel (no trap: the panel is non-modal) and reads no veto; Escape is the engine's
- * window listener, which does. The panel is opened by its trigger first.
+ * inside the panel (no trap: the panel is non-modal) and reads no veto; Escape is claimed by the
+ * shell's own keydown, bound after the consumer's (`consumerFirst`), which stands down on a
+ * cancelled key as the engine's window listener does. The panel is opened by its trigger first.
  */
 const panelOf = (events: Record<string, unknown>) =>
     h(
@@ -1342,6 +1347,27 @@ const ROWS: Row[] = [
         veto: 'none',
     },
     {
+        family: 'time-picker',
+        part: 'the input',
+        mount: () =>
+            h(TimePicker, {
+                modelValue: '14:30',
+                'onUpdate:modelValue': note('model'),
+                ...on('keydown'),
+            }),
+        target: (root) => {
+            const input = $(root, 'input') as HTMLInputElement;
+            input.value = '8';
+            input.dispatchEvent(new Event('input'));
+            return input;
+        },
+        event: 'keydown',
+        init: { key: 'Enter' },
+        effect: (event) => event.defaultPrevented,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
         family: 'date-picker',
         part: 'the input',
         mount: () =>
@@ -1589,6 +1615,41 @@ const ROWS: Row[] = [
         veto: 'none',
     },
     {
+        family: 'point-map',
+        part: 'the map',
+        mount: () => {
+            // As the location map's row: a size lets the library lay its tiles.
+            Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+                configurable: true,
+                get: () => 400,
+            });
+            Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+                configurable: true,
+                get: () => 256,
+            });
+            return h(PointMap, {
+                tileUrl: 'https://tiles.example/{z}/{x}/{y}.png',
+                attribution: 'x',
+                points: [{ id: 'v1', label: 'Van 1', lat: 50.937531, lng: 6.960279 }],
+                ...on('keydown'),
+            });
+        },
+        prepare: async (root) => {
+            await loadMap();
+            await flushPromises();
+            delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+            delete (HTMLElement.prototype as { clientHeight?: number }).clientHeight;
+            $(root, 'img.leaflet-tile').dispatchEvent(new Event('load'));
+        },
+        target: (root) => $(root, '[data-slot="point-map"]'),
+        event: 'keydown',
+        init: { key: 'ArrowUp' },
+        effect: (event) => event.defaultPrevented,
+        // The pan moves the library's map pane 80px down, as the view moves up.
+        applied: (root) => /80px/.test(($(root, '.leaflet-map-pane') as HTMLElement).style.cssText),
+        veto: 'none',
+    },
+    {
         family: 'rating',
         part: 'the slider',
         mount: () =>
@@ -1773,6 +1834,26 @@ const ROWS: Row[] = [
         effect: (event) => event.defaultPrevented,
         applied: (root) =>
             $(root, '[data-slot="tree-nav-row"]').className.includes('outline-dashed'),
+        veto: 'none',
+    },
+    {
+        family: 'sortable-tree',
+        part: 'the root',
+        mount: () =>
+            h(SortableTree, {
+                rows: [
+                    { key: 'chains', label: 'Chains' },
+                    { key: 'pads', label: 'Pads' },
+                ],
+                label: 'Part categories',
+                ...on('keydown'),
+            } as never),
+        target: (root) => $(root, '[data-slot="sortable-tree-row"]'),
+        event: 'keydown',
+        init: { key: 'ArrowDown' },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) =>
+            document.activeElement === root.querySelectorAll('[data-slot="sortable-tree-row"]')[1],
         veto: 'none',
     },
     {
@@ -2521,7 +2602,7 @@ const ANCESTOR: Record<string, string> = {
     copy: "The field's reveal toggle and the snippet's copy button act; a consumer listener lands on the field or the snippet around them.",
     comments: "The composer's send button acts; a consumer listener lands on the composer's root.",
     'data-table':
-        "A row click and a row key (own listeners on private rows) act on the row; a consumer listener lands on the table's root.",
+        "A row click and a row key (own listeners on private rows) act on the row; a right-click and the menu key on a row with no menu of the table's own go to `rowContextmenu`, preventing nothing; a consumer listener lands on the table's root.",
     'image-upload':
         'The dropzone inside acts; a consumer listener lands on the root around the dropzone.',
     nav: 'Each row acts; a consumer listener lands on the column around the rows.',
@@ -2590,11 +2671,13 @@ const GUARD_FIRST: Record<string, string> = {
  */
 const DOCUMENT_LEVEL: Record<string, string> = {
     'row-actions':
-        "While a row menu is open, a capture-phase contextmenu listener finds the target under the press (the modal menu made the page inert, so the press reaches the root element) and switches or moves the menu; it prevents the browser's menu before a consumer's listener on the target runs. While any target is registered, capture-phase pointerdown and keydown listeners note a secondary press and the selection at that moment, and forget it on any other press or key; they prevent nothing.",
+        "While a row menu is open, a capture-phase contextmenu listener finds the target under the press (the modal menu made the page inert, so the press reaches the root element) and switches or moves the menu; it prevents the browser's menu before a consumer's listener on the target runs. While any target is registered or a watch is held, capture-phase pointerdown and keydown listeners note a secondary press and the selection at that moment, and forget it on any other press or key; they prevent nothing.",
     'context-menu':
         "The same two as row-actions: a target is registered with core's registry, and the open menu is the row actions' menu.",
     'data-table':
-        "The same two as row-actions: each body row with actions is registered with core's registry, and the open menu is the row actions' menu. A drag of rows adds capture-phase dragend and drop listeners that let the faded rows go, and a drop mark a capture-phase dragend listener that lets the mark go; they prevent nothing.",
+        "The same two as row-actions: each body row with actions is registered with core's registry, and the open menu is the row actions' menu. A drag of rows adds capture-phase dragend and drop listeners that let the faded rows go, and a drop mark a capture-phase dragend listener that lets the mark go; they prevent nothing. While the table is mounted it also holds a press watch (`watchMenuPresses`), so the capture-phase pointerdown and keydown listeners stay on the document with no row menu; they prevent nothing.",
+    'sortable-tree':
+        "The same two as row-actions: each row is registered with core's registry while it has a menu, and the open menu is the row actions' menu. While a row is carried by the keyboard, core's carry guard listens for Escape on the window in the capture phase; a pointer drag's listeners are the pointer engine's, on the window.",
     'tree-nav':
         "The same two as row-actions: each row is registered with core's registry while the tree has actions, and the open menu is the row actions' menu. A drag adds a document dragend listener, which prevents nothing.",
 };
@@ -2602,7 +2685,7 @@ const DOCUMENT_LEVEL: Record<string, string> = {
 /** No own handler on any element a consumer's listener reaches (measured below). */
 const NO_OWN_HANDLER: Record<string, string> = {
     'availability-grid':
-        "The root is a bare div: a consumer listener lands there alone. The toolbar's buttons, the handles' keydown and pointerdown, the band's and the edges' pointerdown, a row's click (which calls the `onSlotPress` prop, written `@slot-press`, where it is given), the day columns' grid keydown and their cells' click and focus, and the retry button's click are on internal elements no consumer listener reaches; a drag's own listeners are the pointer engine's, on the window.",
+        "The root is a bare div: a consumer listener lands there alone. The toolbar's buttons, the handles' keydown and pointerdown, the band's and the edges' pointerdown, a row's click (which calls the `onSlotPress` prop, written `@slot-press`, where it is given), a block button's click, keydown and focus (which call the `onBlockPress` prop, written `@block-press`, where it is given), the day columns' grid keydown and their cells' click and focus, and the retry button's click are on internal elements no consumer listener reaches; a drag's own listeners are the pointer engine's, on the window.",
     badge: 'One span with no listener; a consumer listener is its only one.',
     'blocking-screen':
         "The page form's root has no listener of its own. The overlay's hold (core's blockDocument) listens on window, and on the layer only after the consumer's listeners are bound.",
@@ -3230,6 +3313,7 @@ describe('the families', () => {
             'tag-input: the input, keydown',
             'recipient-field: the input, keydown',
             'time-picker: the input, input',
+            'time-picker: the input, keydown',
             'date-picker: the input, blur',
             'date-range-picker: the input, blur',
             'date-time-picker: the input, blur',
@@ -3246,6 +3330,7 @@ describe('the families', () => {
             'textarea: the limited textarea, change',
             'label: the label, mousedown',
             'location-map: the map, keydown',
+            'point-map: the map, keydown',
             'rating: the slider, keydown',
             "chat: a message's own keys, keydown",
             'chip: the toggle, click',
@@ -3255,6 +3340,7 @@ describe('the families', () => {
             'data-table: the root, drop',
             'tree-nav: the root, keydown',
             'tree-nav: the root, dragover',
+            'sortable-tree: the root, keydown',
             'breadcrumbs: the nav, dragover',
             'breadcrumbs: the nav, drop',
             'context-menu: the target, contextmenu',
@@ -3372,6 +3458,7 @@ describe('the families', () => {
             'context-menu',
             'data-table',
             'row-actions',
+            'sortable-tree',
             'tree-nav',
         ]);
         // It holds no family on its own: each is in ROWS or in one of the four lists as well.

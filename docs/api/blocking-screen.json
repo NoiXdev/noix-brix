@@ -52,7 +52,16 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "A line under the message, such as a countdown. Never announced.",
+            "description": "A line under the message, such as a countdown. Not announced unless `statusLive`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "statusLive",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Makes the visible `status` line a polite live region (`role=\"status\"`), so its words are said once. In the page form the hidden region is then drawn only when `announce` is given too.",
             "kind": "prop",
             "source": "brix"
           },
@@ -132,6 +141,11 @@
             "name": "logo",
             "props": "",
             "description": "A logo drawn in the tile's place, above the title."
+          },
+          {
+            "name": "notice",
+            "props": "",
+            "description": "An operator's note under the message, such as \"Bookings made before 9:00 are safe\" and a link to a status page. In the overlay form it describes the panel after the message."
           }
         ],
         "exposed": []
@@ -184,7 +198,16 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "A line under the message, such as a countdown. Never announced.",
+            "description": "A line under the message, such as a countdown. Not announced unless `statusLive`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "statusLive",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Makes the visible `status` line a polite live region (`role=\"status\"`), so its words are said once. In the page form the hidden region is then drawn only when `announce` is given too.",
             "kind": "prop",
             "source": "brix"
           },
@@ -266,6 +289,15 @@
             "required": false,
             "default": null,
             "description": "A logo drawn in the tile's place, above the title.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "notice",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "An operator's note under the message, such as \"Bookings made before 9:00 are safe\" and a link to a status page. In the overlay form it describes the panel after the message.",
             "kind": "render",
             "source": "brix"
           }

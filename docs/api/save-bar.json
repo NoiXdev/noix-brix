@@ -43,7 +43,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Draws \"Save and close\" beside Save.",
+            "description": "Draws \"Save and close\" beside Save. Ignored with `single`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,43 @@
             "type": "number",
             "required": false,
             "default": "2000",
-            "description": "How long, in ms, the bar says \"Saved\" before it leaves.",
+            "description": "How long, in ms, the bar says \"Saved\" before it leaves (or, persistent, falls silent).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "persistent",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the bar in every state; while clean it says nothing and shows its submits.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "discardable",
+            "type": "boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "Draws Discard while dirty, saving or failed. Defaults to the opposite of `persistent`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "single",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws one submit of the value `save-close`, so Enter in a field saves and closes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ariaLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The region's name while the bar has something to say, instead of the label contract's.",
             "kind": "prop",
             "source": "brix"
           }
@@ -72,7 +108,13 @@
             "source": "brix"
           }
         ],
-        "slots": [],
+        "slots": [
+          {
+            "name": "secondary",
+            "props": "",
+            "description": "Controls drawn first in the row, such as Cancel or Delete: `type=\"button\"` only."
+          }
+        ],
         "exposed": []
       }
     ],
@@ -114,7 +156,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Draws \"Save and close\" beside Save.",
+            "description": "Draws \"Save and close\" beside Save. Ignored with `single`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -123,8 +165,44 @@
             "type": "number",
             "required": false,
             "default": "2000",
-            "description": "How long, in ms, the bar says \"Saved\" before it leaves.",
+            "description": "How long, in ms, the bar says \"Saved\" before it leaves (or, persistent, falls silent).",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "persistent",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the bar in every state; while clean it says nothing and shows its submits.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "discardable",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Draws Discard while dirty, saving or failed. Defaults to the opposite of `persistent`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "single",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws one submit of the value `save-close`, so Enter in a field saves and closes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "secondary",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Controls drawn first in the row, such as Cancel or Delete: `type=\"button\"` only.",
+            "kind": "render",
             "source": "brix"
           },
           {

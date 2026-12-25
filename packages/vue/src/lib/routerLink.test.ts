@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
-import { useAnchorDoor, useLinkDoor } from './routerLink';
+import { guardCurrent, useAnchorDoor, useLinkDoor } from './routerLink';
 
 function probe() {
     let door!: ReturnType<typeof useLinkDoor>;
@@ -31,7 +31,7 @@ describe('useLinkDoor', () => {
         const { Probe, get } = probe();
         mount(Probe, { global: { components: { RouterLink } } });
         const door = get()('/jobs')!;
-        expect(door.is).toBe(RouterLink);
+        expect(door.is).toBe(guardCurrent(RouterLink));
         expect(door.bind).toEqual({ to: '/jobs' });
     });
 
@@ -66,9 +66,9 @@ describe('useAnchorDoor', () => {
     // Fails if: an in-app path stops reaching the application's router.
     it('hands an in-app path to the registered RouterLink', () => {
         const door = anchorProbe(true);
-        expect(door('/jobs/1042').is).toBe(RouterLinkStub);
+        expect(door('/jobs/1042').is).toBe(guardCurrent(RouterLinkStub));
         expect(door('/jobs/1042').bind).toEqual({ to: '/jobs/1042' });
-        expect(door('/jobs/1042', { target: '_self' }).is).toBe(RouterLinkStub);
+        expect(door('/jobs/1042', { target: '_self' }).is).toBe(guardCurrent(RouterLinkStub));
     });
 
     // Fails if: an address a router cannot route is handed to it.
@@ -106,7 +106,7 @@ describe('useAnchorDoor', () => {
             href: '/invoices/7.pdf',
             download: 'invoice-7.pdf',
         });
-        expect(door('/invoices/7.pdf', { download: false }).is).toBe(RouterLinkStub);
+        expect(door('/invoices/7.pdf', { download: false }).is).toBe(guardCurrent(RouterLinkStub));
     });
 
     // Fails if: the fallback without a router stops being a plain anchor.

@@ -79,6 +79,8 @@ const shelf: SearchSelectOption[] = [
 const ungroupedShelf = shelf.map((item) => ({ ...item, group: undefined }));
 const part = ref<number | string | null>(null);
 const groupedPart = ref<number | string | null>('ch-110');
+// A job's mechanic is optional: the list offers no mechanic as its first row.
+const mechanicOrNone = ref<number | string | null>(null);
 
 // A tree of places, drawn flat in its own order: the depth indents, the path names.
 const places: SearchSelectOption[] = [
@@ -234,6 +236,25 @@ function row(selector: string, what: string): HTMLElement {
     return el;
 }
 
+// The compact size: a filter bar above the jobs list, and the trigger's states at `sm`.
+const benchMechanics: SearchSelectOption[] = [
+    { value: 'jonas', label: 'Jonas Weber' },
+    { value: 'marta', label: 'Marta Okafor' },
+    { value: 'dev', label: 'Dev Patel' },
+];
+const filterQuery = ref('');
+const filterStatus = ref<number | string | null>('bench');
+const filterMechanic = ref<number | string | null>(null);
+const filterCustomer = ref<number | string | null>(null);
+function resetFilters(): void {
+    filterQuery.value = '';
+    filterStatus.value = null;
+    filterMechanic.value = null;
+    filterCustomer.value = null;
+}
+const compactChosen = ref<number | string | null>('jonas');
+const compactEmpty = ref<number | string | null>(null);
+
 const openStates: OpenState[] = [
     {
         // Opening over a value starts the highlight on that value; the pointer then takes it
@@ -371,6 +392,22 @@ const openStates: OpenState[] = [
                 </div>
             </DemoBlock>
             <DemoBlock
+                title="A none row"
+                note="A first row that chooses no value, shown with or without a choice and marked chosen
+                      while nothing is chosen. The keyboard reaches it like any row; it is not drawn
+                      while a term is typed, so the first row after typing is the first match."
+            >
+                <div class="grid max-w-md gap-3">
+                    <SearchSelect
+                        id="search-select-none-row"
+                        v-model="mechanicOrNone"
+                        :options="customers"
+                        none-option="No mechanic yet"
+                        placeholder="Assign a mechanic"
+                    />
+                </div>
+            </DemoBlock>
+            <DemoBlock
                 title="A tree of places"
                 note="A flat list in tree order: each level indents one step, up to four, and each
                       row is named by its path; a deeper row starts with a muted marker. Type a
@@ -451,6 +488,81 @@ const openStates: OpenState[] = [
                         search-on-open
                         placeholder="Open to load the customer book"
                         @search="onOpenedSearch"
+                    />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="The compact size, for a filter bar"
+                note='`size="sm"` draws the trigger 28px tall, the height of `Button size="sm"`, with
+                      14px glyphs and the clear button moved in with them. The text, the edge, the
+                      ring, the invalid edge and the fade are those of the default size, and the
+                      list it opens is the same list. The bar is drawn by the page, `flex flex-wrap
+                      gap-2`: 8px is the room of two rings, and on a phone it wraps.'
+            >
+                <div data-testid="compact-filter-bar" class="flex flex-wrap items-center gap-2">
+                    <Input
+                        v-model="filterQuery"
+                        size="sm"
+                        type="search"
+                        placeholder="Search jobs"
+                        aria-label="Search jobs"
+                        class="w-[200px]"
+                    />
+                    <SearchSelect
+                        v-model="filterStatus"
+                        size="sm"
+                        :options="statuses"
+                        placeholder="Any status"
+                        aria-label="Status"
+                        class="w-[150px]"
+                    />
+                    <SearchSelect
+                        v-model="filterMechanic"
+                        size="sm"
+                        :options="benchMechanics"
+                        placeholder="Any mechanic"
+                        aria-label="Mechanic"
+                        class="w-[150px]"
+                    />
+                    <SearchSelect
+                        v-model="filterCustomer"
+                        size="sm"
+                        :options="customers"
+                        placeholder="Any customer"
+                        aria-label="Customer"
+                        class="w-[150px]"
+                    />
+                    <Button size="sm" variant="outline" @click="resetFilters">Reset</Button>
+                    <Button size="sm">Save view</Button>
+                </div>
+                <div data-testid="compact-trigger-states" class="mt-4 grid max-w-[180px] gap-3">
+                    <SearchSelect
+                        v-model="compactChosen"
+                        size="sm"
+                        :options="benchMechanics"
+                        aria-label="Mechanic, chosen"
+                    />
+                    <SearchSelect
+                        v-model="compactEmpty"
+                        size="sm"
+                        :options="benchMechanics"
+                        placeholder="Any mechanic"
+                        aria-label="Mechanic, empty"
+                    />
+                    <SearchSelect
+                        v-model="compactEmpty"
+                        size="sm"
+                        :options="benchMechanics"
+                        placeholder="Pick a mechanic"
+                        aria-invalid="true"
+                        aria-label="Mechanic, invalid"
+                    />
+                    <SearchSelect
+                        :model-value="'jonas'"
+                        size="sm"
+                        :options="benchMechanics"
+                        disabled
+                        aria-label="Mechanic, disabled"
                     />
                 </div>
             </DemoBlock>

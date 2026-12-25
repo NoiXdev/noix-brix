@@ -1,3 +1,4 @@
+import { currentLinkItem } from '@noix-dev/brix-core';
 import { useState } from 'react';
 import type { MouseEvent } from 'react';
 import {
@@ -48,6 +49,22 @@ const jobLinks: TabItem[] = [
     { value: 'parts', label: 'Parts', to: hrefFor('/tabs?job=parts'), count: 3 },
     { value: 'history', label: 'History', to: hrefFor('/tabs?job=history') },
 ];
+/** A customer's sections and the main sections of a customer-facing site, as paths. */
+const customerLinks: TabItem[] = [
+    { value: 'overview', label: 'Overview', to: '/customers/12' },
+    { value: 'jobs', label: 'Jobs', to: '/customers/12/jobs' },
+    { value: 'invoices', label: 'Invoices', to: '/customers/12/invoices' },
+    { value: 'bikes', label: 'Bikes', to: '/customers/12/bikes' },
+    { value: 'notes', label: 'Notes', to: '/customers/12/notes' },
+    { value: 'documents', label: 'Documents', to: '/customers/12/documents' },
+];
+const mainLinks: TabItem[] = [
+    { value: 'home', label: 'Home', to: '/' },
+    { value: 'bikes', label: 'My bikes', to: '/bikes' },
+    { value: 'bookings', label: 'Bookings', to: '/bookings' },
+    { value: 'invoices', label: 'Invoices', to: '/invoices' },
+];
+
 const counted: TabItem[] = [
     { value: 'open', label: 'Open jobs', count: 3, countLabel: '3 waiting on the bench' },
     { value: 'waiting', label: 'Waiting for parts', count: 140 },
@@ -72,6 +89,17 @@ const strip: TabItem[] = [
     { value: 'history', label: 'History' },
 ];
 
+const locked: TabItem[] = [
+    { value: 'work', label: 'Work' },
+    { value: 'parts', label: 'Parts', count: 4, disabled: true },
+    {
+        value: 'invoice',
+        label: 'Invoice',
+        disabledReason: 'The invoice opens once the repair is done.',
+    },
+    { value: 'history', label: 'History' },
+];
+
 /** The section the address names, read once as the page mounts. */
 function sectionInAddress(): string {
     const job = new URLSearchParams(window.location.search).get('job');
@@ -90,7 +118,12 @@ export function TabsView() {
     const [manual, setManual] = useState('overview');
     const [changes, setChanges] = useState<string[]>([]);
     const [jobSection, setJobSection] = useState(sectionInAddress);
+    // A child page of Jobs: the bar marks the section it is in.
+    const [recordPath, setRecordPath] = useState('/customers/12/jobs/1042');
+    const [sitePath, setSitePath] = useState('/bikes/7');
     const [countedValue, setCountedValue] = useState('open');
+    const [lockedLine, setLockedLine] = useState('work');
+    const [lockedPill, setLockedPill] = useState('work');
     const [toned, setToned] = useState('alerts');
     const [wrapped, setWrapped] = useState('work');
     const [phone, setPhone] = useState('alerts');
@@ -102,6 +135,13 @@ export function TabsView() {
     function followJob(to: string, event: MouseEvent<HTMLAnchorElement>): void {
         followRow(to, event);
         setJobSection(jobLinks.find((item) => item.to === to)?.value ?? 'overview');
+    }
+
+    function followPath(setPath: (path: string) => void) {
+        return (to: string, event: MouseEvent<HTMLAnchorElement>): void => {
+            event.preventDefault();
+            setPath(to);
+        };
     }
 
     return (
@@ -221,6 +261,41 @@ export function TabsView() {
                     </DemoBlock>
 
                     <DemoBlock
+                        title="Disabled tabs"
+                        note="Parts is `disabled` and Invoice has a `disabledReason`, shown in a tooltip on
+                      hover and on keyboard focus and read as the tab's description. A disabled tab
+                      is faded and cannot be chosen, by a press, Enter or Space, or the arrows; the
+                      arrows still land on it, and its focus ring stays whole."
+                    >
+                        <div data-testid="tabs-disabled" className="grid gap-4">
+                            <Tabs
+                                value={lockedLine}
+                                onValueChange={setLockedLine}
+                                items={locked}
+                                listLabel="Job record, locked"
+                                panels={Object.fromEntries(
+                                    locked.map((item) => [
+                                        item.value,
+                                        <p
+                                            key={item.value}
+                                            className="text-muted-foreground p-3 text-sm"
+                                        >
+                                            The {item.label} section.
+                                        </p>,
+                                    ]),
+                                )}
+                            />
+                            <Tabs
+                                value={lockedPill}
+                                onValueChange={setLockedPill}
+                                items={locked}
+                                listLabel="Job record, locked pills"
+                                variant="pill"
+                            />
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
                         title="More tabs than fit"
                         note="The underline bar scrolls sideways rather than wrapping. Narrow the window and
                       step through with the arrow keys: the focused tab keeps its whole ring, and the
@@ -308,6 +383,56 @@ export function TabsView() {
                         <p className="text-muted-foreground p-3 text-sm">
                             Showing the {jobSection} section.
                         </p>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Horizontal navigation: a record page"
+                        note="`currentLinkItem(items, path)` finds the current link from the path: the
+                      longest address that is a segment prefix of it, so the child page
+                      `/customers/12/jobs/1042` marks Jobs, and `/customers/120` would mark nothing.
+                      The bar stays blind to the route; the page passes the result as `value` and
+                      routes a press in `onNavigate`, which here only writes the path."
+                    >
+                        <div data-testid="tabs-record">
+                            <Tabs
+                                value={currentLinkItem(customerLinks, recordPath)}
+                                items={customerLinks}
+                                listLabel="Customer sections"
+                                kind="links"
+                                overflow="scroll"
+                                onNavigate={followPath(setRecordPath)}
+                            />
+                            <p
+                                className="text-muted-foreground p-3 text-sm"
+                                data-testid="tabs-record-path"
+                            >
+                                {recordPath}
+                            </p>
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Horizontal navigation: a top bar"
+                        note="The same bar in a top bar with `barClass=&quot;border-b-0&quot;`, the bar's
+                      own rule dropped for the top bar's. The root link names only `/`, so Home
+                      does not mark every page."
+                    >
+                        <div
+                            className="border-border flex h-[52px] items-center gap-4 rounded-lg border px-4"
+                            data-testid="tabs-topbar"
+                        >
+                            <span className="text-sm font-extrabold whitespace-nowrap">
+                                Spoke &amp; Chain
+                            </span>
+                            <Tabs
+                                value={currentLinkItem(mainLinks, sitePath)}
+                                items={mainLinks}
+                                listLabel="Main"
+                                kind="links"
+                                barClass="border-b-0"
+                                onNavigate={followPath(setSitePath)}
+                            />
+                        </div>
                     </DemoBlock>
 
                     <DemoBlock

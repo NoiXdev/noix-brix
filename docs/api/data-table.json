@@ -581,6 +581,12 @@
             "payload": "payload: { keys: (string | number)[]; event: DragEvent }",
             "description": "A drag of rows began, after its payload was written: the keys it carries.",
             "source": "brix"
+          },
+          {
+            "name": "rowContextmenu",
+            "payload": "row: T, event: MouseEvent | KeyboardEvent",
+            "description": "A right-click on a body row the table opens no menu of its own for (no `rowActions`, or none for that row), or the ContextMenu key or Shift+F10 on such a row while it holds focus: the row and the event (`contextmenu`, or the key's `keydown`). The table does not prevent the event's default: call `event.preventDefault()` to keep the browser's menu away.",
+            "source": "brix"
           }
         ],
         "slots": [
@@ -1705,6 +1711,15 @@
             "required": false,
             "default": null,
             "description": "Called when a drag of rows began, after its payload was written: the keys it carries.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRowContextmenu",
+            "type": "(row: T, event: globalThis.MouseEvent | globalThis.KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "Called for a right-click on a body row the table opens no menu of its own for (no `rowActions`, or none for that row), or the ContextMenu key or Shift+F10 on such a row while it holds focus: the row and the native event (`contextmenu`, or the key's `keydown`). The table does not prevent the event's default: call `event.preventDefault()` to keep the browser's menu away.",
             "kind": "callback",
             "source": "brix"
           }

@@ -9,6 +9,11 @@ import {
     EmptyState,
     ExpandCaret,
     FilterCheckMenu,
+    MenuContent,
+    MenuItem,
+    MenuLabel,
+    MenuRoot,
+    MenuTrigger,
     Pagination,
     PINNED_CELL,
     PINNED_CELL_HOVER_WASH,
@@ -168,6 +173,30 @@ const jobMenu = (job: RepairJob): RowMenuAction[] => [
     { label: 'Archive', handler: () => (menuDone.value = `archive ${job.id}`) },
     { label: 'Delete', danger: true, icon: RemoveGlyph, handler: () => (cancelling.value = job) },
 ];
+// "Your own row menu": the table opens no menu of its own and hands the right-click, or the menu
+// key on a focused row, to the page, which draws a menu from the menu family's parts there. The
+// row holds focus by then, and the menu gives it back to the row when it closes.
+const ownMenuOpen = ref(false);
+const ownMenuJob = ref<RepairJob | null>(null);
+const ownMenuAt = ref({ x: 0, y: 0 });
+const ownMenuDone = ref('nothing yet');
+let ownMenuRow: HTMLElement | null = null;
+function openOwnMenu(job: RepairJob, event: MouseEvent | KeyboardEvent): void {
+    event.preventDefault();
+    ownMenuRow = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const box = ownMenuRow?.getBoundingClientRect();
+    ownMenuAt.value =
+        event instanceof MouseEvent
+            ? { x: event.clientX, y: event.clientY }
+            : { x: box?.left ?? 0, y: box?.bottom ?? 0 };
+    ownMenuJob.value = job;
+    ownMenuOpen.value = true;
+}
+function ownMenuBack(event: Event): void {
+    event.preventDefault();
+    ownMenuRow?.focus({ preventScroll: true });
+}
+
 function confirmCancel(): void {
     menuDone.value = `deleted ${cancelling.value?.id ?? ''}`;
     cancelling.value = null;
@@ -225,6 +254,7 @@ const MAIN = 'datatable-main';
 // the fixtures give. Rows only report what was activated; the text beneath says so.
 const KEYS = 'datatable-keys';
 const ROW_MENU = 'datatable-row-menu';
+const OWN_MENU = 'datatable-own-menu';
 const keyColumns: DataTableColumn[] = [
     { key: 'id', label: 'Tag', alwaysVisible: true },
     { key: 'customer', label: 'Customer' },
@@ -910,6 +940,57 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                         @update:open="(open: boolean) => !open && (cancelling = null)"
                         @confirm="confirmCancel"
                     />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Your own row menu"
+                note="No row menu of the table's own: a right-click on a row, or the menu key or
+                      Shift+F10 on a focused one, goes to the page, which draws its own menu from the
+                      menu parts at the pointer. The row takes focus first, and the menu gives it back
+                      to the row when it closes."
+            >
+                <div :data-testid="OWN_MENU" class="max-w-xl">
+                    <Card class="gap-0 py-3">
+                        <DataTable
+                            :sort="noSort"
+                            :column-menu="false"
+                            row-activatable
+                            :columns="linkColumns"
+                            :rows="menuRows"
+                            :row-key="(job: RepairJob) => job.id"
+                            :row-label="(job: RepairJob) => job.id"
+                            @row-activate="(job: RepairJob) => (ownMenuDone = `opened ${job.id}`)"
+                            @row-contextmenu="openOwnMenu"
+                        >
+                            <template #cell:id="{ row }">
+                                <span class="font-medium">{{ row.id }}</span>
+                            </template>
+                            <template #cell:customer="{ row }">{{
+                                customerOf(row)?.name
+                            }}</template>
+                            <template #cell:service="{ row }">{{ row.service }}</template>
+                        </DataTable>
+                    </Card>
+                    <p class="text-muted-foreground mt-2 text-sm">
+                        Done: <b class="text-foreground">{{ ownMenuDone }}</b>
+                    </p>
+                    <MenuRoot v-model:open="ownMenuOpen">
+                        <MenuTrigger as-child>
+                            <span
+                                class="fixed size-0"
+                                :style="{ left: `${ownMenuAt.x}px`, top: `${ownMenuAt.y}px` }"
+                            />
+                        </MenuTrigger>
+                        <MenuContent align="start" class="min-w-36" @close-auto-focus="ownMenuBack">
+                            <MenuLabel>{{ ownMenuJob?.id }}</MenuLabel>
+                            <MenuItem @select="ownMenuDone = `opened ${ownMenuJob?.id}`">
+                                Open
+                            </MenuItem>
+                            <MenuItem @select="ownMenuDone = `marked ${ownMenuJob?.id} ready`">
+                                Mark as ready
+                            </MenuItem>
+                        </MenuContent>
+                    </MenuRoot>
                 </div>
             </DemoBlock>
             <DemoBlock

@@ -3,5 +3,8 @@
   "lineChartSeries": "Serii",
   "lineChartEmptyTitle": "Fără date în acest interval",
   "lineChartReadout": "{time}: {values}",
+  "lineChartRange": "de la {low} la {high}",
+  "lineChartReadoutRange": "{label} {value}, {range}",
+  "lineChartSummaryRange": "{summary}; un interval este afișat pentru {series}",
   "stackedBarChartTotal": "Total"
 }

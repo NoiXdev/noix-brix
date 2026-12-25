@@ -101,13 +101,29 @@ and builds without it. The library's stylesheet comes in with the door: the map'
 it, so there is nothing to add to your CSS, and an application that never imports the path carries
 none of it. Importing the path therefore needs `leaflet` installed to build. Inside a shadow root
 that import does not reach the map, because it goes to the document: add
-`@import 'leaflet/dist/leaflet.css';` to the file the root adopts. None of the library's
+`@import 'leaflet/dist/leaflet.css';` to the file the root adopts. A Nuxt dev server may need
+`leaflet` in `vite.optimizeDeps.include` ("Use brix from Nuxt" says when). None of the library's
 own controls, markers or pop-ups is drawn. The tiles are yours: `tileUrl`
 (a `{z}/{x}/{y}` template) and `attribution` are required, `tileUrlDark` is drawn while the map
 sits in dark mode, and nothing in brix asks a server of its own for anything. A content security
 policy has to allow your tile host in `img-src`. The map fills `LocationField`'s `map` slot: hand
 it the slot's `value` as its model, `update` as its update listener, and `disabled`, `readonly`,
 `layout` and `label` as they are.
+
+The point map, a map of many places, is behind a path of its own on the same library:
+
+```ts
+import { PointMap } from '@noix-dev/brix-vue/point-map';
+```
+
+It takes the same `leaflet` peer, loads it the same way and brings the same stylesheet, and it
+takes the location map's `tile-url`, `tile-url-dark`, `attribution`, `min-zoom` and `max-zoom`.
+`points` is a list of `{ id, lat, lng, label, tone?, status? }`, where `tone` is a state tone or a
+colour tone; each point is a marker, and a press on it (or Enter) opens its popup with the label,
+the status and the `popup` slot, and emits `select` with the id. The view fits the points on the
+first draw and again only on the exposed `fit()` and on the zoom plate's Show all button. The
+React door is `@noix-dev/brix-react/point-map`, with `onSelect`, a `popup` render prop and `fit()`
+through `ref`. Markers are not grouped: a map of a few hundred points draws them all.
 
 The date fields take their language, their typed format and their week start as props, and
 the defaults stay what they were:
@@ -348,6 +364,37 @@ goes to the document: add `@import 'leaflet/dist/leaflet.css';` to the file the 
 `LocationField`'s `map` render prop, pass `value`, `update` as `onValueChange`, and `disabled`,
 `readOnly`, `layout` and `label` on.
 
+## The current page under a link door
+
+Which link is the current page is brix's, never the router's. `NavSidebar`'s and `NavItem`'s
+`current`, `TreeNav`'s `current`, the chosen link tab and a trail's last crumb say it, and the
+anchor a door's link component draws keeps the `aria-current` the part gave it and no other. This
+matters with a router whose link marks the active route itself: such a link writes
+`aria-current="page"` after the props it is handed, usually by a prefix match, so without brix's
+hold the root row, a section row, a back link and every crumb above the page would all be
+announced as the current page. brix puts the part's value back once the anchor is in the
+document, takes the attribute away from a link the part did not mark, and keeps doing so when the
+router's link renders again on a route change of its own. In both packages, for every family that
+draws a link through the door, with any link component.
+
+What stays the router's: any other attribute its link writes (a `data-status`, an active class).
+If your own stylesheet reads one of them, give the link the router's exact-match option (wrap it
+in a component that passes it, and hand that to the door), or style the row by `aria-current`,
+which is brix's. This holds with no door too: a Vue application's registered `RouterLink` is
+drawn the same way, so its own exact-active `aria-current` gives way to the part's, and a part
+that marks nothing (a card, a back link, a menu row) carries none. Under a server render the markup carries the router's attribute until the page
+is mounted. The React door needs the component to pass the ref on to its anchor, as it already
+must; a link that drops it keeps the router's attribute.
+
+The object door matches `current` against the rows' `to` exactly by default. Give
+`match="prefix"` to mark a section on the pages under it: `/settings` is current on
+`/settings/users`, never on `/settingsx`. The longest row wins, the root (`/`) and a route object
+match exactly only, and at most one destination is ever current (two rows with that same `to`
+both are). Of two rows that differ only by their query, the one whose parameters the page's query
+holds wins. Paths are compared as given: nothing is decoded or normalised, so pass `current` in
+the form the rows are written in, and a hash router passes the path after its `#`. Core's `currentLink(targets, current,
+match)` is the same rule for a menu of your own.
+
 ## Wording: a catalogue per family
 
 Every word a component draws of its own has an English default, and an application replaces
@@ -427,9 +474,9 @@ of English defaults into your bundle, wherever it is called; the components neve
 ## Server rendering
 
 Every family in the root barrel of `@noix-dev/brix-vue` renders under a server and hydrates
-without a warning ([ADR 0034](decisions/0034-vue-server-rendering.md)). So do nine doors:
+without a warning ([ADR 0034](decisions/0034-vue-server-rendering.md)). So do ten doors:
 `calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker`, `location-map`,
-`month-navigator`, `qr-code`, `recurrence-field` and `rich-editor`. The
+`month-navigator`, `point-map`, `qr-code`, `recurrence-field` and `rich-editor`. The
 other doors are client-only: `chart`, `chat-composer`, `code-editor`, `comment-composer`,
 `image-crop-dialog` and `image-upload`. The crop dialog and the image field cannot even be imported where there is no
 `HTMLElement`, so import them on the client only, for example as an async component that is
@@ -545,6 +592,25 @@ export default defineNuxtConfig({
 and `ssr: true`. Each was removed once, and the build, the built server and `nuxt dev` all passed:
 Nuxt compiles the packages' source, and its dev server pre-bundles the barrel on its own (the
 proof asserts it) and the doors the page imports (measured once).
+
+**One exception, reported from an application and not measured here: the location map in
+`nuxt dev`.** Leaflet ships as a UMD file, and the map loads it with `import()`. A dev server that
+does not pre-bundle it serves it unconverted, the module has no exports, and the map stays on "The
+map library did not load as expected." This was seen with Nuxt 4.4.7 in an application that sets
+`vite.optimizeDeps` itself (an `exclude` list of its own). If the map does that in `nuxt dev`, name
+the library in the same setting: `vite: { optimizeDeps: { include: ['leaflet'] } }`. A production
+build needs nothing, and an application that never renders a map needs nothing either.
+
+**A second exception, reported from an application and not measured here: the rich editor in
+`nuxt dev`.** The editor is served as source, so the dev server decides on its own which of the
+editor library's packages to pre-bundle. It can pre-bundle `@tiptap/starter-kit` and
+`@tiptap/vue-3` with the shared editing core inlined into them, and serve
+`@tiptap/extension-link` and `@tiptap/suggestion` unbundled beside them. The page then holds two
+copies of that core, the editor throws on a keyed plugin as it is built, and no editable area
+appears. Name the packages it serves apart, and the two core entries they reach, in the same
+setting: `vite: { optimizeDeps: { include: ['@tiptap/extension-link', '@tiptap/suggestion',
+'@tiptap/pm/state', '@tiptap/pm/view'] } }`. A production build needs nothing, and an application
+that never renders an editor or a composer needs nothing either.
 
 **`assets/app.css`: one file, the fonts first.** Every import is in the one entry of `css`, for
 the reason under "Use the stylesheet": three entries, one import each, built green and lost every
@@ -1382,6 +1448,67 @@ the theme selector, on `:root` for example, the components are drawn with it
 and the check does not read it. If your own `@theme` defines `--color-info`, it
 collides with the alias the package now declares.
 
+### The solid destructive ink
+
+A fourth optional role, `--destructive-foreground`, is the ink on a solid
+`--destructive` fill: the `destructive-solid` button, the `destructive` button
+under the pointer, the navigation's urgent counts, the task tray's failure
+count, a busy presence badge and a danger block in the availability grid. It
+falls back to `--background`, the ink those fills drew before the role had a
+name, so a theme that leaves it unbound looks as it did. The shipped themes
+leave it unbound. Use the utility on a solid fill of your own:
+
+```html
+<span class="bg-destructive text-destructive-foreground">Scrap</span>
+```
+
+Do not reach for white. It reads 2.87:1 on graphite's and kingfisher's dark
+`--destructive` and 2.50 on noix's, under the 4.5 text needs, and a
+`--destructive` that also reads as an ink on a dark card cannot be dark enough
+for white. In dark the ink is dark, which `--background` is there.
+
+The optional roles come in groups, and the all-or-nothing rule above is per
+group: the three info roles are one, `--destructive-foreground` is another. A
+theme that binds `--destructive-foreground` binds it in light and both dark
+selectors, and may leave the info roles unbound, or the other way round. Raw CSS
+writes its fallback: `var(--destructive-foreground, var(--background))`.
+
+The name is a common one, and a stylesheet written for another component set
+may already declare it outside the theme selector, on `:root` or `.dark`. The
+components then draw that value instead of the fallback, and the check does not
+see it, because it reads only the theme's own selectors. Two cases:
+
+- **A near-white value** (`#fafafa`, `oklch(0.985 0 0)`) is drawn as the ink on
+  every solid destructive fill. In dark it reads 2.87:1 on graphite's and
+  kingfisher's `--destructive` and 2.50 on noix's, and `theme:check` stays green.
+- **A bare triplet** such as `0 0% 98%`, written for `hsl(var(--x))`, is not a
+  colour. The property is still declared, so `var()` does not take its fallback,
+  and `color: 0 0% 98%` is invalid when the value is computed. The property then
+  falls back to its inherited value: the fill's ink is whatever colour the
+  parent has.
+
+If you cannot remove the old declaration, reset the name under the theme:
+
+```css
+:where([data-brix-theme]) {
+  --destructive-foreground: initial;
+}
+```
+
+`initial` makes a custom property unset, so `var()` takes its fallback again on
+the theme element and everything inside it, which inherit the reset.
+`:where()` has no specificity, so a theme that binds the role under its own
+selector still wins. It also loses to a declaration on the same element with
+any specificity: if the theme attribute sits on `<html>` and the old value is
+on `:root` or `.dark`, the reset does not apply there; move the old value off
+that element instead.
+
+If your own `@theme` already defines `--color-destructive-foreground`, it
+collides with the alias the package declares. The usual pattern is
+`--color-destructive-foreground: hsl(var(--destructive-foreground))`, which
+also needs the bare triplet above. Drop it and bind
+`--destructive-foreground` to a whole colour in the theme, or leave it unbound.
+
 ### Check your theme
 
 The package exports the contract and the check that holds this repository's own
@@ -1428,9 +1555,9 @@ or `node10` the compiler rejects the package's source.
 
 `report.ok` is true when no role is missing in either mode, all three selectors
 exist, no enforced entry is under its floor and no enforced entry is unreadable.
-It is false when the theme binds some of the optional info roles and not all of
-them, in either mode (`report.partialOptionalRoles` lists them), and when a
-theme that binds them reads under the info-success distance.
+It is false when the theme binds some of the roles of an optional group and not
+all of them, in either mode (`report.partialOptionalRoles` lists them), and when
+a theme that binds the info roles reads under the info-success distance.
 The report also holds the figure and the floor of every reading, so a failure
 names the pairing, the mode, the selector and the number.
 

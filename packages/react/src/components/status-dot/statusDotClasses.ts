@@ -22,9 +22,16 @@ export const STATUS_DOT_DOT_SM = 'size-1.5 shrink-0 rounded-full';
 /** The dot at `lg`, 10px beside a page heading. */
 export const STATUS_DOT_DOT_LG = 'size-2.5 shrink-0 rounded-full';
 
+/** The dot at `xl`, 20px beside text of 24px and up, as a swatch on a wall display. */
+export const STATUS_DOT_DOT_XL = 'size-5 shrink-0 rounded-full';
+
 /** The unknown state: a hollow ring in the secondary ink, so it differs in shape as well. */
 export const STATUS_DOT_HOLLOW =
     'bg-transparent shadow-[inset_0_0_0_1.5px_var(--muted-foreground)]';
+
+/** The unknown state at `xl`: the same ring, 2px wide, as 1.5px reads thin on a 20px dot. */
+export const STATUS_DOT_HOLLOW_XL =
+    'bg-transparent shadow-[inset_0_0_0_2px_var(--muted-foreground)]';
 
 /** The state word of any state that is not fine: printed after the label. */
 export const STATUS_DOT_STATE = 'font-semibold';

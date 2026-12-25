@@ -76,6 +76,7 @@ import {
     sortEntryLabel,
     treeKeyAction,
     treeRows,
+    watchMenuPresses,
     VIRTUAL_ESTIMATED_ROW_HEIGHT,
     VIRTUAL_INITIAL_ROWS,
     frozenWidthsReady,
@@ -452,6 +453,14 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     onRowDrop?: (payload: { key: string | number; event: DragEvent }) => void;
     /** Called when a drag of rows began, after its payload was written: the keys it carries. */
     onRowDragStart?: (payload: { keys: (string | number)[]; event: DragEvent }) => void;
+    /**
+     * Called for a right-click on a body row the table opens no menu of its own for (no
+     * `rowActions`, or none for that row), or the ContextMenu key or Shift+F10 on such a row while
+     * it holds focus: the row and the native event (`contextmenu`, or the key's `keydown`). The
+     * table does not prevent the event's default: call `event.preventDefault()` to keep the
+     * browser's menu away.
+     */
+    onRowContextmenu?: (row: T, event: globalThis.MouseEvent | globalThis.KeyboardEvent) => void;
 };
 
 // The row link's class: the breadcrumbs link (`breadcrumbs/Breadcrumbs.tsx`, `LINK`) without its
@@ -1005,6 +1014,25 @@ type BodyEntry<T> =
  * `rowActivatable` table, the menu gives focus back to the row, and a dialog an action opens
  * returns there; otherwise to the kebab. `onNavigate` also reaches the menus' link rows.
  *
+ * A MENU THE CALLER DRAWS (`onRowContextmenu`). A body row the table opens no menu of its own for
+ * (no `rowActions`, or none for that row) hands its right-click to `onRowContextmenu` with the row
+ * and the native `contextmenu` event, by the same rule: a press on a link, an image, a field or
+ * editable text, or inside text selected before the press, or on a node a cell portals out of the
+ * row, keeps the browser's menu and calls nothing, and a card hands on a mouse's right-click only,
+ * never a touch's or a pen's long press. On a row that is a stop (`rowActivatable` rows, tree rows)
+ * the ContextMenu key and Shift+F10 hand on the native `keydown`. The table prevents no default
+ * when it calls it: the caller calls `event.preventDefault()` to keep the browser's menu away, and
+ * on the key's `keydown` that also makes the table hold the `contextmenu` the platform raises for
+ * the same press (`holdKeyContextmenu`); a keydown left alone is followed by whatever the platform
+ * raises, which may call it again as a `contextmenu`. Before it is called, a row that is a stop
+ * takes focus unless focus is already inside it, so a dialog the caller's menu opens returns focus
+ * to the row; any other row takes no focus, and focus stays where it was (the caller's menu then
+ * hands it back there, or to an element the caller names). Without it nothing changes: the
+ * browser's menu shows. While one of the table's own row menus is open the page is inert, so a
+ * right-click on a row with no menu only closes it (`registerMenuTarget`) and calls nothing; the
+ * same holds while a modal menu of the caller's is open, where a second right-click only
+ * dismisses it.
+ *
  * TREE ROWS (`parentKey`). A row whose `parentKey` names another row's key is drawn under it,
  * in the first drawn column: one 24px step of `padding-inline-start` per level, and the caret
  * before the content (`ExpandCaret`, out of the tab order), whose press opens or closes the row's
@@ -1321,6 +1349,7 @@ export function DataTable<T>({
     canDrop,
     onRowDrop,
     onRowDragStart,
+    onRowContextmenu,
     onPointerDown,
     onDragStart,
     onDragEnd,
@@ -1988,19 +2017,44 @@ export function DataTable<T>({
     // bubbles through the row although it is not inside it. One whose point lies outside the row
     // was raised from the keyboard, at a point of the platform's choosing, and opens under the
     // kebab (`rowMenuPoint`).
-    function onRowContextMenu(event: MouseEvent<HTMLElement>, row: T): void {
+    // A row with no menu of its own hands the right-click to the caller (`onRowContextmenu`) by the
+    // same rule, preventing nothing.
+    function onRowMenuGesture(event: MouseEvent<HTMLElement>, row: T): void {
         const element = event.currentTarget;
+        const own = menuActions(row).length > 0;
         if (
-            menuActions(row).length === 0 ||
+            (!own && onRowContextmenu === undefined) ||
             !(event.target instanceof Node) ||
             !element.contains(event.target) ||
             !opensRowMenu(event.nativeEvent, element)
         ) {
             return;
         }
+        if (!own) {
+            handRowMenu(row, element, event.nativeEvent);
+            return;
+        }
         event.preventDefault();
         openRowMenu(row, rowMenuPoint(event.nativeEvent, element), element);
     }
+
+    // Hands a row's menu gesture to the caller: a row that is a stop takes focus first, unless
+    // focus is already inside it, so a dialog the caller's menu opens returns focus to the row.
+    function handRowMenu(
+        row: T,
+        element: HTMLElement,
+        event: globalThis.MouseEvent | globalThis.KeyboardEvent,
+    ): void {
+        if (isStop(row) && !element.contains(element.ownerDocument.activeElement)) {
+            element.focus();
+        }
+        onRowContextmenu?.(row, event);
+    }
+
+    // The press of a right-click is watched for as long as the table is drawn, so a row that hands
+    // its right-click on reads a selection made before the press as `opensRowMenu` does for a row
+    // menu (`watchMenuPresses`).
+    useEffect(() => watchMenuPresses(rootEl.current?.ownerDocument ?? document), []);
 
     // ROWS FROM THE KEYBOARD (`rowActivatable` and trees only). The table keeps ONE tab stop: the
     // row that last held focus, or the first stop when that row is not a stop any more (it left
@@ -2815,6 +2869,15 @@ export function DataTable<T>({
             openRowMenu(row, null, element);
             return;
         }
+        // On a row with no menu of its own the press goes to the caller; a caller that takes it
+        // (prevents the keydown's default) also has the platform's `contextmenu` for it held.
+        if (menuKey && event.target === element && onRowContextmenu !== undefined) {
+            handRowMenu(row, element, event.nativeEvent);
+            if (event.nativeEvent.defaultPrevented) {
+                holdKeyContextmenu(element.ownerDocument);
+            }
+            return;
+        }
         if (windowed) {
             onWindowedRowKeyDown(event, row);
             return;
@@ -2973,7 +3036,7 @@ export function DataTable<T>({
         ) {
             return;
         }
-        onRowContextMenu(event, row);
+        onRowMenuGesture(event, row);
     }
 
     // FOCUS ACROSS THE SWAP. A row or a card, or a control in it, that holds focus when the layout
@@ -3844,7 +3907,7 @@ export function DataTable<T>({
                                                                     onRowClick(event, row)
                                                                 }
                                                                 onContextMenu={(event) =>
-                                                                    onRowContextMenu(event, row)
+                                                                    onRowMenuGesture(event, row)
                                                                 }
                                                                 onKeyDown={(event) =>
                                                                     onRowKeyDown(event, row)

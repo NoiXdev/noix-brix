@@ -33,9 +33,14 @@ const busy = ref(false);
 const chipMs = ref(RESTING_MS);
 const note = ref('Chain waxed');
 const lastAnswer = ref('Nothing answered yet.');
+/** The next sign-out from the warning fails, and the warning says so under its countdown. */
+const signOutFails = ref(false);
+const signOutError = ref<string | undefined>(undefined);
 
 function showWarning(): void {
     remainingMs.value = 90_000;
+    signOutError.value = undefined;
+    signOutFails.value = false;
     phase.value = 'warning';
 }
 
@@ -47,6 +52,7 @@ function showEnded(why: SessionEndReason, text?: string): void {
 
 /** Stands in for the keep-alive round trip, so the locked buttons can be watched. */
 function stay(): void {
+    signOutError.value = undefined;
     busy.value = true;
     lastAnswer.value = 'Stay signed in: request sent.';
     setTimeout(() => {
@@ -57,6 +63,14 @@ function stay(): void {
 }
 
 function logout(): void {
+    if (signOutFails.value) {
+        signOutError.value = undefined;
+        lastAnswer.value = 'Sign out now: the request failed.';
+        setTimeout(() => {
+            signOutError.value = 'Signing out failed. Check the connection and try again.';
+        }, 400);
+        return;
+    }
     lastAnswer.value = 'Sign out now: the application would log out.';
     showEnded('idle');
 }
@@ -237,10 +251,22 @@ const openStates: OpenState[] = [
                 note="Neither closes on Escape or a press outside: the phase is the application's,
                       so the only way out is an answer. The warning's focus opens on staying
                       signed in, not on signing out. A stay request in flight locks both buttons
-                      without closing anything."
+                      without closing anything. When the sign-out request fails, the page hands the
+                      warning an `error`, drawn under the countdown as an alert; the second button
+                      shows it."
             >
                 <div class="flex flex-wrap items-center gap-3">
                     <Button variant="outline" @click="showWarning">Show the warning</Button>
+                    <Button
+                        variant="outline"
+                        data-testid="warning-fails"
+                        @click="
+                            showWarning();
+                            signOutFails = true;
+                        "
+                    >
+                        Warning, sign-out fails
+                    </Button>
                     <Button variant="outline" @click="showEnded('idle')">Ended: inactivity</Button>
                     <Button variant="outline" @click="showEnded('expired')">Ended: expired</Button>
                     <Button variant="outline" @click="showEnded('elsewhere')">
@@ -276,6 +302,7 @@ const openStates: OpenState[] = [
                     :reason="reason"
                     :busy="busy"
                     :ended-text="endedText"
+                    :error="signOutError"
                     @stay="stay"
                     @logout="logout"
                     @sign-in="signIn"
@@ -289,7 +316,7 @@ const openStates: OpenState[] = [
                 note="Pavel Idris was signed out after 30 minutes. The ended dialog holds the page's own
                       password form, so the work on the page survives; the primary submits that
                       form. The right password is spokes; a wrong one says so in the field. Once
-                      signed in again the dialog stays open in its success state until Close; while
+                      signed in again the dialog stays open in its success state, worded by the page, until Close; while
                       the page checks the password the primary is busy and Sign out unavailable. The
                       check at zero shows the spinner in place of the countdown; this one gets no
                       answer, so it ends as a failed check."
@@ -314,6 +341,8 @@ const openStates: OpenState[] = [
                     :remaining-ms="remainingAgain"
                     reason="idle"
                     ended-text="Pavel Idris, you were signed out after 30 minutes without activity. Sign in to carry on where you were."
+                    ended-again-title="Back at the bench"
+                    ended-again-text="Your bench notes are kept. If a save failed, save again."
                     sign-in-form="sign-in-again"
                     :signed-in-again="signedInAgain"
                     :checking="checking"

@@ -16,6 +16,8 @@ const refused = ref(false);
 const lastAction = ref('Nothing confirmed yet.');
 const busy = ref(false);
 const removing = ref(false);
+const ending = ref(false);
+const secondFactor = ref(false);
 const note = ref(headline?.note ?? '');
 
 /** Stands in for a server round trip, so the busy state can be watched. */
@@ -215,6 +217,42 @@ const openStates: OpenState[] = [
 
         <template #states>
             <DemoBlock
+                title="A note beside the warning"
+                note="Advice that is neither the description nor a consequence of confirming goes
+                      in a note: neutral in every tone, after the warning and before a refusal,
+                      one paragraph per string. A screen reader hears it with the description
+                      when the dialog opens."
+            >
+                <div class="flex flex-wrap gap-3">
+                    <Button variant="outline" @click="ending = true">End the session</Button>
+                    <Button variant="outline" @click="secondFactor = true">
+                        Require a second factor
+                    </Button>
+                </div>
+
+                <ConfirmDialog
+                    v-model:open="ending"
+                    title="End this session?"
+                    subject="Front desk tablet · Workshop"
+                    description="The tablet is signed out right away and has to sign in again."
+                    note="If you do not recognise this device, end the session and change your password."
+                    confirm-label="End session"
+                    @confirm="ending = false"
+                />
+                <ConfirmDialog
+                    v-model:open="secondFactor"
+                    title="Require a second factor?"
+                    description="You are signed out now and sign in again with your password and a code."
+                    :note="[
+                        'The setting itself is saved.',
+                        'If you have no second factor yet, set one up before you sign out.',
+                    ]"
+                    confirm-label="Turn on"
+                    @confirm="secondFactor = false"
+                />
+            </DemoBlock>
+
+            <DemoBlock
                 title="Running, and refused"
                 note="While the action runs both buttons are locked and Escape does nothing, so a
                       second click cannot send a second request. The refusal is shown in place
@@ -242,6 +280,7 @@ const openStates: OpenState[] = [
                     :subject="subject"
                     description="This cannot be undone."
                     warning="The job's notes and photos are deleted with it."
+                    note="The customer is not told: send the message from the job first."
                     error="A job with parts on order cannot be deleted."
                     confirm-label="Delete"
                     @confirm="refused = true"

@@ -1,14 +1,15 @@
 // Type-only on purpose: a family's module graph must not reach the module that holds the whole
 // table of defaults.
 import type { UiLabels } from '../labels';
+import { locationMapLoading, locationMapZoomIn, locationMapZoomOut } from './common';
 
 // Declared first, so its values are typed `string` rather than their literal wording.
 const locationMap = {
     locationMapHint: 'Arrow keys move the marker, plus and minus zoom.',
-    locationMapZoomIn: 'Zoom in',
-    locationMapZoomOut: 'Zoom out',
+    locationMapZoomIn,
+    locationMapZoomOut,
     locationMapMarkerAt: 'Marker at {lat}, {lng}',
-    locationMapLoading: 'Loading the map…',
+    locationMapLoading,
     locationMapFailed: 'The map could not be loaded. The coordinates can still be typed.',
     locationMapEmpty:
         'Type the coordinates, press the map, or press Enter on the map to put the marker in the middle.',

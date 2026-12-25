@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ButtonVariants } from '@noix-dev/brix-vue';
-import { Button, FormField, Input } from '@noix-dev/brix-vue';
-import { reactive } from 'vue';
+import { Button, ConfirmDialog, FormField, Input } from '@noix-dev/brix-vue';
+import { reactive, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 
@@ -14,6 +14,7 @@ const variants: Variant[] = [
     'secondary',
     'ghost',
     'destructive',
+    'destructive-solid',
     'warning',
     'link',
     'brand',
@@ -39,6 +40,10 @@ function press(key: keyof typeof busy): void {
     busy[key] = true;
     setTimeout(() => (busy[key] = false), 2000);
 }
+
+/** The danger confirmation of the solid variant's demo, and what the last answer was. */
+const confirming = ref(false);
+const confirmed = ref('');
 </script>
 
 <template>
@@ -46,7 +51,7 @@ function press(key: keyof typeof busy): void {
         family="button"
         crumb="Display · Button"
         title="Button"
-        lead="Eight variants and nine sizes on the role tokens, so every one of them follows the
+        lead="Nine variants and nine sizes on the role tokens, so every one of them follows the
               theme and the colour mode. Only the `brand` variant carries a gradient, and it is
               built from the gated primary pair rather than from a palette value."
     >
@@ -54,7 +59,9 @@ function press(key: keyof typeof busy): void {
             <DemoBlock
                 title="Every variant"
                 note="Each variant, plain and with a glyph. `link` has no fill by design;
-                      `destructive` and `warning` are tinted washes, not solid fills."
+                      `destructive` and `warning` are tinted washes that turn solid under the
+                      pointer, and `destructive-solid` is the full fill for the last step of a
+                      confirmation."
             >
                 <div class="grid gap-3">
                     <div
@@ -165,6 +172,105 @@ function press(key: keyof typeof busy): void {
                             </svg>
                         </Button>
                         <code class="text-muted-foreground text-[11px]">tooltip</code>
+                    </div>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="A destructive confirmation"
+                note="`destructive-solid` at rest, with a glyph and at `sm`: `--destructive-foreground`
+                      (`--background` where a theme leaves it unbound) on a solid
+                      `--destructive`, whose hover mixes 10% of `--foreground` into the fill so the
+                      label reads higher under the pointer. On a panel the quiet wash sits beside it
+                      for a lesser action; hovered, the wash turns into the solid rest. The confirm
+                      dialog with `tone` set to `danger` draws its confirm button with the solid
+                      variant."
+            >
+                <div class="grid gap-3" data-testid="button-solid">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <Button variant="destructive-solid">
+                            <svg
+                                data-icon="inline-start"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path v-for="d in TRASH" :key="d" :d="d" />
+                            </svg>
+                            Delete job
+                        </Button>
+                        <Button variant="destructive-solid">Delete job</Button>
+                        <Button variant="destructive-solid" disabled>Delete job</Button>
+                        <Button variant="destructive-solid" size="sm">Delete</Button>
+                    </div>
+                    <div
+                        class="bg-popover text-popover-foreground ring-foreground/10 grid max-w-sm gap-2 rounded-xl p-4 ring-1"
+                    >
+                        <p class="text-muted-foreground text-sm">Job 1042 has two unpaid parts.</p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <Button variant="destructive">Remove parts</Button>
+                            <Button variant="destructive-solid">Delete job</Button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <Button variant="outline" @click="confirming = true">
+                            Delete job 1042…
+                        </Button>
+                        <span class="text-muted-foreground text-sm" aria-live="polite">{{
+                            confirmed
+                        }}</span>
+                    </div>
+                    <ConfirmDialog
+                        v-model:open="confirming"
+                        tone="danger"
+                        title="Delete job 1042?"
+                        subject="Touring bike · Mara Linden"
+                        description="Its parts, notes and time are deleted with it."
+                        warning="This cannot be undone."
+                        confirm-label="Delete job"
+                        cancel-label="Keep the job"
+                        @confirm="
+                            confirming = false;
+                            confirmed = 'Job 1042 was deleted.';
+                        "
+                    />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="The solid destructive ink"
+                note="The ink on a solid `--destructive` has a name of its own,
+                      `--destructive-foreground`, an optional role a theme may bind; unbound, it is
+                      `--background`, so no shipped theme moves. The solid button and the wash under
+                      the pointer draw it, and so does a consumer's own solid choice, beside the
+                      sibling fills on their own inks."
+            >
+                <div class="grid gap-3" data-testid="button-destructive-ink">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <Button variant="outline">Cancel</Button>
+                        <Button variant="destructive-solid">Scrap the frame</Button>
+                        <Button variant="destructive">Remove part</Button>
+                    </div>
+                    <div
+                        class="flex flex-wrap items-center gap-1"
+                        data-testid="button-solid-choice"
+                    >
+                        <span
+                            class="bg-primary text-primary-foreground rounded-md px-2.5 py-1 text-sm font-medium"
+                            >Repair</span
+                        >
+                        <span
+                            class="bg-warning text-warning-foreground rounded-md px-2.5 py-1 text-sm font-medium"
+                            >Wait</span
+                        >
+                        <span
+                            class="bg-destructive text-destructive-foreground rounded-md px-2.5 py-1 text-sm font-medium"
+                            >Scrap</span
+                        >
                     </div>
                 </div>
             </DemoBlock>

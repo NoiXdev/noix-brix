@@ -133,6 +133,10 @@ object. `provideLinkDoor(door)` sets one for a subtree. `to` may be a route obje
 address, `mailto:`, `tel:`, a `target` other than `_self` and a download are always a plain
 anchor.
 
+Which link is the current page stays brix's: the anchor keeps the `aria-current` the part gave
+it, also under a router whose link marks the active route itself (`docs/usage.md`, "The current
+page under a link door").
+
 ## Where overlays are drawn
 
 Every overlay (the dialog, the menus, the select list, the popover panel and the pickers on it,
@@ -171,7 +175,7 @@ turn is mapped: a skew or an uneven scale is not.
 
 Every family in the root barrel renders under a server and hydrates without a warning, and so do
 the `calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker`, `location-map`,
-`month-navigator`, `qr-code`, `recurrence-field` and `rich-editor` paths. `chart`, `chat-composer`, `code-editor`, `comment-composer`, `image-crop-dialog` and `image-upload` are
+`month-navigator`, `point-map`, `qr-code`, `recurrence-field` and `rich-editor` paths. `chart`, `chat-composer`, `code-editor`, `comment-composer`, `image-crop-dialog` and `image-upload` are
 client-only: render them, and import the last two, on the client only.
 
 Give the language, so the server writes dates, numbers and money in it:
@@ -286,6 +290,25 @@ The library is loaded once the map is mounted, so a server render draws the load
 own stylesheet is imported by the door, so there is nothing to add to your CSS. The tiles are always
 yours: `tile-url` and `attribution` are required, `tile-url-dark` is drawn in dark mode, and brix
 asks no server for anything of its own.
+
+The point map, a map of many places with a marker and a popup each, is behind its own path on the
+same library and peer, and takes the same tiles:
+
+```vue
+<script setup lang="ts">
+import { PointMap } from '@noix-dev/brix-vue/point-map';
+</script>
+
+<PointMap
+  label="Vans on the road"
+  :tile-url="tiles"
+  attribution="Tiles © Example Maps"
+  :points="vans"
+  @select="(id) => (open = id)"
+>
+    <template #popup="{ point }">Open the jobs of {{ point.label }}</template>
+</PointMap>
+```
 
 ## Strict template checks
 

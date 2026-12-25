@@ -97,7 +97,7 @@
             "type": "readonly IconEntry[]",
             "required": false,
             "default": "undefined",
-            "description": "The symbols on offer, in place of the built-in catalogue. Each carries its own group identifier and search keys. A group whose identifier is one of the built-in ones takes its heading from the labels contract; any other group is headed by its identifier, so name the group as it should read.",
+            "description": "The symbols on offer, in place of the built-in catalogue. Each carries its own group identifier and search keys. A group whose identifier is one of the built-in ones takes its heading from the labels contract; any other group is headed by its identifier, so name the group as it should read. An entry's optional `name` is its option's accessible name (the symbol stays its text) and names the chosen symbol on the trigger; a search matches it like a key.",
             "kind": "prop",
             "source": "brix"
           },
@@ -125,6 +125,15 @@
             "required": false,
             "default": "undefined",
             "description": "Also matches a term and a key with `ä`, `ö` and `ü` written `ae`, `oe` and `ue`, so `baeume` finds `bäume` and the other way round. It only adds matches. `false` by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "allowCustom",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Offers a search text that is one emoji as a symbol of its own (\"Use 🦄\"), so the user can choose a symbol the set does not hold. An emoji the set holds is shown as its own cell rather than offered again. `false` by default.",
             "kind": "prop",
             "source": "brix"
           }
@@ -268,7 +277,7 @@
             "type": "readonly IconEntry[]",
             "required": false,
             "default": null,
-            "description": "The symbols on offer, in place of the built-in catalogue. Each carries its own group identifier and search keys. A group whose identifier is one of the built-in ones takes its heading from the labels contract; any other group is headed by its identifier, so name the group as it should read.",
+            "description": "The symbols on offer, in place of the built-in catalogue. Each carries its own group identifier and search keys. A group whose identifier is one of the built-in ones takes its heading from the labels contract; any other group is headed by its identifier, so name the group as it should read. An entry's optional `name` is its option's accessible name (the symbol stays its text) and names the chosen symbol on the trigger; a search matches it like a key.",
             "kind": "prop",
             "source": "brix"
           },
@@ -296,6 +305,15 @@
             "required": false,
             "default": "FOLD_DIGRAPHS_BY_DEFAULT",
             "description": "Also matches a term and a key with `ä`, `ö` and `ü` written `ae`, `oe` and `ue`, so `baeume` finds `bäume` and the other way round. It only adds matches. `false` by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "allowCustom",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Offers a search text that is one emoji as a symbol of its own (\"Use 🦄\"), so the user can choose a symbol the set does not hold. An emoji the set holds is shown as its own cell rather than offered again. `false` by default.",
             "kind": "prop",
             "source": "brix"
           },

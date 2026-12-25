@@ -26,6 +26,8 @@ describe('the tabs page', () => {
             'Underline bar, with counts and a tag',
             'Manual activation',
             'Links',
+            'Horizontal navigation: a record page',
+            'Horizontal navigation: a top bar',
             'Count label and cap',
         ])
             expect(page.text()).toContain(title);
@@ -55,6 +57,20 @@ describe('the tabs page', () => {
         expect(nav.findAll('a')[2]!.attributes('aria-current')).toBe('page');
         expect(nav.findAll('a')[2]!.attributes('href')).toBe('/tabs?job=history');
 
+        // Fails if: the bars stop reading the path, or a child page stops marking its section.
+        const record = page.get('[data-testid="tabs-record"] nav');
+        const current = (nav: typeof record) =>
+            nav
+                .findAll('a')
+                .filter((a) => a.attributes('aria-current') === 'page')
+                .map((a) => a.text());
+        expect(current(record)).toEqual(['Jobs']);
+        await record.findAll('a')[2]!.trigger('click');
+        expect(current(record)).toEqual(['Invoices']);
+        const top = page.get('[data-testid="tabs-topbar"] nav');
+        expect(current(top)).toEqual(['My bikes']);
+        expect(top.element.parentElement!.className).toContain('border-b-0');
+
         const waiting = page.get('[data-testid="tab-count-waiting"]');
         expect(waiting.text()).toBe('99+');
         expect(waiting.element.nextElementSibling!.textContent).toBe('140');
@@ -71,5 +87,25 @@ describe('the tabs page', () => {
         ).toContain('flex-wrap');
         // jsdom has no matchMedia, so the menu bar draws its scrolling bar.
         expect(page.find('[data-testid="tabs-phone"] [data-slot="tabs-list"]').exists()).toBe(true);
+    });
+
+    it('draws a disabled tab and one with a reason, and refuses both', async () => {
+        // Reddened by: dropping `disabled` or `disabledReason` from the locked tabs.
+        const { page } = await mountPage();
+        const bar = page.get('[role="tablist"][aria-label="Job record, locked"]');
+        const tabs = bar.findAll('[role="tab"]');
+        expect(tabs.map((tab) => tab.attributes('aria-disabled'))).toEqual([
+            undefined,
+            'true',
+            'true',
+            undefined,
+        ]);
+        await nextTick();
+        expect(tabs[2]!.attributes('aria-describedby')).toBeTruthy();
+        expect(tabs[2]!.get('[data-slot="tabs-reason-text"]').text()).toBe(
+            'The invoice opens once the repair is done.',
+        );
+        await tabs[1]!.trigger('mousedown');
+        expect(tabs[0]!.attributes('aria-selected')).toBe('true');
     });
 });

@@ -2,15 +2,23 @@
   "optionalRoles": [
     {
       "token": "--info",
-      "fallback": "--primary"
+      "fallback": "--primary",
+      "group": "info"
     },
     {
       "token": "--info-foreground",
-      "fallback": "--primary-foreground"
+      "fallback": "--primary-foreground",
+      "group": "info"
     },
     {
       "token": "--info-on-wash",
-      "fallback": "--primary-on-wash"
+      "fallback": "--primary-on-wash",
+      "group": "info"
+    },
+    {
+      "token": "--destructive-foreground",
+      "fallback": "--background",
+      "group": "destructive"
     }
   ],
   "pairs": [
@@ -45,10 +53,10 @@
       "on": "--sidebar-accent",
       "over": "--sidebar-accent",
       "min": 4.5,
-      "site": "nav/navClasses.ts — the active navigation row's label (navRowCurrentClass): --primary-on-wash on its --sidebar-accent fill; tree-nav/ — the current tree row's name on its --sidebar-accent fill; tree-nav/ — \"Try again\" on a failed row under the pointer (TREE_NAV_FAILED_RETRY), stage 15"
+      "site": "nav/navClasses.ts — the active navigation row's label (navRowCurrentClass): --primary-on-wash on its --sidebar-accent fill; tree-nav/ — the current tree row's name on its --sidebar-accent fill; tree-nav/ — \"Try again\" on a failed row under the pointer (TREE_NAV_FAILED_RETRY), stage 15; nav/NavTabBar — the phone tab bar's current entry (NAV_TAB_CURRENT): --primary-on-wash on its --sidebar-accent pill (NAV_TAB_PILL_CURRENT), 5.11 at worst (noix light), stage 19"
     },
     {
-      "index": 16,
+      "index": 14,
       "text": "--primary-on-wash",
       "on": "--sidebar",
       "over": "--sidebar",
@@ -56,7 +64,7 @@
       "site": "nav, slice D — the label a SHUT group prints to name the current page it holds, on the column itself rather than on a row tint. The existing --primary-on-wash entry names --sidebar-accent, which is the open group's current row; this is the other ground.; tree-nav/ — \"Try again\" on a failed row (TREE_NAV_FAILED_RETRY), stage 15"
     },
     {
-      "index": 19,
+      "index": 17,
       "text": "--primary-on-wash",
       "on": "--primary",
       "over": "--popover",
@@ -65,7 +73,7 @@
       "site": "toast/ToastHost.vue; and search-select/optionRowClasses.ts — the quick-create row's label while highlighted, on its 10% --primary wash in the --popover panel, in search-select/SearchSelect.vue, multi-select/MultiSelect.vue, combobox/Combobox.vue and morph-select/MorphSelect.vue's entry; recipient-field/ — the quick-create row while highlighted, on its 10% --primary wash; drop-area/dropAreaClasses.ts — the message panel's upload glyph on its 10% --primary tile"
     },
     {
-      "index": 20,
+      "index": 18,
       "text": "--primary-on-wash",
       "on": "--primary",
       "over": "--card",
@@ -74,23 +82,23 @@
       "site": "stepper/Stepper.vue — the current step's marker, a 10% wash of --primary over --card under its on-wash ink; badge/index.ts — the `teal` hue in light, the same wash and ink. The semantic info tone left this entry for the --info-on-wash on a 10% --info wash over --card entry; availability-grid/availabilityGridClasses.ts — the range's times in the head band, on its 10% --primary wash over the card"
     },
     {
-      "index": 34,
+      "index": 32,
       "text": "--primary-on-wash",
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — the retry link of a tile in its error state, on a card; change-diff/ChangeDiff.vue — the Show more button, unwashed, where the list sits on a card; filter-bar/FilterBar.vue — Reset filters, a text link, where the bar sits on a card; 5.79 at worst, noix light; file-upload/FileUpload.vue — the stored file's Open and Download links, on its card row; timeline/ — a group's toggle (\"Show entries: 4\", or the count at compact density), unwashed, on a card; message-reader/messageReaderClasses.ts — the header's toggle when a caller puts the reader on a card; availability-grid/availabilityGridClasses.ts — an error row's \"Try again\", on the card; recurrence-field/recurrenceFieldClasses.ts — the list of dates' Show more on a card"
+      "site": "stat-tile/StatTile.vue — the retry link of a tile in its error state, on a card; change-diff/ChangeDiff.vue — the Show more button, unwashed, where the list sits on a card; filter-bar/FilterBar.vue — Reset filters, a text link, where the bar sits on a card; 5.79 at worst, noix light; file-upload/FileUpload.vue — the stored file's Open and Download links, on its card row; timeline/ — a group's toggle (\"Show entries: 4\", or the count at compact density), unwashed, on a card; message-reader/messageReaderClasses.ts — the header's toggle when a caller puts the reader on a card; availability-grid/availabilityGridClasses.ts — an error row's \"Try again\", on the card; recurrence-field/recurrenceFieldClasses.ts — the list of dates' Show more on a card; recurrence-field/recurrenceFieldClasses.ts — Try again beside the error line of the list of dates, on a card; calendar-view/calendarClasses.ts — the wall's heading of today, plain on its card"
     },
     {
-      "index": 41,
+      "index": 39,
       "text": "--primary-on-wash",
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "change-diff/ChangeDiff.vue — the Show more button, unwashed, on the page; filter-bar/FilterBar.vue — Reset filters, a text link, on the page; 5.79 at worst, noix light; timeline/ — a group's toggle, unwashed, on the page; frames/FrameListDetail.vue — the skip link, on its own --background; message-reader/messageReaderClasses.ts — the header's \"and 3 more\" and \"Show fewer\" toggle; a link in a following body, in the frame's base style; chat/chatClasses.ts — the \"New\" divider's word, a link in a message, a failed message's Try again and an own message's \"Read\"; recurrence-field/recurrenceFieldClasses.ts — the list of dates' Show more, the change diff's toggle, on the page (RECURRENCE_DATES_MORE)"
+      "site": "change-diff/ChangeDiff.vue — the Show more button, unwashed, on the page; filter-bar/FilterBar.vue — Reset filters, a text link, on the page; 5.79 at worst, noix light; timeline/ — a group's toggle, unwashed, on the page; frames/FrameListDetail.vue — the skip link, on its own --background; message-reader/messageReaderClasses.ts — the header's \"and 3 more\" and \"Show fewer\" toggle; a link in a following body, in the frame's base style; chat/chatClasses.ts — the \"New\" divider's word, a link in a message, a failed message's Try again and an own message's \"Read\"; recurrence-field/recurrenceFieldClasses.ts — the list of dates' Show more, the change diff's toggle, on the page (RECURRENCE_DATES_MORE); recurrence-field/recurrenceFieldClasses.ts — Try again beside the error line of the list of dates, on the page"
     },
     {
-      "index": 45,
+      "index": 43,
       "text": "--primary",
       "on": "--background",
       "over": "--background",
@@ -98,7 +106,7 @@
       "site": "rich-editor/ and prose/ — a link's ink in editor content and in prose, on the page"
     },
     {
-      "index": 46,
+      "index": 44,
       "text": "--primary",
       "on": "--card",
       "over": "--card",
@@ -106,15 +114,15 @@
       "site": "rich-editor/ and prose/ — a link's ink in editor content and in prose, on a card"
     },
     {
-      "index": 50,
+      "index": 48,
       "text": "--primary-on-wash",
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "result-window/ — the retry line; session/ — the passkey link; notification-list/ — the see-all link: plain --primary-on-wash ink, no wash, on a --popover panel; search-select/optionRowClasses.ts — an action row's label and glyph at rest (OPTION_ACTION); recurrence-field/recurrenceFieldClasses.ts — the list of dates' Show more where the field sits in a dialog"
+      "site": "result-window/ — the retry line; session/ — the passkey link; notification-list/ — the see-all link: plain --primary-on-wash ink, no wash, on a --popover panel; search-select/optionRowClasses.ts — an action row's label and glyph at rest (OPTION_ACTION); recurrence-field/recurrenceFieldClasses.ts — the list of dates' Show more where the field sits in a dialog; point-map/ — a link in the popup's slot (POINT_MAP_POPUP_BODY), plain on its --popover"
     },
     {
-      "index": 64,
+      "index": 62,
       "text": "--foreground",
       "on": "--primary",
       "over": "--popover",
@@ -123,7 +131,7 @@
       "site": "date-picker/CalendarPanel.vue — the calendar footer's Clear while the pointer is over it, on the footer button's 10% --primary hover wash in the popover. Its resting ink is --muted-foreground, which read 4.00 on that hover in kingfisher light; on hover it takes --foreground. Also time-picker/TimePicker.vue — the footer's Clear, the same string on the same panel ground; month-navigator/ — a hovered day's number and a hovered week number's ink in a popover, both on that 10% --primary hover wash"
     },
     {
-      "index": 65,
+      "index": 63,
       "text": "--primary",
       "on": "--popover",
       "over": "--popover",
@@ -131,7 +139,7 @@
       "site": "time-picker/TimePicker.vue — the footer's Done, plain on the panel; and date-picker/CalendarPanel.vue — the calendar footer's Today, the same ink on the same ground, unmeasured until this entry; notification-list/ — the error line's Try again, plain on the panel; task-list/TaskList.vue — the head's actions and a group's Show all, plain on the panel"
     },
     {
-      "index": 66,
+      "index": 64,
       "text": "--primary",
       "on": "--primary",
       "over": "--popover",
@@ -140,16 +148,16 @@
       "site": "time-picker/TimePicker.vue — the footer's Done under the pointer, on the footer button's 10% --primary hover wash; and date-picker/CalendarPanel.vue — the calendar's Today on the same hover; month-navigator/ — a hovered chevron's glyph in a popover"
     },
     {
-      "index": 70,
+      "index": 68,
       "text": "--foreground",
       "on": "--primary",
       "over": "--background",
       "mix": 0.1,
       "min": 4.5,
-      "site": "rich-editor/RichEditor.vue — a selected table cell: the cell's text on its 10% --primary wash over the page, under the 2px --primary edge; month-navigator/ — a hovered day's number on the page; data-table/ — every cell of a drop-marked row (CELL_DROP_MARK, text-foreground) on the mark's 10% --primary wash over the page; breadcrumbs/ — a drop-marked crumb's name"
+      "site": "rich-editor/RichEditor.vue — a selected table cell: the cell's text on its 10% --primary wash over the page, under the 2px --primary edge; month-navigator/ — a hovered day's number on the page; data-table/ — every cell of a drop-marked row (CELL_DROP_MARK, text-foreground) on the mark's 10% --primary wash over the page; breadcrumbs/ — a drop-marked crumb's name; sortable-tree/sortableTreeClasses.ts — a row's label and second value under the \"into\" mark (SORTABLE_TREE_ROW_DROP), on its 10% --primary wash over the page"
     },
     {
-      "index": 80,
+      "index": 78,
       "text": "--info-on-wash",
       "on": "--info",
       "over": "--background",
@@ -158,7 +166,7 @@
       "site": "the semantic info tone: the badge's `tone=\"info\"` and `stateToneClasses.info`, and the families that draw it (callout/, chip/, blocking-screen/ (the default tile), comments/ (the event row's marker), tabs/ (a toned count tag, the default tone), radio-group/ChoiceCards.vue (a card's badge), stat-tile/ (the badges), timeline/ (the marker), calendar-view/ (the bars) and timer-chip/ (the running chip)), and prose/contentRules.ts's mention atom, drawn by rich-editor/ and restated by comments/CommentMessage.vue — the info tone's ink on a 10% wash of --info over the page. Unbound, --info and --info-on-wash read as --primary and --primary-on-wash, so this is the first pair's figure; chat/chatClasses.ts — a mention of someone else in a message (the comment body's rule); recurrence-field/recurrenceFieldClasses.ts — a date's badge in the info tone (occurrenceBadge), on the page"
     },
     {
-      "index": 81,
+      "index": 79,
       "text": "--info-on-wash",
       "on": "--info",
       "over": "--card",
@@ -167,7 +175,7 @@
       "site": "the semantic info tone: `stateToneClasses.info` and the families that draw it, as the --info-on-wash over --background entry lists them — the same on a card: a 10% wash of --info over --card; calendar-view/calendarClasses.ts — a week block's detail, in the tone's ink on its 10% wash over a card; recurrence-field/recurrenceFieldClasses.ts — a date's badge in the info tone, on a card; timeline-rows/timelineRowsClasses.ts — an info block's title and time on its 10% --info wash over the card"
     },
     {
-      "index": 82,
+      "index": 80,
       "text": "--info-on-wash",
       "on": "--info",
       "over": "--popover",
@@ -176,7 +184,7 @@
       "site": "the semantic info tone: `stateToneClasses.info` and the families that draw it, as the --info-on-wash over --background entry lists them — the same on a popover panel: a 10% wash of --info over --popover; recurrence-field/recurrenceFieldClasses.ts — a date's badge in the info tone, in a dialog"
     },
     {
-      "index": 83,
+      "index": 81,
       "text": "--info-foreground",
       "on": "--info",
       "over": "--info",
@@ -184,7 +192,7 @@
       "site": "the info tone drawn solid: --info-foreground on a fill of --info, the shape the success and warning families are measured in. Unbound, the two read as --primary-foreground on --primary, the second pair; availability-grid/availabilityGridClasses.ts — an info-toned block's title on its fill"
     },
     {
-      "index": 84,
+      "index": 82,
       "text": "--info-on-wash",
       "on": "--card",
       "over": "--card",
@@ -192,24 +200,24 @@
       "site": "stat-tile/StatTile.vue — a tile's value with valueTone under an info state, plain on the card. Unbound, --info-on-wash reads as --primary-on-wash, so this is the plain --primary-on-wash on --card entry's figure; calendar-view/calendarClasses.ts — a tentative info block's or bar's title and time, which drop the wash, on a card"
     },
     {
-      "index": 87,
+      "index": 85,
       "text": "--primary-on-wash",
       "on": "--muted",
       "over": "--muted",
       "min": 4.5,
-      "site": "search-select/optionRowClasses.ts — an action row's label and glyph (OPTION_ACTION) under the pointer while the keyboard's highlight is on another row: --primary-on-wash on the row's opaque hover:bg-muted, in search-select/SearchSelect.vue's --popover panel. The row the pointer moves over becomes the highlighted one and then draws OPTION_ROW_ACTIVE's --accent-foreground on that --muted instead; 5.32 at worst, noix light"
+      "site": "search-select/optionRowClasses.ts — an action row's label and glyph (OPTION_ACTION) under the pointer while the keyboard's highlight is on another row: --primary-on-wash on the row's opaque hover:bg-muted, in search-select/SearchSelect.vue's --popover panel. The row the pointer moves over becomes the highlighted one and then draws OPTION_ROW_ACTIVE's --accent-foreground on that --muted instead; 5.32 at worst, noix light; blocking-screen/ — a link in the notice, --primary-on-wash on the note's opaque --muted, in both forms"
     },
     {
-      "index": 90,
+      "index": 88,
       "text": "--foreground",
       "on": "--primary",
       "over": "--card",
       "mix": 0.1,
       "min": 4.5,
-      "site": "month-navigator/ — a hovered day's number, and a hovered week number, on a card: --foreground on the 10% --primary hover wash over --card, 12.02 at worst (graphite dark); data-table/ — every cell of a drop-marked row on a table drawn on a card, on the mark's 10% --primary wash over --card; calendar-view/calendarClasses.ts — a range of empty time being marked (`CALENDAR_MARK`): its time and its words on the mark's 10% --primary wash over the card"
+      "site": "month-navigator/ — a hovered day's number, and a hovered week number, on a card: --foreground on the 10% --primary hover wash over --card, 12.02 at worst (graphite dark); data-table/ — every cell of a drop-marked row on a table drawn on a card, on the mark's 10% --primary wash over --card; calendar-view/calendarClasses.ts — a range of empty time being marked (`CALENDAR_MARK`): its time and its words on the mark's 10% --primary wash over the card; sortable-tree/sortableTreeClasses.ts — a row's label and second value under the \"into\" mark, on its 10% --primary wash over a card"
     },
     {
-      "index": 91,
+      "index": 89,
       "text": "--foreground",
       "on": "--primary",
       "over": "--sidebar",
@@ -218,7 +226,7 @@
       "site": "month-navigator/ — a hovered day's number, and a hovered week number, in a navigation column: --foreground on the 10% --primary hover wash over --sidebar, 12.02 at worst (graphite dark)"
     },
     {
-      "index": 92,
+      "index": 90,
       "text": "--primary",
       "on": "--primary",
       "over": "--card",
@@ -227,7 +235,7 @@
       "site": "month-navigator/ — a hovered chevron's glyph on a card, --primary on its 10% --primary wash over --card, 5.03 at worst (noix light); a glyph, held to the text floor because the gate has no glyph-on-wash shape. Over a popover it is the calendar's Today entry"
     },
     {
-      "index": 93,
+      "index": 91,
       "text": "--primary",
       "on": "--primary",
       "over": "--sidebar",
@@ -236,7 +244,7 @@
       "site": "month-navigator/ — a hovered chevron's glyph in a navigation column, --primary on its 10% --primary wash over --sidebar, 4.78 at worst (noix light); a glyph, held to the text floor"
     },
     {
-      "index": 94,
+      "index": 92,
       "text": "--foreground",
       "on": "--primary",
       "over": "--background",
@@ -245,7 +253,7 @@
       "site": "data-table/ — a group's header: the `group` slot's words in --foreground on the group band's 5% --primary wash over the page, in a card list (cardClasses.ts, CARD_GROUP_BAND) and in a table's group row; 14.28 at worst (graphite dark). Under the pointer the band is 10%, the rich editor's selected-cell entry"
     },
     {
-      "index": 95,
+      "index": 93,
       "text": "--foreground",
       "on": "--primary",
       "over": "--card",
@@ -254,7 +262,7 @@
       "site": "data-table/ — the same group header over a card (a card list or a table inside a Card or a sheet): --foreground on the 5% --primary band over --card, 13.01 at worst (graphite dark). Under the pointer it is the month navigator's 10% entry over a card"
     },
     {
-      "index": 96,
+      "index": 94,
       "text": "--info-on-wash",
       "on": "--info",
       "over": "--muted",
@@ -263,7 +271,7 @@
       "site": "table/TableRow.vue — a badge in the info tone (`badge/index.ts`, stateToneClasses: --info-on-wash on its 10% --info wash) on a chosen row's opaque --muted (`data-[state=selected]:bg-muted`), the list row stage 10 draws in a FrameListDetail's list pane; a wash over an opaque --muted, which the badge's entries over the page, a card and a popover do not cover; 7.26 8.03 7.55 4.71 4.64 5.41 in house order, 4.64 at worst (noix light)"
     },
     {
-      "index": 104,
+      "index": 102,
       "text": "--sidebar-foreground",
       "on": "--primary",
       "over": "--sidebar",
@@ -272,7 +280,7 @@
       "site": "tree-nav/treeNavClasses.ts — a drop-marked row's name: --sidebar-foreground on the drop mark's 10% --primary wash over the --sidebar column (TREE_NAV_ROW_DROP), 16.09 13.88 14.23 12.02 14.35 12.35 in house order, 12.02 at worst (graphite dark)"
     },
     {
-      "index": 105,
+      "index": 103,
       "text": "--primary-on-wash",
       "on": "--primary",
       "over": "--sidebar",
@@ -338,7 +346,7 @@
       "ink": "--ring",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav/navClasses.ts — the inset focus-visible ring of a navigation row (NavItem and the group's trigger), read against the UNFILLED row, which is the column itself (`--sidebar`). The same ring on a row that is filled (hovered, or current) is read against `--sidebar-accent`: that is the entry below, recorded and not enforced. Nine readings here, three themes by the gate's three selectors (light, the dark mode class above, the dark same-element spelling): 3.12 at worst (noix light) to 12.11 (kingfisher dark). It is `--ring` and not `--sidebar-ring` on purpose: `--sidebar-ring` reads 2.44 in graphite light and 2.47 in kingfisher light (indicator path; the pair path reads 2.48) against the same column, under this floor; month-navigator/ — the inset focus ring of a day, a week number and a chevron in a navigation column; tree-nav/ — the same ring on a tree row (it draws navRowClass) and on a collapsible tree section's heading (TREE_NAV_SECTION_BUTTON); tree-nav/ — the same ring on a loading folder and on a failed row, stage 15"
+      "site": "nav/navClasses.ts — the inset focus-visible ring of a navigation row (NavItem and the group's trigger), read against the UNFILLED row, which is the column itself (`--sidebar`). The same ring on a row that is filled (hovered, or current) is read against `--sidebar-accent`: that is the entry below, recorded and not enforced. Nine readings here, three themes by the gate's three selectors (light, the dark mode class above, the dark same-element spelling): 3.12 at worst (noix light) to 12.11 (kingfisher dark). It is `--ring` and not `--sidebar-ring` on purpose: `--sidebar-ring` reads 2.44 in graphite light and 2.47 in kingfisher light (indicator path; the pair path reads 2.48) against the same column, under this floor; month-navigator/ — the inset focus ring of a day, a week number and a chevron in a navigation column; tree-nav/ — the same ring on a tree row (it draws navRowClass) and on a collapsible tree section's heading (TREE_NAV_SECTION_BUTTON); tree-nav/ — the same ring on a loading folder and on a failed row, stage 15; nav/NavTabBar — a tab bar entry's inset focus ring, on the whole cell and so against the bar's --sidebar, never against the pill, stage 19"
     },
     {
       "index": 18,
@@ -353,42 +361,42 @@
       "ink": "--accent-base",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav-sidebar, which slice D ships — the bar beside the active row and the dot a section heading carries. Nothing draws it yet: the site names the component the entry is written for, so the commit that first draws it is measured rather than the one after it. The floor below holds for every theme-level binding of this role; the accent sets rebind it and the gate walks theme-and-mode selectors only, so one of kingfisher's six is under it unmeasured — CLAUDE.md carries that figure. WHAT THE GAP COSTS, which naming it does not say: that unmeasured binding reads 2.91 against the column, under this entry's own floor, on the very mark this site names — and nothing in the rest of the contract covers for it, because the fill a hovered or active row takes and the nesting guide line are both recorded below as under 3:1 against the same column. So in that one theme, mode and accent set the current row is marked by a bar that misses the floor and by a change of ink, and by nothing else. The bar is load-bearing there rather than decoration, and the slice that first draws it must not ship it as the current row's only cue; tree-nav/ — the bar beside the current tree row"
+      "site": "nav-sidebar, which slice D ships — the bar beside the active row and the dot a section heading carries. Nothing draws it yet: the site names the component the entry is written for, so the commit that first draws it is measured rather than the one after it. The floor below holds for every theme-level binding of this role; the accent sets rebind it and the gate walks theme-and-mode selectors only, so one of kingfisher's six is under it unmeasured — CLAUDE.md carries that figure. WHAT THE GAP COSTS, which naming it does not say: that unmeasured binding reads 2.91 against the column, under this entry's own floor, on the very mark this site names — and nothing in the rest of the contract covers for it, because the fill a hovered or active row takes and the nesting guide line are both recorded below as under 3:1 against the same column. So in that one theme, mode and accent set the current row is marked by a bar that misses the floor and by a change of ink, and by nothing else. The bar is load-bearing there rather than decoration, and the slice that first draws it must not ship it as the current row's only cue; tree-nav/ — the bar beside the current tree row; nav/NavTabBar — the current tab bar entry's 3px bar at the cell's top edge (NAV_TAB_CURRENT, T2-3 B), 3.12 at worst (noix light), stage 19"
     },
     {
       "index": 24,
       "ink": "--primary",
       "against": "--popover",
       "min": 3,
-      "site": "toast/ToastHost.vue — the task toast's 4px start edge, read against the --popover panel it borders. The bars, the task's and the confirm dialog's, always lie on a --muted track and are read against it in the --primary against --muted entry; multi-select/MultiSelect.vue — the ticked option box on a resting row of the list's --popover panel; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line in a popover panel; data-table/ColumnMenu.vue — with `reorder`, the picked-up column's 2px edge and a pointer drag's 2px drop line in the menu's panel; blocking-screen/ — the 28px spinner's arc on the overlay's --popover panel; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a popover; numeric-keypad/ — the OK key's --primary shape, read against a popover; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; sortable-list/ — the same target bar and empty slot with surface=\"popover\"; recurrence-field/recurrenceFieldClasses.ts — a date's ticked checkbox in the list of dates, in a dialog"
+      "site": "toast/ToastHost.vue — the task toast's 4px start edge, read against the --popover panel it borders. The bars, the task's and the confirm dialog's, always lie on a --muted track and are read against it in the --primary against --muted entry; multi-select/MultiSelect.vue — the ticked option box on a resting row of the list's --popover panel; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line in a popover panel; data-table/ColumnMenu.vue — with `reorder`, the picked-up column's 2px edge and a pointer drag's 2px drop line in the menu's panel; blocking-screen/ — the 28px spinner's arc on the overlay's --popover panel; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a popover; numeric-keypad/ — the OK key's --primary shape, read against a popover; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; sortable-list/ — the same target bar and empty slot with surface=\"popover\"; recurrence-field/recurrenceFieldClasses.ts — a date's ticked checkbox in the list of dates, in a dialog; recurrence-field/RecurrenceField.vue — the builder's chosen monthly or yearly option's filled circle, read against the dialog's panel"
     },
     {
       "index": 26,
       "ink": "--primary",
       "against": "--muted",
       "min": 3,
-      "site": "toast/ToastHost.vue — the task bar read against its --muted track; confirm-dialog/ConfirmDialog.vue — the dialog's bar on the same track; rich-editor/RichEditor.vue — an upload's bar on the same track, and its spinner's --primary arc, read against full --muted as the lower bound of the 40% --muted block it sits on; slider/ — the filled part (`bg-primary`) and a thumb's 2px --primary edge, read against the --muted track; meter/ — a bar's fill, by default, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the active row's 3px bar, its unread dot and its checked box, against its opaque --muted; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); rich-editor/RichEditor.vue — a selected merge field chip's 2px ring, against the chip's own fill; calendar-view/calendarClasses.ts — the 2px --primary ring of a lifted neutral block (`CALENDAR_LIFTED`), against the block's opaque --muted; availability-grid/availabilityGridClasses.ts — an edge and the now line outside working hours, where no block is under them; chat/chatClasses.ts — the active conversation row's bar and its count pill, against its opaque --muted; recipient-field/ — the dragged copy's 2px --primary ring where it crosses a known or group chip's --muted fill; timeline-rows/timelineRowsClasses.ts — the same lifted ring on a neutral block's --muted"
+      "site": "toast/ToastHost.vue — the task bar read against its --muted track; confirm-dialog/ConfirmDialog.vue — the dialog's bar on the same track; rich-editor/RichEditor.vue — an upload's bar on the same track, and its spinner's --primary arc, read against full --muted as the lower bound of the 40% --muted block it sits on; slider/ — the filled part (`bg-primary`) and a thumb's 2px --primary edge, read against the --muted track; meter/ — a bar's fill, by default, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the active row's 3px bar, its unread dot and its checked box, against its opaque --muted; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); rich-editor/RichEditor.vue — a selected merge field chip's 2px ring, against the chip's own fill; calendar-view/calendarClasses.ts — the 2px --primary ring of a lifted neutral block (`CALENDAR_LIFTED`), against the block's opaque --muted; availability-grid/availabilityGridClasses.ts — an edge and the now line outside working hours, where no block is under them; chat/chatClasses.ts — the active conversation row's bar and its count pill, against its opaque --muted; recipient-field/ — the dragged copy's 2px --primary ring where it crosses a known or group chip's --muted fill; timeline-rows/timelineRowsClasses.ts — the same lifted ring on a neutral block's --muted; sortable-tree/sortableTreeClasses.ts — a selected row's 3px --primary bar, and the lifted edge and drop line on a selected row's --muted"
     },
     {
       "index": 32,
       "ink": "--primary",
       "against": "--card",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on a card; calendar-view/ — the week's 2px now line with its 8px dot, on a card; slider/ — a thumb's 2px --primary edge and the filled part's end, on a card; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a card; numeric-keypad/ — the OK key's --primary shape, read against a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/ — the compact strip's chosen day's filled circle, on a card; dashboard-grid/ — the lifted widget's 2px --primary edge against its own card; sortable-list/ — a grouped list's 2px target bar and a pointer drag's dashed empty slot, on a card; drop-area/dropAreaClasses.ts — the 2px dashed edge while files are over the area, on a card; data-table/ — the drop mark's dashed 2px edge, outer side, on a table drawn on a card; availability-grid/availabilityGridClasses.ts — the range's 2px edges and the now line, read across their 1px --card gap, and a handle against the head; recipient-field/ — a field's 1px --primary edge while a dragged chip would land in it, and the dragged copy's 2px --primary ring, read against a card; recurrence-field/recurrenceFieldClasses.ts — a date's ticked checkbox in the list of dates, on a card; timeline-rows/timelineRowsClasses.ts — the lifted ring's outer side, against the card the block sits on"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on a card; calendar-view/ — the week's 2px now line with its 8px dot, on a card; slider/ — a thumb's 2px --primary edge and the filled part's end, on a card; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a card; numeric-keypad/ — the OK key's --primary shape, read against a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/ — the compact strip's chosen day's filled circle, on a card; dashboard-grid/ — the lifted widget's 2px --primary edge against its own card; sortable-list/ — a grouped list's 2px target bar and a pointer drag's dashed empty slot, on a card; drop-area/dropAreaClasses.ts — the 2px dashed edge while files are over the area, on a card; data-table/ — the drop mark's dashed 2px edge, outer side, on a table drawn on a card; availability-grid/availabilityGridClasses.ts — the range's 2px edges and the now line, read across their 1px --card gap, and a handle against the head; recipient-field/ — a field's 1px --primary edge while a dragged chip would land in it, and the dragged copy's 2px --primary ring, read against a card; recurrence-field/recurrenceFieldClasses.ts — a date's ticked checkbox in the list of dates, on a card; timeline-rows/timelineRowsClasses.ts — the lifted ring's outer side, against the card the block sits on; sortable-tree/sortableTreeClasses.ts — a carried row's 2px lifted edge, the drop line and the \"into\" mark's outer edge, against a card; calendar-view/calendarClasses.ts — the wall's 3px today bar, against its card"
     },
     {
       "index": 33,
       "ink": "--primary",
       "against": "--background",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; blocking-screen/ — the 28px spinner's arc on the page form; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on the page; 5.79 at worst, noix light; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line between the rows, on the page; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on the page; slider/ — a thumb's 2px --primary edge, read against its own --background face and against the page; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on the page; numeric-keypad/ — the OK key's --primary shape, read against the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the unread dot and a checked box on a resting row, against the page; dashboard-grid/ — the lifted widget's 2px --primary edge and the drop slot's 2px dashed edge between the guides, read against the page; rich-editor/RichEditor.vue — a selected merge field chip's 2px ring, against the editor's ground; sortable-list/SortableGroup — the pointer copy's 2px lifted edge where the copy, drawn in the group's root, passes over the page; sortable-list/SortableList — a grouped list's target bar and the dashed slot of an empty list under a pointer drag, on the page; drop-area/dropAreaClasses.ts — the 2px dashed edge while files are over the area, on the page; data-table/ — the drop mark's dashed 2px edge, outer side, on the page; breadcrumbs/ — a drop-marked crumb's dashed edge, outer side; availability-grid/availabilityGridClasses.ts — a handle's 2px edge against its own face, the slider's thumb; chat/chatClasses.ts — an own message's 3px edge, the \"New\" divider's rule, the read ticks and a count pill's shape, against the page; recipient-field/ — a field's 1px --primary edge while a dragged chip would land in it, and the dragged copy's 2px --primary ring, read against the page; recurrence-field/recurrenceFieldClasses.ts — a date's ticked checkbox in the list of dates, on the page"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; blocking-screen/ — the 28px spinner's arc on the page form; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on the page; 5.79 at worst, noix light; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line between the rows, on the page; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on the page; slider/ — a thumb's 2px --primary edge, read against its own --background face and against the page; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on the page; numeric-keypad/ — the OK key's --primary shape, read against the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the unread dot and a checked box on a resting row, against the page; dashboard-grid/ — the lifted widget's 2px --primary edge and the drop slot's 2px dashed edge between the guides, read against the page; rich-editor/RichEditor.vue — a selected merge field chip's 2px ring, against the editor's ground; sortable-list/SortableGroup — the pointer copy's 2px lifted edge where the copy, drawn in the group's root, passes over the page; sortable-list/SortableList — a grouped list's target bar and the dashed slot of an empty list under a pointer drag, on the page; drop-area/dropAreaClasses.ts — the 2px dashed edge while files are over the area, on the page; data-table/ — the drop mark's dashed 2px edge, outer side, on the page; breadcrumbs/ — a drop-marked crumb's dashed edge, outer side; availability-grid/availabilityGridClasses.ts — a handle's 2px edge against its own face, the slider's thumb; chat/chatClasses.ts — an own message's 3px edge, the \"New\" divider's rule, the read ticks and a count pill's shape, against the page; recipient-field/ — a field's 1px --primary edge while a dragged chip would land in it, and the dragged copy's 2px --primary ring, read against the page; recurrence-field/recurrenceFieldClasses.ts — a date's ticked checkbox in the list of dates, on the page; point-map/pointMapClasses.ts — the body of a marker with no tone (POINT_MAP_PIN_FILL_NONE), the location map's pin, read against its --background edge; sortable-tree/sortableTreeClasses.ts — a carried row's 2px lifted edge, the drop line and the \"into\" mark's outer edge, against the page"
     },
     {
       "index": 48,
       "ink": "--ring",
       "against": "--accent",
       "min": 3,
-      "site": "result-window/ — the command palette's chosen row: the listbox recipe's inset ring, on the row's --accent fill. An inset ring is painted inside the border box, so the fill is the ground it sits on; recipient-field/ — the suggestion row the keyboard highlights: the inset ring on its --accent fill; task-list/TaskList.vue — the same inset ring on a hovered and focused action, which travels with the owner's ring bundle; rich-editor/ — the inset ring on the highlighted row of the Field menu, a consumer's toolbar menu and the field list, which travels with the owner's ring bundle",
+      "site": "result-window/ — the command palette's chosen row: the listbox recipe's inset ring, on the row's --accent fill. An inset ring is painted inside the border box, so the fill is the ground it sits on; recipient-field/ — the suggestion row the keyboard highlights: the inset ring on its --accent fill; task-list/TaskList.vue — the same inset ring on a hovered and focused action, which travels with the owner's ring bundle; rich-editor/ — the inset ring on the highlighted row of the Field menu, a consumer's toolbar menu and the field list, which travels with the owner's ring bundle; recurrence-field/RecurrenceField.vue — the row of a place select's list that the keyboard highlights: the listbox recipe's inset ring on its --accent fill, which travels with the owner's ring bundle",
       "enforced": false
     },
     {
@@ -433,21 +441,21 @@
       "ink": "--info",
       "against": "--background",
       "min": 3,
-      "site": "the info tone's dot on the page: status-dot/StatusDot.vue's dot in the info tone, labelled or bare, timeline/Timeline.vue's dot of a compact info entry, and badge/index.ts's dot of an info badge (`stateToneDotClasses.info`). Unbound, --info reads as --primary, the --primary against --background entry; meter/ — the fill's top and bottom edge, in `tone=\"info\"`, where the track is as thick as the fill, on the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; segmented-bar/ — a part in `tone=\"info\"` and its legend square, on the page"
+      "site": "the info tone's dot on the page: status-dot/StatusDot.vue's dot in the info tone, labelled or bare, timeline/Timeline.vue's dot of a compact info entry, and badge/index.ts's dot of an info badge (`stateToneDotClasses.info`). Unbound, --info reads as --primary, the --primary against --background entry; meter/ — the fill's top and bottom edge, in `tone=\"info\"`, where the track is as thick as the fill, on the page; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; segmented-bar/ — a part in `tone=\"info\"` and its legend square, on the page; point-map/pointMapClasses.ts — an info marker's body, read against its --background edge; its i glyph is the same reading the other way round"
     },
     {
       "index": 61,
       "ink": "--info",
       "against": "--card",
       "min": 3,
-      "site": "the info tone's dot or edge on a card: the status dot, the timeline's compact dot and the badge's dot, and calendar-view/'s info event dot. An info bar's 3px start edge sits on the bar's own 10% --info wash, not on the card, and is not measured (docs/residuals.md); month-navigator/ — a mark's dot on a card; meter/ — the fill's top and bottom edge, in `tone=\"info\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/calendarClasses.ts — a tentative info block's 1px dashed edge and a bar's 1px outline, on a card; availability-grid/availabilityGridClasses.ts — an info-toned block, against the card; segmented-bar/ — a part in `tone=\"info\"` and its legend square, on a card"
+      "site": "the info tone's dot or edge on a card: the status dot, the timeline's compact dot and the badge's dot, and calendar-view/'s info event dot. An info bar's 3px start edge sits on the bar's own 10% --info wash, not on the card, and is not measured (docs/residuals.md); month-navigator/ — a mark's dot on a card; meter/ — the fill's top and bottom edge, in `tone=\"info\"`, where the track is as thick as the fill, on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/calendarClasses.ts — a tentative info block's 1px dashed edge and a bar's 1px outline, on a card; availability-grid/availabilityGridClasses.ts — an info-toned block, against the card; segmented-bar/ — a part in `tone=\"info\"` and its legend square, on a card; calendar-view/calendarClasses.ts — an info entry's 4px start edge on the wall, against its card"
     },
     {
       "index": 62,
       "ink": "--info",
       "against": "--popover",
       "min": 3,
-      "site": "the info tone's dot on a popover panel: calendar-view/'s info event dot in the \"+n more\" panel, and an info badge's dot where a badge sits in a popover. The toast has no info kind: its task edge stays --primary, the --primary against --popover entry; month-navigator/ — a mark's dot in a popover; meter/ — the fill's top and bottom edge, in `tone=\"info\"`, where the track is as thick as the fill, on a popover; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; segmented-bar/ — a part in `tone=\"info\"` and its legend square, on a popover or a dialog"
+      "site": "the info tone's dot on a popover panel: calendar-view/'s info event dot in the \"+n more\" panel, and an info badge's dot where a badge sits in a popover. The toast has no info kind: its task edge stays --primary, the --primary against --popover entry; month-navigator/ — a mark's dot in a popover; meter/ — the fill's top and bottom edge, in `tone=\"info\"`, where the track is as thick as the fill, on a popover; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; segmented-bar/ — a part in `tone=\"info\"` and its legend square, on a popover or a dialog; point-map/ — the info dot of the popup's status line, on its --popover"
     },
     {
       "index": 63,
@@ -533,28 +541,28 @@
       "ink": "--ring",
       "against": "--card",
       "min": 3,
-      "site": "month-navigator/ — the inset focus ring of a day, a week number and a chevron on a card (the date components' first kind): --ring against --card, 3.28 at worst (noix light); data-table/cardClasses.ts — a flush card's inset focus ring (ROW_FOCUS_RING) on a card at rest; recipient-field/ — the box's focus ring and a remove button's ring, read against a card; numeric-keypad/ — a key's outset focus ring on its --background gap, read against a card; calendar-view/ — a compact strip day's inset focus ring on the card at rest, and a compact day row's outset ring beyond its gap, on a card; dashboard-grid/ — the resize handle's outset focus ring over a card; chart/LineChart.vue, chart/StackedBarChart.vue — the plot's outset focus ring on its --background gap, read against a card; availability-grid/availabilityGridClasses.ts — a handle's outset focus ring past its gap, and \"Try again\"'s; recurrence-field/recurrenceFieldClasses.ts — the same outset ring on a card"
+      "site": "month-navigator/ — the inset focus ring of a day, a week number and a chevron on a card (the date components' first kind): --ring against --card, 3.28 at worst (noix light); data-table/cardClasses.ts — a flush card's inset focus ring (ROW_FOCUS_RING) on a card at rest; recipient-field/ — the box's focus ring and a remove button's ring, read against a card; numeric-keypad/ — a key's outset focus ring on its --background gap, read against a card; calendar-view/ — a compact strip day's inset focus ring on the card at rest, and a compact day row's outset ring beyond its gap, on a card; dashboard-grid/ — the resize handle's outset focus ring over a card; chart/LineChart.vue, chart/StackedBarChart.vue — the plot's outset focus ring on its --background gap, read against a card; availability-grid/availabilityGridClasses.ts — a handle's outset focus ring past its gap, and \"Try again\"'s; recurrence-field/recurrenceFieldClasses.ts — the same outset ring on a card; input/Input.vue and search-select/SearchSelect.vue — the recipe's outset focus ring of the field and the trigger, read against a card beyond its gap, at every size, `sm` included; sortable-tree/sortableTreeClasses.ts — a row's inset focus ring against a card"
     },
     {
       "index": 83,
       "ink": "--ring",
       "against": "--popover",
       "min": 3,
-      "site": "month-navigator/ — the same inset ring in a popover: --ring against --popover, 3.28 at worst (noix light); the date fields' panel draws it there too (date-picker/CalendarPanel.vue); numeric-keypad/ — a key's outset focus ring on its --background gap, read against a popover; task-list/TaskList.vue — the inset focus ring of a head action, a row action and Show all on the panel; dashboard-grid/ — the move handle's outset focus ring and the caller's strip buttons' rings over the edit strip's --popover; chat/chatClasses.ts — a message toolbar button's inset focus ring on the toolbar's --popover; location-map/ — the map box's, a zoom button's and an attribution link's outset ring in the field's dialog, against the panel beyond the gap; frames/FrameInspector — the sheet's close button's outset ring, read against the sheet's --popover panel; recurrence-field/recurrenceFieldClasses.ts — the same outset ring in a dialog"
+      "site": "month-navigator/ — the same inset ring in a popover: --ring against --popover, 3.28 at worst (noix light); the date fields' panel draws it there too (date-picker/CalendarPanel.vue); numeric-keypad/ — a key's outset focus ring on its --background gap, read against a popover; task-list/TaskList.vue — the inset focus ring of a head action, a row action and Show all on the panel; dashboard-grid/ — the move handle's outset focus ring and the caller's strip buttons' rings over the edit strip's --popover; chat/chatClasses.ts — a message toolbar button's inset focus ring on the toolbar's --popover; location-map/ — the map box's, a zoom button's and an attribution link's outset ring in the field's dialog, against the panel beyond the gap; frames/FrameInspector — the sheet's close button's outset ring, read against the sheet's --popover panel; recurrence-field/recurrenceFieldClasses.ts — the same outset ring in a dialog; button/index.ts — the same ring on a button in a dialog, the destructive-solid confirm button of confirm-dialog/ included, against the panel; point-map/ — the popup's close button's and a link's outset ring in the caller's slot, against the popup's --popover beyond the gap"
     },
     {
       "index": 84,
       "ink": "--ring",
       "against": "--muted",
       "min": 3,
-      "site": "month-navigator/ — the inset focus ring of a day inside the shown range's --muted band: --ring against --muted, 3.01 at worst (noix light); table/TableRow.vue — a body row's inset focus ring (the data table's ROW_FOCUS_RING) on a chosen row's opaque --muted (`data-[state=selected]:bg-muted`), the list row stage 10 draws in a FrameListDetail's list pane; message-list/messageListClasses.ts — the inset focus ring on the active row while the list holds keyboard focus (MESSAGE_LIST_ROW_FOCUS), on its opaque --muted; message-reader/messageReaderClasses.ts — the outer side of the banner buttons' outset ring on the neutral banner's --muted; chat/chatClasses.ts — the active conversation row's inset focus ring while the list holds keyboard focus, on its --muted; timeline-rows/timelineRowsClasses.ts — a neutral block's inset focus-visible ring on its opaque --muted, 3.01 at worst (noix light)"
+      "site": "month-navigator/ — the inset focus ring of a day inside the shown range's --muted band: --ring against --muted, 3.01 at worst (noix light); table/TableRow.vue — a body row's inset focus ring (the data table's ROW_FOCUS_RING) on a chosen row's opaque --muted (`data-[state=selected]:bg-muted`), the list row stage 10 draws in a FrameListDetail's list pane; message-list/messageListClasses.ts — the inset focus ring on the active row while the list holds keyboard focus (MESSAGE_LIST_ROW_FOCUS), on its opaque --muted; message-reader/messageReaderClasses.ts — the outer side of the banner buttons' outset ring on the neutral banner's --muted; chat/chatClasses.ts — the active conversation row's inset focus ring while the list holds keyboard focus, on its --muted; timeline-rows/timelineRowsClasses.ts — a neutral block's inset focus-visible ring on its opaque --muted, 3.01 at worst (noix light); blocking-screen/ — a notice link's outset focus ring, read against the note's --muted beyond its gap; 3.01 at worst (noix light); sortable-tree/sortableTreeClasses.ts — a selected row's inset focus ring on its --muted"
     },
     {
       "index": 85,
       "ink": "--ring",
       "against": "--background",
       "min": 3,
-      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page; frames/FrameInspector — the same separator's ring and rule, and the close button's outset ring, against the page; recipient-field/ — the box's focus ring and a remove button's ring, on its --background gap, read against the page beyond it; numeric-keypad/ — a key's outset focus ring on its --background gap, read against the page; task-list/TaskTray.vue — the trigger's outset focus ring beyond its gap; calendar-view/ — a compact day row's outset focus ring beyond its --background gap; message-list/messageListClasses.ts — the outset ring of the head's, the selection bar's and the end's buttons, against the page; dashboard-grid/ — a move or resize handle's outset focus ring, read against the page beyond the gap; chart/ — a stacked chart's plot, its outset focus ring (tooltip=\"column\" with a label); message-reader/messageReaderClasses.ts — the outset ring of every header and banner control, and of a link inside a following frame; chat/chatClasses.ts — a focused message's inset ring, and the outset ring of the jump pill, a reaction chip, a quote, the stream's buttons and the composer's box; location-map/ — the map box's, a zoom button's and an attribution link's outset ring, against the page beyond the gap; recurrence-field/recurrenceFieldClasses.ts — the outset focus ring of a date's checkbox and of Show more, on the page"
+      "site": "data-table/cardClasses.ts — a card's outset focus ring (CARD_FOCUS_RING, the recipe's ring with its --background gap), read against the page beyond the gap; 3.28 at worst (noix light), the recipe's own floor; frames/FrameListDetail — the separator's outset focus ring round its grip, read against the page beyond the gap, and its hovered or dragged rule, 3px of --ring on the page; frames/FrameInspector — the same separator's ring and rule, and the close button's outset ring, against the page; recipient-field/ — the box's focus ring and a remove button's ring, on its --background gap, read against the page beyond it; numeric-keypad/ — a key's outset focus ring on its --background gap, read against the page; task-list/TaskTray.vue — the trigger's outset focus ring beyond its gap; calendar-view/ — a compact day row's outset focus ring beyond its --background gap; message-list/messageListClasses.ts — the outset ring of the head's, the selection bar's and the end's buttons, against the page; dashboard-grid/ — a move or resize handle's outset focus ring, read against the page beyond the gap; chart/ — a stacked chart's plot, its outset focus ring (tooltip=\"column\" with a label); message-reader/messageReaderClasses.ts — the outset ring of every header and banner control, and of a link inside a following frame; chat/chatClasses.ts — a focused message's inset ring, and the outset ring of the jump pill, a reaction chip, a quote, the stream's buttons and the composer's box; location-map/ — the map box's, a zoom button's and an attribution link's outset ring, against the page beyond the gap; recurrence-field/recurrenceFieldClasses.ts — the outset focus ring of a date's checkbox and of Show more, on the page; blocking-screen/ — a notice link's outset focus ring, read against its --background gap; 3.28 at worst (noix light); input/Input.vue and search-select/SearchSelect.vue — the recipe's outset focus ring of the field and the trigger, read against the page beyond its gap, at every size, `sm` included; button/index.ts — every variant's outset focus ring on its --background gap, the destructive-solid one included, read against the page beyond the gap and never against the fill; point-map/ — a marker's outset focus ring round the pin's head (POINT_MAP_MARKER_FOCUS), the zoom plate's, Show all's and the attribution links' rings and the box's, read against their --background gap; sortable-tree/sortableTreeClasses.ts — a row's inset focus ring against the page; recurrence-field/RecurrenceField.vue — a place select's outset focus ring, read against its --background gap"
     },
     {
       "index": 86,
@@ -563,7 +571,7 @@
       "over": "--card",
       "against": "--ring",
       "min": 3,
-      "site": "data-table/cardClasses.ts — a flush card's inset focus ring on the 50% --muted wash a hovered, chosen or menu-open card takes over --card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role. 3.15 at worst (noix light); a table's row draws the same ring on the same wash. The entry measures the gamma-sRGB composite of a 50% --muted share over --card, which is what a table row's bg-muted/50 draws; the card draws color-mix(in oklab, var(--muted) 50%, var(--card)), which the gate cannot read, so for the card this entry is a stand-in. By hand on the oklab mix, with the gate's maths, the ring reads 8.95 11.27 9.23 6.04 3.14 7.04 in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark; a dark figure is the lower of the two dark preludes), 3.14 at worst in noix light, 0.01 under this entry's reading; calendar-view/ — a hovered compact strip day's inset focus ring on its 50% --muted wash over the card; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for)"
+      "site": "data-table/cardClasses.ts — a flush card's inset focus ring on the 50% --muted wash a hovered, chosen or menu-open card takes over --card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role. 3.15 at worst (noix light); a table's row draws the same ring on the same wash. The entry measures the gamma-sRGB composite of a 50% --muted share over --card, which is what a table row's bg-muted/50 draws; the card draws color-mix(in oklab, var(--muted) 50%, var(--card)), which the gate cannot read, so for the card this entry is a stand-in. By hand on the oklab mix, with the gate's maths, the ring reads 8.95 11.27 9.23 6.04 3.14 7.04 in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark; a dark figure is the lower of the two dark preludes), 3.14 at worst in noix light, 0.01 under this entry's reading; calendar-view/ — a hovered compact strip day's inset focus ring on its 50% --muted wash over the card; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); sortable-tree/sortableTreeClasses.ts — a row's inset focus ring on its 50% --muted hover wash over a card"
     },
     {
       "index": 87,
@@ -590,7 +598,7 @@
       "over": "--background",
       "against": "--ring",
       "min": 3,
-      "site": "table/TableRow.vue — a body row's inset focus ring (the data table's ROW_FOCUS_RING) on the 50% --muted wash a hovered row takes over the page (`hover:bg-muted/50`), the list row stage 10 draws in a FrameListDetail's list pane. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role; 8.95 12.00 9.25 6.32 3.15 7.42 in house order, 3.15 at worst (noix light). The same ring on a chosen row's opaque --muted is the month navigator's --ring against --muted entry (3.01 at worst)"
+      "site": "table/TableRow.vue — a body row's inset focus ring (the data table's ROW_FOCUS_RING) on the 50% --muted wash a hovered row takes over the page (`hover:bg-muted/50`), the list row stage 10 draws in a FrameListDetail's list pane. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role; 8.95 12.00 9.25 6.32 3.15 7.42 in house order, 3.15 at worst (noix light). The same ring on a chosen row's opaque --muted is the month navigator's --ring against --muted entry (3.01 at worst); sortable-tree/sortableTreeClasses.ts — a row's inset focus ring on its 50% --muted hover wash over the page"
     },
     {
       "index": 94,
@@ -662,7 +670,7 @@
       "over": "--background",
       "against": "--primary",
       "min": 3,
-      "site": "data-table/ — the drop mark a data table row takes while something dragged is over it and the row takes it (ROW_DROP_MARK and CELL_DROP_MARK, data-table/dataTableDragClasses.ts): its dashed 2px --primary edge, inner side, read against the 10% --primary wash it encloses over the page; breadcrumbs/ — a drop-marked crumb's dashed edge on the same wash over the page (BREADCRUMBS_LINK_DROP). The entry names the wash as the ink and the edge as the ground, because a ground is a bare role and a ratio reads the same either way round; 7.89 11.35 8.21 6.04 5.03 7.08 in house order, 5.03 at worst (noix light)"
+      "site": "data-table/ — the drop mark a data table row takes while something dragged is over it and the row takes it (ROW_DROP_MARK and CELL_DROP_MARK, data-table/dataTableDragClasses.ts): its dashed 2px --primary edge, inner side, read against the 10% --primary wash it encloses over the page; breadcrumbs/ — a drop-marked crumb's dashed edge on the same wash over the page (BREADCRUMBS_LINK_DROP). The entry names the wash as the ink and the edge as the ground, because a ground is a bare role and a ratio reads the same either way round; 7.89 11.35 8.21 6.04 5.03 7.08 in house order, 5.03 at worst (noix light); sortable-tree/sortableTreeClasses.ts — the \"into\" mark's dashed edge on its inner side, over the page"
     },
     {
       "index": 117,
@@ -671,7 +679,7 @@
       "over": "--card",
       "against": "--primary",
       "min": 3,
-      "site": "data-table/ — the same edge on a row of a table drawn on a card, against the 10% --primary wash over --card; 7.89 9.80 8.21 5.50 5.03 6.36 in house order, 5.03 at worst (noix light)"
+      "site": "data-table/ — the same edge on a row of a table drawn on a card, against the 10% --primary wash over --card; 7.89 9.80 8.21 5.50 5.03 6.36 in house order, 5.03 at worst (noix light); sortable-tree/sortableTreeClasses.ts — the \"into\" mark's dashed edge on its inner side, over a card"
     },
     {
       "index": 118,
@@ -681,7 +689,7 @@
       "against": "--background",
       "min": 3,
       "enforced": false,
-      "site": "data-table/ — the drop mark's 10% --primary wash alone, read against the page; breadcrumbs/ — a drop-marked crumb's wash; 1.18 1.18 1.18 1.16 1.15 1.16 in house order"
+      "site": "data-table/ — the drop mark's 10% --primary wash alone, read against the page; breadcrumbs/ — a drop-marked crumb's wash; 1.18 1.18 1.18 1.16 1.15 1.16 in house order; sortable-tree/sortableTreeClasses.ts — the \"into\" mark's wash against the page"
     },
     {
       "index": 119,
@@ -691,7 +699,7 @@
       "against": "--card",
       "min": 3,
       "enforced": false,
-      "site": "data-table/ — the drop mark's 10% --primary wash alone on a table drawn on a card, read against --card; 1.18 1.24 1.18 1.17 1.15 1.18 in house order"
+      "site": "data-table/ — the drop mark's 10% --primary wash alone on a table drawn on a card, read against --card; 1.18 1.24 1.18 1.17 1.15 1.18 in house order; sortable-tree/sortableTreeClasses.ts — the \"into\" mark's wash against a card"
     },
     {
       "index": 120,
@@ -701,7 +709,7 @@
       "against": "--ring",
       "min": 3,
       "enforced": false,
-      "site": "data-table/ — the inset focus-visible ring (ROW_FOCUS_RING) of an activatable row that is drop-marked, on the mark's 10% --primary wash over the page. The entry names the wash as the ink and the ring as the ground, because a ground is a bare role; 7.89 11.35 8.21 6.04 2.85 7.08 in house order, 2.85 in noix light, under 3:1"
+      "site": "data-table/ — the inset focus-visible ring (ROW_FOCUS_RING) of an activatable row that is drop-marked, on the mark's 10% --primary wash over the page. The entry names the wash as the ink and the ring as the ground, because a ground is a bare role; 7.89 11.35 8.21 6.04 2.85 7.08 in house order, 2.85 in noix light, under 3:1; sortable-tree/sortableTreeClasses.ts — a row's inset focus ring under the \"into\" mark, over the page (2.85 in noix light, the owner's ring bundle)"
     },
     {
       "index": 121,
@@ -711,7 +719,7 @@
       "against": "--ring",
       "min": 3,
       "enforced": false,
-      "site": "data-table/ — the same ring on a drop-marked row of a table drawn on a card, on the mark's 10% --primary wash over --card: the --primary twin of the calendar's info ring entry, kept apart from it so that a theme that binds --info does not move it; 7.89 9.80 8.21 5.50 2.85 6.36 in house order, 2.85 in noix light, under 3:1"
+      "site": "data-table/ — the same ring on a drop-marked row of a table drawn on a card, on the mark's 10% --primary wash over --card: the --primary twin of the calendar's info ring entry, kept apart from it so that a theme that binds --info does not move it; 7.89 9.80 8.21 5.50 2.85 6.36 in house order, 2.85 in noix light, under 3:1; sortable-tree/sortableTreeClasses.ts — a row's inset focus ring under the \"into\" mark, over a card (2.85 in noix light, the owner's ring bundle)"
     },
     {
       "index": 122,
@@ -811,6 +819,24 @@
       "against": "--muted-foreground",
       "min": 3,
       "site": "tree-nav/treeNavClasses.ts — the spinner a folder that waits for its children draws in the chevron's place (TREE_NAV_TOGGLE_SPINNER, Spinner's arc in the toggle's --muted-foreground), and the shipped chevron (TREE_NAV_TOGGLE), on a drop-marked folder: the 10% --primary drop wash over the --sidebar column, spelled the wash as the ink and the arc as the ground, because a ground is a bare role and a ratio reads the same either way round; 3.85 5.59 4.47 6.13 4.57 6.44 in house order, 3.85 at worst (kingfisher light)"
+    },
+    {
+      "index": 144,
+      "ink": "--primary",
+      "alpha": 0.1,
+      "over": "--background",
+      "against": "--muted-foreground",
+      "min": 3,
+      "site": "sortable-tree/sortableTreeClasses.ts — the handle, the chevron and the action glyphs on a row that carries the \"into\" mark (SORTABLE_TREE_ROW_DROP): the 10% --primary wash over the page, spelled the wash as the ink and the glyph as the ground, because a ground is a bare role and a ratio reads the same either way round; 4.00 6.47 4.76 6.72 4.81 7.18 in house order, 4.00 at worst (kingfisher light)"
+    },
+    {
+      "index": 145,
+      "ink": "--primary",
+      "alpha": 0.1,
+      "over": "--card",
+      "against": "--muted-foreground",
+      "min": 3,
+      "site": "sortable-tree/sortableTreeClasses.ts — the handle, the chevron and the action glyphs on a row that carries the \"into\" mark: the 10% --primary wash over a card, spelled the wash as the ink and the glyph as the ground; 4.00 5.59 4.76 6.13 4.81 6.44 in house order, 4.00 at worst (kingfisher light)"
     }
   ]
 }

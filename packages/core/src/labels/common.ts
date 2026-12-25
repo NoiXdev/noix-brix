@@ -180,3 +180,59 @@ export const presenceUnknown: UiLabels['presenceUnknown'] = 'Unknown';
 
 /** The `presenceHidden` label's English default. */
 export const presenceHidden: UiLabels['presenceHidden'] = 'Status hidden';
+
+/** The `locationMapZoomIn` label's English default, read by the location map and the point map. */
+export const locationMapZoomIn: UiLabels['locationMapZoomIn'] = 'Zoom in';
+
+/** The `locationMapZoomOut` label's English default, read by the location map and the point map. */
+export const locationMapZoomOut: UiLabels['locationMapZoomOut'] = 'Zoom out';
+
+/** The `locationMapLoading` label's English default, read by the location map and the point map. */
+export const locationMapLoading: UiLabels['locationMapLoading'] = 'Loading the map…';
+
+// The tree carry's words, read by the tree navigation and the sortable tree (stage 20).
+
+/** The `treeNavMove` label's English default. */
+export const treeNavMove: UiLabels['treeNavMove'] = 'Move';
+
+/** The `treeNavPickedUpIn` label's English default. */
+export const treeNavPickedUpIn: UiLabels['treeNavPickedUpIn'] =
+    '{label} picked up, in {folder}, {position} of {count}.';
+
+/** The `treeNavPickedUpTop` label's English default. */
+export const treeNavPickedUpTop: UiLabels['treeNavPickedUpTop'] =
+    '{label} picked up, at the top, {position} of {count}.';
+
+/** The `treeNavMovedIn` label's English default. */
+export const treeNavMovedIn: UiLabels['treeNavMovedIn'] = 'In {folder}, {position} of {count}.';
+
+/** The `treeNavMovedTop` label's English default. */
+export const treeNavMovedTop: UiLabels['treeNavMovedTop'] = 'At the top, {position} of {count}.';
+
+/** The `treeNavDroppedIn` label's English default. */
+export const treeNavDroppedIn: UiLabels['treeNavDroppedIn'] =
+    '{label} dropped in {folder}, {position} of {count}.';
+
+/** The `treeNavDroppedTop` label's English default. */
+export const treeNavDroppedTop: UiLabels['treeNavDroppedTop'] =
+    '{label} dropped at the top, {position} of {count}.';
+
+/** The `treeNavCancelledIn` label's English default. */
+export const treeNavCancelledIn: UiLabels['treeNavCancelledIn'] =
+    'Cancelled. {label} is back in {folder}, {position} of {count}.';
+
+/** The `treeNavCancelledTop` label's English default. */
+export const treeNavCancelledTop: UiLabels['treeNavCancelledTop'] =
+    'Cancelled. {label} is back at the top, {position} of {count}.';
+
+/** The `treeNavRefused` label's English default. */
+export const treeNavRefused: UiLabels['treeNavRefused'] = '{label} was not moved: {reason}';
+
+/** The `treeNavHintPlace` label's English default. */
+export const treeNavHintPlace: UiLabels['treeNavHintPlace'] = 'place';
+
+/** The `treeNavHintOut` label's English default. */
+export const treeNavHintOut: UiLabels['treeNavHintOut'] = 'out';
+
+/** The `treeNavHintCancel` label's English default. */
+export const treeNavHintCancel: UiLabels['treeNavHintCancel'] = 'put back';

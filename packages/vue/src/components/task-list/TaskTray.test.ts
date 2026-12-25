@@ -92,6 +92,9 @@ describe('TaskTray', () => {
         const badge = slot('task-tray-failed')!;
         expect(badge.textContent).toBe('1 failed');
         expect(classes(badge)).toEqual(tokens(TASK_TRAY_FAILED));
+        // Stage 22, D-3 A: the solid destructive fill's own ink, never the page's.
+        expect(classes(badge)).toContain('text-destructive-foreground');
+        expect(classes(badge)).not.toContain('text-background');
     });
 
     it("draws the summary bar from summaryValue, indeterminate without it, full in the outcome's tone when nothing is left", async () => {

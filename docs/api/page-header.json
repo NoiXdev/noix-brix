@@ -75,6 +75,11 @@
             "description": "A back link of your own, in place of the one `backTo` draws."
           },
           {
+            "name": "leading",
+            "props": "",
+            "description": "A visual before the title block, outside the heading element."
+          },
+          {
             "name": "title",
             "props": "",
             "description": "The heading's content, in place of `title`."
@@ -170,6 +175,15 @@
             "default": null,
             "description": "Called with a string `backTo` and the press for a primary press without modifier keys on the back link, so the application can route it: cancel the event and navigate. It overrides the application's link door for the back link.",
             "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "leading",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A visual before the title block: an avatar, an initials disc, a logo or an icon, drawn outside the heading element. Decorative content carries `aria-hidden` (or an empty `alt`); a meaningful image carries its own name. The heading's accessible name stays the title.",
+            "kind": "render",
             "source": "brix"
           },
           {

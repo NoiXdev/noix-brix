@@ -76,6 +76,7 @@ describe('the navigation page', () => {
             "the rail's cascade, two links deep",
             'the complete drawer, from the menu button',
             'the drawer over the page',
+            "the tab bar's More sheet",
         ]);
     });
 
@@ -175,6 +176,53 @@ describe('the navigation page', () => {
             await states[2]!.close();
         });
         expect(byTestId('nav-drawer')).toBeNull();
+    });
+
+    // Reddened by: dropping a scene, losing the frame's tab bar prop (the bar would be fixed), or
+    // marking the wrong entry current in a scene.
+    it("draws the tab bar's scenes inside a frame, each with its own current entry", () => {
+        mountPage();
+        const scene = (id: string) => byTestId(id)!;
+        const current = (id: string) =>
+            [...scene(id).querySelectorAll('[data-slot="nav-tab"][aria-current="page"]')].map(
+                (tab) => tab.textContent ?? '',
+            );
+        expect(current('nav-tab-bar-rest')[0]).toContain('Bench');
+        expect(current('nav-tab-bar-sheet')).toEqual([]);
+        expect(
+            scene('nav-tab-bar-sheet')
+                .querySelector('[data-slot="nav-tab-more"]')!
+                .hasAttribute('data-current'),
+        ).toBe(true);
+        expect(current('nav-tab-bar-touch')[0]).toContain('Parts');
+        expect(scene('nav-tab-bar-touch').textContent).toContain('Customers and suppliers');
+        expect(
+            scene('nav-tab-bar-touch').closest('[data-brix-control-size="touch"]'),
+        ).not.toBeNull();
+        for (const id of ['nav-tab-bar-rest', 'nav-tab-bar-sheet', 'nav-tab-bar-touch']) {
+            expect(scene(id).classList.contains('fixed')).toBe(false);
+            expect(scene(id).closest('[data-slot="frame-tab-bar"]')).not.toBeNull();
+        }
+    });
+
+    it("opens the tab bar's More sheet on the column's ground and closes it on Escape", async () => {
+        // Reddened by: dropping `more` from the resting scene, which leaves the walk no sheet.
+        mountPage();
+        const states = declared.current!;
+        const sheet = () => document.querySelector('[data-slot="nav-tab-sheet"]');
+        expect(sheet()).toBeNull();
+
+        await act(async () => {
+            await states[3]!.open();
+        });
+        expect(sheet()!.getAttribute('role')).toBe('dialog');
+        expect(sheet()!.textContent).toContain('Invoices');
+        expect(sheet()!.textContent).toContain('Mara Linden');
+
+        await act(async () => {
+            await states[3]!.close();
+        });
+        expect(sheet()).toBeNull();
     });
 
     it('draws the counts, says the total on the menu button and opens the complete drawer', async () => {

@@ -2,11 +2,11 @@ import type { Chart, Plugin } from 'chart.js';
 
 /**
  * The drawing plugins of the line chart, private to the family: the crosshair with its points,
- * the threshold lines with their bands and labels, and the casing a series line runs in over an
- * area. Each reads its state from the chart's own
- * options (`plugins.brixCrosshair`, `plugins.brixThresholds`), which the component builds, so a
- * new crosshair position or threshold reaches the canvas as an options change and nothing here
- * keeps state. Every colour arrives as a value the canvas can paint, already read from its role.
+ * the threshold lines with their bands and labels, the casing a series line runs in over an
+ * area or a range, and the range bands. Each reads its state from the chart's own options
+ * (`plugins.brixCrosshair`, `plugins.brixThresholds`, `plugins.brixRange`), which the component
+ * builds, so a new crosshair position, threshold or band reaches the canvas as an options change
+ * and nothing here keeps state. Every colour arrives as a value the canvas can paint, already read from its role.
  */
 
 /**
@@ -350,6 +350,93 @@ export const casingPlugin: Plugin<'line', CasingOptions> = {
             open = true;
         });
         ctx.stroke();
+        ctx.restore();
+    },
+};
+
+/** One series' range as the plugin draws it: a low and a high per timestamp, and its wash. */
+export interface RangeBand {
+    /** The x of every place, in epoch ms. */
+    x: number[];
+    low: (number | null)[];
+    high: (number | null)[];
+    /** The fill, the series role at 14% (`washOf(colour, 0.14)`). */
+    wash: string;
+}
+
+/** The range bands of the shown series, in order; none while no shown series has a range. */
+export interface RangeOptions {
+    bands: RangeBand[];
+}
+
+/**
+ * The places a band runs over: runs of two or more consecutive places that have both a low and a
+ * high. A gap in either ends the run, and a place alone between gaps takes no band.
+ */
+export function rangeRuns(low: (number | null)[], high: (number | null)[]): number[][] {
+    const runs: number[][] = [];
+    let run: number[] = [];
+    const length = Math.max(low.length, high.length);
+    for (let at = 0; at < length; at++) {
+        const both = typeof low[at] === 'number' && typeof high[at] === 'number';
+        if (both) {
+            run.push(at);
+            continue;
+        }
+        if (run.length > 1) runs.push(run);
+        run = [];
+    }
+    if (run.length > 1) runs.push(run);
+    return runs;
+}
+
+/**
+ * The range band of a series: the shape between its low and its high, along the high and back
+ * along the low, filled in its wash before anything else is drawn, so it sits under the grid as an
+ * area does. It is clipped to the plot, so a fixed `yDomain` cuts it at the plot's edge. A low
+ * above its high at a place is drawn between the two all the same.
+ */
+export const rangePlugin: Plugin<'line', RangeOptions> = {
+    id: 'brixRange',
+    beforeDraw(chart, _args, options) {
+        const bands = options.bands ?? [];
+        if (bands.length === 0) return;
+        const { ctx, chartArea, scales } = chart;
+        const xScale = scales.x;
+        const yScale = scales.y;
+        if (xScale === undefined || yScale === undefined) return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(
+            chartArea.left,
+            chartArea.top,
+            chartArea.right - chartArea.left,
+            chartArea.bottom - chartArea.top,
+        );
+        ctx.clip();
+        for (const band of bands) {
+            const runs = rangeRuns(band.low, band.high);
+            if (runs.length === 0) continue;
+            ctx.fillStyle = band.wash;
+            ctx.beginPath();
+            for (const run of runs) {
+                run.forEach((at, step) => {
+                    const x = xScale.getPixelForValue(band.x[at]!);
+                    const y = yScale.getPixelForValue(band.high[at]!);
+                    if (step === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                for (let step = run.length - 1; step >= 0; step--) {
+                    const at = run[step]!;
+                    ctx.lineTo(
+                        xScale.getPixelForValue(band.x[at]!),
+                        yScale.getPixelForValue(band.low[at]!),
+                    );
+                }
+                ctx.closePath();
+            }
+            ctx.fill();
+        }
         ctx.restore();
     },
 };

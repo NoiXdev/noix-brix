@@ -47,6 +47,16 @@ type AppearanceSegmentProps = {
      * order, wrapping, and ArrowDown from the first is the second, beside it.
      */
     columns?: 2;
+    /**
+     * The `segment` layout's look: the group alone at its container's full width, its
+     * options sharing it at `px-1`. The picker's root is the `appearance` container, so the
+     * two thresholds read the picker's own width: a glyph gives way below 14.25rem, and the
+     * theme group stacks its options as full-width rows below 17.5rem, swatch and whole name
+     * kept. Stacked, it is still one radiogroup with the same keys.
+     */
+    segment?: boolean;
+    /** The id of a drawn heading that names the group, in place of its `aria-label`. */
+    labelledBy?: string;
 };
 
 /** The `d` of the check that marks the selected theme, as in the approved design. */
@@ -65,7 +75,12 @@ export function AppearanceSegment({
     glyphs = true,
     checks = true,
     columns,
+    segment = false,
+    labelledBy,
 }: AppearanceSegmentProps) {
+    /** Whether the options stack below 17.5rem: the theme group of the `segment` layout only. */
+    const stacks = segment && group.name === 'theme';
+
     /**
      * A radiogroup is one tab stop, not one per option: the checked option is the stop and
      * the arrow keys move from there. When the value in force is not on offer — a theme
@@ -105,13 +120,17 @@ export function AppearanceSegment({
             // A full-width group shares the row evenly and takes the smaller type, which is
             // what lets three options fit the popover's panel.
             full && 'min-w-0 flex-1 px-2 text-xs',
+            segment && 'min-w-0 flex-1 px-1 text-xs',
+            stacks &&
+                '@max-[17.5rem]/appearance:flex-none @max-[17.5rem]/appearance:justify-start @max-[17.5rem]/appearance:px-2',
         );
     }
 
     return (
         <div
             role="radiogroup"
-            aria-label={group.title}
+            aria-label={labelledBy ? undefined : group.title}
+            aria-labelledby={labelledBy}
             aria-describedby={group.describedBy}
             data-testid={`appearance-${group.name}`}
             className={cn(
@@ -122,10 +141,11 @@ export function AppearanceSegment({
                 // horizontal scrollbar. Wrapping is the honest answer there — the labels
                 // stay whole.
                 'border-border bg-muted flex flex-wrap gap-0.5 rounded-lg border p-0.5',
-                !full && 'w-fit',
+                !full && !segment && 'w-fit',
                 // Wins over `flex` in `cn` (one display group); `gap-0.5` spaces both axes,
                 // and an option's `flex-1` is inert in the grid's equal tracks.
                 columns === 2 && 'grid grid-cols-2',
+                stacks && '@max-[17.5rem]/appearance:flex-col',
             )}
             onKeyDown={move}
         >
@@ -138,7 +158,7 @@ export function AppearanceSegment({
                     tabIndex={index === tabStop ? 0 : -1}
                     disabled={group.disabled}
                     variant={option.value === group.selected ? 'default' : 'ghost'}
-                    size={full ? 'sm' : 'default'}
+                    size={full || segment ? 'sm' : 'default'}
                     className={optionClass(option)}
                     data-testid={`appearance-${group.name}-${option.value}`}
                     onClick={() => group.choose(option.value)}
@@ -154,6 +174,7 @@ export function AppearanceSegment({
                         />
                     ) : option.glyph && glyphs ? (
                         <svg
+                            className={segment ? '@max-[14.25rem]/appearance:hidden' : undefined}
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"

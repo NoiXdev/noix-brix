@@ -15,6 +15,9 @@ import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import {
     BENCH_ZONE,
+    bayGlueLimit,
+    bayHours,
+    bayTemperatures,
     benchCapacity,
     benchHours,
     benchSeries,
@@ -69,6 +72,11 @@ const euros = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR
 const benchArea: LineSeries[] = benchSeries.map((series, index) =>
     index === 0 ? { ...series, area: true } : series,
 );
+
+// The front bay alone, with its range: the line chart's band between a low and a high.
+const frontBay = bayTemperatures.slice(0, 1);
+// The bays' chart with the back bay hidden: its line and its band go together.
+const bayHidden = ref<string[]>(['back']);
 
 const week = ref('Week 47');
 
@@ -239,6 +247,71 @@ onBeforeUnmount(() => clearInterval(timer));
                         />
                     </CardContent>
                 </Card>
+            </DemoBlock>
+
+            <DemoBlock
+                title="A range band"
+                note="Each bay's temperature in two-hour buckets: the average is the line and the lowest
+                      and highest reading the band behind it, a 14% wash of the series role under the
+                      grid. The line runs in a casing of the card, so it reads on the card and not on
+                      its band. Focus a chart and use the arrow keys: the readout writes the range under
+                      each value and the status line says it. The back bay's sensor was off at 16:00,
+                      so its band and its line have a gap there."
+            >
+                <div class="grid gap-4">
+                    <Card class="overflow-visible">
+                        <CardHeader>
+                            <CardTitle>Front bay temperature</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <LineChart
+                                label="Front bay temperature"
+                                :timestamps="bayHours"
+                                :series="frontBay"
+                                :time-zone="BENCH_ZONE"
+                                y-unit="°C"
+                            />
+                        </CardContent>
+                    </Card>
+                    <Card class="overflow-visible">
+                        <CardHeader>
+                            <CardTitle>Bay temperature</CardTitle>
+                            <CardDescription>
+                                Two ranges overlapping, and a warning threshold with its band above
+                                26 °C.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <LineChart
+                                label="Bay temperature"
+                                :timestamps="bayHours"
+                                :series="bayTemperatures"
+                                :thresholds="bayGlueLimit"
+                                :time-zone="BENCH_ZONE"
+                                y-unit="°C"
+                            />
+                        </CardContent>
+                    </Card>
+                    <Card class="overflow-visible">
+                        <CardHeader>
+                            <CardTitle>Bay temperature, the back bay hidden</CardTitle>
+                            <CardDescription>
+                                Hidden in the legend, the line of a series and its band go together.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <LineChart
+                                v-model:hidden-series="bayHidden"
+                                label="Bay temperature, the back bay hidden"
+                                :timestamps="bayHours"
+                                :series="bayTemperatures"
+                                :thresholds="bayGlueLimit"
+                                :time-zone="BENCH_ZONE"
+                                y-unit="°C"
+                            />
+                        </CardContent>
+                    </Card>
+                </div>
             </DemoBlock>
 
             <DemoBlock

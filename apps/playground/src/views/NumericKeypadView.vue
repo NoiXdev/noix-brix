@@ -283,7 +283,7 @@ onBeforeUnmount(() => clearTimeout(check));
                         :interactive="false"
                     />
                     <p v-if="mismatch" role="alert" class="text-destructive text-sm">
-                        The PINs do not match. Enter it again.
+                        The PINs do not match. Enter the PIN again.
                     </p>
                     <p
                         v-if="matched"

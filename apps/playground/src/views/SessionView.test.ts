@@ -27,6 +27,23 @@ describe('the session page', () => {
         expect(at('session-ended-reason')?.textContent).toContain('Your session has expired.');
     });
 
+    it('keeps the warning open with an alert when the sign-out fails', async () => {
+        // Reddened by: dropping `:error` from the dialogs or the failing sign-out from the page.
+        const page = mount(SessionView, { attachTo: document.body });
+        await flushPromises();
+        await press(page, 'Warning, sign-out fails');
+        expect(at('session-error')).toBeNull();
+        at('session-logout')!.click();
+        await new Promise((resolve) => setTimeout(resolve, 450));
+        await flushPromises();
+        expect(at('session-warning')).not.toBeNull();
+        expect(at('session-ended')).toBeNull();
+        expect(at('session-error')?.getAttribute('role')).toBe('alert');
+        expect(at('session-error')?.textContent).toContain('Signing out failed');
+        await press(page, 'Show the warning');
+        expect(at('session-error')).toBeNull();
+    });
+
     it('signs Pavel in again inside the ended dialog and holds the success state', async () => {
         // Reddened by: dropping the body, `sign-in-form` or `signed-in-again` from the block.
         vi.useFakeTimers();
@@ -51,7 +68,12 @@ describe('the session page', () => {
         expect(document.body.textContent).not.toContain('Signing in…');
         await vi.advanceTimersByTimeAsync(800);
         await flushPromises();
-        expect(document.body.textContent).toContain('You are signed in again');
+        // The success state is worded by the page, not by the catalogue.
+        expect(document.body.textContent).toContain('Back at the bench');
+        expect(document.body.textContent).toContain(
+            'Your bench notes are kept. If a save failed, save again.',
+        );
+        expect(document.body.textContent).not.toContain('You are signed in again');
         vi.useRealTimers();
     });
 });

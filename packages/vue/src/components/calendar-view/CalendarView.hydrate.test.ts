@@ -52,4 +52,32 @@ describe('CalendarView under a server', () => {
         expect(error).not.toHaveBeenCalled();
         app.unmount();
     });
+
+    it('hydrates the wall without a warning, its server markup marking no today', async () => {
+        const Wall = {
+            render: () =>
+                h(CalendarView, {
+                    date: '2026-12-09',
+                    view: 'week',
+                    layout: 'wall',
+                    events,
+                    timeZone: 'Europe/Berlin',
+                }),
+        };
+        const html = await renderToString(createSSRApp(Wall));
+        expect(html).toContain('data-layout="wall"');
+        expect(html).not.toContain('data-today');
+        const warn = vi.spyOn(console, 'warn');
+        const error = vi.spyOn(console, 'error');
+        const host = document.createElement('div');
+        host.innerHTML = html;
+        document.body.append(host);
+        const app = createSSRApp(Wall);
+        app.config.warnHandler = (message) => console.warn(message);
+        app.mount(host);
+        await nextTick();
+        expect(warn).not.toHaveBeenCalled();
+        expect(error).not.toHaveBeenCalled();
+        app.unmount();
+    });
 });

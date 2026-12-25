@@ -358,7 +358,21 @@ Both packages draw every `to` link through one door (ADR 0029): `createLinkDoor`
 - **Seen in jsdom only.** Every door case runs against a stand-in link component and a stand-in
   `navigate`; no real router's link component (vue-router's, a framework's) has been mounted
   under a door, and no browser has followed a door's link. The playground's breadcrumbs page draws
-  one trail through a stand-in with prop `href` in both playgrounds; it was not looked at.
+  one trail through a stand-in with prop `href` in both playgrounds; it was not looked at. That
+  includes the hold on `aria-current` (`guardCurrent`, in each package's link door module): it was
+  measured against a stand-in that writes `aria-current="page"` and `data-status="active"` after
+  the props it is handed, by a prefix match, and renders again on a location store of its own;
+  no real router whose link marks the active route itself has been mounted. Between the router's
+  write and the hold there is one microtask (the `MutationObserver`), and a server's markup
+  carries the router's attribute until the page is mounted. In React the hold needs the link to
+  pass the ref on; one that drops it keeps the router's `aria-current`, with no warning.
+  The hold also wraps a Vue application's registered `RouterLink` when there is no door, so a part
+  that gives no `aria-current` (a stat tile, a card, a back link, a menu row, a calendar event
+  link) no longer carries vue-router's exact-active one: brix is the authority there too, by
+  decision. Not held in Vue: a link component that renders a fragment (no single root element to
+  watch), and one whose inner root element is swapped for another on an update of its own that
+  the part's vnode hooks do not see, where the observer stays on the old element. Not held in
+  React: a link component that does not pass the ref on to its anchor.
 - **A toast with a route object and no way to draw it keeps its link's clock.** With no door, or
   a door with no component and no `href` for that object, the toast draws no link
   (`ToastHost.vue`, `ToastHost.tsx`, `toastLink`), but it still carries a link for the default
@@ -900,6 +914,68 @@ The settings, empty state, copy, data table and QR code pages were walked with `
 browser pane, which is Chromium, in three themes and both modes (`docs/design/README.md`, "Stage
 6"). They were not looked at in Safari or Firefox, and the data table's declared open states were
 not driven. **Repair:** the same walk in the other two engines.
+
+### A layer's claimed Escape still reaches the layer round it, cancelled (Vue)
+
+Since issue 178, the Vue `PopoverPanel` and `DateField` claim an Escape pressed inside their open
+layer (`preventDefault()` on the layer's own element) and close the layer themselves, so a
+container that closes on a `document` keydown and skips a cancelled key stays open. Since issue
+188 `DialogSurface` does the same, and with it `Dialog` and every family drawn on it. The key is not
+stopped. The engine's own listener is on the `window`, after the document, and by the time it runs
+in a browser the closed layer has left the engine's stack, so an outer layer of the engine's (a
+`Dialog` round the picker, or round a dialog opened from inside it) is the topmost one and emits its
+`escape-key-down` with a key that is already cancelled. The dialog does not close, because the
+engine dismisses only a key nobody cancelled; but a consumer whose `escape-key-down` does something
+of its own (asks whether to discard changes) does it when someone only closed a picker or an inner
+dialog in the dialog. `Dialog`'s own `confirmDiscard` asks on the close the surface reports, not on
+the key, and is not affected. The DateField input's Escape did the same before. jsdom runs no
+microtasks between the listeners and does not show it.
+**Not taken:** stopping the key at the layer as well (`stopPropagation()`, as `AppearancePicker` and
+`takeListEscape` do), which no listener above it would then hear at all; the React shell, whose
+engine cancels the key from the document's capture phase, stops nothing, and a document listener
+that ignores `defaultPrevented` would then read the two packages differently. **Decision for the
+owner.**
+
+Which layer is topmost is read from the page, not from the engine's stack, which the engine does
+not export (`lib/layerEscape.ts`): the claim is made only while the layer is the last open
+`[data-dismissable-layer]` in document order. Since Vue 3.5 a `Teleport` inserts its anchors when
+it mounts, so a teleported layer's place follows mount order, not open order, and the two orders
+agree only for the layers drawn from inside the panel (a tooltip on a control in it, a layer drawn
+in place, a dialog opened from a control in a dialog, the discard question). Elsewhere the rule
+falls back to the behaviour from before issue 178: a later-placed layer that is lower in the stack,
+or one that carries the attribute without being in the engine's stack (the rich editor's mention
+list, a consumer's own `data-dismissable-layer`, an `Editable` root), makes the layer stand down,
+and the engine closes it with the key unclaimed. That case is likelier with dialogs than with
+panels: two sibling dialogs opened against the order they are declared in (a session dialog
+mounted beside the application's own, opened first) leave the Escape in the one on top unclaimed,
+so a container under both closes with it (`Dialog.escape.test.ts` holds the fallback). **Repair:**
+the engine's own stack, if it ever exports one.
+
+### A key pressed in the user menu's slot reaches no document listener (Vue)
+
+The Vue `UserMenu` stops every keydown but Escape pressed inside its `content` slot with the DOM's
+own `stopPropagation()` (`stopAtSlot`, `user-menu/UserMenu.vue`), so the menu engine's panel
+handler does not move the focus to a row on an arrow, Home, End or a typed letter. The engine
+listens on the panel element itself and reads nothing a slot could set short of
+`preventDefault()`, which would also cancel typing and Space in the slot's controls. So a
+listener on the document (an application's own shortcut keys) does not hear a key typed in the
+slot. The React family ends only React's dispatch there and the native key goes on, so the two
+packages differ. **Repair:** an engine option to leave the keys of a region inside its panel
+alone, if the engine ever offers one.
+
+### A row menu reads its anchor's scroll from the tree, not the layout
+
+A row menu (`ContextMenu`, `RowActions`, a data table's row menu, the tree navigation's) closes
+on a scroll of the window, the document or an element that holds its anchor, and on no other
+(core's `scrollClosesRowMenu`, #191). It listens on the window in the capture phase. Three
+cases fall outside that. A scroll **inside** a shadow root never reaches the window listener,
+because `scroll` is not composed, so a scroll container inside a widget's root (ADR 0044)
+leaves the menu open as its row moves; this was so before the rule as well. A scroll beside
+the anchor that reflows the page and moves it (content that grows as it scrolls) leaves the
+menu open. And a sticky or fixed anchor, which a page scroll does not move, still closes the
+menu on one. **Repair:** for the first, a listener on each shadow root between the anchor and
+the document; for the other two, compare the anchor's box at the open with its box at the
+scroll, in a browser test, since jsdom lays nothing out.
 
 ### Label wording the catalogues leave open
 
@@ -3282,8 +3358,8 @@ Listed only so this file is not read as the whole picture.
 ## Button loading: what the work did not see
 
 - **A busy button still answers the pointer**: the recipe's 1px press nudge and every variant's
-  `hover:` fill apply while busy (a busy destructive button hovered reads its recorded hover figures,
-  3.83 in kingfisher light), and the busy split button's faded arrow keeps the default cursor where
+  `hover:` fill apply while busy (a busy destructive button hovered turns solid, since stage 18,
+  4.90 at worst), and the busy split button's faded arrow keeps the default cursor where
   the page draws `not-allowed`.
 - **A press on a busy button does not reach a bubble-phase listener on the document**, so a
   dismissable layer listening there does not see it. Where a press focuses a button (Chromium), an
@@ -3307,7 +3383,9 @@ Listed only so this file is not read as the whole picture.
   5.45 5.44 6.43, and the 10% washes of the tones under their inks: info 7.59 9.02 7.85 5.09 4.80
   5.94, success 6.40 9.08 6.40 8.39 6.40 8.62, warning 6.66 8.19 6.64 7.68 6.63 7.89, danger 4.43
   5.07 5.32 4.72 4.68 5.50. **The danger badge in kingfisher light, 4.43, is under 4.5.** It is the
-  destructive wash a step darker than on a card, and it goes with the destructive-hover decision.
+  destructive wash a step darker than on a card, and it goes with the owner's palette decision on
+  the danger wash ink (`--destructive-on-wash`), parked apart since stage 18 closed the button's
+  hover.
   The summary size sits on the page but takes the same mix with `--card`; the two are one colour
   in light and not in dark, and the dark figure over the page was not taken.
 - **Loading ends silently, and loading is announced from a line that exists before its text.** The
@@ -3963,14 +4041,18 @@ Object]`. A caller formats such a value first.
 
 ## Time field: typed forms on Enter and on blur
 
-- **Leaving the field reads only whole forms** (`HH:MM`, `HMM`, `HHMM`, and the dotted and comma
-  forms with two minute digits, `14.45`, `14,45`); a bare hour (`14`, `1`) and a one-digit minute
-  (`14:3`, `19:7`) put the old time back, as before stage 3. Enter, a deliberate act, reads the
-  short forms too. The reason: a short form is also what is left of a whole time after a deleted
-  character, and a Tab, a click elsewhere or a press on the clock button would then write a
-  truncated time. Spec decision 42.9 asked for the short forms on blur as well; that is an owner
-  item. `READ_TYPED_TIMES = false` in each package's `TimePicker` gives the old Enter and blur
-  back exactly.
+- **Leaving the field reads what Enter reads** (issue #179, the owner's decision, which settles
+  spec decision 42.9): the whole forms, the dotted and comma forms with two minute digits (`14.45`,
+  `14,45`), a bare hour (`8`, 08:00) and a one-digit minute (`9:5`, 09:05). The cost, accepted: a
+  short form is also what is left of a whole time after a deleted character, so `14:3` of `14:30`
+  left behind by a Tab, a click elsewhere or a press on the clock button commits 14:03. Text that
+  is no time at all still puts the old time back. `READ_TYPED_TIMES = false` in each package's
+  `TimePicker` reads only whole times on Enter and on blur.
+- **Enter confirms the field and does not submit its form** when the text would change the time or
+  is no time at all (its default is prevented). When the text already stands for the time in force
+  (empty for no time, or a whole time equal to it, which typing has committed), Enter is left to
+  the browser, so a form whose time field holds its committed value still submits on Enter. The
+  date and time field reads its text on Enter by its own path and still lets that Enter submit.
 
 ## Data table: row links, columns, the footer and the row menu
 
@@ -4111,6 +4193,22 @@ Object]`. A caller formats such a value first.
 - **Unsorted timestamps are not sorted**: the docblock asks for ascending ones; out of order gives a
   reversed window with no ticks.
 - **The readout is placed on a crosshair move only**: after a resize it is stale until the next move.
+- **A range band over a threshold's band, and two range bands that overlap, are measured by
+  nothing** (stage 19, T3): each is a wash over a wash, which an indicator's bare `against` cannot
+  spell. By hand on the approved page, a 14% band over an 8% warning band reads 1.27-1.75 against
+  the card, a little above the band alone, so neither hides the other; two bands overlapping are
+  drawn and not measured. The lines and labels drawn over them keep the card by their casing and
+  plates, which is what the `series` entry and the label pairs measure.
+- **A range band was not seen in a browser.** Its shape (along the high, back along the low, a gap
+  in either ending it, a low above its high drawn between the two) is read from the plugin's calls
+  to a fake context in the suites, not from a canvas.
+- **A timestamp alone between gaps takes no band**, as the approved page's drawing does: a band
+  needs two places in a row with both a low and a high. Its value still draws its point, and the
+  readout writes its range there when the series draws a band elsewhere; a range with no two such
+  places in a row is not drawn at all, and the readout, the status line, the summary, the legend
+  and the casing take no notice of it.
+- **A range in a caller's `role`** is theirs to measure, as the area's is; past the fifth series a
+  range is drawn only with one.
 
 ## SegmentedBar: what the work did not see
 
@@ -5478,7 +5576,8 @@ never read as saying anything about the scripts.
 - **A caller's danger status badge on a hovered compact row reads 4.43 in kingfisher light**
   (4.43 5.02 5.33 4.70 4.68 5.45 in house order): the badge's 10% `--destructive` wash over the
   row's 50% `--muted` wash over a card, a wash over a wash with no spelling. It travels with the
-  destructive-hover decision, as the stat tile's and the table's do. Info, success and warning
+  owner's palette decision on the danger wash ink (`--destructive-on-wash`), parked apart since
+  stage 18 closed the button's hover, as the stat tile's and the table's do. Info, success and warning
   clear.
 - **The rule under the compact strip is a row rule**, `--border` against a card, recorded at 1.26
   1.32 1.28 1.33 1.26 1.43 and not enforced, as every row rule is; the pressed day carries the
@@ -5609,9 +5708,42 @@ never read as saying anything about the scripts.
 - **Three lines are not seen in a browser**: a row's three lanes, a block's clipped lines and the
   touch size's 13px lines are read from the class strings and the suites. A caller's third line that
   draws something taller than a line is cut by the row's lanes and the block's height, not measured.
+- **The month's subgrid is not seen in a browser** (stage 22, H): the week row's tracks, the cells
+  as a subgrid of them, the 4px the edge tracks keep in place of the cell's padding, the week
+  number's span and the measured column head are read from the class strings, the compiled
+  utilities and jsdom, which lays nothing out; no browser painted a header that wraps.
 - **A month cell's day press is not seen in a browser**: `calendarCellGround` decides from the press's
   target in jsdom, where a press on the cell's border, on the 1px rule between cells or on a
   touch's drag that ends elsewhere was not tried.
+- **The wall was seen in a browser once, and its fix is not seen yet** (stage 22, W): at 18px in a
+  710px pane the seven columns were 101px and "Wednesday", the Today badge, notes and titles ran
+  past them, under the 42rem stacking first built. The fix (9em of the wall a day, by the count of
+  days, and long words breaking) is read from the class strings, the compiled utilities and the
+  suites; that a container query's em is the query container's font size was checked in Chromium
+  156 on a probe, not on the wall. Between 9em a day and the widest column a long word wraps
+  mid-word, which is the fallback, not the look; the `?dev` instrument was not run on the scenes.
+- **The wall's threshold counts days, not words**: 9em a day whatever the language, so a weekday
+  longer than its column above the threshold still breaks mid-word, and a seven-day wall at 18px
+  stacks under 1134px of its own width.
+- **The wall's tone edge is measured against its card only.** The edge is the tone's role on the
+  entry's bare card (the sparkline's, the radio circle's, the success, warning and info entries
+  against `--card`), so a caller's colour tone or `{ wash, ink }` tone draws its own edge colour,
+  which no entry holds; its title keeps `--foreground`, so nothing is read on the colour.
+- **A server marks no day of the wall as today unless `now` is given**: the clock is read once
+  mounted, so the first frame of a server-drawn wall has no bar, no "Now" badge and no muted ended
+  title, and they appear after hydration. A wall that is never hydrated never marks today.
+- **The wall's ended and running marks follow the minute tick**, so an event that ends is muted up
+  to a minute late; an all-day part is neither ended nor running.
+- **The wall's badges keep their padding in rem.** "Today" and "Now" take an em font size, but the
+  badge's own padding and radius are its rem utilities, so at a large font size they read a little
+  tight; the badge family's string is left as it is.
+- **An ended event says so only by its muted title.** The muted ink carries it for a reader who
+  looks; the hidden words name the state (tentative, cancelled) and `status`, and say nothing of
+  ended, as the running event's "Now" badge is read aloud.
+- **The usage example does not show the wall**: `layout` is an optional prop, which the example
+  rules keep out of the example; the playgrounds' "On a wall" scene is where it is drawn.
+- **A wall is not a live region.** Nothing announces a new day or a new entry; a screen across a
+  room is read by looking at it, and the status line is not drawn.
 
 ## Dialog on phones: what the work did not see
 
@@ -6117,6 +6249,46 @@ does not read it. One that defines `--color-info` in its own `@theme` collides w
 **For the changelog: two type changes in the theme check.** `ThemeReport` gains a required
 `partialOptionalRoles`, and `ReadingKind` gains `'set'`. Both are type-only, and either breaks an
 exhaustive `switch` over `ReadingKind` or a report built by hand.
+
+## The solid destructive ink: what the optional role costs and leaves open
+
+Stage 22, D (ADR 0031's amendment of 2026-12-24). `--destructive-foreground` is an optional role
+in a group of its own, falling back to `--background`; the eight solid destructive class strings
+of each package name it, and the shipped themes bind none, so nothing is drawn differently.
+
+- **For the changelog: a theme that already uses the name.** The name is a common one in
+  stylesheets written for other component sets, often on `:root` or `.dark`, outside the theme
+  selector, where the check does not read it. Declared inside the theme selector in light only,
+  `theme:check` names the two dark selectors. Outside it, two cases, neither caught:
+  - **A near-white value.** Every solid destructive fill draws it: 2.87 on graphite's and
+    kingfisher's dark `--destructive` and 2.50 on noix's, under 4.5 in every dark mode, with
+    `theme:check` green.
+  - **The bare triplet** those sets write for `hsl(var(--x))`, `0 0% 98%`. The property is
+    declared, so the `var()` fallback does not apply, and the value is invalid as a colour when it
+    is computed, so `color` falls back to the inherited value: the ink is the parent's colour.
+  - **The remedy `docs/usage.md` gives**, `:where([data-brix-theme]) { --destructive-foreground:
+initial; }`, makes the property unset on the theme element and inside it, so the fallback
+    applies again, and its zero specificity lets a theme's own binding win. It loses to a
+    declaration on the same element, so where the theme attribute is on `<html>` and the old value
+    on `:root` or `.dark` it does not apply; the old value has to move. Shipping the reset in
+    `base.css` is the owner's call and is not done.
+  - **The `@theme` collision.** One that defines `--color-destructive-foreground` in its own
+    `@theme`, typically `hsl(var(--destructive-foreground))`, collides with the new alias.
+- **The point map's pin glyph does not move.** A danger point's body is `--destructive`, and its
+  glyph is drawn in `--background` (`POINT_MAP_PIN_GLYPH`, `stroke-background`, and
+  `POINT_MAP_PIN_GLYPH_DOT`, `fill-background`, in `point-map/pointMapClasses.ts`, both packages).
+  The glyph is shared by every tone's body, so it cannot name the destructive ink alone, and a
+  theme that binds `--destructive-foreground` leaves the danger pin's glyph on `--background`.
+  Moving it means a per-tone glyph string; it is left for the owner.
+- **For the changelog: the contract's shape.** Each `optionalRoles` entry gains a `group`
+  (`info`, `destructive`), and `partialOptionalRoles` is now held per group, so a theme that binds
+  the info roles no longer has to bind any other optional role. The two respelled pairs' reading
+  labels change: `--background on --destructive` is now `--destructive-foreground on
+--destructive`, and the hover's likewise; a test that looked a reading up by its label moves
+  with it.
+- **Not measured: a bound ink under the faded reason.** `destructive-solid`'s disabled-with-reason
+  look halves the fill and the ink (`/50`), as every variant's does, and no entry reads it, bound
+  or not.
 
 ## Tokens without Preflight and inside a shadow root
 
@@ -7453,9 +7625,11 @@ nothing out. Nothing below was run in a browser or heard with a screen reader.
   start and reads a rule written for either, but a calendar that wrote the fourth for a start the
   field would call the last still reads back as the fourth.
 
-- **A yearly rule's place keeps the same choice limit.** A start on the 27th of March is offered
-  the last Saturday, never the fourth, as for a monthly rule; a calendar that wrote
-  `BYMONTH=3;BYDAY=4SA` for it reads back as kept.
+- **A yearly rule's place no longer keeps the choice limit** (stage 21, R-2 A). A calendar that
+  wrote `BYMONTH=3;BYDAY=4SA` reads back as an editable rule, in any month, as a monthly place
+  does; only the builder's first values are the start's own.
+- **A day of the month other than the start's is still kept** (R-6): `BYMONTHDAY=12` with a start
+  on the 26th reads back as kept, as before.
 
 ## Recurrence field: the list of dates, and the limits (issue 162)
 
@@ -7477,8 +7651,9 @@ nothing out. Nothing below was run in a browser or heard with a screen reader.
   no zone; but an instant start with no `timeZone` words its rows in the runtime's zone, so a server
   in UTC and a browser in Berlin would list different times, as the trigger's sentence already
   does. Give `timeZone` with an instant start.
-- **"Show more" is never put back.** Once the rest is shown it stays shown when the rule, the start
-  or the excluded dates change.
+- **"Show more" is never put back for the field's own list.** Once the rest is shown it stays shown
+  when the rule, the start or the excluded dates change; a new `occurrences` array from a caller
+  shows the first five again (issue 219).
 - **A stale exclusion can come back to life.** An entry left in `exdates` after the rule or the start
   moved names no listed date; if the start moves back, it names one again and that date is listed
   excluded. A later option to prune entries that name no listed date would close it.
@@ -7490,6 +7665,22 @@ nothing out. Nothing below was run in a browser or heard with a screen reader.
 - **Limited to one frequency, the builder's focus goes where the dialog puts it**, since there is no
   checked frequency to start on; that has been read from the code, not tried with a keyboard in a
   browser.
+
+## Recurrence field: the free place and the caller's dates (issue 219)
+
+- **No browser has drawn the place's selects.** The wrap under the option at 360px, the sheet
+  below `md` and right to left are read from the class strings in jsdom, not seen.
+- **The month's "of" is a word between two selects and `aria-hidden`.** The group's name carries the
+  sentence, so a reader hears it once; a language whose sentence puts the month before the place
+  still draws the selects in the English order.
+- **The caller's list is not capped.** The field shows the first five and the rest on "Show more",
+  whatever the length; the 100-date cap is the field's own expansion's, and a caller that stops
+  earlier says so with `occurrencesLimited`.
+- **The caller's dates are not checked against the rule.** A list for an older rule is drawn as
+  given until the caller sends a new one or sets `occurrencesPending`; the field never compares
+  them.
+- **Neither the waiting words nor the error line is live**, as the page decides: the caller's own
+  status says the change. A reader who is not in the group hears nothing when the list fails.
 
 ## Location field: what no browser has seen, and what is held
 
@@ -7587,6 +7778,40 @@ size is given.
   button's dark fill, the outline button's unmeasured hover.
 - **The React wheel** is the element's own non-passive listener, because React's is passive; a
   consumer's `onWheel` runs from React's and so after the map's own on the same event.
+
+## Point map: what no browser has seen, and what is left
+
+The point map (stage 19, T4) was settled in jsdom, with the location map's stand-in for the map
+library and with the library itself in the handler-order suite; everything the location map's
+section above says of tiles, the library's stylesheet, touch and the wheel holds for it too.
+
+- **No clustering.** Markers are not grouped (choice T4-6): the library groups only through a
+  plugin, which would be a second optional peer behind the door. A map of a few hundred points draws
+  them all, a button each, and how a page of that many reads, scrolls and paints is not measured.
+- **The popup's place is computed, not seen.** It is drawn above its marker and kept 8px inside the
+  box by panning the map once it has its size; jsdom gives it none, so the suites never pan for it.
+  A popup taller than the box, or a box narrower than the popup's 14rem, is not handled.
+- **A colour tone is measured at run time only.** A marker in a colour tone takes the derived mark
+  core measures against the page; no contract entry holds it, as for the badge's colour tones, and a
+  refused colour draws the pin with no tone (the location map's primary pin) after one warning.
+- **Points across the date line are fitted the long way round.** The frame is the plain minimum and
+  maximum of the longitudes, so points at 179 and -179 fit the whole world rather than the 2 degrees
+  between them.
+- **The markers keep the pin's 30 by 40 at the touch size.** The zoom plate's buttons grow to 48 by
+  48 under `data-brix-control-size='touch'`; a marker does not, because a larger pin hides more of the
+  map. Its focus ring is drawn round the pin's head only.
+- **Points that arrive late are not fitted.** The view fits the points it has when the map is
+  built, and never by itself afterwards (choice T4-5, taken literally). A map built before its
+  points arrive opens at `center` and zoom 3 and stays there until `fit()` or Show all; both
+  docblocks tell the caller to call `fit()` once the points are in.
+- **A touch pan that starts on a marker does nothing.** The markers carry `touch-none select-none`,
+  as the location map's does, so a finger that lands on one and moves neither pans the map nor
+  scrolls the page; it has to start between the markers.
+- **Removing the focused marker's point drops the focus to the body.** The roving stop moves to the
+  first marker, but the focus itself is not handed on, as the tree navigation's `treeNavRefocus`
+  does.
+- **The marker arrows do not follow the reading direction.** ArrowDown and ArrowRight always go to
+  the next point in the caller's order, as the approved page says, in a right-to-left page too.
 
 ## Message reader: what no browser has seen
 
@@ -7720,18 +7945,18 @@ boxes.
   reader and was stable across runs here; the files were committed as written.
 - **The docs site is behind**: `npm run brix:sync` in the docs repository has not been run for this
   family, so its "Docs" link answers 404 until it is.
-- **A day the clocks fall back on is cut at its last drawn minute.** The axis keeps every day the
-  length of its shown hours, so the 25 real hours of such a day shown from 0 to 24 are drawn as 24:
-  the last real hour (23:00 to midnight by the wall clock) is not drawn and has no label, and a
-  block in it is left out of the row's words. A short spring day ends an hour early and is drawn
-  with an empty hour at its end. A range is placed as the blocks are, each end through its own
-  day, so the two agree on both days; with several days shown from 0 to 24 a key, a drag or a
-  press works in real minutes, so a range keeps its real length across the change and never lands
-  in the short day's empty hour. A range that would start or end in the long day's undrawn hour
-  steps over it whole, in the direction it moves (an end moved on alone lands one step past it,
-  because the next day's first minute reads back as the hour's first), and a range a caller gives that starts there is
-  drawn from the next day's first minute and written back from there once it is moved; one that ends in it is drawn to the hour's first minute, and is moved at that shorter length. An axis whose last day is the long one ends at its last drawn minute. None of it
-  has been seen in a browser.
+- **A day the clocks change on is drawn as long as it really is** (stage 21, T-2). A day shown
+  from 0 to 24 that falls back is 25 real hours wide, its hour from 02:00 labelled at both of its
+  starts with the zone's short name, and a day that springs forward is 23, with no 02:00. Every
+  later day moves by the difference, and a place, a range, a key and a drag work on that one
+  continuous axis, so nothing is cut or left empty any more. A day whose shown hours miss the
+  change (07:00 to 19:00 in Europe) is drawn as before. None of it has been seen in a browser.
+- **After a change of half an hour the hour lines drift from the labels.** The lines are a
+  gradient every 60 real minutes from the axis's start, so after Lord Howe Island's 30-minute change
+  they fall half an hour from the wall hours, where the labels stand (`availabilityHourMarks`
+  places them at the wall hours, and finds no hour twice there). The timeline rows draw the same
+  lines over several days. A change of an hour, the only kind in most zones, keeps them on the
+  hours.
 - **A draft given without a change listener behaves differently in the two packages.** Vue's
   `defineModel` holds it and the grid moves it (`v-model:draft` with no `update:draft` listener),
   while React's controlled `draft` with no `onDraftChange` stays where it is given, as every
@@ -7771,6 +7996,19 @@ boxes.
   confirm.
 - **The four additions ship as one commit**, which the brief allowed; a split per addition was not
   made.
+- **Pressing a block (2026-12-24) is settled in jsdom only.** Four things are left:
+  - **The range's layer is drawn over a focused block's ring.** The edges, the suggestion's outline
+    and the now line lie in a layer after the table, so they cross the ring where they meet it. The
+    focused block is lifted to layer 10 inside its isolated cell, which keeps a neighbouring block
+    off the ring, but the layer is outside the cell and is not lifted over.
+  - **The focus ring covers an overlapped block's overlap ring** while the block holds focus: both
+    are box shadows, and the ring and its gap reach 4px, past the overlap ring's 3px. The block's
+    name and the summary still say the overlap.
+  - **The phone's bars and the day columns draw no block buttons.** A bar is `aria-hidden` and 22px
+    tall, and the day columns draw no blocks, so a block there cannot be pressed at all.
+  - **A short block is under the 24px target size.** A block is 32px tall, but its width is its
+    length: 15 minutes is 14px at one day's 56px an hour and 10px at several days' 40px. Nothing
+    enlarges its target, and a keyboard reaches it all the same.
 
 ## Tabs: where the active tab is placed, and where it is not
 
@@ -7932,3 +8170,102 @@ resize are pinned by the code and not by a paint.
   `timelineSpan`, `timelineClock` and `timelineStep` share the `timeline` prefix with
   `timelineDays` and `timelineDayKey`. Nothing collides today and the family's name is the owner's;
   `TimelineRowsRow` and `TimelineRowsBlock` would read apart if a collision ever arrives.
+- **Over several days, the plate is what keeps the grid's lines off a block's ink, and no entry
+  measures the alternative.** A block's wash is translucent, so without its opaque `--card` plate
+  (`TIMELINE_ROWS_PLATE`) an hour line or the day rule would run through it: the danger ink would
+  read 3.69 (kingfisher light) and the info ink 4.03 (noix light) where a line crosses, by hand on
+  the approved page and by no entry. A block in the slot keeps the plate, but whatever a caller
+  draws over it is the caller's.
+- **The instant form has not been seen in a browser either.** The sticky name column, the head
+  at 56px with a day's name over its hours, the 40px hours, the gradient hour lines, the day rule
+  and the plate are read from the class strings and the suites. The pointer paths over several
+  days are the same maths on the run's minutes and are not driven separately.
+- **A server draws the server's zone** unless `timeZone` is given, as the grid does: the hours a
+  server-rendered page shows are then the server's until it hydrates, and the zone line is drawn
+  only once mounted.
+- **The zone's short name follows the locale.** In `en-GB` the hour that comes twice in Berlin is
+  labelled "02:00 CEST" and "02:00 CET", where the approved page, in a locale with no short name
+  for the zone, reads "GMT+2" and "GMT+1"; both are `Intl`'s `timeZoneName: 'short'`.
+- **A mixed form does not read.** The form is the first time given (the axis, else the first row's
+  window, else the first block); a row or a block in the other form is a time that does not read,
+  so such a row opens over the whole run (or the whole day) and the block is not drawn. In
+  development the rows warn of it once (`console.warn`); a production build says nothing.
+
+## Select field's empty entry: what the React engine still holds
+
+- **Inside a form, the React engine's own hidden select holds the sentinel.** With `emptyLabel`,
+  the engine is handed a private item value (`__brix-select-empty-entry__`) for the empty row,
+  because Radix refuses an item value of `''`. Radix draws a hidden native select of its own
+  whenever the trigger sits inside a form, whether or not it is given a `name`
+  (`isFormControl = !!form || !!trigger.closest('form')` in `@radix-ui/react-select` 2.4.2), and
+  copies every item's value into an `<option>` of it. No prop turns that select off or changes
+  what it copies, so it carries the sentinel as its value while the field is empty, and it is
+  listed in `form.elements`. What is left is what a consumer can still read there: the field
+  passes it no `name`, so it is never in the form data, and the `change` and `input` events it
+  fires are stopped at a `display: contents` wrapper around the engine in their bubble phase, so a
+  form's bubbling listener (a native one, or React's `onChange`) hears only the field's own select,
+  which holds `''`. A capture-phase listener runs before the event reaches the wrapper, so a
+  form's or a document's capturing listener, React's `onChangeCapture` included, still hears the
+  engine's select on every choice, with no `name` and the sentinel as its value. Before the trigger mounts, Radix takes the field
+  to be in a form, so the very first render draws that select outside a form too, and the next
+  render removes it. The Vue engine draws its hidden select only for a `name`, which the field
+  withholds, so the Vue field has no such select.
+- **A form reset leaves the field's value where it was.** With `emptyLabel` and `name`, the
+  field's own native select is put back on the field's value after a reset (on a timer, because a
+  person's press on a reset button runs the reset event's microtasks before the browser resets the
+  controls), in both packages. Neither field resets its value to the one it started on, and without
+  `emptyLabel` the engines' own hidden selects follow the engines, which do not listen for a reset.
+
+## Phone tab bar: what no browser has seen, and what is left
+
+- **Seen in jsdom only.** The bar's height, the 3px bar's place at the cell's top edge, the count
+  pill at the glyph's top end, the sheet's grab handle on `--sidebar` and the safe area under the
+  cells were read from the class strings and the approved page, and the playground walk has not
+  been taken over the new scenes in a browser. The touch rules' win over the utilities beside them
+  is the stylesheet's promise, as for every touch rule.
+- **A sheet left open while the viewport widens stays open.** The bar is hidden from `md` up by a
+  class, and nothing closes its sheet when the bar is hidden: a sheet opened on a phone and kept
+  open across a rotation into a wider layout stays over the page until it is dismissed.
+- **The accent sets are not measured against the bar**, as they are not against the column:
+  kingfisher's amber `--accent-base` reads 2.91 against `--sidebar` in light (invariant 3), and
+  the current entry's 3px bar inherits it.
+- **Three to five entries is not enforced.** More entries share the width and their labels are cut
+  sooner; a `section` or a group in `items` is not drawn.
+
+## Sortable tree: what no browser has seen, and what is left
+
+- **Nothing of the family has been seen in a browser.** The rows, the selection, the "into" mark,
+  the drop line, the copy a drag draws, the busy row and the refusal line are read from the class
+  strings and the suites, and the pointer paths are driven in jsdom with a mocked layout. A touch
+  drag by the handle, and a finger that moves on the label to scroll the page, are the pointer
+  engine's and `touch-action: manipulation`'s, and are not exercised here.
+- **A screen reader on a touch screen has no way to a row's menu.** The row's buttons and the kebab
+  are `aria-hidden` pointer targets with no tab stop, mirrored in the row's menu, which Shift+F10
+  and the ContextMenu key open; a touch screen reader has neither key. The tree navigation has the
+  same gap. A way to it would be a visible control in the row's accessible tree, which the ARIA
+  tree pattern does not recommend inside a treeitem.
+- **A name cut short has no tooltip.** The label is truncated (`SORTABLE_TREE_LABEL`), and its full
+  text is the row's accessible name, but a sighted person sees no tooltip of it, where the tree
+  navigation draws one. A long name is the caller's to keep short, or to repeat in `row-end`.
+- **The focus ring on a row under the "into" mark is under 3:1 in noix light** (2.85, the data
+  table's recorded drop-mark entries), and travels with the owner's ring bundle (CLAUDE.md,
+  invariant 3). It is drawn only while a pointer drags over the row that holds the focus.
+- **The hint bar names its keys in English glyphs** (`←`, `→`, `↑`, `↓`, `Esc`), as the sortable
+  list's does; only the word for Space comes from the label contract.
+- **Space on a row while an answer is pending does nothing and says nothing**, as on the tree
+  navigation and the timeline rows; a word for it would be a new label.
+- **A disabled row fades whole, its focus ring with it.** `SORTABLE_TREE_ROW_DISABLED` is
+  `opacity-50` on the row, which halves the inset ring the row draws while it holds the focus, as
+  the tree navigation's disabled row does. The recipe's rule for a focusable control disabled with
+  a reason (fade the parts, never the ring) would need the fade put on the row's children instead.
+- **The touch size keeps the row at 44px and its buttons at 36 x 36, under the 48px the other
+  touch targets declare.** That is the approved page's decision S1-11, and the hit-target test lists
+  the three under its exceptions with that reason; whether they should be 48 is the owner's, as for
+  the dashboard grid's 44px strip.
+- **A busy row's menu still offers "Move".** While a promise waits no row can be lifted, but the
+  row's menu still lists "Move" first, and choosing it does nothing and says nothing.
+- **A keyboard carry into a leaf opens it through the caller's `open` model**, so a caller that
+  ignores the model's update draws the carried row nowhere until the drop; a cancel or a refusal
+  shuts it again. Core's keys take a carried row into a leaf for the tree navigation too, which
+  opens only a shut folder on the way (`step.open`); whether its carried row stays drawn under a
+  leaf has not been checked here.

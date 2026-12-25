@@ -26,7 +26,13 @@ declare const process: { env: { NODE_ENV?: string } };
 
 /** The families that take a colour tone, as a development message names them. */
 export type ToneFamily =
-    'Badge' | 'Chip' | 'CalendarView' | 'AvailabilityGrid' | 'StatusDot' | 'TimelineRows';
+    | 'Badge'
+    | 'Chip'
+    | 'CalendarView'
+    | 'AvailabilityGrid'
+    | 'StatusDot'
+    | 'TimelineRows'
+    | 'PointMap';
 
 /** What each family draws in place of a tone it cannot use, the end of every refusal it says. */
 const INSTEAD: Record<ToneFamily, string> = {
@@ -36,6 +42,7 @@ const INSTEAD: Record<ToneFamily, string> = {
     AvailabilityGrid: 'The block is drawn in the neutral tone.',
     StatusDot: "The dot is drawn as the unknown state's hollow ring.",
     TimelineRows: 'The block is drawn in the neutral tone.',
+    PointMap: 'The marker is drawn with no tone.',
 };
 
 /**

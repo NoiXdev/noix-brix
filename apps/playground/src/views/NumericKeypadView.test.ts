@@ -74,7 +74,9 @@ describe('the numeric keypad page', () => {
         expect(page.text()).toContain('Repeat the PIN');
         expect(document.activeElement?.textContent?.trim()).toBe('Repeat the PIN');
         await press(page, 'New PIN pad', '1', '1', '1', '1', 'submit');
-        expect(page.get('[role="alert"]').text()).toBe('The PINs do not match. Enter it again.');
+        expect(page.get('[role="alert"]').text()).toBe(
+            'The PINs do not match. Enter the PIN again.',
+        );
         await press(page, 'New PIN pad', '4', '8', '2', '1', 'submit');
         expect(page.text()).toContain('The PINs match');
     });

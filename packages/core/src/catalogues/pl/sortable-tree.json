@@ -1,0 +1,22 @@
+{
+  "sortableListRemoved": "Usunięto: {label}.",
+  "sortableListHintDrop": "upuść",
+  "sortableListKeySpace": "Spacja",
+  "treeNavMove": "Przenieś",
+  "treeNavPickedUpIn": "Podniesiono: {label}, w folderze {folder}, pozycja {position} z {count}.",
+  "treeNavPickedUpTop": "Podniesiono: {label}, najwyższy poziom, pozycja {position} z {count}.",
+  "treeNavMovedIn": "W folderze {folder}, pozycja {position} z {count}.",
+  "treeNavMovedTop": "Najwyższy poziom, pozycja {position} z {count}.",
+  "treeNavDroppedIn": "Upuszczono: {label}, w folderze {folder}, pozycja {position} z {count}.",
+  "treeNavDroppedTop": "Upuszczono: {label}, najwyższy poziom, pozycja {position} z {count}.",
+  "treeNavCancelledIn": "Anulowano. {label} – z powrotem w folderze {folder}, pozycja {position} z {count}.",
+  "treeNavCancelledTop": "Anulowano. {label} – z powrotem na najwyższym poziomie, pozycja {position} z {count}.",
+  "treeNavRefused": "Nie przeniesiono: {label}. {reason}",
+  "treeNavHintPlace": "miejsce",
+  "treeNavHintOut": "wyżej o poziom",
+  "treeNavHintCancel": "odłóż z powrotem",
+  "sortableTree": "Działania: {label}",
+  "sortableTreeMoving": "Przenoszenie: {label}…",
+  "sortableTreeHintInto": "do wiersza wyżej",
+  "sortableTreeEmpty": "Jeszcze nic tu nie ma."
+}

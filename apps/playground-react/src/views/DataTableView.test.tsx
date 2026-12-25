@@ -117,6 +117,28 @@ describe('the data table page', () => {
         }
     });
 
+    // Fails if: the table stops handing a right-click to the page, or the page's own menu does not
+    // open there with the row focused and give focus back to the row when it closes.
+    it("opens the page's own row menu on a right-click and gives focus back to the row", async () => {
+        render(<DataTableView />);
+        const section = document.querySelector('[data-testid="datatable-own-menu"]')!;
+        expect(section.querySelector('[data-slot="row-actions"]')).toBeNull();
+        const row = section.querySelector<HTMLElement>('tbody tr[data-row-key]')!;
+        const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+        act(() => void row.querySelector('td')!.dispatchEvent(menu));
+        expect(menu.defaultPrevented).toBe(true);
+        await settle();
+        const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+        expect(items.map((item) => item.textContent?.trim())).toEqual(['Open', 'Mark as ready']);
+        expect(document.querySelector('[data-slot="menu-content"]')?.textContent).toContain(
+            row.getAttribute('data-row-key')!,
+        );
+        fireEvent.click(items[1]!);
+        await settle();
+        expect(section.textContent).toContain(`marked ${row.getAttribute('data-row-key')} ready`);
+        expect(document.activeElement).toBe(row);
+    });
+
     it('renders its sections and its sixteen data tables', () => {
         const { container } = render(<DataTableView />);
         const text = container.textContent ?? '';
@@ -130,6 +152,7 @@ describe('the data table page', () => {
         expect(text).toContain('Your own columns');
         expect(text).toContain('Small table');
         expect(text).toContain('Right-click a row');
+        expect(text).toContain('Your own row menu');
         expect(text).toContain('Built by hand from the parts');
         expect(text).toContain('As cards on a narrow screen');
         expect(text).toContain('Loading, reloading and empty');
@@ -139,7 +162,7 @@ describe('the data table page', () => {
         expect(text).toContain('Cards, more on the way');
         expect(text).toContain('As the lines of a form');
         expect(text).toContain('Usage, by hand');
-        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(20);
+        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(21);
         // The listing's toolbar: the stage filter, the count, the clear button and the menu.
         const toolbar = container.querySelector(
             '[data-testid="datatable-main"] [data-testid="data-table-toolbar"]',

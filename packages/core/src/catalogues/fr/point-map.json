@@ -1,0 +1,11 @@
+{
+  "close": "Fermer",
+  "locationMapZoomIn": "Zoom avant",
+  "locationMapZoomOut": "Zoom arrière",
+  "locationMapLoading": "Chargement de la carte…",
+  "pointMapMarker": "{label}, {status}",
+  "pointMapEmpty": "Aucun lieu à afficher.",
+  "pointMapFit": "Tout afficher",
+  "pointMapFailed": "La carte n’a pas pu être chargée.",
+  "pointMapHint": "Les flèches passent d’un repère à l’autre, Entrée en ouvre un."
+}

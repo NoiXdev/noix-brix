@@ -34,8 +34,8 @@ beforeEach(() => {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
 
-async function mountEditor(props: InstanceType<typeof RichEditor>['$props']): Promise<VueWrapper> {
-    const wrapper = mount(RichEditor, { props, attachTo: document.body });
+async function mountEditor(props: Parameters<typeof RichEditor<'html'>>[0]): Promise<VueWrapper> {
+    const wrapper = mount(RichEditor<'html'>, { props, attachTo: document.body });
     mounted.push(wrapper);
     for (let tries = 0; tries < 40 && editorOf(wrapper) === undefined; tries += 1) {
         await settle();

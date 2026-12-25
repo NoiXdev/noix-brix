@@ -128,6 +128,61 @@ export const TIMELINE_ROWS_HANDLE_START = 'start-0 pointer-coarse:-start-3';
 export const TIMELINE_ROWS_HANDLE_END = 'end-0 pointer-coarse:-end-3';
 export const TIMELINE_ROWS_HANDLE_BAR = 'h-4 w-[3px] rounded-[2px] bg-current';
 
+// --- over several days: the availability grid's box, restated --------------------------------------
+
+/** Over several days, a lane's top room and the room under the last lane, in px: the first is 48px. */
+export const TIMELINE_ROWS_DAYS_PAD = 6;
+
+/** Over several days, an hour's width in px: 40 with several days, 56 with one, as in the grid. */
+export const TIMELINE_ROWS_HOUR_DAYS = 40;
+export const TIMELINE_ROWS_HOUR_DAY = 56;
+
+/** The grid's zone line, above the box: "Times in {zone}". */
+export const TIMELINE_ROWS_ZONE = 'mb-3 text-xs text-muted-foreground';
+
+/**
+ * The grid's scroller: sideways under the sticky names, with 4px above and below for a focus ring,
+ * and a scroll padding that brings a focused block to rest clear of the 160px names.
+ */
+export const TIMELINE_ROWS_DAYS_SCROLL =
+    'overflow-x-auto py-1 [scroll-padding-inline:calc(160px+18px)_18px]';
+
+/** What the scroller holds over several days: the head and the rows, as wide as the hours. */
+export const TIMELINE_ROWS_DAYS_CONTENT = 'relative w-max min-w-full';
+
+/** The grid's head: 44px, and 56px with several days, a day's name on a line above its hours. */
+export const TIMELINE_ROWS_DAYS_HEAD =
+    'flex h-(--brix-availability-head) border-b border-border [--brix-availability-head:44px] data-[days=several]:[--brix-availability-head:56px]';
+
+/** The grid's name column at 160px, sticky at the start over the timeline that passes under it. */
+export const TIMELINE_ROWS_HEAD_NAME =
+    'sticky start-0 z-10 flex w-40 shrink-0 items-end border-e border-border bg-card px-3 pb-1.5 text-[11.5px] font-semibold text-muted-foreground';
+export const TIMELINE_ROWS_NAME =
+    'sticky start-0 z-10 grid w-40 shrink-0 content-center border-e border-border bg-card px-3';
+
+/** The grid's cell, which keeps 18px at each end, and the head's timeline inside it. */
+export const TIMELINE_ROWS_CELL = 'relative isolate shrink-0 px-[18px]';
+export const TIMELINE_ROWS_HEAD_TIMELINE = 'relative h-full';
+
+/** The grid's timeline: an hour line every hour (`--brix-availability-hour` is one hour's share). */
+export const TIMELINE_ROWS_TIMELINE =
+    'relative h-full bg-[repeating-linear-gradient(to_right,var(--border)_0_1px,transparent_1px_var(--brix-availability-hour,56px))]';
+
+/** The grid's day rule: a day's first hour, the stronger rule between days. */
+export const TIMELINE_ROWS_DAY_RULE =
+    'pointer-events-none absolute inset-y-0 -ms-px w-0.5 bg-border';
+
+/** The grid's day name, on a line of its own at the top of the head, and the hours under it. */
+export const TIMELINE_ROWS_DAY_LABEL =
+    'pointer-events-none absolute top-0 px-1.5 pt-[3px] text-[11.5px] leading-[14px] font-bold whitespace-nowrap text-foreground';
+export const TIMELINE_ROWS_HOUR_LABEL_UNDER_DAY = 'top-[18px]';
+
+/**
+ * The opaque plate under a block over several days: the grid's hour lines and day rule would
+ * otherwise run through its translucent wash and its ink.
+ */
+export const TIMELINE_ROWS_PLATE = 'pointer-events-none absolute h-9 rounded-[5px] bg-card';
+
 /** The keys a keyboard carry takes, under the box while a block is carried: the calendar's. */
 export const TIMELINE_ROWS_HINT =
     'mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12.5px] text-muted-foreground';

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
     casingPlugin,
     crosshairPlugin,
+    rangePlugin,
+    rangeRuns,
     thresholdDash,
     thresholdPlugin,
     thresholdRank,
@@ -565,5 +567,86 @@ describe('the casing of an area chart', () => {
             ['set lineWidth', 1],
         ]);
         expect(calls).toContainEqual(['set lineCap', 'butt']);
+    });
+});
+
+describe('the range plugin', () => {
+    const X = [10, 20, 30, 40, 50, 60];
+
+    it('runs over places with both a low and a high, two or more in a row', () => {
+        expect(rangeRuns([1, 1, null, 1, 1, 1], [2, 2, 2, 2, null, 2])).toEqual([[0, 1]]);
+        expect(rangeRuns([1, 1, 1, 1], [2, 2, 2, 2])).toEqual([[0, 1, 2, 3]]);
+        // A place alone between gaps takes no band.
+        expect(rangeRuns([1, null, 1, null, 1, 1], [2, 2, 2, 2, 2, 2])).toEqual([[4, 5]]);
+        expect(rangeRuns([], [])).toEqual([]);
+    });
+
+    it('fills the shape along the high and back along the low, in the wash, clipped to the plot', () => {
+        const { chart, calls } = fakeChart([]);
+        run(rangePlugin.beforeDraw, chart, {
+            bands: [
+                {
+                    x: X,
+                    low: [10, 20, 30, null, 40, 50],
+                    high: [30, 40, 50, 60, 60, 70],
+                    wash: 'rgba(1, 1, 1, 0.14)',
+                },
+            ],
+        });
+        expect(calls[0]).toEqual(['save']);
+        expect(calls).toContainEqual(['rect', 0, 0, 100, 100]);
+        expect(calls.findIndex((call) => call[0] === 'clip')).toBeLessThan(
+            calls.findIndex((call) => call[0] === 'fill'),
+        );
+        expect(calls).toContainEqual(['set fillStyle', 'rgba(1, 1, 1, 0.14)']);
+        const path = calls
+            .slice(calls.findIndex((call) => call[0] === 'set fillStyle'))
+            .filter((call) => ['moveTo', 'lineTo', 'closePath'].includes(call[0]));
+        expect(path).toEqual([
+            // The first run, 10 to 30: along the high, back along the low.
+            ['moveTo', 10, 70],
+            ['lineTo', 20, 60],
+            ['lineTo', 30, 50],
+            ['lineTo', 30, 70],
+            ['lineTo', 20, 80],
+            ['lineTo', 10, 90],
+            ['closePath'],
+            // The gap in the low at 40 ends it; the second run is 50 and 60.
+            ['moveTo', 50, 40],
+            ['lineTo', 60, 30],
+            ['lineTo', 60, 50],
+            ['lineTo', 50, 60],
+            ['closePath'],
+        ]);
+        expect(calls.filter((call) => call[0] === 'fill')).toHaveLength(1);
+        expect(calls.at(-1)).toEqual(['restore']);
+    });
+
+    it('draws a low above its high between the two all the same', () => {
+        const { chart, calls } = fakeChart([]);
+        run(rangePlugin.beforeDraw, chart, {
+            bands: [{ x: [10, 20], low: [40, 40], high: [20, 20], wash: '#000' }],
+        });
+        expect(calls).toContainEqual(['moveTo', 10, 80]);
+        expect(calls).toContainEqual(['lineTo', 10, 60]);
+        expect(calls.filter((call) => call[0] === 'fill')).toHaveLength(1);
+    });
+
+    it('draws one fill per band, in order, and nothing with no band', () => {
+        const { chart, calls } = fakeChart([]);
+        run(rangePlugin.beforeDraw, chart, {
+            bands: [
+                { x: [10, 20], low: [1, 1], high: [2, 2], wash: '#111' },
+                { x: [10, 20], low: [1, null], high: [2, 2], wash: '#222' },
+                { x: [10, 20], low: [3, 3], high: [4, 4], wash: '#333' },
+            ],
+        });
+        expect(calls.filter((call) => call[0] === 'set fillStyle')).toEqual([
+            ['set fillStyle', '#111'],
+            ['set fillStyle', '#333'],
+        ]);
+        const quiet = fakeChart([]);
+        run(rangePlugin.beforeDraw, quiet.chart, { bands: [] });
+        expect(quiet.calls).toEqual([]);
     });
 });

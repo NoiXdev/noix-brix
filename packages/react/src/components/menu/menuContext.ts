@@ -48,6 +48,17 @@ export const GroupLabelId = createContext<(IdClaim & { generated: string }) | nu
  */
 export const SubPanelHost = createContext<HTMLElement | null>(null);
 
+/**
+ * The name of a menu whose panel is a dialog, which `UserMenu` provides around its root when it
+ * holds a control that is not a row (its `content` prop). `MenuContent` then draws the panel as
+ * `role="dialog"` named by it, without `aria-orientation`, and the family puts the rows in a
+ * `role="menu"` of their own inside it; `MenuTrigger` says `aria-haspopup="dialog"`. The engine's
+ * keyboard (the arrows, Home, End, type-ahead, Escape) stays on the panel and reaches the rows as
+ * before. `undefined` keeps today's menu panel. A consumer cannot set it: the panel's `role` and
+ * the trigger's `aria-haspopup` are otherwise the engine's.
+ */
+export const PanelDialog = createContext<string | undefined>(undefined);
+
 /** The chosen value of the radio group around a row, which the row's function child is told. */
 export const RadioGroupValue = createContext<string | undefined>(undefined);
 

@@ -465,6 +465,11 @@
             "name": "footer",
             "props": "",
             "description": "The footer, under the body and across the whole frame, or under the content column with `barOver=\"content\"`. Absent, no footer is drawn."
+          },
+          {
+            "name": "tab-bar",
+            "props": "",
+            "description": "A phone's tab bar (`NavTabBar`), drawn in the frame's flow at its foot, below the body and the footer, so it never lies over the content region. Absent, no row is drawn."
           }
         ],
         "exposed": [
@@ -486,7 +491,17 @@
         "peers": [],
         "description": "A two-region entry frame: a brand region beside a form region.",
         "domTarget": null,
-        "props": [],
+        "props": [
+          {
+            "name": "brandFrom",
+            "type": "BreakpointName",
+            "required": false,
+            "default": null,
+            "description": "Below this width of the frame (a name of core's `BREAKPOINTS`), the brand region is not drawn and the form takes the whole frame; from it up, the 55/45 split, which then never stacks. Applies only while both regions are given. Absent, the frame stacks below 640px.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
         "models": [],
         "events": [],
         "slots": [
@@ -1037,6 +1052,15 @@
             "source": "brix"
           },
           {
+            "name": "tabBar",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A phone's tab bar (`NavTabBar`), drawn in the frame's flow at its foot, below the body and the footer, so it never lies over the content region (the Vue `#tab-bar` slot). Absent, no row is drawn.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
             "name": "scroll",
             "type": "'region' | 'document'",
             "required": false,
@@ -1119,6 +1143,15 @@
             "default": null,
             "description": "The 45% region. Absent, the brand takes the whole frame. The region is a flex row that centres a single child, so a form with several root nodes wraps them in one element or they lay out side by side.",
             "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "brandFrom",
+            "type": "BreakpointName",
+            "required": false,
+            "default": null,
+            "description": "Below this width of the frame (a name of core's `BREAKPOINTS`), the brand region is not drawn and the form takes the whole frame; from it up, the 55/45 split, which then never stacks. Applies only while both regions are given. Absent, the frame stacks below 640px.",
+            "kind": "prop",
             "source": "brix"
           }
         ],

@@ -65,11 +65,14 @@ export interface CalendarRangeSelect {
 /** The views: a month, a week, its work days, one day, a span of `days` days, and the agenda. */
 export type CalendarViewName = 'month' | 'week' | 'workweek' | 'day' | 'days' | 'agenda';
 
-/** How the view is drawn: by itself (`auto`), always as month, week or agenda, or always compact. */
-export type CalendarLayout = 'auto' | 'full' | 'compact';
+/**
+ * How the view is drawn: by itself (`auto`), always as month, week or agenda, always compact, or
+ * as a read-only wall of the view's days.
+ */
+export type CalendarLayout = 'auto' | 'full' | 'compact' | 'wall';
 
 /** The layout drawn, as `range-change` reports it. */
-export type CalendarLayoutName = 'full' | 'compact';
+export type CalendarLayoutName = 'full' | 'compact' | 'wall';
 
 /** What `range-change` reports: the view, its first and last day, and the layout drawn. */
 export interface CalendarRange {
@@ -78,17 +81,17 @@ export interface CalendarRange {
     end: string;
     /**
      * The layout drawn; the component always sets it. `compact`: `start` and `end` are the
-     * strip's week. Optional in the type only, so a value a caller builds without it still checks.
+     * strip's week; `wall`: the wall's days. Optional in the type only, so a value a caller builds without it still checks.
      */
     layout?: CalendarLayoutName;
 }
 
 /**
  * The kind of element an event is drawn as, its `data-kind`: a month's row, a bar's piece, a
- * block of the week's hours, an agenda row, or a row of the compact presentation's day list. A "+n more" list's rows are `'timed'`, and the
+ * block of the week's hours, an agenda row, a row of the compact presentation's day list, or an entry of the wall. A "+n more" list's rows are `'timed'`, and the
  * week's run-on titles `'bar'`.
  */
-export type CalendarEventKind = 'timed' | 'bar' | 'block' | 'agenda' | 'day';
+export type CalendarEventKind = 'timed' | 'bar' | 'block' | 'agenda' | 'day' | 'wall';
 
 /** What `event-content` is given: the event, the view, the day it is drawn on, and its kind. */
 export interface CalendarEventScope {

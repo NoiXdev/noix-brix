@@ -15,6 +15,7 @@ interface Props {
     busy?: boolean;
     warningMs?: number;
     endedText?: string;
+    error?: string;
 }
 
 /** reka teleports the content to the body, so assertions read the document. */
@@ -301,6 +302,33 @@ describe('SessionDialogs', () => {
         expect(byId('session-ended-reason').textContent?.trim()).toBe(
             'The bench was handed to the next shift.',
         );
+        wrapper.unmount();
+    });
+
+    it('draws an error line in the warning as an alert, without changing the rest', async () => {
+        const wrapper = await show({ phase: 'warning' });
+        expect(byId('session-error')).toBeNull();
+        const description = document.querySelector('[role="alertdialog"] p.sr-only')!.textContent;
+        await wrapper.setProps({ error: 'Signing out failed. Try again.' });
+        await flushPromises();
+        const line = byId('session-error');
+        expect(line.getAttribute('role')).toBe('alert');
+        expect(line.className).toContain('text-destructive');
+        expect(line.textContent?.trim()).toBe('Signing out failed. Try again.');
+        expect(warning()!.contains(line)).toBe(true);
+        expect(document.querySelector('[role="alertdialog"] p.sr-only')!.textContent).toBe(
+            description,
+        );
+        expect(byId('session-logout').hasAttribute('disabled')).toBe(false);
+        await wrapper.setProps({ error: '  ' });
+        await flushPromises();
+        expect(byId('session-error')).toBeNull();
+        wrapper.unmount();
+    });
+
+    it('draws no error line in the ended dialog', async () => {
+        const wrapper = await show({ phase: 'ended', reason: 'idle', error: 'Not drawn.' });
+        expect(byId('session-error')).toBeNull();
         wrapper.unmount();
     });
 });

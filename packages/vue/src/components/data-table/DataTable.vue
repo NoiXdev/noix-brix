@@ -34,6 +34,7 @@ import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { useBreakpoint } from '../../lib/useBreakpoint';
+import { useListened } from '../../lib/listened';
 import { useLanguageOrRuntime } from '../../lib/pageLanguage';
 import { useAnchorDoor, type DrawnLink } from '../../lib/routerLink';
 import { Button } from '../button';
@@ -86,6 +87,7 @@ import {
     sortEntryLabel,
     treeKeyAction,
     treeRows,
+    watchMenuPresses,
     VIRTUAL_ESTIMATED_ROW_HEIGHT,
     VIRTUAL_INITIAL_ROWS,
     frozenWidthsReady,
@@ -312,6 +314,25 @@ defineOptions({ inheritAttrs: false });
  * another row closes it and opens that row's menu at the pointer, in one gesture
  * (`registerMenuTarget`). Opened from the row of a `rowActivatable` table, the menu gives focus
  * back to the row on close, and a dialog an action opens returns there; otherwise to the kebab.
+ *
+ * A MENU THE CALLER DRAWS (`rowContextmenu`). A body row the table opens no menu of its own for
+ * (no `rowActions`, or none for that row) hands its right-click to a `rowContextmenu` listener
+ * with the row and the `contextmenu` event, by the same rule: a press on a link, an image, a field
+ * or editable text, or inside text selected before the press, keeps the browser's menu and emits
+ * nothing, and a card hands on a mouse's right-click only, never a touch's or a pen's long press.
+ * On a row that is a stop (`rowActivatable` rows, tree rows) the ContextMenu key and Shift+F10
+ * hand on the `keydown`. The table prevents no default when it emits: the caller calls
+ * `event.preventDefault()` to keep the browser's menu away, and on the key's `keydown` that also
+ * makes the table hold the `contextmenu` the platform raises for the same press
+ * (`holdKeyContextmenu`); a keydown left alone is followed by whatever the platform raises, which
+ * may reach the listener again as a `contextmenu`. Before it emits, a row that is a stop takes
+ * focus unless focus is already inside it, so a dialog the caller's menu opens returns focus to
+ * the row; any other row takes no focus, and focus stays where it was (the caller's menu then
+ * hands it back there, or to an element the caller names). Without a listener nothing changes:
+ * the browser's menu shows. While one of the table's own row menus is open the page is inert, so a
+ * right-click on a row with no menu only closes it (`registerMenuTarget`) and emits nothing; the
+ * same holds while a modal menu of the caller's is open, where a second right-click only
+ * dismisses it.
  *
  * TREE ROWS (`parentKey`). A row whose `parentKey` names another row's key is drawn under it,
  * in the first drawn column: one 24px step of `padding-inline-start` per level, and the caret
@@ -730,6 +751,13 @@ const emit = defineEmits<{
     (e: 'rowDrop', payload: { key: string | number; event: DragEvent }): void;
     /** A drag of rows began, after its payload was written: the keys it carries. */
     (e: 'rowDragStart', payload: { keys: (string | number)[]; event: DragEvent }): void;
+    /**
+     * A right-click on a body row the table opens no menu of its own for (no `rowActions`, or none
+     * for that row), or the ContextMenu key or Shift+F10 on such a row while it holds focus: the
+     * row and the event (`contextmenu`, or the key's `keydown`). The table does not prevent the
+     * event's default: call `event.preventDefault()` to keep the browser's menu away.
+     */
+    (e: 'rowContextmenu', row: T, event: MouseEvent | KeyboardEvent): void;
 }>();
 
 // One `cell:<key>` slot per column renders that column's cell body; `actions` renders the
@@ -1754,17 +1782,47 @@ function menuReturn(row: T): (() => HTMLElement | null) | undefined {
 // A right-click on the body row opens its menu at the pointer, except where the browser's own
 // menu belongs (`opensRowMenu`). One whose point lies outside the row was raised from the
 // keyboard, at a point of the platform's choosing, and opens under the kebab (`rowMenuPoint`).
+// A row with no menu of its own hands the right-click to the caller (`rowContextmenu`) by the same
+// rule, preventing nothing.
 function onRowContextmenu(event: MouseEvent, row: T): void {
     const element = event.currentTarget;
-    if (!(element instanceof HTMLElement) || menuActions(row).length === 0) {
+    if (!(element instanceof HTMLElement)) {
         return;
     }
-    if (!opensRowMenu(event, element)) {
+    const own = menuActions(row).length > 0;
+    if ((!own && !listened('onRowContextmenu')) || !opensRowMenu(event, element)) {
+        return;
+    }
+    if (!own) {
+        handRowMenu(row, element, event);
         return;
     }
     event.preventDefault();
     openRowMenu(row, rowMenuPoint(event, element), element);
 }
+
+const listened = useListened();
+
+// Hands a row's menu gesture to the caller: a row that is a stop takes focus first, unless focus
+// is already inside it, so a dialog the caller's menu opens returns focus to the row.
+function handRowMenu(row: T, element: HTMLElement, event: MouseEvent | KeyboardEvent): void {
+    if (isStop(row) && !element.contains(element.ownerDocument.activeElement)) {
+        element.focus();
+    }
+    emit('rowContextmenu', row, event);
+}
+
+// The press of a right-click is watched for as long as the table is drawn, so a row that hands
+// its right-click on reads a selection made before the press as `opensRowMenu` does for a row
+// menu (`watchMenuPresses`).
+let stopWatchingPresses: (() => void) | null = null;
+onMounted(() => {
+    stopWatchingPresses = watchMenuPresses(rootEl.value?.ownerDocument ?? document);
+});
+onBeforeUnmount(() => {
+    stopWatchingPresses?.();
+    stopWatchingPresses = null;
+});
 
 // A click on a row's data cells opens the record. Genuine controls (links, the kebab
 // button + its menu items, form fields) and the trailing actions cell keep their own
@@ -2055,6 +2113,15 @@ function onRowKeydown(event: KeyboardEvent, row: T): void {
         event.preventDefault();
         holdKeyContextmenu(element.ownerDocument);
         openRowMenu(row, null, element);
+        return;
+    }
+    // On a row with no menu of its own the press goes to the caller; a caller that takes it
+    // (prevents the keydown's default) also has the platform's `contextmenu` for it held.
+    if (menuKey && event.target === element && listened('onRowContextmenu')) {
+        handRowMenu(row, element, event);
+        if (event.defaultPrevented) {
+            holdKeyContextmenu(element.ownerDocument);
+        }
         return;
     }
     if (windowed.value) {

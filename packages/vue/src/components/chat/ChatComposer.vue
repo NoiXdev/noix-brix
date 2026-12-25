@@ -17,7 +17,7 @@ import { Button } from '../button';
 import { CommentAttachment } from '../comments';
 import { isBlankBody } from '../comments/commentBody';
 import { AtSignIcon, PenLineIcon, XIcon } from '../icon';
-import { RichEditor, type RichEditorMentions } from '../rich-editor';
+import { RichEditor, type RichEditorExposed, type RichEditorMentions } from '../rich-editor';
 import { TextLimitCounter, textLength, textLimitState } from '../textarea';
 import {
     CHAT_COMPOSER,
@@ -83,7 +83,10 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
     defineProps<
         {
-            /** The message as HTML. */
+            /**
+             * The message as HTML: `''` while it is empty, as the editor reports it (and a
+             * caller clearing it writes `''`).
+             */
             modelValue: string;
             /** The editor's name and placeholder: "Message Workshop team". */
             label: string;
@@ -153,7 +156,7 @@ const uid = useId();
 const barId = `chat-composer-${uid}-bar`;
 const reasonId = `chat-composer-${uid}-reason`;
 const root = ref<HTMLElement | null>(null);
-const editor = ref<InstanceType<typeof RichEditor> | null>(null);
+const editor = ref<RichEditorExposed | null>(null);
 
 const reason = computed(() =>
     props.disabledReason !== undefined && props.disabledReason !== ''

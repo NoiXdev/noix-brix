@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 16, a compact appearance segment, user menu slots, an always-visible save bar</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 16 mockups, drawn for the owner's approval before any code is written:
+   S1 (#169) a one-group `layout="segment"` for `AppearancePicker`, sized for a
+   narrow container; S2 (#170) a `content` and a `footer` slot in `UserMenu`'s
+   panel; S3 (#175) a `persistent` `SaveBar` with a `secondary` slot and a
+   `single` variant. Nothing here is built.
+
+   Every colour is a role. The shipped parts are restated from their class
+   strings: appearance-picker/AppearanceSegment.vue (the track `border-border
+   bg-muted flex gap-0.5 rounded-lg border p-0.5`, an option as `Button` size
+   `sm` with `min-w-0 flex-1 px-2 text-xs`, `default` when checked and `ghost`
+   with `text-muted-foreground` when not), AppearancePicker.vue (the reason
+   note `bg-muted text-foreground flex items-start gap-2.5 text-[13px]
+   leading-[1.45]` with `rounded-lg px-3 py-2.5`, the panel heading
+   `text-muted-foreground text-xs font-semibold tracking-wide uppercase`),
+   menu/menuClasses.ts (the panel `bg-popover ring-foreground/10 min-w-64
+   rounded-lg p-1 shadow-md ring-1`, the row `rounded-md px-2.5 py-2
+   text-[12.5px]` with the highlighted `bg-accent text-accent-foreground ring-2
+   ring-inset ring-ring`, menuLabelClass), MenuSeparator (`bg-border -mx-1 my-1
+   h-px`), user-menu/UserMenu.vue (the identity `flex items-center gap-3 px-2.5
+   py-2` with a 40px round avatar, ROW_TRIGGER_CLASS, AVATAR_TRIGGER_CLASS),
+   record-avatar (the `--primary` to `--brand-alt` gradient at 65/35),
+   nav/navClasses.ts (navSidebarClass `w-54 px-2 pt-2 pb-3`, the rail `w-14
+   px-1.5`) and save-bar/SaveBar.vue (BAR, STATUS, DOT, TICK, BUTTONS, the
+   buttons at size `sm`: `h-7 gap-1 px-2.5 text-[0.8rem]`).
+
+   No webfont is loaded, so label widths are this browser's system font. The
+   S1 segments measure themselves: under each one the page prints whether any
+   label is cut, from the drawn boxes, so the figure is the one on your screen.
+
+   Each pane is drawn twice: once in light, and once in a pane that carries the
+   theme and the `dark` class itself, filled from the light pane by the script.
+   Parts that are NEW carry `data-new`, outlined by the review bar.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.lab code,.ns code,table.ch code,.lede code,.st code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.lab{font-size:var(--t-xs);color:var(--muted-foreground);max-width:62ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.under{color:var(--destructive);font-weight:700}
+.under::after{content:" \25BC";font-size:.8em}
+.soft{color:var(--warning-on-wash);font-weight:700}
+.soft::after{content:" \25B3";font-size:.8em}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.ship{background:var(--muted);color:var(--foreground)}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;max-width:100%}
+.api{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:0 24px}
+.api>div>p{margin-top:var(--s4);font-size:12px;font-weight:700}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:24px 28px;align-items:start}
+.cols.wide{grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr))}
+.vr{display:grid;gap:8px;align-content:start;justify-items:start;min-width:0}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground)}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ======================= BUTTON (shipped, size sm) =========================== */
+.b{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:28px;padding:0 10px;border:1px solid transparent;background:transparent;background-clip:padding-box;border-radius:calc(var(--radius) - 2px);font-size:.8rem;font-weight:500;line-height:1;white-space:nowrap;cursor:pointer;outline:none;color:var(--foreground)}
+.b svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.b:focus-visible,.b.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.b:disabled,.b.dis{opacity:.5;pointer-events:none}
+.b.def{background:var(--primary);color:var(--primary-foreground)}
+.b.out{border-color:var(--border);background:var(--background)}
+.b.out:hover{background:var(--muted)}
+.dark .b.out{background:color-mix(in oklab,var(--input) 30%,transparent);border-color:var(--input)}
+.b.gh:hover{background:var(--muted)}
+.dark .b.gh:hover{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+.b.des{background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.b.des:hover{background:color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dark .b.des:hover{background:color-mix(in oklab,var(--destructive) 30%,transparent)}
+.b[aria-busy=true]{cursor:progress}
+.spin{width:12px;height:12px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+
+/* ======================= S1: THE SEGMENT ==================================== */
+/* NEW: the root of layout="segment": `@container/appearance w-full`, no card, no padding */
+.apg{container-type:inline-size;container-name:appearance;width:100%}
+/* the panel heading string, drawn only with `heading` */
+.apg .hd{margin-bottom:8px;font-size:12px;font-weight:600;letter-spacing:.025em;text-transform:uppercase;color:var(--muted-foreground)}
+/* the reason note, NOTE + NOTE_PANEL, above the segment */
+.note{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px;padding:10px 12px;border-radius:var(--radius);background:var(--muted);color:var(--foreground);font-size:13px;line-height:1.45}
+.note svg{width:14px;height:14px;margin-top:2px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* the shipped track */
+.seg2{display:flex;gap:2px;padding:2px;border:1px solid var(--border);border-radius:var(--radius);background:var(--muted)}
+/* an option: Button sm, `min-w-0 flex-1 px-1 text-xs` (the panel draws px-2) */
+.so{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:1;min-width:0;height:28px;padding:0 4px;border:1px solid transparent;border-radius:calc(var(--radius) - 2px);background:transparent;color:var(--muted-foreground);font-size:12px;font-weight:500;line-height:1;cursor:pointer;outline:none;white-space:nowrap}
+.so:hover{color:var(--foreground)}
+.so[aria-checked=true]{background:var(--primary);color:var(--primary-foreground);font-weight:600}
+.so:focus-visible,.so.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.so:disabled,.so.dis{opacity:.5;pointer-events:none}
+.so svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.so .t{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.so .swt{display:inline-block;width:14px;height:14px;flex:none;border-radius:50%;background:var(--primary);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 25%,transparent)}
+.so[aria-checked=true] .swt{box-shadow:0 0 0 2px var(--primary-foreground)}
+/* NEW: a mode glyph gives way below 14.25rem (228px) of the picker's own width:
+   `@max-[14.25rem]/appearance:hidden`, Tailwind's `(width < 14.25rem)` */
+@container appearance (width < 14.25rem){.so svg.gl{display:none}}
+/* NEW: the theme group stacks below 17.5rem (280px), swatches kept:
+   track `@max-[17.5rem]/appearance:flex-col`, option `@max-[17.5rem]/appearance:flex-none
+   @max-[17.5rem]/appearance:justify-start` */
+@container appearance (width < 17.5rem){.seg2.th{flex-direction:column}.seg2.th .so{flex:none;justify-content:flex-start;padding:0 8px}}
+/* the readout's measuring span: the label's natural width at the checked weight */
+.so .ruler{position:absolute;visibility:hidden;white-space:nowrap;font-weight:600;pointer-events:none}
+/* the ruler and the readout under a sample */
+.wbox{position:relative}
+.wbox::after{content:attr(data-w);position:absolute;right:0;top:-16px;font:600 10px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted-foreground)}
+.fit{font-size:11px;color:var(--muted-foreground)}
+.fit b{color:var(--foreground)}
+/* the failed-save line a caller draws under the picker (role=alert) */
+.fail{display:flex;align-items:flex-start;gap:6px;margin-top:8px;font-size:12px;line-height:1.4;color:var(--destructive)}
+.fail svg{width:14px;height:14px;margin-top:1px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ======================= S2: THE MENU (shipped) ============================== */
+.mp{width:256px;padding:4px;border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 4px 6px -1px rgb(0 0 0 / .1),0 2px 4px -2px rgb(0 0 0 / .1)}
+.mp.w224{width:224px}
+.idt{display:flex;align-items:center;gap:12px;padding:8px 10px}
+.idt .nm{font-size:13px;font-weight:600;color:var(--popover-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idt .sc{font-size:11px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idt>div{min-width:0}
+.av{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);font-size:14px;font-weight:700}
+.av.s32{width:32px;height:32px;font-size:12px}
+.av.s28{width:28px;height:28px;font-size:11px}
+.msep{height:1px;margin:4px -4px;background:var(--border)}
+.mi{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 10px;border-radius:calc(var(--radius) - 2px);font-size:12.5px;white-space:nowrap;cursor:default;user-select:none}
+.mi .h{font-size:11px;color:var(--muted-foreground)}
+.mi.hl{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+.mi.hl .h{color:var(--accent-foreground)}
+.mi.lv{color:var(--destructive)}
+.mi.lv.hl{color:var(--accent-foreground)}
+.mlab{padding:6px 10px 4px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-foreground)}
+.mi.rad{justify-content:flex-start;padding-right:32px}
+.mi.rad .ck{position:absolute;right:8px;width:16px;height:16px;display:grid;place-items:center}
+.mi.rad .ck svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* NEW: the content slot, `data-slot="user-menu-content"`, the rows' own px-2.5 */
+.mslot{padding:4px 10px 8px}
+/* NEW: the footer slot, `data-slot="user-menu-footer"`, a quiet line under the leaving row */
+.mfoot{padding:6px 10px 4px;font-size:11px;line-height:1.4;color:var(--muted-foreground)}
+
+/* triggers */
+.tbar{position:relative;display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border-bottom:1px solid var(--border);background:var(--background)}
+.tbar .brand{font-weight:800;font-size:13.5px;letter-spacing:-.01em}
+.tbar .sp{flex:1}
+.atr{display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;outline:none}
+.atr:focus-visible,.atr.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.scene{position:relative;border-radius:12px;overflow:hidden;background:var(--background);box-shadow:0 0 0 1px var(--border)}
+.scene .float{position:absolute;z-index:3}
+.side{position:relative;display:flex;flex-direction:column;gap:1px;width:216px;height:100%;padding:8px 8px 12px;background:var(--sidebar);color:var(--sidebar-foreground);border-inline-end:1px solid var(--sidebar-border)}
+.side.rail{width:56px;padding:8px 6px 12px;align-items:center}
+.side .nr{display:flex;align-items:center;gap:9px;height:31px;padding:0 8px;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:500}
+.side .nr svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.72}
+.side.rail .nr{width:38px;height:34px;justify-content:center;padding:0}
+.side .grow{flex:1}
+/* ROW_TRIGGER_CLASS */
+.rtr{display:flex;align-items:center;gap:9px;width:100%;padding:6px 8px;border:0;border-radius:var(--radius);background:none;color:var(--sidebar-foreground);text-align:start;cursor:pointer;outline:none}
+.rtr:hover,.rtr[data-state=open]{background:var(--sidebar-accent)}
+.rtr:focus-visible{box-shadow:inset 0 0 0 2px var(--ring)}
+.rtr .tx{display:grid;min-width:0;flex:1}
+.rtr .tx b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtr .tx span{font-size:11px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtr[data-state=open] .tx span{color:var(--sidebar-accent-foreground)}
+.rtr>svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--muted-foreground);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cont{flex:1;padding:16px 18px;font-size:13px;color:var(--muted-foreground)}
+.cont h3{font-size:15px;color:var(--foreground);margin-bottom:6px}
+
+/* ======================= S3: THE SAVE BAR =================================== */
+.card{overflow:visible;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);border:0}
+.card>.ch{padding:16px 18px 4px}
+.card>.ch h3{font-size:15px}
+.card>.ch p{margin-top:2px;font-size:12.5px;color:var(--muted-foreground)}
+.flds{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;padding:12px 18px 18px}
+.fld{display:grid;gap:5px;font-size:13px;font-weight:500}
+.fld .in{display:flex;align-items:center;height:32px;padding:0 10px;border:1px solid var(--muted-foreground);border-radius:calc(var(--radius) - 2px);background:var(--background);font-weight:400;color:var(--foreground)}
+.dark .fld .in{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.fld .in.ph{color:var(--muted-foreground)}
+/* BAR */
+.sbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 18px;border-top:1px solid var(--border);border-radius:0 0 12px 12px;background:var(--card);box-shadow:0 -6px 14px -8px color-mix(in oklab,var(--foreground) 18%,transparent)}
+.sbar.flat{box-shadow:none}
+/* STATUS */
+.sst{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted-foreground)}
+.sst.err{color:var(--destructive)}
+.sst .dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--warning)}
+.sst svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sst .tk{color:var(--success)}
+/* BUTTONS */
+.sbtn{margin-inline-start:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+/* NEW: the secondary slot at the row's start, `data-slot="save-bar-secondary"` */
+.s2{display:flex;gap:8px}
+/* the dialog */
+.scrim{padding:24px;border-radius:12px;background:color-mix(in oklab,var(--foreground) 6%,var(--background))}
+.dlg{width:100%;max-width:460px;border-radius:16px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 20px 25px -5px rgb(0 0 0 / .1),0 8px 10px -6px rgb(0 0 0 / .1)}
+.dlg>.dh2{padding:20px 20px 0}
+.dlg>.dh2 h3{font-size:18px;font-weight:600}
+.dlg>.dh2 p{margin-top:4px;font-size:13.5px;color:var(--muted-foreground)}
+.dlg .flds{padding:14px 20px 18px}
+.dlg .fld .in{background:var(--background)}
+.dark .dlg .fld .in{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.dlg .sbar{border-radius:0 0 16px 16px;padding:12px 20px;background:var(--card)}
+</style>
+</head>
+<body class="mark">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 20h8M12 16v4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.2v.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-updown" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.8-.7-.7-2.8z"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 16 — a compact appearance segment, user menu slots, an always-visible save bar</h1>
+<p class="lede"><b>APPROVED 2026-12-23, with every recommended choice below.</b> Three additions to families that are built in both packages. <b>S1</b> (#169) draws one appearance group as a full-width segment for a narrow container. <b>S2</b> (#170) gives the user menu's panel a slot under the identity and a quiet line at its foot, and puts S1 in it. <b>S3</b> (#175) lets the save bar stay on the page while the form is clean, with a slot at its start and a one-button variant for a dialog.</p>
+<p class="lede">The examples come from the bicycle workshop: Mara Linden runs the front desk, the forms are a customer record and a new part for the shelf. No pairing on this page is new; the figures under each section say which entry each one already is. Three inherited readings are under their floor and marked <span class="under">like this</span>: the segment's resting label (4.34, kingfisher light, under 4.5) and two recorded focus rings already in the owner's ring bundle (2.90, noix light, under 3:1). An indicator under 4.5 that clears its 3:1 is marked <span class="soft">like this</span>.</p>
+<p class="toc"><a class="lk" href="#s1">S1 A compact appearance segment</a><a class="lk" href="#s2">S2 User menu slots</a><a class="lk" href="#s3">S3 An always-visible save bar</a><a class="lk" href="#decisions">Open choices</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= S1 ======================= -->
+<section class="sec" id="s1">
+  <header>
+    <p class="n">Stage 16 · AppearancePicker · S1 (#169)</p>
+    <h2>S1 — <code>layout="segment"</code>: one group, the container's full width</h2>
+    <p><b>The problem.</b> The <code>popover</code> layout needs a trigger and a 340px panel, and <code>rows</code> draws a card with a title and a description per group, so neither fits a 256px user menu or a 216px navigation column. A caller who wants only the colour mode there today draws a radio row of their own and loses the segment's look and its storage handling.</p>
+    <p><b>The proposal.</b> A third layout that draws exactly one group and nothing around it: the shipped track at full width, its options <code>flex-1</code> and sharing it, no card, no padding, no description. The group's title is the radiogroup's name, and is drawn as a heading only with <code>heading</code>. A disabled reason is the shipped note, above the segment. Both thresholds read <b>the picker's own width</b>, by a container query, so they hold in a menu, a column or a dialog whatever the window is: the mode glyphs give way below 14.25rem (228px), so the shipped menu keeps them, and the theme group, whose names are longer, stacks its options below 17.5rem (280px) and keeps its swatches.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="st">236px — glyphs drawn</p><div class="wbox" data-w="236" style="width:236px" data-measure></div></div>
+      <div class="vr"><p class="st">228px — the room in the shipped user menu (256 − 2 × 4 panel − 2 × 10 slot), the threshold: glyphs drawn</p><div class="wbox" data-w="228" style="width:228px" data-measure></div></div>
+      <div class="vr"><p class="st">224px — under the threshold: glyphs dropped</p><div class="wbox" data-w="224" style="width:224px" data-measure></div></div>
+      <div class="vr"><p class="st">216px — glyphs dropped</p><div class="wbox" data-w="216" style="width:216px" data-measure></div></div>
+      <div class="vr"><p class="st">200px — a 216px navigation column's footer (216 − 2 × 8)</p><div class="wbox" data-w="200" style="width:200px" data-measure></div></div>
+      <div class="vr"><p class="st"><code>heading</code> drawn, 228px</p><div class="wbox" data-w="228" style="width:228px" data-measure data-heading></div></div>
+      <div class="vr"><p class="st">Disabled with a reason, 228px</p><div class="wbox" data-w="228" style="width:228px" data-measure data-reason></div></div>
+      <div class="vr"><p class="st">Keyboard focus on the checked option, 228px</p><div class="wbox" data-w="228" style="width:228px" data-measure data-focus></div></div>
+      <div class="vr"><p class="st">The theme group, 280px: one row, swatches kept</p><div class="wbox" data-w="280" style="width:280px" data-measure data-group="theme"></div></div>
+      <div class="vr"><p class="st">The theme group, 228px: stacked below 17.5rem</p><div class="wbox" data-w="228" style="width:228px" data-measure data-group="theme"></div></div>
+      <div class="vr"><p class="st">The theme group, 216px: stacked</p><div class="wbox" data-w="216" style="width:216px" data-measure data-group="theme"></div></div>
+      <div class="vr"><p class="st">The theme group, 200px: stacked</p><div class="wbox" data-w="200" style="width:200px" data-measure data-group="theme"></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <p class="ns"><b>Sizes, from the first measurement.</b> The track is the shipped one (1px <code>--border</code> edge, 2px padding, 2px gaps), so an option is (width − 10) / 3: 75.3px at 236, 72.7 at 228, 71.3 at 224, 68.7 at 216, 63.3 at 200. The first proposal (<code>px-1.5</code>, glyphs from 14rem) cut "System" at 224 in Chromium: whole in 60.7px of content and cut in 59.3, so the word is about 42px at 12px there, and a glyph and its gap need 18 more. This revision takes <code>px-1</code>, which gives 64.7px of content at 228 and about 4px to spare beside the glyph, and drops the glyph below 228, where 63.3px would leave under 3. So the shipped 228px menu keeps its glyphs, with a margin of about 3 to 4px. At 216 and 200 the word alone has 60.7 and 55.3px, 13px or more to spare.</p>
+  <p class="ns"><b>The theme group.</b> "Kingfisher" and "Graphite" were cut at 228 and at 200 with their swatches, and dropping the swatch is not enough: at 200 the word alone has 55.3px, short of "Kingfisher". So below 17.5rem (280px) the theme options stack, one full-width row each, with the swatch and the whole name. They stay a <code>radiogroup</code> with the same keys (the arrows wrap whichever way the options are drawn). From 280px up they sit in one row, where an option has 82px of content for an 18px swatch and its gap and the name. Theme names are the consumer's data, so a longer one can still cut in the row form; the stacked form never does short of the name being wider than the picker.</p>
+  <p class="ns"><b>The readout</b> under each sample is measured on your screen. For every option it takes the content box (the option's width less its padding), what goes before the word (18px for a glyph or a swatch that is drawn, nothing otherwise) and the word's natural width at the checked weight (600, the widest it is drawn), and prints the smallest difference as "spare". A negative spare, or a word whose box is narrower than its text, is printed as cut. Every word stays the radio's accessible name whatever is drawn, and a longer catalogue word (the label contract has six languages) is what the threshold would have to answer next.</p>
+
+  <h3 class="dh">The proposed API</h3>
+  <div class="api">
+    <div><p>Vue</p><pre class="code">&lt;AppearancePicker
+  layout="segment"
+  :groups="['mode']"
+  :themes="['kingfisher', 'graphite', 'noix']"
+  storage-prefix="workshop"
+  heading                       &lt;!-- optional, default false --&gt;
+  :disabled-reason="reason"     &lt;!-- the note above the segment --&gt;
+  :persist="saveMode"
+  @persist-error="onFailed"
+/&gt;</pre></div>
+    <div><p>React</p><pre class="code">&lt;AppearancePicker
+  layout="segment"
+  groups={['mode']}
+  themes={['kingfisher', 'graphite', 'noix']}
+  storagePrefix="workshop"
+  heading                       // optional, default false
+  disabledReason={reason}       // the note above the segment
+  persist={saveMode}
+  onPersistError={onFailed}
+/&gt;</pre></div>
+  </div>
+  <pre class="code">AppearanceLayout = 'rows' | 'popover' | 'segment'
+heading?: boolean            // segment only: the group title as a visible heading; ignored by the other layouts
+// segment draws the first group of `groups` in the picker's own order and warns once in
+// development when `groups` names more than one (or is left at its default of four).
+// Root: data-slot="appearance-picker" data-layout="segment", class "@container/appearance w-full".
+// Option: Button size sm, "min-w-0 flex-1 px-1 text-xs"; glyph "@max-[14.25rem]/appearance:hidden".
+// Theme group: track "@max-[17.5rem]/appearance:flex-col",
+//   option "@max-[17.5rem]/appearance:flex-none @max-[17.5rem]/appearance:justify-start @max-[17.5rem]/appearance:px-2".</pre>
+
+  <h3 class="dh">Accessibility</h3>
+  <ul class="kb">
+    <li><b>Roles and name.</b> The shipped <code>AppearanceSegment</code>: a <code>radiogroup</code> of <code>radio</code>s, one tab stop (the checked option), the arrows wrap and select, Home and End jump. Without <code>heading</code> the group is named by <code>aria-label</code> = the group title ("Mode"); with it, the heading carries an id and the group is <code>aria-labelledby</code> it instead, so the name is not read twice.</li>
+    <li><b>The reason.</b> The note is the shipped one (lock glyph, <code>--foreground</code> on <code>--muted</code>), drawn above the segment, and the group's <code>aria-describedby</code> names its text. Unlike the popover, nothing opens, so the note takes no <code>tabindex</code> and is never focused; the options fade by <code>opacity-50</code> and stay out of the tab order (native <code>disabled</code>), as in the shipped layouts.</li>
+    <li><b>Focus.</b> The recipe's outset ring with its 2px <code>--background</code> gap, as every option draws today. It needs 4px round the option, and 3px of it is inside the track; a host that clips must leave 1px outside the track's edge, which S2's slot padding (10px) does.</li>
+    <li><b>A failed save</b> is the caller's line (<code>persist-error</code> after the picker has rolled the value back), drawn in S2 with <code>role="alert"</code>.</li>
+  </ul>
+  <div data-figs='["seg rest","seg checked","seg note","seg ring muted","seg ring page"]'></div>
+  <p class="ns"><b>No new pairing, one inherited reading under 4.5.</b> An option at rest is <code>--muted-foreground</code> on the track's <code>--muted</code>, the shipped segment's own look in every layout: <span class="under">4.34</span> in kingfisher light, held to 4.5 at 12px. It is the same pairing as the neutral badge hue, the second of the six pairings CLAUDE.md says nothing measures, and the segment is a site that list does not yet name. The compact layout adds exposure (it is the only control in a menu that draws it), not a new pairing; closing it is the same palette decision.</p>
+</section>
+
+<!-- ======================= S2 ======================= -->
+<section class="sec" id="s2">
+  <header>
+    <p class="n">Stage 16 · UserMenu · S2 (#170)</p>
+    <h2>S2 — a <code>content</code> slot under the identity, a <code>footer</code> slot under the leaving row</h2>
+    <p><b>The problem.</b> The panel draws only the identity, rows and the leaving row, so a control that is not a row (S1's segment, a status line after a failed save) has nowhere to go but a second popover. The shipped appearance recipe is a <code>kind: 'radio'</code> row, three stacked menu radio rows, which costs four lines of the panel and has no place for a failure.</p>
+    <p><b>The proposal.</b> <code>content</code> is drawn between the identity and the rows, inside the panel with the rows' own <code>px-2.5</code>, and is not a menu item: the arrows, Home, End and type-ahead skip it, Tab reaches it, and a press inside it does not close the menu. <code>footer</code> is drawn under the leaving row behind a separator, a quiet line that takes no focus.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr">
+        <p class="st">The avatar trigger in a top bar, open: <code>content</code> holds S1 and a failed-save line, <code>footer</code> a status line</p>
+        <div class="scene" style="width:100%;max-width:520px;height:470px">
+          <div class="tbar"><span class="brand">Spoke &amp; Chain</span><span class="sp"></span><button type="button" class="atr" aria-label="Mara Linden" aria-haspopup="dialog" aria-expanded="true"><span class="av s32">ML</span></button></div>
+          <div class="float" style="right:14px;top:60px" data-menu="full"></div>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">Today's recipe, for comparison: a <code>kind: 'radio'</code> row <span class="prop ship">shipped</span></p>
+        <div class="scene" style="width:100%;max-width:520px;height:470px">
+          <div class="tbar"><span class="brand">Spoke &amp; Chain</span><span class="sp"></span><button type="button" class="atr" aria-label="Mara Linden" aria-haspopup="menu" aria-expanded="true"><span class="av s32">ML</span></button></div>
+          <div class="float" style="right:14px;top:60px" data-menu="today"></div>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">The <code>row</code> trigger in a navigation column's footer, open upward</p>
+        <div class="scene" style="width:100%;max-width:520px;height:560px;display:flex">
+          <div class="side" data-col="full"></div>
+          <div class="cont"><h3>Bench</h3>Twelve jobs waiting, three of them for parts.</div>
+          <div class="float" style="left:8px;bottom:62px" data-menu="row"></div>
+        </div>
+      </div>
+      <div class="vr">
+        <p class="st">The 56px rail: the avatar trigger, the panel beside it (<code>side="right"</code>, <code>align="end"</code>)</p>
+        <div class="scene" style="width:100%;max-width:520px;height:560px;display:flex">
+          <div class="side rail" data-col="rail"></div>
+          <div class="cont"><h3>Bench</h3>Twelve jobs waiting.</div>
+          <div class="float" style="left:64px;bottom:12px" data-menu="rail"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The proposed API</h3>
+  <div class="api">
+    <div><p>Vue</p><pre class="code">&lt;UserMenu
+  name="Mara Linden"
+  secondary="Front desk"
+  :items="items"
+  :leave="{ id: 'sign-out', label: 'Sign out' }"
+  @select="onSelect"
+&gt;
+  &lt;template #content&gt;
+    &lt;AppearancePicker layout="segment" :groups="['mode']" … @persist-error="failed = true" /&gt;
+    &lt;p v-if="failed" role="alert"&gt;Your choice was not saved. Mode is back to Light.&lt;/p&gt;
+  &lt;/template&gt;
+  &lt;template #footer&gt;Version 1.4.2 · Connected&lt;/template&gt;
+&lt;/UserMenu&gt;</pre></div>
+    <div><p>React</p><pre class="code">&lt;UserMenu
+  name="Mara Linden"
+  secondary="Front desk"
+  items={items}
+  leave={{ id: 'sign-out', label: 'Sign out' }}
+  onSelect={onSelect}
+  content={
+    &lt;&gt;
+      &lt;AppearancePicker layout="segment" groups={['mode']} … onPersistError={() =&gt; setFailed(true)} /&gt;
+      {failed &amp;&amp; &lt;p role="alert"&gt;Your choice was not saved. Mode is back to Light.&lt;/p&gt;}
+    &lt;/&gt;
+  }
+  footer="Version 1.4.2 · Connected"
+/&gt;</pre></div>
+  </div>
+  <pre class="code">// Vue: slots #content and #footer. React: props content?: ReactNode and footer?: ReactNode.
+// React's HTMLAttributes already carries `content` (an RDFa string), and the trigger's
+// pass-through type is built on it, so the React prop omits it: Omit&lt;PlainButtonPassThrough, 'name' | 'type' | 'content'&gt;.
+// Drawn without content: today's role="menu" panel, with [separator · data-slot="user-menu-footer"] at its foot.
+// Drawn with content (choice S2-2 as recommended): role="dialog" aria-label=name, holding
+//   identity · separator · data-slot="user-menu-content" · role="menu" [separator · rows · separator · leave]
+//   · [separator · data-slot="user-menu-footer"]. A slot given nothing draws nothing, its separator included.</pre>
+
+  <h3 class="dh">Keyboard</h3>
+  <ul class="kb">
+    <li><b>Opening.</b> As shipped: a press opens with the focus on the panel (the dialog, with <code>content</code>), ArrowDown on the trigger opens onto the first enabled row. The slot is never where the panel opens. The trigger says <code>aria-haspopup="dialog"</code> when <code>content</code> is given, <code>menu</code> otherwise.</li>
+    <li><b>Tab moves between the slot and the rows.</b> Tab from the panel goes to the slot's first control (here the checked option); Tab from the slot's last control goes to the highlighted row, or the first enabled row; Tab on a row goes back to the slot's first control; Shift+Tab runs the other way. The rows are one stop, as a radiogroup is, and the arrows move inside each. <b>The family draws this loop itself in both packages</b>: no engine gives it, because Radix cancels Tab on the rows, and in reka the browser's Tab from a row leaves the portalled panel for the end of the document.</li>
+    <li><b>Inside the slot</b> every key is the control's own: the segment's arrows wrap and select, Space picks, a printable key types or does nothing. The slot stops each keydown except Escape at its own edge, so the menu's arrows and type-ahead never see it. That is needed in both packages, for different reasons: reka's panel runs type-ahead on any printable key pressed inside it (a press of <code>s</code> on the segment would jump to "Settings"), and Radix's panel also cancels every Tab inside it.</li>
+    <li><b>Pointer.</b> A press inside the slot does not close the menu (it is not an item, and the menu is not modal). Leaving a row with the pointer focuses the panel in both engines; while the focus is inside the slot the family keeps it there.</li>
+    <li><b>Escape</b> closes from anywhere in the panel, the slot included (it reaches the engine's dismiss layer, which listens on the document), and returns the focus to the trigger, as a close from inside does today. Choosing a row closes as today; a pick in the segment does not.</li>
+  </ul>
+  <h3 class="dh">Accessibility</h3>
+  <ul class="kb">
+    <li><b>The panel is <code>role="menu"</code></b>, which may own only menu items, groups and separators. A <code>radiogroup</code> inside it is outside the pattern, and a screen reader in its menu mode may not reach it. Two structures are open (choice S2-2 below): keep the menu and wrap the slot in <code>role="group"</code> named by its first heading or by the group inside, or, when <code>content</code> is given, draw the panel as a dialog named by the person's name that holds the identity, the slot and a <code>role="menu"</code> list of the rows.</li>
+    <li><b>The failed-save line</b> is the caller's <code>role="alert"</code>, drawn after the picker in the slot, so it is announced once when it appears without moving the focus off the segment.</li>
+    <li><b>The footer</b> is text only, not an item: it is read when the panel is browsed, never announced, and takes no focus. Anything the person must act on belongs in <code>content</code>.</li>
+  </ul>
+  <div data-figs='["menu fail","menu footer","menu row hl","menu ring accent","row trigger open","row ring open"]'></div>
+  <p class="ns"><b>No new pairing.</b> The slot's segment and note are S1's figures on <code>--popover</code>; the failed line is plain <code>--destructive</code> on <code>--popover</code> (an entry, 4.90 at worst) and the footer <code>--muted-foreground</code> on <code>--popover</code> (an entry, 4.73 at worst). The highlighted row's ring and the open row trigger's ring are the recorded readings already in the owner's ring bundle (<span class="under">2.90</span> in noix light, under 3:1); S2 changes neither.</p>
+</section>
+
+<!-- ======================= S3 ======================= -->
+<section class="sec" id="s3">
+  <header>
+    <p class="n">Stage 16 · SaveBar · S3 (#175)</p>
+    <h2>S3 — <code>persistent</code>, a <code>secondary</code> slot, and <code>single</code></h2>
+    <p><b>The problem.</b> The bar draws nothing while the form is clean, so a form that is created rather than edited has no Save button until it is dirty, and a page that wants Cancel or Delete beside Save has to draw a second footer. A dialog wants one button that saves and closes, which the bar cannot draw: "Save and close" always comes with Save beside it.</p>
+    <p><b>The proposal.</b> <code>persistent</code> draws the bar in every state; while clean it says nothing and shows its submits. Discard is drawn only with <code>discardable</code> (which a bar that is not persistent keeps on, so today's bar is unchanged). <code>secondary</code> is a slot at the row's start for Cancel or Delete. <code>single</code> draws one submit that saves and closes. The polite "Saved" stays.</p>
+  </header>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols wide">
+      <div class="vr"><p class="st">Today: <code>state="dirty"</code> with <code>saveAndClose</code> <span class="prop ship">shipped</span></p><div style="width:100%" data-form="today"></div></div>
+      <div class="vr"><p class="st">A create form, clean: <code>persistent saveAndClose</code>, no Discard, no status</p><div style="width:100%" data-form="create"></div></div>
+      <div class="vr"><p class="st">An edit form, dirty: <code>persistent discardable saveAndClose</code></p><div style="width:100%" data-form="dirty"></div></div>
+      <div class="vr"><p class="st">Saving: Discard disabled, the submits busy at full strength</p><div style="width:100%" data-form="saving"></div></div>
+      <div class="vr"><p class="st">After a save: "Saved" (polite), the buttons stay; the line clears after <code>savedFor</code></p><div style="width:100%" data-form="saved"></div></div>
+      <div class="vr"><p class="st">A failed save: Discard and Try again, as today</p><div style="width:100%" data-form="error"></div></div>
+      <div class="vr"><p class="st">A Delete in <code>secondary</code>, clean</p><div style="width:100%" data-form="delete"></div></div>
+      <div class="vr"><p class="st">A Delete in <code>secondary</code>, dirty</p><div style="width:100%" data-form="deletedirty"></div></div>
+      <div class="vr"><p class="st">A dialog's footer: <code>persistent single</code>, Cancel in <code>secondary</code></p><div style="width:100%" data-form="dialog"></div></div>
+      <div class="vr"><p class="st">The same dialog, dirty</p><div style="width:100%" data-form="dialogdirty"></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The proposed API</h3>
+  <div class="api">
+    <div><p>Vue</p><pre class="code">&lt;SaveBar :state="state" persistent discardable save-and-close @discard="reset"&gt;
+  &lt;template #secondary&gt;
+    &lt;Button type="button" variant="destructive" size="sm" @click="askDelete"&gt;Delete&lt;/Button&gt;
+  &lt;/template&gt;
+&lt;/SaveBar&gt;
+
+&lt;!-- in a dialog --&gt;
+&lt;SaveBar :state="state" persistent single&gt;
+  &lt;template #secondary&gt;
+    &lt;Button type="button" variant="outline" size="sm" @click="close"&gt;Cancel&lt;/Button&gt;
+  &lt;/template&gt;
+&lt;/SaveBar&gt;</pre></div>
+    <div><p>React</p><pre class="code">&lt;SaveBar
+  state={state}
+  persistent
+  discardable
+  saveAndClose
+  onDiscard={reset}
+  secondary={&lt;Button type="button" variant="destructive" size="sm" onClick={askDelete}&gt;Delete&lt;/Button&gt;}
+/&gt;
+
+// in a dialog
+&lt;SaveBar
+  state={state}
+  persistent
+  single
+  secondary={&lt;Button type="button" variant="outline" size="sm" onClick={close}&gt;Cancel&lt;/Button&gt;}
+/&gt;</pre></div>
+  </div>
+  <pre class="code">persistent?: boolean   // draw the bar in every state; while clean it says nothing
+discardable?: boolean  // draw Discard while dirty or failed; defaults to !persistent, so today's bar keeps it
+single?: boolean       // one submit that saves and closes; `saveAndClose` is ignored (a development warning)
+// secondary: Vue slot #secondary, React prop secondary?: ReactNode, drawn first in the row.
+
+&lt;!-- The intent contract, in DOM order. Enter in a field presses the form's FIRST submit. --&gt;
+&lt;div data-slot="save-bar"&gt;
+  &lt;span data-slot="save-bar-secondary"&gt;…&lt;/span&gt;          &lt;!-- type="button" only: see choice S3-1 --&gt;
+  &lt;span data-slot="save-bar-status" role="status"&gt;…&lt;/span&gt; &lt;!-- always rendered, empty while silent --&gt;
+  &lt;span&gt;
+    &lt;button type="button"&gt;Discard&lt;/button&gt;                              &lt;!-- discardable, dirty or error --&gt;
+    &lt;button type="button"&gt;Save and close&lt;/button&gt;                       &lt;!-- requestSubmit(the hidden one) --&gt;
+    &lt;button type="submit" name="intent" value="save"&gt;Save&lt;/button&gt;      &lt;!-- first submit: Enter saves and stays --&gt;
+    &lt;button type="submit" name="intent" value="save-close" hidden tabindex="-1" aria-hidden="true"&gt;&lt;/button&gt;
+  &lt;/span&gt;
+&lt;/div&gt;
+
+&lt;!-- single: the one submit is the first submit, so Enter saves AND CLOSES. --&gt;
+&lt;button type="submit" name="intent" value="save-close"&gt;Save&lt;/button&gt;   &lt;!-- "Try again" after a failure, same value --&gt;</pre>
+
+  <h3 class="dh">Accessibility and focus</h3>
+  <ul class="kb">
+    <li><b>The name.</b> While the bar has something to say it is a <code>region</code> named by its state, as today ("Unsaved changes", or "Saved" while it says so). <b>While clean it has no role and no name</b>, also when persistent: a landmark that is always there and says nothing would be one more stop in a landmark list on every form, and the buttons are reached by Tab like any. No new label is needed.</li>
+    <li><b>The status line</b> stays the polite <code>role="status"</code> span, always rendered and empty while clean, so "Unsaved changes", "Saving…", "Saved" and the failure are each announced once. In persistent mode "Saved" clears after <code>savedFor</code> and the bar stays; the clearing is not announced.</li>
+    <li><b>Focus.</b> In persistent mode no button leaves on a save, so the focus stays on the one pressed (Save or "Save and close", busy and full strength while saving). Discard leaving after a save hands the focus to Save. On a failure the focus goes to Try again, as today, and <code>focus-lost</code> is unchanged.</li>
+    <li><b>The tab order is the drawn order</b>: secondary, Discard, "Save and close", Save. The hidden submitter is out of it.</li>
+    <li><b>Save while clean</b> stays enabled (choice S3-3): a create form's empty submit is answered by the form's own validation, and an edit form's submit with nothing changed saves nothing.</li>
+  </ul>
+  <div data-figs='["bar status","bar dot","bar tick","bar error","bar delete","bar ring"]'></div>
+  <p class="ns"><b>No new pairing.</b> Every ink and indicator on the bar is an entry already: the status line, the dot, the tick, the error ink, the destructive button's rest wash over a card and the focus ring against a card. In the dialog the bar keeps its <code>bg-card</code> on the dialog's <code>--popover</code> panel, which is no new pairing only because every shipped theme binds <code>--card</code> and <code>--popover</code> to one value; a theme that parts them is measured on its own, as the copy field's entry says. In <code>single</code> the bar drops its top shadow (it is not sticky in a dialog, whose body scrolls above it); that is the only class change.</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 16 · Open choices</p>
+    <h2>What the owner decides</h2>
+    <p>At most three per section, each with the recommendation first.</p>
+  </header>
+  <p class="dh">S1 — the compact segment</p>
+  <ol class="dec">
+    <li><b>S1-1, more than one group.</b> <span class="prop rec">approved</span> Draw the first group of <code>groups</code> in the picker's order and warn once in development. The other way is to refuse: draw nothing and warn, which makes a mistake visible in production too, but leaves a menu with a hole in it.</li>
+    <li><b>S1-2, the heading.</b> <span class="prop rec">approved</span> Hidden by default, the title as <code>aria-label</code>, and <code>heading</code> to draw it (the panel's caps heading string, so it reads like the popover's). In a menu the identity already says what the panel is, and "Mode" over three words that are modes is noise. The other way is shown by default with a <code>heading={false}</code> to hide it.</li>
+    <li><b>S1-3, the thresholds.</b> <span class="prop rec">approved</span> The options at <code>px-1</code>; mode glyphs drawn from 14.25rem (228px) of the picker's width up, so the shipped menu keeps them with about 3 to 4px to spare; the theme group stacked below 17.5rem (280px), swatches kept. The other ways are dropping the mode glyphs inside the menu too (threshold 15rem, the panel's <code>px-2</code> kept, the most room for a longer word), and drawing the theme group stacked at every width in this layout, which needs no second threshold and never depends on how long a theme's name is.</li>
+  </ol>
+  <p class="dh">S2 — the user menu's slots</p>
+  <ol class="dec">
+    <li><b>S2-1, the name.</b> <span class="prop rec">approved</span> <code>content</code> and <code>footer</code>, with <code>content</code> omitted from the React trigger's pass-through type, where React's <code>HTMLAttributes</code> already declares it. The other way is a name no attribute owns, such as <code>body</code> or <code>extra</code>, which needs no omission and reads less clearly beside <code>footer</code>.</li>
+    <li><b>S2-2, the structure.</b> <span class="prop rec">approved</span> When <code>content</code> is given, draw the panel as a dialog named by the person's name, holding the identity, the slot and a <code>role="menu"</code> list of the rows, so every role is inside its pattern; without it the panel is today's menu, unchanged. The other way keeps one <code>role="menu"</code> panel and wraps the slot in <code>role="group"</code>, which is less work and leaves a radiogroup where a menu's children should be.</li>
+    <li><b>S2-3, Tab at the ends.</b> <span class="prop rec">approved</span> Tab loops between the slot and the rows inside the panel, Escape closes. The other way lets Tab past the last stop close the menu and move on from the trigger, which is how a plain menu treats Tab; with a slot the person expects to tab back to it.</li>
+  </ol>
+  <p class="dh">S3 — the save bar</p>
+  <ol class="dec">
+    <li><b>S3-1, a submit in <code>secondary</code>.</b> <span class="prop rec">approved</span> Document that the slot holds <code>type="button"</code> controls only, and warn in development when it holds a submit: being first in the DOM, a <code>type="submit"</code> Delete there would become the form's default button, and Enter in a field would delete. The other ways are drawing the slot after the submits and placing it with <code>order</code> (which puts the tab order out of the drawn order), or a hidden default <code>save</code> submit ahead of the slot (which still has to be proven in every browser's implicit submission).</li>
+    <li><b>S3-2, <code>single</code>'s value.</b> <span class="prop rec">approved</span> <code>value="save-close"</code>, because it does close, and Enter then saves and closes, written in the docblock. The other way is <code>value="save"</code> and the caller closes on any success, which keeps one value per word but makes the submitter lie about what it did.</li>
+    <li><b>S3-3, Save while clean.</b> <span class="prop rec">approved</span> Enabled. The other way is a Save disabled with a reason ("Nothing to change yet") while clean, which needs a new label and fights a create form, where clean is the start.</li>
+  </ol>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  var n=0;function uid(){n+=1;return 'x-'+n}
+
+  // Measured with packages/tokens/src/contrast.ts over the roles read with css.ts, under the
+  // light selector and the `.dark` prelude, in house order (kingfisher light, kingfisher dark,
+  // graphite light, graphite dark, noix light, noix dark), rounded to two places.
+  var F={
+    "seg rest":[4.34,5.83,5.13,6.21,5.09,6.56],
+    "seg checked":[9.34,9.63,9.65,6.23,5.79,6.05],
+    "seg note":[18.15,14.48,16.31,12.18,15.96,12.58],
+    "seg ring muted":[8.56,10.22,8.84,5.58,3.01,6.47],
+    "seg ring page":[9.34,13.38,9.65,7.00,3.28,8.21],
+    "menu fail":[4.90,6.24,6.57,5.83,5.69,6.86],
+    "menu footer":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "menu row hl":[16.42,14.48,12.80,11.22,12.75,11.50],
+    "menu ring accent":[8.56,10.22,8.44,5.14,2.90,5.92],
+    "row trigger open":[16.42,14.48,12.57,12.18,12.75,12.58],
+    "row ring open":[8.56,10.22,8.29,5.58,2.90,6.47],
+    "bar status":[4.73,6.91,5.60,7.20,5.54,7.61],
+    "bar dot":[5.02,9.61,5.02,8.98,5.02,9.21],
+    "bar tick":[5.48,9.32,5.48,8.71,5.48,8.93],
+    "bar error":[4.90,6.24,6.57,5.83,5.69,6.86],
+    "bar delete":[4.63,5.49,5.58,5.09,4.87,5.88],
+    "bar ring":[9.34,12.11,9.65,6.46,3.28,7.51]
+  };
+  var LABEL={
+    "seg rest":"an option at rest · --muted-foreground on --muted (shipped, inherited; the neutral badge hue's pairing)",
+    "seg checked":"the checked option · --primary-foreground on --primary (an entry)",
+    "seg note":"the reason note · --foreground on --muted (the neutral tone's entry)",
+    "seg ring muted":"focus ring · --ring against the track's --muted (an entry, 3:1)",
+    "seg ring page":"focus ring · --ring against --background, its gap (an entry, 3:1)",
+    "menu fail":"the failed-save line · --destructive on --popover (an entry)",
+    "menu footer":"the footer line · --muted-foreground on --popover (an entry)",
+    "menu row hl":"a highlighted row · --accent-foreground on --accent (an entry)",
+    "menu ring accent":"a highlighted row's ring · --ring against --accent (recorded, 3:1)",
+    "row trigger open":"the open row trigger's second line · --sidebar-accent-foreground on --sidebar-accent (an entry)",
+    "row ring open":"the open row trigger's ring · --ring against --sidebar-accent (recorded, 3:1)",
+    "bar status":"the status line · --muted-foreground on --card (an entry)",
+    "bar dot":"the unsaved dot · --warning against --card (an entry, 3:1)",
+    "bar tick":"the saved tick · --success against --card (an entry, 3:1)",
+    "bar error":"the failure line · --destructive on --card (an entry)",
+    "bar delete":"Delete at rest · --destructive-on-wash on a 10% wash over --card (an entry)",
+    "bar ring":"focus ring · --ring against --card beyond its gap (an entry, 3:1)"
+  };
+  var FLOOR={"seg ring muted":3,"seg ring page":3,"menu ring accent":3,"row ring open":3,"bar dot":3,"bar tick":3,"bar ring":3};
+  var HEAD=['kingfisher light','kingfisher dark','graphite light','graphite dark','noix light','noix dark'];
+  function cell(v,floor){return v<floor?'<span class="under">'+v.toFixed(2)+'</span>':(v<4.5?'<span class="soft" title="under 4.5, clears its 3:1 floor">'+v.toFixed(2)+'</span>':v.toFixed(2))}
+  document.querySelectorAll('[data-figs]').forEach(function(el){
+    var keys=JSON.parse(el.getAttribute('data-figs'));
+    var h='<table class="ch"><thead><tr><th>Pairing</th>'+HEAD.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>';
+    keys.forEach(function(k){var fl=FLOOR[k]||4.5;h+='<tr><td>'+esc(LABEL[k])+'</td>'+F[k].map(function(v){return '<td class="fig">'+cell(v,fl)+'</td>'}).join('')+'</tr>'});
+    el.outerHTML=h+'</tbody></table>';
+  });
+
+  // ---- S1: the segment ----------------------------------------------------------------
+  var MODE=[['light','Light','i-sun'],['dark','Dark','i-moon'],['system','System','i-screen']];
+  var THEME=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  function segment(o){
+    o=o||{};
+    var group=o.group==='theme'?'theme':'mode';
+    var title=group==='theme'?'Theme':'Mode';
+    var hid=uid(),rid=uid();
+    var h='<div class="apg" data-slot="appearance-picker" data-layout="segment" data-new>';
+    if(o.heading)h+='<div class="hd" id="'+hid+'">'+title+'</div>';
+    if(o.reason)h+='<div class="note" data-slot="appearance-disabled-note"><svg aria-hidden="true"><use href="#i-lock"/></svg><span id="'+rid+'">Your workshop sets the mode for every account.</span></div>';
+    h+='<div class="seg2'+(group==='theme'?' th':'')+'" role="radiogroup" '+(o.heading?'aria-labelledby="'+hid+'"':'aria-label="'+title+'"')+(o.reason?' aria-describedby="'+rid+'"':'')+'>';
+    var opts=group==='theme'?THEME:MODE;
+    var sel=group==='theme'?(o.sel||'kingfisher'):(o.sel||'light');
+    opts.forEach(function(op){
+      var on=op[0]===sel;
+      h+='<button type="button" role="radio" class="so'+(o.focus&&on?' foc':'')+'" aria-checked="'+on+'" tabindex="'+(on?0:-1)+'"'+(o.reason?' disabled':'')+'>'
+        +(group==='theme'?'<span class="swt" data-brix-theme="'+op[0]+'" aria-hidden="true"></span>':'<svg class="gl" aria-hidden="true"><use href="#'+op[2]+'"/></svg>')
+        +'<span class="t">'+op[1]+'</span></button>';
+    });
+    h+='</div>';
+    if(o.fail)h+='<p class="fail" role="alert"><svg aria-hidden="true"><use href="#i-alert"/></svg><span>Your choice was not saved. Mode is back to Light.</span></p>';
+    return h+'</div>';
+  }
+  document.querySelectorAll('[data-measure]').forEach(function(el){
+    el.innerHTML=segment({heading:el.hasAttribute('data-heading'),reason:el.hasAttribute('data-reason'),focus:el.hasAttribute('data-focus'),group:el.getAttribute('data-group')})+'<p class="fit" data-fit></p>';
+  });
+
+  // ---- S2: the menu ----------------------------------------------------------------------
+  function identity(){return '<div class="idt" data-slot="user-menu-identity"><span class="av">ML</span><div><div class="nm">Mara Linden</div><div class="sc">Front desk</div></div></div>'}
+  function rows(hl){
+    return '<div class="msep"></div>'
+      +'<div class="mi'+(hl?' hl':'')+'" role="menuitem" tabindex="-1"><span>Profile</span></div>'
+      +'<div class="mi" role="menuitem" tabindex="-1"><span>Settings</span><span class="h">⌘,</span></div>'
+      +'<div class="mi" role="menuitem" tabindex="-1"><span>Shortcuts</span><span class="h">?</span></div>'
+      +'<div class="msep"></div><div class="mi lv" role="menuitem" tabindex="-1"><span>Sign out</span></div>';
+  }
+  function footer(){return '<div class="msep"></div><div class="mfoot" data-slot="user-menu-footer" data-new>Version 1.4.2 · Connected</div>'}
+  function menu(kind){
+    if(kind==='today'){
+      var lid=uid();
+      return '<div class="mp" role="menu" aria-label="Mara Linden">'+identity()
+        +'<div class="msep"></div><div role="group" aria-labelledby="'+lid+'"><div class="mlab" id="'+lid+'">Appearance</div>'
+        +MODE.map(function(m,i){return '<div class="mi rad" role="menuitemradio" aria-checked="'+(i===0)+'" tabindex="-1"><span>'+m[1]+'</span>'+(i===0?'<span class="ck"><svg aria-hidden="true"><use href="#i-check"/></svg></span>':'')+'</div>'}).join('')+'</div>'
+        +rows(false)+'</div>';
+    }
+    var slot='<div class="msep"></div><div class="mslot" data-slot="user-menu-content" data-new>'+segment({fail:kind==='full',focus:kind==='full'})+'</div>';
+    // S2-2 as recommended: with `content` the panel is a dialog named by the person, and the
+    // rows are a menu of their own inside it.
+    return '<div class="mp" role="dialog" aria-label="Mara Linden" data-new>'+identity()+slot+'<div role="menu" aria-label="Mara Linden">'+rows(kind==='row')+'</div>'+footer()+'</div>';
+  }
+  document.querySelectorAll('[data-menu]').forEach(function(el){el.innerHTML=menu(el.getAttribute('data-menu'))});
+  var NAV=[['i-wrench','Bench'],['i-box','Parts'],['i-user','Customers']];
+  document.querySelectorAll('[data-col]').forEach(function(el){
+    var rail=el.getAttribute('data-col')==='rail';
+    el.innerHTML=NAV.map(function(r){return '<div class="nr"><svg aria-hidden="true"><use href="#'+r[0]+'"/></svg>'+(rail?'':'<span>'+r[1]+'</span>')+'</div>'}).join('')
+      +'<div class="grow"></div>'
+      +(rail?'<button type="button" class="atr" aria-label="Mara Linden" aria-haspopup="dialog" aria-expanded="true"><span class="av s32">ML</span></button>'
+            :'<button type="button" class="rtr" data-state="open" aria-label="Mara Linden" aria-haspopup="dialog" aria-expanded="true"><span class="av s28">ML</span><span class="tx"><b>Mara Linden</b><span>Front desk</span></span><svg aria-hidden="true"><use href="#i-updown"/></svg></button>');
+  });
+
+  // ---- S3: the forms -----------------------------------------------------------------------
+  function b(cls,words,extra){return '<button class="b '+cls+'" '+(extra||'type="button"')+'>'+words+'</button>'}
+  var SPIN='<span class="spin" aria-hidden="true"></span>';
+  function bar(o){
+    var h='<div class="sbar'+(o.flat?' flat':'')+'" data-slot="save-bar"'+(o.state==='clean'?'':' role="region" aria-label="'+(o.state==='saved'?'Saved':'Unsaved changes')+'"')+(o.isNew?' data-new':'')+'>';
+    if(o.secondary)h+='<span class="s2" data-slot="save-bar-secondary" data-new>'+o.secondary+'</span>';
+    var st={clean:'',dirty:'<span class="dot" aria-hidden="true"></span>Unsaved changes',saving:SPIN+'Saving…',saved:'<svg class="tk" aria-hidden="true"><use href="#i-check"/></svg>Saved',error:'<svg aria-hidden="true"><use href="#i-alert"/></svg>Could not save: the shop server did not answer'}[o.state];
+    h+='<span class="sst'+(o.state==='error'?' err':'')+'" data-slot="save-bar-status" role="status">'+st+'</span>';
+    if(o.state==='saved'&&!o.persistent)return h+'</div>';
+    var busy=o.state==='saving',failed=o.state==='error';
+    h+='<span class="sbtn">';
+    if(o.discard&&(o.state==='dirty'||busy||failed))h+=b('gh'+(busy?' dis':''),'Discard','type="button"'+(busy?' disabled':''));
+    if(o.single){
+      h+=b('def',busy?SPIN+'Save':(failed?'Try again':'Save'),'type="submit" name="intent" value="save-close"'+(busy?' aria-busy="true" aria-disabled="true"':''));
+    }else{
+      if(o.saveClose&&!failed)h+=b('out',busy?SPIN+'Save and close':'Save and close','type="button"'+(busy?' aria-busy="true" aria-disabled="true"':''));
+      h+=b('def',busy?SPIN+'Save':(failed?'Try again':'Save'),'type="submit" name="intent" value="save"'+(busy?' aria-busy="true" aria-disabled="true"':''));
+    }
+    return h+'</span></div>';
+  }
+  function fields(create){
+    return '<div class="flds">'
+      +'<label class="fld">Name<span class="in'+(create?' ph':'')+'">'+(create?'Full name':'Mara Linden')+'</span></label>'
+      +'<label class="fld">Phone<span class="in'+(create?' ph':'')+'">'+(create?'+44 …':'+44 20 7946 0132')+'</span></label>'
+      +'</div>';
+  }
+  function card(title,sub,create,o){
+    return '<form class="card" onsubmit="return false"><div class="ch"><h3>'+title+'</h3><p>'+sub+'</p></div>'+fields(create)+bar(o)+'</form>';
+  }
+  function dialog(o){
+    return '<div class="scrim"><form class="dlg" role="dialog" aria-label="New part" onsubmit="return false"><div class="dh2"><h3>New part</h3><p>It goes on the shelf list at once.</p></div>'
+      +'<div class="flds"><label class="fld">Part<span class="in'+(o.state==='clean'?' ph':'')+'">'+(o.state==='clean'?'Name of the part':'Rim strip, 29 inch')+'</span></label><label class="fld">On the shelf<span class="in">'+(o.state==='clean'?'0':'12')+'</span></label></div>'
+      +bar(o)+'</form></div>';
+  }
+  var CANCEL=b('out','Cancel'),DEL=b('des','Delete customer');
+  var FORMS={
+    today:function(){return card('Mara Linden','Customer since 2019.',false,{state:'dirty',discard:true,saveClose:true})},
+    create:function(){return card('New customer','Who brings the bike in.',true,{state:'clean',persistent:true,saveClose:true,isNew:true})},
+    dirty:function(){return card('Mara Linden','Customer since 2019.',false,{state:'dirty',persistent:true,discard:true,saveClose:true,isNew:true})},
+    saving:function(){return card('Mara Linden','Customer since 2019.',false,{state:'saving',persistent:true,discard:true,saveClose:true,isNew:true})},
+    saved:function(){return card('Mara Linden','Customer since 2019.',false,{state:'saved',persistent:true,discard:true,saveClose:true,isNew:true})},
+    error:function(){return card('Mara Linden','Customer since 2019.',false,{state:'error',persistent:true,discard:true,saveClose:true,isNew:true})},
+    delete:function(){return card('Mara Linden','Customer since 2019.',false,{state:'clean',persistent:true,discard:true,saveClose:true,secondary:DEL,isNew:true})},
+    deletedirty:function(){return card('Mara Linden','Customer since 2019.',false,{state:'dirty',persistent:true,discard:true,saveClose:true,secondary:DEL,isNew:true})},
+    dialog:function(){return dialog({state:'clean',persistent:true,single:true,secondary:CANCEL,flat:true,isNew:true})},
+    dialogdirty:function(){return dialog({state:'dirty',persistent:true,single:true,secondary:CANCEL,flat:true,isNew:true})}
+  };
+  document.querySelectorAll('[data-form]').forEach(function(el){el.innerHTML=FORMS[el.getAttribute('data-form')]()});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML.replace(/(id|aria-labelledby|aria-describedby)="x-/g,'$1="dx-');
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  // The readout under each S1 sample: whether any label is cut, measured from the drawn boxes.
+  function measure(){
+    document.querySelectorAll('[data-fit]').forEach(function(p){
+      var box=p.parentElement,cut=[],spare=Infinity,glyph=false;
+      box.querySelectorAll('.so').forEach(function(o){
+        var t=o.querySelector('.t'),cs=getComputedStyle(o);
+        var lead=0;
+        var g=o.querySelector('svg.gl,.swt');
+        if(g&&getComputedStyle(g).display!=='none'){lead=g.getBoundingClientRect().width+parseFloat(cs.columnGap||cs.gap||'0');if(g.matches('svg.gl'))glyph=true}
+        var r=o.querySelector('.ruler');
+        if(!r){r=document.createElement('span');r.className='ruler';r.setAttribute('aria-hidden','true');r.textContent=t.textContent;o.appendChild(r)}
+        var content=o.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+        var left=content-lead-r.getBoundingClientRect().width;
+        if(left<spare)spare=left;
+        if(left<0||t.scrollWidth>t.clientWidth+0.5)cut.push(t.textContent);
+      });
+      var first=box.querySelector('.so').getBoundingClientRect();
+      var lead=box.querySelector('svg.gl')?(glyph?'glyphs drawn':'glyphs dropped'):'swatches drawn';
+      p.innerHTML='Option <b>'+(Math.round(first.width*10)/10)+'px</b> · '+lead+' · spare <b>'+(Math.round(spare*10)/10)+'px</b> · '+(cut.length?'<b class="under">cut: '+esc(cut.join(', '))+'</b>':'every label whole');
+    });
+  }
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String((x.dataset.mark==='on')===on))});
+      return;
+    }
+    var r=e.target.closest('[role=radio].so');
+    if(r&&!r.disabled){
+      r.parentElement.querySelectorAll('.so').forEach(function(x){var on=x===r;x.setAttribute('aria-checked',String(on));x.tabIndex=on?0:-1});
+      return;
+    }
+    var v=e.target.closest('[data-bar-v]');if(!v)return;
+    state.theme=v.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(state.theme===x.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+    measure();
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

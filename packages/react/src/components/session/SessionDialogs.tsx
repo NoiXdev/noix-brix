@@ -42,6 +42,16 @@ export interface SessionDialogsProps extends EndedAttributes {
     warningMs?: number;
     /** Replaces the ended dialog's reason sentence, for an end the three reasons do not name. */
     endedText?: string;
+    /**
+     * Replaces `endedAgainTitle`, the success state's name, in the dialog and in what is said
+     * aloud. A blank string counts as absent.
+     */
+    endedAgainTitle?: string;
+    /**
+     * Replaces `endedAgainText`, the success state's sentence, in the dialog and in what is
+     * said aloud (so a caller can say what was kept). A blank string counts as absent.
+     */
+    endedAgainText?: string;
     /** The reader chose to stay signed in. */
     onStay?: () => void;
     /** The reader chose to sign out now. */
@@ -58,6 +68,11 @@ export interface SessionDialogsProps extends EndedAttributes {
     checking?: boolean;
     /** Draws no sign-out button, in the warning or beside a body. */
     hideLogout?: boolean;
+    /**
+     * A sentence for a request the warning started that failed, such as the sign-out: drawn
+     * under the countdown as an alert while the warning is open. Blank or absent draws nothing.
+     */
+    error?: string;
     /** The reader closed the success state after signing in again. */
     onAcknowledge?: () => void;
 }
@@ -93,7 +108,9 @@ export interface SessionDialogsProps extends EndedAttributes {
  * signed the person in again (the monitor's `reauthenticated()`), pass `signedInAgain`: while it
  * is true and the phase is `active` the same dialog stays open in its success state, with the
  * success tile, `endedAgainTitle` as its name, `endedAgainText`, and one "Close" button with
- * focus, which calls `onAcknowledge` (call the monitor's `acknowledge()`).
+ * focus, which calls `onAcknowledge` (call the monitor's `acknowledge()`). The props of the same
+ * names replace those two catalogue words in this state only, in the dialog and in what is said
+ * aloud, as `endedText` replaces the reason sentence; a blank one is absent.
  *
  * CHECKING. `checking` (the monitor's `confirming`) swaps the warning's countdown and bar for a
  * 14px spinner and `warningChecking`, which also becomes the dialog's description; both buttons
@@ -106,6 +123,13 @@ export interface SessionDialogsProps extends EndedAttributes {
  * the countdown and said through a polite status region, mounted empty when the check starts and
  * kept while the warning is open, so its words arrive into a region that was already there.
  * `hideLogout` draws the warning with "Stay signed in" alone (a kiosk's short warning).
+ *
+ * ERROR. `error` is the application's own sentence for a request the warning started that
+ * failed (the sign-out above all, which has no other place to say so). While the warning is open
+ * and the string is not blank it is drawn under the countdown as `role="alert"` in
+ * `--destructive`, the failed check's line, and is announced as it appears. The caller clears it
+ * (an empty or absent `error`) with the next attempt; it is not drawn in the ended dialog. It
+ * changes no label, description, focus or button.
  *
  * SAID ALOUD. The success state's title and text are also said through a status region in the
  * ended dialog, mounted empty while the dialog holds a body, because a moved focus inside one
@@ -144,6 +168,8 @@ export function SessionDialogs({
     busy,
     warningMs = SESSION_WARNING_MS,
     endedText: givenEndedText,
+    endedAgainTitle: givenAgainTitle,
+    endedAgainText: givenAgainText,
     onStay,
     onLogout,
     onSignIn,
@@ -152,6 +178,7 @@ export function SessionDialogs({
     signedInAgain,
     checking,
     hideLogout,
+    error,
     onAcknowledge,
     ...rest
 }: SessionDialogsProps) {
@@ -236,6 +263,9 @@ export function SessionDialogs({
     // The window as the monitor reads it: an invalid value is the default, and 0 an empty bar.
     const span = Number.isFinite(warningMs) && warningMs >= 0 ? warningMs : SESSION_WARNING_MS;
     const barPercent = span > 0 ? Math.min(100, Math.max(0, (remainingMs / span) * 100)) : 0;
+    // The success state's words: the caller's, unless blank, else the catalogue's.
+    const againTitle = givenAgainTitle?.trim() || labels.endedAgainTitle;
+    const againText = givenAgainText?.trim() || labels.endedAgainText;
     const endedText =
         givenEndedText !== undefined
             ? givenEndedText
@@ -328,6 +358,15 @@ export function SessionDialogs({
                                 {labels.warningCheckFailed}
                             </p>
                         ) : null}
+                        {error?.trim() ? (
+                            <p
+                                role="alert"
+                                data-testid="session-error"
+                                className="text-destructive text-sm"
+                            >
+                                {error}
+                            </p>
+                        ) : null}
                         {checkedOnce ? (
                             <p role="status" className="sr-only">
                                 {checkFailed ? labels.warningCheckFailed : ''}
@@ -340,8 +379,8 @@ export function SessionDialogs({
             <Dialog
                 {...rest}
                 open={phase === 'ended' || again}
-                title={again ? labels.endedAgainTitle : labels.endedTitle}
-                description={again ? labels.endedAgainText : endedText}
+                title={again ? againTitle : labels.endedTitle}
+                description={again ? againText : endedText}
                 persistent
                 hideClose
                 role="alertdialog"
@@ -393,9 +432,7 @@ export function SessionDialogs({
                 <div className="flex items-start gap-3">
                     {body || again ? (
                         <p role="status" className="sr-only">
-                            {againSaid && again
-                                ? `${labels.endedAgainTitle}. ${labels.endedAgainText}`
-                                : ''}
+                            {againSaid && again ? `${againTitle}. ${againText}` : ''}
                         </p>
                     ) : null}
                     {again ? (
@@ -428,7 +465,7 @@ export function SessionDialogs({
                             data-testid="session-ended-reason"
                             className="text-muted-foreground text-sm"
                         >
-                            {again ? labels.endedAgainText : endedText}
+                            {again ? againText : endedText}
                         </p>
                     )}
                 </div>

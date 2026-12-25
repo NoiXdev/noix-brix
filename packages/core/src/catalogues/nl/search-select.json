@@ -4,6 +4,8 @@
   "loadingResults": "Laden…",
   "noMatches": "Geen overeenkomsten",
   "createOption": "“{term}” aanmaken",
+  "createOptionEmpty": "Nieuw aanmaken",
   "selectPlaceholder": "Kiezen…",
-  "selectUnavailable": "Niet beschikbaar"
+  "selectUnavailable": "Niet beschikbaar",
+  "selectNone": "Geen selectie"
 }

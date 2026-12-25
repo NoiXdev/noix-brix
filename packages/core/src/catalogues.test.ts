@@ -22,6 +22,11 @@ const romanian: Record<string, string> = ro;
  */
 const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
+    timelineRowsWindowDays:
+        "A row's window over two days is each day and time and an en dash, in every language.",
+    timelineRowsDayTime: 'A time with its day is the day and the time, in every language.',
+    pointMapMarker:
+        "A marker's name is the point's label, a comma and its status, in every language.",
     treeNavLoadFailedReason:
         "A failed tree folder said with the caller's words is the name, a colon and the words.",
     availabilityGridOnDay:
@@ -44,6 +49,8 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     datePlaceholderTime: 'The time placeholder "HH:MM" is the same notation in German and English.',
     lineChartReadout:
         'The readout line is only its two placeholders and a colon in both languages.',
+    lineChartReadoutRange:
+        'A readout row with a range is only its three placeholders and a comma in both languages.',
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
     meterValueText:
@@ -78,6 +85,11 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
  */
 const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
     timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
+    timelineRowsWindowDays:
+        "A row's window over two days is each day and time and an en dash, in every language.",
+    timelineRowsDayTime: 'A time with its day is the day and the time, in every language.',
+    pointMapMarker:
+        "A marker's name is the point's label, a comma and its status, in every language.",
     treeNavLoadFailedReason:
         "A failed tree folder said with the caller's words is the name, a colon and the words.",
     availabilityGridOnDay:
@@ -104,6 +116,8 @@ const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
     chatArrivedOne: 'An arrival is only its two placeholders and a colon in both languages.',
     lineChartReadout:
         'The readout line is only its two placeholders and a colon in both languages.',
+    lineChartReadoutRange:
+        'A readout row with a range is only its three placeholders and a comma in both languages.',
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
     meterValueText:
@@ -134,6 +148,11 @@ const SAME_IN_POLISH_AND_GERMAN: Record<string, string> = {
  */
 const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
     timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
+    timelineRowsWindowDays:
+        "A row's window over two days is each day and time and an en dash, in every language.",
+    timelineRowsDayTime: 'A time with its day is the day and the time, in every language.',
+    pointMapMarker:
+        "A marker's name is the point's label, a comma and its status, in every language.",
     idleTimerMinutes: 'The unit abbreviation "min" is the same in French and English.',
     idleTimerSeconds: 'The unit symbol "s" is the same in French and English.',
     pagerPages: 'The navigation\'s name "Pages" is the same word in French and English.',
@@ -156,6 +175,8 @@ const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
     notificationsName: 'The bell\'s name "Notifications" is the same word in French and English.',
     navMenu: 'The button word "Menu" is the same word in French and English.',
     stackedBarChartTotal: 'The stacked chart\'s "Total" is the same word in French and English.',
+    lineChartReadoutRange:
+        'A readout row with a range is only its three placeholders and a comma in both languages.',
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
     meterValueText:
@@ -191,6 +212,11 @@ const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
  */
 const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
     timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
+    timelineRowsWindowDays:
+        "A row's window over two days is each day and time and an en dash, in every language.",
+    timelineRowsDayTime: 'A time with its day is the day and the time, in every language.',
+    pointMapMarker:
+        "A marker's name is the point's label, a comma and its status, in every language.",
     idleTimerMinutes: 'The unit abbreviation "min" is the same in Dutch and English.',
     idleTimerSeconds: 'The unit symbol "s" is the same in Dutch and English.',
     datePlaceholderDay: 'The day placeholder "DD" stands for "dag", the same letters in Dutch.',
@@ -205,6 +231,8 @@ const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
     navMenu: 'The button word "Menu" is the same word in Dutch and English.',
     lineChartReadout:
         'The readout line is only its two placeholders and a colon in both languages.',
+    lineChartReadoutRange:
+        'A readout row with a range is only its three placeholders and a comma in both languages.',
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
     meterValueText:
@@ -251,6 +279,11 @@ const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
  */
 const SAME_IN_ROMANIAN_AND_ENGLISH: Record<string, string> = {
     timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
+    timelineRowsWindowDays:
+        "A row's window over two days is each day and time and an en dash, in every language.",
+    timelineRowsDayTime: 'A time with its day is the day and the time, in every language.',
+    pointMapMarker:
+        "A marker's name is the point's label, a comma and its status, in every language.",
     idleTimerMinutes: 'The unit abbreviation "min" is the same in Romanian and English.',
     idleTimerSeconds: 'The unit symbol "s" is the same in Romanian and English.',
     dateCalendar: 'The button\'s name "Calendar" is the same word in Romanian and English.',
@@ -272,6 +305,8 @@ const SAME_IN_ROMANIAN_AND_ENGLISH: Record<string, string> = {
     tableSortDescending: 'The sort menu\'s "Z–A" is the same notation in Romanian and English.',
     lineChartReadout:
         'The readout line is only its two placeholders and a colon in both languages.',
+    lineChartReadoutRange:
+        'A readout row with a range is only its three placeholders and a comma in both languages.',
     stackedBarChartTotal: 'The stacked chart\'s "Total" is the same word in Romanian and English.',
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
@@ -390,6 +425,28 @@ describe('label catalogues', () => {
         for (const [lang, catalogue] of Object.entries(CATALOGUES)) {
             expect(Object.keys(catalogue).sort(), lang).toEqual(keys);
         }
+    });
+
+    it('addresses the German reader impersonally, never with an informal "du"', () => {
+        // Pronouns match in any case; imperatives only as written, so "Schließen" (an
+        // infinitive label) and "Suche" (a noun) are not caught.
+        const pronouns = /(?<![\p{L}])(du|dich|dir|dein\w*|euch|euer\w*)(?![\p{L}])/iu;
+        const imperatives =
+            /(?<![\p{L}])(Gib|Drücke|Füge|Zeige|Schließe|Versuche|Wähle|Klicke|Tippe|Öffne|Entferne|Bearbeite|Lösche|Verwende|Prüfe)(?![\p{L}])/u;
+        const informal = Object.entries(german)
+            .filter(([, text]) => pronouns.test(text) || imperatives.test(text))
+            .map(([key]) => key);
+        expect(informal).toEqual([]);
+    });
+
+    it('words the German chat labels without naming the reader', () => {
+        expect(german.chatListYou).toBe('Ich: ');
+        expect(german.chatReaction).toBe('{emoji}, {count}. Eigene Reaktion hinzufügen');
+        expect(german.chatOwnFailed).toBe('Die eigene Nachricht wurde nicht gesendet.');
+    });
+
+    it('asks for the PIN again in the singular, as every language does', () => {
+        expect(english.pinFieldMismatch).toBe('The PINs do not match. Enter the PIN again.');
     });
 
     it("lists every translation's keys in the English catalogue's order", () => {
@@ -530,6 +587,16 @@ describe('the line chart summary', () => {
         // "1 reeksen" is wrong Dutch, and Romanian would need "1 serie", "2 serii", "20 de serii".
         expect(dutch.lineChartSummary).toBe('{start} tot {end}, reeksen: {count}');
         expect(romanian.lineChartSummary).toBe('{start} – {end}, serii: {count}');
+    });
+
+    it('appends the range clause to the summary in every language, never in front of it', () => {
+        // The clause follows the summary it extends, so a reader hears the window first.
+        for (const [lang, catalogue] of Object.entries(CATALOGUES)) {
+            expect(catalogue.lineChartSummaryRange!.startsWith('{summary}'), lang).toBe(true);
+        }
+        expect(german.lineChartSummaryRange).toBe(
+            '{summary}; ein Bereich wird für {series} gezeigt',
+        );
     });
 });
 

@@ -50,7 +50,7 @@ describe('NavSidebar without the new props', () => {
             `"fixed z-50 bg-popover text-popover-foreground ring-foreground/10 shadow-xl ring-1 focus:outline-none inset-y-0 start-0 max-h-none rounded-none starting:-translate-x-full rtl:starting:translate-x-full transition-transform duration-200 ease-out motion-reduce:transition-none grid grid-rows-[minmax(0,1fr)_auto] max-w-[85vw] w-54 gap-0 p-0"`,
         );
         expect(panel.querySelector('nav')!.outerHTML).toMatchInlineSnapshot(
-            `"<nav aria-label="Main" data-slot="nav-sidebar" class="flex w-54 shrink-0 flex-col gap-px overflow-y-auto border-e border-sidebar-border bg-sidebar px-2 pt-2 pb-3 min-h-full max-w-full"><a href="/today" data-slot="nav-item" class="relative flex w-full min-w-0 items-center gap-[9px] rounded-md px-2 font-medium text-sidebar-foreground no-underline outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring h-[31px] text-[13px] cursor-pointer"><span data-slot="nav-icon" class="inline-flex size-[15px] shrink-0 items-center justify-center [&amp;&gt;svg]:size-[15px] opacity-[0.72]"><svg data-testid="icon"></svg></span><span class="min-w-0 flex-1 truncate text-start">Today</span></a><div data-slot="nav-section" class="grid shrink-0 gap-px"><div data-slot="nav-section-header" class="flex items-center gap-1.5 px-2 pt-[11px] pb-1"><span data-slot="nav-section-title" class="min-w-0 truncate text-[9.5px] font-extrabold tracking-[0.08em] text-muted-foreground uppercase">Shelf</span></div><a href="/parts" data-slot="nav-item" class="relative flex w-full min-w-0 items-center gap-[9px] rounded-md px-2 font-medium text-sidebar-foreground no-underline outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring h-[31px] text-[13px] cursor-pointer"><span data-slot="nav-icon" class="inline-flex size-[15px] shrink-0 items-center justify-center [&amp;&gt;svg]:size-[15px] opacity-[0.72]"><svg data-testid="icon"></svg></span><span class="min-w-0 flex-1 truncate text-start">Parts</span></a><div data-slot="nav-item" class="relative flex w-full min-w-0 cursor-default items-center gap-[9px] rounded-md px-2 font-medium text-sidebar-foreground no-underline outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring h-[31px] text-[13px]"><span data-slot="nav-icon" class="inline-flex size-[15px] shrink-0 items-center justify-center [&amp;&gt;svg]:size-[15px] opacity-[0.72]"><svg data-testid="icon"></svg></span><span class="min-w-0 flex-1 truncate text-start">Price list</span></div></div></nav>"`,
+            `"<nav aria-label="Main" data-slot="nav-sidebar" class="flex shrink-0 flex-col gap-px overflow-y-auto border-e border-sidebar-border bg-sidebar px-2 pt-2 pb-3 min-h-full w-full max-w-full"><a href="/today" data-slot="nav-item" class="relative flex w-full min-w-0 items-center gap-[9px] rounded-md px-2 font-medium text-sidebar-foreground no-underline outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring h-[31px] text-[13px] cursor-pointer"><span data-slot="nav-icon" class="inline-flex size-[15px] shrink-0 items-center justify-center [&amp;&gt;svg]:size-[15px] opacity-[0.72]"><svg data-testid="icon"></svg></span><span class="min-w-0 flex-1 truncate text-start">Today</span></a><div data-slot="nav-section" class="grid shrink-0 gap-px"><div data-slot="nav-section-header" class="flex items-center gap-1.5 px-2 pt-[11px] pb-1"><span data-slot="nav-section-title" class="min-w-0 truncate text-[9.5px] font-extrabold tracking-[0.08em] text-muted-foreground uppercase">Shelf</span></div><a href="/parts" data-slot="nav-item" class="relative flex w-full min-w-0 items-center gap-[9px] rounded-md px-2 font-medium text-sidebar-foreground no-underline outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring h-[31px] text-[13px] cursor-pointer"><span data-slot="nav-icon" class="inline-flex size-[15px] shrink-0 items-center justify-center [&amp;&gt;svg]:size-[15px] opacity-[0.72]"><svg data-testid="icon"></svg></span><span class="min-w-0 flex-1 truncate text-start">Parts</span></a><div data-slot="nav-item" class="relative flex w-full min-w-0 cursor-default items-center gap-[9px] rounded-md px-2 font-medium text-sidebar-foreground no-underline outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring h-[31px] text-[13px]"><span data-slot="nav-icon" class="inline-flex size-[15px] shrink-0 items-center justify-center [&amp;&gt;svg]:size-[15px] opacity-[0.72]"><svg data-testid="icon"></svg></span><span class="min-w-0 flex-1 truncate text-start">Price list</span></div></div></nav>"`,
         );
     });
 
@@ -109,7 +109,7 @@ describe('NavSidebar counts', () => {
         );
         const messages = row(container, 'Messages').querySelector('[aria-hidden="true"]');
         expect(classes(messages)).toEqual(
-            expect.arrayContaining(['bg-destructive', 'text-background']),
+            expect.arrayContaining(['bg-destructive', 'text-destructive-foreground']),
         );
     });
 
@@ -138,7 +138,11 @@ describe('NavSidebar counts', () => {
             );
         expect(mark('Messages')!.textContent).toBe('3');
         expect(classes(mark('Messages'))).toEqual(
-            expect.arrayContaining(['bg-destructive', 'text-background', 'ring-sidebar']),
+            expect.arrayContaining([
+                'bg-destructive',
+                'text-destructive-foreground',
+                'ring-sidebar',
+            ]),
         );
         expect(mark('Parts')!.textContent).toBe('');
         expect(classes(mark('Parts'))).toEqual(

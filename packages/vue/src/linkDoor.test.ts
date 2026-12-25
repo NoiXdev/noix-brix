@@ -1,16 +1,18 @@
 import { toast, type LinkTarget } from '@noix-dev/brix-core';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSSRApp, defineComponent, h, nextTick, type Component, type Plugin } from 'vue';
+import { createSSRApp, defineComponent, h, nextTick, ref, type Component, type Plugin } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import {
     Breadcrumbs,
     NavItem,
+    NavSidebar,
     PageHeader,
     StatTile,
     Tabs,
     TimerChip,
     ToastHost,
+    TreeNav,
     createLinkDoor,
     provideLinkDoor,
     type LinkDoor,
@@ -315,5 +317,180 @@ describe('createLinkDoor during a server render', () => {
         const html = await renderToString(app);
         expect(html).toContain('href="/bench/jobs"');
         expect(html).toContain('data-bench-link');
+    });
+});
+
+/**
+ * Stands in for a router whose link marks the active route itself: it reads the location from a
+ * store of its own, matches it by prefix (the root matches every page), and writes
+ * `aria-current="page"` and `data-status="active"` AFTER the attributes it is handed, so a part's
+ * own `aria-current` loses to it. Like a framework's link around a router's, the anchor is drawn
+ * by an inner component, so a change of location renders that one again and neither the part nor
+ * the component the door was given.
+ */
+const location = ref('/');
+const ActiveAnchor = defineComponent({
+    name: 'ActiveAnchor',
+    inheritAttrs: false,
+    props: { to: { type: String, required: true } },
+    setup(props, { attrs, slots }) {
+        return () => {
+            const at = location.value;
+            const active =
+                at === props.to || at.startsWith(props.to === '/' ? '/' : `${props.to}/`);
+            return h(
+                'a',
+                {
+                    ...attrs,
+                    href: props.to,
+                    ...(active ? { 'aria-current': 'page', 'data-status': 'active' } : {}),
+                },
+                slots.default?.(),
+            );
+        };
+    },
+});
+const ActiveLink = defineComponent({
+    name: 'ActiveLink',
+    inheritAttrs: false,
+    props: { to: { type: String, required: true } },
+    setup(props, { attrs, slots }) {
+        return () => h(ActiveAnchor, { ...attrs, to: props.to }, slots);
+    },
+});
+
+const activeDoor: LinkDoor = { component: ActiveLink, prop: 'to' };
+
+/** The `href` of every element in the document that says it is the current page. */
+function marked(): (string | null)[] {
+    return [...document.querySelectorAll('[aria-current]')].map((a) => a.getAttribute('href'));
+}
+
+async function settle(): Promise<void> {
+    await nextTick();
+    await Promise.resolve();
+}
+
+describe('a link door whose component marks the active route itself', () => {
+    const items = [
+        { label: 'Bench', to: '/' },
+        { label: 'Jobs', to: '/jobs' },
+        { label: 'Settings', to: '/settings' },
+        { label: 'Staff', to: '/settings/staff' },
+    ];
+
+    afterEach(() => {
+        location.value = '/';
+    });
+
+    // Fails if: the router's own `aria-current` survives beside the part's, so the root row and a
+    // parent row are announced as the current page too.
+    it('keeps the part’s current the only one, also when the router renders on its own', async () => {
+        location.value = '/settings/staff';
+        draw(NavSidebar, { items, current: '/settings/staff' }, { door: activeDoor });
+        await settle();
+        expect(marked()).toEqual(['/settings/staff']);
+        expect(
+            document.querySelector('[href="/settings/staff"]')!.getAttribute('aria-current'),
+        ).toBe('page');
+        // The router's other marking is its own.
+        expect(document.querySelector('[href="/"]')!.getAttribute('data-status')).toBe('active');
+
+        location.value = '/jobs/42';
+        await settle();
+        expect(marked()).toEqual(['/settings/staff']);
+    });
+
+    // Fails if: a family that never marks a link current lets the router mark one.
+    it('lets no other family’s link be marked by the router', async () => {
+        location.value = '/jobs/42';
+        draw(
+            PageHeader,
+            { title: 'Brake service', backTo: '/jobs', backLabel: 'Jobs' },
+            {
+                door: activeDoor,
+            },
+        );
+        draw(
+            Breadcrumbs,
+            {
+                items: [
+                    { label: 'Bench', to: '/' },
+                    { label: 'Jobs', to: '/jobs' },
+                    { label: 'Job 42' },
+                ],
+            },
+            { door: activeDoor },
+        );
+        draw(StatTile, { label: 'Open jobs', value: 23, to: '/jobs' }, { door: activeDoor });
+        await settle();
+        // Only the trail's last crumb, which is no link, is the current page.
+        expect(marked()).toEqual([null]);
+    });
+
+    // Fails if: a link tab is marked by the router beside the chosen one.
+    it('keeps a link tab’s current the only one', async () => {
+        location.value = '/jobs/1042/parts';
+        draw(
+            Tabs,
+            {
+                kind: 'links',
+                listLabel: 'Repair job',
+                modelValue: 'parts',
+                items: [
+                    { value: 'overview', label: 'Overview', to: '/jobs/1042' },
+                    { value: 'parts', label: 'Parts', to: '/jobs/1042/parts' },
+                ],
+            },
+            { door: activeDoor },
+        );
+        await settle();
+        expect(marked()).toEqual(['/jobs/1042/parts']);
+        location.value = '/jobs/1042';
+        await settle();
+        expect(marked()).toEqual(['/jobs/1042/parts']);
+    });
+
+    // Fails if: a tree row is marked by the router beside the current one.
+    it('keeps a tree row’s current the only one', async () => {
+        location.value = '/settings/staff';
+        draw(
+            TreeNav,
+            {
+                'aria-label': 'Workshop',
+                current: 'staff',
+                rows: [
+                    { key: 'bench', label: 'Bench', to: '/' },
+                    { key: 'settings', label: 'Settings', to: '/settings' },
+                    { key: 'staff', parentKey: 'settings', label: 'Staff', to: '/settings/staff' },
+                ],
+            },
+            { door: activeDoor },
+        );
+        await settle();
+        expect(marked()).toEqual(['/settings/staff']);
+        location.value = '/settings';
+        await settle();
+        expect(marked()).toEqual(['/settings/staff']);
+    });
+
+    // Fails if: `match: 'prefix'` does not mark a section below itself, or marks two rows.
+    it('marks the longest row under the page with match prefix', async () => {
+        location.value = '/settings/staff/7';
+        draw(
+            NavSidebar,
+            { items, current: '/settings/staff/7', match: 'prefix' },
+            { door: activeDoor },
+        );
+        await settle();
+        expect(marked()).toEqual(['/settings/staff']);
+    });
+
+    // Fails if: the default stops being exact.
+    it('marks nothing below a row by default', async () => {
+        location.value = '/settings/staff/7';
+        draw(NavSidebar, { items, current: '/settings/staff/7' }, { door: activeDoor });
+        await settle();
+        expect(marked()).toEqual([]);
     });
 });

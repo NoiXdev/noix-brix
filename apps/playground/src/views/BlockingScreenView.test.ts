@@ -1,9 +1,20 @@
-import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { DOMWrapper, enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import FamilyPage from '../components/FamilyPage.vue';
 import BlockingScreenView from './BlockingScreenView.vue';
 
 enableAutoUnmount(afterEach);
+
+/** A button of the store's scene, which the notice's scene above it repeats a Try now of. */
+const storeButton = (label: string) =>
+    new DOMWrapper(
+        [
+            ...document
+                .querySelector('[data-testid="store-status"]')!
+                .closest('section')!
+                .querySelectorAll('button'),
+        ].find((button) => button.textContent?.trim() === label)!,
+    );
 
 describe('the blocking screen page', () => {
     afterEach(() => vi.useRealTimers());
@@ -20,16 +31,28 @@ describe('the blocking screen page', () => {
         expect(text).toContain('Over a form with unsaved input');
     });
 
+    it('draws a notice between the message and the status', async () => {
+        mount(BlockingScreenView, { attachTo: document.body });
+        await flushPromises();
+        const notice = document.querySelector<HTMLElement>('[data-slot="blocking-screen-notice"]')!;
+        expect(notice.textContent).toContain('Bookings made before 9:00 are safe.');
+        expect(notice.querySelector('a')!.textContent?.trim()).toBe(
+            "See the workshop's status page",
+        );
+        expect(notice.previousElementSibling!.getAttribute('data-slot')).toBe(
+            'blocking-screen-message',
+        );
+        expect(notice.nextElementSibling!.getAttribute('data-slot')).toBe('blocking-screen-status');
+    });
+
     it('keeps Try now, busy, while a probe runs', async () => {
         vi.useFakeTimers();
-        const page = mount(BlockingScreenView, { attachTo: document.body });
+        mount(BlockingScreenView, { attachTo: document.body });
         await flushPromises();
-        const named = (label: string) =>
-            page.findAll('button').find((button) => button.text() === label)!;
-        await named('Lose the connection').trigger('click');
-        const tryNow = named('Try now').element;
+        await storeButton('Lose the connection').trigger('click');
+        const tryNow = storeButton('Try now').element;
         await vi.advanceTimersByTimeAsync(3000);
-        expect(named('Try now').element).toBe(tryNow);
+        expect(storeButton('Try now').element).toBe(tryNow);
         expect(tryNow.getAttribute('aria-busy')).toBe('true');
     });
 
@@ -46,7 +69,7 @@ describe('the blocking screen page', () => {
         // The first probe fails, the second (Try now) fails, the third answers.
         await vi.advanceTimersByTimeAsync(3000 + 800);
         expect(page.text()).toContain('Trying again in 6 s');
-        const tryNow = page.findAll('button').find((button) => button.text() === 'Try now')!;
+        const tryNow = storeButton('Try now');
         await tryNow.trigger('click');
         await vi.advanceTimersByTimeAsync(800);
         await vi.advanceTimersByTimeAsync(12_000 + 800);

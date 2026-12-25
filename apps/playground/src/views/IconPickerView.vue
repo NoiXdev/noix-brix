@@ -20,6 +20,15 @@ const ownGroups = remapIconGroups({ places: 'locations', office: 'paperwork', sy
 const ownHeadings = { locations: 'Locations', paperwork: 'Paperwork', signs: 'Signs' };
 const ride = ref('🚴');
 
+/** A catalogue of the workshop's own, each entry with a name a reader speaks in place of the symbol. */
+const jobSigns = [
+    { symbol: '🔧', group: 'bench', keys: ['spanner'], name: 'Wheel truing' },
+    { symbol: '🛞', group: 'bench', keys: ['tyre'], name: 'Tyre change' },
+    { symbol: '🚲', group: 'bench', keys: ['cycle'] },
+];
+const jobSign = ref('🔧');
+const ownSign = ref('');
+
 const badge = ref('🎉');
 const sign = ref('');
 const saved = ref('none yet');
@@ -111,6 +120,28 @@ const openStates: OpenState[] = [
                     fold-digraphs
                     class="w-64"
                 />
+            </DemoBlock>
+            <DemoBlock
+                title="Spoken names"
+                note="An entry with a name is announced by it, and the symbol stays its visible text.
+                      The name is searched too: try truing. The last entry has none, so a reader
+                      speaks its symbol."
+            >
+                <IconPicker
+                    v-model="jobSign"
+                    label="Job sign"
+                    :icons="jobSigns"
+                    :group-names="{ bench: 'Bench' }"
+                    class="w-64"
+                />
+            </DemoBlock>
+            <DemoBlock
+                title="A symbol of your own"
+                note="With allow-custom, a search that is one emoji offers it as a symbol of its
+                      own: type 🦄 and press Enter. An emoji the catalogue holds is shown once, in
+                      its group."
+            >
+                <IconPicker v-model="ownSign" label="Bench sign" allow-custom class="w-64" />
             </DemoBlock>
         </template>
 

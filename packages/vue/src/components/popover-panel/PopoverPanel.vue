@@ -15,6 +15,9 @@ import type { FunctionalComponent, HTMLAttributes, VNode } from 'vue';
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { cn } from '../../lib/cn';
 import EngineChild, { splitForContent } from '../../lib/EngineChild.vue';
+import { consumerFirst } from '../../lib/consumerFirst';
+import { holdEscape } from '../../lib/escapeHold';
+import { isLayerEscape, runListeners as run } from '../../lib/layerEscape';
 import { usePortalBinding } from '../../lib/portalTarget';
 import type { PopoverContentPassThrough } from '../../lib/passThrough';
 
@@ -70,6 +73,14 @@ import type { PopoverContentPassThrough } from '../../lib/passThrough';
  *   a family that wants Tab to close the panel handles the key itself (`FilterCheckMenu`).
  * - Escape closes it and focus returns to the trigger. `disabled` keeps it shut however the
  *   open state is driven.
+ * - An Escape pressed inside the open panel is claimed there (`preventDefault()`) and closes the
+ *   panel alone: a container of the application's own that closes on a `document` keydown and
+ *   skips a cancelled key stays open. A consumer's `escape-key-down` still hears it first and can
+ *   keep the panel open with `preventDefault()`; it now runs at the panel, in the bubble phase,
+ *   before any listener on the document. A key a control inside the panel already claimed, a
+ *   layer drawn in place inside the panel and a layer above it (a tooltip on a control in it) are
+ *   left alone. A held Escape closes the panel and nothing round it: its repeats are swallowed
+ *   until the key is up. A shut panel leaves Escape to whatever holds it.
  *
  * With no portal target (`portal-target`, or one provided) the panel is portalled to
  * `document.body`, the one place the playground's contrast walk can see it, and it lands four
@@ -181,6 +192,47 @@ const content = () => split.value;
 
 const portal = usePortalBinding(() => props.portalTarget);
 
+/** The Escapes the panel claimed on its own element, whose consumer listener has run already. */
+const claimed = new WeakSet<Event>();
+
+/**
+ * The engine's attributes, with a consumer's `escape-key-down` kept from hearing an Escape twice:
+ * the panel calls it itself for a key it claims (below), and the engine's window listener emits
+ * the same key again afterwards. An Escape the panel did not claim (focus on the trigger) still
+ * reaches it by the engine's route.
+ */
+function engineAttrs(): Record<string, unknown> {
+    const { onEscapeKeyDown, ...rest } = content().engine;
+    if (!onEscapeKeyDown) return rest;
+    return {
+        ...rest,
+        onEscapeKeyDown: (event: Event) => {
+            if (!claimed.has(event)) run(onEscapeKeyDown, event);
+        },
+    };
+}
+
+/**
+ * An Escape inside the open panel, claimed on the panel's element so that no listener on the
+ * document sees it unclaimed (`lib/layerEscape.ts`). The engine then dismisses nothing, so the
+ * panel does what the engine would: the consumer's `escape-key-down` first, which may veto, then
+ * its `dismiss`, then the close, which returns focus to the trigger as the engine's close does.
+ */
+function onPanelKeydown(given: Event): void {
+    const event = given as KeyboardEvent;
+    if (!isLayerEscape(event)) return;
+    const engine = content().engine;
+    claimed.add(event);
+    run(engine.onEscapeKeyDown, event);
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    run(engine.onDismiss);
+    open.value = false;
+    // A held Escape closes one layer: its repeats go to the trigger and are swallowed until the
+    // key is up (`lib/escapeHold.ts`), so a container round the picker does not close on them.
+    holdEscape();
+}
+
 /** Whether the panel is open, as `v-model:open`. */
 const open = defineModel<boolean>('open', { default: false });
 
@@ -201,14 +253,14 @@ const PANEL =
                 :side="side"
                 :align="align"
                 :side-offset="sideOffset"
-                v-bind="content().engine"
+                v-bind="engineAttrs()"
                 as-child
                 :class="cn(PANEL, props.class)"
             >
                 <EngineChild
                     :as="content().as"
                     :as-child="content().asChild"
-                    :consumer="content().listeners"
+                    :consumer="consumerFirst(content().listeners, { onKeydown: onPanelKeydown })"
                 >
                     <slot name="panel" />
                 </EngineChild>

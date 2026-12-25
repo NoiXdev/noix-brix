@@ -1,0 +1,11 @@
+{
+  "close": "Închidere",
+  "locationMapZoomIn": "Mărire",
+  "locationMapZoomOut": "Micșorare",
+  "locationMapLoading": "Se încarcă harta…",
+  "pointMapMarker": "{label}, {status}",
+  "pointMapEmpty": "Niciun loc de afișat.",
+  "pointMapFit": "Afișează tot",
+  "pointMapFailed": "Harta nu a putut fi încărcată.",
+  "pointMapHint": "Săgețile trec de la un marcaj la altul, Enter deschide unul."
+}

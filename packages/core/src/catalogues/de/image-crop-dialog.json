@@ -11,7 +11,7 @@
   "cropProcessing": "Verarbeite…",
   "cropApply": "Übernehmen",
   "cropLoadError": "Das Bild konnte nicht geladen werden.",
-  "cropLoadErrorHint": "Bitte schließe den Dialog und versuche es erneut.",
+  "cropLoadErrorHint": "Bitte den Dialog schließen und erneut versuchen.",
   "cropVariants": "Varianten",
   "cropAspectRatio": "Seitenverhältnis",
   "cropRatioOnly": "Nur {ratio}",

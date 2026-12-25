@@ -150,6 +150,8 @@ function blankDraft(): Record<AddressFieldPart, string> {
  * differs from the stored value only by that prefilled country is unchanged and reports nothing,
  * and an address with nothing in it but that country (both trimmed) is no address: it reads as
  * empty, offers Add, and saves as `null`. Nothing is reported on mount.
+ * With `withAddition`, an address holding only its addition beside that country is summarised as
+ * the addition alone, as a formatter renders it; no formatter hook is offered.
  *
  * THE GLYPH on the edit button is `editIcon`, a node prop (ADR 0013): nothing, `null`, `false`
  * or whitespace draws the package's pen.
@@ -250,6 +252,16 @@ export function AddressField({
 
     // --- Reading. ---
 
+    /**
+     * The summary of a stored address. An address that holds only its addition, beside a country
+     * equal to `defaultCountry`, reads as the addition alone: the country is the default's, not the
+     * person's, and a formatter renders such an address without it.
+     */
+    function summaryLines(address: Partial<PostalAddress> | null | undefined): string[] {
+        const onlyAddition = withAddition && isEmpty({ ...address, addition: '' });
+        return joinAddress(onlyAddition ? { ...address, country: '' } : address, options);
+    }
+
     /** True once a person has saved an address and the consumer has not yet sent a summary for it. */
     const [summaryOutdated, setSummaryOutdated] = useState(false);
     // A new `summary` ends the outdated state. Adjusted while rendering, from the summary last seen,
@@ -267,11 +279,7 @@ export function AddressField({
         .map((line) => line.trim())
         .filter((line) => line !== '');
     const lines =
-        fromSummary.length > 0
-            ? fromSummary
-            : isEmpty(current)
-              ? []
-              : joinAddress(current, options);
+        fromSummary.length > 0 ? fromSummary : isEmpty(current) ? [] : summaryLines(current);
     const hasAddress = lines.length > 0;
     const buttonText = hasAddress ? text.addressFieldEdit : text.addressFieldAdd;
 

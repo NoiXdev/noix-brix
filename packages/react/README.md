@@ -165,6 +165,13 @@ The library is loaded in an effect, so a server render draws the loading state. 
 is imported by the door, so there is nothing to add to your CSS. The tiles are always yours: `tileUrl`
 and `attribution` are required, and brix asks no server for anything of its own.
 
+The point map, a map of many places with a marker and a popup each, is behind its own path on the
+same library and peer, and takes the same tiles:
+
+```tsx
+import { PointMap } from '@noix-dev/brix-react/point-map';
+```
+
 ## What is exported today
 
 - `cn`: joins class lists and lets the last utility of a kind win.
@@ -417,6 +424,17 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   content. On a handle Space or Enter picks an item up, the arrow keys, Home and End move it,
   Space or Enter drops it and Escape puts it back without closing a dialog or panel around it.
   `moveButtons` adds a move-up and a move-down button per row. A pointer drags a row by its handle.
+- `SortableTree`, with the types `SortableTreeNode`, `SortableTreeAction`, `SortableTreeMoveRequest`,
+  `SortableTreeMoveAnswer` and `SortableTreeRowEndProps`: a tree on a page or in a card whose rows
+  a person reorders and moves under any other row, a row with no children yet included. `rows`
+  are given flat, each naming its parent by `parentKey`; `open` and `selected` follow the prop
+  translation (`onOpenChange`, `defaultOpen`, `onSelectedChange`, `defaultSelected`). Space on a
+  row lifts it, the arrow keys carry it through the places and into the row above, Space or Enter
+  drops it and Escape puts it back; a pointer drags it by its handle, the middle half of a row
+  taking it in. Every drop that moves asks `onMove`, whose answer keeps (`true` or nothing), puts
+  back (`false`), refuses with a reason drawn under the tree (a string) or is waited for (a
+  promise). `actions(row)` draws a row's buttons and its menu; `empty` and `rowEnd` replace the
+  empty line and add to a row's end. It is in the barrel.
 - `Board`, with the types `BoardColumn`, `BoardCard`, `BoardMove` and `BoardMoveAnswer`: columns of
   cards a person moves. `columns` and `cards` in; every drop that changes a card's place asks
   `onMove`, which moves the card in the caller's data or returns a reason that refuses it.
@@ -474,7 +492,8 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `children`. `persistent` holds it open against Escape and a press outside, `hideClose` drops
   the cross, `size` names the width and `edge` draws it from a side, the top or the bottom.
   Focus goes back to whatever held it when it opened, or to a menu's trigger when that was a row
-  of the menu and has left the page, and a press inside a toast host does not close it.
+  of the menu and has left the page, and a press inside a toast host does not close it. While
+  a picker inside it holds its list or panel open, a press on the scrim closes the picker alone.
   `DialogSurface` is the same panel with no chrome, named by `label`. On a phone, `sheet` draws it
   as a bottom sheet with a handle above the header, and `sheetHandle={false}` leaves the handle
   out.
@@ -568,7 +587,9 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   the effect after the mount), for a command the toolbar does not carry. With no document only
   the box, the toolbar and an empty host are drawn. Attributes and `className` land on the
   box. Opt in to more: `features` (an allowlist of marks, nodes and buttons, read once),
-  `extensions` (your own, read once), `toolbarActions` (your own buttons, typed
+  `preserve` (marks and nodes the schema keeps beside `features` for reading only, with no
+  button, shortcut or typed rule, so a stored value's formatting survives its first edit, read
+  once), `extensions` (your own, read once), `toolbarActions` (your own buttons, typed
   `RichEditorAction`), `invalid`, and `insertText(text)` on the `ref`.
 - `DatePicker`, with `UntilDatePicker`, `provideDateFieldGuard` and the type `DateFieldGuard`, from
   `@noix-dev/brix-react/date-picker` (see "Families behind their own path" above): a date field
@@ -631,7 +652,10 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   report the reader's choice; `eventStatus` fills the end of an agenda row. Days are decided in
   `timeZone`, words follow `locale` (else the document's `lang`) and the week starts where that
   language starts it unless `weekStart` says otherwise; `weekNumbers`, `hours` and `now` adjust
-  the grid. A crowded month day draws two rows and "+n more", which opens the day's list.
+  the grid. A crowded month day draws two rows and "+n more", which opens the day's list. `layout="wall"`
+  draws the view's days as read-only columns for a screen across a room (nothing to press, sizes
+  in em of the inherited font size, following today without `date`), and `onRangeChange` reports
+  it as `layout: 'wall'`.
 - `AvailabilityGrid`, with the types `AvailabilityRow`, `AvailabilityBlock`, `AvailabilityDraft`,
   `AvailabilitySuggestion`, `AvailabilityRowScope` and `AvailabilityTone`: free and busy time of
   people and resources side by side, with a proposed meeting to move. `rows` give each person or
@@ -655,8 +679,13 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   calls `onChange`, whose answer keeps (`true` or nothing), puts back (`false`), refuses with a
   reason (a string) or is waited for (a promise). `selected` follows the prop translation
   (`onSelectedChange`, `defaultSelected`), `onOpen` reports Enter or a double click, `readonly`
-  and a block's `locked` hold it still, and `block` replaces a block's content. It is in the
-  barrel.
+  and a block's `locked` hold it still, and `block` replaces a block's content. Over several
+  days the times are instants instead (ISO strings with an offset, or epoch ms; `TimelineBlock<T>`
+  and `TimelineRow<T>` take the form, `string` by default), drawn on the availability grid's axis:
+  a day the clocks change on keeps its real length, and a time in the hour that comes twice carries
+  the zone's short name. `timeZone` (the runtime's when unset; give it when the rows are drawn on a
+  server) and `locale` read them, an optional `axis` sets the run, and a change is written back as
+  an instant in the form given. It is in the barrel.
 - `MonthNavigator`, from `@noix-dev/brix-react/month-navigator` (see "Families behind their own
   path" above): a small month of six weeks that moves a larger view. `date` ('YYYY-MM-DD') and
   `month` ('YYYY-MM') follow the prop translation (`onDateChange`, `onMonthChange`, `defaultDate`,
@@ -714,8 +743,9 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   effect and stop it in the effect's cleanup. `IdleTimer` draws `remainingMs` as a chip that
   turns to the warning tone from five minutes; `SessionDialogs` takes `phase`, `remainingMs`,
   `reason` and `busy`, opens the warning two minutes before the end and the notice once it has
-  ended, and calls `onStay`, `onLogout` and `onSignIn`. Neither dialog closes on Escape or a press
-  outside, and the warning's focus starts on staying signed in.
+  ended, and calls `onStay`, `onLogout` and `onSignIn`. `error` draws the application's sentence for a
+  failed sign-out under the warning's countdown, as an alert. Neither dialog closes on Escape or a
+  press outside, and the warning's focus starts on staying signed in.
 - `Toast`: `ToastHost`, the one toast stack of an app, top-right, newest on top, drawn in `body` above an
   open dialog. Mount it once; the queue is `toast` from `@noix-dev/brix-core`. A plain success
   closes after `duration` milliseconds (`null` keeps it); an error, and a success that carries a
@@ -856,6 +886,12 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   is drawn (in a dialog the wheel zooms; inline it needs Ctrl or Meta), `readOnly` shows the marker
   and sets nothing, and `disabled` also stops panning and zooming. `onLoadError` is called when the
   library or the first tiles cannot be loaded.
+- `PointMap`, from `@noix-dev/brix-react/point-map`: a map of many places over your own tiles, the
+  location map's `tileUrl`, `tileUrlDark` and `attribution`. `points` is a list of
+  `{ id, lat, lng, label, tone?, status? }`; each is a marker in its tone with a glyph, and a press
+  or Enter opens its popup (the label, the status and what `popup` draws) and calls `onSelect` with
+  the id. The markers are one tab stop in the order of `points`. The view fits the points once, and
+  again on `fit()` through `ref` and on the zoom plate's Show all button.
 - `CronField`: a text field for a cron expression, five fields or a shorthand such as `@daily`.
   `value` is the text as typed, with `defaultValue` and `onValueChange`; it is never rewritten,
   except by the builder's Apply. It validates while typing, draws an error line naming the field
@@ -954,7 +990,9 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `HH:MM` or `''` for none, with `defaultValue` and `onValueChange`; `HH:MM:SS` is shortened, and
   text that is not a time is never reported. A whole time commits as it is typed, three digits
   wait for Enter or blur, Enter and blur also read `14.45`, `14,45`, `19:7` and a bare hour, and
-  leaving the field with half a time puts the last one back. A minute
+  leaving the field with half a time puts the last one back. Enter confirms a typed time and does
+  not submit the form round the field; once the text stands for the time in force, Enter submits
+  as usual. A minute
   the `minuteStep` raster does not hold is kept in its column as chosen. The columns are one tab
   stop: arrows, PageUp, PageDown, Home and End move, Left and Right cross, a click or Enter picks,
   Escape closes. `label`, `required`, `disabled`, `error`, `hint` and `placeholder` shape the
@@ -1188,6 +1226,10 @@ for a route object; a plain press is then cancelled and handed to `navigate`. `t
 object, which only such a door can draw. An outside address, `mailto:`, `tel:`, a `target` other
 than `_self` and a download are always a plain anchor. A family's own `onNavigate` overrides the
 door for a string `to`. Keep the `door` object stable.
+
+Which link is the current page stays brix's: the anchor keeps the `aria-current` the part gave
+it, also under a router whose link marks the active route itself (`docs/usage.md`, "The current
+page under a link door").
 
 ## Where overlays are drawn
 

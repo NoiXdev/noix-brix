@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { fallbackTheme, themes } from '../../playground/src/themes';
 import { devViewOn } from './lib/devView';
 
@@ -21,6 +21,14 @@ async function app(path: string) {
     const { App } = await import('./App');
     render(<App />);
 }
+
+// The shell imports every family, and the first import transforms them all: in a full run, with
+// the other suites' workers busy, that alone took longer than a test's 5 s, and the timed-out
+// test then rendered into the next one. Paying it once here, with room, keeps each test to its
+// own render; `app()` still resets the modules, so every test gets a fresh shell.
+beforeAll(async () => {
+    await import('./App');
+}, 60_000);
 
 afterEach(() => {
     cleanup();
@@ -142,7 +150,7 @@ describe('the shell', () => {
 
         vi.mocked(devViewOn).mockReturnValue(true);
         await app('/');
-        expect(screen.getByTestId('progress').textContent).toBe('0 of 119 families ported');
+        expect(screen.getByTestId('progress').textContent).toBe('0 of 121 families ported');
     });
 });
 

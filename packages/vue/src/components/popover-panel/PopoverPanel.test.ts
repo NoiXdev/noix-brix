@@ -3,6 +3,7 @@ import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 import PopoverPanel from './PopoverPanel.vue';
+import Tooltip from '../tooltip/Tooltip.vue';
 
 // The suite mounts the shell the way a family or a consumer does, with a button in `trigger`
 // and content in `panel`.
@@ -751,5 +752,227 @@ describe('PopoverPanel types', () => {
             { role: 'region' },
         ];
         expect(written).toHaveLength(2);
+    });
+});
+
+/**
+ * Issue 178: a container of the application's own that closes on a `document` keydown and skips
+ * a cancelled key. The engine closes the panel from the window, after the document, and cancels
+ * nothing, so the panel claims the key on its own element and closes itself.
+ */
+describe('an Escape inside the open panel, under a container that listens on the document', () => {
+    const wait = (ms = 20) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+    const inside = () => document.getElementById('inside') as HTMLButtonElement;
+    const escape = (from: Element, init: KeyboardEventInit = {}) => {
+        const event = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+            ...init,
+        });
+        from.dispatchEvent(event);
+        return event;
+    };
+    let containerClosed = 0;
+    const container = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) containerClosed += 1;
+    };
+
+    async function openShell(props: Record<string, unknown> = {}) {
+        containerClosed = 0;
+        document.addEventListener('keydown', container);
+        const shell = mountShell(props);
+        trigger().click();
+        await flushPromises();
+        await wait();
+        inside().focus();
+        return shell;
+    }
+
+    // A held key's hold ends on its keyup: released here, so a failed case cannot leak one.
+    afterEach(() => {
+        document.removeEventListener('keydown', container);
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+        vi.unstubAllGlobals();
+    });
+
+    it('is claimed and closes the panel alone, with focus back on the trigger', async () => {
+        const { open } = await openShell();
+        const event = escape(inside());
+        await flushPromises();
+        expect(event.defaultPrevented).toBe(true);
+        expect(containerClosed).toBe(0);
+        expect(open.value).toBe(false);
+        expect(panel()).toBeNull();
+        expect(document.activeElement).toBe(trigger());
+    });
+
+    it("runs a consumer's escape-key-down once, and closes after it", async () => {
+        const heard: string[] = [];
+        const { open } = await openShell({
+            onEscapeKeyDown: () => heard.push(`escape:${String(panel() !== null)}`),
+            onDismiss: () => heard.push('dismiss'),
+        });
+        escape(inside());
+        await flushPromises();
+        await wait();
+        expect(heard).toEqual(['escape:true', 'dismiss']);
+        expect(open.value).toBe(false);
+    });
+
+    it("keeps the panel open when the consumer's escape-key-down cancels the key", async () => {
+        const { open } = await openShell({
+            onEscapeKeyDown: (event: Event) => event.preventDefault(),
+        });
+        escape(inside());
+        await flushPromises();
+        expect(open.value).toBe(true);
+        expect(panel()).not.toBeNull();
+        expect(containerClosed).toBe(0);
+    });
+
+    it('leaves a key a control inside the panel claimed, and a composing key, alone', async () => {
+        const { open } = await openShell();
+        inside().addEventListener('keydown', (event) => event.preventDefault(), { once: true });
+        escape(inside());
+        await flushPromises();
+        expect(open.value).toBe(true);
+        const composing = escape(inside(), { isComposing: true });
+        expect(composing.defaultPrevented).toBe(false);
+    });
+
+    it('swallows the repeats of a held Escape that closed it, until the key is up', async () => {
+        await openShell();
+        escape(inside());
+        await flushPromises();
+        expect(panel()).toBeNull();
+        const repeat = escape(trigger(), { repeat: true });
+        expect(repeat.defaultPrevented).toBe(true);
+        expect(containerClosed).toBe(0);
+        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+        const fresh = escape(trigger());
+        expect(fresh.defaultPrevented).toBe(false);
+        expect(containerClosed).toBe(1);
+    });
+
+    /**
+     * Two layers above the panel: a tooltip on a control in it, portalled to the body and so not
+     * inside the panel in the page, and a second panel drawn in place inside it. Each is the
+     * topmost layer and takes the Escape alone; the outer panel stays open.
+     */
+    function mountNested() {
+        // The in-place panel measures its trigger, and jsdom has no observer to do it with.
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe() {}
+                unobserve() {}
+                disconnect() {}
+            },
+        );
+        const outer = ref(false);
+        const tip = ref(false);
+        const inner = ref(false);
+        const host = defineComponent({
+            setup: () => () =>
+                h(
+                    PopoverPanel,
+                    { open: outer.value, 'onUpdate:open': (v: boolean) => (outer.value = v) },
+                    {
+                        trigger: () => h('button', { type: 'button', id: 'trigger' }, 'Open'),
+                        panel: () => [
+                            h(
+                                Tooltip,
+                                {
+                                    open: tip.value,
+                                    'onUpdate:open': (v: boolean) => (tip.value = v),
+                                },
+                                {
+                                    trigger: () =>
+                                        h('button', { type: 'button', id: 'tipped' }, 'Brakes'),
+                                    content: () => 'Adjust the brakes',
+                                },
+                            ),
+                            h(
+                                PopoverPanel,
+                                {
+                                    open: inner.value,
+                                    portalTarget: null,
+                                    'data-testid': 'inner-panel',
+                                    'onUpdate:open': (v: boolean) => (inner.value = v),
+                                },
+                                {
+                                    trigger: () =>
+                                        h(
+                                            'button',
+                                            { type: 'button', id: 'inner-trigger' },
+                                            'More',
+                                        ),
+                                    panel: () =>
+                                        h('button', { type: 'button', id: 'deep' }, 'Deep'),
+                                },
+                            ),
+                        ],
+                    },
+                ),
+        });
+        mounted.push(mount(host, { attachTo: document.body }));
+        return { outer, tip, inner };
+    }
+
+    it('leaves the Escape to a tooltip portalled from a control inside it', async () => {
+        containerClosed = 0;
+        document.addEventListener('keydown', container);
+        const { outer, tip } = mountNested();
+        outer.value = true;
+        await flushPromises();
+        await wait();
+        tip.value = true;
+        await flushPromises();
+        await wait();
+        const tooltip = document.querySelector('[data-slot="tooltip"]');
+        expect(tooltip).not.toBeNull();
+        expect(panel()?.contains(tooltip)).toBe(false);
+        document.getElementById('tipped')!.focus();
+
+        escape(document.getElementById('tipped')!);
+        await flushPromises();
+        await wait();
+        expect(tip.value).toBe(false);
+        expect(outer.value).toBe(true);
+        expect(panel()).not.toBeNull();
+    });
+
+    it('leaves the Escape to a layer drawn in place inside it', async () => {
+        containerClosed = 0;
+        document.addEventListener('keydown', container);
+        const { outer, inner } = mountNested();
+        outer.value = true;
+        await flushPromises();
+        await wait();
+        inner.value = true;
+        await flushPromises();
+        await wait();
+        const deep = document.getElementById('deep')!;
+        expect(panel()?.contains(deep)).toBe(true);
+        deep.focus();
+
+        const event = escape(deep);
+        await flushPromises();
+        await wait();
+        expect(event.defaultPrevented).toBe(true);
+        expect(containerClosed).toBe(0);
+        expect(inner.value).toBe(false);
+        expect(outer.value).toBe(true);
+    });
+
+    it('leaves Escape alone while the panel is shut', async () => {
+        containerClosed = 0;
+        document.addEventListener('keydown', container);
+        mountShell();
+        await flushPromises();
+        const event = escape(trigger());
+        expect(event.defaultPrevented).toBe(false);
+        expect(containerClosed).toBe(1);
     });
 });

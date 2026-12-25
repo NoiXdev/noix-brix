@@ -43,6 +43,14 @@ export interface IconEntry {
     group: IconGroup | (string & {});
     /** Lower-case search terms. They are matched, never shown. */
     keys: readonly string[];
+    /**
+     * An optional spoken name, in the caller's language. The picker gives the symbol's option this
+     * as its accessible name (the symbol stays its visible text, and is kept out of the name so a
+     * reader does not announce both) and names the chosen symbol with it on the trigger. Without
+     * it an option is named by its text, the symbol, which a reader speaks in its own wording.
+     * It is a word the caller chose, so a search matches it as it matches `keys`.
+     */
+    name?: string;
 }
 
 /** The order the groups appear in, top to bottom. */
@@ -335,7 +343,8 @@ function rank(terms: readonly string[], term: string): number | null {
  * `football`; noise across a word boundary is answered by ranking and not by a cleverer match,
  * so a key that STARTS with the term sorts ahead of one that merely holds it. Every
  * whitespace-separated term must match, though not the same key. A term is tested against the
- * entry's keys and against the NAME of its group, which the caller hands in (`names` maps a
+ * entry's keys, its optional `name` (a word the caller chose) and against the NAME of its
+ * group, which the caller hands in (`names` maps a
  * group to its visible name in the language in use), so the catalogue carries no wording of its
  * own and a search in another language needs no change here. `extraKeys` maps a symbol to
  * further terms, which ADD to its own keys. The symbol itself is not matched. `set` swaps in a
@@ -371,6 +380,7 @@ export function searchIcons(
     for (const entry of ordered) {
         const haystack = [
             ...entry.keys,
+            ...(entry.name ? [entry.name] : []),
             ...(extra.get(bare(entry.symbol)) ?? []),
             names[entry.group] ?? '',
         ]

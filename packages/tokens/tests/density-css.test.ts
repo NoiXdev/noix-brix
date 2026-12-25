@@ -97,6 +97,25 @@ describe('density CSS', () => {
         expect(bare).toEqual([]);
     });
 
+    it('keeps the leading row of a page header out of the back link rule', () => {
+        // Without a back link the leading row is the identity's first child; the 11px rule meant
+        // for the back link must reach neither the disc nor the title inside it.
+        const first = shaped.filter((s) => s.includes(':first-child:not(h1)'));
+        expect(first).toHaveLength(2);
+        for (const s of first) {
+            expect(s).toContain(":not([data-slot='page-header-leading-row'])");
+        }
+    });
+
+    it('puts the leading row of a page header on its own line in dense mode', () => {
+        const row = shaped.filter((s) => s.endsWith("> [data-slot='page-header-leading-row']"));
+        expect(row).toHaveLength(1);
+        expect(row[0]).toMatch(/^\[data-brix-page-density='dense'\] \[data-brix-page-shape\]/);
+        expect(css).toMatch(
+            /\[data-slot='page-header-leading-row'\]\s*\{\s*flex-basis: 100%;\s*\}/,
+        );
+    });
+
     it('starts every table rule at a density that is not normal', () => {
         // Normal writes no attribute at all, so this is what keeps the file inert for an
         // application that never offers the preference. Every rule names one of the three

@@ -55,7 +55,14 @@ import type { SearchSelectAction, SearchSelectOption } from './types';
  * highlighted entry, Escape closes (from anywhere in the field, the trigger and the clear button
  * too), and Tab closes and carries on from the trigger. Whatever
  * closes it from the keyboard or from a click inside it puts focus back on the trigger, so the
- * keyboard is never left on a field that has just been removed.
+ * keyboard is never left on a field that has just been removed. Put back by a pointer press, the
+ * focus asks for no focus ring.
+ *
+ * **Focus stays in the control while the list is open.** A press anywhere on the panel but the
+ * search field keeps the focus where it is, so the next Escape still closes the list alone. Focus
+ * that leaves the trigger, the clear button and the panel by any other means (a script, a focus
+ * trap, another field) closes the list and leaves the focus where it went; focus a script moves to
+ * the trigger keeps the list open, because the trigger is part of the control.
  *
  * **A migrating test types, presses ArrowDown, then Enter.** Enter chooses the highlighted row
  * and nothing else, so a list narrowed to one entry by typing still needs one ArrowDown before
@@ -96,9 +103,18 @@ import type { SearchSelectAction, SearchSelectOption } from './types';
  * **Actions at the end of the list.** `actions` draws one row per action after the options and
  * the quick-create row, below a rule: never filtered by the term, never a value, and reached by
  * the arrow keys as the last rows (ArrowUp from no highlight lands on the last action). Choosing
- * one closes the list with the focus on the trigger, then calls its `onSelect`. With no option
+ * one closes the list with the focus on the trigger, then calls its `onSelect` with the term typed,
+ * trimmed, so a caller's own create action can start from it. With no option
  * listed and no term typed the actions stand alone, with no rule and no "No matches" line; while
  * `loading` they follow the loading line and can still be reached.
+ *
+ * **A row for no value.** `noneOption` draws a first row that chooses `null`, its words given or,
+ * with `true`, the contract's `selectNone`. It is drawn whether or not a value is chosen, is marked
+ * chosen while the value is `null`, and is reached by the arrow keys like any row. An open over
+ * `null` starts on it, so Enter at once chooses `null` again and reports it, as Enter on a chosen
+ * option reports its value again. It is part of the list rather than a match, so it is not drawn
+ * while a term is typed: the first row after typing is then still the first match. The clear
+ * button is unchanged, and the trigger still reads the placeholder while the value is `null`.
  *
  * `class` lands on the outer box, which is what the panel is measured against.
  */
@@ -142,14 +158,48 @@ const props = withDefaults(
             unavailableLabel?: string;
             /** Draws the chosen option's hint after its label in the closed trigger. */
             hintInTrigger?: boolean;
+            /**
+             * `sm` draws the trigger 28px tall, the height of `Button size="sm"`, for a filter bar of
+             * fields, pickers and buttons in one row: the corner capped at 10px, the glyphs 14px and
+             * the clear button moved in with them. The text, the edge, the focus ring, the invalid
+             * edge and the fade are the default's, and the open list is the same list. A size other
+             * than `default` is drawn as `data-size` on the trigger.
+             */
+            size?: 'sm' | 'default';
             /** Greys the trigger out; the list does not open. */
             disabled?: boolean;
             /** Draws a clear button beside the trigger while a value is chosen; on by default. */
             clearable?: boolean;
+            /**
+             * Draws a first row that chooses `null`: its words, or with `true` the label contract's
+             * `selectNone`. Not drawn while a term is typed. Without it the list is drawn as before.
+             */
+            noneOption?: boolean | string;
             /** Shows a loading line in place of the list while the caller fetches options. */
             loading?: boolean;
-            /** Offers a quick-create row for a typed term that matches no option exactly. */
+            /**
+             * Offers a quick-create row at the end of the options for a typed term, unless
+             * `hideCreateOnExactMatch` hides it for an exact match. Choosing it emits `create`
+             * with the trimmed term.
+             */
             creatable?: boolean;
+            /**
+             * With `creatable`, also offers the quick-create row while nothing is typed ("Create
+             * new"); choosing it emits `create` with `''`. Off by default.
+             */
+            createOnEmpty?: boolean;
+            /**
+             * With `creatable`, hides the quick-create row while the term equals an option's label
+             * (trimmed, case folded); on by default. Off, the row stays, for a list where two
+             * entries may share a name.
+             */
+            hideCreateOnExactMatch?: boolean;
+            /**
+             * With `creatable`, the quick-create row's words for the trimmed term, `''` for the
+             * row `createOnEmpty` draws while nothing is typed. The label contract's
+             * `createOption` and `createOptionEmpty` when not given.
+             */
+            createLabel?: (term: string) => string;
             /**
              * Rows at the end of the list that do something rather than choose a value, each an `id`,
              * a `label`, an optional `icon` and an `onSelect`. Drawn after the options and the
@@ -169,13 +219,18 @@ const props = withDefaults(
         selectedUnavailable: false,
         unavailableLabel: undefined,
         hintInTrigger: false,
+        size: 'default',
         searchOnOpen: false,
         searchPlaceholder: undefined,
         emptyText: undefined,
         disabled: false,
         clearable: true,
+        noneOption: false,
         loading: false,
         creatable: false,
+        createOnEmpty: false,
+        hideCreateOnExactMatch: true,
+        createLabel: undefined,
         actions: undefined,
         serverFilter: false,
     },
@@ -184,7 +239,10 @@ const props = withDefaults(
 const emit = defineEmits<{
     /** The chosen option's value, or `null` when the select is cleared. */
     (e: 'update:modelValue', value: string | number | null): void;
-    /** The term typed in the quick-create row's offer, trimmed, when that row is chosen. */
+    /**
+     * The term typed, trimmed, when the quick-create row is chosen: `''` for the row
+     * `createOnEmpty` draws while nothing is typed.
+     */
     (e: 'create', term: string): void;
     /**
      * The text typed, debounced by a quarter of a second. Only emitted when `serverFilter` is set;
@@ -251,9 +309,13 @@ let parked: SearchSelectOption['value'] | typeof NOTHING_PARKED = NOTHING_PARKED
 const searchText = computed(() => props.searchPlaceholder ?? labels.value.search);
 const placeholderText = computed(() => props.placeholder ?? labels.value.selectPlaceholder);
 const emptyMessage = computed(() => props.emptyText ?? labels.value.noMatches);
-const createText = computed(() =>
-    formatLabel(labels.value.createOption, { term: term.value.trim() }),
-);
+const createText = computed(() => {
+    const typed = term.value.trim();
+    if (props.createLabel) return props.createLabel(typed);
+    return typed === ''
+        ? labels.value.createOptionEmpty
+        : formatLabel(labels.value.createOption, { term: typed });
+});
 
 /**
  * What the trigger shows: the chosen option's label, else `selectedLabel` for a value no option
@@ -286,6 +348,8 @@ const triggerHint = computed(() =>
  * keeps its width free: the label, or the hint or the tag after it.
  */
 const clearRoom = computed(() => props.clearable && props.modelValue !== null);
+// The compact trigger, whose clear room shrinks with its 14px glyphs.
+const compact = computed(() => props.size === 'sm');
 const trailing = computed(() => unavailable.value || triggerHint.value !== undefined);
 
 /** An option's mark: the slot's glyph with what it drew, its colour dot, or none. */
@@ -308,6 +372,19 @@ function markOf(option: SearchSelectOption, place: 'row' | 'trigger'): Mark {
 
 /** A non-empty trimmed term: matches are shown flat, by their path. */
 const searching = computed(() => term.value.trim() !== '');
+
+/** Whether the caller asked for the row that chooses no value. */
+const noneWanted = computed(() => props.noneOption !== false && props.noneOption !== undefined);
+
+/** The none row's words: the caller's, else the contract's `selectNone`. */
+const noneText = computed(() =>
+    typeof props.noneOption === 'string' && props.noneOption !== ''
+        ? props.noneOption
+        : labels.value.selectNone,
+);
+
+/** The rows before the options: the none row while it is drawn, else none. */
+const lead = computed(() => (noneWanted.value && !searching.value ? 1 : 0));
 
 /**
  * The options in the order they are drawn: grouped, groups in the order of their first option,
@@ -344,7 +421,7 @@ interface Section {
 
 /** The drawn rows cut into their groups, for the template; each row keeps its drawn index. */
 const sections = computed<Section[]>(() => {
-    let index = 0;
+    let index = lead.value;
     let groups = 0;
     return optionSections(drawn.value).map((section) => ({
         key: section.key,
@@ -572,7 +649,7 @@ const TriggerTrail: FunctionalComponent = () => {
                     'data-slot': 'search-select-trigger-hint',
                     class: cn(
                         'shrink-0 text-[11px] text-muted-foreground tabular-nums',
-                        clearRoom.value && 'me-6',
+                        clearRoom.value && (compact.value ? 'me-5' : 'me-6'),
                     ),
                 },
                 triggerHint.value,
@@ -589,7 +666,7 @@ const TriggerTrail: FunctionalComponent = () => {
                         BADGE_SHAPE,
                         stateToneClasses.neutral,
                         'shrink-0 font-semibold',
-                        clearRoom.value && 'me-6',
+                        clearRoom.value && (compact.value ? 'me-5' : 'me-6'),
                     ),
                 },
                 props.unavailableLabel ?? labels.value.selectUnavailable,
@@ -601,8 +678,14 @@ const TriggerTrail: FunctionalComponent = () => {
 
 const showCreate = computed(() => {
     const value = term.value.trim();
-    if (!props.creatable || value === '') {
+    if (!props.creatable) {
         return false;
+    }
+    if (value === '') {
+        return props.createOnEmpty;
+    }
+    if (!props.hideCreateOnExactMatch) {
+        return true;
     }
     const needle = value.toLowerCase();
     return !props.options.some((o) => o.label.toLowerCase() === needle);
@@ -611,31 +694,38 @@ const showCreate = computed(() => {
 /** The action rows, or none. */
 const actionList = computed<readonly SearchSelectAction[]>(() => props.actions ?? []);
 
-// The index of the first action row: past the options and the quick-create row, and while
-// loading, when no option row is rendered at all, the first row.
-const actionStart = computed(() =>
-    props.loading ? 0 : drawn.value.length + (showCreate.value ? 1 : 0),
+// The index of the first action row: past the none row, the options and the quick-create row,
+// and while loading, when no option row is rendered at all, past the none row alone.
+const actionStart = computed(
+    () => lead.value + (props.loading ? 0 : drawn.value.length + (showCreate.value ? 1 : 0)),
 );
 
 // Row count spans the options, the optional quick-create row and the action rows, so keyboard
 // navigation can land on any of them.
 // While loading, no option row is rendered at all, so none can be counted or pointed at.
 const rowCount = computed(() => actionStart.value + actionList.value.length);
-const createIndex = computed(() => (showCreate.value ? drawn.value.length : -1));
+const createIndex = computed(() => (showCreate.value ? lead.value + drawn.value.length : -1));
 
-/** The "No matches" line: not drawn above the actions when nothing is listed and nothing typed. */
+/**
+ * The "No matches" line: not drawn under the none row or above the actions when nothing is listed
+ * and nothing typed.
+ */
 const showEmpty = computed(
     () =>
         filtered.value.length === 0 &&
         !showCreate.value &&
-        !(actionList.value.length > 0 && term.value.trim() === ''),
+        !((actionList.value.length > 0 || lead.value > 0) && term.value.trim() === ''),
 );
 
 /** The rule above the actions, drawn only when something stands above it. */
 const showActionRule = computed(
     () =>
         actionList.value.length > 0 &&
-        (props.loading || drawn.value.length > 0 || showCreate.value || showEmpty.value),
+        (props.loading ||
+            lead.value > 0 ||
+            drawn.value.length > 0 ||
+            showCreate.value ||
+            showEmpty.value),
 );
 
 function rowId(index: number): string {
@@ -723,8 +813,14 @@ function openMenu(): void {
     open.value = true;
     term.value = '';
     // Open over a value and the highlight starts on it, so the keyboard and the screen reader
-    // begin where the choice is. A kept value no option holds highlights nothing.
-    activeIndex.value = drawOrder(props.options).findIndex((o) => o.value === props.modelValue);
+    // begin where the choice is: on its option, or on the none row for `null`. A kept value no
+    // option holds highlights nothing.
+    const at = drawOrder(props.options).findIndex((o) => o.value === props.modelValue);
+    if (at >= 0) {
+        activeIndex.value = at + lead.value;
+    } else {
+        activeIndex.value = props.modelValue === null && lead.value > 0 ? 0 : -1;
+    }
     parked = NOTHING_PARKED;
     if (props.serverFilter && props.searchOnOpen) {
         emit('search', '');
@@ -740,8 +836,18 @@ function openMenu(): void {
     });
 }
 
-/** Closes the list. `restoreFocus` is for closes the keyboard or a click inside the list made. */
-function closeMenu(restoreFocus = false): void {
+/**
+ * Focus a pointer press puts back, asking for no focus ring. `focusVisible` is newer than the DOM
+ * types the repository builds against, so the option is typed here.
+ */
+const NO_RING: FocusOptions & { focusVisible?: boolean } = { focusVisible: false };
+
+/**
+ * Closes the list. `restoreFocus` is for closes the keyboard or a click inside the list made;
+ * `byPointer` says a pointer press made it, and the focus it puts back on the trigger then asks
+ * for no focus ring (a browser that ignores `focusVisible` draws what it drew before).
+ */
+function closeMenu(restoreFocus = false, byPointer = false): void {
     // A search still waiting is for a term that is gone: sent after a quick reopen it would
     // overtake `searchOnOpen`'s `''` and fill the list with the old term's answer.
     emitSearch.cancel();
@@ -752,15 +858,20 @@ function closeMenu(restoreFocus = false): void {
     parked = NOTHING_PARKED;
     untrack();
     if (restoreFocus) {
-        triggerEl.value?.focus();
+        triggerEl.value?.focus(byPointer ? NO_RING : undefined);
     }
 }
 
 onBeforeUnmount(untrack);
 
-function toggle(): void {
+/** A click a pointer made: a keyboard's, or a script's, has no press count. */
+function pointed(event?: MouseEvent): boolean {
+    return (event?.detail ?? 0) > 0;
+}
+
+function toggle(event?: MouseEvent): void {
     if (open.value) {
-        closeMenu(true);
+        closeMenu(true, pointed(event));
     } else {
         openMenu();
     }
@@ -775,23 +886,67 @@ function onInput(event: Event): void {
     }
 }
 
-function pick(option: SearchSelectOption): void {
+function pick(option: SearchSelectOption, event?: MouseEvent): void {
     if (option.disabled) {
         return;
     }
     emit('update:modelValue', option.value);
-    closeMenu(true);
+    closeMenu(true, pointed(event));
 }
 
-function create(): void {
+/** The none row chooses `null`, as an option chooses its value. */
+function pickNone(event?: MouseEvent): void {
+    emit('update:modelValue', null);
+    closeMenu(true, pointed(event));
+}
+
+/**
+ * The none row, drawn by a render function so a list without it draws no comment node for it: it
+ * is the markup it drew before the row arrived. It takes the option row's own strings and inks.
+ */
+const NoneRow: FunctionalComponent = () => {
+    if (lead.value === 0) {
+        return [];
+    }
+    const chosen = props.modelValue === null;
+    return [
+        h(
+            'li',
+            {
+                id: rowId(0),
+                'data-slot': 'search-select-none',
+                'data-testid': 'search-select-none',
+                'data-active': activeIndex.value === 0 ? '' : undefined,
+                role: 'option',
+                'aria-selected': chosen ? 'true' : 'false',
+                class: cn(
+                    OPTION_ROW,
+                    chosen && OPTION_ROW_CHOSEN,
+                    activeIndex.value === 0 && OPTION_ROW_ACTIVE,
+                ),
+                onClick: (event: MouseEvent) => pickNone(event),
+                onMousemove: () => {
+                    activeIndex.value = 0;
+                },
+            },
+            noneText.value,
+        ),
+    ];
+};
+
+function create(event?: MouseEvent): void {
     emit('create', term.value.trim());
-    closeMenu(true);
+    closeMenu(true, pointed(event));
 }
 
-/** An action closes the list first, so its `onSelect` may open a dialog over a settled page. */
-function act(action: SearchSelectAction): void {
-    closeMenu(true);
-    action.onSelect();
+/**
+ * An action closes the list first, so its `onSelect` may open a dialog over a settled page. It
+ * is given the term typed, trimmed, read before closing the list empties it.
+ */
+function act(action: SearchSelectAction, event?: MouseEvent): void {
+    const typed = term.value.trim();
+    closeMenu(true, pointed(event));
+    action.onSelect(typed);
 }
 
 /**
@@ -829,7 +984,7 @@ const ActionRows: FunctionalComponent = () => {
                     role: 'option',
                     'aria-selected': 'false',
                     class: cn(OPTION_ACTION, index === activeIndex.value && OPTION_ROW_ACTIVE),
-                    onClick: () => act(action),
+                    onClick: (event: MouseEvent) => act(action, event),
                     onMousemove: () => {
                         activeIndex.value = index;
                     },
@@ -853,10 +1008,10 @@ function clear(): void {
 }
 
 function isSkipped(index: number): boolean {
-    if (index >= actionStart.value) {
+    if (index >= actionStart.value || index < lead.value) {
         return false;
     }
-    return index !== createIndex.value && drawn.value[index]?.disabled === true;
+    return index !== createIndex.value && drawn.value[index - lead.value]?.disabled === true;
 }
 
 function scrollActiveIntoView(): void {
@@ -929,7 +1084,11 @@ function confirmActive(): void {
         create();
         return;
     }
-    const option = drawn.value[activeIndex.value];
+    if (activeIndex.value < lead.value) {
+        pickNone();
+        return;
+    }
+    const option = drawn.value[activeIndex.value - lead.value];
     if (option) {
         pick(option);
     }
@@ -1009,8 +1168,15 @@ function lastRow(): number {
 
 // Keep the highlight on the same entry when new results arrive, and drop it if it is gone.
 watch(
-    [drawn, actionStart, () => actionList.value.length],
-    ([next, start], [previous, previousStart, previousActions]) => {
+    [drawn, actionStart, () => actionList.value.length, lead],
+    ([next, start, , at], [previous, previousStart, previousActions, previousAt]) => {
+        // The none row sits before everything else, so a highlight on it stays while it is drawn.
+        // A highlight the user put there wins over one loading parked, which is dropped.
+        if (activeIndex.value >= 0 && activeIndex.value < previousAt) {
+            if (at === 0) activeIndex.value = -1;
+            parked = NOTHING_PARKED;
+            return;
+        }
         // An action row sits past everything else, so its index moves with the list and with the
         // loading line: it keeps its place among the actions. Actions that shrank under it leave
         // it on the last row that is still there.
@@ -1021,10 +1187,12 @@ watch(
             return;
         }
         if (next === previous) {
+            // An option's highlight keeps its option when the none row came or went before it.
+            if (activeIndex.value >= 0) activeIndex.value += at - previousAt;
             // Only the actions moved (the loading line came or went): an option's highlight would
             // now name an action while loading, so it is dropped and its value kept.
             if (actionList.value.length > 0 && activeIndex.value >= start) {
-                const option = previous[activeIndex.value];
+                const option = previous[activeIndex.value - at];
                 if (option) parked = option.value;
                 activeIndex.value = -1;
             }
@@ -1035,13 +1203,13 @@ watch(
         // alone, a highlight on it became a highlight on whichever option took that index — under
         // `serverFilter` with `creatable`, a late result list could leave the keyboard on a real
         // option the user never highlighted, and Enter would choose it instead of creating.
-        if (activeIndex.value === previous.length) {
-            activeIndex.value = showCreate.value ? next.length : -1;
-        } else {
-            const kept = previous[activeIndex.value]?.value;
-            if (activeIndex.value >= 0 && activeIndex.value < previous.length) {
-                activeIndex.value = next.findIndex((o) => o.value === kept);
-            }
+        const was = activeIndex.value - previousAt;
+        if (activeIndex.value >= 0 && was === previous.length) {
+            activeIndex.value = showCreate.value ? at + next.length : -1;
+        } else if (activeIndex.value >= 0 && was < previous.length) {
+            const kept = previous[was]?.value;
+            const found = next.findIndex((o) => o.value === kept);
+            activeIndex.value = found < 0 ? -1 : found + at;
         }
         if (actionList.value.length > 0 && activeIndex.value >= start) {
             activeIndex.value = -1;
@@ -1055,7 +1223,10 @@ function restoreParked(next: readonly SearchSelectOption[]): void {
     if (props.loading || parked === NOTHING_PARKED) return;
     const value = parked;
     parked = NOTHING_PARKED;
-    if (activeIndex.value < 0) activeIndex.value = next.findIndex((o) => o.value === value);
+    if (activeIndex.value < 0) {
+        const found = next.findIndex((o) => o.value === value);
+        activeIndex.value = found < 0 ? -1 : found + lead.value;
+    }
 }
 
 watch(
@@ -1069,6 +1240,38 @@ watch(
 );
 
 onClickOutside(root, () => closeMenu());
+
+/**
+ * While the list is open a press in the control never moves the focus, except into the search
+ * field, where it places the caret. Left alone, a press on the panel's chrome (the search row
+ * around the field, the edge) sends the focus to the nearest focusable ancestor, a dialog say, and
+ * the next Escape closes it; and where a pressed button takes no focus (Safari, Firefox on macOS)
+ * a press on the trigger would close the list on the focus-out and its click open it again.
+ */
+function onRootMousedown(event: MouseEvent): void {
+    if (open.value && event.target !== searchEl.value) event.preventDefault();
+}
+
+/**
+ * Focus that leaves the root closes the list, and stays where it went. With no next target (a
+ * script's `blur()`, the window losing focus) the focus is read once the move has settled: the
+ * window's own blur leaves it on the search field, and the list stays open for its return.
+ */
+function onRootFocusout(event: FocusEvent): void {
+    if (!open.value) return;
+    const box = root.value;
+    if (box === null) return;
+    const next = event.relatedTarget;
+    if (next instanceof Node) {
+        if (!box.contains(next)) closeMenu();
+        return;
+    }
+    queueMicrotask(() => {
+        if (!open.value) return;
+        const active = (box.getRootNode() as Document | ShadowRoot).activeElement;
+        if (active === null || !box.contains(active)) closeMenu();
+    });
+}
 </script>
 
 <template>
@@ -1077,6 +1280,8 @@ onClickOutside(root, () => closeMenu());
         data-slot="search-select"
         :class="cn('relative w-full', props.class)"
         @keydown="onRootKeydown"
+        @focusout="onRootFocusout"
+        @mousedown="onRootMousedown"
     >
         <!-- The trigger is a DIRECT child of the slot element, and has to stay one: the
              compact and dense height rules in `packages/tokens/src/density.css` select
@@ -1099,8 +1304,18 @@ onClickOutside(root, () => closeMenu());
             :aria-expanded="open"
             :aria-controls="open ? listId : undefined"
             :disabled="props.disabled"
+            :data-size="compact ? 'sm' : undefined"
             v-bind="triggerAttrs()"
-            class="flex h-8 w-full items-center gap-1.5 rounded-lg border border-muted-foreground bg-transparent px-2.5 py-1 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:focus-visible:ring-2 aria-invalid:focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:aria-invalid:focus-visible:ring-ring"
+            :class="
+                cn(
+                    'flex h-8 w-full items-center gap-1.5 rounded-lg border border-muted-foreground bg-transparent px-2.5 py-1 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:focus-visible:ring-2 aria-invalid:focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:aria-invalid:focus-visible:ring-ring',
+                    // `SelectTrigger`'s `sm`: 28px and the 10px corner cap; a caller's glyph
+                    // with no size of its own drops to 14px, as `Button`'s `sm` draws it, and so
+                    // does a mark's glyph, a package icon's `size-4` included.
+                    compact &&
+                        'h-7 gap-1 rounded-[min(var(--radius-md),10px)] px-2 py-0.5 [&_svg:not([class*=size-])]:size-3.5 [&_[data-slot=search-select-mark]_svg]:size-3.5',
+                )
+            "
             @click="toggle"
             @keydown="onTriggerKeydown"
         >
@@ -1111,7 +1326,7 @@ onClickOutside(root, () => closeMenu());
                         'min-w-0 flex-1 truncate text-left',
                         !shownLabel && 'text-muted-foreground',
                         unavailable && 'italic',
-                        clearRoom && !trailing && 'pr-6',
+                        clearRoom && !trailing && (compact ? 'pr-5' : 'pr-6'),
                     )
                 "
             >
@@ -1120,7 +1335,7 @@ onClickOutside(root, () => closeMenu());
             <TriggerTrail />
             <span class="shrink-0 text-muted-foreground">
                 <slot name="chevron-icon">
-                    <ChevronDownIcon />
+                    <ChevronDownIcon :class="compact ? 'size-3.5' : undefined" />
                 </slot>
             </span>
         </button>
@@ -1129,11 +1344,17 @@ onClickOutside(root, () => closeMenu());
             type="button"
             data-slot="search-select-clear"
             :aria-label="labels.clearSelection"
-            class="absolute top-1/2 right-8 -translate-y-1/2 rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            :class="
+                cn(
+                    'absolute top-1/2 right-8 -translate-y-1/2 rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                    // The 14px chevron plus the 8px padding: the button stays over the end.
+                    compact && 'right-[26px] [&_svg:not([class*=size-])]:size-3.5',
+                )
+            "
             @click="clear"
         >
             <slot name="clear-icon">
-                <XIcon />
+                <XIcon :class="compact ? 'size-3.5' : undefined" />
             </slot>
         </button>
 
@@ -1166,9 +1387,10 @@ onClickOutside(root, () => closeMenu());
                     @keydown="onSearchKeydown"
                 />
             </div>
-            <!-- The list never takes focus: mousedown is held so a click cannot move it, and
-                 tabindex -1 keeps a scrolling list from being a tab stop in Chrome. -->
-            <ul :id="listId" role="listbox" tabindex="-1" :class="OPTION_LIST" @mousedown.prevent>
+            <!-- The list never takes focus: the root holds mousedown so a click cannot move it,
+                 and tabindex -1 keeps a scrolling list from being a tab stop in Chrome. -->
+            <ul :id="listId" role="listbox" tabindex="-1" :class="OPTION_LIST">
+                <NoneRow />
                 <li v-if="props.loading" :class="OPTION_LOADING">
                     {{ labels.loadingResults }}
                 </li>
@@ -1200,7 +1422,7 @@ onClickOutside(root, () => closeMenu());
                                     index === activeIndex && OPTION_ROW_ACTIVE,
                                 )
                             "
-                            @click="pick(option)"
+                            @click="pick(option, $event)"
                             @mousemove="!option.disabled && (activeIndex = index)"
                         >
                             <RowBody :option="option" :index="index" :mark="mark" />
@@ -1257,7 +1479,7 @@ onClickOutside(root, () => closeMenu());
                                 createIndex === activeIndex && OPTION_CREATE_ACTIVE,
                             )
                         "
-                        @click="create"
+                        @click="create($event)"
                         @mousemove="activeIndex = createIndex"
                     >
                         <!-- Text, not an icon, so it has no slot; hidden so it is not read as part of the name. -->

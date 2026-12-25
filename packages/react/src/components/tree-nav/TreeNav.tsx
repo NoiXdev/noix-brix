@@ -247,7 +247,10 @@ interface Carry {
     place: TreeNavCarryPlace;
     /** Where it was when it was lifted. */
     home: TreeNavCarryPlace;
-    /** The shut folders the keyboard opened on the way, shut again if the carry is put back. */
+    /**
+     * The shut rows the keyboard opened on the way, a leaf included: shut again if the carry is
+     * put back, or if the row does not end in them.
+     */
     opened: string[];
     /** The reading direction when it was lifted: the side arrows follow it. */
     dir: 'ltr' | 'rtl';
@@ -328,11 +331,11 @@ function startOf(el: HTMLElement, edge: 'top' | 'bottom' = 'top'): RowMenuPoint 
  * the middle half into it, marked as a drop target is; the row itself and its sub-rows refuse. The
  * KEYBOARD lifts it with the row menu's "Move" (the tree adds that menu row first): the row is
  * drawn where it would land, ArrowUp and ArrowDown move it through the places and clamp, ArrowRight
- * puts it into the folder above (opening a shut one) and ArrowLeft one level out, following the
- * reading direction (a held arrow never opens a shut folder), Home goes to the first place and End
- * to the last place of the top level, Space or Enter drops, Tab drops and moves on, and Escape puts
- * it back and is cancelled in the capture phase (core's `carryEscapeGuard`). Type-ahead, `*` and
- * the menu key do nothing while a row is carried, and no row menu opens. A polite live region says each place; a hint bar under the tree names the
+ * puts it into the row above, a leaf included (opening it when it is shut) and ArrowLeft one level
+ * out, following the reading direction (a held arrow never opens one), Home goes to the first
+ * place and End to the last place of the top level, Space or Enter drops, Tab drops and moves
+ * on, and Escape puts it back and is cancelled in the capture phase (core's `carryEscapeGuard`).
+ * Type-ahead, `*` and the menu key do nothing while a row is carried, and no row menu opens. A polite live region says each place; a hint bar under the tree names the
  * keys. The carry belongs to the row's key and ends, said as removed, only when the row leaves the
  * rows. A drop that changes nothing asks nothing.
  *
@@ -342,8 +345,9 @@ function startOf(el: HTMLElement, edge: 'top' | 'bottom' = 'top'): RowMenuPoint 
  * says "{label} was not moved: {reason}" assertively (`treeNavRefused`). A promise is waited for:
  * the row stays drawn where it was dropped, no row can be lifted or dragged, and the drop is said
  * once it settles; a rejection, or a throw, puts the row back as `false` does. A plain answer is
- * taken at once. Putting a row back also shuts the folders a keyboard carry opened on the way, and
- * the focus stays on the row, in its old place. The reason is only said, never drawn: a caller who
+ * taken at once. Putting a row back also shuts the rows a keyboard carry opened on the way, a leaf
+ * included, and the focus stays on the row, in its old place; a kept drop, or one where the row
+ * was, shuts those the row does not end in. The reason is only said, never drawn: a caller who
  * wants a sighted person to read it shows it, a toast say. A handler that returns a value by
  * accident (`(move) => (last = move.key)` returns the key, a string) refuses the move, so return
  * nothing to keep it.
@@ -1025,6 +1029,19 @@ export function TreeNav({
         // eslint-disable-next-line react-hooks/exhaustive-deps -- only the menu's request lifts
     }, [liftAsked]);
 
+    /**
+     * After a drop that keeps the row, shut every row the carry opened that is not `parentKey` or
+     * one of its ancestors: the place the row ends at stays in sight, and nothing it only passed
+     * through stays open.
+     */
+    function shutOpened(current: Carry, parentKey: string | null) {
+        if (current.opened.length === 0) return;
+        const keep = new Set(
+            parentKey === null ? [] : [parentKey, ...treeNavAncestors(rows, parentKey)],
+        );
+        changeOpen(openNow.current.filter((key) => !current.opened.includes(key) || keep.has(key)));
+    }
+
     function drop(focus: boolean) {
         const current = carryRef.current;
         if (current === null) return;
@@ -1045,6 +1062,7 @@ export function TreeNav({
         const held =
             current.by === 'pointer' && document.activeElement === rowEls.current.get(current.key);
         if (at.parentKey === from.parentKey && at.index === from.index) {
+            shutOpened(current, from.parentKey);
             say(dropped);
             if (focus) refocusCarried(current.key);
             return;
@@ -1066,6 +1084,7 @@ export function TreeNav({
                     say(cancelled);
                 }
             } else {
+                shutOpened(current, at.parentKey);
                 say(dropped);
             }
             const refused = answer === false || typeof answer === 'string';
@@ -1144,14 +1163,14 @@ export function TreeNav({
             return;
         }
         event.preventDefault();
-        // A held key moves but never opens a shut folder (the tree's own rule).
-        if (event.repeat && step.open !== undefined && !openNow.current.includes(step.open)) {
-            return;
-        }
-        const opened = step.open;
-        if (opened !== undefined && !openNow.current.includes(opened)) {
-            setOpen(opened, true);
-            setCarry({ ...current, place: step.place, opened: [...current.opened, opened] });
+        // The row it goes into, a shut leaf included, is opened so that the row stays in sight
+        // there; a held key moves but never opens one (the tree's own rule).
+        const into = treeNavCarryResolve(rows, current.key, step.place).parentKey;
+        const opens = into !== null && !openNow.current.includes(into) ? into : undefined;
+        if (event.repeat && opens !== undefined) return;
+        if (opens !== undefined) {
+            setOpen(opens, true);
+            setCarry({ ...current, place: step.place, opened: [...current.opened, opens] });
         } else {
             setCarry({ ...current, place: step.place });
         }

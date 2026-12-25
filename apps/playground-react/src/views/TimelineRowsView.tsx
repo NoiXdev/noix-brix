@@ -19,6 +19,17 @@ import {
     benchTimeline,
     landsInShut,
 } from '../../../playground/src/fixtures/benchRows';
+import {
+    NIGHT_ZONE,
+    applyNightChange,
+    backJobs,
+    backRows,
+    forwardJobs,
+    forwardRows,
+    nightAxis,
+    nightJobs,
+    nightRows,
+} from '../../../playground/src/fixtures/nightRows';
 
 const lockedJobs: TimelineBlock[] = benchTimeline.map((job) =>
     job.id === 'fork' ? { ...job, locked: true, title: 'Fork service (booked)' } : job,
@@ -37,6 +48,9 @@ export function TimelineRowsView() {
     const [opened, setOpened] = useState('');
     const [step, setStep] = useState<'15' | '30' | '60'>('15');
     const [formJobs, setFormJobs] = useState<TimelineBlock[]>(benchTimeline.slice(0, 3));
+    /** The night: every change is kept, written back as instants. */
+    const [night, setNight] = useState<TimelineBlock[]>(nightJobs);
+    const [nightLine, setNightLine] = useState('');
 
     /** The planner: a change waits a moment, as a save would, and the shut half hour is refused. */
     const plan = (change: TimelineRowsChange): Promise<boolean | string> =>
@@ -114,6 +128,97 @@ export function TimelineRowsView() {
                                 </>
                             )}
                         />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A night across midnight"
+                        note="Instants read in `timeZone`, drawn in the availability grid's box: the names
+                      hold at the start, each day's name stands over its hours and a 2px rule marks
+                      midnight. The endurance test runs over midnight as one block; carry the night
+                      check past midnight and the change comes back as instants."
+                    >
+                        <div className="grid gap-2">
+                            <TimelineRows
+                                rows={nightRows}
+                                blocks={night}
+                                axis={nightAxis}
+                                timeZone={NIGHT_ZONE}
+                                locale="en-GB"
+                                data-testid="timeline-rows-night"
+                                onChange={(change) => {
+                                    setNight((all) => applyNightChange(all, change));
+                                    setNightLine(
+                                        `${change.block.title}: ${change.start} to ${change.end}.`,
+                                    );
+                                }}
+                            />
+                            <p
+                                className="text-sm text-muted-foreground"
+                                data-testid="timeline-rows-night-answer"
+                            >
+                                {nightLine ||
+                                    'Move a job to see the instants it is written back as.'}
+                            </p>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="The night the clocks go back"
+                        note="Eleven real hours: 02:00 comes twice, each label with the zone's short name,
+                      and the alarm check inside it says both."
+                    >
+                        <TimelineRows
+                            rows={backRows}
+                            blocks={backJobs}
+                            timeZone={NIGHT_ZONE}
+                            locale="en-GB"
+                            readonly
+                            data-testid="timeline-rows-back"
+                        />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="The night the clocks go forward"
+                        note="One day, in the grid's one-day head at 56px an hour: 02:00 is skipped, with no
+                      label and no width."
+                    >
+                        <TimelineRows
+                            rows={forwardRows}
+                            blocks={forwardJobs}
+                            timeZone={NIGHT_ZONE}
+                            locale="en-GB"
+                            readonly
+                            data-testid="timeline-rows-forward"
+                        />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="At 360px"
+                        note="The name column holds at the start while the night scrolls under it; right to
+                      left, the rows mirror."
+                    >
+                        <div className="flex flex-wrap gap-6">
+                            <div className="w-[360px] max-w-full" data-testid="timeline-rows-phone">
+                                <TimelineRows
+                                    rows={nightRows}
+                                    blocks={nightJobs}
+                                    axis={nightAxis}
+                                    timeZone={NIGHT_ZONE}
+                                    locale="en-GB"
+                                    readonly
+                                />
+                            </div>
+                            <div
+                                dir="rtl"
+                                className="w-[360px] max-w-full"
+                                data-testid="timeline-rows-phone-rtl"
+                            >
+                                <TimelineRows
+                                    rows={nightRows}
+                                    blocks={nightJobs}
+                                    axis={nightAxis}
+                                    timeZone={NIGHT_ZONE}
+                                    locale="en-GB"
+                                    readonly
+                                />
+                            </div>
+                        </div>
                     </DemoBlock>
                 </>
             }

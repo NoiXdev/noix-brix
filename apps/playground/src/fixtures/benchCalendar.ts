@@ -136,6 +136,15 @@ export const benchDayHeaders: Record<string, string> = {
 };
 
 /**
+ * Notes longer than a line, for the day header that grows (stage 22, H): Wednesday's wraps over
+ * several lines in a month cell and a week's column head, Saturday's over two.
+ */
+export const benchLongDayHeaders: Record<string, string> = {
+    '2026-12-09': 'Workshop closed from 15:00 for the stock count',
+    '2026-12-12': 'Open 10:00 to 14:00 only',
+};
+
+/**
  * Week 50 to edit: the same December with a test ride not yet confirmed and a service the customer
  * called off, so that the tentative and the cancelled look sit beside the blocks that can move.
  */

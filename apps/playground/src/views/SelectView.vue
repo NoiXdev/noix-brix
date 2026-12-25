@@ -29,12 +29,18 @@ const ownScroll = ref('');
 const keep = ref(true);
 const frame = ref('');
 const frameChecked = ref('');
+const category = ref<string | null>(null);
 
 const frameSizes = [
     { value: 's', label: 'Small' },
     { value: 'm', label: 'Medium' },
     { value: 'l', label: 'Large' },
     { value: 'xl', label: 'XL', disabled: true },
+];
+const partCategories = [
+    { value: 'tyres', label: 'Tyres' },
+    { value: 'brakes', label: 'Brakes' },
+    { value: 'drivetrain', label: 'Drivetrain' },
 ];
 
 const mechanics = ['Ines Carvalho', 'Tomas Weber', 'Priya Nair', 'Jonas Lindqvist'];
@@ -228,6 +234,25 @@ const openStates: OpenState[] = [
                                 :aria-describedby="describedBy"
                                 aria-invalid="true"
                                 :options="frameSizes"
+                            />
+                        </template>
+                    </FormField>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="An empty entry"
+                note="`emptyLabel` puts a leading entry in the list that stands for no value: choosing
+                      All gives `null`, and the trigger shows All while nothing is chosen."
+            >
+                <div class="grid max-w-xs gap-4">
+                    <FormField label="Category">
+                        <template #default="{ id, describedBy }">
+                            <SelectField
+                                :id="id"
+                                v-model="category"
+                                :aria-describedby="describedBy"
+                                empty-label="All"
+                                :options="partCategories"
                             />
                         </template>
                     </FormField>

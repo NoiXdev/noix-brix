@@ -11,6 +11,7 @@ import {
     isTimeZone,
     sameTimeZone,
     maskDateTyping,
+    parseDateInput,
     parseDateTimeInput,
     parseWallDateTime,
     wallToInstant,
@@ -90,7 +91,10 @@ export type DateTimePickerProps = Omit<
      * that day (23:59) in the field's zone; `''` for none.
      */
     max?: string;
-    /** The time a day takes when it is picked or typed alone, `'HH:MM'`; 09:00 when not given. */
+    /**
+     * The time a day takes when it is picked or typed alone over an empty field, `'HH:MM'`; 09:00
+     * when not given. Over a field that holds a value, the day keeps that value's time.
+     */
     defaultTime?: string;
     /** What a cleared field reports: `null`, or `''`. */
     emptyValue?: null | '';
@@ -141,12 +145,12 @@ function same(a: WallDateTime | null, b: WallDateTime | null): boolean {
 const wallKey = (value: WallDateTime) => `${value.date}T${value.time}`;
 
 /**
- * A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means `defaultTime`,
- * 09:00 when not given) or pick a day from the calendar and a time from the list beside it
- * (00:00–23:45 in quarter hours). Typed ISO (`2026-03-05T14:30`) is read in any format. The value
- * is given as `value`, `onValueChange` and `defaultValue`. `id`, `name`, `data-testid`,
- * `aria-*`, `required`, `disabled` and `ref` land on the inner text input; `className` and
- * `style` on the outer element.
+ * A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone keeps the time the
+ * field holds, else `defaultTime`, 09:00 when not given) or pick a day from the calendar and a
+ * time from the list beside it (00:00–23:45 in quarter hours). Typed ISO (`2026-03-05T14:30`) is
+ * read in any format. The value is given as `value`, `onValueChange` and `defaultValue`. `id`,
+ * `name`, `data-testid`, `aria-*`, `required`, `disabled` and `ref` land on the inner text input;
+ * `className` and `style` on the outer element.
  *
  * The value is an ISO 8601 instant or the empty value (`null`, or `''` with `emptyValue=""`).
  * The field shows and takes it as wall time in `timeZone`, or in the browser's own zone when none
@@ -157,9 +161,9 @@ const wallKey = (value: WallDateTime) => `${value.date}T${value.time}`;
  * `min` and `max` are in the value's own form, or a date alone (`'2026-11-05'`) in either model:
  * then `min` is the start of that day (00:00) and `max` its end (23:59), as wall time in the field's
  * zone, so one date means the same day in both models. A day outside them cannot be picked; on a
- * bound's day the times outside it are disabled; a typed value outside them keeps its text, shows
- * the error and reports nothing; a picked day whose time falls outside takes the bound's time. A
- * bound the field cannot read is no bound.
+ * bound's day the times outside it are disabled; a typed date and time outside them keeps its text,
+ * shows the error and reports nothing; a picked day, or a date typed alone, whose time falls
+ * outside takes the bound's time. A bound the field cannot read is no bound.
  *
  * Picking a day commits it (with the time already set, else the default time) and keeps the
  * calendar open for the time. Picking a time commits and closes. A time picked before any day
@@ -405,18 +409,33 @@ export function DateTimePicker({
         }
         // Pasted digits ('9999') read the way typed ones would have been masked; with a time after
         // the date the text has a space, which the mask leaves alone.
-        const parsed = parseDateTimeInput(mask(typed), new Date(), {
+        const masked = mask(typed);
+        const today = new Date();
+        const parsed = parseDateTimeInput(masked, today, {
             format: typedFormat,
             defaultTime: dayTime,
             iso: READ_TYPED_ISO,
         });
         if (parsed.kind === 'empty') {
             commitValue(null);
-        } else if (parsed.kind === 'invalid' || outside(parsed)) {
+            return;
+        }
+        if (parsed.kind === 'invalid') {
+            setText(typed);
+            setError(true);
+            return;
+        }
+        // A date alone takes the time a picked day would: the one waiting, the one the field
+        // holds, else the default, moved onto a bound's time on the bound's day.
+        const alone = parseDateInput(masked, today, typedFormat, READ_TYPED_ISO).kind === 'date';
+        const next = alone
+            ? within(parsed.date, pendingTime ?? current?.time ?? dayTime)
+            : { date: parsed.date, time: parsed.time };
+        if (outside(next)) {
             setText(typed);
             setError(true);
         } else {
-            commitValue({ date: parsed.date, time: parsed.time });
+            commitValue(next);
         }
     }
 

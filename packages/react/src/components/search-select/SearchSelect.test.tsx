@@ -2,6 +2,7 @@ import { createRef, useState, type ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
+import { ChevronDownIcon } from '../icon';
 import { SearchSelect } from './SearchSelect';
 import type { SearchSelectOption } from './types';
 
@@ -313,6 +314,74 @@ describe('SearchSelect', () => {
         open();
         type('Sam Brooks');
         expect(screen.queryByTestId('search-select-create')).toBeNull();
+    });
+
+    describe('the quick-create row', () => {
+        it("is offered while nothing is typed with createOnEmpty, and creates from ''", () => {
+            const { onCreate } = setup({ creatable: true, createOnEmpty: true });
+            open();
+            expect(create().textContent).toContain('Create new');
+            for (let step = 0; step < 4; step += 1) key('ArrowDown');
+            expect(search().getAttribute('aria-activedescendant')).toBe(create().id);
+            key('Enter');
+            expect(onCreate).toHaveBeenCalledTimes(1);
+            expect(onCreate).toHaveBeenCalledWith('');
+        });
+
+        it('enters at the empty create row on ArrowUp from no highlight', () => {
+            setup({ creatable: true, createOnEmpty: true });
+            open();
+            key('ArrowUp');
+            expect(search().getAttribute('aria-activedescendant')).toBe(create().id);
+        });
+
+        it('takes its empty wording from the label contract', () => {
+            render(
+                <UiLabelsProvider labels={{ createOptionEmpty: 'Add a customer' }}>
+                    <SearchSelect value={null} options={options} creatable createOnEmpty />
+                </UiLabelsProvider>,
+            );
+            open();
+            expect(create().textContent).toContain('Add a customer');
+        });
+
+        it('stays on an exact match with hideCreateOnExactMatch off', () => {
+            const { onCreate } = setup({ creatable: true, hideCreateOnExactMatch: false });
+            open();
+            type(' ines kowalski ');
+            expect(create().textContent).toContain('Create “ines kowalski”');
+            fireEvent.click(create());
+            expect(onCreate).toHaveBeenCalledWith('ines kowalski');
+        });
+
+        it('says what createLabel gives it, for a typed term and for none', () => {
+            const createLabel = vi.fn((term: string) =>
+                term === '' ? 'New customer' : `New customer “${term}”`,
+            );
+            setup({ creatable: true, createOnEmpty: true, createLabel });
+            open();
+            expect(create().textContent).toContain('New customer');
+            type('  Sam Brooks ');
+            expect(create().textContent).toContain('New customer “Sam Brooks”');
+            expect(createLabel).toHaveBeenLastCalledWith('Sam Brooks');
+        });
+
+        it('is not offered while nothing is typed without createOnEmpty', () => {
+            setup({ creatable: true });
+            open();
+            expect(screen.queryByTestId('search-select-create')).toBeNull();
+            // ArrowUp from no highlight enters at the last row, which is the last option.
+            key('ArrowUp');
+            expect(search().getAttribute('aria-activedescendant')).toBe(option(3).id);
+            type('Sam Brooks');
+            expect(create()).not.toBeNull();
+        });
+
+        it('is not offered while nothing is typed with createOnEmpty but not creatable', () => {
+            setup({ createOnEmpty: true });
+            open();
+            expect(screen.queryByTestId('search-select-create')).toBeNull();
+        });
     });
 
     it('does not filter internally but reports a debounced search when server-filtered', () => {
@@ -1766,5 +1835,110 @@ describe('SearchSelect search without accents', () => {
         expect(rows[0]!.textContent).toContain('Jana Müller');
         // A different value a person may mean: the existence check does not fold.
         expect(screen.getByTestId('search-select-create').textContent).toContain('jana muller');
+    });
+});
+
+describe('SearchSelect size', () => {
+    const geometry = (props: Partial<Props> = {}) => {
+        const { container } = render(
+            <SearchSelect value={1} options={options} clearable {...props} />,
+        );
+        const clear = container.querySelector<HTMLElement>('[data-slot="search-select-clear"]')!;
+        const button = trigger();
+        return {
+            trigger: button,
+            label: button.querySelector('span')!,
+            chevron: button.querySelector('span:last-child > svg')!,
+            clear,
+            clearGlyph: clear.querySelector('svg')!,
+        };
+    };
+    const classes = (element: Element): string[] => Array.from(element.classList);
+
+    it('keeps the default trigger and writes no data-size when no size is given', () => {
+        const parts = geometry();
+        expect(parts.trigger.getAttribute('data-size')).toBeNull();
+        expect(classes(parts.trigger)).toEqual(
+            expect.arrayContaining(['h-8', 'gap-1.5', 'rounded-lg', 'px-2.5', 'py-1']),
+        );
+        expect(classes(parts.label)).toContain('pr-6');
+        expect(classes(parts.chevron)).toContain('size-4');
+        expect(classes(parts.clear)).toContain('right-8');
+        expect(classes(parts.clearGlyph)).toContain('size-4');
+    });
+
+    it('draws the same markup for size="default" as for no size', () => {
+        const plain = render(<SearchSelect value={1} options={options} clearable />).container
+            .innerHTML;
+        cleanup();
+        const given = render(<SearchSelect value={1} options={options} clearable size="default" />)
+            .container.innerHTML;
+        expect(given).toBe(plain);
+    });
+
+    it('draws the compact trigger for size="sm": 28px, the sm corner, 14px glyphs', () => {
+        const parts = geometry({ size: 'sm' });
+        expect(parts.trigger.getAttribute('data-size')).toBe('sm');
+        const drawn = classes(parts.trigger);
+        expect(drawn).toEqual(
+            expect.arrayContaining([
+                'h-7',
+                'gap-1',
+                'rounded-[min(var(--radius-md),10px)]',
+                'px-2',
+                'py-0.5',
+                '[&_svg:not([class*=size-])]:size-3.5',
+                'text-sm',
+                'border-muted-foreground',
+                'focus-visible:ring-2',
+                'focus-visible:ring-offset-2',
+                'aria-invalid:border-destructive',
+                'disabled:opacity-50',
+            ]),
+        );
+        for (const replaced of ['h-8', 'gap-1.5', 'rounded-lg', 'px-2.5', 'py-1']) {
+            expect(drawn).not.toContain(replaced);
+        }
+        expect(classes(parts.label)).toContain('pr-5');
+        expect(classes(parts.label)).not.toContain('pr-6');
+        expect(classes(parts.chevron)).toContain('size-3.5');
+        expect(classes(parts.chevron)).not.toContain('size-4');
+        expect(classes(parts.clear)).toContain('right-[26px]');
+        expect(classes(parts.clear)).not.toContain('right-8');
+        expect(classes(parts.clearGlyph)).toContain('size-3.5');
+        expect(classes(parts.clearGlyph)).not.toContain('size-4');
+    });
+
+    it("shrinks a mark's package icon to 14px at sm, its size-4 included", () => {
+        render(
+            <SearchSelect
+                value={1}
+                options={options}
+                size="sm"
+                renderMark={() => <ChevronDownIcon />}
+            />,
+        );
+        // An arbitrary variant with a descendant step outranks the icon's own `size-4` class.
+        expect(classes(trigger())).toContain('[&_[data-slot=search-select-mark]_svg]:size-3.5');
+        const glyph = trigger().querySelector('[data-slot="search-select-mark"] > svg')!;
+        expect(classes(glyph)).toContain('size-4');
+        cleanup();
+        render(<SearchSelect value={1} options={options} renderMark={() => <ChevronDownIcon />} />);
+        expect(classes(trigger())).not.toContain('[&_[data-slot=search-select-mark]_svg]:size-3.5');
+    });
+
+    it('keeps the clear room after a trailing hint at the sm size', () => {
+        const { container } = render(
+            <SearchSelect
+                value={1}
+                options={[{ value: 1, label: 'Ines Kowalski', hint: '12' }]}
+                clearable
+                hintInTrigger
+                size="sm"
+            />,
+        );
+        const hint = container.querySelector('[data-slot="search-select-trigger-hint"]')!;
+        expect(classes(hint)).toContain('me-5');
+        expect(classes(hint)).not.toContain('me-6');
     });
 });

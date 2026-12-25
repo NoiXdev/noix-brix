@@ -96,13 +96,13 @@ Things that would make this a failure even if every component compiled:
 
 ## What exists today, measured
 
-brix: 119 families, 231,414 lines, counted as `scripts/family-facts.mjs` counts them:
+brix: 121 families, 249350 lines, counted as `scripts/family-facts.mjs` counts them:
 newlines in every file of a family's directory, tests included — `address-field`, `appearance-picker`, `autofill`, `availability-grid`, `badge`, `blocking-screen`, `board`, `breadcrumbs`, `build-stamp`, `button`, `calendar-view`, `callout`, `card`, `change-diff`, `chart`, `chat`, `checkbox`, `chip`,
 `code-editor`, `colour-picker`, `combobox`, `comments`, `confirm-dialog`, `containers`, `context-menu`, `copy`, `cron-field`, `dashboard-grid`, `data-table`, `date-picker`, `date-range-picker`, `date-time-picker`, `description-list`, `detail-layout`, `dialog`, `diff-view`,
 `disclosure`, `drop-area`, `dropdown`, `duration-field`, `empty-state`, `file-preview`, `file-upload`, `filter-bar`, `filter-check-menu`, `form-field`, `frames`, `icon-picker`, `image-crop-dialog`, `image-upload`, `input`, `json-viewer`,
-`keycap`, `label`, `location-field`, `location-map`, `log-viewer`, `menu`, `message-list`, `message-reader`, `meter`, `money-field`, `month-navigator`, `morph-select`, `multi-select`, `nav`, `notification-list`, `numeric-keypad`, `page-header`, `pagination`, `pin-field`, `popover-panel`, `presence`, `progress-bar`, `prose`, `qr-code`, `radio-group`, `rating`, `recipient-field`,
+`keycap`, `label`, `location-field`, `location-map`, `log-viewer`, `menu`, `message-list`, `message-reader`, `meter`, `money-field`, `month-navigator`, `morph-select`, `multi-select`, `nav`, `notification-list`, `numeric-keypad`, `page-header`, `pagination`, `pin-field`, `point-map`, `popover-panel`, `presence`, `progress-bar`, `prose`, `qr-code`, `radio-group`, `rating`, `recipient-field`,
 `record-avatar`, `recurrence-field`, `relative-time`, `repeatable-rows`, `result-window`, `rich-editor`, `row-actions`, `save-bar`, `search-field`, `search-select`, `section-nav`, `segmented-bar`, `segmented-choice`, `select`, `session`, `settings`,
-`slider`, `sortable-list`, `sparkline`, `spinner`, `split-button`, `stat-tile`, `status-dot`, `stepper`, `switch`, `table`, `tabs`, `tag-input`, `task-list`, `textarea`, `time-picker`, `time-zone-select`, `timeline`, `timeline-rows`, `timer-chip`,
+`slider`, `sortable-list`, `sortable-tree`, `sparkline`, `spinner`, `split-button`, `stat-tile`, `status-dot`, `stepper`, `switch`, `table`, `tabs`, `tag-input`, `task-list`, `textarea`, `time-picker`, `time-zone-select`, `timeline`, `timeline-rows`, `timer-chip`,
 `toast`, `tooltip`, `tree-nav`, `update-notice`, `user-menu`.
 Beside them, 2,747 lines in the one internal directory no family owns and the facts bar
 reports separately per family that composes it (`icon/` 2,747). `menu/` and `popover-panel/` were
@@ -118,7 +118,7 @@ longer be a pair and saying what each figure was a figure OF is the whole of the
 `lib/` is a further directory no family owns, and the one the figures above leave out: it is public
 API (`createSessionMonitor`, `createUpdateCheck`), `scripts/family-facts.mjs` walks only
 `src/components/`, and so the session family's bar says nothing of the module behind it. It holds
-7,476 lines in `packages/vue/src/lib/`, tests included, gated like the figures above but read from the
+7,658 lines in `packages/vue/src/lib/`, tests included, gated like the figures above but read from the
 directory itself because the facts file does not carry it. `appearance-picker`,
 `badge`, `button`, `card` and `input` were the whole of brix when this
 document was written (4,322 lines, measured before the facts script existed, so
@@ -199,9 +199,12 @@ It also converts an unmeasurable pairing into a measurable one: kingfisher's
 `--destructive-foreground` is deliberately **not** added: nothing in the
 catalogue puts ink on solid destructive, and a role no component names is a role
 that drifts.
+(Superseded: since stage 22, D, `--destructive-foreground` is an optional role
+that falls back to `--background`, named by every solid destructive fill that
+carries text; see ADR 0031's amendment of 2026-12-24.)
 
-**Total: 119 families. Shipped: 119. To build: 0.** The total is the catalogue's entries outside
-its page groups; shipped is the families that have generated facts (119), which the catalogue's
+**Total: 121 families. Shipped: 121. To build: 0.** The total is the catalogue's entries outside
+its page groups; shipped is the families that have generated facts (121), which the catalogue's
 shipped entries also number; to build is what remains of the total, whether it is to be built or
 ported. Nothing remains: the last one, `autofill`, was application-shaped with existing source.
 It was a straight port: it already took every string as a prop and knows nothing about where its

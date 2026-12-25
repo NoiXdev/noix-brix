@@ -27,6 +27,12 @@ import { closePicker, inside, openPicker } from '../../../playground/src/lib/pop
 const ownGroups = remapIconGroups({ places: 'locations', office: 'paperwork', symbols: 'signs' });
 const ownHeadings = { locations: 'Locations', paperwork: 'Paperwork', signs: 'Signs' };
 const rideNames = { '🚴': ['fahrräder'] };
+/** A catalogue of the workshop's own, each entry with a name a reader speaks in place of the symbol. */
+const jobSigns = [
+    { symbol: '🔧', group: 'bench', keys: ['spanner'], name: 'Wheel truing' },
+    { symbol: '🛞', group: 'bench', keys: ['tyre'], name: 'Tyre change' },
+    { symbol: '🚲', group: 'bench', keys: ['cycle'] },
+];
 
 const openStates: OpenState[] = [
     {
@@ -69,6 +75,8 @@ export function IconPickerView() {
     const [invalid, setInvalid] = useState('');
 
     const [ride, setRide] = useState('🚴');
+    const [jobSign, setJobSign] = useState('🔧');
+    const [ownSign, setOwnSign] = useState('');
     const [badge, setBadge] = useState('🎉');
     const [sign, setSign] = useState('');
     const [saved, setSaved] = useState('none yet');
@@ -125,6 +133,35 @@ export function IconPickerView() {
                             groupNames={ownHeadings}
                             searchNames={rideNames}
                             foldDigraphs
+                            className="w-64"
+                        />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Spoken names"
+                        note="An entry with a name is announced by it, and the symbol stays its visible text.
+                      The name is searched too: try truing. The last entry has none, so a reader
+                      speaks its symbol."
+                    >
+                        <IconPicker
+                            value={jobSign}
+                            onValueChange={setJobSign}
+                            label="Job sign"
+                            icons={jobSigns}
+                            groupNames={{ bench: 'Bench' }}
+                            className="w-64"
+                        />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A symbol of your own"
+                        note="With allowCustom, a search that is one emoji offers it as a symbol of
+                      its own: type 🦄 and press Enter. An emoji the catalogue holds is shown once,
+                      in its group."
+                    >
+                        <IconPicker
+                            value={ownSign}
+                            onValueChange={setOwnSign}
+                            label="Bench sign"
+                            allowCustom
                             className="w-64"
                         />
                     </DemoBlock>

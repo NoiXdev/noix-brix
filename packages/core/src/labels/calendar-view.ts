@@ -59,6 +59,7 @@ const calendarView = {
     calendarViewHintDay: 'day',
     calendarViewHintEnd: 'end',
     calendarViewNewEvent: 'New event',
+    calendarViewNow: 'Now',
     sortableListHintMove,
     sortableListHintDrop,
     sortableListHintCancel,

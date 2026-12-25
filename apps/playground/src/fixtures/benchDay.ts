@@ -47,3 +47,37 @@ export function nextCount(last: number, tick: number): number {
     const step = [1, -1, 2, 0, -2, 1, -1][tick % 7]!;
     return Math.max(0, last + step);
 }
+
+/** Every second hour from 06:00 to 22:00, for the bays' temperatures. */
+export const bayHours: number[] = Array.from({ length: 9 }, (_, i) => SIX + i * 2 * HOUR);
+
+/**
+ * The two bays' air, read every minute and kept in two-hour buckets: the average is the line and
+ * the lowest and highest reading of each bucket the band behind it. The back bay's sensor was off
+ * for the bucket at 16:00, so its band and its line have a gap there.
+ */
+export const bayTemperatures = [
+    {
+        id: 'front',
+        label: 'Front bay',
+        values: [17.2, 18.6, 20.4, 21.9, 22.4, 22.0, 20.8, 19.1, 18.0],
+        range: {
+            low: [15.8, 16.9, 18.2, 19.6, 19.8, 19.9, 18.7, 17.4, 16.6],
+            high: [18.4, 20.1, 22.6, 24.3, 24.9, 24.6, 23.1, 20.9, 19.3],
+        },
+    },
+    {
+        id: 'back',
+        label: 'Back bay',
+        values: [16.0, 17.0, 18.8, 20.6, 22.8, null, 23.6, 21.2, 19.0],
+        range: {
+            low: [14.9, 15.8, 17.0, 18.9, 20.7, null, 21.6, 19.3, 17.6],
+            high: [17.0, 18.4, 20.9, 23.0, 25.6, null, 26.4, 23.6, 20.4],
+        },
+    },
+];
+
+/** Above 26 °C the glue in the tyre bay does not set: a warning band over the bays' chart. */
+export const bayGlueLimit = [
+    { value: 26, label: 'Too warm for glue', tone: 'warning' as const, band: 'above' as const },
+];

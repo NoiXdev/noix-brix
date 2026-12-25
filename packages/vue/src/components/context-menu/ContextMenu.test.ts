@@ -626,3 +626,56 @@ describe('ContextMenu', () => {
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('one element'));
     });
 });
+
+describe('ContextMenu on a scroll (#191)', () => {
+    function mountInBox() {
+        const field = document.createElement('input');
+        field.value = 'a value far wider than the field it is typed into';
+        const box = document.createElement('div');
+        document.body.append(field, box);
+        const wrapper = mount(ContextMenu, {
+            props: { actions: actions() },
+            slots: { default: '<div data-testid="card" tabindex="0">Front wheel</div>' },
+            attachTo: box,
+        });
+        mounted.push(wrapper);
+        return { field, box };
+    }
+
+    // Fails if: a field beside the target that resets its scroll as the right-click takes its
+    // focus closes the menu that click had just opened.
+    it('stays open when a field outside the target scrolls after it opens', async () => {
+        const { field } = mountInBox();
+        await settle();
+        field.focus();
+        contextOn(card());
+        await settle();
+        expect(panels()).toHaveLength(1);
+        field.dispatchEvent(new Event('scroll'));
+        await settle();
+        expect(panels()).toHaveLength(1);
+    });
+
+    // Fails if: a scroll inside the target, which cannot move it, closes the menu.
+    it('stays open for a scroll inside the target', async () => {
+        mountInBox();
+        await settle();
+        contextOn(card());
+        await settle();
+        card().dispatchEvent(new Event('scroll'));
+        await settle();
+        expect(panels()).toHaveLength(1);
+    });
+
+    // Fails if: a scroll container round the target, or the page, stops closing the menu.
+    it.each(['box', 'window'] as const)('closes for a scroll of the %s', async (which) => {
+        const { box } = mountInBox();
+        await settle();
+        contextOn(card());
+        await settle();
+        expect(panels()).toHaveLength(1);
+        (which === 'box' ? box : window).dispatchEvent(new Event('scroll'));
+        await settle();
+        expect(panels()).toHaveLength(0);
+    });
+});

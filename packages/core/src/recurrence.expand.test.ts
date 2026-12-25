@@ -99,6 +99,47 @@ describe('expandRecurrence', () => {
         ]);
     });
 
+    it('lists a place the start is not on after the start, which counts as the first', () => {
+        // The last Friday, from Tuesday 26 January 2027 (stage 21, R-1 A).
+        expect(datesOf('FREQ=MONTHLY;BYDAY=-1FR;COUNT=4', '2027-01-26')).toEqual([
+            '2027-01-26',
+            '2027-01-29',
+            '2027-02-26',
+            '2027-03-26',
+        ]);
+    });
+
+    it('lists the first and the fourth working day across a month that opens on a weekend', () => {
+        // May 2027 opens on a Saturday, so its first working day is Monday 3 May; April's fourth
+        // is Tuesday 6 April, past the weekend of the 3rd and 4th.
+        expect(
+            datesOf('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=1;COUNT=3', '2027-04-01'),
+        ).toEqual(['2027-04-01', '2027-05-03', '2027-06-01']);
+        expect(
+            datesOf('FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=4;COUNT=3', '2027-04-06'),
+        ).toEqual(['2027-04-06', '2027-05-06', '2027-06-04']);
+    });
+
+    it('lists the last working day of February in a leap year, on its 29th', () => {
+        expect(
+            datesOf('FREQ=YEARLY;BYMONTH=2;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1;COUNT=3', '2027-02-26'),
+        ).toEqual(['2027-02-26', '2028-02-29', '2029-02-28']);
+    });
+
+    it('moves a place at a wall time the clocks skip by the gap', () => {
+        // The last Sunday of March 2027 is the 28th, when 02:00 to 03:00 does not exist in Berlin.
+        const start = '2027-02-28T02:30';
+        const rows = expandRecurrence(ruleOf('FREQ=MONTHLY;BYDAY=-1SU;COUNT=3', start), {
+            start,
+            timeZone: BERLIN,
+        }).occurrences.map((occurrence) => [occurrence.date, occurrence.time, occurrence.instant]);
+        expect(rows).toEqual([
+            ['2027-02-28', '02:30', '2027-02-28T01:30:00.000Z'],
+            ['2027-03-28', '02:30', '2027-03-28T01:30:00.000Z'],
+            ['2027-04-25', '02:30', '2027-04-25T00:30:00.000Z'],
+        ]);
+    });
+
     it('skips the years without 29 February', () => {
         expect(datesOf('FREQ=YEARLY;COUNT=3', '2028-02-29')).toEqual([
             '2028-02-29',

@@ -124,12 +124,13 @@ const NAME_GRACE_MS = 1500;
  * menu. Pass `current` and `label`.
  *
  * A COUNT (`count`, a finite number above 0) is drawn at the row's end: an opaque pill in the
- * column, in `neutral` (`--foreground` on `--muted`) or `danger` (`--background` on
- * `--destructive`). Its visible text is `aria-hidden` and capped by the column's `countCap`
- * (`99+`); a screen reader hears `countLabel`, else the full number, from a visually hidden span
- * after the label, so a capped count is read as the real one. In the rail a danger count up to
- * `NAV_RAIL_NUMBER_MAX` (9) is a number on the icon and anything else a dot, and the row's
- * `aria-label` carries the count after the label. A count of 0 or less, or one that is not a
+ * column, in `neutral` (`--foreground` on `--muted`) or `danger` (`--destructive-foreground`, which
+ * is `--background` where a theme leaves it unbound, on `--destructive`). Its visible text is
+ * `aria-hidden` and capped by the column's `countCap` (`99+`); a screen reader hears `countLabel`,
+ * else the full number, from a visually hidden span after the label, so a capped count is read as
+ * the real one. In the rail a danger count up to `NAV_RAIL_NUMBER_MAX` (9) is a number on the icon
+ * and anything else a dot, and the row's `aria-label` carries the count after the label. A count of
+ * 0 or less, or one that is not a
  * finite number, draws nothing and adds nothing to the column's `onWaitingChange`.
  *
  * THE ICON BOX SIZES ITS DIRECT SVG CHILD (15px open, 16px in a rail, as the record does), so a

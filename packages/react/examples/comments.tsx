@@ -19,12 +19,12 @@ const start: CommentNode[] = [
 
 export function Example() {
     const [comments, setComments] = useState(start);
-    // The draft as an editor reports it: `<p></p>` is what an untouched one holds.
+    // The draft as an editor reports it: `''` is what an empty one holds.
     const [draft, setDraft] = useState('<p>Brake pads ordered.</p>');
     const post = () => {
         if (isBlankBody(draft)) return;
         setComments([...comments, { id: comments.length + 1, author: 'Ines Roos', body: draft }]);
-        setDraft('<p></p>');
+        setDraft('');
     };
     return (
         <>

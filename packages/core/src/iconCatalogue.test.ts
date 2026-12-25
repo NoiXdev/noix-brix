@@ -260,3 +260,19 @@ describe('remapIconGroups', () => {
         expect(groupOrder).toEqual(['letters', 'games']);
     });
 });
+
+describe('IconEntry name', () => {
+    const mine = [
+        { symbol: '🔧', group: 'bench', keys: ['spanner'], name: 'Wheel truing' },
+        { symbol: '🚲', group: 'bench', keys: ['cycle'] },
+    ];
+
+    it('is matched like a key', () => {
+        expect(searchIcons('truing', {}, {}, { icons: mine }).map((e) => e.symbol)).toEqual(['🔧']);
+    });
+
+    it('leaves an entry without one matched by its keys alone', () => {
+        expect(searchIcons('cycle', {}, {}, { icons: mine }).map((e) => e.symbol)).toEqual(['🚲']);
+        expect(searchIcons('undefined', {}, {}, { icons: mine })).toEqual([]);
+    });
+});

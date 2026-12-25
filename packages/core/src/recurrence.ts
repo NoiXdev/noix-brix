@@ -6,11 +6,11 @@
  * The dates a rule the field edits falls on are computed by `expandRecurrence`, from the start,
  * the excluded dates and a zone, up to a limit; a kept rule is never expanded.
  *
- * What the field edits: every n days, weeks, months or years; chosen weekdays for a weekly rule; a
- * day of the month, the first to fourth or the last given weekday, or the last working day for a
- * monthly rule, each one that follows from the start; a yearly rule on the start's date, or on the
- * start's place in its month in that month; and ending never, after a number of times, or on a last
- * date. Anything else is `kept`.
+ * What the field edits: every n days, weeks, months or years; chosen weekdays for a weekly rule; the
+ * start's day of the month, or any weekday's or the working day's place (the first to the fourth,
+ * or the last) for a monthly rule; a yearly rule on the start's date, or on such a place in any
+ * month; and ending never, after a number of times, or on a last date. Anything else is `kept`:
+ * several places or months, another day of the month, and every part it does not know.
  */
 import type { Weekday } from './dateInput';
 import type { UiLabels } from './labels';
@@ -31,7 +31,10 @@ export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
 /** A weekday's place in its month: the first to the fourth, or the last (`-1`). */
 export type RecurrencePosition = 1 | 2 | 3 | 4 | -1;
 
-/** What a monthly rule falls on: a day of the month, or a weekday's (or a working day's) place. */
+/**
+ * What a monthly rule falls on: a day of the month, or a weekday's (or a working day's) place, any
+ * weekday at any place; the working day's is written `BYDAY=MO,TU,WE,TH,FR;BYSETPOS=n`.
+ */
 export type RecurrenceMonthly =
     | { kind: 'day'; day: number }
     | { kind: 'position'; position: RecurrencePosition; weekday: Weekday | 'workday' };
@@ -226,9 +229,12 @@ const kept = (text: string): RecurrenceReading => ({ kind: 'kept', text });
 /**
  * Reads a rule's text: `{ kind: 'none' }` for `''`, `{ kind: 'rule', rule }` for a rule the field
  * can edit, and `{ kind: 'kept', text }` for any other text, never an error. A leading `RRULE:` is
- * read. With `start`, a rule that leaves its day to the start (`FREQ=WEEKLY` with no `BYDAY`) is
- * filled from it, and a monthly rule whose day is not one of the start's choices is kept; without
- * it, nothing is filled and nothing is checked against a start.
+ * read. A monthly or yearly place is read whatever the start's: any weekday or the working day, at
+ * the first to the fourth or the last place, and for a yearly rule in any month. With `start`, a
+ * rule that leaves its day to the start (`FREQ=WEEKLY` with no `BYDAY`) is filled from it, and a
+ * monthly rule on a day of the month other than the start's is kept; without it, nothing is filled
+ * and nothing is checked against a start. Still kept: several places (`BYDAY=1MO,3MO`), several
+ * months, a negative or listed `BYMONTHDAY`, and every part the field does not know (`BYWEEKNO`).
  */
 export function parseRecurrence(
     text: string,
@@ -303,13 +309,6 @@ export function parseRecurrence(
             ) {
                 return kept(text);
             }
-            if (
-                start &&
-                (start.m !== month ||
-                    !choicesOf(start).some((choice) => sameMonthly(choice, place)))
-            ) {
-                return kept(text);
-            }
             rule.yearly = { month, position: place.position, weekday: place.weekday };
         }
     } else if (frequency === 'weekly') {
@@ -329,9 +328,8 @@ export function parseRecurrence(
         const monthly = readMonthly(byDay, byMonthDay, bySetPos);
         if (monthly === 'kept') return kept(text);
         if (monthly) {
-            if (start && !choicesOf(start).some((choice) => sameMonthly(choice, monthly))) {
-                return kept(text);
-            }
+            // The day of the month stays the start's (R-6 of the stage 21 page); a place is free.
+            if (start && monthly.kind === 'day' && monthly.day !== start.d) return kept(text);
             rule.monthly = monthly;
         } else if (start) {
             rule.monthly = { kind: 'day', day: start.d };
@@ -352,8 +350,13 @@ function readMonthly(
     }
     if (bySetPos) {
         // A weekday list has no order (RFC 5545), so another calendar's order is the same rule.
-        return bySetPos === '-1' && byDay?.split(',').sort().join(',') === 'FR,MO,TH,TU,WE'
-            ? { kind: 'position', position: -1, weekday: 'workday' }
+        const place = /^(-1|\+?[1-4])$/.exec(bySetPos);
+        return place && byDay?.split(',').sort().join(',') === 'FR,MO,TH,TU,WE'
+            ? {
+                  kind: 'position',
+                  position: Number(place[1]) as RecurrencePosition,
+                  weekday: 'workday',
+              }
             : 'kept';
     }
     if (byDay) {
@@ -368,10 +371,10 @@ function readMonthly(
     return null;
 }
 
-/** A weekday's place in its month as `BYDAY` (and `BYSETPOS` for the last working day). */
+/** A weekday's place in its month as `BYDAY` (and `BYSETPOS` for the working day's). */
 function placeParts(position: RecurrencePosition, weekday: Weekday | 'workday'): string[] {
     return weekday === 'workday'
-        ? ['BYDAY=MO,TU,WE,TH,FR', 'BYSETPOS=-1']
+        ? ['BYDAY=MO,TU,WE,TH,FR', `BYSETPOS=${position}`]
         : [`BYDAY=${position}${CODES[weekday]}`];
 }
 
@@ -467,8 +470,10 @@ export function recurrencePresets(
 
 /**
  * Whether the start is off the rule's pattern: a weekly rule whose weekdays do not hold the
- * start's. RFC 5545 still counts the start as the first time. A monthly or yearly rule the field
- * edits always holds its start, so this is `false` for them, and for a start that cannot be read.
+ * start's, a monthly rule on another day of the month or on a place the start is not on (the last
+ * Friday for a Tuesday start), and a yearly rule on a place, in its month, the start is not on.
+ * RFC 5545 still counts the start as the first time. `false` for a rule that leaves its day to the
+ * start, a yearly rule on the start's date, and a start that cannot be read.
  */
 export function recurrenceOffStart(
     rule: RecurrenceRule,
@@ -476,17 +481,35 @@ export function recurrenceOffStart(
     options: { timeZone?: string } = {},
 ): boolean {
     const day = startDay(start, options.timeZone);
-    if (!day || rule.frequency !== 'weekly' || !rule.weekdays) return false;
-    return !rule.weekdays.includes(day.weekday);
+    if (!day) return false;
+    if (rule.frequency === 'weekly') return !!rule.weekdays && !rule.weekdays.includes(day.weekday);
+    if (rule.frequency === 'monthly' && rule.monthly) {
+        const monthly = rule.monthly;
+        return monthly.kind === 'day'
+            ? monthly.day !== day.d
+            : !onPlace(day, monthly.position, monthly.weekday);
+    }
+    if (rule.frequency === 'yearly' && rule.yearly) {
+        return (
+            rule.yearly.month !== day.m || !onPlace(day, rule.yearly.position, rule.yearly.weekday)
+        );
+    }
+    return false;
+}
+
+/** Whether `day` is the day a place names in its own month. */
+function onPlace(day: Day, position: RecurrencePosition, weekday: Weekday | 'workday'): boolean {
+    return placeIn(day.y, day.m, position, weekday)?.d === day.d;
 }
 
 /**
  * The rule rewritten for a start moved from `from` to `to` (decision 7 of the approved page): a
  * weekly rule whose only day is `from`'s weekday takes `to`'s; a monthly rule on `from`'s day takes
- * `to`'s day, on `from`'s place in the month takes `to`'s, and on the last working day keeps it
- * when `to` is one and takes `to`'s place otherwise; a yearly rule on a place in a month takes
- * `to`'s month and place by the same rule. A yearly rule on the start's date, and a rule that
- * leaves its day to the start, follow by themselves. A last date is rewritten in the new start's kind when the
+ * `to`'s day; a monthly place that was `from`'s own (the place `from` is on) takes `to`'s, and a
+ * working day's place keeps the working day at `to`'s place among them when `to` is one; a yearly
+ * place that was `from`'s own, in `from`'s month, takes `to`'s month and place by the same rule. A
+ * place the person chose, which `from` is not on, stays where it is. A yearly rule on the start's
+ * date, and a rule that leaves its day to the start, follow by themselves. A last date is rewritten in the new start's kind when the
  * start gains or loses a time. Anything else, a kept rule and `''` come back as given, the same
  * string.
  */
@@ -513,15 +536,18 @@ export function followStart(
         }
     }
     if (rule.frequency === 'monthly' && rule.monthly) {
-        const next = followMonthly(rule.monthly, toDay);
+        const next = followMonthly(rule.monthly, fromDay, toDay);
         if (!sameMonthly(next, rule.monthly)) {
             rule.monthly = next;
             moved = true;
         }
     }
-    if (rule.frequency === 'yearly' && rule.yearly) {
-        const place = followMonthly({ kind: 'position', ...rule.yearly }, toDay);
-        if (place.kind === 'position') {
+    if (rule.frequency === 'yearly' && rule.yearly && rule.yearly.month === fromDay.m) {
+        const place = followMonthly({ kind: 'position', ...rule.yearly }, fromDay, toDay);
+        if (
+            place.kind === 'position' &&
+            onPlace(fromDay, rule.yearly.position, rule.yearly.weekday)
+        ) {
             const next: RecurrenceYearly = {
                 month: toDay.m,
                 position: place.position,
@@ -548,11 +574,29 @@ export function followStart(
     });
 }
 
-function followMonthly(monthly: RecurrenceMonthly, to: Day): RecurrenceMonthly {
+/** A monthly choice moved from `from` to `to`: only a place `from` is on moves. */
+function followMonthly(monthly: RecurrenceMonthly, from: Day, to: Day): RecurrenceMonthly {
     const [day, position, workday] = choicesOf(to);
     if (monthly.kind === 'day') return day!;
-    if (monthly.weekday === 'workday') return workday ?? position!;
+    if (!onPlace(from, monthly.position, monthly.weekday)) return monthly;
+    if (monthly.weekday === 'workday') {
+        if (monthly.position === -1) return workday ?? position!;
+        const index = workdayIndex(to);
+        return index !== null && index <= 4
+            ? { kind: 'position', position: index as RecurrencePosition, weekday: 'workday' }
+            : (workday ?? position!);
+    }
     return position!;
+}
+
+/** A working day's place among its month's working days, counted from 1; `null` on a weekend. */
+function workdayIndex(day: Day): number | null {
+    if (!WORKDAYS.includes(day.weekday)) return null;
+    let index = 0;
+    for (let d = 1; d <= day.d; d += 1) {
+        if (WORKDAYS.includes(dayOf(day.y, day.m, d)!.weekday)) index += 1;
+    }
+    return index;
 }
 
 /** The labels a rule is described in: what `describeRecurrence` reads. */

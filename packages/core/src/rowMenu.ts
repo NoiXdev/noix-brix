@@ -40,7 +40,7 @@ export function isMenuPress(event: MouseEvent): boolean {
 // Any other press, and any key, forgets it, so a `contextmenu` raised from the keyboard or by a
 // long press finds none.
 
-type Press = { x: number; y: number; ranges: Range[] };
+type Press = { doc: Document; x: number; y: number; ranges: Range[] };
 
 /** The secondary press that went down last, with the selection it found; `null` after any other. */
 let press: Press | null = null;
@@ -59,7 +59,7 @@ function onPress(event: Event): void {
             ranges.push(selection.getRangeAt(index).cloneRange());
         }
     }
-    press = { x: mouse.clientX, y: mouse.clientY, ranges };
+    press = { doc, x: mouse.clientX, y: mouse.clientY, ranges };
 }
 
 function forgetPress(): void {
@@ -79,7 +79,10 @@ function watchPresses(doc: Document, by: 1 | -1): void {
         watched.delete(doc);
         doc.removeEventListener('pointerdown', onPress, true);
         doc.removeEventListener('keydown', forgetPress, true);
-        press = null;
+        // Only this document's press goes with its watch: another document still watched keeps its own.
+        if (press?.doc === doc) {
+            press = null;
+        }
         return;
     }
     watched.set(doc, count);
@@ -175,7 +178,8 @@ function keepsAt(
  * gesture made itself (the word a right-click selects on macOS, a long press on Android) does not
  * count, nor does any selection for a `contextmenu` that no secondary press preceded (the
  * ContextMenu key, Shift+F10, a long press): those open the row menu. The press is watched while
- * any menu target is registered on the page (`registerMenuTarget`). With `ownLink` the target is
+ * any menu target is registered on the page (`registerMenuTarget`) or a watch is held
+ * (`watchMenuPresses`). With `ownLink` the target is
  * itself a link and is not one of those: only a link, image or field inside it or round it is.
  */
 export function keepsBrowserMenu(
@@ -215,7 +219,8 @@ const targets = new Set<MenuTarget>();
  * the menu to the new point). `open` is called with the pointer's point and returns `false` when
  * the element has nothing to open there; the right-click then only closes the open menu and the
  * browser's own menu is left alone. Returns the function that takes the element back out. While
- * any target is registered, the secondary press is watched for `keepsBrowserMenu`. With `ownLink`
+ * any target is registered (or a `watchMenuPresses` watch is held), the secondary press is
+ * watched for `keepsBrowserMenu`. With `ownLink`
  * the target is itself a link and the second right-click reads it as `keepsBrowserMenu` does.
  */
 export function registerMenuTarget(
@@ -232,6 +237,24 @@ export function registerMenuTarget(
         if (!held) return;
         held = false;
         targets.delete(entry);
+        watchPresses(doc, -1);
+    };
+}
+
+/**
+ * Watches the secondary press on `doc` for `keepsBrowserMenu`, as a registered target does, for
+ * an element whose right-click is read by that rule but opens no row menu of its own and so is no
+ * target: the data table's rows that hand their right-click to the caller (`rowContextmenu`).
+ * Without a watch the press is not read, and a selection that existed before it does not keep the
+ * browser's menu. The watch is counted with the targets', so the press is watched while either
+ * holds. Returns the function that ends this watch; calling it again does nothing.
+ */
+export function watchMenuPresses(doc: Document): () => void {
+    watchPresses(doc, 1);
+    let held = true;
+    return () => {
+        if (!held) return;
+        held = false;
         watchPresses(doc, -1);
     };
 }
@@ -513,4 +536,42 @@ export function focusBeforeRowMenu(doc: Document): HTMLElement | null {
     // The menu being replaced may have taken its panel, and the focus with it, out of the page
     // already while it still holds the slot.
     return active?.returnTo?.() ?? null;
+}
+
+/**
+ * Whether a scroll closes an open row menu, whose panel is fixed to the window and would not
+ * follow its row. `target` is the scroll event's target and `anchor` the element the menu belongs
+ * to: its target or row, else its kebab. A scroll of the window or the document, or of an element
+ * that holds the anchor (a scroll container round the row, also across the shadow root the anchor
+ * sits in), moves the anchor and closes the menu. A scroll of anything else cannot move it and
+ * leaves the menu open: the panel's own, the anchor's own or a box inside it, and a box beside
+ * the target, such as a focused field that resets its own scroll as a right-click takes the focus
+ * from it. With no anchor in the document every scroll outside the panel closes it.
+ *
+ * The rule reads the tree, not the layout, and misses two cases. A scroll beside the anchor that
+ * reflows the page and moves it (content that grows as it scrolls) leaves the menu open. A sticky
+ * or fixed anchor, which a page scroll does not move, still closes the menu on one.
+ */
+export function scrollClosesRowMenu(target: EventTarget | null, anchor: Element | null): boolean {
+    if (target instanceof Element && target.closest(MENU_PANEL_SELECTOR) !== null) {
+        return false;
+    }
+    if (anchor === null || !anchor.isConnected || !(target instanceof Node)) {
+        return true;
+    }
+    if (target.nodeType === Node.DOCUMENT_NODE) {
+        return true;
+    }
+    // Up from the anchor, from a shadow root to its host, because `contains` stops at the root.
+    // The anchor's own scroll moves what is inside it, not the anchor.
+    for (
+        let node: Node | null = anchor;
+        node !== null;
+        node = node.parentNode ?? (node instanceof ShadowRoot ? node.host : null)
+    ) {
+        if (node === target) {
+            return target !== anchor;
+        }
+    }
+    return false;
 }

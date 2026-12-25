@@ -4,6 +4,8 @@
   "loadingResults": "Lädt…",
   "noMatches": "Keine Treffer",
   "createOption": "„{term}“ anlegen",
+  "createOptionEmpty": "Neu anlegen",
   "selectPlaceholder": "Auswählen…",
-  "selectUnavailable": "Nicht verfügbar"
+  "selectUnavailable": "Nicht verfügbar",
+  "selectNone": "Keine Auswahl"
 }

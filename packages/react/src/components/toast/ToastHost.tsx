@@ -611,7 +611,7 @@ export function ToastHost({
                             >
                                 {item.title}
                             </b>
-                            {item.kind === 'error' ||
+                            {(item.kind === 'error' && item.message !== '') ||
                             item.message ||
                             (measured !== null && progress !== 'inline') ? (
                                 <span

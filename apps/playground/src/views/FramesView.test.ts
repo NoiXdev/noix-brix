@@ -103,6 +103,7 @@ describe('the frames page', () => {
             'image',
             'no-brand',
             'stacked',
+            'brand-from',
             'overflow',
         ];
 
@@ -112,7 +113,7 @@ describe('the frames page', () => {
             );
         }
         // Every form, not one of them: the five variants share one handler, and the image,
-        // no-brand, stacked and overflow demonstrations each have their own. Submitting a single
+        // no-brand, stacked, brand-from and overflow demonstrations each have their own. Submitting a single
         // form would leave the other code paths free to write to the wrong readout or to none.
         const submitted: string[] = [];
         for (const name of names) {
@@ -187,6 +188,17 @@ describe('the frames page', () => {
         // The record hides the brand copy when stacked; the filling carries that rule.
         const copy = box.find('[data-slot="brand-panel"] p');
         expect(copy.classes()).toContain('@max-[640px]/frame-split:hidden');
+    });
+
+    it('drops the brand below 768px of the frame in the brand-from box', async () => {
+        // Fails if: the demonstration stops passing brandFrom, or passes another breakpoint.
+        const page = await mountPage();
+        const box = demo(page, 'brand-from');
+
+        expect(box.attributes('style')).toContain('width: 700px');
+        expect(box.find('[data-slot="frame-brand"]').classes()).toContain(
+            '@max-[768px]/frame-split:not-only:hidden',
+        );
     });
 
     it('gives a form taller than its frame a frame to scroll in', async () => {

@@ -120,12 +120,20 @@ function canTakeFocus(element: HTMLElement, body: HTMLElement): boolean {
  * or the layer itself), which is all it ever was while overlays went to `body`. `keep` names
  * further elements beside the layer, or beside one of its ancestors, that stay reachable, such as
  * a live region that has to outlive the panel. The panel should carry `tabindex="-1"`, so it can
- * take the focus when it holds no control.
+ * take the focus when it holds no control. The opening focus goes to the panel's first control,
+ * or, given `opening`, to that element's first control, else to the panel.
+ *
+ * `opening` says where the focus goes when the hold begins, for a panel whose first control is
+ * not the one to start on (a link in a note above the action): the first control inside it (or
+ * itself, when it is one), and the panel when it holds none, is `null`, or is not inside the
+ * panel. Left out, the opening focus is the panel's first control, or the panel. It is read once:
+ * `focusInside` keeps taking the panel's first control.
  */
 export function blockDocument(
     panel: HTMLElement,
     keep: readonly Element[] = [],
     layer?: HTMLElement,
+    opening?: HTMLElement | null,
 ): BlockedDocument {
     const document = panel.ownerDocument;
     const body = document.body;
@@ -173,6 +181,24 @@ export function blockDocument(
         if (!onTop()) return;
         (focusables()[0] ?? panel).focus();
     }
+    /** The opening focus: `opening`'s first control, or the panel; left out, `focusInside`'s. */
+    function focusOpening(): void {
+        if (opening === undefined) {
+            focusInside();
+            return;
+        }
+        if (!onTop()) return;
+        const within =
+            opening && panel.contains(opening)
+                ? [opening, ...Array.from(opening.querySelectorAll<HTMLElement>(FOCUSABLE))]
+                : [];
+        const first = within.find(
+            (element) => element.matches(FOCUSABLE) && !element.closest('[inert]'),
+        );
+        (first ?? panel).focus();
+        // A control that refuses the focus (hidden, or not rendered) leaves it with the panel.
+        if (first && document.activeElement !== first) panel.focus();
+    }
 
     function onKeydown(event: KeyboardEvent): void {
         if (!onTop()) return;
@@ -208,7 +234,7 @@ export function blockDocument(
     view.addEventListener('keydown', onKeydown, true);
     view.addEventListener('focusin', onFocusin, true);
     for (const type of CONTAINED) top.addEventListener(type, contain);
-    focusInside();
+    focusOpening();
 
     return {
         release() {

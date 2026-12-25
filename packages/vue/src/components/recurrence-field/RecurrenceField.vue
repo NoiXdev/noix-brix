@@ -24,8 +24,8 @@ import {
     recurrenceWithin,
     type RecurrenceEnd,
     type RecurrenceFrequency,
-    type RecurrenceMonthly,
     type RecurrenceOccurrence,
+    type RecurrencePosition,
     type RecurrenceRule,
     type Weekday,
     type WeekStart,
@@ -64,9 +64,11 @@ import {
     SelectContent,
     SelectItem,
     SelectSeparator,
+    SelectField,
     SelectTrigger,
     SelectValue,
 } from '../select';
+import { Spinner } from '../spinner';
 import {
     RECURRENCE_DATE,
     RECURRENCE_DATE_BADGE,
@@ -74,18 +76,26 @@ import {
     RECURRENCE_DATE_ROW,
     RECURRENCE_DATES,
     RECURRENCE_DATES_COUNT,
+    RECURRENCE_DATES_ERROR,
+    RECURRENCE_DATES_ERROR_TEXT,
     RECURRENCE_DATES_HEAD,
     RECURRENCE_DATES_HEADING,
     RECURRENCE_DATES_LIST,
     RECURRENCE_DATES_MORE,
+    RECURRENCE_DATES_PENDING,
     RECURRENCE_ERROR,
     RECURRENCE_KEPT,
     RECURRENCE_NOTE,
+    RECURRENCE_PLACE,
     RECURRENCE_ROW,
     RECURRENCE_ROW_WORD,
     RECURRENCE_SUMMARY,
 } from './recurrenceFieldClasses';
-import { RECURRENCE_PREVIEW_ROWS, type RecurrenceBadge } from './preview';
+import {
+    RECURRENCE_PREVIEW_ROWS,
+    type RecurrenceBadge,
+    type RecurrenceListedDate,
+} from './preview';
 
 defineOptions({ inheritAttrs: false });
 
@@ -103,11 +113,17 @@ defineOptions({ inheritAttrs: false });
  *
  * THE BUILDER is a dialog (the bottom sheet below `md`): the frequency, its interval, the
  * weekdays of a weekly rule (the start's pressed on a new rule, a warning when it is not), the
- * monthly choices that follow from the start, the yearly choices (the start's date, with its note,
- * or the start's place in its month, such as the last Saturday of March), how it ends (never,
+ * monthly choices (the start's day, or "On the [place] [weekday]", whose two selects are drawn
+ * under the option while it is chosen and open on the start's own place and weekday), the yearly
+ * choices (the start's date, with its note, or the same place with a third select, the month),
+ * how it ends (never,
  * after a number of times, on a last date no earlier than the start), and the sentence, said
  * politely once the edits pause for 700 ms. Apply writes the rule and closes; Cancel and Escape
  * drop the draft; Apply is disabled while the draft is refused. The focus returns to the trigger.
+ * The place's selects are a group named by the option's sentence ("On the last Friday"), each
+ * select by its own name; the weekday select ends with the working day, "Weekday (Monday to
+ * Friday)", after a separator, at any place. A place the start is not on draws the weekly row's
+ * warning, joined to the group's description: RFC 5545 still counts the start as the first time.
  *
  * LIMITS: `frequencies` and `ends` narrow what the builder offers and which presets are listed.
  * A choice left with one option is not drawn at all (the sentence still says it), and the builder
@@ -131,6 +147,21 @@ defineOptions({ inheritAttrs: false });
  * others: five, then every listed date (up to 100) once the rest is shown. Nothing is listed for no repeat, a
  * rule the field keeps as text (one outside `frequencies` or `ends` included), or a start that
  * cannot be read.
+ *
+ * THE CALLER'S DATES (`occurrences`): given, the list shows those dates, in their order, and the
+ * field expands nothing, also for a rule it keeps as text (never for no repeat). A date is
+ * excluded when `exdates` names it, as for the field's own, so the caller lists its excluded dates
+ * too; its `badge` is drawn, and `occurrenceBadge` is asked only for a date that gives none
+ * (`undefined`). `occurrencesLimited` draws the line saying the list stops there. While
+ * `occurrencesPending`, the old dates stay at full ink with their boxes disabled, the count's place
+ * says "Updating the dates…" beside a spinner and the group is `aria-busy`, so no date of the old
+ * rule is excluded against a new one. `occurrencesError` draws "The dates could not be listed."
+ * with "Try again", which emits `occurrences-retry`, in the list's place; pending wins over it, so a
+ * retry shows the waiting look. Neither line is live: the caller's own status says the change. A
+ * press on "Try again" moves the focus to the group (`tabindex="-1"`), since the button goes, and
+ * the group says why while it is `aria-busy`. Pass `[]` with `occurrencesPending` while the first
+ * list is fetched, for the waiting look; left `undefined`, the field lists its own dates. A new
+ * `occurrences` array shows the first five again, as a new list.
  *
  * A MOVED START: when `start` changes on its own, the parts of the rule that came from the old
  * start follow the new one, and the field writes the rewritten rule (core's `followStart`). It
@@ -179,6 +210,22 @@ const props = withDefaults(
              * for the dates shown only: five, then every listed date once the rest is shown.
              */
             occurrenceBadge?: (occurrence: RecurrenceOccurrence) => RecurrenceBadge | null;
+            /**
+             * The dates to list, in order, from the caller's own service: given, the field expands
+             * nothing. A date is excluded when `exdates` names it. Pass `[]` with
+             * `occurrencesPending` while the first list is fetched. A new array shows the first
+             * five again.
+             */
+            occurrences?: readonly RecurrenceListedDate[];
+            /** The caller stopped listing before the rule did: draws the limit line. */
+            occurrencesLimited?: boolean;
+            /** The caller is fetching new dates: the old ones stay, their boxes disabled. */
+            occurrencesPending?: boolean;
+            /**
+             * The caller could not list the dates: the error line, with "Try again", whose press
+             * moves the focus to the dates' group.
+             */
+            occurrencesError?: boolean;
             /** Greys the field out; nothing opens. */
             disabled?: boolean;
             class?: HTMLAttributes['class'];
@@ -195,6 +242,10 @@ const props = withDefaults(
         preview: false,
         exdates: undefined,
         occurrenceBadge: undefined,
+        occurrences: undefined,
+        occurrencesLimited: false,
+        occurrencesPending: false,
+        occurrencesError: false,
         disabled: false,
         class: undefined,
     },
@@ -205,6 +256,8 @@ const emit = defineEmits<{
     (e: 'update:modelValue', value: string): void;
     /** Called with the excluded dates when a date of the list is unticked or ticked again. */
     (e: 'update:exdates', value: string[]): void;
+    /** Called when "Try again" is pressed beside the line that says the dates could not be listed. */
+    (e: 'occurrences-retry'): void;
 }>();
 
 const attrs = useAttrs();
@@ -339,8 +392,11 @@ const root = ref<HTMLElement | null>(null);
 const frequency = ref<RecurrenceFrequency>('weekly');
 const interval = ref<string | number>(1);
 const weekdays = ref<Weekday[]>([]);
-const monthlyIndex = ref('0');
-const yearlyIndex = ref('0');
+const monthlyKind = ref('day');
+const yearlyKind = ref('date');
+const place = ref<RecurrencePosition>(1);
+const placeWeekday = ref<Weekday | 'workday'>(1);
+const placeMonth = ref(1);
 const endKind = ref<'never' | 'after' | 'on'>('never');
 const count = ref<string | number>(1);
 const until = ref('');
@@ -381,15 +437,15 @@ function openBuilder(): void {
         rule?.frequency ?? (frequencies.includes('weekly') ? 'weekly' : frequencies[0]!);
     interval.value = rule?.interval ?? 1;
     weekdays.value = rule?.weekdays ? [...rule.weekdays] : startWeekdays();
-    const found = rule?.monthly
-        ? choices.value.findIndex((choice) => sameChoice(choice, rule.monthly!))
-        : -1;
-    monthlyIndex.value = String(Math.max(0, found));
-    const yearly = rule?.yearly;
-    const place = yearly
-        ? choices.value.findIndex((choice) => sameChoice(choice, { kind: 'position', ...yearly }))
-        : -1;
-    yearlyIndex.value = String(Math.max(0, place));
+    // The place opens on the rule's, else on the start's own place and weekday.
+    const own = choices.value[1];
+    const held = rule?.monthly?.kind === 'position' ? rule.monthly : rule?.yearly;
+    monthlyKind.value = rule?.monthly?.kind === 'position' ? 'place' : 'day';
+    yearlyKind.value = rule?.yearly ? 'place' : 'date';
+    place.value = held?.position ?? (own?.kind === 'position' ? own.position : 1);
+    placeWeekday.value = held?.weekday ?? (own?.kind === 'position' ? own.weekday : 1);
+    placeMonth.value =
+        rule?.yearly?.month ?? (startDate.value ? Number(startDate.value.slice(5, 7)) : 1);
     const end = rule?.end;
     endKind.value = end
         ? END_KINDS[end.kind]
@@ -408,12 +464,6 @@ function openBuilder(): void {
 }
 
 let weekStartRead: Weekday | undefined;
-
-function sameChoice(a: RecurrenceMonthly, b: RecurrenceMonthly): boolean {
-    return a.kind === 'day'
-        ? b.kind === 'day' && a.day === b.day
-        : b.kind === 'position' && a.position === b.position && a.weekday === b.weekday;
-}
 
 const whole = (text: string | number, max: number): number | null => {
     const raw = String(text).trim();
@@ -443,20 +493,32 @@ const draft = computed<RecurrenceRule | null>(() => {
         if (until.value === '' || untilBefore.value) return null;
         end = { kind: 'until', date: until.value };
     }
-    const rule: RecurrenceRule = { frequency: frequency.value, interval: intervalValue.value, end };
-    if (frequency.value === 'weekly') rule.weekdays = [...weekdays.value];
-    if (frequency.value === 'monthly') {
-        const choice = choices.value[Number(monthlyIndex.value)];
-        if (choice) rule.monthly = choice;
-    }
-    if (frequency.value === 'yearly') {
-        const choice = choices.value[Number(yearlyIndex.value)];
-        const month = startDate.value ? Number(startDate.value.slice(5, 7)) : null;
-        if (choice?.kind === 'position' && month !== null) {
-            rule.yearly = { month, position: choice.position, weekday: choice.weekday };
-        }
-    }
+    const rule: RecurrenceRule = { ...pattern.value, interval: intervalValue.value, end };
     if (weekStartRead !== undefined) rule.weekStart = weekStartRead;
+    return rule;
+});
+
+/** What the draft falls on, whatever its interval and end say: the off-start note reads it. */
+const pattern = computed<RecurrenceRule>(() => {
+    const rule: RecurrenceRule = {
+        frequency: frequency.value,
+        interval: 1,
+        end: { kind: 'never' },
+    };
+    if (frequency.value === 'weekly') rule.weekdays = [...weekdays.value];
+    if (frequency.value === 'monthly' && startDate.value) {
+        rule.monthly =
+            monthlyKind.value === 'place'
+                ? { kind: 'position', position: place.value, weekday: placeWeekday.value }
+                : { kind: 'day', day: Number(startDate.value.slice(8, 10)) };
+    }
+    if (frequency.value === 'yearly' && startDate.value && yearlyKind.value === 'place') {
+        rule.yearly = {
+            month: placeMonth.value,
+            position: place.value,
+            weekday: placeWeekday.value,
+        };
+    }
     return rule;
 });
 
@@ -480,25 +542,18 @@ const untilError = computed(() =>
 );
 const offStart = computed(
     () =>
-        frequency.value === 'weekly' &&
         !noDay.value &&
-        recurrenceOffStart(
-            { frequency: 'weekly', interval: 1, weekdays: weekdays.value, end: { kind: 'never' } },
-            props.start,
-            { timeZone: props.timeZone },
-        ),
+        recurrenceOffStart(pattern.value, props.start, { timeZone: props.timeZone }),
 );
 const offStartText = computed(() =>
     formatLabel(labels.value.recurrenceOffStart, { date: longStart.value }),
 );
-const chosenChoice = computed(() => choices.value[Number(monthlyIndex.value)]);
-const shortMonth = computed(() =>
-    frequency.value === 'monthly' &&
-    chosenChoice.value?.kind === 'day' &&
-    chosenChoice.value.day > 28
-        ? formatLabel(labels.value.recurrenceSkipsShort, { day: chosenChoice.value.day })
-        : null,
-);
+const shortMonth = computed(() => {
+    const monthly = pattern.value.monthly;
+    return frequency.value === 'monthly' && monthly?.kind === 'day' && monthly.day > 28
+        ? formatLabel(labels.value.recurrenceSkipsShort, { day: monthly.day })
+        : null;
+});
 const refusal = computed(
     () =>
         intervalError.value ??
@@ -591,52 +646,91 @@ function toggleWeekday(day: Weekday, pressed: boolean): void {
     weekdays.value = pressed ? [...others, day] : others;
 }
 
-const monthlyOptions = computed(() =>
-    choices.value.map((choice, index) => ({
-        value: String(index),
-        label:
-            choice.kind === 'day'
-                ? formatLabel(labels.value.recurrenceChoiceMonthDay, { day: choice.day })
-                : formatLabel(labels.value.recurrenceChoicePosition, {
-                      position: recurrencePositionWord(choice.position, labels.value),
-                      weekday:
-                          choice.weekday === 'workday'
-                              ? labels.value.recurrenceWorkday
-                              : recurrenceWeekdayName(choice.weekday, { locale: locale.value }),
-                  }),
-    })),
+/** A place's weekday as the options and the sentence name it. */
+function placeWeekdayName(weekday: Weekday | 'workday'): string {
+    return weekday === 'workday'
+        ? labels.value.recurrenceWorkday
+        : recurrenceWeekdayName(weekday, { locale: locale.value });
+}
+
+const placeSentence = computed(() =>
+    formatLabel(labels.value.recurrenceChoicePosition, {
+        position: recurrencePositionWord(place.value, labels.value),
+        weekday: placeWeekdayName(placeWeekday.value),
+    }),
 );
 
-const startMonth = computed(() =>
+const yearlyPlaceSentence = computed(() =>
+    formatLabel(labels.value.recurrenceChoicePositionOfMonth, {
+        position: recurrencePositionWord(place.value, labels.value),
+        weekday: placeWeekdayName(placeWeekday.value),
+        month: recurrenceMonthName(placeMonth.value, { locale: locale.value }),
+    }),
+);
+
+const monthlyOptions = computed(() =>
     startDate.value
-        ? recurrenceMonthName(Number(startDate.value.slice(5, 7)), { locale: locale.value })
-        : '',
+        ? [
+              {
+                  value: 'day',
+                  label: formatLabel(labels.value.recurrenceChoiceMonthDay, {
+                      day: Number(startDate.value.slice(8, 10)),
+                  }),
+              },
+              { value: 'place', label: placeSentence.value },
+          ]
+        : [],
 );
 
 const yearlyOptions = computed(() =>
-    choices.value.map((choice, index) => ({
-        value: String(index),
-        label:
-            choice.kind === 'day'
-                ? formatLabel(labels.value.recurrenceChoiceDate, {
-                      date: startDate.value
-                          ? formatRecurrenceDate(startDate.value, {
-                                locale: locale.value,
-                                year: false,
-                            })
-                          : '',
-                  })
-                : formatLabel(labels.value.recurrenceChoicePositionOfMonth, {
-                      position: recurrencePositionWord(choice.position, labels.value),
-                      weekday:
-                          choice.weekday === 'workday'
-                              ? labels.value.recurrenceWorkday
-                              : recurrenceWeekdayName(choice.weekday, { locale: locale.value }),
-                      month: startMonth.value,
+    startDate.value
+        ? [
+              {
+                  value: 'date',
+                  label: formatLabel(labels.value.recurrenceChoiceDate, {
+                      date: formatRecurrenceDate(startDate.value, {
+                          locale: locale.value,
+                          year: false,
+                      }),
                   }),
+              },
+              { value: 'place', label: yearlyPlaceSentence.value },
+          ]
+        : [],
+);
+const onStartDate = computed(() => yearlyKind.value !== 'place');
+
+const POSITIONS: RecurrencePosition[] = [1, 2, 3, 4, -1];
+const placeOptions = computed(() =>
+    POSITIONS.map((position) => ({
+        value: String(position),
+        label: recurrencePositionWord(position, labels.value),
     })),
 );
-const onStartDate = computed(() => choices.value[Number(yearlyIndex.value)]?.kind !== 'position');
+/** The seven days from the week's first, by their long names; the working day follows apart. */
+const placeWeekdayOptions = computed(() =>
+    Array.from({ length: 7 }, (_, index) => {
+        const day = ((firstWeekday.value + index) % 7) as Weekday;
+        return { value: String(day), label: recurrenceWeekdayName(day, { locale: locale.value }) };
+    }),
+);
+const monthOptions = computed(() =>
+    Array.from({ length: 12 }, (_, index) => ({
+        value: String(index + 1),
+        label: recurrenceMonthName(index + 1, { locale: locale.value }),
+    })),
+);
+const placeDescribedBy = computed(() => (offStart.value ? offStartId : undefined));
+
+function choosePlace(next: string): void {
+    place.value = Number(next) as RecurrencePosition;
+}
+function choosePlaceWeekday(next: unknown): void {
+    placeWeekday.value = next === 'workday' ? 'workday' : (Number(next) as Weekday);
+}
+function choosePlaceMonth(next: string): void {
+    placeMonth.value = Number(next);
+}
 
 const yearlyNote = computed(() =>
     formatLabel(labels.value.recurrenceYearlyNote, {
@@ -653,11 +747,19 @@ const excluded = computed(() => exdatesModel.current.value ?? []);
 const datesId = useId();
 const datesCountId = useId();
 const showAll = ref(false);
+// A new list from the caller is a new list: its first five are shown again.
+watch(
+    () => props.occurrences,
+    () => {
+        showAll.value = false;
+    },
+);
 
-// A rule the field keeps as text, one outside the limits included, lists nothing.
+// A rule the field keeps as text, one outside the limits included, lists nothing of its own.
 const expansion = computed(() => {
     const rule = editable.value;
-    if (!props.preview || rule === null || startDate.value === null) return null;
+    if (!props.preview || props.occurrences !== undefined) return null;
+    if (rule === null || startDate.value === null) return null;
     return expandRecurrence(rule, {
         start: props.start,
         timeZone: props.timeZone,
@@ -666,30 +768,71 @@ const expansion = computed(() => {
     });
 });
 
-const occurrences = computed(() => expansion.value?.occurrences ?? []);
-// Only the rows on the screen are worded and badged, so `occurrenceBadge` is asked about the
-// shown dates only: five, then every listed date once the rest is shown.
-const shownRows = computed(() =>
-    (showAll.value ? occurrences.value : occurrences.value.slice(0, RECURRENCE_PREVIEW_ROWS)).map(
-        (occurrence, index) => ({
-            occurrence,
-            key: occurrence.value,
-            id: `${datesId}-${index}`,
-            text: formatRecurrenceOccurrence(occurrence, { locale: locale.value }),
-            badge: props.occurrenceBadge?.(occurrence) ?? null,
-        }),
-    ),
+/** Whether the caller lists the dates: given `occurrences`, for any rule but no repeat. */
+const callerListed = computed(
+    () => props.preview && props.occurrences !== undefined && reading.value.kind !== 'none',
 );
-const hiddenCount = computed(() => occurrences.value.length - shownRows.value.length);
+
+/** A caller's date as the field lists its own, excluded when an excluded date names it. */
+function listedOccurrence(date: RecurrenceListedDate): RecurrenceOccurrence {
+    const occurrence: RecurrenceOccurrence = {
+        date: date.date,
+        value: date.value,
+        excluded: false,
+    };
+    if (date.time !== undefined) occurrence.time = date.time;
+    if (date.instant !== undefined) occurrence.instant = date.instant;
+    occurrence.excluded = excluded.value.some((entry) => recurrenceExcludes(entry, occurrence));
+    return occurrence;
+}
+
+const listed = computed<{ occurrence: RecurrenceOccurrence; badge?: RecurrenceBadge | null }[]>(
+    () =>
+        callerListed.value
+            ? props.occurrences!.map((date) => ({
+                  occurrence: listedOccurrence(date),
+                  badge: date.badge,
+              }))
+            : (expansion.value?.occurrences ?? []).map((occurrence) => ({ occurrence })),
+);
+const listedDates = computed(() => listed.value.map((row) => row.occurrence));
+const datesPending = computed(() => callerListed.value && props.occurrencesPending);
+const datesFailed = computed(
+    () => callerListed.value && props.occurrencesError && !props.occurrencesPending,
+);
+const datesShown = computed(
+    () => listedDates.value.length > 0 || datesPending.value || datesFailed.value,
+);
+// Only the rows on the screen are worded and badged, so `occurrenceBadge` is asked about the
+// shown dates only: five, then every listed date once the rest is shown. A caller's own badge,
+// `null` included, wins.
+const shownRows = computed(() =>
+    datesFailed.value
+        ? []
+        : (showAll.value ? listed.value : listed.value.slice(0, RECURRENCE_PREVIEW_ROWS)).map(
+              ({ occurrence, badge }, index) => ({
+                  occurrence,
+                  key: occurrence.value,
+                  id: `${datesId}-${index}`,
+                  text: formatRecurrenceOccurrence(occurrence, { locale: locale.value }),
+                  badge:
+                      badge !== undefined ? badge : (props.occurrenceBadge?.(occurrence) ?? null),
+              }),
+          ),
+);
+const hiddenCount = computed(() =>
+    datesFailed.value ? 0 : listedDates.value.length - shownRows.value.length,
+);
 const datesCount = computed(() =>
     formatLabel(labels.value.recurrenceDatesKept, {
-        kept: occurrences.value.filter((occurrence) => !occurrence.excluded).length,
-        count: occurrences.value.length,
+        kept: listedDates.value.filter((occurrence) => !occurrence.excluded).length,
+        count: listedDates.value.length,
     }),
 );
 const datesLimit = computed(() =>
-    expansion.value?.stopped === 'limit'
-        ? formatLabel(labels.value.recurrenceDatesLimit, { count: occurrences.value.length })
+    !datesFailed.value &&
+    (callerListed.value ? props.occurrencesLimited : expansion.value?.stopped === 'limit')
+        ? formatLabel(labels.value.recurrenceDatesLimit, { count: listedDates.value.length })
         : null,
 );
 
@@ -700,6 +843,14 @@ function showMore(): void {
         root.value
             ?.querySelector<HTMLElement>(`[id="${datesId}-${RECURRENCE_PREVIEW_ROWS}"]`)
             ?.focus();
+    });
+}
+
+/** Asks the caller again, and moves the focus to the group, since the button goes. */
+function retryDates(): void {
+    emit('occurrences-retry');
+    void nextTick(() => {
+        root.value?.querySelector<HTMLElement>('[data-slot="recurrence-field-dates"]')?.focus();
     });
 }
 
@@ -757,10 +908,12 @@ const weekdaysDescribedBy = computed(
         </p>
 
         <div
-            v-if="occurrences.length > 0"
+            v-if="datesShown"
             role="group"
             :aria-labelledby="datesId"
-            :aria-describedby="datesCountId"
+            :aria-describedby="datesFailed ? undefined : datesCountId"
+            :aria-busy="datesPending ? 'true' : undefined"
+            tabindex="-1"
             data-slot="recurrence-field-dates"
             :class="RECURRENCE_DATES"
         >
@@ -768,9 +921,35 @@ const weekdaysDescribedBy = computed(
                 <span :id="datesId" :class="RECURRENCE_DATES_HEADING">{{
                     labels.recurrenceDates
                 }}</span>
-                <span :id="datesCountId" :class="RECURRENCE_DATES_COUNT">{{ datesCount }}</span>
+                <span
+                    v-if="datesPending"
+                    :id="datesCountId"
+                    data-slot="recurrence-field-dates-pending"
+                    :class="cn(RECURRENCE_DATES_COUNT, RECURRENCE_DATES_PENDING)"
+                >
+                    <Spinner size="sm" />
+                    <span>{{ labels.recurrenceDatesUpdating }}</span>
+                </span>
+                <span v-else-if="!datesFailed" :id="datesCountId" :class="RECURRENCE_DATES_COUNT">{{
+                    datesCount
+                }}</span>
             </div>
-            <ul :class="RECURRENCE_DATES_LIST">
+            <p
+                v-if="datesFailed"
+                data-slot="recurrence-field-dates-error"
+                :class="RECURRENCE_DATES_ERROR"
+            >
+                <span :class="RECURRENCE_DATES_ERROR_TEXT">{{ labels.recurrenceDatesFailed }}</span>
+                <button
+                    type="button"
+                    data-slot="recurrence-field-dates-retry"
+                    :class="RECURRENCE_DATES_MORE"
+                    @click="retryDates"
+                >
+                    {{ labels.recurrenceDatesRetry }}
+                </button>
+            </p>
+            <ul v-if="shownRows.length > 0" :class="RECURRENCE_DATES_LIST">
                 <li
                     v-for="row in shownRows"
                     :key="row.key"
@@ -781,7 +960,7 @@ const weekdaysDescribedBy = computed(
                     <Checkbox
                         :id="row.id"
                         :model-value="!row.occurrence.excluded"
-                        :disabled="props.disabled"
+                        :disabled="props.disabled || datesPending"
                         @update:model-value="(kept: boolean) => keepDate(row.occurrence, kept)"
                     />
                     <label
@@ -886,7 +1065,7 @@ const weekdaysDescribedBy = computed(
                 </div>
 
                 <div
-                    v-if="frequency === 'monthly'"
+                    v-if="frequency === 'monthly' && monthlyOptions.length > 0"
                     data-slot="recurrence-field-monthly"
                     class="grid gap-1.5"
                 >
@@ -894,12 +1073,53 @@ const weekdaysDescribedBy = computed(
                         <span :id="`${onId}-monthly`" :class="RECURRENCE_ROW_WORD">{{
                             labels.recurrenceOn
                         }}</span>
-                        <RadioGroup
-                            v-model="monthlyIndex"
-                            :options="monthlyOptions"
-                            :aria-labelledby="`${onId}-monthly`"
-                            :aria-describedby="shortMonth ? shortMonthId : undefined"
-                        />
+                        <div>
+                            <RadioGroup
+                                v-model="monthlyKind"
+                                :options="monthlyOptions"
+                                :aria-labelledby="`${onId}-monthly`"
+                                :aria-describedby="shortMonth ? shortMonthId : undefined"
+                            />
+                            <div
+                                v-if="monthlyKind === 'place'"
+                                role="group"
+                                :aria-label="placeSentence"
+                                :aria-describedby="placeDescribedBy"
+                                data-slot="recurrence-field-place"
+                                :class="RECURRENCE_PLACE"
+                            >
+                                <SelectField
+                                    :model-value="String(place)"
+                                    :options="placeOptions"
+                                    :aria-label="labels.recurrencePlace"
+                                    class="w-auto"
+                                    @update:model-value="choosePlace"
+                                />
+                                <Select
+                                    :model-value="String(placeWeekday)"
+                                    @update:model-value="choosePlaceWeekday"
+                                >
+                                    <SelectTrigger
+                                        :aria-label="labels.recurrenceWeekday"
+                                        class="w-auto"
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem
+                                            v-for="option in placeWeekdayOptions"
+                                            :key="option.value"
+                                            :value="option.value"
+                                            >{{ option.label }}</SelectItem
+                                        >
+                                        <SelectSeparator />
+                                        <SelectItem value="workday">{{
+                                            labels.recurrenceWorkdayChoice
+                                        }}</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
                     </div>
                     <p
                         v-if="shortMonth"
@@ -908,6 +1128,15 @@ const weekdaysDescribedBy = computed(
                         :class="RECURRENCE_NOTE"
                     >
                         {{ shortMonth }}
+                    </p>
+                    <p
+                        v-if="offStart"
+                        :id="offStartId"
+                        data-slot="recurrence-field-note"
+                        :class="RECURRENCE_NOTE"
+                    >
+                        <TriangleAlertIcon aria-hidden="true" class="text-warning" />
+                        <span>{{ offStartText }}</span>
                     </p>
                 </div>
 
@@ -920,11 +1149,60 @@ const weekdaysDescribedBy = computed(
                         <span :id="`${onId}-yearly`" :class="RECURRENCE_ROW_WORD">{{
                             labels.recurrenceOn
                         }}</span>
-                        <RadioGroup
-                            v-model="yearlyIndex"
-                            :options="yearlyOptions"
-                            :aria-labelledby="`${onId}-yearly`"
-                        />
+                        <div>
+                            <RadioGroup
+                                v-model="yearlyKind"
+                                :options="yearlyOptions"
+                                :aria-labelledby="`${onId}-yearly`"
+                            />
+                            <div
+                                v-if="yearlyKind === 'place'"
+                                role="group"
+                                :aria-label="yearlyPlaceSentence"
+                                :aria-describedby="placeDescribedBy"
+                                data-slot="recurrence-field-place"
+                                :class="RECURRENCE_PLACE"
+                            >
+                                <SelectField
+                                    :model-value="String(place)"
+                                    :options="placeOptions"
+                                    :aria-label="labels.recurrencePlace"
+                                    class="w-auto"
+                                    @update:model-value="choosePlace"
+                                />
+                                <Select
+                                    :model-value="String(placeWeekday)"
+                                    @update:model-value="choosePlaceWeekday"
+                                >
+                                    <SelectTrigger
+                                        :aria-label="labels.recurrenceWeekday"
+                                        class="w-auto"
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem
+                                            v-for="option in placeWeekdayOptions"
+                                            :key="option.value"
+                                            :value="option.value"
+                                            >{{ option.label }}</SelectItem
+                                        >
+                                        <SelectSeparator />
+                                        <SelectItem value="workday">{{
+                                            labels.recurrenceWorkdayChoice
+                                        }}</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <span aria-hidden="true">{{ labels.recurrenceMonthOf }}</span>
+                                <SelectField
+                                    :model-value="String(placeMonth)"
+                                    :options="monthOptions"
+                                    :aria-label="labels.recurrenceMonth"
+                                    class="w-auto"
+                                    @update:model-value="choosePlaceMonth"
+                                />
+                            </div>
+                        </div>
                     </div>
                     <p
                         v-if="onStartDate"
@@ -932,6 +1210,15 @@ const weekdaysDescribedBy = computed(
                         :class="RECURRENCE_NOTE"
                     >
                         {{ yearlyNote }}
+                    </p>
+                    <p
+                        v-if="offStart"
+                        :id="offStartId"
+                        data-slot="recurrence-field-note"
+                        :class="RECURRENCE_NOTE"
+                    >
+                        <TriangleAlertIcon aria-hidden="true" class="text-warning" />
+                        <span>{{ offStartText }}</span>
                     </p>
                 </div>
 

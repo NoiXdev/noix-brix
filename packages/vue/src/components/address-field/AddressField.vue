@@ -61,6 +61,8 @@ import { Textarea } from '../textarea';
  * differs from the stored value only by that prefilled country is unchanged and emits nothing,
  * and an address with nothing in it but that country (both trimmed) is no address: it reads as
  * empty, offers Add, and saves as `null`. Nothing is rewritten on mount.
+ * With `withAddition`, an address holding only its addition beside that country is summarised as
+ * the addition alone, as a formatter renders it; no formatter hook is offered.
  *
  * THE GLYPH on the edit button is the `edit-icon` slot (ADR 0013).
  *
@@ -223,6 +225,16 @@ function isEmpty(value: Partial<PostalAddress> | null | undefined): boolean {
 
 // --- Reading. ---
 
+/**
+ * The summary of a stored address. An address that holds only its addition, beside a country equal
+ * to `defaultCountry`, reads as the addition alone: the country is the default's, not the
+ * person's, and a formatter renders such an address without it.
+ */
+function summaryLines(value: Partial<PostalAddress> | null | undefined): string[] {
+    const onlyAddition = props.withAddition && isEmpty({ ...value, addition: '' });
+    return joinAddress(onlyAddition ? { ...value, country: '' } : value, options.value);
+}
+
 /** True once a person has saved an address and the consumer has not yet sent a summary for it. */
 const summaryOutdated = ref(false);
 watch(
@@ -242,7 +254,7 @@ const lines = computed<string[]>(() => {
     if (fromSummary.length > 0) {
         return fromSummary;
     }
-    return isEmpty(props.modelValue) ? [] : joinAddress(props.modelValue, options.value);
+    return isEmpty(props.modelValue) ? [] : summaryLines(props.modelValue);
 });
 const hasAddress = computed(() => lines.value.length > 0);
 

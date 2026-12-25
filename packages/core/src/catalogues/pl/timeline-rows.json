@@ -13,5 +13,9 @@
   "timelineRowsRemoved": "Usunięto: {title}.",
   "timelineRowsRefused": "Nie przeniesiono: {title}. {reason}",
   "timelineRowsHintRow": "wiersz",
-  "timelineRowsHintEnd": "koniec"
+  "timelineRowsHintEnd": "koniec",
+  "timelineRowsZone": "Godziny w strefie {zone}",
+  "timelineRowsBlockDays": "{title}, {row}, od {startDay} {start} do {endDay} {end}",
+  "timelineRowsWindowDays": "{startDay} {start} – {endDay} {end}",
+  "timelineRowsDayTime": "{day} {time}"
 }

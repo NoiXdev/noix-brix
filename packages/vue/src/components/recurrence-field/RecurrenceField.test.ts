@@ -345,7 +345,8 @@ describe('RecurrenceField, the builder', () => {
         );
         expect(labels.join(' | ')).toContain('On day 29');
         expect(dialog()!.textContent).toContain('On the last Friday');
-        expect(dialog()!.textContent).toContain('On the last weekday');
+        // Two options, as the rule has two kinds: the working day is in the weekday select.
+        expect(labels).toHaveLength(2);
         expect(dialog()!.textContent).toContain('Months without day 29 are skipped.');
         button('Apply')!.click();
         await settle();

@@ -18,6 +18,12 @@ import type { OpenState } from '../../../playground/src/lib/measureContrast';
 
 const themes = ['kingfisher', 'graphite', 'noix', 'klubkern'];
 
+/** The segment's two sample widths: a user menu's room and a navigation column's footer. */
+const SEGMENT_WIDTHS = [
+    { box: 'w-57', label: '228px', heading: true },
+    { box: 'w-50', label: '200px', heading: false },
+];
+
 /**
  * What is actually written on the document root, read back live. It is here because the
  * picker's own state is derived from these four, and seeing both at once is how you tell a
@@ -131,8 +137,8 @@ export function AppearanceView() {
             crumb="Appearance · Appearance picker"
             title="Appearance picker"
             openStates={openStates}
-            lead="One component, two layouts, and no model needed: a pick is applied to the document
-              root and written to storage on the spot. Both layouts are mounted below, and so is the one in
+            lead="One component, three layouts, and no model needed: a pick is applied to the document
+              root and written to storage on the spot. All three are mounted below, and so is the one in
               the header — change any of them and watch the other two follow."
             variants={
                 <>
@@ -164,6 +170,40 @@ export function AppearanceView() {
                             layout="rows"
                             className="max-w-2xl"
                         />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title='layout="segment"'
+                        note="One group alone at its container's full width, for a menu or a navigation
+                      column: the mode group and the theme group, at 228px (the room in a user menu)
+                      and at 200px (a navigation column's footer). The mode glyphs give way below
+                      228px; the theme group stacks below 280px. The first carries its heading."
+                    >
+                        <div className="flex flex-wrap items-start gap-6">
+                            {SEGMENT_WIDTHS.map((width) => (
+                                <div key={width.label} className={width.box}>
+                                    <p className="text-muted-foreground mb-2 text-xs">
+                                        {width.label}
+                                    </p>
+                                    <div className="grid gap-4">
+                                        <AppearancePicker
+                                            themes={themes}
+                                            storagePrefix="brix"
+                                            layout="segment"
+                                            groups={['mode']}
+                                            heading={width.heading}
+                                        />
+                                        <AppearancePicker
+                                            themes={themes}
+                                            storagePrefix="brix"
+                                            layout="segment"
+                                            groups={['theme']}
+                                            heading={width.heading}
+                                        />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
                     </DemoBlock>
                 </>
             }

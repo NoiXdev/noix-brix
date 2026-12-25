@@ -30,6 +30,15 @@
             "source": "brix"
           },
           {
+            "name": "flush",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Drops the card's block padding and the gap between its parts, for a table or a list that runs to the card's edges. The parts keep their own room.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "region",
             "type": "boolean",
             "required": false,
@@ -226,6 +235,15 @@
             "required": false,
             "default": "'default'",
             "description": "`sm` tightens the card's spacing and pulls its title down to a smaller size.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "flush",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Drops the card's block padding and the gap between its parts, for a table or a list that runs to the card's edges. The parts keep their own room.",
             "kind": "prop",
             "source": "brix"
           },

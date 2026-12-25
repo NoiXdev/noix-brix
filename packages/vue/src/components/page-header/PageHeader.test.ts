@@ -48,6 +48,80 @@ describe('PageHeader', () => {
         expect(heading.element.parentElement).toBe(badge.element.parentElement);
     });
 
+    it('draws a leading slot before the title block, outside the heading', () => {
+        const wrapper = mount(PageHeader, {
+            props: { title: 'Mara Linden', backTo: '/customers', backLabel: 'Customers' },
+            slots: {
+                leading: () => h('span', { 'data-testid': 'disc', 'aria-hidden': 'true' }, 'ML'),
+                badges,
+            },
+        });
+        const disc = wrapper.get('[data-testid="disc"]');
+        const heading = wrapper.get('h1');
+        expect(heading.element.contains(disc.element)).toBe(false);
+        expect(heading.text()).toBe('Mara Linden');
+        const slot = wrapper.get('[data-slot="page-header-leading"]');
+        const row = slot.element.parentElement!;
+        expect(row.className).toContain('items-center');
+        expect(row.children[0]).toBe(slot.element);
+        expect(row.contains(wrapper.get('[data-testid="badge"]').element)).toBe(true);
+        expect(row.contains(wrapper.get('[data-slot="page-header-back"]').element)).toBe(false);
+    });
+
+    it('draws no leading wrapper without the slot', () => {
+        const wrapper = mount(PageHeader, { props: { title: 'Mara Linden' } });
+        expect(wrapper.find('[data-slot="page-header-leading"]').exists()).toBe(false);
+        const identity = wrapper.get('[data-slot="page-identity"]').element;
+        expect(identity.firstElementChild!.className).toContain('flex-wrap');
+    });
+
+    it('pins the identity markup without the slot', () => {
+        const wrapper = mount(PageHeader, {
+            props: {
+                title: 'Mara Linden',
+                backTo: '/customers',
+                backLabel: 'Customers',
+                description: 'Customer since 2019',
+            },
+            slots: { badges },
+        });
+        expect(wrapper.get('[data-slot="page-identity"]').html()).toMatchInlineSnapshot(`
+          "<div data-slot="page-identity" class="min-w-0 grow shrink basis-full sm:basis-[280px]"><a href="/customers" data-slot="page-header-back" class="text-muted-foreground hover:text-foreground mb-1.5 inline-flex items-center gap-1 rounded text-[12.5px] no-underline hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true" stroke-width="2" class="size-3.5">
+                <path d="m15 18-6-6 6-6"></path>
+              </svg>Customers</a>
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+              <h1 class="text-foreground font-heading text-[19px] leading-tight font-bold [overflow-wrap:anywhere] sm:text-[22px] [[data-brix-page-density=compact]_[data-brix-page-shape]_&amp;]:mt-px [[data-brix-page-density=compact]_[data-brix-page-shape]_&amp;]:text-base [[data-brix-page-density=dense]_[data-brix-page-shape]_&amp;]:mt-0 [[data-brix-page-density=dense]_[data-brix-page-shape]_&amp;]:text-[0.9375rem]"><bdi>Mara Linden</bdi></h1><span data-testid="badge">On the bench</span>
+            </div>
+            <p class="text-muted-foreground mt-1 max-w-[70ch] text-[13.5px]">Customer since 2019</p>
+          </div>"
+        `);
+    });
+
+    it('draws the description beside the disc, in the title block', () => {
+        const leading = () => h('span', { 'data-testid': 'disc' }, 'ML');
+        const block = (wrapper: ReturnType<typeof mount>) => {
+            const disc = wrapper.get('[data-testid="disc"]').element;
+            const row = disc.parentElement!.parentElement!;
+            expect(row.getAttribute('data-slot')).toBe('page-header-leading-row');
+            return row.children[1] as HTMLElement;
+        };
+        const prop = mount(PageHeader, {
+            props: { title: 'Mara Linden', description: 'Customer since 2019' },
+            slots: { leading },
+        });
+        const p = block(prop).querySelector('p')!;
+        expect(p.textContent).toBe('Customer since 2019');
+        const slot = mount(PageHeader, {
+            props: { title: 'Mara Linden' },
+            slots: { leading, description: () => h('span', 'Three bikes') },
+        });
+        const d = block(slot).querySelector('[data-slot="page-description"]')!;
+        expect(d.textContent).toBe('Three bikes');
+        const none = mount(PageHeader, { props: { title: 'Mara Linden' }, slots: { leading } });
+        expect(block(none).children).toHaveLength(1);
+        expect(block(none).querySelector('p, [data-slot="page-description"]')).toBeNull();
+    });
+
     it('keeps the density hooks', () => {
         const wrapper = mount(PageHeader, {
             props: { title: '#1042 Brake service', backTo: '/jobs', backLabel: 'Jobs' },

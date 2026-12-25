@@ -4,8 +4,9 @@ import {
     type LinkAnchorOptions,
     type LinkTarget,
 } from '@noix-dev/brix-core';
-import type { ElementType, MouseEvent } from 'react';
+import { createElement, useCallback, type ElementType, type MouseEvent, type Ref } from 'react';
 import { useProvidedLinkDoor } from '../linkDoor';
+import { useComposedRef } from './Slot';
 import { followsInPlace, routesInApp, type LinkNavigate } from './linkPress';
 
 /** What a link is drawn with, the props that name its destination, and its press. */
@@ -40,12 +41,70 @@ export interface LinkDrawOptions extends LinkAnchorOptions {
 
 const none = (): boolean => false;
 
+/** The `aria-current` a part handed its link, as the attribute it stands for (`null`: none). */
+function ariaCurrentOf(value: unknown): string | null {
+    return value === undefined || value === null ? null : String(value);
+}
+
+/** Puts `wanted` back on `element` where its link component wrote another `aria-current`. */
+function holdAriaCurrent(element: Element, wanted: string | null): void {
+    const have = element.getAttribute('aria-current');
+    if (have === wanted) return;
+    if (wanted === null) element.removeAttribute('aria-current');
+    else element.setAttribute('aria-current', wanted);
+}
+
+const guarded = new WeakMap<object, ElementType>();
+const guardedTags = new Map<string, ElementType>();
+
+/**
+ * The door's link component, drawn so that the part's `aria-current` is the only one on the
+ * anchor. A router whose link marks the active route itself writes `aria-current="page"` after
+ * the props it is handed, by a match of its own (a prefix of the path, often), so the root row,
+ * a back link or a crumb would be announced as the current page on every page beneath it. The
+ * wrapper hands the component everything it is given, the ref included, and, once the anchor is
+ * in the document, puts the part's value back (or takes the attribute away where the part gave
+ * none), and keeps doing so with a `MutationObserver` on that one attribute, because the router's
+ * link renders again on a route change of its own without the part rendering. It needs the
+ * component to pass the ref on to its anchor, as the door asks. Any other attribute the component
+ * writes (a `data-status`, an active class) stays its own.
+ */
+function guardCurrent(component: ElementType): ElementType {
+    const cached =
+        typeof component === 'string' ? guardedTags.get(component) : guarded.get(component);
+    if (cached !== undefined) return cached;
+    function DoorLink({
+        ref: forwarded,
+        'aria-current': ariaCurrent,
+        ...props
+    }: Record<string, unknown> & { ref?: Ref<HTMLElement> }) {
+        const wanted = ariaCurrentOf(ariaCurrent);
+        const hold = useCallback(
+            (node: HTMLElement | null) => {
+                if (node === null) return;
+                holdAriaCurrent(node, wanted);
+                if (typeof MutationObserver === 'undefined') return;
+                const observer = new MutationObserver(() => holdAriaCurrent(node, wanted));
+                observer.observe(node, { attributes: true, attributeFilter: ['aria-current'] });
+                return () => observer.disconnect();
+            },
+            [wanted],
+        );
+        const seat = useComposedRef(forwarded, hold);
+        return createElement(component, { ...props, 'aria-current': ariaCurrent, ref: seat });
+    }
+    if (typeof component === 'string') guardedTags.set(component, DoorLink);
+    else guarded.set(component, DoorLink);
+    return DoorLink;
+}
+
 /**
  * The door a link family draws its links through: the application's `LinkDoorProvider`, else a
  * plain anchor. Call it in render; it returns the function a part calls with each destination,
  * which returns `null` where no link can be drawn (no destination, or a route object with no way
  * to an address), and the part then draws what it draws without one. The rules are core's
- * `planLink`; a family's `onNavigate` overrides the door for a string destination.
+ * `planLink`; a family's `onNavigate` overrides the door for a string destination. A link
+ * component is drawn through `guardCurrent`, so the part's `aria-current` is the anchor's.
  *
  * Private to the package: it is in no barrel and no `exports` entry.
  */
@@ -93,7 +152,11 @@ export function useLinkDoor(): (
         );
         if (plan === null) return null;
         if (plan.kind === 'component') {
-            return { as: door!.component!, props: { [door!.prop ?? 'to']: to }, follow: none };
+            return {
+                as: guardCurrent(door!.component!),
+                props: { [door!.prop ?? 'to']: to },
+                follow: none,
+            };
         }
         if (plan.kind === 'anchor') return { as: 'a', props: address(plan.href), follow: none };
         const navigate = door!.navigate!;

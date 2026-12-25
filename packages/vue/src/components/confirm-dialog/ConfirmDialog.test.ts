@@ -290,7 +290,7 @@ describe('ConfirmDialog', () => {
     /** The house's own destructive variant, not a colour invented here. */
     it('marks the destructive button as destructive, and the neutral one not', async () => {
         const danger = await open({ tone: 'danger' });
-        expect(confirmButton().getAttribute('data-variant')).toBe('destructive');
+        expect(confirmButton().getAttribute('data-variant')).toBe('destructive-solid');
         danger.unmount();
         document.body.innerHTML = '';
 
@@ -302,10 +302,11 @@ describe('ConfirmDialog', () => {
     /**
      * A destructive button that looks one way in a dialog and another on a page is what the
      * control-state recipe exists to prevent, so the confirm button is the house variant with
-     * nothing added to it: its classes are exactly a bare destructive `Button`'s.
+     * nothing added to it: its classes are exactly a bare solid destructive `Button`'s (stage 18,
+     * F3-4).
      */
     it('draws the destructive button exactly as the variant does, with no colour of its own', async () => {
-        const bare = mount(Button, { props: { variant: 'destructive' }, attrs: {} });
+        const bare = mount(Button, { props: { variant: 'destructive-solid' }, attrs: {} });
         const danger = await open({ tone: 'danger' });
         const sorted = (list: string[]) => [...list].sort();
         expect(sorted(confirmButton().className.split(/\s+/).filter(Boolean))).toEqual(
@@ -421,6 +422,88 @@ describe('ConfirmDialog', () => {
             expect((bar() as Node).compareDocumentPosition(cancelButton())).toBe(
                 Node.DOCUMENT_POSITION_FOLLOWING,
             );
+        });
+    });
+    describe('note', () => {
+        const noteEl = () =>
+            document.querySelector('[data-slot="confirm-dialog-note"]') as HTMLElement | null;
+        const described = () =>
+            document.getElementById(
+                document
+                    .querySelector('[role="alertdialog"], [role="dialog"]')!
+                    .getAttribute('aria-describedby') as string,
+            )?.textContent;
+
+        it('draws a string as one paragraph behind a hidden info glyph', async () => {
+            const wrapper = await open({ note: 'Change your password.' });
+            const note = noteEl()!;
+            expect(note.querySelectorAll('p')).toHaveLength(1);
+            expect(note.querySelector('p')!.textContent?.trim()).toBe('Change your password.');
+            const glyph = note.querySelector('svg')!;
+            expect(glyph.getAttribute('aria-hidden')).toBe('true');
+            expect(glyph.getAttribute('class')).toContain('size-3.5');
+            expect(note.className).toContain('text-muted-foreground');
+            expect(note.className).toContain('text-xs');
+            wrapper.unmount();
+        });
+
+        it('draws a list as one paragraph per string', async () => {
+            const wrapper = await open({ note: ['First.', 'Second.'] });
+            const lines = [...noteEl()!.querySelectorAll('p')].map((p) => p.textContent?.trim());
+            expect(lines).toEqual(['First.', 'Second.']);
+            wrapper.unmount();
+        });
+
+        it('draws nothing for an empty string or an empty list', async () => {
+            const a = await open({ note: '' });
+            expect(noteEl()).toBeNull();
+            a.unmount();
+            document.body.innerHTML = '';
+            const b = await open({ note: [] });
+            expect(noteEl()).toBeNull();
+            b.unmount();
+        });
+
+        it('sits after the warning and before the refusal, and is neutral in every tone', async () => {
+            const wrapper = await open({
+                tone: 'danger',
+                warning: 'Parts are cancelled.',
+                note: 'Tell the customer.',
+                error: 'Refused.',
+            });
+            const order = [
+                'confirm-dialog-warning',
+                'confirm-dialog-note',
+                'confirm-dialog-error',
+            ].map((id) => document.querySelector(`[data-testid="${id}"], [data-slot="${id}"]`)!);
+            expect(order[0]!.compareDocumentPosition(order[1]!)).toBe(
+                Node.DOCUMENT_POSITION_FOLLOWING,
+            );
+            expect(order[1]!.compareDocumentPosition(order[2]!)).toBe(
+                Node.DOCUMENT_POSITION_FOLLOWING,
+            );
+            expect(noteEl()!.className).not.toContain('destructive');
+            wrapper.unmount();
+        });
+
+        it('is part of the dialog description, with the warning, in the order drawn', async () => {
+            const wrapper = await open({
+                description: 'Signs the tablet out.',
+                warning: 'Parts are cancelled.',
+                note: ['Tell the customer.', 'Check the bench.'],
+            });
+            expect(described()).toBe(
+                'Signs the tablet out. Parts are cancelled. Tell the customer. Check the bench.',
+            );
+            wrapper.unmount();
+            document.body.innerHTML = '';
+            const bare = await open({ note: 'Only a note.' });
+            expect(described()).toBe('Only a note.');
+            bare.unmount();
+            document.body.innerHTML = '';
+            const none = await open({ note: '' });
+            expect(described()).toBe('Delete the repair job?');
+            none.unmount();
         });
     });
 });

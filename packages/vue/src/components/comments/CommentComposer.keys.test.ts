@@ -27,6 +27,17 @@ async function at(props: Record<string, unknown> = {}) {
     return wrapper;
 }
 
+/** What the clearing case drives of the editor the library hangs on its editable area. */
+type Clearable = HTMLElement & {
+    editor: {
+        commands: {
+            insertContent(text: string): boolean;
+            selectAll(): boolean;
+            deleteSelection(): boolean;
+        };
+    };
+};
+
 const area = (wrapper: Awaited<ReturnType<typeof at>>) =>
     wrapper.get('[role="textbox"]').element as HTMLElement;
 
@@ -42,6 +53,16 @@ function sendKey(target: HTMLElement): KeyboardEvent {
 }
 
 describe('CommentComposer keys', () => {
+    it('reports a typed draft cleared again as an empty string', async () => {
+        const wrapper = await at({ modelValue: '' });
+        const { editor } = area(wrapper) as Clearable;
+        editor.commands.insertContent('Spoke');
+        editor.commands.selectAll();
+        editor.commands.deleteSelection();
+        await settle();
+        expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['']);
+    });
+
     it('sends on Ctrl+Enter with the body and the level, as the button does', async () => {
         const wrapper = await at();
         sendKey(area(wrapper));

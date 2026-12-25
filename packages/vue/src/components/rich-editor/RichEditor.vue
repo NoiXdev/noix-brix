@@ -1,4 +1,10 @@
-<script setup lang="ts">
+<script lang="ts">
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+</script>
+
+<script setup lang="ts" generic="F extends RichEditorFormat = 'html'">
 import {
     formatLabel,
     isMergeFieldToken,
@@ -14,6 +20,7 @@ import {
     Editor,
     EditorContent,
     Extension,
+    getSchema,
     InputRule,
     Node as EditorNode,
     PasteRule,
@@ -40,17 +47,25 @@ import {
 } from './presets';
 import type { UploadController } from './richEditorUpload';
 import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
-
-// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
-// types reads this file.
-declare const process: { env: { NODE_ENV?: string } };
+import {
+    type RichEditorEmitted,
+    type RichEditorFormat,
+    type JsonEditor,
+    type RichEditorJson,
+    type RichEditorValue,
+    htmlOf,
+    isBlank,
+    readsJson,
+    sameHtml,
+    sameJson,
+} from './value';
 
 /** What the presets' run time module holds; reached by `import()` only. */
 type PresetRuntime = typeof import('./presetRuntime');
 
 /**
  * A rich text editor: six actions on a toolbar over an editable area, two-way bound to
- * `modelValue` as HTML.
+ * `modelValue` as HTML, or with `format="json"` as the editor library's JSON document.
  *
  * **THE DOOR.** This family carries the editor library as optional peer dependencies, so it is
  * not on the root barrel (ADR 0014): import it from `@noix-dev/brix-vue/rich-editor`, and install
@@ -63,23 +78,24 @@ type PresetRuntime = typeof import('./presetRuntime');
  * and by stored HTML, which is why the content styles below cover more than six.
  *
  * **`features` NARROWS IT.** Given, the list is an allowlist over the schema and the toolbar
- * together (core's `richEditorKitOptions` and `richEditorToolbar`): a mark or node it leaves out
- * is not in the schema, so its button is not drawn, its shortcut does nothing, and pasted or
- * seeded HTML that carries it is parsed without it. `extensions` adds the consumer's own after
- * the kit, and `toolbarActions` the consumer's own buttons after the built-in ones. A toolbar
- * that holds more than today's six wraps inside the box rather than being cut by it, and a
- * toolbar with nothing in it is not drawn at all.
+ * together (core's `richEditorKitOptions` and `richEditorToolbar`): a mark or node it leaves out is
+ * not in the schema, so its button is not drawn, its shortcut does nothing, and pasted or seeded
+ * HTML that carries it is parsed without it. `preserve` names what the schema keeps beside it for
+ * reading only (no button, shortcut, typed or paste rule), so a stored value loses nothing the list
+ * does not draw. `extensions` adds the consumer's own after the kit, and `toolbarActions` the
+ * consumer's own buttons after the built-in ones. A toolbar that holds more than today's six wraps
+ * inside the box rather than being cut by it, and a toolbar with nothing in it is not drawn at all.
  *
  * **WHAT THE HTML CAN CARRY**, so that a server's allowlist can be written from it. Every mode
  * writes `p` and `br`, which are always in the schema, and drops every `style`, `id` and `on*`
- * attribute and every element the schema does not hold. Restricted (`features` given): the
- * elements the list names (`strong`, `em`, `u`, `s`, `code`, `h1`-`h6`, `ul`, `ol`, `li`,
- * `blockquote`, `pre > code`, `hr`, `a`) and no attribute but a link's: `a[href]`, with the
- * fixed `target="_blank"` and `rel="noreferrer noopener"`. A pasted or seeded link's own
- * `target`, `rel`, `class` and `title`, a list's `start` and `type` and a code block's language
- * class are not kept. Not restricted: every element above, and the kit's attributes as the
- * library parses them: `a[href,target,rel,class,title]` (the fixed pair only where the content
- * names none), `ol[start,type]` and `pre > code[class="language-…"]`.
+ * attribute and every element the schema does not hold. Restricted (`features` given): the elements
+ * the list and `preserve` name (`strong`, `em`, `u`, `s`, `code`, `h1`-`h6`, `ul`, `ol`, `li`,
+ * `blockquote`, `pre > code`, `hr`, `a`) and no attribute but a link's: `a[href]`, with the fixed
+ * `target="_blank"` and `rel="noreferrer noopener"`. A pasted or seeded link's own `target`, `rel`,
+ * `class` and `title`, a list's `start` and `type` and a code block's language class are not kept.
+ * Not restricted: every element above, and the kit's attributes as the library parses them:
+ * `a[href,target,rel,class,title]` (the fixed pair only where the content names none),
+ * `ol[start,type]` and `pre > code[class="language-…"]`.
  *
  * **COLOUR.** Every colour here is a role or a share of one, and the content styles are brix's
  * own: the ported source named a typography plugin that was installed nowhere, so its lists had
@@ -129,6 +145,34 @@ type PresetRuntime = typeof import('./presetRuntime');
  * `escape` and `submit` report Escape and Ctrl+Enter or Cmd+Enter (with `submitKey` `enter`, a
  * plain Enter too) in the editable area.
  *
+ * **`format="json"` BINDS THE LIBRARY'S OWN DOCUMENT**, `RichEditorJson` (its `JSONContent`):
+ * the value seeds the editor as JSON and every edit emits `getJSON()`, so a node keeps every
+ * attribute its schema holds, which HTML may not carry. A value from outside is compared with the
+ * document as a structure, read through the schema, never as text: a new object equal to the
+ * document (keys in another order, a default attribute left out) changes nothing and leaves the
+ * caret where it is. `null` is the empty document. The presets write `mention` (`attrs.id`,
+ * `attrs.label`), `image` (`attrs.src`, `attrs.alt`), `table`, `tableRow`, `tableHeader` and
+ * `tableCell` (`attrs.colspan`, `attrs.rowspan`) and `mergeField` (`attrs.token`: in JSON a node,
+ * never `{{token}}` text, and text that spells one stays text); an upload's block is drawn over
+ * the text and never written. A link's `href` and a picture's `src` are drawn only where the
+ * schemes above allow them, as for HTML, though the JSON keeps what it was given. The value is
+ * read, not validated: an attribute the schema does not define is dropped, and whether a node may
+ * stand where it does is not checked. A JSON value the schema cannot read (a node or mark of a
+ * preset not given, or one `features` leaves out) is never flattened and never handed to the
+ * library: the empty document is drawn in its place, held read-only, the console says so and
+ * nothing is emitted, until a value the schema reads arrives. `format` is read once, as the
+ * schema is.
+ *
+ * **AN EMPTY DOCUMENT IS `''` IN HTML.** While the document is one empty text block (the
+ * placeholder's state), the HTML form reports `''`, so an editor typed in and cleared reports what
+ * an untouched empty one is given; `'<p></p>'` given back is the same document and re-seeds
+ * nothing. An emptied heading or code block is two blocks, because the editor keeps a paragraph
+ * after it, and reports its markup (`<h2></h2><p></p>`), so a check for a blank value reads it with
+ * `isBlankBody` rather than comparing it with `''`. The JSON form always reports a document, never
+ * `null`, because what it reports is typed as one: an emptied editor reports its one empty block
+ * (`{ type: 'doc', content: [{ type: 'paragraph' }] }` for a paragraph), and `null` given back
+ * equals that.
+ *
  * **`update:modelValue` is the editor's own edits only.** A value arriving from outside re-seeds
  * the document with `emitUpdate: false`, so a parent that resets the field is not told what it
  * just wrote. `editor` is exposed for a consumer that needs a command this toolbar does not
@@ -144,8 +188,17 @@ type PresetRuntime = typeof import('./presetRuntime');
 
 const props = defineProps<
     {
-        /** The document as HTML. */
-        modelValue: string;
+        /**
+         * The document: HTML (`''` for the empty document, which is also what an emptied editor
+         * reports), or with `format="json"` the library's JSON (`null` for the empty document).
+         */
+        modelValue: RichEditorValue<F>;
+        /**
+         * The form `modelValue` is bound in: `html` (the default) or `json`, the library's own
+         * document, which keeps every attribute of every node. Read once, when the component is
+         * created; remount with a `key` to bind the other.
+         */
+        format?: F;
         /**
          * Attributes for the editable area itself — the element the library creates, which no
          * template here can reach. It is how a field names the control: `id`, `aria-label`,
@@ -166,9 +219,21 @@ const props = defineProps<
          * Read once, when the component is created: the schema of a running editor cannot change,
          * so a later change does nothing. Remount with a `key` to build another. A seeded value is
          * not reported back, so the first edit's HTML is the first to show formatting the list
-         * dropped.
+         * dropped; `preserve` keeps what a stored value carries.
          */
         features?: readonly RichEditorFeature[];
+        /**
+         * The marks and nodes the schema keeps beside `features` for reading only, so a stored
+         * value's headings, quotes, struck or code text are drawn and written back unchanged by its
+         * first edit, while nothing authors more: what only this list names has no button, no
+         * keyboard shortcut, no typed rule and no paste rule, and a link it alone keeps is made
+         * from no typed or pasted URL. Copying, pasting and dragging content that already carries
+         * it keep it, because the schema reads it, and Enter and Tab still work inside a stored
+         * list. It keeps only the attributes a restricted editor keeps. The same tokens as
+         * `features`; `clearFormatting`, a button only, is ignored. Without `features` it changes
+         * nothing, because the whole kit is there. Read once, as `features` is.
+         */
+        preserve?: readonly RichEditorFeature[];
         /**
          * The consumer's own editor extensions, added after the kit and the link. Read once, when
          * the editor is built. They are outside the `features` allowlist, as the exposed `editor`
@@ -249,8 +314,8 @@ const props = defineProps<
 >();
 
 const emit = defineEmits<{
-    /** Called with the document as HTML after every edit. */
-    (e: 'update:modelValue', html: string): void;
+    /** Called with the document after every edit: HTML, or with `format="json"` its JSON. */
+    (e: 'update:modelValue', value: RichEditorEmitted<F>): void;
     /**
      * A preset's library could not be loaded: the editor is drawn without the presets. Emitted
      * once, with the reason. The editor is then editable only when the value loses nothing
@@ -348,8 +413,15 @@ const linkOpen = ref(false);
 // Set when the presets failed over a value the plain schema would flatten: nothing edits it.
 const locked = ref(false);
 
-/** Nothing edits the text: the presets' failure locked it, or the caller made it read-only. */
-const held = computed(() => locked.value || props.readonly === true);
+// Set while a JSON value holds a node or a mark the schema does not: nothing edits the empty
+// document drawn in its place. Cleared by the next value the schema reads.
+const unreadable = ref(false);
+
+/**
+ * Nothing edits the text: the presets' failure locked it, its JSON value could not be read, or the
+ * caller made it read-only.
+ */
+const held = computed(() => locked.value || unreadable.value || props.readonly === true);
 
 /**
  * What the editable area carries: the family's content styles, and whatever the consumer needs
@@ -377,19 +449,6 @@ function placeholderText(): string | undefined {
     return props.placeholder === undefined || props.placeholder === ''
         ? undefined
         : props.placeholder;
-}
-
-/** Whether a document is one empty text block, the state the placeholder is drawn in. */
-function isBlank(doc: {
-    childCount: number;
-    firstChild: { isTextblock: boolean; content: { size: number } } | null;
-}): boolean {
-    return (
-        doc.childCount === 1 &&
-        doc.firstChild !== null &&
-        doc.firstChild.isTextblock &&
-        doc.firstChild.content.size === 0
-    );
 }
 
 /**
@@ -511,7 +570,71 @@ if (
             'anything else. Give it an array, or leave it out.',
     );
 }
-const kitOptions = richEditorKitOptions(features);
+// Read once, as `features` is, and treated the same way when it is not a list.
+const preserve = Array.isArray(props.preserve) ? [...props.preserve] : undefined;
+if (
+    props.preserve !== undefined &&
+    !Array.isArray(props.preserve) &&
+    process.env.NODE_ENV !== 'production'
+) {
+    console.warn(
+        'Warning: `RichEditor` takes `preserve` as a list, and keeps nothing beside `features` for ' +
+            'anything else. Give it an array, or leave it out.',
+    );
+}
+const kitOptions = richEditorKitOptions(features, preserve);
+
+// Read once, as the schema is: a running editor bound in one form is not handed the other.
+const json = props.format === 'json';
+
+/** The document as the bound form writes it: `''` for an empty one in HTML (`htmlOf`). */
+function written(current: JsonEditor): RichEditorEmitted<F> {
+    return (json ? current.getJSON() : htmlOf(current)) as RichEditorEmitted<F>;
+}
+
+/**
+ * The value as the editor is seeded with it: HTML through the merge fields, JSON as it is, and
+ * the empty document in place of a JSON value the schema does not read, which never reaches the
+ * library.
+ */
+function seed(value: RichEditorValue<F>, readable: boolean): string | RichEditorJson | null {
+    if (!json) return prepare(value as string);
+    return readable ? (value as RichEditorJson | null) : null;
+}
+
+/**
+ * Whether a value is the document already: the same HTML (`''` or the library's own for an empty
+ * one, `sameHtml`), or the same JSON structure.
+ */
+function holds(value: RichEditorValue<F>, current: JsonEditor): boolean {
+    return json
+        ? sameJson(value as RichEditorJson | null, current)
+        : sameHtml(value as string, current);
+}
+
+/**
+ * Holds the editor read-only while its JSON value could not be read, and says so once each time
+ * it starts, so that the empty document drawn in its place is never emitted over it. A value read
+ * cleanly lets it go: the editor is editable again unless the presets' failure or `readonly`
+ * holds it.
+ */
+function holdUnread(current: Editor, bad: boolean): void {
+    if (!json) return;
+    if (bad) {
+        current.setEditable(false, false);
+        if (unreadable.value) return;
+        unreadable.value = true;
+        console.error(
+            '`RichEditor` could not read its JSON value: it holds a node or a mark this editor ' +
+                'does not (a preset not given, or one `features` leaves out). It is drawn ' +
+                'read-only and emits nothing until a value it reads is given.',
+        );
+        return;
+    }
+    if (!unreadable.value) return;
+    unreadable.value = false;
+    if (!locked.value && props.readonly !== true) current.setEditable(true, false);
+}
 
 // The four presets, read once as `features` is.
 const mentions = props.mentions;
@@ -658,34 +781,42 @@ const wraps = computed(() => features !== undefined || actions.value.length > 0)
 
 let unmounted = false;
 
-/** Builds the editor from the kit, the presets' extensions and the consumer's own. */
-function build(added: readonly AnyExtension[], editable = true): void {
+/**
+ * Builds the editor from the kit, the presets' extensions and the consumer's own, and says
+ * whether its schema read the value (always, for HTML).
+ */
+function build(added: readonly AnyExtension[], editable = true): boolean {
+    const extensions = [
+        ...editorKit(kitOptions, features !== undefined),
+        ...added,
+        // Read once, as the schema is.
+        ...(props.extensions ?? []),
+    ];
+    // Read here rather than at setup, so a value that arrived in between is the one seeded.
+    const value = props.modelValue;
+    const readable = !json || readsJson(value as RichEditorJson | null, getSchema(extensions));
     editor.value = new Editor({
-        // Read here rather than at setup, so a value that arrived in between is the one seeded.
-        content: prepare(props.modelValue),
-        extensions: [
-            ...editorKit(kitOptions, features !== undefined),
-            ...added,
-            // Read once, as the schema is.
-            ...(props.extensions ?? []),
-        ],
+        content: seed(value, readable),
+        extensions,
         editable: editable && props.readonly !== true,
         editorProps: editorProps(),
         // An editor held read-only is never reported, whatever ran a command on it.
         onUpdate: ({ editor: changed }) => {
-            if (changed.isEditable) emit('update:modelValue', changed.getHTML());
+            if (changed.isEditable) emit('update:modelValue', written(changed));
         },
         onTransaction: () => {
             transactions.value += 1;
         },
     });
+    return readable;
 }
 
 onMounted(() => {
     // No preset: today's editor, built at once. A preset: built once its libraries arrive, and
     // not at all if the component is gone by then.
     if (!presets) {
-        build([]);
+        const readable = build([]);
+        if (editor.value !== undefined) holdUnread(editor.value, !readable);
         return;
     }
     void loadRuntime();
@@ -761,7 +892,11 @@ async function loadRuntime(): Promise<void> {
         presetClass = '';
         build([], false);
         const plain = editor.value;
-        const editable = plain !== undefined && roundTrips(props.modelValue, plain);
+        const editable =
+            plain !== undefined &&
+            (json
+                ? sameJson(props.modelValue as RichEditorJson | null, plain)
+                : roundTrips(props.modelValue as string, plain));
         if (editable && props.readonly !== true) plain.setEditable(true, false);
         locked.value = !editable;
         console.error(
@@ -781,7 +916,8 @@ async function loadRuntime(): Promise<void> {
         return;
     }
     runtime.value = loaded;
-    build(added);
+    const readable = build(added);
+    if (editor.value !== undefined) holdUnread(editor.value, !readable);
 }
 
 // Whether the selection sits in code, where no chip goes: the Field menu is disabled there.
@@ -865,10 +1001,16 @@ watch(
     () => props.modelValue,
     (value) => {
         const current = editor.value;
-        if (!current || value === current.getHTML()) {
+        if (!current) return;
+        if (holds(value, current)) {
+            // The document already (an unreadable value's empty stand-in, given `null`): nothing
+            // to seed, but a hold ends all the same.
+            holdUnread(current, false);
             return;
         }
-        current.commands.setContent(prepare(value), { emitUpdate: false });
+        const readable = !json || readsJson(value as RichEditorJson | null, current.schema);
+        current.commands.setContent(seed(value, readable), { emitUpdate: false });
+        holdUnread(current, !readable);
     },
 );
 
@@ -898,12 +1040,14 @@ watch(
 );
 
 // Live, both ways, without an update: the parent is told nothing it did not do. A locked editor
-// stays locked.
+// stays locked, and an unreadable value stays held until a readable one arrives.
 watch(
     () => props.readonly === true,
     (readonly) => {
         const current = running();
-        if (current !== undefined && !locked.value) current.setEditable(!readonly, false);
+        if (current !== undefined && !locked.value && !unreadable.value) {
+            current.setEditable(!readonly, false);
+        }
     },
 );
 

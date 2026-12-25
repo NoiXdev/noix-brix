@@ -587,7 +587,8 @@ describe('RowActions', () => {
         // The listener is in the capture phase, so it sees a scroll on any element, the panel
         // included. The panel caps its height and scrolls inside that cap, so closing on its own
         // scroll would put the capped rows out of reach; a scroll on anything else still closes.
-        it('stays open when the panel itself scrolls, and closes for a scroll outside it', async () => {
+        // A box beside the row cannot move it (#191); a box that holds the row still closes it.
+        it('stays open for the panel, the row and a box beside it, closes round it', async () => {
             const { row } = await mountRow();
             await rightClick(row);
             const panel = menuOf();
@@ -606,14 +607,28 @@ describe('RowActions', () => {
             await settle();
             expect(menuOf()).not.toBeNull();
 
+            // The row's own scroll, and a box inside it, move what is in the row, not the row.
+            act(() => {
+                row.dispatchEvent(new Event('scroll', { bubbles: false }));
+                row.firstElementChild!.dispatchEvent(new Event('scroll', { bubbles: false }));
+            });
+            await settle();
+            expect(menuOf()).not.toBeNull();
+
             const elsewhere = document.createElement('div');
             document.body.appendChild(elsewhere);
             act(() => {
                 elsewhere.dispatchEvent(new Event('scroll', { bubbles: false }));
             });
             await settle();
-            expect(menuOf()).toBeNull();
+            expect(menuOf()).not.toBeNull();
             elsewhere.remove();
+
+            act(() => {
+                row.parentElement!.dispatchEvent(new Event('scroll', { bubbles: false }));
+            });
+            await settle();
+            expect(menuOf()).toBeNull();
         });
 
         it('anchors the kebab path to the kebab and the right-click path to the cursor', async () => {
