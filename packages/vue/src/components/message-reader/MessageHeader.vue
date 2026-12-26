@@ -80,6 +80,8 @@ defineOptions({ inheritAttrs: false });
  * one emits `action` with its key. There is no destructive look: a delete is a ghost icon button.
  * A disabled action with a reason stays focusable and says why: a button by the shipped
  * `disabledReason`, a row in "More" by being described by its reason, faded, and choosing nothing.
+ * A row's glyph and label are one group at the row's start, the glyph at 14px (`size-3.5`), so a
+ * reason still goes to the row's end.
  *
  * Attributes and `class` land on the root. The width is read after mount, so a server and the
  * first render draw the wide header.

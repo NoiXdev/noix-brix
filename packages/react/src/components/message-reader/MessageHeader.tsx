@@ -32,6 +32,8 @@ import {
     MESSAGE_HEADER_LIST,
     MESSAGE_HEADER_META,
     MESSAGE_HEADER_MENU_FADED,
+    MESSAGE_HEADER_MENU_ICON,
+    MESSAGE_HEADER_MENU_LABEL,
     MESSAGE_HEADER_META_ITEM,
     MESSAGE_HEADER_MORE,
     MESSAGE_HEADER_NAME,
@@ -164,7 +166,9 @@ function names(
  * its key. There is no destructive look: a delete is a ghost icon button. A disabled action with a
  * reason stays focusable and says why: a button by the shipped `disabledReason`, a row in "More"
  * by being described by its reason, faded, and choosing nothing (the menu part writes the row's
- * `aria-disabled` itself, so the row carries `data-disabled-reason` instead).
+ * `aria-disabled` itself, so the row carries `data-disabled-reason` instead). A row's glyph and
+ * label are one group at the row's start, the glyph at 14px (`size-3.5`), so a reason still goes to
+ * the row's end.
  *
  * Other props and `className` land on the root. The width is read after mount.
  */
@@ -318,17 +322,24 @@ export function MessageHeader({
                                         else onAction?.(action.key);
                                     }}
                                 >
-                                    {Icon && (
-                                        <Icon
-                                            aria-hidden="true"
-                                            className={reason && MESSAGE_HEADER_MENU_FADED}
-                                        />
-                                    )}
+                                    {/* The glyph and the label as one group at the row's
+                                        start, so a reason still goes to its end. */}
                                     <span
                                         id={reason ? `${labelId}-i:${index}` : undefined}
-                                        className={reason && MESSAGE_HEADER_MENU_FADED}
+                                        className={Icon ? MESSAGE_HEADER_MENU_LABEL : undefined}
                                     >
-                                        {action.label}
+                                        {Icon && (
+                                            <Icon
+                                                aria-hidden="true"
+                                                className={cn(
+                                                    MESSAGE_HEADER_MENU_ICON,
+                                                    reason && MESSAGE_HEADER_MENU_FADED,
+                                                )}
+                                            />
+                                        )}
+                                        <span className={reason && MESSAGE_HEADER_MENU_FADED}>
+                                            {action.label}
+                                        </span>
                                     </span>
                                     {reason && (
                                         <span

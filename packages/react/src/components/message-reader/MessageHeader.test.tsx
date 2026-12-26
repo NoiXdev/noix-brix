@@ -23,6 +23,11 @@ const ACTIONS: MessageAction[] = [
     { key: 'delete', label: 'Delete', iconOnly: true },
 ];
 
+/** A glyph with no size of its own, as an icon component a caller passes may be. */
+function FlagGlyph(props: { className?: string; 'aria-hidden'?: boolean | 'true' }) {
+    return <svg viewBox="0 0 24 24" data-glyph="flag" {...props} />;
+}
+
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
@@ -263,6 +268,44 @@ describe('MessageHeader', () => {
         expect(document.querySelector('[role="menu"]')).not.toBeNull();
     });
 
+    // Fails if: a "More" row hands its glyph and its label to the row as two children, which the
+    // row's `justify-between` puts at its two ends, or leaves the glyph unsized (#252).
+    it("keeps a More row's glyph and label together at its start, the glyph at 14px", () => {
+        const header = draw({
+            actions: [
+                ...ACTIONS,
+                { key: 'flag', label: 'Flag', icon: FlagGlyph },
+                { key: 'pin', label: 'Pin', icon: FlagGlyph, disabledReason: 'Only one pin' },
+                { key: 'mark', label: 'Mark as read' },
+            ],
+        });
+        const more = header.querySelector('[data-action="more"]')!;
+        fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+        const row = document.querySelector<HTMLElement>('[role="menuitem"][data-action="flag"]')!;
+        expect(row.children).toHaveLength(1);
+        const group = row.children[0] as HTMLElement;
+        expect(group.className).toBe('flex items-center gap-2.5');
+        const glyph = group.querySelector('svg')!;
+        expect(glyph.getAttribute('class')).toBe('size-3.5 shrink-0 opacity-80');
+        expect(glyph.getAttribute('aria-hidden')).toBe('true');
+        expect(group.textContent).toBe('Flag');
+        // A reasoned row keeps its reason at the row's end, beside the group; its glyph and words
+        // are drawn at half strength.
+        const pinned = document.querySelector<HTMLElement>('[role="menuitem"][data-action="pin"]')!;
+        expect([...pinned.children].map((child) => child.tagName)).toEqual(['SPAN', 'SPAN']);
+        expect(pinned.children[0]!.querySelector('svg')?.getAttribute('class')).toBe(
+            'size-3.5 shrink-0 opacity-50',
+        );
+        expect(pinned.children[1]!.textContent).toBe('Only one pin');
+        expect(document.getElementById(pinned.getAttribute('aria-labelledby')!)).toBe(
+            pinned.children[0],
+        );
+        // A row without a glyph draws its label alone, with no group look.
+        const plain = document.querySelector<HTMLElement>('[role="menuitem"][data-action="mark"]')!;
+        expect(plain.children[0]!.getAttribute('class') ?? '').toBe('');
+        expect(plain.textContent).toBe('Mark as read');
+    });
+
     it('builds the ids of a reasoned row from its place, whatever its key holds', () => {
         const header = draw({
             actions: [
@@ -305,7 +348,7 @@ describe('MessageHeader', () => {
         expect(
             screen.getByRole('menuitem', { name: 'Export', description: 'Only for the owner' }),
         ).toBe(row);
-        expect(row.querySelector('span')?.className).toBe('opacity-50');
+        expect(row.querySelector('span > span')?.className).toBe('opacity-50');
         const moved = document.querySelector('[role="menuitem"][data-action="move"]')!;
         expect(moved.hasAttribute('data-disabled')).toBe(true);
         fireEvent.click(row);

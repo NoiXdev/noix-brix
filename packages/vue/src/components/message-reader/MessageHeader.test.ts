@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSSRApp, h, nextTick } from 'vue';
+import { createSSRApp, defineComponent, h, nextTick } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import type { MessageAddress } from '@noix-dev/brix-core';
 import MessageHeader from './MessageHeader.vue';
@@ -23,6 +23,12 @@ const ACTIONS: MessageAction[] = [
     { key: 'print', label: 'Print' },
     { key: 'delete', label: 'Delete', iconOnly: true },
 ];
+
+/** A glyph with no size of its own, as an icon component a caller passes may be. */
+const FlagGlyph = defineComponent({
+    name: 'FlagGlyph',
+    setup: () => () => h('svg', { viewBox: '0 0 24 24', 'data-glyph': 'flag' }),
+});
 
 let wrapper: VueWrapper | undefined;
 afterEach(() => {
@@ -287,7 +293,7 @@ describe('MessageHeader', () => {
         const label = document.getElementById(row.getAttribute('aria-labelledby')!);
         expect(label?.textContent?.trim()).toBe('Export');
         expect(row.contains(label)).toBe(true);
-        expect(row.querySelector('span')?.className).toBe('opacity-50');
+        expect(row.querySelector('span > span')?.className).toBe('opacity-50');
         const moved = document.body.querySelector<HTMLElement>('[data-action="move"]')!;
         expect(moved.hasAttribute('aria-labelledby')).toBe(false);
         expect(moved.hasAttribute('data-disabled')).toBe(true);
@@ -295,6 +301,44 @@ describe('MessageHeader', () => {
         await flushPromises();
         expect(header.emitted('action')).toBeUndefined();
         expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
+    });
+
+    // Fails if: a "More" row hands its glyph and its label to the row as two children, which the
+    // row's `justify-between` puts at its two ends, or leaves the glyph unsized (#252).
+    it("keeps a More row's glyph and label together at its start, the glyph at 14px", async () => {
+        const header = render({
+            actions: [
+                ...ACTIONS,
+                { key: 'flag', label: 'Flag', icon: FlagGlyph },
+                { key: 'pin', label: 'Pin', icon: FlagGlyph, disabledReason: 'Only one pin' },
+                { key: 'mark', label: 'Mark as read' },
+            ],
+        });
+        await header.get('[data-action="more"]').trigger('click');
+        await flushPromises();
+        const row = document.body.querySelector<HTMLElement>('[data-action="flag"]')!;
+        expect(row.children).toHaveLength(1);
+        const group = row.children[0] as HTMLElement;
+        expect(group.className).toBe('flex items-center gap-2.5');
+        const glyph = group.querySelector('svg')!;
+        expect(glyph.getAttribute('class')).toBe('size-3.5 shrink-0 opacity-80');
+        expect(glyph.getAttribute('aria-hidden')).toBe('true');
+        expect(group.textContent?.trim()).toBe('Flag');
+        // A reasoned row keeps its reason at the row's end, beside the group; its glyph and words
+        // are drawn at half strength.
+        const pinned = document.body.querySelector<HTMLElement>('[data-action="pin"]')!;
+        expect(Array.from(pinned.children).map((child) => child.tagName)).toEqual(['SPAN', 'SPAN']);
+        expect(pinned.children[0]!.querySelector('svg')?.getAttribute('class')).toBe(
+            'size-3.5 shrink-0 opacity-50',
+        );
+        expect(pinned.children[1]!.textContent?.trim()).toBe('Only one pin');
+        expect(document.getElementById(pinned.getAttribute('aria-labelledby')!)).toBe(
+            pinned.children[0],
+        );
+        // A row without a glyph draws its label alone, with no group look.
+        const plain = document.body.querySelector<HTMLElement>('[data-action="mark"]')!;
+        expect(plain.children[0]!.getAttribute('class') ?? '').toBe('');
+        expect(plain.textContent?.trim()).toBe('Mark as read');
     });
 
     it('builds the ids of a reasoned row from its place, whatever its key holds', async () => {

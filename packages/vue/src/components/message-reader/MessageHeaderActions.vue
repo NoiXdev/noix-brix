@@ -8,6 +8,8 @@ import {
     MESSAGE_HEADER_ACTIONS,
     MESSAGE_HEADER_ACTIONS_BELOW,
     MESSAGE_HEADER_MENU_FADED,
+    MESSAGE_HEADER_MENU_ICON,
+    MESSAGE_HEADER_MENU_LABEL,
 } from './messageReaderClasses';
 import type { MessageAction } from './types';
 
@@ -18,7 +20,8 @@ import type { MessageAction } from './types';
  * reason stays focusable, is described by its reason, draws its glyph and words faded and chooses
  * nothing (the menu part writes the row's `aria-disabled` itself, from `disabled`, so the row
  * carries `data-disabled-reason` instead); one that is unavailable without a reason is disabled,
- * and skipped.
+ * and skipped. A row's glyph and label are one group at the row's start, the glyph at 14px
+ * (`size-3.5`), so a reason still goes to the row's end.
  */
 const props = defineProps<{
     /** The actions, split into the row and "More". */
@@ -92,17 +95,25 @@ function choose(action: MessageAction, event: Event): void {
                     :data-action="action.key"
                     @select="choose(action, $event)"
                 >
-                    <component
-                        :is="action.icon"
-                        v-if="action.icon"
-                        aria-hidden="true"
-                        :class="action.disabledReason && MESSAGE_HEADER_MENU_FADED"
-                    />
                     <span
                         :id="action.disabledReason ? labelId(index) : undefined"
-                        :class="action.disabledReason && MESSAGE_HEADER_MENU_FADED"
-                        >{{ action.label }}</span
+                        :class="action.icon ? MESSAGE_HEADER_MENU_LABEL : undefined"
                     >
+                        <component
+                            :is="action.icon"
+                            v-if="action.icon"
+                            aria-hidden="true"
+                            :class="
+                                cn(
+                                    MESSAGE_HEADER_MENU_ICON,
+                                    action.disabledReason && MESSAGE_HEADER_MENU_FADED,
+                                )
+                            "
+                        />
+                        <span :class="action.disabledReason && MESSAGE_HEADER_MENU_FADED">{{
+                            action.label
+                        }}</span>
+                    </span>
                     <span
                         v-if="action.disabledReason"
                         :id="reasonId(index)"

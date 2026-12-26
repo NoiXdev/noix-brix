@@ -21,6 +21,13 @@ export const MESSAGE_HEADER_ACTIONS = 'ms-auto flex flex-wrap items-center gap-1
 export const MESSAGE_HEADER_ACTIONS_BELOW = 'order-1 ms-0';
 /** The glyph and the words of a "More" row that is unavailable with a reason; the reason is not. */
 export const MESSAGE_HEADER_MENU_FADED = 'opacity-50';
+/**
+ * A "More" row's glyph and label, kept together at the row's start (the row lays its children out
+ * at its two ends, for a label and a hint), 10px apart, as the row actions' menu draws them.
+ */
+export const MESSAGE_HEADER_MENU_LABEL = 'flex items-center gap-2.5';
+/** A "More" row's glyph: 14px, a little quieter than the label's ink, as the row actions' menu. */
+export const MESSAGE_HEADER_MENU_ICON = 'size-3.5 shrink-0 opacity-80';
 /** The sender's row: the face, the name and address, the date at its end. */
 export const MESSAGE_HEADER_FROM = 'order-1 flex min-w-0 basis-full items-start gap-2.5';
 /** The sender's name and address. */
