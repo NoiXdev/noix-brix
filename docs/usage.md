@@ -147,6 +147,47 @@ the defaults stay what they were:
   and `dateRangeTo` labels and reads typing in those words, as well as `from` / `ab` and
   `until` / `bis`, so a catalogue that words them differently gets its own text read back.
 
+## Icons
+
+The glyphs the components draw are behind a path of their own, for your own markup: a
+navigation row's icon, a button's, a heading's. The root barrel does not export them, so an
+application that never imports the path carries none it does not draw.
+
+```vue
+<script setup lang="ts">
+import { NavItem } from '@noix-dev/brix-vue';
+import { CalendarDaysIcon } from '@noix-dev/brix-vue/icons';
+</script>
+
+<template>
+  <NavItem to="/bookings">
+    <template #icon><CalendarDaysIcon /></template>
+    Bookings
+  </NavItem>
+</template>
+```
+
+In React the path is `@noix-dev/brix-react/icons`, with the same names, and the row takes the
+glyph as its `icon` prop: `<NavItem to="/bookings" icon={<CalendarDaysIcon />}>Bookings</NavItem>`.
+
+Every glyph is an inline SVG on a 24 by 24 grid, drawn with a 2px stroke in `currentColor`, with
+round caps and round joins and no fill. Where a glyph deviates (`BoldIcon`'s 2.4 stroke, the
+filled dots of `ListIcon` and `MailDotIcon`), its own docblock says so. It is `aria-hidden` and not focusable, and `size-4`
+(16px) unless a class (`className` in React) says otherwise. All of these are defaults: your attributes win, so
+`stroke-width="3"` (`strokeWidth={3}` in React) draws at 3 and `aria-hidden="false"` puts the
+glyph in the accessibility tree, and a size class replaces `size-4`. Each name is a named export
+and the path has no side effects, so your bundler keeps only the glyphs you import. The set is
+the one the components need, not a general icon library; the reference lists every glyph under
+"Icons".
+
+**An icon of your own beside them** matches when it keeps the same drawing: a 24 by 24
+`viewBox`, `stroke-width="2"`, `stroke-linecap="round"`, `stroke-linejoin="round"`,
+`fill="none"` and `stroke="currentColor"`. **The navigation sizes the svg itself**: a row draws it at
+15px in an open column and 16px in the rail, and the phone tab bar at 20px, whatever class
+(`className`) the svg carries. A row dims the icon at rest
+and draws it at full strength on the current row. Hand the row the svg itself, not a wrapper
+around it, because the row sizes its direct svg child only.
+
 ## Check your templates strictly
 
 The package ships its `.vue` files, so your `vue-tsc` checks them under your own

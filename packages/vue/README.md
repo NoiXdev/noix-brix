@@ -176,7 +176,8 @@ turn is mapped: a skew or an uneven scale is not.
 Every family in the root barrel renders under a server and hydrates without a warning, and so do
 the `calendar-view`, `date-picker`, `date-range-picker`, `date-time-picker`, `gantt-chart`, `location-map`,
 `month-navigator`, `point-map`, `qr-code`, `recurrence-field`, `rich-editor`, `rule-builder` and `workflow-builder` paths. `chart`, `chat-composer`, `code-editor`, `comment-composer`, `image-crop-dialog` and `image-upload` are
-client-only: render them, and import the last two, on the client only.
+client-only: render them, and import the last two, on the client only. The `icons` path renders
+under a server too: its glyphs are plain inline SVG.
 
 Give the language, so the server writes dates, numbers and money in it:
 
@@ -309,6 +310,34 @@ import { PointMap } from '@noix-dev/brix-vue/point-map';
     <template #popup="{ point }">Open the jobs of {{ point.label }}</template>
 </PointMap>
 ```
+
+## Icons
+
+The glyphs the components draw are behind `@noix-dev/brix-vue/icons`, for your own markup; the root
+barrel does not export them. Each is a named export with no side effects, so your bundler keeps
+only the glyphs you import.
+
+```vue
+<script setup lang="ts">
+import { NavItem } from '@noix-dev/brix-vue';
+import { CalendarDaysIcon } from '@noix-dev/brix-vue/icons';
+</script>
+
+<template>
+  <NavItem to="/bookings">
+    <template #icon><CalendarDaysIcon /></template>
+    Bookings
+  </NavItem>
+</template>
+```
+
+Each glyph is an inline SVG on a 24 by 24 grid with a 2px `currentColor` stroke, round caps and
+joins and no fill, except where its own docblock names a deviation (`BoldIcon`'s 2.4 stroke, the
+filled dots of `ListIcon` and `MailDotIcon`); it is `aria-hidden` and `size-4` unless a class says
+otherwise, and your attributes win. A navigation row draws the svg at 15px in an open column and
+16px in the rail, and the phone tab bar at 20px, whatever class it carries, so an icon of your own
+matches when it keeps the same grid, stroke, caps and joins. The component reference lists every
+glyph under "Icons".
 
 ## Strict template checks
 

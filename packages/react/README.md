@@ -175,6 +175,29 @@ same library and peer, and takes the same tiles:
 import { PointMap } from '@noix-dev/brix-react/point-map';
 ```
 
+### Icons
+
+The glyphs the components draw are behind `@noix-dev/brix-react/icons`, for your own markup; the
+root barrel does not export them. Each is a named export with no side effects, so your bundler keeps
+only the glyphs you import.
+
+```tsx
+import { NavItem } from '@noix-dev/brix-react';
+import { CalendarDaysIcon } from '@noix-dev/brix-react/icons';
+
+<NavItem to="/bookings" icon={<CalendarDaysIcon />}>
+  Bookings
+</NavItem>;
+```
+
+Each glyph is an inline SVG on a 24 by 24 grid with a 2px `currentColor` stroke, round caps and
+joins and no fill, except where its own docblock names a deviation (`BoldIcon`'s 2.4 stroke, the
+filled dots of `ListIcon` and `MailDotIcon`); it is `aria-hidden` and `size-4` unless a `className`
+says otherwise, and your props win. A navigation row draws the svg at 15px in an open column and
+16px in the rail, and the phone tab bar at 20px, whatever `className` it carries, so an icon of your
+own matches when it keeps the same grid, stroke, caps and joins. The component reference lists every
+glyph under "Icons".
+
 ## What is exported today
 
 - `cn`: joins class lists and lets the last utility of a kind win.

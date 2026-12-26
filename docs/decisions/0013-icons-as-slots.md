@@ -97,3 +97,51 @@ glyph components in `icon/` into public API, so it should be a deliberate releas
 convenience, and the barrel test would be amended in the same change. The cost that cannot
 be undone cheaply is a missing slot: a component shipped without one forces a breaking
 change to add the override point.
+
+## Amendment of 2026-12-26: the glyphs are exported from a door of their own
+
+**Why.** A consumer drawing a navigation column needs an icon per row (`NavItem`'s `icon`, and
+the rail draws nothing else), and found neither our glyphs nor a word on which set to match. Each
+application then drew its own SVGs or picked a library, and the column mixed their weight and
+proportion with ours: the cost the Consequence above names, met in exactly the place where a
+row's icon sits beside ours (the tab bar's More entry, a group's chevron). The owner decided to
+export the glyphs, which is the additive path "If this turns out wrong" foresaw.
+
+**What is public now.** Every glyph of `icon/`, seventy-seven of them on the day this was written
+(the twelve and the six above are the counts of their own days, and the set did grow well past
+twelve without the hand-drawing becoming the burden that paragraph feared),
+under the same names in both packages, from `@noix-dev/brix-vue/icons` and
+`@noix-dev/brix-react/icons`. Their contract is the one above, now a promise: a 24 by 24 grid, a
+2px `currentColor` stroke with round caps and joins and no fill (where a glyph deviates,
+`BoldIcon`'s 2.4 stroke and the filled dots of `ListIcon` and `MailDotIcon`, its own docblock
+says so, and the icon suites pin that list), `aria-hidden`, not focusable,
+`size-4` by default, the caller's attributes (Vue) or props (React) bound last, and the class
+merged so that a size class replaces `size-4`. The door is `src/icons.ts`, outside
+`components/`, and re-exports `icon/index.ts` name for name; the directory itself stays internal,
+so it is still no family: it has no family file, no playground page and no facts bar, and the
+facts keep attributing its lines to the families that compose it. The glyphs are documented as a
+reference group, "Icons", in `docs/api/reference/functions.json`, with a one-line docblock each.
+`scripts/reference-api.mjs` takes the door's module as the group of everything it re-exports
+(`owns`), and reads a Vue glyph's docblock as it reads a family component's. The props-type rule
+(`propsTypes.test.ts`, a `<Name>Props` beside every component) does not reach them, because it
+walks the components the family files record, and the glyphs are in none: their props are
+`IconPassThrough` (Vue) and `SVGProps<SVGSVGElement>` (React), with no own prop to name.
+
+**What still holds.** The barrel exports no glyph, and the barrel test keeps failing on any name
+ending in `Icon` and on any glyph under another name; `entry.test.ts` in each package holds the
+door: the same names and the same objects as `icon/index.ts`, the `exports` entry, and named
+re-exports only. `pnpm parity:check` fails when the two packages' doors export different names. The slots stay the supported way to change an icon a component draws. No icon
+package becomes a dependency. The door has no side effects (`sideEffects` names `.css` files
+only), so a consumer's bundler keeps only the glyphs imported.
+
+**What it costs.** The glyphs are public API to maintain, in two packages that must keep the same
+names (`parity:check` holds them equal). Renaming one, removing one, or changing its drawing so that it no longer reads as what it
+names is now a breaking change, where before it was an internal edit; so is changing the
+contract (the grid, the stroke, the default size). A glyph a component stops drawing stays
+exported until a major release removes it. Every glyph added for a component is published the
+day it lands, because the door re-exports the whole directory: adding one is a public addition,
+and its name and its one-line description are written for a consumer. The set stays the one the
+components need: it is not a general icon library, and a request for a glyph no component draws
+is answered by the sizing guidance (in `docs/usage.md`, the door's docblock and `NavItem`'s
+`icon`), not by growing the set. If it ever has to become a library, the slots above still make
+that change invisible to the components.
