@@ -136,8 +136,8 @@ const showsList = computed(() => open.value && !props.disabled);
 
 /**
  * The quick-create row: offered for a non-empty trimmed term that names no option, compared as
- * `SearchSelect` compares it (trimmed, folded as the search folds: `foldSearch`), and never while the list is loading, which
- * draws no rows at all.
+ * `SearchSelect` compares it (trimmed, folded as the search folds: `foldSearch`), and never
+ * while the list is loading, which draws no rows at all.
  */
 const showCreate = computed(() => {
     const value = term.value.trim();

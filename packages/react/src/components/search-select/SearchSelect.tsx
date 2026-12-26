@@ -286,6 +286,19 @@ interface Placed {
  * keyboard is never left on a field that has just been removed. Put back by a pointer press, the
  * focus asks for no focus ring.
  *
+ * **Typing on the closed trigger starts the search.** A printable key on the focused trigger
+ * opens the list and puts that key in the search field, with the caret after it, so the list is
+ * filtered at once and the next key lands in the field (the select-only combobox's type-ahead).
+ * Space still opens the list empty, as a press does. A key with Ctrl or Meta held, and Alt with
+ * a plain letter or digit, stays a shortcut and opens nothing; a character AltGr (Windows, Linux)
+ * or Option (macOS) types, such as `@`, `€` or `ß`, opens the list like any other. A held key's
+ * repeats and a key an input method is composing open nothing, and neither does a key while the
+ * control is `disabled` or `loading` (a press and the arrows still open it while loading). A CJK
+ * input method's first key arrives as `Process` and seeds nothing, so its user opens the list
+ * first and composes in the search field. A consumer's `onKeyDown` runs first, and
+ * a `preventDefault()` there keeps the list shut. A key typed on the trigger while the list is
+ * open is added to the term.
+ *
  * **Focus stays in the control while the list is open.** A press anywhere on the panel but the
  * search field keeps the focus where it is, so the next Escape still closes the list alone. Focus
  * that leaves the trigger, the clear button and the panel by any other means (a script, a focus
@@ -745,7 +758,10 @@ export function SearchSelect({
     useLayoutEffect(() => {
         if (!open) return;
         position();
-        searchRef.current?.focus();
+        // The caret goes after the term: a key typed on the trigger opened the list with it.
+        const field = searchRef.current;
+        field?.focus();
+        field?.setSelectionRange(field.value.length, field.value.length);
         const track = { capture: true, passive: true } as const;
         window.addEventListener('scroll', position, track);
         window.addEventListener('resize', position);
@@ -767,8 +783,33 @@ export function SearchSelect({
 
     // Whether the list is open as far as `onOpenChange` was told, read in the same event.
     const listOpen = useRef(false);
+    // The term as last set, read in the same event: a second key typed on the trigger before the
+    // render is added to the first.
+    const termNow = useRef('');
+    termNow.current = term;
+    // A key typed on the trigger while the list is open asks for the focus in the search field.
+    const refocus = useRef(false);
 
-    function openMenu(): void {
+    /** Moves the focus into the search field with the caret after the term. */
+    function focusSearch(): void {
+        const field = searchRef.current;
+        if (field === null) return;
+        field.focus();
+        field.setSelectionRange(field.value.length, field.value.length);
+    }
+
+    useLayoutEffect(() => {
+        if (!refocus.current) return;
+        refocus.current = false;
+        focusSearch();
+    });
+
+    /**
+     * Opens the list. `seed` is a key typed on the closed trigger: it becomes the term, which
+     * then reads as typed (no highlight, and a debounced `onSearch` under `serverFilter` in place
+     * of `searchOnOpen`'s `''`, whose answer could otherwise overtake the term's).
+     */
+    function openMenu(seed = ''): void {
         if (disabled) {
             return;
         }
@@ -777,13 +818,17 @@ export function SearchSelect({
             listOpen.current = true;
             onOpenChange?.(true);
         }
-        setTerm('');
+        setTerm(seed);
+        termNow.current = seed;
         // Open over a value and the highlight starts on it, so the keyboard and the screen reader
         // begin where the choice is: on its option, or on the none row for `null`. A kept value
         // no option holds highlights nothing. The term is emptied here, so the none row is drawn.
+        // A seeded term highlights nothing, as typing does.
         const at = drawOrder(options).findIndex((o) => o.value === model);
         const openLead = noneWanted ? 1 : 0;
-        if (at >= 0) {
+        if (seed !== '') {
+            setActiveIndex(-1);
+        } else if (at >= 0) {
             setActiveIndex(at + openLead);
         } else {
             setActiveIndex(model === null && openLead > 0 ? 0 : -1);
@@ -791,7 +836,9 @@ export function SearchSelect({
         unpark();
         scrollToActive.current = true;
         position();
-        if (serverFilter && searchOnOpen) {
+        if (serverFilter && seed !== '') {
+            emitSearch(seed);
+        } else if (serverFilter && searchOnOpen) {
             onSearch?.('');
         }
     }
@@ -992,12 +1039,47 @@ export function SearchSelect({
         }
     }
 
+    /**
+     * The character a key types on the trigger, or `null`: for a key that types none (Tab,
+     * Escape, Enter, a dead key), for Space, which presses the button, for Ctrl or Meta held, for
+     * Alt with a plain letter or digit, unless AltGr is down, for a held key's repeats and for a
+     * key an input method is composing.
+     */
+    function typedKey(event: KeyboardEvent<HTMLButtonElement>): string | null {
+        if (event.repeat || event.nativeEvent.isComposing || event.keyCode === 229) return null;
+        if (event.key === ' ' || [...event.key].length !== 1) return null;
+        if (event.metaKey) return null;
+        const altGr = event.nativeEvent.getModifierState?.('AltGraph') === true;
+        if (event.ctrlKey && !altGr) return null;
+        if (event.altKey && !altGr && /^[a-z0-9]$/i.test(event.key)) return null;
+        return event.key;
+    }
+
     function onTriggerKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
         onKeyDown?.(event);
         if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !open && !event.repeat) {
             event.preventDefault();
             openMenu();
+            return;
         }
+        // Type-ahead. The consumer's handler ran first, and its `preventDefault()` keeps the list
+        // shut. The key's default is prevented, because the focus moves into the search field
+        // before the browser types the character, which would then be typed twice.
+        const typed = typedKey(event);
+        if (typed === null || event.defaultPrevented || disabled || loading) return;
+        event.preventDefault();
+        if (!listOpen.current) {
+            openMenu(typed);
+            return;
+        }
+        // Open, with the focus back on the trigger (after Clear, or a key faster than the focus).
+        const next = termNow.current + typed;
+        termNow.current = next;
+        setTerm(next);
+        setActiveIndex(-1);
+        unpark();
+        if (serverFilter) emitSearch(next);
+        refocus.current = true;
     }
 
     function onTriggerClick(event: MouseEvent<HTMLButtonElement>): void {

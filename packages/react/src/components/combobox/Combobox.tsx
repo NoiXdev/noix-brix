@@ -151,8 +151,9 @@ export function Combobox<T extends string | number = number>({
     const scrollToActive = useRef(false);
 
     // The quick-create row: offered for a non-empty trimmed term that names no option, compared as
-    // `SearchSelect` compares it (trimmed, folded as the search folds: `foldSearch`), and never while the list is loading, which
-    // draws no rows at all. It sits one past the last option, so the keyboard can land on either.
+    // `SearchSelect` compares it (trimmed, folded as the search folds: `foldSearch`), and never
+    // while the list is loading, which draws no rows at all. It sits one past the last option, so
+    // the keyboard can land on either.
     const typedTerm = term.trim();
     const showCreate =
         creatable &&

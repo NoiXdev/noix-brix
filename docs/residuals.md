@@ -3891,6 +3891,20 @@ Object]`. A caller formats such a value first.
   two rows with the same label told apart only by their hint (two parts named alike, by part
   number) sound alike. A screen-reader pass, or the parts in the name, is the owner's.
 
+## SearchSelect: what the type-ahead on the trigger leaves open
+
+- **The list opening and the number of matches are not announced.** The control has no status
+  region in either package, so nothing says that the list opened, or how many rows a term left.
+  A screen reader is expected to read the search field as it takes the focus, with its name and
+  the typed key as its value, and the active row only once the arrows reach one. The gap is older
+  than the type-ahead (opening the list by a press or the arrows is as silent, and so is typing
+  in the field), but a key that now opens the list and filters it at once makes it more visible.
+  A polite status line ("3 results") is the owner's, and it would want a new key in core's
+  search select labels and in every catalogue.
+- **No screen reader was tried on the type-ahead**, nor a real AltGr or Option keyboard: the
+  suites set the modifier state on a synthetic event. A CJK input method's first key arrives as
+  `Process` and seeds nothing, which the docblock says; no input method was tried either.
+
 ## Combobox: what string ids leave open
 
 - **A generic component's own type names no props for `findComponent`.** `Combobox` (and with it

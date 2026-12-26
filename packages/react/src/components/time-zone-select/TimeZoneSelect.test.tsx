@@ -72,6 +72,15 @@ describe('TimeZoneSelect', () => {
         expect(described(rows()[0]!)).toBe('Central European Time, currently UTC+01:00');
     });
 
+    it("starts the search with a key typed on the closed trigger, as the search select's does", async () => {
+        setup();
+        trigger().focus();
+        fireEvent.keyDown(trigger(), { key: 'L' });
+        await settle();
+        expect(search().value).toBe('L');
+        expect(document.activeElement).toBe(search());
+    });
+
     it('narrows to the zones of an offset typed', async () => {
         setup();
         await open();

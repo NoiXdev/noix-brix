@@ -261,7 +261,8 @@ type Row = {
     init?: FireInit;
     /**
      * `guard`: a part brix draws that stands down on a veto (`Label`'s double-click guard, a link
-     * door's `navigate`, and the data table's and the breadcrumbs' drop targets).
+     * door's `navigate`, the data table's and the breadcrumbs' drop targets, and the search
+     * select's type-ahead on its trigger).
      */
     veto?: 'engine' | 'none' | 'guard';
     /** Brings the part to the state the event needs (an open list); runs after the mount. */
@@ -1266,6 +1267,21 @@ const ROWS: Row[] = [
             $(root, '[data-testid="search-select-trigger"]').getAttribute('aria-expanded') ===
             'true',
         veto: 'none',
+    },
+    {
+        // Type-ahead: a printable key opens the list with the key as its term, and stands down
+        // on the consumer's `preventDefault()`.
+        family: 'search-select',
+        part: 'the trigger, a printable key',
+        mount: () => h(SearchSelect, { modelValue: null, options, ...on('keydown') } as never),
+        target: (root) => $(root, '[data-testid="search-select-trigger"]'),
+        event: 'keydown',
+        init: { key: 'm' },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) =>
+            $(root, '[data-testid="search-select-trigger"]').getAttribute('aria-expanded') ===
+            'true',
+        veto: 'guard',
     },
     {
         family: 'multi-select',
@@ -3442,6 +3458,7 @@ describe('the families', () => {
             'morph-select: the type trigger, keydown',
             'combobox: the input, keydown',
             'search-select: the trigger, keydown',
+            'search-select: the trigger, a printable key, keydown',
             'multi-select: the input, keydown',
             'time-zone-select: the trigger, keydown',
             'tag-input: the input, keydown',
