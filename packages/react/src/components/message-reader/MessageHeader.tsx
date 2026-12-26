@@ -20,7 +20,16 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { useControllableState } from '../../lib/useControllableState';
 import { Button } from '../button';
 import { EllipsisIcon } from '../icon';
-import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
+import {
+    MenuContent,
+    MenuItem,
+    MenuRoot,
+    MenuSub,
+    MenuSubContent,
+    MenuSubTrigger,
+    MenuTrigger,
+    menuItemHintClass,
+} from '../menu';
 import { Avatar } from '../presence';
 import {
     MESSAGE_HEADER,
@@ -96,6 +105,13 @@ export type MessageHeaderProps = Omit<ComponentProps<'div'>, 'children'> & {
 };
 
 const EMPTY: MessageAction[] = [];
+
+/** Whether an action opens its children rather than reporting its own key. */
+const opens = (action: MessageAction): boolean =>
+    action.children !== undefined && !action.disabledReason;
+/** Whether an action that opens its children is disabled, or has none to open. */
+const shut = (action: MessageAction): boolean =>
+    action.disabled === true || action.children?.length === 0;
 const readClock = (): number => Date.now();
 const toMs = (value: Date | number | string): number =>
     value instanceof Date ? value.getTime() : new Date(value).getTime();
@@ -155,20 +171,26 @@ function names(
  * THE META LINE holds the attachment count ("Attachments: 3", with a clip glyph) and `meta`; with
  * neither it is not drawn.
  *
- * THE ACTIONS are data, `{ key, label, icon?, disabled?, disabledReason?, iconOnly? }`: the first
- * `visibleActions` (5, icon-only ones counted) are outline buttons at size `sm`, or ghost icon
- * buttons with `iconOnly`, and the rest go in a ghost "More actions" menu, which opens on the
+ * THE ACTIONS are data, `{ key, label, icon?, disabled?, disabledReason?, iconOnly?, children? }`:
+ * the first `visibleActions` (5, icon-only ones counted) are outline buttons at size `sm`, or ghost
+ * icon buttons with `iconOnly`, and the rest go in a ghost "More actions" menu, which opens on the
  * pointer going down. They are drawn once, after the recipients, and the layout puts them beside
  * the subject on a wide header. Below 480px of the header's own width they fold to the first and
  * "More" and stay under the recipients, aligned to the start, where they are read; the face drops
  * to `sm` and the indent goes. Crossing 480px moves them and remounts nothing, so a focused action
- * and an open "More" stay. Pressing one calls `onAction` with
- * its key. There is no destructive look: a delete is a ghost icon button. A disabled action with a
- * reason stays focusable and says why: a button by the shipped `disabledReason`, a row in "More"
- * by being described by its reason, faded, and choosing nothing (the menu part writes the row's
- * `aria-disabled` itself, so the row carries `data-disabled-reason` instead). A row's glyph and
- * label are one group at the row's start, the glyph at 14px (`size-3.5`), so a reason still goes to
- * the row's end.
+ * and an open "More" stay. Pressing one calls `onAction` with its key. There is no destructive
+ * look: a delete is a ghost icon button. A disabled action with a reason stays focusable and says
+ * why: a button by the shipped `disabledReason`, a row in "More" by being described by its reason,
+ * faded, and choosing nothing (the menu part writes the row's `aria-disabled` itself, so the row
+ * carries `data-disabled-reason` instead). A row's glyph and label are one group at the row's
+ * start, the glyph at 14px (`size-3.5`), so a reason still goes to the row's end. An action with
+ * `children` opens them, one level deep, and a child's choice calls `onAction` with the child's
+ * key. In "More" it is a row with the menu family's chevron that opens a sub-panel: Enter, Space
+ * and the arrow into it in the reading direction (ArrowRight, or ArrowLeft right to left) open it,
+ * and the other arrow closes it and puts the focus back on its row; the direction is read from the
+ * page as "More" opens. As a button it opens a menu of its children on the pointer going down, the
+ * button alone with no caret, as the `Dropdown` family's trigger. An empty `children` draws it
+ * disabled; with a `disabledReason` it opens nothing.
  *
  * Other props and `className` land on the root. The width is read after mount.
  */
@@ -219,7 +241,18 @@ export function MessageHeader({
     });
 
     const root = useRef<HTMLDivElement>(null);
+    const block = useRef<HTMLDivElement>(null);
     const [narrow, setNarrow] = useState(false);
+    // The reading direction, read from the page as "More" opens: the menu engine reads only a
+    // direction provider of its own, and would take a right-to-left page as left to right.
+    const [dir, setDir] = useState<'ltr' | 'rtl'>('ltr');
+    const onMoreOpen = (open: boolean) => {
+        const element = block.current;
+        if (!open || element === null) return;
+        const read =
+            getComputedStyle(element).direction || element.closest('[dir]')?.getAttribute('dir');
+        setDir(read === 'rtl' ? 'rtl' : 'ltr');
+    };
     useEffect(() => {
         const element = root.current;
         if (typeof ResizeObserver === 'undefined' || !element) return;
@@ -264,34 +297,100 @@ export function MessageHeader({
     const split = splitMessageActions(actions, narrow ? 1 : visibleActions);
     const hasMeta = attachments > 0 || (meta !== undefined && meta !== null && meta !== false);
 
+    /** A row's glyph and label, one group at the row's start; faded where it gives a reason. */
+    function labelOf(action: MessageAction, id?: string): ReactNode {
+        const Icon = action.icon;
+        const faded = action.disabledReason ? MESSAGE_HEADER_MENU_FADED : undefined;
+        return (
+            <span id={id} className={Icon ? MESSAGE_HEADER_MENU_LABEL : undefined}>
+                {Icon && (
+                    <Icon aria-hidden="true" className={cn(MESSAGE_HEADER_MENU_ICON, faded)} />
+                )}
+                <span className={faded}>{action.label}</span>
+            </span>
+        );
+    }
+
+    /** One command row, in "More", in a sub-panel or in a button's menu; `place` makes its ids. */
+    function menuRow(action: MessageAction, place: string): ReactNode {
+        const reason = action.disabledReason;
+        return (
+            <MenuItem
+                key={action.key}
+                disabled={action.disabled === true && !reason}
+                data-disabled-reason={reason || undefined}
+                // Named by its label alone, so the reason beside it is its description and not
+                // also part of its name.
+                aria-labelledby={reason ? `${labelId}-i:${place}` : undefined}
+                aria-describedby={reason ? `${reasonId}-i:${place}` : undefined}
+                data-action={action.key}
+                onSelect={(event) => {
+                    if (reason) event.preventDefault();
+                    else onAction?.(action.key);
+                }}
+            >
+                {labelOf(action, reason ? `${labelId}-i:${place}` : undefined)}
+                {reason && (
+                    <span id={`${reasonId}-i:${place}`} className={menuItemHintClass}>
+                        {reason}
+                    </span>
+                )}
+            </MenuItem>
+        );
+    }
+
+    /** One of the row's buttons; `trigger` draws it as the trigger of its children's menu. */
+    function actionButton(action: MessageAction, trigger: boolean): ReactNode {
+        const Icon = action.icon;
+        const own = {
+            type: 'button' as const,
+            variant: action.iconOnly ? ('ghost' as const) : ('outline' as const),
+            size: action.iconOnly ? ('icon-sm' as const) : ('sm' as const),
+            'aria-label': action.iconOnly ? action.label : undefined,
+            'data-action': action.key,
+        };
+        const content = (
+            <>
+                {Icon && <Icon aria-hidden="true" />}
+                {!action.iconOnly && action.label}
+            </>
+        );
+        if (trigger) return <Button {...own}>{content}</Button>;
+        return (
+            <Button
+                {...own}
+                // A plain button; one whose children are disabled or none is disabled itself.
+                disabled={(action.disabled || opens(action)) && !action.disabledReason}
+                disabledReason={action.disabledReason || undefined}
+                onClick={() => onAction?.(action.key)}
+            >
+                {content}
+            </Button>
+        );
+    }
+
     // Drawn once, after the recipients; the layout puts it beside the subject when the header is
     // wide, so crossing 480px moves it and remounts nothing.
     const actionsBlock = actions.length > 0 && (
         <div
+            ref={block}
             data-slot="message-header-actions"
             className={cn(MESSAGE_HEADER_ACTIONS, narrow && MESSAGE_HEADER_ACTIONS_BELOW)}
         >
-            {split.shown.map((action) => {
-                const Icon = action.icon;
-                return (
-                    <Button
-                        key={action.key}
-                        type="button"
-                        variant={action.iconOnly ? 'ghost' : 'outline'}
-                        size={action.iconOnly ? 'icon-sm' : 'sm'}
-                        aria-label={action.iconOnly ? action.label : undefined}
-                        disabled={action.disabled && !action.disabledReason}
-                        disabledReason={action.disabledReason || undefined}
-                        data-action={action.key}
-                        onClick={() => onAction?.(action.key)}
-                    >
-                        {Icon && <Icon aria-hidden="true" />}
-                        {!action.iconOnly && action.label}
-                    </Button>
-                );
-            })}
+            {split.shown.map((action, index) =>
+                opens(action) && !shut(action) ? (
+                    <MenuRoot key={action.key}>
+                        <MenuTrigger asChild>{actionButton(action, true)}</MenuTrigger>
+                        <MenuContent>
+                            {action.children!.map((child, at) => menuRow(child, `b${index}-${at}`))}
+                        </MenuContent>
+                    </MenuRoot>
+                ) : (
+                    <Fragment key={action.key}>{actionButton(action, false)}</Fragment>
+                ),
+            )}
             {split.more.length > 0 && (
-                <MenuRoot>
+                <MenuRoot dir={dir} onOpenChange={onMoreOpen}>
                     <MenuTrigger asChild>
                         <Button
                             type="button"
@@ -304,54 +403,25 @@ export function MessageHeader({
                         </Button>
                     </MenuTrigger>
                     <MenuContent>
-                        {split.more.map((action, index) => {
-                            const Icon = action.icon;
-                            const reason = action.disabledReason;
-                            return (
-                                <MenuItem
-                                    key={action.key}
-                                    disabled={action.disabled && !reason}
-                                    data-disabled-reason={reason || undefined}
-                                    // Named by its label alone, so the reason beside it is its
-                                    // description and not also part of its name.
-                                    aria-labelledby={reason ? `${labelId}-i:${index}` : undefined}
-                                    aria-describedby={reason ? `${reasonId}-i:${index}` : undefined}
-                                    data-action={action.key}
-                                    onSelect={(event) => {
-                                        if (reason) event.preventDefault();
-                                        else onAction?.(action.key);
-                                    }}
-                                >
-                                    {/* The glyph and the label as one group at the row's
-                                        start, so a reason still goes to its end. */}
-                                    <span
-                                        id={reason ? `${labelId}-i:${index}` : undefined}
-                                        className={Icon ? MESSAGE_HEADER_MENU_LABEL : undefined}
+                        {split.more.map((action, index) =>
+                            opens(action) ? (
+                                <MenuSub key={action.key}>
+                                    <MenuSubTrigger
+                                        disabled={shut(action)}
+                                        data-action={action.key}
                                     >
-                                        {Icon && (
-                                            <Icon
-                                                aria-hidden="true"
-                                                className={cn(
-                                                    MESSAGE_HEADER_MENU_ICON,
-                                                    reason && MESSAGE_HEADER_MENU_FADED,
-                                                )}
-                                            />
+                                        {labelOf(action)}
+                                    </MenuSubTrigger>
+                                    <MenuSubContent>
+                                        {action.children!.map((child, at) =>
+                                            menuRow(child, `${index}-${at}`),
                                         )}
-                                        <span className={reason && MESSAGE_HEADER_MENU_FADED}>
-                                            {action.label}
-                                        </span>
-                                    </span>
-                                    {reason && (
-                                        <span
-                                            id={`${reasonId}-i:${index}`}
-                                            className={menuItemHintClass}
-                                        >
-                                            {reason}
-                                        </span>
-                                    )}
-                                </MenuItem>
-                            );
-                        })}
+                                    </MenuSubContent>
+                                </MenuSub>
+                            ) : (
+                                menuRow(action, String(index))
+                            ),
+                        )}
                     </MenuContent>
                 </MenuRoot>
             )}

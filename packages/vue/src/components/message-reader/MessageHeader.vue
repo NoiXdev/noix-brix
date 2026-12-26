@@ -70,18 +70,24 @@ defineOptions({ inheritAttrs: false });
  * THE META LINE holds the attachment count ("Attachments: 3", with a clip glyph) and the `meta`
  * slot; with neither it is not drawn.
  *
- * THE ACTIONS are data, `{ key, label, icon?, disabled?, disabledReason?, iconOnly? }`: the first
- * `visibleActions` (5, icon-only ones counted) are outline buttons at size `sm`, or ghost icon
- * buttons with `iconOnly`, and the rest go in a ghost "More actions" menu. They are drawn once,
- * after the recipients, and the layout puts them beside the subject on a wide header. Below 480px
- * of the header's own width they fold to the first and "More" and stay under the recipients,
+ * THE ACTIONS are data, `{ key, label, icon?, disabled?, disabledReason?, iconOnly?, children? }`:
+ * the first `visibleActions` (5, icon-only ones counted) are outline buttons at size `sm`, or ghost
+ * icon buttons with `iconOnly`, and the rest go in a ghost "More actions" menu. They are drawn
+ * once, after the recipients, and the layout puts them beside the subject on a wide header. Below
+ * 480px of the header's own width they fold to the first and "More" and stay under the recipients,
  * aligned to the start, where they are read; the face drops to `sm` and the indent goes. Crossing
- * 480px moves them and remounts nothing, so a focused action and an open "More" stay. Pressing
- * one emits `action` with its key. There is no destructive look: a delete is a ghost icon button.
- * A disabled action with a reason stays focusable and says why: a button by the shipped
+ * 480px moves them and remounts nothing, so a focused action and an open "More" stay. Pressing one
+ * emits `action` with its key. There is no destructive look: a delete is a ghost icon button. A
+ * disabled action with a reason stays focusable and says why: a button by the shipped
  * `disabledReason`, a row in "More" by being described by its reason, faded, and choosing nothing.
- * A row's glyph and label are one group at the row's start, the glyph at 14px (`size-3.5`), so a
- * reason still goes to the row's end.
+ * An action with `children` opens them, one level deep, and a child's choice emits `action` with
+ * the child's key. In "More" it is a row with the menu family's chevron that opens a sub-panel:
+ * Enter, Space and the arrow into it in the reading direction (ArrowRight, or ArrowLeft right to
+ * left) open it, and the other arrow closes it and puts the focus back on its row; the direction is
+ * read from the page as "More" opens. As a button it opens a menu of its children, the button alone
+ * with no caret, as the `Dropdown` family's trigger. An empty `children` draws it disabled; with a
+ * `disabledReason` it opens nothing. A row's glyph and label are one group at the row's start, the
+ * glyph at 14px (`size-3.5`), so a reason still goes to the row's end.
  *
  * Attributes and `class` land on the root. The width is read after mount, so a server and the
  * first render draw the wide header.

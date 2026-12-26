@@ -9201,6 +9201,25 @@ the schemes match and such an address is dropped as the page's own, so this cost
 
 **Not verified in a browser** (`docs/residuals.md`, "Message reader: what no browser has seen").
 
+**Amendments of 2026-12-26** (both packages):
+
+- **A "More" row's glyph sits beside its label** (#252): the glyph and the label are one group at
+  the row's start, the glyph at 14px (`size-3.5 shrink-0 opacity-80`), as the row actions' menu
+  draws them, so a reason still goes to the row's end. The menu row's own layout puts its children
+  at its two ends, for a label and a hint, which pushed the label away from its glyph.
+- **An action may carry `children`** (#250), one level deep. In "More" it is the menu family's
+  sub-menu row and sub-panel, with the family's chevron, and follows the reading direction read
+  from the page as "More" opens, as the row actions' submenu does. **Decided: as a visible button
+  it opens a menu of its children on that button**, in the look of the `Dropdown` family's trigger:
+  the button alone, with no caret, because that trigger, the shipped menu button with words, draws
+  none (the split button's arrow and the select trigger's chevron are other controls), so a caret on
+  an action button would be a look of its own, left to the owner; the engine's `aria-haspopup` says
+  it opens a menu. In React that menu opens on the
+  pointer going down, as every composed React menu does. A child's choice reports the child's key;
+  the parent reports nothing. An empty `children` draws the action disabled, and a parent with a
+  `disabledReason` opens nothing and is drawn as any reasoned action. Not built: the issue's
+  in-place sub-panel with a back row on a phone, a new look (`docs/residuals.md`).
+
 ## Stage 13: availability grid, as built (`stage-13-availability-grid.html`, 2026-12-19)
 
 **Status: built in both packages on 2026-12-19**, from the approved page with every recommendation

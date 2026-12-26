@@ -341,6 +341,151 @@ describe('MessageHeader', () => {
         expect(plain.textContent?.trim()).toBe('Mark as read');
     });
 
+    describe('an action with children (#250)', () => {
+        const MOVE: MessageAction = {
+            key: 'move',
+            label: 'Move to bench',
+            icon: FlagGlyph,
+            children: [
+                { key: 'bench-one', label: 'Bench one' },
+                { key: 'bench-two', label: 'Bench two' },
+                { key: 'paint-booth', label: 'Paint booth', disabledReason: 'Booth is full' },
+            ],
+        };
+        const row = (key: string) =>
+            document.body.querySelector<HTMLElement>(`[data-action="${key}"]`);
+        async function press(target: Element | null, key: string): Promise<void> {
+            target?.dispatchEvent(
+                new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+            );
+            await flushPromises();
+        }
+        async function openMore(header: VueWrapper): Promise<void> {
+            await header.get('[data-action="more"]').trigger('click');
+            await flushPromises();
+        }
+        const subPanel = () => document.body.querySelector('[data-slot="menu-sub-content"]');
+        const settle = async () => {
+            await flushPromises();
+            await new Promise((resolve) => setTimeout(resolve, 10));
+            await flushPromises();
+        };
+
+        // Fails if: a parent in "More" is drawn as a command row, or the sub-panel does not open
+        // on the arrow into it, or a child reports anything but its own key.
+        it('draws a sub-menu row in More that opens on ArrowRight and reports the child key', async () => {
+            const header = render({ actions: [...ACTIONS, MOVE] });
+            await openMore(header);
+            const parent = row('move')!;
+            expect(parent.getAttribute('data-slot')).toBe('menu-sub-trigger');
+            expect(parent.getAttribute('aria-haspopup')).toBe('menu');
+            expect(parent.querySelector('svg[data-glyph]')?.getAttribute('class')).toBe(
+                'size-3.5 shrink-0 opacity-80',
+            );
+            parent.focus();
+            await press(parent, 'ArrowRight');
+            expect(subPanel()).not.toBeNull();
+            expect(document.activeElement).toBe(row('bench-one'));
+            await press(row('bench-one'), 'ArrowLeft');
+            await settle();
+            expect(subPanel()).toBeNull();
+            expect(document.activeElement).toBe(row('move'));
+            await press(row('move'), 'ArrowRight');
+            row('bench-two')!.click();
+            await flushPromises();
+            expect(header.emitted('action')).toEqual([['bench-two']]);
+            expect(document.body.querySelector('[role="menu"]')).toBeNull();
+        });
+
+        it('follows a right-to-left page: ArrowLeft opens the sub-panel and ArrowRight closes it', async () => {
+            document.body.setAttribute('dir', 'rtl');
+            try {
+                const header = render({ actions: [...ACTIONS, MOVE] });
+                await openMore(header);
+                row('move')!.focus();
+                await press(row('move'), 'ArrowRight');
+                expect(subPanel()).toBeNull();
+                await press(row('move'), 'ArrowLeft');
+                expect(document.activeElement).toBe(row('bench-one'));
+                await press(row('bench-one'), 'ArrowRight');
+                await settle();
+                expect(subPanel()).toBeNull();
+                expect(document.activeElement).toBe(row('move'));
+            } finally {
+                document.body.removeAttribute('dir');
+            }
+        });
+
+        it('keeps a reasoned child focusable, described by its reason, and choosing nothing', async () => {
+            const header = render({ actions: [...ACTIONS, MOVE] });
+            await openMore(header);
+            row('move')!.focus();
+            await press(row('move'), 'ArrowRight');
+            const booth = row('paint-booth')!;
+            expect(booth.getAttribute('data-disabled-reason')).toBe('Booth is full');
+            const reason = document.getElementById(booth.getAttribute('aria-describedby')!);
+            expect(reason?.textContent?.trim()).toBe('Booth is full');
+            expect(
+                document.getElementById(booth.getAttribute('aria-labelledby')!)?.textContent,
+            ).toBe('Paint booth');
+            booth.click();
+            await flushPromises();
+            expect(header.emitted('action')).toBeUndefined();
+        });
+
+        it('draws a parent with no children disabled, and one with a reason as a reasoned row', async () => {
+            const header = render({
+                actions: [
+                    ...ACTIONS,
+                    { key: 'empty', label: 'Move to rack', children: [] },
+                    { ...MOVE, key: 'held', disabledReason: 'Job is locked' },
+                ],
+            });
+            await openMore(header);
+            expect(row('empty')!.getAttribute('data-slot')).toBe('menu-sub-trigger');
+            expect(row('empty')!.hasAttribute('data-disabled')).toBe(true);
+            const held = row('held')!;
+            expect(held.getAttribute('data-slot')).toBe('menu-item');
+            expect(held.getAttribute('data-disabled-reason')).toBe('Job is locked');
+            held.click();
+            await flushPromises();
+            expect(header.emitted('action')).toBeUndefined();
+        });
+
+        // Fails if: a visible action with children reports its own key at once instead of
+        // opening a menu of them on its button.
+        it('opens a menu of the children on a visible button and reports the child key', async () => {
+            const header = render({ actions: [MOVE, { key: 'reply', label: 'Reply' }] });
+            const button = header.get('[data-action="move"]');
+            expect(button.attributes('aria-haspopup')).toBe('menu');
+            expect(button.text()).toBe('Move to bench');
+            await button.trigger('click');
+            await flushPromises();
+            expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
+            expect(header.emitted('action')).toBeUndefined();
+            row('bench-one')!.click();
+            await flushPromises();
+            expect(header.emitted('action')).toEqual([['bench-one']]);
+        });
+
+        it('draws a visible parent that is disabled or has no children as a disabled button', () => {
+            const header = render({
+                actions: [
+                    { ...MOVE, disabled: true },
+                    { key: 'empty', label: 'Move to rack', children: [] },
+                    { ...MOVE, key: 'held', disabledReason: 'Job is locked' },
+                ],
+            });
+            expect(header.get('[data-action="move"]').attributes('disabled')).toBeDefined();
+            expect(header.get('[data-action="move"]').attributes('aria-haspopup')).toBeUndefined();
+            expect(header.get('[data-action="empty"]').attributes('disabled')).toBeDefined();
+            const held = header.get('[data-action="held"]');
+            expect(held.attributes('disabled')).toBeUndefined();
+            expect(held.attributes('aria-disabled')).toBe('true');
+            expect(held.attributes('aria-haspopup')).toBeUndefined();
+        });
+    });
+
     it('builds the ids of a reasoned row from its place, whatever its key holds', async () => {
         const header = render({
             actions: [

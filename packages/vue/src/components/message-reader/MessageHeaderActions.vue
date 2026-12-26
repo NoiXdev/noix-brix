@@ -1,9 +1,18 @@
 <script setup lang="ts">
-import { useId } from 'vue';
+import { h, ref, useId, type FunctionalComponent } from 'vue';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { EllipsisIcon } from '../icon';
-import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
+import {
+    MenuContent,
+    MenuItem,
+    MenuRoot,
+    MenuSub,
+    MenuSubContent,
+    MenuSubTrigger,
+    MenuTrigger,
+    menuItemHintClass,
+} from '../menu';
 import {
     MESSAGE_HEADER_ACTIONS,
     MESSAGE_HEADER_ACTIONS_BELOW,
@@ -22,6 +31,11 @@ import type { MessageAction } from './types';
  * carries `data-disabled-reason` instead); one that is unavailable without a reason is disabled,
  * and skipped. A row's glyph and label are one group at the row's start, the glyph at 14px
  * (`size-3.5`), so a reason still goes to the row's end.
+ *
+ * An action with `children` opens them: in "More" as the menu family's sub-panel (`MenuSub`), and
+ * as a button as a menu on that button, in the look the `Dropdown` family's trigger has (the
+ * button alone, no caret). The sub-panel follows the reading direction, read from the actions'
+ * own element as "More" opens, because the menu engine reads only a direction provider of its own.
  */
 const props = defineProps<{
     /** The actions, split into the row and "More". */
@@ -38,10 +52,28 @@ const emit = defineEmits<{
 }>();
 
 const uid = useId();
-const reasonId = (index: number) => `message-header-${uid}-reason-i:${index}`;
+const reasonId = (place: string) => `message-header-${uid}-reason-i:${place}`;
 // A row in "More" that gives a reason is named by its label alone (`aria-labelledby`), so the
 // reason beside it is its description and not also part of its name.
-const labelId = (index: number) => `message-header-${uid}-label-i:${index}`;
+const labelId = (place: string) => `message-header-${uid}-label-i:${place}`;
+
+/** Whether an action opens its children rather than reporting its own key. */
+const opens = (action: MessageAction): boolean =>
+    action.children !== undefined && !action.disabledReason;
+/** Whether an action that opens its children is disabled, or has none to open. */
+const shut = (action: MessageAction): boolean =>
+    action.disabled === true || action.children?.length === 0;
+
+const block = ref<HTMLElement | null>(null);
+/** The reading direction, read from the page as "More" opens. */
+const dir = ref<'ltr' | 'rtl'>('ltr');
+function onMoreOpen(open: boolean): void {
+    if (!open || block.value === null) return;
+    const read =
+        getComputedStyle(block.value).direction ||
+        block.value.closest('[dir]')?.getAttribute('dir');
+    dir.value = read === 'rtl' ? 'rtl' : 'ltr';
+}
 
 function choose(action: MessageAction, event: Event): void {
     if (action.disabledReason) {
@@ -50,29 +82,93 @@ function choose(action: MessageAction, event: Event): void {
     }
     emit('action', action.key);
 }
+
+/** A row's glyph and label, one group at the row's start; faded where the row gives a reason. */
+const ActionLabel: FunctionalComponent<{ action: MessageAction; id?: string }> = ({
+    action,
+    id,
+}) => {
+    const faded = action.disabledReason ? MESSAGE_HEADER_MENU_FADED : undefined;
+    return h('span', { id, class: action.icon ? MESSAGE_HEADER_MENU_LABEL : undefined }, [
+        action.icon
+            ? h(action.icon, {
+                  'aria-hidden': 'true',
+                  class: cn(MESSAGE_HEADER_MENU_ICON, faded),
+              })
+            : null,
+        h('span', { class: faded }, action.label),
+    ]);
+};
+ActionLabel.props = ['action', 'id'];
+
+/** One command row, in "More", in a sub-panel or in a button's menu; `place` makes its ids. */
+const ActionRow: FunctionalComponent<{ action: MessageAction; place: string }> = ({
+    action,
+    place,
+}) => {
+    const reason = action.disabledReason;
+    return h(
+        MenuItem,
+        {
+            disabled: action.disabled === true && !reason,
+            'data-disabled-reason': reason || undefined,
+            'aria-labelledby': reason ? labelId(place) : undefined,
+            'aria-describedby': reason ? reasonId(place) : undefined,
+            'data-action': action.key,
+            onSelect: (event: Event) => choose(action, event),
+        },
+        () => [
+            h(ActionLabel, { action, id: reason ? labelId(place) : undefined }),
+            reason ? h('span', { id: reasonId(place), class: menuItemHintClass }, reason) : null,
+        ],
+    );
+};
+ActionRow.props = ['action', 'place'];
 </script>
 
 <template>
     <div
+        ref="block"
         data-slot="message-header-actions"
         :class="cn(MESSAGE_HEADER_ACTIONS, props.below && MESSAGE_HEADER_ACTIONS_BELOW)"
     >
-        <Button
-            v-for="action in props.split.shown"
-            :key="action.key"
-            type="button"
-            :variant="action.iconOnly ? 'ghost' : 'outline'"
-            :size="action.iconOnly ? 'icon-sm' : 'sm'"
-            :aria-label="action.iconOnly ? action.label : undefined"
-            :disabled="action.disabled && !action.disabledReason"
-            :disabled-reason="action.disabledReason || undefined"
-            :data-action="action.key"
-            @click="emit('action', action.key)"
-        >
-            <component :is="action.icon" v-if="action.icon" aria-hidden="true" />
-            <template v-if="!action.iconOnly">{{ action.label }}</template>
-        </Button>
-        <MenuRoot v-if="props.split.more.length > 0">
+        <template v-for="(action, index) in props.split.shown" :key="action.key">
+            <MenuRoot v-if="opens(action) && !shut(action)">
+                <MenuTrigger as-child>
+                    <Button
+                        type="button"
+                        :variant="action.iconOnly ? 'ghost' : 'outline'"
+                        :size="action.iconOnly ? 'icon-sm' : 'sm'"
+                        :aria-label="action.iconOnly ? action.label : undefined"
+                        :data-action="action.key"
+                    >
+                        <component :is="action.icon" v-if="action.icon" aria-hidden="true" />
+                        <template v-if="!action.iconOnly">{{ action.label }}</template>
+                    </Button>
+                </MenuTrigger>
+                <MenuContent>
+                    <template v-for="(child, at) in action.children" :key="child.key">
+                        <ActionRow :action="child" :place="`b${index}-${at}`" />
+                    </template>
+                </MenuContent>
+            </MenuRoot>
+            <!-- A plain button; one whose children are disabled or none is disabled itself. -->
+            <Button
+                v-else
+                type="button"
+                :variant="action.iconOnly ? 'ghost' : 'outline'"
+                :size="action.iconOnly ? 'icon-sm' : 'sm'"
+                :aria-label="action.iconOnly ? action.label : undefined"
+                :disabled="(action.disabled || opens(action)) && !action.disabledReason"
+                :disabled-reason="action.disabledReason || undefined"
+                :data-action="action.key"
+                @click="emit('action', action.key)"
+            >
+                <component :is="action.icon" v-if="action.icon" aria-hidden="true" />
+                <template v-if="!action.iconOnly">{{ action.label }}</template>
+            </Button>
+        </template>
+        <MenuRoot v-if="props.split.more.length > 0" :dir="dir" @update:open="onMoreOpen">
             <MenuTrigger as-child>
                 <Button
                     type="button"
@@ -85,43 +181,19 @@ function choose(action: MessageAction, event: Event): void {
                 </Button>
             </MenuTrigger>
             <MenuContent>
-                <MenuItem
-                    v-for="(action, index) in props.split.more"
-                    :key="action.key"
-                    :disabled="action.disabled && !action.disabledReason"
-                    :data-disabled-reason="action.disabledReason || undefined"
-                    :aria-labelledby="action.disabledReason ? labelId(index) : undefined"
-                    :aria-describedby="action.disabledReason ? reasonId(index) : undefined"
-                    :data-action="action.key"
-                    @select="choose(action, $event)"
-                >
-                    <span
-                        :id="action.disabledReason ? labelId(index) : undefined"
-                        :class="action.icon ? MESSAGE_HEADER_MENU_LABEL : undefined"
-                    >
-                        <component
-                            :is="action.icon"
-                            v-if="action.icon"
-                            aria-hidden="true"
-                            :class="
-                                cn(
-                                    MESSAGE_HEADER_MENU_ICON,
-                                    action.disabledReason && MESSAGE_HEADER_MENU_FADED,
-                                )
-                            "
-                        />
-                        <span :class="action.disabledReason && MESSAGE_HEADER_MENU_FADED">{{
-                            action.label
-                        }}</span>
-                    </span>
-                    <span
-                        v-if="action.disabledReason"
-                        :id="reasonId(index)"
-                        :class="menuItemHintClass"
-                    >
-                        {{ action.disabledReason }}
-                    </span>
-                </MenuItem>
+                <template v-for="(action, index) in props.split.more" :key="action.key">
+                    <MenuSub v-if="opens(action)">
+                        <MenuSubTrigger :disabled="shut(action)" :data-action="action.key">
+                            <ActionLabel :action="action" />
+                        </MenuSubTrigger>
+                        <MenuSubContent>
+                            <template v-for="(child, at) in action.children" :key="child.key">
+                                <ActionRow :action="child" :place="`${index}-${at}`" />
+                            </template>
+                        </MenuSubContent>
+                    </MenuSub>
+                    <ActionRow v-else :action="action" :place="String(index)" />
+                </template>
             </MenuContent>
         </MenuRoot>
     </div>
