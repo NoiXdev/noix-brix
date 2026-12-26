@@ -108,6 +108,17 @@ export type {
     TreeDiagramNodeSlotProps,
     TreeDiagramTone,
 } from './components/tree-diagram';
+export { NetworkGraph, type NetworkGraphProps } from './components/network-graph';
+export type {
+    GraphChange,
+    GraphDocument,
+    GraphEdge,
+    GraphLayoutName,
+    GraphLoadReport,
+    GraphNode,
+    GraphPosition,
+    GraphView,
+} from './components/network-graph';
 export type { RadioOption } from './components/radio-group';
 export type { SegmentedOption } from './components/segmented-choice';
 export { Rating, type RatingProps } from './components/rating';
@@ -290,7 +301,12 @@ export type { DropdownItem } from './components/dropdown';
 export { SplitButton, type SplitButtonProps } from './components/split-button';
 export type { SplitButtonItem } from './components/split-button';
 export { RowActions, type RowActionsProps } from './components/row-actions';
-export type { RowAction, RowLinkAction, RowMenuAction } from './components/row-actions';
+export type {
+    RowAction,
+    RowLinkAction,
+    RowMenuAction,
+    RowSubmenuAction,
+} from './components/row-actions';
 export { SaveBar, type SaveBarProps } from './components/save-bar';
 export { ContextMenu, type ContextMenuProps } from './components/context-menu';
 export { UserMenu, type UserMenuProps } from './components/user-menu';

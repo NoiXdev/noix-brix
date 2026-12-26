@@ -321,7 +321,9 @@ describe('NetworkGraph', () => {
         expect(node(wrapper, 'tube').get('mark').text()).toBe('tube');
         expect(node(wrapper, 'tube').get('mark').classes()).toContain('decoration-warning');
         expect(wrapper.get('[data-slot="network-graph-count"]').text()).toBe('Matches: 1');
-        await wrapper.get('[data-slot="network-graph-neighbours"]').trigger('click');
+        await wrapper
+            .get('[data-slot="network-graph-neighbours"] [role="checkbox"]')
+            .trigger('click');
         expect(shown(wrapper)).toEqual(['tube']);
     });
 

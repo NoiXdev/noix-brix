@@ -21,14 +21,23 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import type { LinkNavigate } from '../../lib/linkPress';
 import { Slot } from '../../lib/Slot';
 import { RowActionsMenu, type RowMenuPoint } from '../row-actions/RowActionsMenu';
-import { isLinkAction, type RowMenuAction } from '../row-actions/rowAction';
+import {
+    isLinkAction,
+    isSubmenuAction,
+    submenuRows,
+    type RowAction,
+    type RowMenuAction,
+} from '../row-actions/rowAction';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
 declare const process: { env: { NODE_ENV?: string } };
 
 export type ContextMenuProps = {
-    /** The menu's actions, in order: commands and links, as on row actions. */
+    /**
+     * The menu's actions, in order: commands, links and submenus of commands, as on row actions.
+     * A submenu's rows report through `onSelect` as a top-level command does.
+     */
     actions: RowMenuAction[];
     /** The menu's accessible name. Defaults to the contract's `tableActions`. */
     label?: string;
@@ -208,22 +217,23 @@ export function ContextMenu({
     /** The target, whose scroll containers close the menu (a scroll beside it leaves it open). */
     const scrollAnchor = useCallback((): HTMLElement | null => target.current, []);
 
-    /** The actions, each command reporting its choice after its own handler. */
-    const menuActions = useMemo(
-        () =>
-            actions.map((action) =>
-                isLinkAction(action)
-                    ? action
-                    : {
-                          ...action,
-                          handler: () => {
-                              action.handler();
-                              onSelect?.(action.testid ?? action.label);
-                          },
-                      },
-            ),
-        [actions, onSelect],
-    );
+    /** The actions, each command (a submenu's rows too) reporting its choice after its own handler. */
+    const menuActions = useMemo((): RowMenuAction[] => {
+        const reporting = (action: RowAction): RowAction => ({
+            ...action,
+            handler: () => {
+                action.handler();
+                onSelect?.(action.testid ?? action.label);
+            },
+        });
+        return actions.map((action) =>
+            isSubmenuAction(action)
+                ? { ...action, children: submenuRows(action).map(reporting) }
+                : isLinkAction(action)
+                  ? action
+                  : reporting(action),
+        );
+    }, [actions, onSelect]);
 
     const setOpen = useCallback(
         (next: boolean) => setMenu((current) => ({ ...current, open: next })),

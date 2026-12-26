@@ -16,9 +16,12 @@ import type { RowMenuAction } from './rowAction';
 
 export type RowActionsProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
     /**
-     * The row's actions, in order: each a label and a handler, or a label and an `href` (a
-     * `RowLinkAction`), optionally with a hint, danger ink or disabled. They fill both the kebab
-     * menu and the right-click menu.
+     * The row's actions, in order: each a label and a handler, a label and an `href` (a
+     * `RowLinkAction`), or a label and `children` (a `RowSubmenuAction`, a row that opens a
+     * submenu of commands, which reaches every host of the row menu), optionally with a hint,
+     * danger ink or disabled. They fill both the kebab menu and the right-click menu. A submenu
+     * opens with Enter, Space or the arrow into it in the reading direction, the other arrow
+     * closes it back onto its row, and Escape closes the whole menu.
      */
     actions: RowMenuAction[];
     /** The kebab's `data-testid`. */

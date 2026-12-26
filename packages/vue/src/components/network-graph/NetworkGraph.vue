@@ -302,21 +302,16 @@ const summary = computed(() =>
         links: drawn.value.edges.length,
     }),
 );
-function dotStyle(node: GraphNode): Record<string, string> | undefined {
-    const role = graphGroupRole(groups.value, node.group);
+/** A group's dot: its series role as the fill, or Other's hollow ring past five groups. */
+function groupDotStyle(group: string | undefined): Record<string, string> | undefined {
+    const role = graphGroupRole(groups.value, group);
     return role === null ? undefined : { backgroundColor: `var(${role})` };
 }
-function dotClass(node: GraphNode): string {
+function groupDotClass(group: string | undefined): string {
     return cn(
         C.NETWORK_NODE_DOT,
-        graphGroupRole(groups.value, node.group) === null && STATUS_DOT_HOLLOW,
+        graphGroupRole(groups.value, group) === null && STATUS_DOT_HOLLOW,
     );
-}
-function groupDot(group: string): { class: string; style?: Record<string, string> } {
-    const role = graphGroupRole(groups.value, group);
-    return role === null
-        ? { class: cn(C.NETWORK_NODE_DOT, STATUS_DOT_HOLLOW) }
-        : { class: C.NETWORK_NODE_DOT, style: { backgroundColor: `var(${role})` } };
 }
 function marks(text: string) {
     return treeDiagramMarks(text, filtering.value ? query.value : '');
@@ -980,12 +975,8 @@ function rootAttrs(): Record<string, unknown> {
                 :class="T.TREE_DIAGRAM_COUNT"
                 >{{ hitsLine }}</span
             >
-            <span :class="C.NETWORK_NEIGHBOURS">
-                <Checkbox
-                    :id="`${id}-neighbours`"
-                    v-model="neighbours"
-                    data-slot="network-graph-neighbours"
-                />
+            <span data-slot="network-graph-neighbours" :class="C.NETWORK_NEIGHBOURS">
+                <Checkbox :id="`${id}-neighbours`" v-model="neighbours" />
                 <label :for="`${id}-neighbours`">{{ labels.networkNeighbours }}</label>
             </span>
             <button
@@ -1018,11 +1009,11 @@ function rootAttrs(): Record<string, unknown> {
                         aria-hidden="true"
                         :class="
                             cn(
-                                groupDot(group).class,
+                                groupDotClass(group),
                                 hiddenGroups.includes(group) && C.NETWORK_LEGEND_OFF,
                             )
                         "
-                        :style="groupDot(group).style"
+                        :style="groupDotStyle(group)"
                     />{{ group }}
                 </button>
                 <button
@@ -1189,8 +1180,8 @@ function rootAttrs(): Record<string, unknown> {
                                 v-if="byKey.get(place.key)!.group"
                                 aria-hidden="true"
                                 data-slot="network-graph-dot"
-                                :class="dotClass(byKey.get(place.key)!)"
-                                :style="dotStyle(byKey.get(place.key)!)"
+                                :class="groupDotClass(byKey.get(place.key)!.group)"
+                                :style="groupDotStyle(byKey.get(place.key)!.group)"
                             />
                             <span :class="T.TREE_DIAGRAM_TITLE"
                                 ><template

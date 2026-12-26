@@ -552,6 +552,75 @@ describe('ContextMenu', () => {
         expect(seen).toEqual(['handler', 'select rename']);
     });
 
+    it('reports a submenu row through onSelect, after its handler', async () => {
+        const seen: string[] = [];
+        const moves: RowMenuAction[] = [
+            {
+                label: 'Move to',
+                testid: 'move-to',
+                children: [
+                    {
+                        label: 'Bench one',
+                        testid: 'bench-one',
+                        handler: () => seen.push('handler'),
+                    },
+                ],
+            },
+        ];
+        render(
+            <ContextMenu actions={moves} onSelect={(id) => seen.push(`select ${id}`)}>
+                <div data-testid="card">Front wheel</div>
+            </ContextMenu>,
+        );
+        await settle();
+        contextOn(card());
+        await settle();
+        const trigger = card('move-to');
+        act(() => trigger.focus());
+        act(() => {
+            keyOn(trigger, { key: 'ArrowRight' });
+        });
+        await settle();
+        act(() => card('bench-one').click());
+        await settle();
+        expect(seen).toEqual(['handler', 'select bench-one']);
+    });
+
+    it('opens a submenu with ArrowLeft inside a right-to-left container, the page left to right', async () => {
+        const moves: RowMenuAction[] = [
+            {
+                label: 'Move to',
+                testid: 'move-to',
+                children: [{ label: 'Bench one', testid: 'bench-one', handler: () => {} }],
+            },
+        ];
+        render(
+            <div dir="rtl">
+                <ContextMenu actions={moves}>
+                    <div data-testid="card" tabIndex={0}>
+                        Front wheel
+                    </div>
+                </ContextMenu>
+            </div>,
+        );
+        await settle();
+        expect(document.body.hasAttribute('dir')).toBe(false);
+        contextOn(card());
+        await settle();
+        const trigger = card('move-to');
+        act(() => trigger.focus());
+        act(() => {
+            keyOn(trigger, { key: 'ArrowRight' });
+        });
+        await settle();
+        expect(document.querySelector('[data-slot="menu-sub-content"]')).toBeNull();
+        act(() => {
+            keyOn(trigger, { key: 'ArrowLeft' });
+        });
+        await settle();
+        expect(document.querySelector('[data-slot="menu-sub-content"]')).not.toBeNull();
+    });
+
     it("runs the child's handlers first, and the menu still opens after a veto", async () => {
         const seen: boolean[] = [];
         render(

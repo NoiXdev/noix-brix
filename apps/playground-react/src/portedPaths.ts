@@ -72,6 +72,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/sortable-list', family: 'sortable-list' },
     { path: '/sortable-tree', family: 'sortable-tree' },
     { path: '/tree-diagram', family: 'tree-diagram' },
+    { path: '/network-graph', family: 'network-graph' },
     { path: '/board', family: 'board' },
     { path: '/dashboard-grid', family: 'dashboard-grid' },
     { path: '/repeatable-rows', family: 'repeatable-rows' },

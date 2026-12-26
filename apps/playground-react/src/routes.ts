@@ -46,6 +46,7 @@ import { CalendarViewView } from './views/CalendarViewView';
 import { MonthNavigatorView } from './views/MonthNavigatorView';
 import { RecurrenceFieldView } from './views/RecurrenceFieldView';
 import { TreeDiagramView } from './views/TreeDiagramView';
+import { NetworkGraphView } from './views/NetworkGraphView';
 import { TreeNavView } from './views/TreeNavView';
 import { DescriptionListView } from './views/DescriptionListView';
 import { DialogView } from './views/DialogView';
@@ -216,6 +217,7 @@ export const routes: FamilyRoute[] = [
     { path: '/sortable-list', family: 'sortable-list', view: SortableListView },
     { path: '/sortable-tree', family: 'sortable-tree', view: SortableTreeView },
     { path: '/tree-diagram', family: 'tree-diagram', view: TreeDiagramView },
+    { path: '/network-graph', family: 'network-graph', view: NetworkGraphView },
     { path: '/board', family: 'board', view: BoardView },
     { path: '/dashboard-grid', family: 'dashboard-grid', view: DashboardGridView },
     { path: '/repeatable-rows', family: 'repeatable-rows', view: RepeatableRowsView },

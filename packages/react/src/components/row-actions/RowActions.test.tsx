@@ -2010,3 +2010,94 @@ describe('RowActions: the kebab tooltip', () => {
         expect(kebabOf().getAttribute('aria-expanded')).toBe('true');
     });
 });
+
+describe('RowActions: a submenu row', () => {
+    const submenu = (toBench: () => void): RowMenuAction[] => [
+        { label: 'Rename', handler: () => {}, testid: 'rename' },
+        {
+            label: 'Move to',
+            testid: 'move-to',
+            children: [
+                { label: 'Bench one', handler: toBench, testid: 'bench-one' },
+                { label: 'Bench two', handler: () => {}, testid: 'bench-two', disabled: true },
+            ],
+        },
+        { label: 'Nowhere', testid: 'nowhere', children: [] },
+    ];
+
+    it('opens its rows with ArrowRight, runs the chosen one and hands the focus back', async () => {
+        const toBench = vi.fn();
+        await mountRow(submenu(toBench));
+        await openKebab();
+        const trigger = item('move-to');
+        expect(trigger.dataset.slot).toBe('menu-sub-trigger');
+        expect(body.querySelector('[data-testid="bench-one"]')).toBeNull();
+        trigger.focus();
+        await press(trigger, 'ArrowRight');
+        expect(body.querySelector('[data-slot="menu-sub-content"]')).not.toBeNull();
+        expect(item('bench-two').hasAttribute('data-disabled')).toBe(true);
+        await click(item('bench-one'));
+        expect(toBench).toHaveBeenCalledTimes(1);
+        expect(menuOf()).toBeNull();
+        expect(focusedTestid()).toBe('kebab');
+    });
+
+    it('draws a submenu with no rows as disabled', async () => {
+        await mountRow(submenu(() => {}));
+        await openKebab();
+        expect(item('nowhere').hasAttribute('data-disabled')).toBe(true);
+    });
+
+    it('closes the sub-panel with ArrowLeft and puts the focus back on its row', async () => {
+        await mountRow(submenu(() => {}));
+        await openKebab();
+        item('move-to').focus();
+        await press(item('move-to'), 'ArrowRight');
+        expect(document.activeElement).toBe(item('bench-one'));
+        await press(item('bench-one'), 'ArrowLeft');
+        await settle();
+        expect(body.querySelector('[data-slot="menu-sub-content"]')).toBeNull();
+        expect(menuOf()).not.toBeNull();
+        expect(focusedTestid()).toBe('move-to');
+    });
+
+    it('follows a right-to-left page: ArrowLeft opens the sub-panel and ArrowRight closes it', async () => {
+        body.setAttribute('dir', 'rtl');
+        try {
+            await mountRow(submenu(() => {}));
+            await openKebab();
+            item('move-to').focus();
+            await press(item('move-to'), 'ArrowRight');
+            expect(body.querySelector('[data-slot="menu-sub-content"]')).toBeNull();
+            await press(item('move-to'), 'ArrowLeft');
+            expect(document.activeElement).toBe(item('bench-one'));
+            await press(item('bench-one'), 'ArrowRight');
+            await settle();
+            expect(body.querySelector('[data-slot="menu-sub-content"]')).toBeNull();
+            expect(focusedTestid()).toBe('move-to');
+        } finally {
+            body.removeAttribute('dir');
+        }
+    });
+
+    it('draws a command that carries children as a command, and leaves a link out of a submenu', async () => {
+        const run = vi.fn();
+        const odd = [
+            { label: 'Rename', handler: run, testid: 'rename', children: [] },
+            {
+                label: 'Move to',
+                testid: 'move-to',
+                children: [{ label: 'The shop page', href: '/shop', testid: 'shop' }],
+            },
+        ] as unknown as RowMenuAction[];
+        await mountRow(odd);
+        await openKebab();
+        expect(item('rename').dataset.slot).toBe('menu-item');
+        await click(item('rename'));
+        expect(run).toHaveBeenCalledOnce();
+        await openKebab();
+        // Its one row is a link, which a submenu does not draw, so it has no rows and is disabled.
+        expect(item('move-to').hasAttribute('data-disabled')).toBe(true);
+        expect(body.querySelector('[data-testid="shop"]')).toBeNull();
+    });
+});

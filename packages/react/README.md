@@ -462,6 +462,14 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   selects, Enter calls `onNodeOpen`; the filter hides what it does not find; `onLoad` loads an
   `unloaded` branch; `onMove` answers a move as `SortableTree`'s does. Below `compactBelow` it is
   an indented outline. It is in the barrel.
+- `NetworkGraph`, with the types `GraphDocument`, `GraphNode`, `GraphEdge`, `GraphPosition`,
+  `GraphView`, `GraphChange` and `GraphLoadReport`: a network of free nodes and links, read. `value`
+  is the document, never written; a node with a stored position is drawn there and core's seeded
+  `force` or `layered` layout places the rest. `selected`, `path` and `query` follow the prop
+  translation. One tab stop: an arrow goes to the nearest node within 45 degrees, Enter or Space
+  selects and calls `onNodePress`, and the menu draws a path or shows a node's neighbours;
+  `onLoadReport` names what is drawn nowhere, and a visually hidden table holds the graph. It is in
+  the barrel.
 - `Board`, with the types `BoardColumn`, `BoardCard`, `BoardMove` and `BoardMoveAnswer`: columns of
   cards a person moves. `columns` and `cards` in; every drop that changes a card's place asks
   `onMove`, which moves the card in the caller's data or returns a reason that refuses it.

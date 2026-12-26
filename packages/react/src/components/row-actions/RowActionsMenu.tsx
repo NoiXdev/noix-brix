@@ -4,6 +4,7 @@ import {
     useId,
     useLayoutEffect,
     useRef,
+    useState,
     type ComponentType,
     type CSSProperties,
     type MouseEvent,
@@ -26,9 +27,25 @@ import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
 import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
 import { nodeOr } from '../../lib/slotContent';
-import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
+import {
+    MenuContent,
+    MenuItem,
+    MenuRoot,
+    MenuSub,
+    MenuSubContent,
+    MenuSubTrigger,
+    MenuTrigger,
+    menuItemHintClass,
+} from '../menu';
 import { Tooltip } from '../tooltip';
-import { isLinkAction, type RowMenuAction } from './rowAction';
+import {
+    isLinkAction,
+    isSubmenuAction,
+    submenuRows,
+    type RowAction,
+    type RowLinkAction,
+    type RowMenuAction,
+} from './rowAction';
 
 /** A point of the window, where a right-click happened. */
 export type RowMenuPoint = { x: number; y: number };
@@ -72,7 +89,19 @@ export type RowActionsMenuProps = {
      * kebab (`Tooltip as="label"`) in place of its `aria-label`, so the name is read once.
      */
     kebabTooltip?: boolean;
+    /**
+     * The reading direction the menu's arrow keys follow, a submenu's included. Defaults to the
+     * computed direction of the element the menu belongs to, read as it opens (SUBMENUS).
+     */
+    dir?: 'ltr' | 'rtl';
 };
+
+/** The direction an element is read in, for the menu engine's arrow keys (SUBMENUS). */
+function directionOf(el: Element | null): 'ltr' | 'rtl' {
+    if (el === null) return 'ltr';
+    const read = getComputedStyle(el).direction || el.closest('[dir]')?.getAttribute('dir');
+    return read === 'rtl' ? 'rtl' : 'ltr';
+}
 
 /**
  * The panel both paths draw. `onOpenAutoFocus` is a loose prop: the menu engine hands it on to
@@ -114,7 +143,7 @@ function focusPlacedElsewhere(): boolean {
         focused instanceof HTMLElement &&
         focused !== document.body &&
         focused.isConnected &&
-        focused.closest('[data-slot="menu-content"]') === null
+        focused.closest('[data-slot="menu-content"], [data-slot="menu-sub-content"]') === null
     );
 }
 
@@ -144,6 +173,17 @@ function focusPlacedElsewhere(): boolean {
  * draws no `href`, because a browser follows a disabled anchor that has one, and so does one whose
  * `href` can run script (`javascript:`, `vbscript:`, `data:`; `@noix-dev/brix-core`'s `menuHref`).
  * Every other address is the application's and is drawn as given (`mailto:`, `tel:`, `blob:`).
+ *
+ * SUBMENUS. A `RowSubmenuAction` is a row that opens a sub-panel of its `children`, the menu
+ * family's `MenuSub`: Enter, Space and the arrow into it in the reading direction (ArrowRight, or
+ * ArrowLeft right to left) open it and move the focus in; the other arrow closes it and puts the
+ * focus back on its row, and Escape closes the whole menu. Its rows are command rows like any
+ * other, and choosing one closes the whole menu; a link row among them is not drawn
+ * (`submenuRows`). A submenu with no rows is drawn disabled. The reading direction is `dir` where
+ * the host gives one, else the computed direction of the element the menu belongs to (the kebab,
+ * or `scrollAnchor`'s or `returnFocus`'s element), read as the menu opens, because the menu
+ * engine reads only a direction provider of its own and would take a right-to-left page as left
+ * to right.
  *
  * ICONS. An action's `icon` is drawn before its label at 14px (`size-3.5`), `aria-hidden`, with the
  * label beside it in one group so the row's `justify-between` still puts a hint at the end. A row
@@ -178,6 +218,7 @@ export function RowActionsMenu({
     kebabIcon,
     kebab = true,
     kebabTooltip = false,
+    dir,
 }: RowActionsMenuProps) {
     const labels = useFamilyLabels(ROW_ACTIONS_LABELS);
     const linkDoor = useLinkDoor();
@@ -251,6 +292,16 @@ export function RowActionsMenu({
     }, []);
 
     const label = menuLabel ?? labels.moreActions;
+    /** The direction read from the page as the menu opened (SUBMENUS). */
+    const [readDir, setReadDir] = useState<'ltr' | 'rtl'>('ltr');
+    const menuDir = dir ?? readDir;
+    // Read before the first paint of the open panel, so the first key already follows it. The
+    // direction is the document's, outside React, and is read once per opening.
+    useLayoutEffect(() => {
+        if (!open || dir !== undefined) return;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- see the line above
+        setReadDir(directionOf(anchorElement()));
+    }, [open, dir, anchorElement]);
 
     // The engine's own toggles (the kebab, Escape, an outside press, a chosen row) come through
     // here, and none of them has a cursor.
@@ -367,7 +418,7 @@ export function RowActionsMenu({
         };
     }, [open, closeMenu, returnTarget, anchorElement]);
 
-    function itemClass(action: RowMenuAction): string | undefined {
+    function itemClass(action: RowAction | RowLinkAction): string | undefined {
         if (action.disabled === true) {
             // Nothing. A disabled row is the shared recipe's `opacity-50` over
             // `--popover-foreground` and no more: an ink on top of that opacity halves the label
@@ -396,12 +447,12 @@ export function RowActionsMenu({
      * against the panel where the row's own reads 3.33-5.12. The reason an action is unavailable
      * is the last thing to dim twice.
      */
-    function hintClass(action: RowMenuAction): string {
+    function hintClass(action: RowAction | RowLinkAction): string {
         return action.disabled === true ? 'text-[11px]' : menuItemHintClass;
     }
 
     /** A hint's own id, so the row can point `aria-describedby` at it. */
-    function hintId(index: number): string {
+    function hintId(index: number | string): string {
         return `${uid}-hint-${index}`;
     }
 
@@ -409,7 +460,7 @@ export function RowActionsMenu({
      * A hinted row's label id. The row is named by its label alone (`aria-labelledby`), so the
      * hint, which it draws beside the label, is its description and not also part of its name.
      */
-    function labelId(index: number): string {
+    function labelId(index: number | string): string {
         return `${uid}-label-${index}`;
     }
 
@@ -441,10 +492,82 @@ export function RowActionsMenu({
         );
     }
 
+    /** A command row at the top level. */
+    function commandRow(action: RowAction, index: number): ReactNode {
+        const key = action.testid === undefined ? `i:${index}` : `t:${action.testid}`;
+        const describedBy = action.hint === undefined ? undefined : hintId(index);
+        const labelledBy = action.hint === undefined ? undefined : labelId(index);
+        return (
+            <MenuItem
+                key={key}
+                data-testid={action.testid}
+                disabled={action.disabled === true}
+                aria-labelledby={labelledBy}
+                aria-describedby={describedBy}
+                className={itemClass(action)}
+                onSelect={() => {
+                    // The caller's element, else the kebab: the first hold in a task wins (FOCUS
+                    // BACK). The cursor path's trigger is the hidden anchor, which cannot take the
+                    // focus back from a dialog the action opens.
+                    holdFocusReturn(returnTarget());
+                    action.handler();
+                }}
+            >
+                {labelOf(action, labelledBy)}
+                {action.hint !== undefined && (
+                    <span id={hintId(index)} className={hintClass(action)}>
+                        {action.hint}
+                    </span>
+                )}
+            </MenuItem>
+        );
+    }
+
     const rows = actions.map((action, index) => {
         // Prefixed, as `DropdownItems` does: React compares keys as strings, so a `testid`
         // of "0" would otherwise collide with the unnamed row at index 0.
         const key = action.testid === undefined ? `i:${index}` : `t:${action.testid}`;
+        if (isSubmenuAction(action)) {
+            return (
+                <MenuSub key={key}>
+                    <MenuSubTrigger
+                        data-testid={action.testid}
+                        disabled={action.disabled === true || submenuRows(action).length === 0}
+                    >
+                        {labelOf(action, undefined)}
+                    </MenuSubTrigger>
+                    <MenuSubContent className="min-w-36">
+                        {submenuRows(action).map((child, at) => {
+                            const where = `${index}-${at}`;
+                            const hinted = child.hint !== undefined;
+                            return (
+                                <MenuItem
+                                    key={
+                                        child.testid === undefined ? `i:${at}` : `t:${child.testid}`
+                                    }
+                                    data-testid={child.testid}
+                                    disabled={child.disabled === true}
+                                    aria-labelledby={hinted ? labelId(where) : undefined}
+                                    aria-describedby={hinted ? hintId(where) : undefined}
+                                    className={itemClass(child)}
+                                    onSelect={() => {
+                                        holdFocusReturn(returnTarget());
+                                        child.handler();
+                                    }}
+                                >
+                                    {labelOf(child, hinted ? labelId(where) : undefined)}
+                                    {hinted && (
+                                        <span id={hintId(where)} className={hintClass(child)}>
+                                            {child.hint}
+                                        </span>
+                                    )}
+                                </MenuItem>
+                            );
+                        })}
+                    </MenuSubContent>
+                </MenuSub>
+            );
+        }
         const describedBy = action.hint === undefined ? undefined : hintId(index);
         const labelledBy = action.hint === undefined ? undefined : labelId(index);
         if (isLinkAction(action)) {
@@ -488,30 +611,7 @@ export function RowActionsMenu({
                 </MenuItem>
             );
         }
-        return (
-            <MenuItem
-                key={key}
-                data-testid={action.testid}
-                disabled={action.disabled === true}
-                aria-labelledby={labelledBy}
-                aria-describedby={describedBy}
-                className={itemClass(action)}
-                onSelect={() => {
-                    // The caller's element, else the kebab: the first hold in a task wins (FOCUS
-                    // BACK). The cursor path's trigger is the hidden anchor, which cannot take the
-                    // focus back from a dialog the action opens.
-                    holdFocusReturn(returnTarget());
-                    action.handler();
-                }}
-            >
-                {labelOf(action, labelledBy)}
-                {action.hint !== undefined && (
-                    <span id={hintId(index)} className={hintClass(action)}>
-                        {action.hint}
-                    </span>
-                )}
-            </MenuItem>
-        );
+        return commandRow(action, index);
     });
 
     // A zero-size box at the cursor, which is all the collision logic asks of an anchor.
@@ -554,7 +654,11 @@ export function RowActionsMenu({
     return (
         <>
             {kebab && (
-                <MenuRoot open={open && point === null} onOpenChange={onKebabOpenChange}>
+                <MenuRoot
+                    open={open && point === null}
+                    onOpenChange={onKebabOpenChange}
+                    dir={menuDir}
+                >
                     {kebabTooltip ? (
                         <Tooltip as="label" trigger={kebabButton} content={label} />
                     ) : (
@@ -571,7 +675,7 @@ export function RowActionsMenu({
                 </MenuRoot>
             )}
             {point !== null && (
-                <MenuRoot open={cursorOpen} onOpenChange={onOpenChange}>
+                <MenuRoot open={cursorOpen} onOpenChange={onOpenChange} dir={menuDir}>
                     {drawPortal(anchorPlace, anchor, (container) =>
                         createPortal(anchor, container ?? document.body),
                     )}

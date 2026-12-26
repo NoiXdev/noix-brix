@@ -25,7 +25,7 @@
             "type": "RowMenuAction[]",
             "required": true,
             "default": null,
-            "description": "The menu's actions, in order: commands and links, as on row actions.",
+            "description": "The menu's actions, in order: commands, links and submenus of commands, as on row actions. A submenu's rows report through `select` as a top-level command does.",
             "kind": "prop",
             "source": "brix"
           },
@@ -87,7 +87,7 @@
             "type": "RowMenuAction[]",
             "required": true,
             "default": null,
-            "description": "The menu's actions, in order: commands and links, as on row actions.",
+            "description": "The menu's actions, in order: commands, links and submenus of commands, as on row actions. A submenu's rows report through `onSelect` as a top-level command does.",
             "kind": "prop",
             "source": "brix"
           },
