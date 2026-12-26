@@ -76,7 +76,9 @@ import type { UserMenuItem } from './userMenuItem';
  * rows of `RowActions` and `Dropdown` do, whether or not the row is disabled: a disabled row is
  * skipped by the arrow keys, so the reason it gives would otherwise reach only a pointer. The id
  * is built from the instance's `useId` and the row's position, never from the row's `id` (which
- * is the consumer's and may hold a space), so two instances on a page never share one.
+ * is the consumer's and may hold a space), so two instances on a page never share one. The row
+ * is named by its label (and on a link that opens a new tab, the words that say so) through
+ * `aria-labelledby`, so the hint is its description and not read a second time in its name.
  *
  * A ROW THAT OPENS SOMETHING. An action row with `opens` (`'dialog'` or `'menu'`) writes
  * `aria-haspopup` with that value and draws, at its end, the chevron a sub-menu's trigger draws
@@ -214,6 +216,15 @@ function hintId(index: number): string {
 }
 
 /**
+ * What names a hinted row (`aria-labelledby`): the span that holds its label, and on a link row
+ * that opens a new tab the hidden words that say so, inside the same span, so the name reads as
+ * the row's content did. The hint beside it is its description, and not also part of its name.
+ */
+function labelId(index: number): string {
+    return `${uid}-label-i:${index}`;
+}
+
+/**
  * The end of a row that opens something and also draws a hint: the hint and the chevron kept
  * together, because the row's `justify-between` would otherwise centre the hint between the label
  * and the chevron. Layout only; a row with no hint draws the chevron bare, as a sub-menu trigger.
@@ -296,15 +307,16 @@ const ROW_TRIGGER_CLASS =
 const AVATAR_TRIGGER_CLASS =
     'focus-visible:ring-ring focus-visible:ring-offset-background rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2';
 /**
- * What a link row draws after its label: the external glyph and the new-tab words, through a
- * `v-for` so a row with neither renders no placeholder and keeps the markup it had.
+ * What a link row draws beside its label: the new-tab words inside the label's span, so a hinted
+ * row's name reads as its content does, and the external glyph after it. Each goes through a
+ * `v-for`, so a row with neither renders no placeholder and keeps the markup it had.
  */
-function linkMarks(item: LinkRow): ('outside' | 'new-tab')[] {
-    const marks: ('outside' | 'new-tab')[] = [];
-    if (item.to === undefined && leavesSite(safeHref(item.href) ?? undefined))
-        marks.push('outside');
-    if (opensNewTab(item.target)) marks.push('new-tab');
-    return marks;
+function linkMarks(item: LinkRow, kind: 'outside' | 'new-tab'): 'outside'[] | 'new-tab'[] {
+    if (kind === 'outside')
+        return item.to === undefined && leavesSite(safeHref(item.href) ?? undefined)
+            ? ['outside']
+            : [];
+    return opensNewTab(item.target) ? ['new-tab'] : [];
 }
 
 const initials = computed(() => initialsOf(props.name));
@@ -533,6 +545,7 @@ function stopAtSlot(event: KeyboardEvent): void {
                         v-else-if="item.kind === 'link'"
                         as-child
                         :disabled="item.disabled"
+                        :aria-labelledby="item.hint ? labelId(index) : undefined"
                         :aria-describedby="item.hint ? hintId(index) : undefined"
                         @select="emit('select', item.id)"
                     >
@@ -543,15 +556,21 @@ function stopAtSlot(event: KeyboardEvent): void {
                             :target="item.target"
                             :rel="linkOf(item).rel"
                         >
-                            <span>{{ item.label }}</span>
-                            <template v-for="mark in linkMarks(item)" :key="mark">
-                                <ExternalLinkIcon
-                                    v-if="mark === 'outside'"
-                                    aria-hidden="true"
-                                    class="size-3.5 opacity-80"
-                                />
-                                <span v-else class="sr-only">, {{ labels.menuLinkNewTab }}</span>
-                            </template>
+                            <span :id="item.hint ? labelId(index) : undefined"
+                                >{{ item.label
+                                }}<span
+                                    v-for="mark in linkMarks(item, 'new-tab')"
+                                    :key="mark"
+                                    class="sr-only"
+                                    >, {{ labels.menuLinkNewTab }}</span
+                                ></span
+                            >
+                            <ExternalLinkIcon
+                                v-for="mark in linkMarks(item, 'outside')"
+                                :key="mark"
+                                aria-hidden="true"
+                                class="size-3.5 opacity-80"
+                            />
                             <span
                                 v-if="item.hint"
                                 :id="hintId(index)"
@@ -566,11 +585,12 @@ function stopAtSlot(event: KeyboardEvent): void {
                         v-else
                         :data-testid="`user-menu-${item.id}`"
                         :disabled="item.disabled"
+                        :aria-labelledby="item.hint ? labelId(index) : undefined"
                         :aria-describedby="item.hint ? hintId(index) : undefined"
                         :aria-haspopup="item.opens"
                         @select="emit('select', item.id)"
                     >
-                        <span>{{ item.label }}</span>
+                        <span :id="item.hint ? labelId(index) : undefined">{{ item.label }}</span>
                         <component
                             :is="item.opens && item.hint ? 'span' : Bare"
                             :class="item.opens && item.hint ? END_CLASS : undefined"

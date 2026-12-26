@@ -370,6 +370,56 @@ describe('UserMenu', () => {
                 expect(row('help').hasAttribute('aria-describedby')).toBe(false);
             });
 
+            // The hint is the row's description, so it must not be its name as well: a name
+            // taken from the content read the label and the hint, and a screen reader read the
+            // hint twice. A hinted row is named by its label, and on a link that opens a new tab
+            // by the words that say so (`aria-labelledby`). Without a DOM accessibility library in
+            // this package, the name is computed by the rule that applies: `aria-labelledby` wins.
+            it('names a hinted row by its label alone, on action and link rows', async () => {
+                const wrapper = mountMenu({
+                    items: [
+                        { id: 'profile', label: 'Profile', hint: 'G P' },
+                        { id: 'export', label: 'Export', hint: 'Soon', disabled: true },
+                        {
+                            kind: 'link',
+                            id: 'manual',
+                            label: 'Manual',
+                            href: 'https://parts.example/manual',
+                            target: '_blank',
+                            hint: 'PDF',
+                        },
+                        {
+                            kind: 'link',
+                            id: 'invoice',
+                            label: 'Invoice',
+                            href: 'https://parts.example/invoice',
+                            disabled: true,
+                            hint: 'Not sent yet',
+                        },
+                        { id: 'help', label: 'Help' },
+                    ],
+                });
+                await open(wrapper);
+                const textOf = (ids: string | null) =>
+                    (ids ?? '')
+                        .split(' ')
+                        .map((id) => document.getElementById(id)?.textContent?.trim())
+                        .join(' ');
+                for (const [id, name, hint] of [
+                    ['profile', 'Profile', 'G P'],
+                    ['export', 'Export', 'Soon'],
+                    // One span holds the label and the hidden new-tab words, so the name
+                    // reads as the row's content did, with no space before the comma.
+                    ['manual', 'Manual, opens in a new tab', 'PDF'],
+                    ['invoice', 'Invoice', 'Not sent yet'],
+                ] as const) {
+                    expect(row(id).hasAttribute('aria-label'), id).toBe(false);
+                    expect(textOf(row(id).getAttribute('aria-labelledby')), id).toBe(name);
+                    expect(textOf(row(id).getAttribute('aria-describedby')), id).toBe(hint);
+                }
+                expect(row('help').hasAttribute('aria-labelledby')).toBe(false);
+            });
+
             it('gives two instances in one app different hint ids', async () => {
                 const wrapper = mount(
                     defineComponent({

@@ -193,7 +193,9 @@ function saves(item: LinkRow): boolean {
  * A row that draws a hint carries `aria-describedby` pointing at it, as the rows of `RowActions`
  * and `Dropdown` do, whether or not the row is disabled: the arrow keys skip a disabled row, so
  * the reason it gives would otherwise reach only a pointer. The id is built from `useId` and the
- * row's position, never from the row's own `id`, so two menus on a page never share one.
+ * row's position, never from the row's own `id`, so two menus on a page never share one. The row
+ * is named by its label (and on a link that opens a new tab, the words that say so) through
+ * `aria-labelledby`, so the hint is its description and not read a second time in its name.
  * A row with `opens` (`'dialog'` or `'menu'`) writes `aria-haspopup` with that value and draws, at
  * its end, the chevron a sub-menu's trigger draws (`aria-hidden`, the row's own ink, the same in
  * either reading direction as that trigger's), after the hint when there is one. Choosing it still
@@ -300,6 +302,12 @@ export function UserMenu({
         onOpenChange?.(next);
     };
     const hintId = (index: number): string => `${uid}-hint-i:${index}`;
+    // What names a hinted row (`aria-labelledby`): the span that holds its label, and on a link
+    // row that opens a new tab the hidden words that say so, inside the same span, so the name
+    // reads as the row's content did. The hint beside it is its description, not also its name.
+    const labelId = (index: number): string => `${uid}-label-i:${index}`;
+    const namedBy = (hint: string | undefined, index: number) =>
+        hint ? labelId(index) : undefined;
     const labels = useFamilyLabels(USER_MENU_LABELS);
     const linkDoor = useLinkDoor();
     const row = trigger === 'row';
@@ -530,6 +538,7 @@ export function UserMenu({
                                         key={item.id}
                                         asChild
                                         disabled={item.disabled}
+                                        aria-labelledby={namedBy(item.hint, index)}
                                         aria-describedby={item.hint ? hintId(index) : undefined}
                                         onSelect={() => onSelect?.(item.id)}
                                     >
@@ -552,18 +561,20 @@ export function UserMenu({
                                                 change(false);
                                             }}
                                         >
-                                            <span>{item.label}</span>
+                                            <span id={item.hint ? labelId(index) : undefined}>
+                                                {item.label}
+                                                {opensNewTab(item.target) ? (
+                                                    <span className="sr-only">
+                                                        , {labels.menuLinkNewTab}
+                                                    </span>
+                                                ) : null}
+                                            </span>
                                             {item.to === undefined &&
                                             leavesSite(safeHref(item.href) ?? undefined) ? (
                                                 <ExternalLinkIcon
                                                     aria-hidden="true"
                                                     className="size-3.5 opacity-80"
                                                 />
-                                            ) : null}
-                                            {opensNewTab(item.target) ? (
-                                                <span className="sr-only">
-                                                    , {labels.menuLinkNewTab}
-                                                </span>
                                             ) : null}
                                             {item.hint ? (
                                                 <span
@@ -592,11 +603,14 @@ export function UserMenu({
                                     key={item.id}
                                     data-testid={`user-menu-${item.id}`}
                                     disabled={item.disabled}
+                                    aria-labelledby={namedBy(item.hint, index)}
                                     aria-describedby={item.hint ? hintId(index) : undefined}
                                     aria-haspopup={item.opens}
                                     onSelect={() => onSelect?.(item.id)}
                                 >
-                                    <span>{item.label}</span>
+                                    <span id={item.hint ? labelId(index) : undefined}>
+                                        {item.label}
+                                    </span>
                                     {item.opens && item.hint ? (
                                         <span className={END_CLASS}>
                                             {hintEnd}

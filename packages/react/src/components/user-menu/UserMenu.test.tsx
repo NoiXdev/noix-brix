@@ -1,5 +1,5 @@
 import { initialsOf } from '@noix-dev/brix-core';
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
@@ -394,6 +394,49 @@ describe('UserMenu', () => {
                 );
                 expect(row('profile').getAttribute('aria-describedby')).toBe(hint?.id);
                 expect(row('help').hasAttribute('aria-describedby')).toBe(false);
+            });
+
+            // The hint is the row's description, so it must not be its name as well: a name
+            // taken from the content read the label and the hint, and a screen reader read the
+            // hint twice. A hinted row is named by its label, and on a link that opens a new tab
+            // by the words that say so (`aria-labelledby`); the DOM library computes the name.
+            it('names a hinted row by its label alone, on action and link rows', async () => {
+                await mountMenu({
+                    items: [
+                        { id: 'profile', label: 'Profile', hint: 'G P' },
+                        { id: 'export', label: 'Export', hint: 'Soon', disabled: true },
+                        {
+                            kind: 'link',
+                            id: 'manual',
+                            label: 'Manual',
+                            href: 'https://parts.example/manual',
+                            target: '_blank',
+                            hint: 'PDF',
+                        },
+                        {
+                            kind: 'link',
+                            id: 'invoice',
+                            label: 'Invoice',
+                            href: 'https://parts.example/invoice',
+                            disabled: true,
+                            hint: 'Not sent yet',
+                        },
+                        { id: 'help', label: 'Help' },
+                    ],
+                });
+                await open();
+                for (const [id, name, description] of [
+                    ['profile', 'Profile', 'G P'],
+                    ['export', 'Export', 'Soon'],
+                    // One span holds the label and the hidden new-tab words, so the name
+                    // reads as the row's content did, with no space before the comma.
+                    ['manual', 'Manual, opens in a new tab', 'PDF'],
+                    ['invoice', 'Invoice', 'Not sent yet'],
+                ] as const) {
+                    expect(screen.getByRole('menuitem', { name, description }), id).toBe(row(id));
+                }
+                expect(row('help').hasAttribute('aria-labelledby')).toBe(false);
+                expect(screen.getByRole('menuitem', { name: 'Help' })).toBe(row('help'));
             });
 
             it('gives two instances on one page different hint ids', async () => {
