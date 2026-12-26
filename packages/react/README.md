@@ -320,6 +320,13 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `onSlicePress` where it is given. `table="toggle"` adds a Chart and Table choice, `printTable`
   prints the table, `loading`, `error` and `onRetry` draw the states, and `centre` replaces the
   hole's words. It does not use the chart library.
+- `CalendarHeatmap` and `MatrixHeatmap`, with the types `CalendarHeatmapDays` and
+  `HeatmapCategory`: a number per day from `start` to `end`, as weeks of weekdays, or per row and
+  column, drawn in SVG on a card box in the four steps of the sequential scale above a muted zero,
+  `null` hatched as no data, with a key and a data table behind the drawing. `thresholds` sets the
+  steps, and `showValues` prints a matrix's values on card plates. One tab stop: the arrows move a
+  cell and clamp, Escape lets go, and Enter or a click calls `onDayPress` or `onCellPress` where it
+  is given. `table="toggle"`, `printTable`, `loading`, `error` and `onRetry` as on the pie chart.
 - `Meter` and `MeterList`, with the type `MeterItem`: one horizontal bar for a value out of a
   `max` (100 by default), with a `label` and a readout of the value and its share, drawn in HTML,
   and the same bar option by option for results counted per option. The track is `role="meter"`,

@@ -6,7 +6,7 @@
   "summary": "Heatmaps: a number per day of a calendar, or per pair of two categories, on a sequential scale.",
   "playground": {
     "vue": "/heatmap",
-    "react": null
+    "react": "/heatmap"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -326,5 +326,332 @@
     ],
     "example": "<script setup lang=\"ts\">\nimport { CalendarHeatmap, MatrixHeatmap, type HeatmapCategory } from '@noix-dev/brix-vue';\n\nconst finished = { '2026-12-01': 7, '2026-12-02': 4, '2026-12-03': 0, '2026-12-04': 9 };\n\nconst weekdays: HeatmapCategory[] = [\n    { id: 'mon', label: 'Monday' },\n    { id: 'tue', label: 'Tuesday' },\n    { id: 'wed', label: 'Wednesday' },\n];\nconst hours: HeatmapCategory[] = [\n    { id: '9', label: '09' },\n    { id: '10', label: '10' },\n    { id: '11', label: '11' },\n];\nconst checkIns = [2, 5, 1, 0, 6, 3, 4, null, 2];\n</script>\n\n<template>\n    <CalendarHeatmap\n        label=\"Repair jobs finished\"\n        :days=\"finished\"\n        start=\"2026-11-01\"\n        end=\"2026-12-22\"\n    />\n    <MatrixHeatmap label=\"Bench check-ins\" :rows=\"weekdays\" :columns=\"hours\" :values=\"checkIns\" />\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "CalendarHeatmap",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A calendar heatmap: a number for each day from `start` to `end`, drawn as weeks (the columns, in the reading direction) of weekdays (the rows, from `weekStart`), the months named above, on its own card box. Each day takes a step of the sequential scale: zero is `--muted`, the four steps above it `--primary` at 30, 53, 77 and 100 % over the card, as equal ranges of the largest value or by the caller's three `thresholds` (core's `heatmapSteps`); a day given as `null` has no data and is drawn hatched, and a day of the range that is missing is zero. No day carries text; the key under the drawing reads Less, the five steps, More and No data.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the grid, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "days",
+            "type": "CalendarHeatmapDays",
+            "required": true,
+            "default": null,
+            "description": "Each day's value, 'YYYY-MM-DD' to a number or `null` (no data).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "start",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The range's first day, 'YYYY-MM-DD', drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "end",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The range's last day, 'YYYY-MM-DD', drawn: the newest week is scrolled into view.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "weekStart",
+            "type": "number",
+            "required": false,
+            "default": "1",
+            "description": "The weekday of the first row, 0 Sunday to 6 Saturday; 1, Monday, when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "thresholds",
+            "type": "number[]",
+            "required": false,
+            "default": null,
+            "description": "Three rising upper bounds of the first three steps; equal ranges when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Turns a value into text; the number in `locale` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "valueLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The value's name, in the readout and the table's head; \"Value\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale dates and numbers are written in; the provided language (`UiLanguageProvider`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onDayPress",
+            "type": "(date: string, value: number | null) => void",
+            "required": false,
+            "default": null,
+            "description": "A day was pressed, by Enter, Space or a click: its date and its value, `null` for no data.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The error's \"Try again\" was pressed; without it the error draws no button.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "MatrixHeatmap",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A matrix heatmap: a number for each pair of two categories (a weekday by an hour, a part by a bench), the rows down its side and the columns across its top in the reading direction, on its own card box. Each cell takes a step of the sequential scale: zero is `--muted`, the four steps above it `--primary` at 30, 53, 77 and 100 % over the card, as equal ranges of the largest value or by the caller's three `thresholds` (core's `heatmapSteps`); a `null` cell has no data and is drawn hatched, and a cell missing from `values` is zero. No cell carries text unless `showValues` prints each value above zero on a card plate over its cell, because no ink is readable on every step. The key under the drawing reads Less, the five steps, More and No data.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the grid, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rows",
+            "type": "HeatmapCategory[]",
+            "required": true,
+            "default": null,
+            "description": "The rows, top to bottom.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "columns",
+            "type": "HeatmapCategory[]",
+            "required": true,
+            "default": null,
+            "description": "The columns, in the reading direction.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "values",
+            "type": "Array<number | null>",
+            "required": true,
+            "default": null,
+            "description": "The values, row-major (`row * columns.length + column`), a number or `null`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "showValues",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints each value above zero on a card plate over its cell.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "thresholds",
+            "type": "number[]",
+            "required": false,
+            "default": null,
+            "description": "Three rising upper bounds of the first three steps; equal ranges when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Turns a value into text; the number in `locale` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "valueLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The value's name, in the readout; \"Value\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale numbers are written in; the provided language (`UiLanguageProvider`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onCellPress",
+            "type": "(row: HeatmapCategory, column: HeatmapCategory, value: number | null) => void",
+            "required": false,
+            "default": null,
+            "description": "A cell was pressed, by Enter, Space or a click: its row, its column and its value.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The error's \"Try again\" was pressed; without it the error draws no button.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [
+      "CalendarHeatmapDays",
+      "CalendarHeatmapProps",
+      "HeatmapCategory",
+      "MatrixHeatmapProps"
+    ],
+    "example": "import { CalendarHeatmap, MatrixHeatmap, type HeatmapCategory } from '@noix-dev/brix-react';\n\nconst finished = { '2026-12-01': 7, '2026-12-02': 4, '2026-12-03': 0, '2026-12-04': 9 };\n\nconst weekdays: HeatmapCategory[] = [\n    { id: 'mon', label: 'Monday' },\n    { id: 'tue', label: 'Tuesday' },\n    { id: 'wed', label: 'Wednesday' },\n];\nconst hours: HeatmapCategory[] = [\n    { id: '9', label: '09' },\n    { id: '10', label: '10' },\n    { id: '11', label: '11' },\n];\nconst checkIns = [2, 5, 1, 0, 6, 3, 4, null, 2];\n\nexport function Example() {\n    return (\n        <>\n            <CalendarHeatmap\n                label=\"Repair jobs finished\"\n                days={finished}\n                start=\"2026-11-01\"\n                end=\"2026-12-22\"\n            />\n            <MatrixHeatmap\n                label=\"Bench check-ins\"\n                rows={weekdays}\n                columns={hours}\n                values={checkIns}\n            />\n        </>\n    );\n}\n"
+  }
 }

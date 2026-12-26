@@ -23,6 +23,7 @@ describe('the root barrel', () => {
             'Breadcrumbs',
             'BuildStamp',
             'Button',
+            'CalendarHeatmap',
             'Callout',
             'Card',
             'CardAction',
@@ -91,6 +92,7 @@ describe('the root barrel', () => {
             'LinkDoorProvider',
             'LocationField',
             'LogViewer',
+            'MatrixHeatmap',
             'MenuCheckboxItem',
             'MenuContent',
             'MenuGroup',
@@ -956,9 +958,9 @@ describe('the date time picker door', () => {
 // a bullet for one that never did, would read as true. It is machine-comparable by one rule: the
 // first code span of each bullet in that section is the family, in PascalCase (`Badge`, and
 // `DataTable` for `data-table`), except where the component's name is not its directory's: the
-// family `autofill` is the component `AutoFillDialog`, mapped below. The other side is the
-// reference application's facts file, which is generated from the tree and holds one key per
-// ported family.
+// family `autofill` is the component `AutoFillDialog`, and `heatmap` is `CalendarHeatmap`, mapped
+// below. The other side is the reference application's facts file, which is generated from the
+// tree and holds one key per ported family.
 describe('the README', () => {
     it('lists exactly the families the reference application holds facts for', () => {
         const read = (relative: string): string =>
@@ -969,6 +971,7 @@ describe('the README', () => {
         )[0]!;
         const directoryOf: Record<string, string> = {
             'auto-fill-dialog': 'autofill',
+            'calendar-heatmap': 'heatmap',
             'message-header': 'message-reader',
             'settings-row': 'settings',
         };

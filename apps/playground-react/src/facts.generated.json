@@ -555,6 +555,16 @@
     "source": "brix",
     "tests": 1
   },
+  "heatmap": {
+    "composes": {},
+    "deps": ["@noix-dev/brix-core"],
+    "files": 10,
+    "fixed": 0,
+    "lines": 2687,
+    "roles": 22,
+    "source": "brix",
+    "tests": 3
+  },
   "icon-picker": {
     "composes": {
       "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2554, "roles": 0, "tests": 1 }

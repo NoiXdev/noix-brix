@@ -140,6 +140,13 @@ export { SegmentedBar, type SegmentedBarProps } from './components/segmented-bar
 export type { BarSegment } from './components/segmented-bar';
 export { PieChart, type PieChartProps } from './components/pie-chart';
 export type { PieCentre, PieSlice } from './components/pie-chart';
+export { CalendarHeatmap, MatrixHeatmap } from './components/heatmap';
+export type {
+    CalendarHeatmapDays,
+    CalendarHeatmapProps,
+    HeatmapCategory,
+    MatrixHeatmapProps,
+} from './components/heatmap';
 export { Meter, MeterList, type MeterProps, type MeterListProps } from './components/meter';
 export type { MeterItem } from './components/meter';
 export { ProgressBar, type ProgressBarProps } from './components/progress-bar';
