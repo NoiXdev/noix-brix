@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 27, an accent edge on the stat tile</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 27 mockup, drawn for the owner's approval before any code is written
+   (issue #228): an `edge` on `StatTile`, a 3px bar on the tile's inline-start
+   side in a state tone, so a tile that needs attention says so at a glance.
+   Nothing here is built.
+
+   Every colour is a role. The shipped tile is restated from its class strings
+   in stat-tile/StatTile.vue (TILE_ROOT, INTERACTIVE, LABEL, VALUE, UNIT,
+   DETAIL, SKELETON, ERROR, RETRY) and the state badge from badge/index.ts
+   (stateToneClasses, stateToneDotClasses). The shipped themes bind no info
+   role, so `--info` is read through the wiring's fallback,
+   `var(--info, var(--primary))`, as the application does.
+
+   Every tile pane carries its theme, and its `dark` class where it is dark,
+   on itself. Parts that are NEW carry `data-new`, outlined by the review bar.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.ns code,table.ch code,.lede code,.st code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;max-width:100%}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:3px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.vr{display:grid;gap:8px;align-content:start;min-width:0}
+.vr+.vr{margin-top:20px}
+
+/* ---- the tile, restated (TILE_ROOT and its parts) -------------------------- */
+.tile{display:grid;align-content:start;gap:4px;min-width:0;height:100%;border-radius:12px;background:var(--card);color:var(--card-foreground);padding:14px 16px;text-align:start;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.tile .lbl{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:600;color:var(--muted-foreground)}
+.tile .val{font-family:var(--font-heading,inherit);font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--card-foreground)}
+.tile .unit{font-size:13px;font-weight:600;letter-spacing:normal;color:var(--muted-foreground)}
+.tile .det{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:12px;color:var(--muted-foreground)}
+.tile.int{cursor:pointer}
+.tile.int.hov{background:color-mix(in oklab,var(--muted) 50%,var(--card))}
+.tile.int.foc{box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.tile .sk{height:10px;border-radius:5px;background:var(--muted)}
+.tile .err{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--destructive)}
+.tile .retry{justify-self:start;font-size:12px;font-weight:600;color:var(--primary-on-wash);text-decoration:underline;text-underline-offset:3px}
+/* the state badge, restated */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:1px 7px;border-radius:99px;font-size:10.5px;font-weight:700;line-height:16px}
+.badge i{width:6px;height:6px;border-radius:50%}
+.b-warning{background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}.b-warning i{background:var(--warning)}
+.b-danger{background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}.b-danger i{background:var(--destructive)}
+.b-success{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}.b-success i{background:var(--success)}
+.b-info{background:color-mix(in oklab,var(--info,var(--primary)) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash))}.b-info i{background:var(--info,var(--primary))}
+.b-neutral{background:var(--muted);color:var(--foreground)}.b-neutral i{background:var(--muted-foreground)}
+
+/* ---- NEW: the edge (`edge`), recommended form E-2 A ------------------------
+   border-s-[3px] in the tone's dot fill, with ps-[13px], so the label and the
+   value keep their 16px start line beside an unedged tile. A border, never a
+   shadow: it follows the reading direction and the tile's 12px corner. */
+.edge{border-inline-start:3px solid var(--edge);padding-inline-start:13px}
+.e-info{--edge:var(--info,var(--primary))}
+.e-success{--edge:var(--success)}
+.e-warning{--edge:var(--warning)}
+.e-danger{--edge:var(--destructive)}
+.e-neutral{--edge:var(--muted-foreground)}
+/* E-2 B: the border with no compensation, the content moved 3px */
+.edge.nocomp{padding-inline-start:16px}
+/* E-2 C: a straight bar inset from the corners, which ignores the radius */
+.bar-in{position:relative}
+.bar-in::before{content:"";position:absolute;inset-block:12px;inset-inline-start:0;width:3px;border-radius:0 2px 2px 0;background:var(--edge)}
+[dir=rtl] .bar-in::before{border-radius:2px 0 0 2px}
+</style>
+</head>
+<body class="mark">
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme (the states pane)</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 27 — an accent edge on the stat tile</h1>
+<p class="lede"><b>PROPOSED, not approved.</b> Issue #228 asks <code>StatTile</code> for an edge of its own: a dashboard marks the tiles that need attention with a 3px bar on the tile's start side in the tile's state tone, while the count is above 0. Today an application passes an arbitrary class, an inset shadow on the left (<code>shadow-[inset_3px_0_0_var(--destructive)]</code>), which every application repeats, which relies on combining with the tile's <code>ring-1</code>, and which stays on the left in a right-to-left page. The ask is an <code>edge</code> prop, for example <code>edge?: StateTone</code>, with no edge when it is unset. Each choice is numbered, the recommended one first.</p>
+<p class="lede">The examples come from the bicycle workshop's front desk: jobs overdue, bikes waiting for parts, jobs due this week, bikes ready for pickup, and the bench hours left. Every figure was measured with <code>packages/tokens/src/contrast.ts</code> over the roles read with <code>css.ts</code> from the shipped themes, indicator path, in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark); the two dark preludes read the same in every theme. Entries are named by their spelling and by their place in <code>contract.json</code> today (119 <code>pairs</code>, 146 <code>indicators</code>).</p>
+<p class="toc"><a class="lk" href="#tones">The five tones</a><a class="lk" href="#states">With the tile's states</a><a class="lk" href="#figures">Figures</a><a class="lk" href="#decisions">Open choices</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= tones ======================= -->
+<section class="sec" id="tones">
+  <header>
+    <p class="n">Stage 27 · StatTile · the edge (#228)</p>
+    <h2>The edge in each state tone, in every theme and mode</h2>
+    <p><b>The proposal.</b> <code>edge?: StateTone</code> (E-1 A) draws a 3px border on the tile's inline-start side in the tone's dot fill, the fill <code>stateToneDotClasses</code> gives the status dot: <code>--info</code>, <code>--success</code>, <code>--warning</code>, <code>--destructive</code> for <code>danger</code> and <code>--muted-foreground</code> for <code>neutral</code>. It is a border and not a shadow (E-2 A): <code>border-s-[3px]</code> follows the reading direction and the tile's 12px corner, and the start padding drops from 16px to 13px (<code>ps-[13px]</code>), so an edged tile's label and value keep the start line of the unedged tile beside it. Without <code>edge</code> the tile is drawn exactly as today. The sixth tile of each row has no edge, for comparison.</p>
+  </header>
+  <div data-tones></div>
+</section>
+
+<!-- ======================= states ======================= -->
+<section class="sec" id="states">
+  <header>
+    <p class="n">Stage 27 · StatTile · the edge with the tile's own states</p>
+    <h2>The ring, the hover ground, focus, loading, error, and right to left</h2>
+    <p>The tile's <code>ring-1</code> is a box-shadow outside the border box, so the edge sits inside it and the two never meet (E-3 A): the ring goes on round the curved end of the edge as it does round the rest of the tile. An interactive tile (<code>to</code>, <code>href</code> or a click listener) keeps the edge at full strength on its hover ground and under its outset focus ring, whose 2px gap is outside the ring. While <code>loading</code> or in <code>error</code> the tile draws no edge (E-4 A): the edge judges the value, and there is no value to judge. Right to left, the edge is on the right without any further class. Use the review bar to change this pane's theme.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="vr"><p class="st">E-3 A: at rest, under the pointer (the hover ground, <code>color-mix(in oklab, var(--muted) 50%, var(--card))</code>) and with the keyboard focus (the recipe's outset ring)</p><div class="tiles" data-states="interactive"></div></div>
+    <div class="vr"><p class="st">E-4 A: <code>loading</code> and <code>error</code> with <code>edge="danger"</code> given: no edge is drawn while there is no value. Beside them, E-4 B, the edge drawn as given in both</p><div class="tiles" data-states="busy"></div></div>
+    <div class="vr"><p class="st">E-2: A, the border with <code>ps-[13px]</code>; B, the border with no compensation, the value 3px further in than its neighbour's; C, a straight bar inset 12px from the corners, which does not follow the radius</p><div class="tiles" data-states="geometry"></div></div>
+    <div class="vr"><p class="st">Right to left (<code>dir="rtl"</code> on the page): the edge is on the right, from <code>border-s</code> alone</p><div class="tiles" dir="rtl" data-states="rtl"></div></div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= figures ======================= -->
+<section class="sec" id="figures">
+  <header>
+    <p class="n">Stage 27 · Figures</p>
+    <h2>Each edge against the card, and the grounds beside it</h2>
+    <p>An edge is a non-text indicator, held to the 3:1 of WCAG 1.4.11 against what surrounds it. Inside it is the tile's <code>--card</code>; outside it is the tile's ring and then the page. <b>The status dot's entries already hold all five roles against the card</b>, and against the page, so the build adds no contract entry: it names <code>stat-tile/StatTile.vue</code> as a site of each.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th><code>edge</code></th><th>Role</th><th>Against <code>--card</code></th><th>The entry that holds it</th><th>Against the page</th><th>On the hover ground, by hand</th></tr></thead>
+    <tbody>
+      <tr><td><code>info</code></td><td><code>--info</code> (its primary)</td><td class="fig">9.34 12.11 9.65 6.46 5.79 7.51</td><td><code>--info</code> against <code>--card</code>, the 62nd of <code>indicators</code></td><td class="fig">9.34 13.38 9.65 7.00 5.79 8.21 (the 61st)</td><td class="fig">8.95 11.21 9.24 6.03 5.55 7.01</td></tr>
+      <tr><td><code>success</code></td><td><code>--success</code></td><td class="fig">5.48 9.32 5.48 8.71 5.48 8.93</td><td><code>--success</code> against <code>--card</code>, the 38th</td><td class="fig">5.48 10.30 5.48 9.44 5.48 9.76 (the 37th)</td><td class="fig">5.25 8.63 5.25 8.13 5.25 8.33</td></tr>
+      <tr><td><code>warning</code></td><td><code>--warning</code></td><td class="fig">5.02 9.61 5.02 8.98 5.02 9.21</td><td><code>--warning</code> against <code>--card</code>, the 35th</td><td class="fig">5.02 10.62 5.02 9.73 5.02 10.07 (the 55th)</td><td class="fig">4.81 8.90 4.81 8.38 4.81 8.59</td></tr>
+      <tr><td><code>danger</code></td><td><code>--destructive</code></td><td class="fig">4.90 6.24 6.57 5.83 5.69 6.86</td><td><code>--destructive</code> against <code>--card</code>, the 36th</td><td class="fig">4.90 6.89 6.57 6.32 5.69 7.50 (the 42nd)</td><td class="fig">4.70 5.78 6.29 5.44 5.45 6.40</td></tr>
+      <tr><td><code>neutral</code></td><td><code>--muted-foreground</code></td><td class="fig">5.49 6.93 5.60 7.20 5.54 7.61</td><td><code>--muted-foreground</code> against <code>--card</code>, the 39th</td><td class="fig">5.51 7.63 5.60 7.80 5.54 8.32 (the 40th)</td><td class="fig">5.28 6.40 5.36 6.71 5.31 7.10</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>The lowest reading</b> is <code>danger</code> in kingfisher light, 4.90 against the card and 4.70 on the hover ground, both over 3:1; every edge clears 3:1 on every ground it is drawn on. <b>The hover ground is no entry</b>, as for the tile's other inks: the gate cannot read a <code>color-mix()</code>, so its figures were taken by hand over the oklab midpoint of <code>--muted</code> and <code>--card</code>, with a conversion written for this page. They read up to 0.03 under the record's own hover figures for the tile's muted text in dark (6.40 against 6.43 for <code>--muted-foreground</code> in kingfisher dark), which is the difference between two oklab conversions and not between two grounds; re-derive them with the gate's maths before quoting them. The page and a card are one colour in light in every theme, so the light columns read nearly alike.</p>
+</section>
+
+<!-- ======================= decisions ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Stage 27 · Open choices</p>
+    <h2>What the owner decides</h2>
+    <p>Each with the recommendation first.</p>
+  </header>
+  <ol class="dec">
+    <li><b>E-1, the API.</b> <span class="prop rec">recommended</span> A, <code>edge?: StateTone</code> alone, the five tones the badges and the status dot name, each held by an entry already. The other ways are B, also a colour tone (<code>{ colour }</code> or a <code>DerivedTone</code>), drawn in the tone's derived mark, which <code>toneFromColour</code> promises at 3:1 against the card and which no entry can hold, so its readings are the caller's to test, as on the badge and the calendar; and C, <code>edge?: boolean</code>, which takes the tone of the state badge (<code>state.tone</code>) and draws nothing without one, which ties the edge to a badge a tile may not want.</li>
+    <li><b>E-2, the geometry.</b> <span class="prop rec">recommended</span> A, <code>border-s-[3px]</code> in the tone's dot fill with <code>ps-[13px]</code>, so the content keeps its 16px start line and the edge follows the 12px corner and the reading direction. The other ways are B, the border with no compensation, which moves an edged tile's label and value 3px further in than the tile beside it; and C, a straight 3px bar drawn by a pseudo-element, inset 12px from the corners, which ignores the radius and is one more layer in every tile.</li>
+    <li><b>E-3, the ring, the hover ground and focus.</b> <span class="prop rec">recommended</span> A, the edge inside the border box, the ring outside it unchanged, and the edge at full strength on the hover ground and under the outset focus ring, as drawn above. The other way is B, the edge drawn as an inset ring of its own, which would share the ring utilities with the focus ring and the tile's own ring and cascade against them.</li>
+    <li><b>E-4, <code>loading</code> and <code>error</code>.</b> <span class="prop rec">recommended</span> A, no edge while <code>loading</code> or in <code>error</code>: the edge judges the value, and a skeleton or an error line has no value to judge; the error line already carries <code>--destructive</code>. The other ways are B, the edge as given in every state, so a caller who sets it from a count it has not loaded yet shows a judgement on nothing; and C, <code>error</code> forcing the <code>danger</code> edge, which makes the edge say two different things.</li>
+    <li><b>E-5, what else the tone drives.</b> <span class="prop rec">recommended</span> A, nothing: the edge is its own prop, and the value's ink (<code>valueTone</code>) and the state badge (<code>state</code>) stay the caller's to set beside it. The other ways are B, <code>edge</code> also giving <code>valueTone</code> its default, which a caller who wants a quiet value must then undo; and C, <code>edge</code> also drawing a state badge, which needs a word the prop does not carry.</li>
+    <li><b>E-6, the summary size.</b> <span class="prop rec">recommended</span> A, the edge on the tile size only: <code>StatSummary</code>'s parts already draw a 1px <code>--border</code> separator on their start side (<code>border-s</code>), and an edge there would read as a heavier separator between two values. The other way is B, the summary taking the edge in place of its separator, on the parts that are given one.</li>
+  </ol>
+  <p class="ns"><b>What the build would add beyond the page.</b> The prop <code>edge?: StateTone</code> on <code>StatTile</code> in both packages, with its docblock; one map of class strings, <code>TILE_EDGE</code> (<code>border-s-[3px] ps-[13px]</code> with the tone's <code>border-*</code> fill: <code>border-s-info</code>, <code>border-s-success</code>, <code>border-s-warning</code>, <code>border-s-destructive</code>, <code>border-s-muted-foreground</code>), restated in both packages; tests that pin the strings, the RTL logical property and the absence of the edge while loading and in error; the API data and both usage examples' figures left as they are (the examples set no optional prop); and <code>stat-tile/StatTile.vue</code> named as a site of the five entries in the table. <b>No new contract entry and no label word.</b> The family's docs page gains the prop from the sync.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+  // The front desk's five tiles, one per tone, and a sixth with no edge.
+  var TILES=[
+    {tone:'danger',label:'Jobs overdue',value:'3',badge:['danger','Late'],detail:'Oldest: 4 days'},
+    {tone:'warning',label:'Waiting for parts',value:'5',badge:['warning','Held'],detail:'2 orders open'},
+    {tone:'info',label:'Due this week',value:'12',detail:'4 on Friday'},
+    {tone:'success',label:'Ready for pickup',value:'7',badge:['success','Ready'],detail:'Customers told'},
+    {tone:'neutral',label:'Bench hours left',value:'18',unit:'h',detail:'Last updated 09:40'},
+    {tone:null,label:'Bikes in storage',value:'41',detail:'No edge given'}
+  ];
+  function tile(t,extra){
+    extra=extra||{};
+    var cls='tile'+(t.tone&&!extra.noEdge?(' '+(extra.shape||'edge')+' e-'+t.tone):'')+(extra.cls?' '+extra.cls:'');
+    var badge=t.badge?'<span class="badge b-'+t.badge[0]+'"><i aria-hidden="true"></i>'+esc(t.badge[1])+'</span>':'';
+    var body;
+    if(extra.loading){
+      body='<div class="lbl"><span>'+esc(t.label)+'</span></div><div class="sk" style="width:40%;height:28px;margin-block:2px"></div><div class="sk" style="width:70%"></div>';
+    } else if(extra.error){
+      body='<div class="lbl"><span>'+esc(t.label)+'</span></div><div class="err"><span aria-hidden="true">!</span>Could not load the count</div><span class="retry">Try again</span>';
+    } else {
+      body='<div class="lbl"><span>'+esc(t.label)+'</span>'+badge+'</div><div class="val">'+esc(t.value)+(t.unit?' <span class="unit">'+esc(t.unit)+'</span>':'')+'</div><div class="det">'+esc(t.detail)+'</div>';
+    }
+    var isNew=t.tone&&!extra.noEdge?' data-new':'';
+    return '<div class="'+cls+'"'+isNew+'>'+body+'</div>';
+  }
+
+  // ---- the five tones, every theme and mode ----------------------------------------------------
+  var html='';
+  THEMES.forEach(function(th){
+    ['light','dark'].forEach(function(mode){
+      html+='<div class="pane'+(mode==='dark'?' dark':'')+'" data-brix-theme="'+th[0]+'"><p class="pl">'+th[1]+' · '+mode+'</p><div class="tiles">'+TILES.map(function(t){return tile(t)}).join('')+'</div></div>';
+    });
+  });
+  document.querySelector('[data-tones]').innerHTML=html;
+
+  // ---- the states pane ----------------------------------------------------------------------------
+  var danger=TILES[0],warning=TILES[1];
+  var S={
+    interactive:tile(danger,{cls:'int'})+tile(danger,{cls:'int hov'})+tile(danger,{cls:'int foc'})+tile(TILES[5],{cls:'int hov'}),
+    busy:tile(danger,{loading:true,noEdge:true})+tile(danger,{error:true,noEdge:true})+tile(danger,{loading:true})+tile(danger,{error:true}),
+    geometry:tile(warning)+tile(warning,{shape:'edge nocomp'})+tile(warning,{shape:'bar-in'})+tile(TILES[5]),
+    rtl:tile(danger)+tile(warning)+tile(TILES[5])
+  };
+  document.querySelectorAll('[data-states]').forEach(function(el){el.innerHTML=S[el.dataset.states]});
+
+  // The dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String((x.dataset.mark==='on')===on))});
+      return;
+    }
+    var v=e.target.closest('[data-bar-v]');if(!v)return;
+    state.theme=v.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(state.theme===x.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · the states pane in light and dark';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
