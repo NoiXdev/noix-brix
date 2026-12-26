@@ -2632,7 +2632,7 @@ its figures are the navigation row's against the column (3.90 at worst, noix lig
 rows add no declaration: they draw `navRowClass`, the sixth kind's string, and its figures, on the
 column and on a hovered or current row's `--sidebar-accent` fill. A drop-marked row's ring is read on
 the drop wash, an entry enforced since 2026-12-25 at 3.38 at worst in noix light (invariant 3,
-the tree navigation's paragraph).
+the tree navigation's paragraph). In `mode="select"` a folder's chevron is a `button` with `tabindex="-1"` that never keeps the focus: it prevents the default of `mousedown`, and focus that reaches it some other way (a screen reader's cursor, `focus()`) is handed to its row on `focus`, so it draws no ring, and the row's ring, the sixth kind's, is the one drawn.
 
 **The fifteenth kind is two declarations in one family**: the message list's active row
 (`MESSAGE_LIST_ROW_FOCUS`, `message-list/messageListClasses.ts`), drawn while the listbox holds
@@ -3041,7 +3041,7 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   folder, the one move of the focus a load makes: the rows arriving, failing or turning out to be
   none move nothing. A printable key is type-ahead over the drawn names for 500 ms (Space only inside a running
   prefix), wrapping once. Enter follows a link row (or selects a row without one) and closes
-  nothing; Escape does nothing; Shift+F10 and the ContextMenu key open the row's menu. Shutting a
+  nothing; in `mode="select"` no row is a link, and Enter, a press or Space outside a running type-ahead prefix selects the row (the `selected` model, then `select`; a held Space selects once), and a folder's chevron is a button named "Expand {name}" or "Collapse {name}" that is not a tab stop: the tree stays one tab stop, and ArrowRight and ArrowLeft open and shut the folder; Escape does nothing; Shift+F10 and the ContextMenu key open the row's menu. Shutting a
   folder that holds the focus hands it to the folder, whoever shuts it; a focused row that leaves
   the rows hands it to its next sibling, else the one before, else its parent (core's
   `treeNavRefocus`), and only while the tree held it. It is not the flyout chain above (no panel,
