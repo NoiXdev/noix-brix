@@ -32,7 +32,7 @@ import {
     CHAT_COMPOSER_SEND_WORD,
     CHAT_COMPOSER_STAGED,
 } from './chatClasses';
-import type { ChatComposerProps } from './props';
+import type { ChatComposerProps } from './composerProps';
 
 /**
  * The box a chat message is written in: `CommentComposer`'s box, a header bar while replying or
