@@ -89,7 +89,7 @@ export const TIMELINE_ROWS_BLOCK =
  * `--brix-timeline-hit-start` and `--brix-timeline-hit-width`; a wide block's hit area is itself.
  */
 export const TIMELINE_ROWS_BLOCK_HIT =
-    'absolute [--brix-timeline-hit-size:min(max(var(--brix-timeline-hit,44px),var(--brix-timeline-hit-width)),calc(var(--brix-timeline-hit-to)_-_var(--brix-timeline-hit-from)))] w-(--brix-timeline-hit-size) start-[clamp(var(--brix-timeline-hit-from),calc(var(--brix-timeline-hit-start)_+_var(--brix-timeline-hit-width)/2_-_var(--brix-timeline-hit-size)/2),calc(var(--brix-timeline-hit-to)_-_var(--brix-timeline-hit-size)))]';
+    'absolute [--brix-timeline-hit-size:min(max(var(--brix-timeline-hit,44px),var(--brix-timeline-hit-width,0px)),calc(var(--brix-timeline-hit-to,0px)_-_var(--brix-timeline-hit-from,0px)))] w-(--brix-timeline-hit-size) start-[clamp(var(--brix-timeline-hit-from,0px),calc(var(--brix-timeline-hit-start,0px)_+_var(--brix-timeline-hit-width,0px)/2_-_var(--brix-timeline-hit-size,0px)/2),calc(var(--brix-timeline-hit-to,0px)_-_var(--brix-timeline-hit-size,0px)))]';
 export const TIMELINE_ROWS_BLOCK_TITLE = 'truncate font-bold';
 export const TIMELINE_ROWS_BLOCK_TIME = 'truncate tabular-nums';
 
