@@ -2819,7 +2819,12 @@ draws no tooltip of its own and does not open its menu.
 at full strength with `aria-disabled` and ignores its presses and the keys that would start one
 (faded, a default button's label reads 2.20-3.45 against its fill). Four sites draw it. `Button`
 and the main part of `SplitButton` draw it for `loading`; `disabled` beside it still fades and
-disables natively. The split button's arrow is not the busy control: while the main part is busy
+disables natively. `ConfirmDialog`'s confirm button is that `Button` while `busy` (the owner's
+decision of 2026-12-26): it keeps the focus of the reader who pressed it, and after a refusal a
+focus that fell to the body or onto the panel returns to it. Its Cancel stays natively disabled
+while busy unless `cancelWhileBusy` keeps it live; then a Cancel pressed inside the window a
+Confirm opened ends the confirm guard's window and reports at once, and a second Cancel is still
+one report. The split button's arrow is not the busy control: while the main part is busy
 it fades to `opacity-50`, `aria-disabled` and still focusable, and opens nothing. `FileUpload`
 draws it while `uploading`: the dropzone carries `aria-busy="true"` and `aria-disabled="true"`,
 stays focusable, takes no new file, and its cursor is `progress` and its glyph a spinner. **The
