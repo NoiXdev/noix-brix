@@ -2299,6 +2299,24 @@ another, and against the page only if the target is not inside a lower stacking 
 `--muted-foreground` clears the table head on every accent tint (4.72 at worst), so the dormant
 cure is gone and nothing remains to guard. The number is kept so that later invariants keep theirs.
 
+### 12. The Vue engine copies a `<label for>` once, so a label that can change names by reference
+
+reka's `SwitchRoot` and `CheckboxRoot` copy the `innerText` of the `<label>` whose `for` is their
+id into `aria-label` once, as they mount (a `computed` over `document.querySelector`, which tracks
+no DOM).
+A label whose words change later (a prop, a language switch, a date worded again) leaves the switch
+or the box announcing its first words, with no error and nothing on screen to show it. jsdom has no
+`innerText`, so the copy never happens in a suite and a test of the name passes either way. Give the
+label an id and the control `aria-labelledby`, which outranks the copy: `SwitchField`, the network
+graph's neighbours box and the recurrence field's dates do, and `SwitchField` writes no reference
+beside a consumer's `aria-label` or non-empty `aria-labelledby`, which name it as the browser
+ranks them. A suite that proves it defines `innerText` as `textContent` for its run ("SwitchField
+name" in `switch/SwitchField.test.ts`). A box inside a wrapping `<label>` with
+no `for` is not copied. reka's `SelectValue` copies the same way (the `textContent` of the chosen
+option, taken as it registers), which is why `SelectField` passes it the chosen option's current
+label in its slot; a hand-composed `Select` whose option labels change has to do the same. Radix
+copies nothing, so the React twins follow a changed label by themselves.
+
 ## The control-state recipe
 
 How a control draws **focus**, **disabled** and **invalid**, and what it does at the ends of
