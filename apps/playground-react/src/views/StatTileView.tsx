@@ -286,6 +286,68 @@ export function StatTileView() {
                             />
                         </div>
                     </DemoBlock>
+                    <DemoBlock
+                        title="An accent edge"
+                        note="With `edge` the tile takes a 3px start edge in a state tone, for the tiles
+                      that need attention. The tone drives the edge and nothing else, so the value
+                      and the badge stay as the caller sets them. A tile that is loading or in error
+                      draws none, and a right-to-left page draws it on the right. The fifth tile has
+                      no edge, for comparison."
+                    >
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+                            <StatTile
+                                data-demo="edge-danger"
+                                label="Jobs overdue"
+                                value={3}
+                                edge="danger"
+                            />
+                            <StatTile
+                                data-demo="edge-warning"
+                                label="Waiting for parts"
+                                value={9}
+                                edge="warning"
+                                onPress={() => {}}
+                            />
+                            <StatTile
+                                data-demo="edge-info"
+                                label="Due this week"
+                                value={14}
+                                edge="info"
+                            />
+                            <StatTile
+                                data-demo="edge-success"
+                                label="Ready for pickup"
+                                value={6}
+                                edge="success"
+                            />
+                            <StatTile
+                                data-demo="edge-none"
+                                label="Bench hours left"
+                                value="31.5"
+                                unit="h"
+                            />
+                            <StatTile
+                                data-demo="edge-loading"
+                                label="Jobs overdue"
+                                loading
+                                edge="danger"
+                            />
+                            <StatTile
+                                data-demo="edge-error"
+                                label="Jobs overdue"
+                                error="Could not be loaded"
+                                edge="danger"
+                            />
+                            <div dir="rtl" className="contents">
+                                <StatTile
+                                    data-demo="edge-rtl"
+                                    label="Jobs overdue"
+                                    value={3}
+                                    edge="danger"
+                                />
+                            </div>
+                        </div>
+                    </DemoBlock>
                 </>
             }
             form={

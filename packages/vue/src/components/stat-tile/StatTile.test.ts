@@ -592,3 +592,74 @@ describe('StatTile valueTone', () => {
         vi.restoreAllMocks();
     });
 });
+
+describe('StatTile edge', () => {
+    const ROOT =
+        'grid h-full min-w-0 content-start gap-1 rounded-xl bg-card px-4 py-3.5 text-start text-card-foreground no-underline ring-1 ring-foreground/10';
+    const FILLS = {
+        info: 'border-s-info',
+        success: 'border-s-success',
+        warning: 'border-s-warning',
+        danger: 'border-s-destructive',
+        neutral: 'border-s-muted-foreground',
+    } as const;
+
+    it('draws no edge without the prop, the root exactly as before', () => {
+        expect(tile().attributes('class')).toBe(ROOT);
+    });
+
+    for (const [tone, fill] of Object.entries(FILLS)) {
+        it(`draws a 3px start edge in the ${tone} dot fill, with the start padding cut to 13px`, () => {
+            expect(tile({ edge: tone }).attributes('class')).toBe(
+                `${ROOT} border-s-[3px] ${fill} ps-[13px]`,
+            );
+        });
+    }
+
+    it('names the start side only, so a right-to-left page draws it on the right', () => {
+        const wrapper = mount(
+            defineComponent(
+                () => () =>
+                    h('div', { dir: 'rtl' }, [
+                        h(StatTile, { label: 'Open jobs', value: 4, edge: 'danger' }),
+                    ]),
+            ),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        const classes = wrapper.get('[data-slot="stat-tile"]').classes();
+        expect(classes).toContain('border-s-[3px]');
+        expect(classes).toContain('ps-[13px]');
+        expect(classes.some((c) => /^(border-[lr]|pl-|pr-|border-x)/.test(c))).toBe(false);
+    });
+
+    it('keeps the edge on an interactive tile, beside the hover ground and the focus ring', () => {
+        const classes = tile({ edge: 'warning', onPress: () => {} }).classes();
+        expect(classes).toContain('border-s-warning');
+        expect(classes).toContain('focus-visible:ring-2');
+        expect(classes).toContain('ring-1');
+    });
+
+    it('draws no edge while loading or in error', () => {
+        for (const state of [{ loading: true }, { error: 'Could not be loaded' }, { error: '' }]) {
+            const classes = tile({ edge: 'danger', ...state }).classes();
+            expect(classes.filter((c) => c.startsWith('border-s') || c === 'ps-[13px]')).toEqual(
+                [],
+            );
+            expect(classes).toContain('px-4');
+        }
+    });
+
+    it('draws no edge at the summary size', () => {
+        const classes = tile({ edge: 'danger', size: 'summary' }).classes();
+        expect(classes).not.toContain('border-s-[3px]');
+        expect(classes).not.toContain('border-s-destructive');
+    });
+
+    it('drives nothing else: the value keeps the card ink and no state badge is drawn', () => {
+        const wrapper = tile({ edge: 'danger' });
+        expect(wrapper.find(slot('state')).exists()).toBe(false);
+        expect(wrapper.get(slot('value')).classes()).toContain('text-card-foreground');
+        expect(wrapper.get(slot('value')).classes()).not.toContain('text-destructive-on-wash');
+    });
+});

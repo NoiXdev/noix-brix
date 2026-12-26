@@ -11787,3 +11787,20 @@ E-6 A): `edge?: StateTone` alone; a 3px inline-start border with the start paddi
 while the tile loads or is in error; the tone draws the edge and nothing else; the tile size
 only, not the summary. Every edge is a status dot entry against `--card` and the page already,
 so no contract entry arrives.
+
+### 27 as built
+
+`StatTile` takes `edge?: StateTone` in both packages, as the page draws it, with no deviation.
+The edge is one map of class strings, `TILE_EDGE`, restated in both packages: `border-s-[3px]`
+and `ps-[13px]` with the tone's border fill (`border-s-info`, `border-s-success`,
+`border-s-warning`, `border-s-destructive` for `danger`, `border-s-muted-foreground` for
+`neutral`), the roles `stateToneDotClasses` fills the status dot with. It is added after the
+interactive classes and before a consumer's `class`, so a tile with no `edge` keeps its root
+string byte for byte. A tile that is `loading` or in `error` draws none, and the `summary` size
+draws none and gives no warning. `stat-tile/StatTile.vue` is named as a site of the five
+`--card` entries the page's table names (the thirty-fifth, thirty-sixth, thirty-eighth,
+thirty-ninth and sixty-second of `indicators`). The suites in both packages pin the five strings,
+the root without the prop, the logical side under `dir="rtl"`, the interactive tile, the loading
+and error states and the summary size; both playground pages have an "An accent edge" block. The
+usage examples are unchanged, because they set no optional prop. Not seen in a browser: the edge
+against the hover ground and the focus ring, and its place in a right-to-left page.

@@ -5,7 +5,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { anchorOptionsOf, useLinkDoor } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
-import { Badge } from '../badge';
+import { Badge, type StateTone } from '../badge';
 import { Skeleton } from '../empty-state';
 import { ArrowDownRightIcon, ArrowUpRightIcon, CircleAlertIcon, MinusIcon } from '../icon';
 import type { StatTileState, StatTileTrend } from './types';
@@ -36,6 +36,11 @@ export type StatTileProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'onC
      * The `tile` size's only: the `summary` size ignores it, with a development warning.
      */
     valueTone?: boolean;
+    /**
+     * A 3px edge on the tile's start side in this tone. None while loading or in error, and none
+     * at the `summary` size.
+     */
+    edge?: StateTone;
     /** Draws the skeleton and sets `aria-busy`. */
     loading?: boolean;
     /** The text of the error state. Empty means the label contract's own text. */
@@ -83,6 +88,17 @@ const VALUE_INK = {
     danger: 'text-destructive-on-wash',
     neutral: 'text-muted-foreground',
 } as const;
+/**
+ * The edge under `edge`, by its tone: a 3px inline-start border in the tone's dot fill, with the
+ * start padding cut by the same 3px. Each fill is held at 3:1 against `--card`.
+ */
+const TILE_EDGE = {
+    info: 'border-s-[3px] border-s-info ps-[13px]',
+    success: 'border-s-[3px] border-s-success ps-[13px]',
+    warning: 'border-s-[3px] border-s-warning ps-[13px]',
+    danger: 'border-s-[3px] border-s-destructive ps-[13px]',
+    neutral: 'border-s-[3px] border-s-muted-foreground ps-[13px]',
+} as const;
 const UNIT = 'text-[13px] font-semibold tracking-normal text-muted-foreground';
 const SUMMARY_UNIT = 'text-xs font-semibold text-muted-foreground';
 const DETAIL = 'flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-muted-foreground';
@@ -129,6 +145,16 @@ const TREND_ICONS = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: Minu
  * pair on `--card`; on an interactive tile's hover ground they read 5.28 at worst (the muted
  * value, kingfisher light), and the value is large text besides. The `summary` size takes no
  * tone: it sits on the page, where none of these inks is measured.
+ *
+ * AN EDGE. `edge` draws a 3px border on the tile's inline-start side in a state tone's dot fill
+ * (`stateToneDotClasses`): `--info`, `--success`, `--warning`, `--destructive` for `danger` and
+ * `--muted-foreground` for `neutral`, each held at 3:1 against `--card` by an `indicators` entry.
+ * The start padding drops to 13px, so the label and the value keep the start line of an unedged
+ * tile beside it. It is a border, so it follows the reading direction and the corner, sits inside
+ * the tile's ring and stays at full strength on the hover ground and under focus. A tile that is
+ * loading or in error draws none, because there is no value to judge. The tone drives the edge
+ * and nothing else: `valueTone` and `state` stay the caller's to set. The `tile` size's only: the
+ * `summary` size draws none.
  *
  * THE AGE OF A VALUE. A recipe, not a part: in the detail, the application's own 12px clock
  * glyph (`aria-hidden`) before a `RelativeTime`, both in an `inline-flex items-center gap-1`
@@ -193,6 +219,7 @@ export function StatTile({
     trend,
     state,
     valueTone = false,
+    edge,
     loading = false,
     error,
     size = 'tile',
@@ -306,6 +333,7 @@ export function StatTile({
             className={cn(
                 summary ? SUMMARY_ROOT : TILE_ROOT,
                 interactive && INTERACTIVE,
+                !summary && edge && !loading && error === undefined && TILE_EDGE[edge],
                 className,
             )}
         >

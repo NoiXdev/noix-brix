@@ -93,6 +93,15 @@
             "source": "brix"
           },
           {
+            "name": "edge",
+            "type": "StateTone",
+            "required": false,
+            "default": null,
+            "description": "A 3px edge on the tile's start side in this tone. None while loading or in error, and none at the `summary` size.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "loading",
             "type": "boolean",
             "required": false,
@@ -279,6 +288,15 @@
             "required": false,
             "default": "false",
             "description": "Inks the value in the state's tone (`neutral` mutes it). Without a state, the card's ink. The `tile` size's only: the `summary` size ignores it, with a development warning.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "edge",
+            "type": "StateTone",
+            "required": false,
+            "default": null,
+            "description": "A 3px edge on the tile's start side in this tone. None while loading or in error, and none at the `summary` size.",
             "kind": "prop",
             "source": "brix"
           },
