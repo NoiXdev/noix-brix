@@ -1,5 +1,5 @@
 import { CONFIRM_DIALOG_LABELS } from '@noix-dev/brix-core';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { createConfirmGuard } from '../../lib/confirmGuard';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useControllableState } from '../../lib/useControllableState';
@@ -37,6 +37,12 @@ export type ConfirmDialogProps = Omit<
     subject?: string;
     /** One line on what happens. */
     description?: string;
+    /**
+     * The description with inline markup such as `<strong>`, in place of `description`. Phrasing
+     * elements only, drawn twice (in the box and in the hidden description): no `id`, `ref`,
+     * control or stateful component. Children that draw nothing count as absent.
+     */
+    children?: ReactNode;
     /** A consequence the title cannot carry, set off in its own band. */
     warning?: string;
     /**
@@ -183,6 +189,19 @@ const NOTE_LINE = 'col-start-2';
  * description, the warning and the note, in the order drawn, else the title, because the focus
  * lands on Cancel and nothing in the body is read unless the reader moves through it; that
  * describes the warning for the first time too. A note is never live.
+ *
+ * DESCRIPTION WITH MARKUP. `children` take the place of `description` when they are given, for a
+ * sentence that names what it acts on in bold ("<strong>Front desk tablet</strong> is signed out
+ * right away."). They are drawn in the same box: a `<p>` in the description's `--muted-foreground`
+ * at 14px, which the caller's markup inherits, so it is not a new look and needs no pairing of its
+ * own. They join the dialog's screen-reader description as `description` does, followed by the
+ * warning and the note, which is why they are drawn twice: once in the box and once inside the
+ * hidden description. They must therefore hold phrasing elements only, a `<strong>`, an `<em>` or a
+ * `<code>`, never a block (the box is a `<p>`), and no `id`, no `ref`, no control and no component
+ * with state or side effects: each would exist twice. Children that draw nothing (`null`, `false`,
+ * an empty string or an empty list) count as absent: no empty box is drawn, and the description
+ * falls back as without it. `note` keeps its own place below them, the plain-text aside behind its
+ * glyph.
  */
 export function ConfirmDialog({
     open,
@@ -191,6 +210,7 @@ export function ConfirmDialog({
     title,
     subject,
     description,
+    children,
     warning,
     note,
     confirmLabel,
@@ -213,8 +233,22 @@ export function ConfirmDialog({
         (line) => line !== '',
     );
     // What a screen reader hears on opening: the description, the warning and the note, as drawn.
-    const spokenDescription =
-        [description, warning, ...noteLines].filter((part) => !!part).join(' ') || title;
+    // Children that draw nothing count as absent, as `Dialog` counts an empty heading.
+    const hasChildren =
+        children !== undefined &&
+        children !== null &&
+        typeof children !== 'boolean' &&
+        children !== '' &&
+        !(Array.isArray(children) && children.length === 0);
+    const spokenAfterChildren = [warning, ...noteLines].filter((part) => !!part).join(' ');
+    const spokenDescription = hasChildren ? (
+        <>
+            {children}
+            {spokenAfterChildren ? ` ${spokenAfterChildren}` : null}
+        </>
+    ) : (
+        [description, warning, ...noteLines].filter((part) => !!part).join(' ') || title
+    );
 
     const percent =
         progress === undefined || progress === null || Number.isNaN(progress)
@@ -330,8 +364,10 @@ export function ConfirmDialog({
             }
         >
             <div className="flex flex-col gap-2.5">
-                {description ? (
-                    <p className="text-muted-foreground text-sm">{description}</p>
+                {hasChildren || description ? (
+                    <p className="text-muted-foreground text-sm">
+                        {hasChildren ? children : description}
+                    </p>
                 ) : null}
                 {subject ? (
                     <p

@@ -18,6 +18,7 @@ const busy = ref(false);
 const removing = ref(false);
 const ending = ref(false);
 const secondFactor = ref(false);
+const signingOut = ref(false);
 const note = ref(headline?.note ?? '');
 
 /** Stands in for a server round trip, so the busy state can be watched. */
@@ -238,13 +239,17 @@ const openStates: OpenState[] = [
                 note="Advice that is neither the description nor a consequence of confirming goes
                       in a note: neutral in every tone, after the warning and before a refusal,
                       one paragraph per string. A screen reader hears it with the description
-                      when the dialog opens."
+                      when the dialog opens. A description that names what it acts on in bold
+                      goes in the default slot, in the description's ink."
             >
                 <div class="flex flex-wrap gap-3">
                     <Button variant="outline" @click="ending = true">End the session</Button>
                     <Button variant="outline" @click="secondFactor = true">
                         Require a second factor
                     </Button>
+                    <Button variant="outline" @click="signingOut = true"
+                        >Sign out the tablet</Button
+                    >
                 </div>
 
                 <ConfirmDialog
@@ -267,6 +272,16 @@ const openStates: OpenState[] = [
                     confirm-label="Turn on"
                     @confirm="secondFactor = false"
                 />
+                <ConfirmDialog
+                    v-model:open="signingOut"
+                    title="Sign out this device?"
+                    note="If you do not recognise this device, sign it out and change your password."
+                    confirm-label="Sign out"
+                    @confirm="signingOut = false"
+                >
+                    <strong>Front desk tablet</strong> is signed out right away and has to sign in
+                    again.
+                </ConfirmDialog>
             </DemoBlock>
 
             <DemoBlock

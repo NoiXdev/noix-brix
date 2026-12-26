@@ -92,6 +92,7 @@ export function ConfirmDialogView() {
     const [removing, setRemoving] = useState(false);
     const [ending, setEnding] = useState(false);
     const [secondFactor, setSecondFactor] = useState(false);
+    const [signingOut, setSigningOut] = useState(false);
     const [note, setNote] = useState(headline?.note ?? '');
 
     const [archiving, setArchiving] = useState(false);
@@ -265,7 +266,8 @@ export function ConfirmDialogView() {
                         note="Advice that is neither the description nor a consequence of confirming goes
                       in a note: neutral in every tone, after the warning and before a refusal,
                       one paragraph per string. A screen reader hears it with the description
-                      when the dialog opens."
+                      when the dialog opens. A description that names what it acts on in bold
+                      goes in `children`, in the description's ink."
                     >
                         <div className="flex flex-wrap gap-3">
                             <Button variant="outline" onClick={() => setEnding(true)}>
@@ -273,6 +275,9 @@ export function ConfirmDialogView() {
                             </Button>
                             <Button variant="outline" onClick={() => setSecondFactor(true)}>
                                 Require a second factor
+                            </Button>
+                            <Button variant="outline" onClick={() => setSigningOut(true)}>
+                                Sign out the tablet
                             </Button>
                         </div>
 
@@ -298,6 +303,17 @@ export function ConfirmDialogView() {
                             confirmLabel="Turn on"
                             onConfirm={() => setSecondFactor(false)}
                         />
+                        <ConfirmDialog
+                            open={signingOut}
+                            onOpenChange={setSigningOut}
+                            title="Sign out this device?"
+                            note="If you do not recognise this device, sign it out and change your password."
+                            confirmLabel="Sign out"
+                            onConfirm={() => setSigningOut(false)}
+                        >
+                            <strong>Front desk tablet</strong> is signed out right away and has to
+                            sign in again.
+                        </ConfirmDialog>
                     </DemoBlock>
                     <DemoBlock
                         title="Running, and refused"

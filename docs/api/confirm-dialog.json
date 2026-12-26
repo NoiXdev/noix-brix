@@ -162,7 +162,13 @@
             "source": "brix"
           }
         ],
-        "slots": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The description, with inline markup such as `<strong>`, in place of `description`. Phrasing elements only: no `id`, `ref`, control or stateful component."
+          }
+        ],
         "exposed": []
       }
     ],
@@ -296,6 +302,15 @@
             "default": null,
             "description": "One line on what happens.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The description with inline markup such as `<strong>`, in place of `description`. Phrasing elements only, drawn twice (in the box and in the hidden description): no `id`, `ref`, control or stateful component. Children that draw nothing count as absent.",
+            "kind": "render",
             "source": "brix"
           },
           {

@@ -1,7 +1,7 @@
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h } from 'vue';
+import { createCommentVNode, defineComponent, h } from 'vue';
 // The package barrel, not `./ConfirmDialog.vue`: this has to be the component a consumer mounts.
 import { Button, ConfirmDialog } from '../../index';
 
@@ -615,6 +615,99 @@ describe('ConfirmDialog', () => {
             );
         });
     });
+    describe('a description with markup', () => {
+        const describedText = () =>
+            document.getElementById(
+                document
+                    .querySelector('[role="alertdialog"], [role="dialog"]')!
+                    .getAttribute('aria-describedby') as string,
+            )?.textContent;
+
+        function openWithSlot(props: Record<string, unknown> = {}) {
+            const wrapper = mount(ConfirmDialog, {
+                props: { open: true, title: 'End this session?', ...props },
+                slots: {
+                    default: () => [h('strong', 'Front desk tablet'), ' is signed out right away.'],
+                },
+                attachTo: document.body,
+            });
+            return flushPromises().then(() => wrapper);
+        }
+
+        it("draws the slot in the description's box, in place of the description", async () => {
+            const wrapper = await openWithSlot({ description: 'The tablet is signed out.' });
+            const strong = document.querySelector('p.text-muted-foreground > strong')!;
+            const box = strong.closest('p')!;
+
+            expect(box.className).toBe('text-muted-foreground text-sm');
+            expect(box.textContent?.trim()).toBe('Front desk tablet is signed out right away.');
+            expect(document.body.textContent).not.toContain('The tablet is signed out.');
+            wrapper.unmount();
+        });
+
+        it('reads the slot, the warning and the note as the description', async () => {
+            const wrapper = await openWithSlot({
+                warning: 'Unsaved notes on it are lost.',
+                note: 'Change your password if you do not know it.',
+            });
+
+            expect(describedText()?.replace(/\s+/g, ' ').trim()).toBe(
+                'Front desk tablet is signed out right away. Unsaved notes on it are lost. ' +
+                    'Change your password if you do not know it.',
+            );
+            wrapper.unmount();
+        });
+
+        it('keeps the note in its own place below the slot', async () => {
+            const wrapper = await openWithSlot({ note: 'Change your password.' });
+            const box = document.querySelector('p.text-muted-foreground > strong')!.closest('p')!;
+            const note = document.querySelector('[data-slot="confirm-dialog-note"]')!;
+
+            expect(box.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+            wrapper.unmount();
+        });
+
+        it('draws no description box with neither the slot nor a description', async () => {
+            const wrapper = await open();
+
+            expect(document.querySelector('p.text-sm.text-muted-foreground')).toBeNull();
+            wrapper.unmount();
+        });
+
+        // A `v-if` that is false leaves a comment in the slot; it is no description.
+        it('counts a slot that draws nothing as absent', async () => {
+            const wrapper = mount(ConfirmDialog, {
+                props: { open: true, title: 'End this session?' },
+                slots: { default: () => [createCommentVNode('v-if', true)] },
+                attachTo: document.body,
+            });
+            await flushPromises();
+
+            expect(document.querySelector('p.text-sm.text-muted-foreground')).toBeNull();
+            expect(describedText()).toBe('End this session?');
+            wrapper.unmount();
+        });
+
+        it('falls back to the description when the slot draws nothing', async () => {
+            const wrapper = mount(ConfirmDialog, {
+                props: {
+                    open: true,
+                    title: 'End this session?',
+                    description: 'The tablet is signed out.',
+                },
+                slots: { default: () => [createCommentVNode('v-if', true)] },
+                attachTo: document.body,
+            });
+            await flushPromises();
+
+            expect(
+                document.querySelector('p.text-sm.text-muted-foreground')?.textContent?.trim(),
+            ).toBe('The tablet is signed out.');
+            expect(describedText()).toBe('The tablet is signed out.');
+            wrapper.unmount();
+        });
+    });
+
     describe('note', () => {
         const noteEl = () =>
             document.querySelector('[data-slot="confirm-dialog-note"]') as HTMLElement | null;

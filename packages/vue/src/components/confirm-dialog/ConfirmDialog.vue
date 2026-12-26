@@ -1,7 +1,19 @@
 <script setup lang="ts">
 import { CONFIRM_DIALOG_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
-import { type ComponentPublicInstance, computed, mergeProps, ref, useAttrs, watch } from 'vue';
+import {
+    Comment,
+    type ComponentPublicInstance,
+    computed,
+    Fragment,
+    mergeProps,
+    ref,
+    Text,
+    useAttrs,
+    useSlots,
+    type VNode,
+    watch,
+} from 'vue';
 import { createConfirmGuard } from '../../lib/confirmGuard';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
@@ -108,6 +120,21 @@ import type { ConfirmDialogProps } from './props';
  * description, the warning and the note, in the order drawn, else the title, because the focus
  * lands on Cancel and nothing in the body is read unless the reader moves through it; that
  * describes the warning for the first time too. A note is never live.
+ *
+ * DESCRIPTION WITH MARKUP. The default slot takes the place of `description` when it is given, for
+ * a sentence that names what it acts on in bold ("<strong>Front desk tablet</strong> is signed out
+ * right away."). It is drawn in the same box: a `<p>` in the description's `--muted-foreground` at
+ * 14px, which the caller's markup inherits, so it is not a new look and needs no pairing of its
+ * own. It joins the dialog's screen-reader description as `description` does, followed by the
+ * warning and the note, which is why it is drawn twice: once in the box and once inside the hidden
+ * description. It must therefore hold phrasing elements only, a `<strong>`, an `<em>` or a
+ * `<code>`, never a block (the box is a `<p>`), and no `id`, no `ref`, no control and no component
+ * with state or side effects: each would exist twice. A slot that draws nothing (a `v-if` that is
+ * false, a comment) counts as absent: no empty box is drawn, and the description falls back as
+ * without it. `note` keeps its own place below it, the plain-text aside behind its glyph.
+ *
+ * @slot default - - The description, with inline markup such as `<strong>`, in place of
+ * `description`. Phrasing elements only: no `id`, `ref`, control or stateful component.
  */
 const props = withDefaults(
     defineProps<ConfirmDialogProps & /* @vue-ignore */ Omit<DialogPassThrough, 'title'>>(),
@@ -137,6 +164,33 @@ const noteLines = computed<string[]>(() => {
 
     return lines.filter((line) => line !== '');
 });
+
+const slots = useSlots();
+
+/** Whether vnodes draw anything: a comment, an empty text and an empty fragment do not. */
+function drawsSomething(nodes: VNode[]): boolean {
+    return nodes.some((node) => {
+        if (node.type === Comment) return false;
+        if (node.type === Text) return String(node.children ?? '') !== '';
+        if (node.type === Fragment) {
+            return Array.isArray(node.children) && drawsSomething(node.children as VNode[]);
+        }
+        return true;
+    });
+}
+
+/**
+ * Whether the description slot draws anything. Asked on every render, because `slots` is not
+ * reactive and a slot that draws nothing (a `v-if` that is false) counts as absent.
+ */
+function hasDescriptionSlot(): boolean {
+    return slots.default !== undefined && drawsSomething(slots.default());
+}
+
+/** What a description slot is followed by in the screen-reader description. */
+const spokenAfterSlot = computed<string>(() =>
+    [props.warning, ...noteLines.value].filter((part): part is string => !!part).join(' '),
+);
 
 /** What a screen reader hears on opening: the description, the warning and the note, as drawn. */
 const spokenDescription = computed<string>(
@@ -257,9 +311,16 @@ const dialogBindings = (): Record<string, unknown> =>
         size="md"
         v-bind="dialogBindings()"
     >
+        <template v-if="hasDescriptionSlot()" #description>
+            <slot />{{ spokenAfterSlot ? ` ${spokenAfterSlot}` : '' }}
+        </template>
         <div class="flex flex-col gap-2.5">
-            <p v-if="props.description" class="text-muted-foreground text-sm">
-                {{ props.description }}
+            <p
+                v-if="hasDescriptionSlot() || props.description"
+                class="text-muted-foreground text-sm"
+            >
+                <slot v-if="hasDescriptionSlot()" />
+                <template v-else>{{ props.description }}</template>
             </p>
             <p
                 v-if="props.subject"

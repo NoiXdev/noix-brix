@@ -455,6 +455,69 @@ describe('ConfirmDialog', () => {
         expect(document.getElementById(fallback)?.textContent).toBe('Delete the repair job?');
     });
 
+    describe('a description with markup', () => {
+        const describedText = () =>
+            document.getElementById(panel().getAttribute('aria-describedby') as string)
+                ?.textContent;
+        const sentence = (
+            <>
+                <strong>Front desk tablet</strong> is signed out right away.
+            </>
+        );
+
+        it("draws children in the description's box, in place of the description", async () => {
+            await open({ children: sentence, description: 'The tablet is signed out.' });
+            const box = document.querySelector('p.text-muted-foreground > strong')!.closest('p')!;
+
+            expect(box.className).toBe('text-muted-foreground text-sm');
+            expect(box.textContent).toBe('Front desk tablet is signed out right away.');
+            expect(document.body.textContent).not.toContain('The tablet is signed out.');
+        });
+
+        it('reads the children, the warning and the note as the description', async () => {
+            await open({
+                children: sentence,
+                warning: 'Unsaved notes on it are lost.',
+                note: 'Change your password if you do not know it.',
+            });
+
+            expect(describedText()).toBe(
+                'Front desk tablet is signed out right away. Unsaved notes on it are lost. ' +
+                    'Change your password if you do not know it.',
+            );
+        });
+
+        it('keeps the note in its own place below the children', async () => {
+            await open({ children: sentence, note: 'Change your password.' });
+            const box = document.querySelector('p.text-muted-foreground > strong')!.closest('p')!;
+            const note = document.querySelector('[data-slot="confirm-dialog-note"]')!;
+
+            expect(box.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        });
+
+        it('draws no description box with neither children nor a description', async () => {
+            await open();
+
+            expect(document.querySelector('p.text-sm.text-muted-foreground')).toBeNull();
+        });
+
+        it('counts children that draw nothing as absent', async () => {
+            await open({ children: '' });
+
+            expect(document.querySelector('p.text-sm.text-muted-foreground')).toBeNull();
+            expect(describedText()).toBe('Delete the repair job?');
+        });
+
+        it('falls back to the description when the children draw nothing', async () => {
+            await open({ children: [], description: 'The tablet is signed out.' });
+
+            expect(document.querySelector('p.text-sm.text-muted-foreground')?.textContent).toBe(
+                'The tablet is signed out.',
+            );
+            expect(describedText()).toBe('The tablet is signed out.');
+        });
+    });
+
     it('lets the caller word both buttons', async () => {
         await open({ confirmLabel: 'Switch', cancelLabel: 'Go back' });
         expect(confirmButton().textContent).toContain('Switch');

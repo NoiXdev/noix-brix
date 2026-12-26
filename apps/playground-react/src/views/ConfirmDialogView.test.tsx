@@ -176,6 +176,13 @@ describe('the confirm dialog page', () => {
         expect(document.body.textContent).toContain('The shelf count matches the books.');
     });
 
+    it('opens a dialog whose description names the device in bold', async () => {
+        render(<ConfirmDialogView />);
+        await press(buttonReading('Sign out the tablet'));
+        const strong = document.querySelector('p.text-muted-foreground > strong');
+        expect(strong?.textContent).toBe('Front desk tablet');
+    });
+
     it('lets the shelf count be abandoned while it runs', async () => {
         render(<ConfirmDialogView />);
         await press(buttonReading('Count the shelf'));

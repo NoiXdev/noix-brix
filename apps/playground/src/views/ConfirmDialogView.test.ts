@@ -35,6 +35,16 @@ describe('the confirm dialog page', () => {
         expect(note()!.querySelectorAll('p')).toHaveLength(2);
     });
 
+    it('opens a dialog whose description names the device in bold', async () => {
+        mount(ConfirmDialogView, { attachTo: document.body });
+        await flushPromises();
+
+        button('Sign out the tablet').click();
+        await flushPromises();
+        const strong = document.querySelector('p.text-muted-foreground > strong');
+        expect(strong?.textContent).toBe('Front desk tablet');
+    });
+
     it('lets the shelf count be abandoned while it runs', async () => {
         const page = mount(ConfirmDialogView, { attachTo: document.body });
         await flushPromises();
