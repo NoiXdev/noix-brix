@@ -115,14 +115,16 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **five** kinds of entry — **119**
-`pairs`, ink on a ground at 4.5:1, **147** `indicators`, a shape against what surrounds
+theme, in light and under both dark preludes. It holds **six** kinds of entry — **124**
+`pairs`, ink on a ground at 4.5:1, **155** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
 all (ADR 0015), and one `syntax`, the eight code-editor colours (ADR 0016), which are held 4.5:1 off
-`--code-surface` and apart from one another under the same simulations, and `sets`, named sets of
-the same shape, which today holds one, `info-success`, the info tone held apart from success:
+`--code-surface` and apart from one another under the same simulations, `sets`, named sets of
+the same shape, which today holds one, `info-success`, the info tone held apart from success,
+and `ramps`, steps of one role over one ground held apart from the step below them in ΔEok and
+under the same simulations, which today holds one, `sequential` (stage 25):
 
 ```
 --primary-on-wash     on a 10% wash of --primary      over --background
@@ -1341,6 +1343,27 @@ and closed days' hatch. A bar's tone edge on its own wash, and a connector acros
 no spelling (`docs/residuals.md`). Figures are the gate's own, indicator path, in all three themes
 and both dark preludes.
 
+**Five pairs, eight indicators and a ramp arrived with stage 25's groundwork**, the
+hundred-and-twentieth to the hundred-and-twenty-fourth of `pairs` and the hundred-and-forty-eighth
+to the hundred-and-fifty-fifth of `indicators`, ahead of the kinds that draw them (25b's heatmap,
+25c's box plot, 25e's treemap). The pairs, enforced at 4.5:1, are `--foreground` on each series'
+10% wash over `--card`, 10.76 at worst (`--series-5`, graphite dark). Five indicators are each
+series against its own wash, spelled the wash as the ink and the series as the ground, as the
+calendar's ring entries are; the first four are enforced at 3:1, because each clears it in every
+theme and mode (`--series-1` 3.08, `--series-2` 4.62, `--series-3` 5.56 and `--series-4` 3.70 at
+worst), and `--series-5`, 2.74 at worst, is recorded at 2.73-11.85. Three are the sequential scale's first three
+steps against the card, `--primary` at 30%, 53% and 77%: the 77% step is enforced at 3:1 (3.67 at
+worst, noix light), and the 30% and 53% steps are recorded at 1.57-2.18 and 2.34-4.23, because a
+step is told by its neighbours and its value, not by its edge against the card. The page
+recorded all eight; promoting the five that clear their floor is the register's rule. The first
+kind of its own is `ramps`. Its `sequential`
+entry holds `--muted` for zero, then `--primary` at 30, 53, 77 and 100% over `--card`. Each step
+is held 0.09 ΔEok from the step below it in every vision, and the gate enforces it: 0.0994 at
+worst, in graphite dark under deuteranopia, between 77 and 100%. `checkTheme` reads it in every
+theme and both dark preludes. The `sets` entry `rise-fall-total` waits for the waterfall (25c),
+and the resting sankey link's indicator for the sankey (25f). Figures are the gate's own: pair
+path for the pairs, indicator path for the indicators.
+
 #### Five pairings this system drew that nothing measured
 
 The rung half of the rule was broken in exactly one place. Its **purpose** — never draw text
@@ -1543,7 +1566,7 @@ light (the approved page's blue and near-black the thinnest), 4.98 at worst else
 (`docs/residuals.md`, "Colour tones"), and a timeline row's ring on the playground's violet
 (`#7c3aed`) reads 3.52 there.
 
-This is the record, in one sentence: the gate measures 119 pairings
+This is the record, in one sentence: the gate measures 124 pairings
 over thirty-one inks (`--primary-on-wash` eleven times — on its own 10% wash over `--background`, over
 `--card`, over `--popover` and over `--sidebar`, where the current tree row is drop-marked, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
@@ -1558,8 +1581,9 @@ resting row's label and a hovered row's where the theme leaves that ink unchange
 enforced since 2026-12-25 (it read 4.46 and was recorded before), a navigation section heading on the column itself, plain on the
 page, on a card and on a popover, the paused timer chip's ink on a 40% wash of `--muted` over the page and over a
 card, the QR code's themed placeholder sentence on that wash over a popover, and a target or chosen table row's secondary text, or a flat tree row's path on a hovered
-row, on a 50% wash over the same two (the dropzone's hint on the one over the page), and a field box's unit and placeholder on the field's ground over the page and over a card (the date and time field's zone and the search select trigger's text among them) and over a popover, inside a dialog (a recurrence or a cron builder's fields), and a hovered calendar row's time on a 50% wash over a popover, `--foreground` twenty-three times, on `--muted`, on `--background`, on a card, on `--popover`, on `--sidebar`, on `--accent`, the paused
-chip's time and the copy field's value on the same two 40% washes, the copy field's value inside a dialog on that 40% wash over a popover, the dropzone's headline on the 50% one over the page, the calendar's and the time picker's Clear on the 10% `--primary` hover wash over a popover, a rich editor's selected table cell on a 10% `--primary` wash over the page, a month navigator's hovered day on that wash over a card and over a sidebar, a data table's group header on a 5% `--primary` band over the page and over a card, and a hovered calendar row's title on a 50% wash over a card and over a popover, and on the field box's ground over the page and over a card, and on a numeric keypad key's ground inside a dialog: its `--background` fill in light, a 30% `--input` wash over a popover in dark, and an availability grid's tentative block's title on its 35% `--muted-foreground` hatch over a card and over `--muted`, `--card` once, an availability grid's busy block's title on the neutral fill, `--muted-foreground`, `--code-foreground` eight times, on
+row, on a 50% wash over the same two (the dropzone's hint on the one over the page), and a field box's unit and placeholder on the field's ground over the page and over a card (the date and time field's zone and the search select trigger's text among them) and over a popover, inside a dialog (a recurrence or a cron builder's fields), and a hovered calendar row's time on a 50% wash over a popover, `--foreground` twenty-eight times, on `--muted`, on `--background`, on a card, on `--popover`, on `--sidebar`, on `--accent`, the paused
+chip's time and the copy field's value on the same two 40% washes, the copy field's value inside a dialog on that 40% wash over a popover, the dropzone's headline on the 50% one over the page, the calendar's and the time picker's Clear on the 10% `--primary` hover wash over a popover, a rich editor's selected table cell on a 10% `--primary` wash over the page, a month navigator's hovered day on that wash over a card and over a sidebar, a data table's group header on a 5% `--primary` band over the page and over a card, and a hovered calendar row's title on a 50% wash over a card and over a popover, and on the field box's ground over the page and over a card, and on a numeric keypad key's ground inside a dialog: its `--background` fill in light, a 30% `--input` wash over a popover in dark, and an availability grid's tentative block's title on its 35% `--muted-foreground` hatch over a card and over `--muted`, and a chart's label on each series' 10% wash over a card,
+`--card` once, an availability grid's busy block's title on the neutral fill, `--muted-foreground`, `--code-foreground` eight times, on
 `--code-surface`, on `--code-selection` at its own alpha over it, where the code editor marks a selection, on a 10% wash of `--destructive` and of `--success` over it, where a diff
 marks a line, on an 8% band of itself, where a diff folds a run and a log draws a heading, and on
 a 20% and a 30% wash of `--syntax-attribute`, where a log marks a search hit and the current one, and on a 10% wash of itself, where the code editor's Tab hint draws a key chip,
@@ -1569,9 +1593,9 @@ latest pill on a fill of the code ink, `--accent-foreground` once, on `--accent`
 `--primary` six times, a link on the page and on a card, the time picker's Done and the calendar's Today plain on `--popover` and on their 10% hover wash over it, and a month navigator's hovered chevron on that wash over a card and over a sidebar, `--popover-foreground` once, the overlay's
 title on its `--popover` panel,
 `--destructive` seven times, over the page, a card, a popover, the column and a board's tray, and on the field box's ground over the page and over a card, and
-`--destructive-on-wash`, which carries six of the 119: the resting wash over the page, over a card and over a
+`--destructive-on-wash`, which carries six of the 124: the resting wash over the page, over a card and over a
 popover, the badge's wash over a chosen row's `--muted`, an 8% wash over a card, and plain on a card). Of the
-five above, four are closed and the fifth is among those 119, recorded.
+five above, four are closed and the fifth is among those 124, recorded.
 
 **One more the navigation ground adds, and it is not a pairing**, which is why the five above
 stay five. It is a mark rather than an edge, and it is named here because the entry in
@@ -1662,7 +1686,7 @@ button actually drew at **4.38** — a pass, in the one place a reader is told t
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 119 entries and a gate that is
+Knowing this is the difference between a gate with 124 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 
@@ -1750,8 +1774,10 @@ kingfisher's dark `--border` and `--input` are translucent white (`oklch(1 0 0 /
 composited by hand over the ground named — the same refusal `--accent-tint` gets above.
 
 **`--foreground/10` is the edge of every panel and card in the catalogue, and twenty-seven declarations
-in twenty-one files draw it** (re-derived on 2026-12-25, from the grep below, which prints 60 lines,
-after the tree diagram's card, pill and caller-drawn node took the card's hairline; on 2026-12-24
+in twenty-one files draw it** (re-derived on 2026-12-25, from the grep below, which prints 61 lines,
+after the readout's string moved from `chart/chartClasses.ts` to `lib/chartReadout.ts` and a pin
+suite took it; earlier that day 60 lines, after the tree diagram's card, pill and caller-drawn node
+took the card's hairline; on 2026-12-24
 57 lines, after the calendar view's wall took the card's hairline and the timeline rows' suite pinned it in
 a snapshot; earlier that day 55 lines, after the point map's popup took the panel's hairline; on 2026-12-23 54 lines,
 after the user menu's slot suite pinned the panel's hairline in a snapshot; on 2026-12-22 53 lines,
@@ -1776,7 +1802,7 @@ dialog's `sheet` are drawn on, a `--popover` panel that reads on the same pair, 
 `stat-tile/StatTile.vue`, the tile's card, which is a card's edge like `Card`'s,
 `blocking-screen/BlockingScreen.vue`, the overlay's panel, which is the dialog's panel look over a
 darker scrim (that ground is not one of the two rows), `board/boardClasses.ts`, a board card,
-`chart/chartClasses.ts`, the readout of every chart that draws one, a `--popover` panel, `file-upload/readout.ts`,
+`lib/chartReadout.ts`, the readout of every chart that draws one, a `--popover` panel, `file-upload/readout.ts`,
 the stored file's row at the small thumbnail and at the larger two, two declarations that are a
 card's edge, `calendar-view/calendarClasses.ts`, the grid's box, the agenda's and the
 wall's, three declarations that are a card's edge, `data-table/cardClasses.ts`, a data table's card and the
@@ -1791,15 +1817,16 @@ box, which is a card's edge, `timeline-rows/timelineRowsClasses.ts`, the rows' b
 panel's look on `--popover` too, and `qr-code/qrClasses.ts`, the QR code's plate, whose ground
 is the fixed white of ADR 0036 rather than a role, so of the block's two rows only the one against
 the page reads it. `grep -rn 'ring-foreground/10' packages/vue/src`
-is the whole list; it prints thirty-three more lines, a comment in `menuClasses.ts` and one in
-`data-table/cardClasses.ts`, and thirty-one in the suites: eleven snapshot lines in
+is the whole list; it prints thirty-four more lines, a comment in `menuClasses.ts` and one in
+`data-table/cardClasses.ts`, and thirty-two in the suites: eleven snapshot lines in
 `stat-tile/StatTile.test.ts`, four in
 `dialog/DialogBaseRender.test.ts`, two in `session/SessionDialogs.again.test.ts` and in
 `lib/linkDoor.pin.test.ts`, and one each in `card/Card.test.ts`,
 `dialog/Dialog.test.ts`, `dialog/DialogPhone.test.ts`, `blocking-screen/BlockingScreen.test.ts`,
 `board/Board.pointer.test.ts`, `nav/NavSidebar.counts.test.ts`, `file-upload/FileUpload.test.ts`,
 `row-actions/RowActions.test.ts`, `settings/Settings.test.ts`, `qr-code/QrCode.test.ts`,
-`timeline-rows/TimelineRows.test.ts` and `user-menu/UserMenu.slots.test.ts`. It
+`timeline-rows/TimelineRows.test.ts`, `user-menu/UserMenu.slots.test.ts` and
+`chart/chartReadout.pin.test.ts`. It
 has **two** rows because it is a `ring-1`, which Tailwind paints as a box-shadow _outside_ the
 border box: the translucent ink therefore composites over whatever is behind the panel rather
 than over the panel, and is then read on both of its sides. In light mode `--background`,
@@ -1983,6 +2010,16 @@ quietly as a missing one**: the markup ships, the rule does not.
 The same stylesheet excludes the suites (`@source not './components/**/*.test.ts'`), so a
 fixture class in a test cannot compile into a consuming application.
 
+The one class-bearing module outside `./components` is named on its own:
+`@source './lib/chartReadout.ts';`, the readout, legend and mark-focus strings every chart kind
+shares (stage 25, X-5 A). Without it those classes compiled in this workspace, where the
+playground scans the whole package, and dropped out of a consumer's stylesheet with a green
+build (`min-w-[170px]`, `stroke-ring`, the readout's row grid, the legend's
+`aria-[pressed=false]:` ink). `src/styleSources.test.ts` in each package asks Tailwind for the
+declared sources, walks the files they reach and requires every class token of the module to
+be written in one of them; a new module of class strings under `src/lib/` is named the same
+way, and its tokens joined to that suite.
+
 Two consequences worth knowing: the declaration makes that directory a build input for
 every consumer, so anything dropped in `src/components/` is scanned (an `.html` file there
 is, measurably, picked up) — and a consumer who forgets to import
@@ -2051,7 +2088,7 @@ is a `DatePicker`, and it declares no peer of its own (the ADR's amendment of 20
 `@codemirror/lint` for the code editor's diagnostics and the rich editor's five preset libraries,
 each loaded with `import()` only for its prop, from a module the editor itself reaches only by
 `import()`, so a plain editor bundles none of the presets' code and a consumer's type check reads
-none of their types) and `chart.js` with `vue-chartjs`. `CommentComposer` ships as `@noix-dev/brix-vue/comment-composer` and is
+none of their types) and `chart.js` with `vue-chartjs`. The barrel's own chart kinds (stage 25: `pie-chart` today) draw in SVG from core's layouts and reach no chart library, so they are not behind the door. `entry.test.*` forbids the door's directory and its exports in the barrel, not the word. `CommentComposer` ships as `@noix-dev/brix-vue/comment-composer` and is
 the second door of `ImageUpload`'s kind and the first one step further out: it carries no library
 and does not import a library-bearing family's library either — it statically imports
 `rich-editor`, whose own optional peers are the three tiptap packages it always needs and the five
@@ -2617,8 +2654,8 @@ cannot do it in a browser pane — see "Measuring this system in a browser" belo
 these pages now drives its highlight by pointer and refuses the reading when the row does not
 light up (`apps/playground/src/lib/pointerHighlight.ts`).
 
-**Two sites deviate, and here is the whole list.** The rule above says a deviating site says
-why in a comment with a number; these two also say it here, because a reader auditing the
+**Three sites deviate, and here is the whole list.** The rule above says a deviating site says
+why in a comment with a number; these three also say it here, because a reader auditing the
 recipe should not have to find them.
 
 - `AppearancePicker`'s trigger carries `aria-expanded:border-ring aria-expanded:ring-ring
@@ -2634,6 +2671,17 @@ aria-expanded:ring-1` — a 1px ring with no offset. It is **not** a focus indic
   row). It stays because it is decoration on a row whose _text_ carries the state at
   **5.40–10.94**, and because it is dashed, which is a shape cue. An edge anything depended on
   would be at full strength.
+- A chart's mark drawn in SVG (`PieChart`'s slices, stage 25) takes its ring as a path of its
+  own, `CHART_MARK_FOCUS` in `lib/chartReadout.ts` of each package
+  (`pointer-events-none fill-none stroke-ring [stroke-width:2]`), because a shape draws no
+  `outline` and no `box-shadow`, so the recipe's utilities do nothing on it. The ring is the
+  mark's outline moved 2 out (core's `pieSlicePath` with `PIE_CHART_RING_OFFSET`; a slice of
+  half a turn or less is bevelled at twice the offset, a larger one never): a 2px `--ring` stroke past a **1px** gap, the one the
+  mark's own `--card` stroke leaves, not the recipe's 2px `--background` gap. That is stage
+  25's X-8 A: `--ring` against `--card`, **4.09** at worst in noix light; an inset ring would
+  read 1.00 on a `--primary` mark. It is one path drawn after every mark, so no neighbour
+  paints over it, it follows the focus rather than the held mark, it is drawn only while the
+  keyboard holds the focus, never for a pointer's, and it is off paper (`print:hidden`).
 
 ### Disabled
 
@@ -2781,6 +2829,16 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   order of `points`, whose ArrowDown and ArrowRight go to the next marker and ArrowUp and ArrowLeft
   to the one before (not by the reading direction), whose Home and End go to the first and the
   last, and which leaves an arrow, Home or End with Alt, Ctrl or Meta to the browser.
+  `PieChart` clamps too, in both packages: one tab stop with a roving `tabindex` on its slices in
+  the caller's order, whose ArrowRight and ArrowDown go to the next slice and ArrowLeft and
+  ArrowUp to the one before (not by the reading direction), whose Home and End go to the first and
+  the last, and whose Enter or Space presses the slice once however long it is held, only where
+  `slice-press` (`onSlicePress`) is listened for, and is otherwise the page's (core's
+  `chartMarkKey`). Escape lets the held slice go and is cancelled in the window's capture phase
+  (core's `carryEscapeGuard`), so a dialog or a panel around the chart stays open, and the next
+  Escape is theirs; the focused slice keeps its ring, and the arrows go on from it. The keys act on
+  the focused slice, never on the one the pointer lifted. An arrow, Home
+  or End with Alt, Ctrl or Meta is the browser's.
   The calendar view's compact strip clamps too, in both packages: one tab stop of seven
   `aria-pressed` days whose ArrowLeft and ArrowRight follow the reading direction and stop at the
   week's ends, whose Home and End go to them, and whose PageUp and PageDown turn the week rather
@@ -3197,7 +3255,7 @@ code:
   `defaultVariants`), a ternary or `&&`, and the constants and functions of the same family
   directory that it names, read where they are used. A word in a comment, a `data-testid`, an aria
   string or a message is never a token. **The check has limits, and a green run says nothing about
-  them:** per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable or chosen by a ternary is unseen (which is why the Vue `TreeNav` draws its count part in a branch of its own); a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by dropdown, split-button, row-actions, user-menu, keycap, tabs and rich-editor in both packages, and `buttonVariants(...)` from `../button`, used by filter-check-menu, the data table's `ColumnMenu` and the log viewer's copy all and download, in both packages, and by the React split button's arrow, the React search field's clear button and the React filter bar's Filter button, where the Vue twins draw a `Button` with props, so neither side's variant or size is compared, and with `reasonButtonClass` from `../button/busy` by numeric-keypad in both packages, whose keys draw `buttonVariants(...)` too; and `menuLabelClass` from `../menu`, used by dropdown, user-menu, rich-editor and the data table's sort head and sort menu in both packages; and `menuItemLayoutClass` from `../menu/menuClasses`, used by rich-editor's Field menu and toolbar menu in both packages; and the `OPTION_*` row strings from `../search-select/optionRowClasses`, used by multi-select, tag-input and recipient-field in both packages, and `OPTION_CREATE` and `OPTION_CREATE_ACTIVE` by combobox and recipient-field in both, where the strings are compared in `search-select` but their use in the four families is not, so an `OPTION_ROW_ACTIVE` dropped from one side passes; and `RICH_CONTENT_RULES`, `RICH_MENTION_RULES`, `RICH_IMAGE_RULES` and `RICH_MERGE_FIELD_RULES` from `../prose/contentRules`, used by rich-editor in both packages, which are compared in `prose`, where `Prose` draws them, but whose use by the editor is not: the editor's pins hold that; and nav's row, count, icon, rail and section constants (`navRowClass`, `navRowDepthClass`, `navKidsClass`, `navCountClass`, `navCountToneClass`, `navIconClass`, `navSectionHeadClass`, `navSectionTitleClass` and the rest) from `../nav/navClasses`, used by tree-nav in both packages, which are compared in `nav` but whose use by the tree is not; and `stateToneDotClasses` from `../badge`, used by status-dot, presence, calendar-view, timeline, meter (its `meterBarClasses.ts`), availability-grid, segmented-bar, point-map (through `point-map/pointMapTone.ts`) and tree-diagram (a pill's dot) in both packages, which is compared in `badge` but whose use in the nine families is not; and the location map's strings (`LOCATION_MAP`, `LOCATION_MAP_CANVAS`, `LOCATION_MAP_PIN`, `LOCATION_MAP_PIN_HAIRLINE`, the zoom plate's, the attribution's and the status box's) from `../location-map/locationMapClasses`, used by point-map in both packages, which are compared in `location-map` but whose use by the point map is not; and `STATUS_DOT_DOT_LG` and `STATUS_DOT_HOLLOW` from `../status-dot/statusDotClasses`, used by segmented-bar in both packages for a neutral part and its swatch, and the second by presence's `PresenceChip` in both packages, which are compared in `status-dot` but whose use by the bar and the chip is not: each package's `SegmentedBar` suite pins the bar's; and the meter's bar strings (`METER_BAR_*`, `meterBarTrackClass` and `meterBarFillClass`) from `../meter/meterBarClasses`, used by progress-bar in both packages, which are compared in `meter` but whose use by the progress bar is not: `ProgressBar.shared.test.*` holds that, and the badge's tone fills those functions return; and the same meter strings with `PROGRESS_BAR_SWEEP` from `../progress-bar/progressBarClasses`, used by task-list's tray in both packages, whose use is held by `TaskTray.test.*`; and the tone maps `stateToneClasses`, `customToneClasses` and `colourToneClasses` from `../badge`, used by chip (through `lib/chipTone.ts`), calendar-view and timeline-rows in both packages, and the last two by availability-grid in both, and `colourToneClasses` by status-dot (through `status-dot/statusDotTone.ts`) and point-map (through `point-map/pointMapTone.ts`) in both, which are maps read by property and so not compared even in `badge`, where each package's suite pins their strings instead); nothing under `src/lib/` is compared at all, so `lib/toneColour.ts` and `lib/chipTone.ts`, the same file in both packages today, can drift with the check green; a constant whose initialiser is another constant's bare name (`const A = B`) reads as nothing, where `[B].join(' ')` or `cn(B)` is read; the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition, and a Vue model is such a constant (`defineModel('shut')` used as `shut ? A : B` in a class position adds `shut`, which is why `TreeNavSection` passes its model to a function); a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, a bare tag-name string included (a Vue card's `{ is: 'a', … }` read `a` as a Vue-only token, which is why `plainAnchor` is exported from `lib/routerLink.ts`), though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; the keys of an object a function returns are not read (`return { 'ring-2': on }`, where its values are); a second declarator in one `const` is not a symbol (`const A = 'p-1', B = 'ring-2'` never reads `B`); and, loud, a default in the parameter list of an arrow function that a class position calls is read as a class on the side that writes it (`({ x = 'ring-2' }) => 'p-1'` reads `ring-2` too, where a `function` declaration's does not); a property, a call result and `classList.add(...)` are unseen, and of a concatenation the literal halves are read but the joined class is not (`'p-' + n` yields `p-`); a `.vue` `<script>` is read for an object property in key position (`class:`, `className:`, `…Class:`) and for no attribute form, though the matcher is textual: a `class:` inside a string literal or a type member in the script is read too, as in a `.ts`; so `rich-editor/RichEditor.vue`'s `CONTENT_CLASS` (43 words, handed on as `{ class: cn(CONTENT_CLASS, …) }`) is counted, while a `class=` or `className=` written in a script, and `attrs.class`, are unseen; and a literal class attribute in a `.tsx` that holds a quote inside an arbitrary value (`className="[&_[data-slot='x']]:m-2 p-1"`, `content-['*']`) reads as nothing, the whole attribute, where the same string inside `cn(…)` is read. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. A string hoisted into a same-directory constant on one side only passes when the;
+  them:** per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable or chosen by a ternary is unseen (which is why the Vue `TreeNav` draws its count part in a branch of its own); a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by dropdown, split-button, row-actions, user-menu, keycap, tabs and rich-editor in both packages, and `buttonVariants(...)` from `../button`, used by filter-check-menu, the data table's `ColumnMenu` and the log viewer's copy all and download, in both packages, and by the React split button's arrow, the React search field's clear button and the React filter bar's Filter button, where the Vue twins draw a `Button` with props, so neither side's variant or size is compared, and with `reasonButtonClass` from `../button/busy` by numeric-keypad in both packages, whose keys draw `buttonVariants(...)` too; and `menuLabelClass` from `../menu`, used by dropdown, user-menu, rich-editor and the data table's sort head and sort menu in both packages; and `menuItemLayoutClass` from `../menu/menuClasses`, used by rich-editor's Field menu and toolbar menu in both packages; and the `OPTION_*` row strings from `../search-select/optionRowClasses`, used by multi-select, tag-input and recipient-field in both packages, and `OPTION_CREATE` and `OPTION_CREATE_ACTIVE` by combobox and recipient-field in both, where the strings are compared in `search-select` but their use in the four families is not, so an `OPTION_ROW_ACTIVE` dropped from one side passes; and `RICH_CONTENT_RULES`, `RICH_MENTION_RULES`, `RICH_IMAGE_RULES` and `RICH_MERGE_FIELD_RULES` from `../prose/contentRules`, used by rich-editor in both packages, which are compared in `prose`, where `Prose` draws them, but whose use by the editor is not: the editor's pins hold that; and nav's row, count, icon, rail and section constants (`navRowClass`, `navRowDepthClass`, `navKidsClass`, `navCountClass`, `navCountToneClass`, `navIconClass`, `navSectionHeadClass`, `navSectionTitleClass` and the rest) from `../nav/navClasses`, used by tree-nav in both packages, which are compared in `nav` but whose use by the tree is not; and `stateToneDotClasses` from `../badge`, used by status-dot, presence, calendar-view, timeline, meter (its `meterBarClasses.ts`), availability-grid, segmented-bar, point-map (through `point-map/pointMapTone.ts`) and tree-diagram (a pill's dot) in both packages, which is compared in `badge` but whose use in the nine families is not; and the location map's strings (`LOCATION_MAP`, `LOCATION_MAP_CANVAS`, `LOCATION_MAP_PIN`, `LOCATION_MAP_PIN_HAIRLINE`, the zoom plate's, the attribution's and the status box's) from `../location-map/locationMapClasses`, used by point-map in both packages, which are compared in `location-map` but whose use by the point map is not; and `STATUS_DOT_DOT_LG` and `STATUS_DOT_HOLLOW` from `../status-dot/statusDotClasses`, used by segmented-bar in both packages for a neutral part and its swatch, and the second by presence's `PresenceChip` in both packages, which are compared in `status-dot` but whose use by the bar and the chip is not: each package's `SegmentedBar` suite pins the bar's; and the meter's bar strings (`METER_BAR_*`, `meterBarTrackClass` and `meterBarFillClass`) from `../meter/meterBarClasses`, used by progress-bar in both packages, which are compared in `meter` but whose use by the progress bar is not: `ProgressBar.shared.test.*` holds that, and the badge's tone fills those functions return; and the same meter strings with `PROGRESS_BAR_SWEEP` from `../progress-bar/progressBarClasses`, used by task-list's tray in both packages, whose use is held by `TaskTray.test.*`; and the tone maps `stateToneClasses`, `customToneClasses` and `colourToneClasses` from `../badge`, used by chip (through `lib/chipTone.ts`), calendar-view and timeline-rows in both packages, and the last two by availability-grid in both, and `colourToneClasses` by status-dot (through `status-dot/statusDotTone.ts`) and point-map (through `point-map/pointMapTone.ts`) in both, which are maps read by property and so not compared even in `badge`, where each package's suite pins their strings instead); nothing under `src/lib/` is compared at all, so `lib/toneColour.ts`, `lib/chipTone.ts` and `lib/chartReadout.ts`, the same file in both packages today, can drift with the check green (the chart's strings are pinned by `chart/chartReadout.pin.test.ts` in each package); a constant whose initialiser is another constant's bare name (`const A = B`) reads as nothing, where `[B].join(' ')` or `cn(B)` is read; the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition, and a Vue model is such a constant (`defineModel('shut')` used as `shut ? A : B` in a class position adds `shut`, which is why `TreeNavSection` passes its model to a function); a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, a bare tag-name string included (a Vue card's `{ is: 'a', … }` read `a` as a Vue-only token, which is why `plainAnchor` is exported from `lib/routerLink.ts`), though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; the keys of an object a function returns are not read (`return { 'ring-2': on }`, where its values are); a second declarator in one `const` is not a symbol (`const A = 'p-1', B = 'ring-2'` never reads `B`); and, loud, a default in the parameter list of an arrow function that a class position calls is read as a class on the side that writes it (`({ x = 'ring-2' }) => 'p-1'` reads `ring-2` too, where a `function` declaration's does not); a property, a call result and `classList.add(...)` are unseen, and of a concatenation the literal halves are read but the joined class is not (`'p-' + n` yields `p-`); a `.vue` `<script>` is read for an object property in key position (`class:`, `className:`, `…Class:`) and for no attribute form, though the matcher is textual: a `class:` inside a string literal or a type member in the script is read too, as in a `.ts`; so `rich-editor/RichEditor.vue`'s `CONTENT_CLASS` (43 words, handed on as `{ class: cn(CONTENT_CLASS, …) }`) is counted, while a `class=` or `className=` written in a script, and `attrs.class`, are unseen; and a literal class attribute in a `.tsx` that holds a quote inside an arbitrary value (`className="[&_[data-slot='x']]:m-2 p-1"`, `content-['*']`) reads as nothing, the whole attribute, where the same string inside `cn(…)` is read. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. A string hoisted into a same-directory constant on one side only passes when the;
   render is equal, which is the point; a `cva` compound entry's `class` is read, its selectors are not.
 - **A family behind a Vue door is ported behind the same door.** Its React door is an `exports`
   entry under the Vue name, its optional peer is declared as the Vue package declares it, it stays
