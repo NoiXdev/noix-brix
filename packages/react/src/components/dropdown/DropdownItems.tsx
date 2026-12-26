@@ -97,6 +97,10 @@ export function DropdownItems({
     // spaces, and a consumer string interpolated into one (`'delete job'`) names two ids that
     // do not exist and unlinks the hint without a sound. The `testid` stays the render key only.
     const hintId = (index: number): string => `${uid}-hint-i:${index}`;
+    // A hinted row's label id, built the same way. The row is named by its label alone
+    // (`aria-labelledby`), so the hint beside it is its description and not also part of its name.
+    const labelId = (index: number, hint: string | undefined): string | undefined =>
+        hint === undefined ? undefined : `${uid}-label-i:${index}`;
 
     const linkDoor = useLinkDoor();
     /**
@@ -123,12 +127,13 @@ export function DropdownItems({
                                         ? 'text-destructive'
                                         : undefined
                                 }
+                                aria-labelledby={labelId(index, item.hint)}
                                 aria-describedby={
                                     item.hint === undefined ? undefined : hintId(index)
                                 }
                                 onSelect={() => item.handler()}
                             >
-                                <span>{item.label}</span>
+                                <span id={labelId(index, item.hint)}>{item.label}</span>
                                 {item.hint !== undefined && (
                                     <span id={hintId(index)} className={hintClass(item.disabled)}>
                                         {item.hint}
@@ -160,6 +165,7 @@ export function DropdownItems({
                                 className={
                                     item.danger === true && live ? 'text-destructive' : undefined
                                 }
+                                aria-labelledby={labelId(index, item.hint)}
                                 aria-describedby={
                                     item.hint === undefined ? undefined : hintId(index)
                                 }
@@ -173,7 +179,7 @@ export function DropdownItems({
                                     download={live ? item.download : undefined}
                                     onClick={link ? linkPress(link) : undefined}
                                 >
-                                    <span>{item.label}</span>
+                                    <span id={labelId(index, item.hint)}>{item.label}</span>
                                     {item.hint !== undefined && (
                                         <span id={hintId(index)} className={hintClass(!live)}>
                                             {item.hint}

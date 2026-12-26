@@ -79,6 +79,14 @@ function hintId(index: number): string {
 }
 
 /**
+ * A hinted row's label id, built the same way. The row is named by its label alone
+ * (`aria-labelledby`), so the hint beside it is its description and not also part of its name.
+ */
+function labelId(index: number): string {
+    return `${uid}-label-i:${index}`;
+}
+
+/**
  * The quiet text beside a label. On a disabled row it drops the quiet ink and keeps the size:
  * the row is already at `opacity-50`, and muted ink under that fade is the pairing `RowActions`
  * measured and avoided (see `hintClass` in `row-actions/RowActions.vue` for the figures, which
@@ -116,10 +124,11 @@ function ticked(next: boolean | 'indeterminate'): boolean {
             :data-testid="item.testid"
             :disabled="item.disabled"
             :class="item.danger === true && item.disabled !== true ? 'text-destructive' : undefined"
+            :aria-labelledby="item.hint === undefined ? undefined : labelId(index)"
             :aria-describedby="item.hint === undefined ? undefined : hintId(index)"
             @select="item.handler()"
         >
-            <span>{{ item.label }}</span>
+            <span :id="item.hint === undefined ? undefined : labelId(index)">{{ item.label }}</span>
             <span
                 v-if="item.hint !== undefined"
                 :id="hintId(index)"
@@ -135,13 +144,16 @@ function ticked(next: boolean | 'indeterminate'): boolean {
             :data-testid="item.testid"
             :disabled="!linkLive(item)"
             :class="item.danger === true && linkLive(item) ? 'text-destructive' : undefined"
+            :aria-labelledby="item.hint === undefined ? undefined : labelId(index)"
             :aria-describedby="item.hint === undefined ? undefined : hintId(index)"
         >
             <component
                 :is="linkDoor(item).is"
                 v-bind="{ ...linkDoor(item).bind, ...linkDoor(item).on }"
             >
-                <span>{{ item.label }}</span>
+                <span :id="item.hint === undefined ? undefined : labelId(index)">{{
+                    item.label
+                }}</span>
                 <span
                     v-if="item.hint !== undefined"
                     :id="hintId(index)"

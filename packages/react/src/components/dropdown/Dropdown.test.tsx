@@ -1,4 +1,4 @@
-import { act, cleanup, createEvent, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { StrictMode, createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
@@ -245,6 +245,50 @@ describe('Dropdown: headings', () => {
         await mountDropdown([{ kind: 'heading', label: 'Empty', items: [] }]);
         expect(body.querySelectorAll('[role="group"]')).toHaveLength(1);
         expect(body.querySelectorAll('[role^="menuitem"]')).toHaveLength(0);
+    });
+});
+
+// The hint is a row's description, so it must not be its name as well: a name taken from the
+// row's content read the label and the hint, and a screen reader read the hint twice. A hinted
+// row is named by its label (`aria-labelledby`); the DOM library computes the name.
+describe('Dropdown: a hinted row is named by its label alone', () => {
+    it('on action and link rows, enabled and disabled', async () => {
+        await mountDropdown([
+            { kind: 'action', label: 'Rename', handler: () => {}, hint: 'F2', testid: 'rename' },
+            {
+                kind: 'action',
+                label: 'Delete',
+                handler: () => {},
+                disabled: true,
+                hint: 'Closed jobs only',
+                testid: 'delete',
+            },
+            { kind: 'link', label: 'Manual', href: '/manual', hint: 'PDF', testid: 'manual' },
+            {
+                kind: 'link',
+                label: 'Invoice',
+                href: '/invoice',
+                disabled: true,
+                hint: 'Not sent yet',
+                testid: 'invoice',
+            },
+        ]);
+        for (const [testid, name, description] of [
+            ['rename', 'Rename', 'F2'],
+            ['delete', 'Delete', 'Closed jobs only'],
+            ['manual', 'Manual', 'PDF'],
+            ['invoice', 'Invoice', 'Not sent yet'],
+        ] as const) {
+            expect(screen.getByRole('menuitem', { name, description }), testid).toBe(at(testid));
+        }
+    });
+
+    it('leaves a row with no hint named by its content', async () => {
+        await mountDropdown([
+            { kind: 'action', label: 'Rename', handler: () => {}, testid: 'rename' },
+        ]);
+        expect(at('rename')!.hasAttribute('aria-labelledby')).toBe(false);
+        expect(screen.getByRole('menuitem', { name: 'Rename' })).toBe(at('rename'));
     });
 });
 
