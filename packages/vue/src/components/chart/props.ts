@@ -186,3 +186,71 @@ export interface LineChartProps {
     ground?: string;
     class?: string;
 }
+
+/** One point of a scatter chart. */
+export interface ScatterPoint {
+    x: number;
+    y: number;
+    /**
+     * The point's size: given on any point, the chart is a bubble chart, each bubble's area in
+     * proportion to its size against the largest drawn. A size that is not a number above 0 is
+     * drawn at the smallest bubble and reads as a dash.
+     */
+    size?: number;
+    /** The point's own name, before its series' in the readout, the status line and the table. */
+    label?: string;
+}
+
+/** One series of a scatter chart. */
+export interface ScatterSeries {
+    /** What the legend and the hidden list know it by. */
+    id: string;
+    /** Its name in the legend, the readout and the table. */
+    label: string;
+    /** Its points; one whose `x` or `y` is not a finite number is left out. */
+    points: ScatterPoint[];
+    /** A colour role by its custom property name, in place of its series role. */
+    role?: string;
+}
+
+export interface ScatterChartProps {
+    /** The series, in order; only the first five are drawn, one per series colour and shape. */
+    series: ScatterSeries[];
+    /** The chart's name. */
+    label: string;
+    /** The horizontal axis' name, under it, in the readout and in the table's head. */
+    xLabel: string;
+    /** The vertical axis' name, beside it, in the readout and in the table's head. */
+    yLabel: string;
+    /** A fixed `[low, high]` for the x axis; automatic from the shown points otherwise. */
+    xDomain?: [number, number];
+    /** A fixed `[low, high]` for the y axis; automatic from the shown points otherwise. */
+    yDomain?: [number, number];
+    /** Writes an x value, for the ticks, the readout and the table. */
+    formatX?: (value: number) => string;
+    /** Writes a y value, for the ticks, the readout and the table. */
+    formatY?: (value: number) => string;
+    /** The size's name in the size key, the readout and the table; "Size" when not given. */
+    sizeLabel?: string;
+    /** Writes a size, for the size key, the readout and the table. */
+    formatSize?: (value: number) => string;
+    /** The ids of the series that are hidden (`v-model:hidden-series`). */
+    hiddenSeries?: string[];
+    /** Draw the legend of toggle buttons below the plot. */
+    legend?: boolean;
+    /** The opaque role the chart sits on, which the canvas colours are read against. */
+    ground?: string;
+    /** Replaces the computed description ("Points: 39, series: 3"). */
+    summary?: string;
+    /** The locale of the values; the runtime's own when not given. */
+    locale?: string;
+    /** `toggle` adds the Chart and Table choice; the table is always behind the plot. */
+    table?: 'hidden' | 'toggle';
+    /** Prints the data table under the plot. */
+    printTable?: boolean;
+    /** Draws the loading look; the chart is busy. */
+    loading?: boolean;
+    /** Draws the chart's error in its place, the caller's words. */
+    error?: string;
+    class?: string;
+}

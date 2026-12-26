@@ -162,6 +162,7 @@ import RichEditor from './components/rich-editor/RichEditor.vue';
 import CodeEditor from './components/code-editor/CodeEditor.vue';
 import BarChart from './components/chart/BarChart.vue';
 import LineChart from './components/chart/LineChart.vue';
+import ScatterChart from './components/chart/ScatterChart.vue';
 import StackedBarChart from './components/chart/StackedBarChart.vue';
 import ToastHost from './components/toast/ToastHost.vue';
 import Dialog from './components/dialog/Dialog.vue';
@@ -203,6 +204,11 @@ import { fileURLToPath } from 'node:url';
 vi.mock('vue-chartjs', () => ({
     Bar: { name: 'BarStub', props: ['data', 'options'], template: '<canvas />' },
     Line: { name: 'LineStub', props: ['data', 'options', 'plugins'], template: '<canvas />' },
+    Scatter: {
+        name: 'ScatterStub',
+        props: ['data', 'options', 'plugins'],
+        template: '<canvas />',
+    },
 }));
 
 beforeAll(() => {
@@ -213,6 +219,7 @@ beforeAll(() => {
         '--border': '#dddddd',
         '--muted-foreground': '#666666',
         '--series-1': '#010101',
+        '--ring': '#0000aa',
     };
     for (const [name, value] of Object.entries(roles))
         document.documentElement.style.setProperty(name, value);
@@ -2463,6 +2470,35 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         mount: () =>
             h(LineChart, { label: 'L', timestamps: [0, 1], series: [line], ...on('click') }),
         acting: (root) => $(root, '[data-slot="line-chart-series"]'),
+        event: 'click',
+    },
+    {
+        family: 'chart',
+        part: "the scatter chart's plot",
+        mount: () =>
+            h(ScatterChart, {
+                label: 'S',
+                xLabel: 'X',
+                yLabel: 'Y',
+                series: [{ id: 's', label: 'S', points: [{ x: 1, y: 1 }] }],
+                ...on('keydown'),
+            }),
+        acting: (root) => $(root, '[data-slot="scatter-chart-plot"]'),
+        event: 'keydown',
+        init: { key: 'ArrowRight' },
+    },
+    {
+        family: 'chart',
+        part: "the scatter chart's legend button",
+        mount: () =>
+            h(ScatterChart, {
+                label: 'S',
+                xLabel: 'X',
+                yLabel: 'Y',
+                series: [{ id: 's', label: 'S', points: [{ x: 1, y: 1 }] }],
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-slot="scatter-chart-series"]'),
         event: 'click',
     },
     {

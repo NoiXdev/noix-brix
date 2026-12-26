@@ -634,6 +634,11 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   buttons hides series by id (`hiddenSeries`, `onHiddenSeriesChange`, `defaultHiddenSeries`).
   `thresholds` draw dashed levels with an optional 8% band, `empty` replaces the empty state, and
   `className` lands on the plot (default `h-64`).
+  `ScatterChart`, from the same path, with the types `ScatterSeries` and `ScatterPoint`: points
+  over two value axes (`xLabel`, `yLabel`), each series in its role and its own shape; a point with
+  a `size` makes it a bubble chart with a size key (`sizeLabel`, `formatSize`). The plot is one tab
+  stop whose arrows walk the points, with a hidden data table behind it (`table="toggle"`,
+  `printTable`), the same `hiddenSeries` props, and `loading`, `error` and `onRetry`.
 - `CodeEditor`, from `@noix-dev/brix-react/code-editor` (see "Families behind their own path"
   above), with `SYNTAX_ROLES`, the eight syntax role names in order, `syntaxHighlighting`, the
   highlight extension built from them (it takes eight names of your own), and the type

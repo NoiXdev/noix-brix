@@ -1399,7 +1399,7 @@
       "ink": "--border",
       "against": "--card",
       "min": 3,
-      "site": "appearance-picker/AppearancePicker.vue:375 — divide-border between rows on a card; row-actions/RowActions.vue:222 — a row rule; numeric-keypad/ — a key's resting edge, the outline button's (light), read against a card; sortable-list/ — a grouped empty list's 1px dashed edge, on a card; availability-grid/availabilityGridClasses.ts — the hour lines, the row rules and the name column's edge; recipient-field/ — the dashed --border outline a dragged chip leaves in its place, on the field box over a card; timeline-rows/timelineRowsClasses.ts — an hour line and the head's and a row's rule (`bg-border`, `border-border`), and over several days the grid's hour lines (TIMELINE_ROWS_TIMELINE), its 2px day rule (TIMELINE_ROWS_DAY_RULE) and the name column's edge, on the card; sortable-tree/sortableTreeClasses.ts — an empty tree's dashed --border edge, on a card; calendar-view/calendarClasses.ts — a month's rules between the day cells and the weeks, which a taller head (stage 22, H) draws over more of the cell; calendar-view/calendarClasses.ts — the wall's rules between its days, on its card; gantt-chart/ganttChartClasses.ts — the day rules (recorded); network-graph/ — the zoom plate's and the minimap's --border edge against a card (surface card); radar-chart/radarChartClasses.ts — a radar's rings and its spokes at rest (RADAR_RING, RADAR_SPOKE), --border against its card (recorded)",
+      "site": "appearance-picker/AppearancePicker.vue:375 — divide-border between rows on a card; row-actions/RowActions.vue:222 — a row rule; numeric-keypad/ — a key's resting edge, the outline button's (light), read against a card; sortable-list/ — a grouped empty list's 1px dashed edge, on a card; availability-grid/availabilityGridClasses.ts — the hour lines, the row rules and the name column's edge; recipient-field/ — the dashed --border outline a dragged chip leaves in its place, on the field box over a card; timeline-rows/timelineRowsClasses.ts — an hour line and the head's and a row's rule (`bg-border`, `border-border`), and over several days the grid's hour lines (TIMELINE_ROWS_TIMELINE), its 2px day rule (TIMELINE_ROWS_DAY_RULE) and the name column's edge, on the card; sortable-tree/sortableTreeClasses.ts — an empty tree's dashed --border edge, on a card; calendar-view/calendarClasses.ts — a month's rules between the day cells and the weeks, which a taller head (stage 22, H) draws over more of the cell; calendar-view/calendarClasses.ts — the wall's rules between its days, on its card; gantt-chart/ganttChartClasses.ts — the day rules (recorded); network-graph/ — the zoom plate's and the minimap's --border edge against a card (surface card); radar-chart/radarChartClasses.ts — a radar's rings and its spokes at rest (RADAR_RING, RADAR_SPOKE), --border against its card (recorded); chart/ScatterChart.vue — a scatter chart's value grid and x axis line, --border against its card (recorded)",
       "enforced": false,
       "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; the owner's palette decision of 2026-12-25 accepted these edges as they are, with no new role: none of them is the only thing that identifies its control. An optional 3:1 edge role is ready (docs/design/palette-decisions.html, decision 6, option B) if a family is found whose edge is the only cue.",
       "recorded": [1.26, 1.43]
@@ -1998,7 +1998,7 @@
       "ink": "--ring",
       "against": "--card",
       "min": 3,
-      "site": "month-navigator/ — the inset focus ring of a day, a week number and a chevron on a card (the date components' first kind): --ring against --card, 4.09 at worst (noix light); data-table/cardClasses.ts — a flush card's inset focus ring (ROW_FOCUS_RING) on a card at rest; recipient-field/ — the box's focus ring and a remove button's ring, read against a card; numeric-keypad/ — a key's outset focus ring on its --background gap, read against a card; calendar-view/ — a compact strip day's inset focus ring on the card at rest, and a compact day row's outset ring beyond its gap, on a card; dashboard-grid/ — the resize handle's outset focus ring over a card; chart/LineChart.vue, chart/StackedBarChart.vue — the plot's outset focus ring on its --background gap, read against a card; availability-grid/availabilityGridClasses.ts — a handle's outset focus ring past its gap, and \"Try again\"'s; recurrence-field/recurrenceFieldClasses.ts — the same outset ring on a card; input/Input.vue and search-select/SearchSelect.vue — the recipe's outset focus ring of the field and the trigger, read against a card beyond its gap, at every size, `sm` included; sortable-tree/sortableTreeClasses.ts — a row's inset focus ring against a card; heatmap/heatmapClasses.ts — a heatmap's focus ring (CHART_MARK_FOCUS), 2px past a 1px gap of the card round the focused day or cell, read against the card box; network-graph/ — a node's outset focus ring on a card (surface card); slider/ — an editable slider's number field, its outset focus ring against a card"
+      "site": "month-navigator/ — the inset focus ring of a day, a week number and a chevron on a card (the date components' first kind): --ring against --card, 4.09 at worst (noix light); data-table/cardClasses.ts — a flush card's inset focus ring (ROW_FOCUS_RING) on a card at rest; recipient-field/ — the box's focus ring and a remove button's ring, read against a card; numeric-keypad/ — a key's outset focus ring on its --background gap, read against a card; calendar-view/ — a compact strip day's inset focus ring on the card at rest, and a compact day row's outset ring beyond its gap, on a card; dashboard-grid/ — the resize handle's outset focus ring over a card; chart/LineChart.vue, chart/StackedBarChart.vue — the plot's outset focus ring on its --background gap, read against a card; availability-grid/availabilityGridClasses.ts — a handle's outset focus ring past its gap, and \"Try again\"'s; recurrence-field/recurrenceFieldClasses.ts — the same outset ring on a card; input/Input.vue and search-select/SearchSelect.vue — the recipe's outset focus ring of the field and the trigger, read against a card beyond its gap, at every size, `sm` included; sortable-tree/sortableTreeClasses.ts — a row's inset focus ring against a card; heatmap/heatmapClasses.ts — a heatmap's focus ring (CHART_MARK_FOCUS), 2px past a 1px gap of the card round the focused day or cell, read against the card box; network-graph/ — a node's outset focus ring on a card (surface card); slider/ — an editable slider's number field, its outset focus ring against a card; chart/scatterChartPlugins.ts — the 2px ring round a scatter point or a bubble the keys or the pointer hold (scatterPlugin), and chart/ScatterChart.vue the plot's outset focus ring (BAR_PLOT), --ring against the card"
     },
     {
       "ink": "--ring",
@@ -2237,7 +2237,7 @@
       "min": 3,
       "enforced": false,
       "why": "An area is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the wash only says how much. Recorded so that a theme that moves the card until a wash vanishes, or turns into a colour of its own, is named.",
-      "site": "chart/LineChart.vue — a series' area (`area`), its 10% wash of --series-1 over the card, read against the card; radar-chart/radarChartClasses.ts — a radar series' 10% tint (RADAR_TINT), drawn opaque over the card, read against it",
+      "site": "chart/LineChart.vue — a series' area (`area`), its 10% wash of --series-1 over the card, read against the card; radar-chart/radarChartClasses.ts — a radar series' 10% tint (RADAR_TINT), drawn opaque over the card, read against it; chart/scatterChartPlugins.ts — a bubble's 10% tint of --series-1 (scatterPlugin), drawn opaque over the card, read against it",
       "recorded": [1.09, 1.24]
     },
     {
@@ -2248,7 +2248,7 @@
       "min": 3,
       "enforced": false,
       "why": "An area is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the wash only says how much. Recorded so that a theme that moves the card until a wash vanishes, or turns into a colour of its own, is named.",
-      "site": "chart/LineChart.vue — a series' area (`area`), its 10% wash of --series-2 over the card, read against the card; radar-chart/radarChartClasses.ts — a radar series' 10% tint (RADAR_TINT), drawn opaque over the card, read against it",
+      "site": "chart/LineChart.vue — a series' area (`area`), its 10% wash of --series-2 over the card, read against the card; radar-chart/radarChartClasses.ts — a radar series' 10% tint (RADAR_TINT), drawn opaque over the card, read against it; chart/scatterChartPlugins.ts — a bubble's 10% tint of --series-2 (scatterPlugin), drawn opaque over the card, read against it",
       "recorded": [1.14, 1.19]
     },
     {
@@ -2259,7 +2259,7 @@
       "min": 3,
       "enforced": false,
       "why": "An area is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the wash only says how much. Recorded so that a theme that moves the card until a wash vanishes, or turns into a colour of its own, is named.",
-      "site": "chart/LineChart.vue — a series' area (`area`), its 10% wash of --series-3 over the card, read against the card; radar-chart/radarChartClasses.ts — a radar series' 10% tint (RADAR_TINT), drawn opaque over the card, read against it",
+      "site": "chart/LineChart.vue — a series' area (`area`), its 10% wash of --series-3 over the card, read against the card; radar-chart/radarChartClasses.ts — a radar series' 10% tint (RADAR_TINT), drawn opaque over the card, read against it; chart/scatterChartPlugins.ts — a bubble's 10% tint of --series-3 (scatterPlugin), drawn opaque over the card, read against it",
       "recorded": [1.16, 1.2]
     },
     {
@@ -2270,7 +2270,7 @@
       "min": 3,
       "enforced": false,
       "why": "An area is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the wash only says how much. Recorded so that a theme that moves the card until a wash vanishes, or turns into a colour of its own, is named.",
-      "site": "chart/LineChart.vue — a series' area (`area`), its 10% wash of --series-4 over the card, read against the card; radar-chart/radarChartClasses.ts — a radar series' 10% tint (RADAR_TINT), drawn opaque over the card, read against it",
+      "site": "chart/LineChart.vue — a series' area (`area`), its 10% wash of --series-4 over the card, read against the card; radar-chart/radarChartClasses.ts — a radar series' 10% tint (RADAR_TINT), drawn opaque over the card, read against it; chart/scatterChartPlugins.ts — a bubble's 10% tint of --series-4 (scatterPlugin), drawn opaque over the card, read against it",
       "recorded": [1.13, 1.25]
     },
     {
@@ -2281,7 +2281,7 @@
       "min": 3,
       "enforced": false,
       "why": "An area is a faint tint of its ground by design: its series line, held by the series entry against the bare card inside its casing, is the series' mark, and the wash only says how much. Recorded so that a theme that moves the card until a wash vanishes, or turns into a colour of its own, is named.",
-      "site": "chart/LineChart.vue — a series' area (`area`), its 10% wash of --series-5 over the card, read against the card; radar-chart/radarChartClasses.ts — a radar series' 10% tint (RADAR_TINT), drawn opaque over the card, read against it",
+      "site": "chart/LineChart.vue — a series' area (`area`), its 10% wash of --series-5 over the card, read against the card; radar-chart/radarChartClasses.ts — a radar series' 10% tint (RADAR_TINT), drawn opaque over the card, read against it; chart/scatterChartPlugins.ts — a bubble's 10% tint of --series-5 (scatterPlugin), drawn opaque over the card, read against it",
       "recorded": [1.1, 1.31]
     },
     {
@@ -2572,7 +2572,7 @@
       "over": "--card",
       "against": "--series-1",
       "min": 3,
-      "site": "stage 25, enforced at 3:1 because it clears the floor in every theme and both modes: treemap-chart/treemapChartClasses.ts (TREEMAP_EDGE, a tile's 3px start edge), and ahead of the code that draws it, distribution-chart/, chart/ — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-1, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 13.34 3.30 13.46 3.08 13.46 3.17 in house order"
+      "site": "stage 25, enforced at 3:1 because it clears the floor in every theme and both modes: treemap-chart/treemapChartClasses.ts (TREEMAP_EDGE, a tile's 3px start edge), and ahead of the code that draws it, distribution-chart/, chart/ — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-1, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 13.34 3.30 13.46 3.08 13.46 3.17 in house order; chart/scatterChartPlugins.ts — a bubble's 1.5px edge in --series-1 round its 10% tint, drawn opaque over the card (scatterPlugin)"
     },
     {
       "ink": "--series-2",
@@ -2580,7 +2580,7 @@
       "over": "--card",
       "against": "--series-2",
       "min": 3,
-      "site": "stage 25, enforced at 3:1 because it clears the floor in every theme and both modes: treemap-chart/treemapChartClasses.ts (TREEMAP_EDGE, a tile's 3px start edge), and ahead of the code that draws it, distribution-chart/, chart/ — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-2, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 9.17 4.96 9.17 4.62 9.17 4.75 in house order"
+      "site": "stage 25, enforced at 3:1 because it clears the floor in every theme and both modes: treemap-chart/treemapChartClasses.ts (TREEMAP_EDGE, a tile's 3px start edge), and ahead of the code that draws it, distribution-chart/, chart/ — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-2, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 9.17 4.96 9.17 4.62 9.17 4.75 in house order; chart/scatterChartPlugins.ts — a bubble's 1.5px edge in --series-2 round its 10% tint, drawn opaque over the card (scatterPlugin)"
     },
     {
       "ink": "--series-3",
@@ -2588,7 +2588,7 @@
       "over": "--card",
       "against": "--series-3",
       "min": 3,
-      "site": "stage 25, enforced at 3:1 because it clears the floor in every theme and both modes: treemap-chart/treemapChartClasses.ts (TREEMAP_EDGE, a tile's 3px start edge), and ahead of the code that draws it, distribution-chart/, chart/ — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-3, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 5.56 6.96 5.56 6.45 5.56 6.63 in house order"
+      "site": "stage 25, enforced at 3:1 because it clears the floor in every theme and both modes: treemap-chart/treemapChartClasses.ts (TREEMAP_EDGE, a tile's 3px start edge), and ahead of the code that draws it, distribution-chart/, chart/ — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-3, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 5.56 6.96 5.56 6.45 5.56 6.63 in house order; chart/scatterChartPlugins.ts — a bubble's 1.5px edge in --series-3 round its 10% tint, drawn opaque over the card (scatterPlugin)"
     },
     {
       "ink": "--series-4",
@@ -2596,7 +2596,7 @@
       "over": "--card",
       "against": "--series-4",
       "min": 3,
-      "site": "stage 25, enforced at 3:1 because it clears the floor in every theme and both modes: treemap-chart/treemapChartClasses.ts (TREEMAP_EDGE, a tile's 3px start edge), and ahead of the code that draws it, distribution-chart/, chart/ — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-4, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 3.70 9.08 3.70 8.40 3.70 8.66 in house order"
+      "site": "stage 25, enforced at 3:1 because it clears the floor in every theme and both modes: treemap-chart/treemapChartClasses.ts (TREEMAP_EDGE, a tile's 3px start edge), and ahead of the code that draws it, distribution-chart/, chart/ — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-4, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 3.70 9.08 3.70 8.40 3.70 8.66 in house order; chart/scatterChartPlugins.ts — a bubble's 1.5px edge in --series-4 round its 10% tint, drawn opaque over the card (scatterPlugin)"
     },
     {
       "ink": "--series-5",
@@ -2606,7 +2606,7 @@
       "min": 3,
       "enforced": false,
       "why": "A tint's own edge is a second cue beside the words the tint carries: a tile's name and value and a box's median are the content, held by the pair on the same wash, and the edge only says where the tint begins. Recorded, as the page of stage 25 decided, so that a theme that moves the series role until its edge no longer stands off its own wash is named.",
-      "site": "stage 25: treemap-chart/treemapChartClasses.ts (TREEMAP_EDGE, a tile's 3px start edge), and ahead of the code that draws it, distribution-chart/, chart/ — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-5, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 2.74 11.85 2.74 10.90 2.74 11.27 in house order",
+      "site": "stage 25: treemap-chart/treemapChartClasses.ts (TREEMAP_EDGE, a tile's 3px start edge), and ahead of the code that draws it, distribution-chart/, chart/ — a treemap tile's start edge, a box plot's box edge and a bubble's edge in --series-5, read on its inner side against the 10% wash of the same role over a card, spelled the wash as the ink and the edge as the ground; 2.74 11.85 2.74 10.90 2.74 11.27 in house order; chart/scatterChartPlugins.ts — a bubble's 1.5px edge in --series-5 round its 10% tint, drawn opaque over the card (scatterPlugin)",
       "recorded": [2.73, 11.85]
     },
     {

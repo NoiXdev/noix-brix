@@ -217,7 +217,7 @@ import {
     UserMenu,
 } from '../src/index';
 import { CalendarView } from '../src/components/calendar-view/index';
-import { BarChart, LineChart, StackedBarChart } from '../src/components/chart/index';
+import { BarChart, LineChart, ScatterChart, StackedBarChart } from '../src/components/chart/index';
 import { ChatComposer } from '../src/components/chat/composer';
 import { CodeEditor } from '../src/components/code-editor/index';
 import { CommentComposer } from '../src/components/comments/composer';
@@ -427,6 +427,10 @@ function noop(): void {}
     <LineChart v-bind="need(LineChart)" title="x" />
     <LineChart v-bind="need(LineChart)" @click="noop" />
     <LineChart v-bind="need(LineChart)" @focus="noop" />
+    <ScatterChart v-bind="need(ScatterChart)" id="x" />
+    <ScatterChart v-bind="need(ScatterChart)" title="x" />
+    <ScatterChart v-bind="need(ScatterChart)" @click="noop" />
+    <ScatterChart v-bind="need(ScatterChart)" @focus="noop" />
     <StackedBarChart v-bind="need(StackedBarChart)" id="x" />
     <StackedBarChart v-bind="need(StackedBarChart)" title="x" />
     <StackedBarChart v-bind="need(StackedBarChart)" @click="noop" />

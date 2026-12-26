@@ -9,7 +9,13 @@ import {
     Input,
     Label,
 } from '@noix-dev/brix-vue';
-import { BarChart, type LineSeries, LineChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
+import {
+    BarChart,
+    type LineSeries,
+    LineChart,
+    ScatterChart,
+    StackedBarChart,
+} from '@noix-dev/brix-vue/chart';
 import { onBeforeUnmount, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -24,6 +30,7 @@ import {
     nextCount,
     sevenBenches,
 } from '../fixtures/benchDay';
+import { benchBills, benchBillsPlain, formatBill, formatHours } from '../fixtures/benchBills';
 import { type JobStage, repairJobs, spareParts, stageLabels } from '../fixtures/workshop';
 
 /**
@@ -330,6 +337,46 @@ onBeforeUnmount(() => clearInterval(timer));
                     </CardContent>
                 </Card>
             </DemoBlock>
+
+            <DemoBlock
+                title="Scatter chart"
+                note="Thirty-nine jobs, a shape for each kind as well as a colour. The plot is one tab
+                      stop: the arrows walk the points in x and across the kinds, Escape lets go."
+            >
+                <Card class="overflow-visible">
+                    <CardContent>
+                        <ScatterChart
+                            label="Bills against time on the bench"
+                            x-label="Time on the bench"
+                            y-label="Bill"
+                            :series="benchBillsPlain"
+                            :format-x="formatHours"
+                            :format-y="formatBill"
+                            table="toggle"
+                        />
+                    </CardContent>
+                </Card>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Bubbles"
+                note="The same jobs, each bubble's area the parts fitted, the largest drawn first, with
+                      a size key under the legend."
+            >
+                <Card class="overflow-visible">
+                    <CardContent>
+                        <ScatterChart
+                            label="Bills against time, sized by parts"
+                            x-label="Time on the bench"
+                            y-label="Bill"
+                            size-label="Parts fitted"
+                            :series="benchBills"
+                            :format-x="formatHours"
+                            :format-y="formatBill"
+                        />
+                    </CardContent>
+                </Card>
+            </DemoBlock>
         </template>
 
         <template #states>
@@ -413,12 +460,13 @@ onBeforeUnmount(() => clearInterval(timer));
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-                ><code>import { BarChart, LineChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
+                ><code>import { BarChart, LineChart, ScatterChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
 
 &lt;BarChart label="Hours booked" :labels="names" :values="hours" value-suffix=" h" /&gt;
 &lt;BarChart label="Parts sold" :labels="groups" :values="euros" :format-value="formatEuros" /&gt;
 &lt;StackedBarChart label="Jobs ready" :labels="names" :datasets="[{ label: 'Ready', values: [2, 1, 3] }]" tooltip="column" /&gt;
-&lt;LineChart label="Bikes today" :timestamps="hours" :series="[{ id: 'bench', label: 'On the bench', values }]" /&gt;</code></pre>
+&lt;LineChart label="Bikes today" :timestamps="hours" :series="[{ id: 'bench', label: 'On the bench', values }]" /&gt;
+&lt;ScatterChart label="Bills" x-label="Hours" y-label="Bill" :series="[{ id: 'brakes', label: 'Brakes', points }]" /&gt;</code></pre>
             </DemoBlock>
         </template>
     </FamilyPage>

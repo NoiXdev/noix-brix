@@ -13,6 +13,11 @@ import { fallbackTheme, themes } from './themes';
 vi.mock('vue-chartjs', () => ({
     Bar: { name: 'BarStub', props: ['data', 'options'], template: '<canvas />' },
     Line: { name: 'LineStub', props: ['data', 'options', 'plugins'], template: '<canvas />' },
+    Scatter: {
+        name: 'ScatterStub',
+        props: ['data', 'options', 'plugins'],
+        template: '<canvas />',
+    },
 }));
 
 /**
@@ -283,6 +288,7 @@ describe('the route table', () => {
         for (const role of [
             ...roles,
             '--muted-foreground',
+            '--ring',
             '--warning',
             '--warning-on-wash',
             '--success',

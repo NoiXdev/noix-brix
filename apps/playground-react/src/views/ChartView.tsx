@@ -9,7 +9,13 @@ import {
     Input,
     Label,
 } from '@noix-dev/brix-react';
-import { BarChart, type LineSeries, LineChart, StackedBarChart } from '@noix-dev/brix-react/chart';
+import {
+    BarChart,
+    type LineSeries,
+    LineChart,
+    ScatterChart,
+    StackedBarChart,
+} from '@noix-dev/brix-react/chart';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import {
@@ -23,6 +29,12 @@ import {
     nextCount,
     sevenBenches,
 } from '../../../playground/src/fixtures/benchDay';
+import {
+    benchBills,
+    benchBillsPlain,
+    formatBill,
+    formatHours,
+} from '../../../playground/src/fixtures/benchBills';
 import {
     type JobStage,
     repairJobs,
@@ -344,6 +356,44 @@ export function ChartView() {
                             </CardContent>
                         </Card>
                     </DemoBlock>
+                    <DemoBlock
+                        title="Scatter chart"
+                        note="Thirty-nine jobs, a shape for each kind as well as a colour. The plot is one tab
+                      stop: the arrows walk the points in x and across the kinds, Escape lets go."
+                    >
+                        <Card className="overflow-visible">
+                            <CardContent>
+                                <ScatterChart
+                                    label="Bills against time on the bench"
+                                    xLabel="Time on the bench"
+                                    yLabel="Bill"
+                                    series={benchBillsPlain}
+                                    formatX={formatHours}
+                                    formatY={formatBill}
+                                    table="toggle"
+                                />
+                            </CardContent>
+                        </Card>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Bubbles"
+                        note="The same jobs, each bubble's area the parts fitted, the largest drawn first, with
+                      a size key under the legend."
+                    >
+                        <Card className="overflow-visible">
+                            <CardContent>
+                                <ScatterChart
+                                    label="Bills against time, sized by parts"
+                                    xLabel="Time on the bench"
+                                    yLabel="Bill"
+                                    sizeLabel="Parts fitted"
+                                    series={benchBills}
+                                    formatX={formatHours}
+                                    formatY={formatBill}
+                                />
+                            </CardContent>
+                        </Card>
+                    </DemoBlock>
                 </>
             }
             states={
@@ -433,12 +483,13 @@ export function ChartView() {
                 <DemoBlock title="Usage">
                     <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
                         <code>
-                            {`import { BarChart, LineChart, StackedBarChart } from '@noix-dev/brix-react/chart';
+                            {`import { BarChart, LineChart, ScatterChart, StackedBarChart } from '@noix-dev/brix-react/chart';
 
 <BarChart label="Hours booked" labels={names} values={hours} valueSuffix=" h" />
 <BarChart label="Parts sold" labels={groups} values={euros} formatValue={formatEuros} />
 <StackedBarChart label="Jobs ready" labels={names} datasets={[{ label: 'Ready', values: [2, 1, 3] }]} tooltip="column" />
-<LineChart label="Bikes today" timestamps={hours} series={[{ id: 'bench', label: 'On the bench', values }]} />`}
+<LineChart label="Bikes today" timestamps={hours} series={[{ id: 'bench', label: 'On the bench', values }]} />
+<ScatterChart label="Bills" xLabel="Hours" yLabel="Bill" series={[{ id: 'brakes', label: 'Brakes', points }]} />`}
                         </code>
                     </pre>
                 </DemoBlock>

@@ -438,12 +438,13 @@ describe('the chart door', () => {
         peerDependenciesMeta: Record<string, unknown>;
     } => JSON.parse(read('../package.json'));
 
-    it('exports the three charts and the series role names, and nothing else', async () => {
+    it('exports the four charts and the series role names, and nothing else', async () => {
         const door = await import('./components/chart');
         expect(Object.keys(door).sort()).toEqual([
             'BarChart',
             'LineChart',
             'SERIES_ROLES',
+            'ScatterChart',
             'StackedBarChart',
         ]);
     });
@@ -476,7 +477,7 @@ describe('the chart door', () => {
         // The barrel's own chart kinds of stage 25 (`pie-chart`) draw in SVG and reach no chart
         // library, so the pattern names the door's directory and its exports, not the word.
         expect(read('./index.ts')).not.toMatch(
-            /components\/chart['/]|LineChart|BarChart|SERIES_ROLES/,
+            /components\/chart['/]|LineChart|BarChart|ScatterChart|SERIES_ROLES/,
         );
         expect(Object.keys(barrel)).not.toContain('BarChart');
         expect(Object.keys(barrel)).not.toContain('StackedBarChart');

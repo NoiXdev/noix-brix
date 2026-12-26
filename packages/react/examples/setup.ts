@@ -14,6 +14,7 @@ export function installStandIns(): () => void {
         '--border': '#e5e5e5',
         '--muted-foreground': '#525252',
         '--series-1': '#0f766e',
+        '--ring': '#0f766e',
     };
     for (const [name, value] of Object.entries(roles)) {
         root.setProperty(name, value);

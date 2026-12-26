@@ -6,5 +6,20 @@
   "lineChartRange": "de la {low} la {high}",
   "lineChartReadoutRange": "{label} {value}, {range}",
   "lineChartSummaryRange": "{summary}; un interval este afișat pentru {series}",
-  "stackedBarChartTotal": "Total"
+  "stackedBarChartTotal": "Total",
+  "scatterChartSummary": "Puncte: {count}, serii: {series}",
+  "scatterChartPoint": "{label}: {x}, {y}",
+  "scatterChartPointSize": "{label}: {x}, {y}, {size}",
+  "scatterChartSize": "Mărime",
+  "scatterChartPointHead": "Punct",
+  "scatterChartPointName": "{point} · {series}",
+  "scatterChartPointSpoken": "{point}, {series}",
+  "scatterChartSizeRange": "{min} · {max}",
+  "chartShowChart": "Grafic",
+  "chartShowTable": "Tabel",
+  "chartViewLabel": "Afișează ca",
+  "chartEmptyTitle": "Nu există date",
+  "chartLoading": "Se încarcă graficul",
+  "chartTableCaption": "{label}: datele",
+  "statTileRetry": "Încercați din nou"
 }

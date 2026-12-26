@@ -8641,3 +8641,59 @@ they leave. Figures are the gate's own maths, in house order where six are given
   words arrive only when the caller writes the path back, and are dropped on the user's next key or
   press, a move of the focus out of the chart, or another path; a caller that writes later than
   that gets the level drawn and the focus left where it is.
+
+## Scatter chart: what no browser has seen, and what is left
+
+- **No browser has drawn it.** The component suites run in jsdom with chart.js replaced, so what
+  is asserted is what the component hands chart.js and what its plugin is given to paint; the
+  plugin's own suite drives its drawing against a recording context and a stubbed `Path2D` (the
+  clip, the casings, the cross's two strokes, the bubbles' order, tint and edge, the ring's radius
+  and place), which proves the calls and not the pixels. The paint itself, the readout's place
+  beside a real point and the print rules have not been looked at, and the playground's contrast
+  walk cannot read a canvas.
+- **A bubble's edge over another bubble's tint is not measured.** Bubbles overlap by design and the
+  largest is drawn first, so a smaller bubble's edge sits on a larger one's opaque tint, a ground
+  no entry names: the bubble edge entries read an edge only against its own tint over a card.
+- **`--series-5`'s edge against its own tint is recorded, not enforced** (2.74 in every light
+  mode), as the page records it; the tint is not what carries a bubble.
+- **The pointer reaches the nearest point however far it is**: the plot has no hit radius, so a
+  pointer anywhere over the plot holds a point, as the line chart's crosshair holds a time.
+- **Decimation costs nothing here**: chart.js's `scatter` type never supports it
+  (`supportsDecimation` is `false` on every controller but the line's), so drawing the points in the
+  plugin gave nothing up.
+- **A held point that moves costs one redraw, measured in Node only.** With 5,001 points in three
+  series, on chart.js 4.6 with a context that does nothing and a stubbed `Path2D`, a change of the
+  held point cost 18.4 to 22.1 ms when it rebuilt the options and called `chart.update()` (the
+  first build, the marks inside the plugin's options and so inside chart.js's option resolver), and
+  1.3 to 1.5 ms since it repaints with `chart.draw()` from state kept outside the options. The
+  figures leave out a browser's path parsing and painting, vue-chartjs's deep watch of the options
+  the first build also paid, and React's and Vue's own render; no browser has timed either way.
+- **The pointer still walks every mark** for the nearest one, on each `pointermove` that reaches the
+  plot, with no index; at thousands of points that is the remaining cost of a move.
+- **The readout's place is not recomputed when the box is resized**: it follows the held point, the
+  marks and the appearance, so after a resize a held point's readout keeps its old pixels until the
+  hold moves.
+- **A held point prints its ring**: the canvas is not told about paper, so a point held while the
+  page is printed keeps its ring there, where X-11 A hides focus cues.
+- **The keys' wording is the page's, literally.** S-4 A says "ArrowUp and ArrowDown to the nearest
+  point in x of the next or previous shown series", so ArrowUp goes to the next series and
+  ArrowDown to the previous, the reverse of the pie's and the radar's ArrowDown-is-next. The owner
+  may read the sentence the other way.
+- **`nearestMark`, `markPixel`, `paintOrder` and `mixOver` are restated in both packages** in the
+  plugin file, which is byte for byte the same in each, rather than kept in core beside the walk.
+
+## Radar chart: the focus cue and the pointer
+
+- **The pointer is ignored while an axis holds the focus**, because the lit spoke is the only focus
+  cue (no `CHART_MARK_FOCUS` ring) and a second lit spoke would leave the keyboard user two
+  identical cues and a readout that disagrees with the status line. A weaker hover spoke, or the
+  pointer moving the roving focus, would let the pointer read while the focus is inside; both are
+  the owner's, with the spoke itself.
+
+## Stage 25 chart kinds: no `empty` slot
+
+- **No stage-25 kind takes X-9 A's `empty` slot.** The pie, the heatmaps, the treemap and the
+  sunburst, the radar and the scatter all draw the `EmptyState` with the common "No data" title
+  and no slot or prop to replace it, where the line chart's `empty` slot is the precedent X-9 A
+  names. One owner question for every kind: add the slot (a Vue `empty` slot and a React `empty`
+  node prop) to each, or record the exception once in the Stage 25 section.

@@ -197,6 +197,7 @@ export * from './heatmap';
 export * from './sankeyChart';
 export * from './seriesShapes';
 export * from './radarChart';
+export * from './scatterChart';
 export * from './meter';
 export * from './progress';
 export * from './tasks';

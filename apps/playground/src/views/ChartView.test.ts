@@ -17,6 +17,11 @@ enableAutoUnmount((hook) => afterEach(hook));
 vi.mock('vue-chartjs', () => ({
     Bar: { name: 'BarStub', props: ['data', 'options'], template: '<canvas />' },
     Line: { name: 'LineStub', props: ['data', 'options', 'plugins'], template: '<canvas />' },
+    Scatter: {
+        name: 'ScatterStub',
+        props: ['data', 'options', 'plugins'],
+        template: '<canvas />',
+    },
 }));
 
 const ROLES = [
@@ -26,6 +31,7 @@ const ROLES = [
     '--primary',
     '--border',
     '--muted-foreground',
+    '--ring',
     '--series-1',
     '--series-2',
     '--series-3',
@@ -59,8 +65,9 @@ describe('the chart page', () => {
         expect(text).toContain('Bikes in the workshop, today');
         expect(text).toContain('No data in this window');
         // One canvas per chart drawn: the bar charts' six (four on cards, one on the page ground,
-        // one by the form field) and seven line charts; the empty line chart draws none.
-        expect(page.findAll('canvas')).toHaveLength(13);
+        // one by the form field), seven line charts and two scatter charts; the empty line chart
+        // draws none.
+        expect(page.findAll('canvas')).toHaveLength(15);
     });
 
     it('names every bar chart', async () => {
@@ -97,7 +104,7 @@ describe('the chart page', () => {
         await flushPromises();
 
         expect(page.findComponent(FamilyPage).props('openStates') ?? []).toEqual([]);
-        expect(page.find('[data-slot="contrast-canvas"]').text()).toContain('13 canvases');
+        expect(page.find('[data-slot="contrast-canvas"]').text()).toContain('15 canvases');
     });
     it('draws the range band scenes, one with the back bay hidden', async () => {
         const page = mount(ChartView, { attachTo: document.body });

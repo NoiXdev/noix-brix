@@ -374,6 +374,15 @@ describe('package exports', () => {
         expect(Object.keys(barrel.RADAR_CHART_LABELS)).toHaveLength(13);
     });
 
+    it("offers the scatter chart's key walk and bubble radius from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of ['bubbleRadius', 'scatterKeyAction', 'scatterOrder']) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(barrel.SCATTER_BUBBLE_RADIUS).toBe(20);
+        expect(barrel.CHART_LABELS.scatterChartPoint).toBe('{label}: {x}, {y}');
+    });
+
     it("offers the heatmaps' layout, keys and labels from the barrel", async () => {
         const barrel = await import('./index');
         for (const name of [

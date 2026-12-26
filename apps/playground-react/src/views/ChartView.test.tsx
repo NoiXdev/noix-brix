@@ -46,6 +46,7 @@ const ROLES = [
     '--primary',
     '--border',
     '--muted-foreground',
+    '--ring',
     '--series-1',
     '--series-2',
     '--series-3',
@@ -86,8 +87,9 @@ describe('the chart page', () => {
         expect(text).toContain('Bikes in the workshop, today');
         expect(text).toContain('No data in this window');
         // One canvas per chart drawn: the bar charts' six (four on cards, one on the page ground,
-        // one by the form field) and seven line charts; the empty line chart draws none.
-        expect(container.querySelectorAll('canvas')).toHaveLength(13);
+        // one by the form field), seven line charts and two scatter charts; the empty line chart
+        // draws none.
+        expect(container.querySelectorAll('canvas')).toHaveLength(15);
     });
 
     it('renders its blocks in the Vue page order', () => {
@@ -102,6 +104,8 @@ describe('the chart page', () => {
             'An area under one series',
             'A range band',
             'Past five series',
+            'Scatter chart',
+            'Bubbles',
             'Live',
             'No data',
             'On a ground that is not the card',
@@ -121,6 +125,7 @@ describe('the chart page', () => {
         const bars = [...container.querySelectorAll('canvas')].filter(
             (canvas) =>
                 canvas.closest('[data-slot="line-chart"]') === null &&
+                canvas.closest('[data-slot="scatter-chart"]') === null &&
                 canvas.closest('[data-slot="stacked-bar-chart-plot"][role="img"]') === null,
         );
         expect(bars).toHaveLength(5);
@@ -144,7 +149,7 @@ describe('the chart page', () => {
         expect(declared.current ?? []).toEqual([]);
         await waitFor(() =>
             expect(document.querySelector('[data-slot="contrast-canvas"]')?.textContent).toContain(
-                '13 canvases',
+                '15 canvases',
             ),
         );
     });

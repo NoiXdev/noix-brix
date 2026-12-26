@@ -671,6 +671,7 @@ import {
     PINNED_CELL_HOVER_WASH,
     PINNED_CELL_SELECTED_WASH,
     PINNED_CELL_WASH,
+    RadarChart,
     SearchSelect,
     SortableHead,
     Switch,
@@ -710,7 +711,7 @@ import { ImageUpload } from '@noix-dev/brix-vue/image-upload';
 // `vue-chartjs`, installed in this application (declared above); the scenario at the end does not
 // declare them. It also reaches `@noix-dev/brix-tokens/canvasColor` from inside the packed package, so
 // a `dependencies` entry that did not survive `pnpm pack` fails this build and names the import.
-import { BarChart, LineChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
+import { BarChart, LineChart, ScatterChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
 // Both editors, through their own subpaths: the doors that carry the fourteen editor packages,
 // installed in this application (declared above); the scenario at the end declares none of them.
 // The code editor's door also lets out two values that are not components — the eight syntax role
@@ -792,6 +793,24 @@ createApp({
             h(BarChart, { labels: ['A'], values: [1] }),
             h(StackedBarChart, { labels: ['A'], datasets: [{ label: 'S', values: [1] }] }),
             h(LineChart, { label: 'L', timestamps: [0, 1], series: [{ id: 'a', label: 'A', values: [1, 2] }] }),
+            // A point with a size, so the scatter draws its size key, whose `data-slot` is the witness.
+            h(ScatterChart, {
+                label: 'S',
+                xLabel: 'X',
+                yLabel: 'Y',
+                series: [{ id: 'a', label: 'A', points: [{ x: 1, y: 2, size: 3 }] }],
+            }),
+            // A stage-25 chart kind through the ROOT barrel: drawn in SVG from core's layout, it
+            // reaches no chart library.
+            h(RadarChart, {
+                label: 'R',
+                axes: [
+                    { id: 'a', label: 'A' },
+                    { id: 'b', label: 'B' },
+                    { id: 'c', label: 'C' },
+                ],
+                series: [{ id: 's', label: 'S', values: [1, 2, 3] }],
+            }),
             // One of slice F's five, through the ROOT barrel with no subpath: the family hangs its
             // panel on the shared popover shell, which brings reka's popover with it, and none
             // of that is optional, so the slice needed no door of its own (compare the three
@@ -980,6 +999,12 @@ grep -q 'maxBarThickness' "${JS_FILES[@]}" ||
 # The line chart's plot `data-slot`, written in `LineChart.vue` alone.
 grep -q 'line-chart-plot' "${JS_FILES[@]}" ||
     fail "built JS has no line chart: @noix-dev/brix-vue/chart did not carry LineChart"
+# The scatter's size key `data-slot`, written in `ScatterChart.vue` alone.
+grep -q 'scatter-chart-key' "${JS_FILES[@]}" ||
+    fail "built JS has no scatter chart: @noix-dev/brix-vue/chart did not carry ScatterChart"
+# The radar's axes `data-slot`, written in `RadarChart.vue` alone, through the root barrel.
+grep -q 'radar-chart-axes' "${JS_FILES[@]}" ||
+    fail "built JS has no radar chart: the root barrel did not carry RadarChart"
 # The two editor doors, each with a witness from the component and one from its library, the way
 # the cropper's three read. The component's is its own `data-slot`, written in one file each; the
 # library's is a class name only that library writes, which is the half that shows the optional
@@ -1402,10 +1427,25 @@ cp "$APP/src/styles.css" "$BARE_APP/src/styles.css"
 
 cat >"$BARE_APP/src/main.js" <<'JS'
 import { createApp, h } from 'vue';
-import { Button } from '@noix-dev/brix-vue';
+import { Button, RadarChart } from '@noix-dev/brix-vue';
 import './styles.css';
 
-createApp({ render: () => h(Button, { variant: 'brand' }, () => 'Go') }).mount('#app');
+// The radar, a barrel chart kind drawn in SVG, beside the button: the graph check below holds
+// that it reaches neither the chart door nor a chart library.
+createApp({
+    render: () => [
+        h(Button, { variant: 'brand' }, () => 'Go'),
+        h(RadarChart, {
+            label: 'R',
+            axes: [
+                { id: 'a', label: 'A' },
+                { id: 'b', label: 'B' },
+                { id: 'c', label: 'C' },
+            ],
+            series: [{ id: 's', label: 'S', values: [1, 2, 3] }],
+        }),
+    ],
+}).mount('#app');
 JS
 
 (cd "$BARE_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
@@ -1695,6 +1735,7 @@ import {
     NavSidebar,
     NotificationList,
     Pagination,
+    RadarChart,
     Select,
     SelectContent,
     SelectItem,
@@ -1713,7 +1754,7 @@ import { ImageCropDialog } from '@noix-dev/brix-react/image-crop-dialog';
 import { ImageUpload } from '@noix-dev/brix-react/image-upload';
 // The two bar charts, through their own subpath: the door that carries `chart.js`, and reaches
 // `@noix-dev/brix-tokens/canvasColor` from inside the packed package at run time.
-import { BarChart, LineChart, StackedBarChart } from '@noix-dev/brix-react/chart';
+import { BarChart, LineChart, ScatterChart, StackedBarChart } from '@noix-dev/brix-react/chart';
 // Both editors, through their own subpaths. The code editor's door also lets out the eight syntax
 // role names, so a `files` list that dropped `syntaxTheme.ts` fails this build.
 import { CodeEditor, SYNTAX_ROLES } from '@noix-dev/brix-react/code-editor';
@@ -1839,6 +1880,21 @@ createRoot(document.getElementById('app')).render(
         <BarChart labels={['Mon', 'Tue']} values={[4, 7]} />
         <StackedBarChart labels={['Mon']} datasets={[{ label: 'Repairs', values: [3] }]} />
         <LineChart label="Bench" timestamps={[0, 1]} series={[{ id: 'a', label: 'A', values: [1, 2] }]} />
+        <ScatterChart
+            label="Bills"
+            xLabel="Time"
+            yLabel="Bill"
+            series={[{ id: 'a', label: 'A', points: [{ x: 1, y: 2, size: 3 }] }]}
+        />
+        <RadarChart
+            label="Bench check"
+            axes={[
+                { id: 'a', label: 'A' },
+                { id: 'b', label: 'B' },
+                { id: 'c', label: 'C' },
+            ]}
+            series={[{ id: 's', label: 'S', values: [1, 2, 3] }]}
+        />
         <CodeEditor
             defaultValue="const wheel = 28;"
             contentAttributes={{ 'aria-label': 'Job script' }}
@@ -2070,6 +2126,14 @@ grep -qF 'nav-sidebar' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry NavSidebar"
 grep -qF 'data-table-toolbar' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry DataTable"
+# A stage-25 chart kind through the root barrel, with a witness held to the same rule: the radar's
+# axes `data-slot`, `radar-chart-axes`, written in `components/radar-chart/RadarChart.tsx` alone.
+writers="$(grep -rlF -- 'radar-chart-axes' "$REPO/packages/react/src" |
+    grep -vE '\.test\.tsx?$|/src/test/' | wc -l | tr -d ' ')"
+[ "$writers" = 1 ] ||
+    fail "the witness 'radar-chart-axes' is written in $writers shipped files of packages/react/src, not one"
+grep -qF 'radar-chart-axes' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry RadarChart"
 # The two cropper doors, each imported from its own subpath above, with a witness held to the same
 # rule (checked just below, on the source tree): `image-upload-recrop` is the recrop button's
 # `data-testid` in `components/image-upload/ImageUpload.tsx`, and `crop-stage` the stage's class in
@@ -2098,7 +2162,8 @@ grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
 # subpath above. A witness is held to the one-writer rule (checked just below, on the source tree):
 # `give it a role in its color` is the end of the error `components/chart/StackedBarChart.tsx`
 # throws for a series past the palette, `line-chart-plot` the plot's `data-slot` in
-# `components/chart/LineChart.tsx`, `insertAtCursor` the handle method
+# `components/chart/LineChart.tsx`, `scatter-chart-key` the size key's `data-slot` in
+# `components/chart/ScatterChart.tsx`, `insertAtCursor` the handle method
 # `components/code-editor/CodeEditor.tsx` exposes (a property name, which the minifier keeps),
 # `rich-editor-toolbar` the toolbar's `data-testid` in `components/rich-editor/RichEditor.tsx`
 # and `comment-composer-header` the header's `data-slot` in
@@ -2137,6 +2202,7 @@ REACT_DOOR_FAMILY_WITNESSES=(
     'maxBarThickness: 28|maxBarThickness:28|BarChart|chart'
     'give it a role in its color|give it a role in its color|StackedBarChart|chart'
     'line-chart-plot|line-chart-plot|LineChart|chart'
+    'scatter-chart-key|scatter-chart-key|ScatterChart|chart'
     'insertAtCursor|insertAtCursor|CodeEditor|code-editor'
     'rich-editor-toolbar|rich-editor-toolbar|RichEditor|rich-editor'
     'comment-composer-header|comment-composer-header|CommentComposer|comment-composer'
@@ -2337,11 +2403,26 @@ cp "$REACT_APP/index.html" "$BARE_REACT_APP/index.html"
 cp "$REACT_APP/src/styles.css" "$BARE_REACT_APP/src/styles.css"
 
 cat >"$BARE_REACT_APP/src/main.jsx" <<'JS'
-import { Button } from '@noix-dev/brix-react';
+import { Button, RadarChart } from '@noix-dev/brix-react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
-createRoot(document.getElementById('app')).render(<Button variant="brand">Go</Button>);
+// The radar, a barrel chart kind drawn in SVG, beside the button: the graph check below holds
+// that it reaches neither the chart door nor a chart library.
+createRoot(document.getElementById('app')).render(
+    <>
+        <Button variant="brand">Go</Button>
+        <RadarChart
+            label="R"
+            axes={[
+                { id: 'a', label: 'A' },
+                { id: 'b', label: 'B' },
+                { id: 'c', label: 'C' },
+            ]}
+            series={[{ id: 's', label: 'S', values: [1, 2, 3] }]}
+        />
+    </>,
+);
 JS
 
 (cd "$BARE_REACT_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||

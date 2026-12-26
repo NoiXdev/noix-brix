@@ -12185,6 +12185,72 @@ otherwise:
   `--muted-foreground` on `--card` pair, the tints the area entries and the lines and points the
   `series` entry, by their casing; each of those names the radar as a site.
 
+### 25d as built: the scatter
+
+`ScatterChart` shipped in the `chart` door of both packages, from section S as approved, on
+chart.js's `scatter` type and client-only like the line chart; what the shipped code does that the
+page does not say, or says otherwise:
+
+- **The points are drawn by the chart's own plugin, not by `pointStyle`.** Every dataset hands
+  chart.js a radius of 0, and the chart's own plugin (`createScatterPlugin`,
+  `chart/scatterChartPlugins.ts`) draws each point
+  from core's `seriesShapePath`, the radar's shapes, so the canvas, the legend's swatches and the
+  radar draw the same five: a filled shape in a 1px casing of the ground, the cross stroked 2.2px
+  over a 4.2px casing of the ground, since a cross has no fill to case. chart.js lays out the
+  scales and nothing else. What the plugin paints is not in chart.js's options: the component
+  hands it a read function, so a held point that moves repaints the canvas (`chart.draw()`) and
+  lays nothing out again, and no mark passes through chart.js's option resolver. A shape's path is
+  built once per shape and moved to each point.
+- **A given domain fixes its axis.** A point outside `xDomain` or `yDomain` is not drawn, walked,
+  pointed at, counted in the summary or listed in the table, and every mark is clipped to the plot
+  area, as chart.js clips a dataset it draws, so a bubble at the domain's edge stops at the axis.
+  The ring is drawn outside the clip, round a mark whose centre is inside the area only.
+- **A bubble's tint is opaque**, the 10% wash mixed over the ground in sRGB, so it reads on the
+  entries the line chart's area names, and the largest bubble is drawn first across every series,
+  not only within one (`paintOrder`). The page's `fill-opacity: .92` is not kept.
+- **A bubble's radius** is 20px at the largest size drawn and in proportion to the square root
+  below it, never under 3px (core's `bubbleRadius`); the page's `5 + 5√size` is a drawing, not a
+  rule. With no `xDomain` or `yDomain` a bubble chart takes 8% of grace on each axis, so an edge
+  bubble is not cut.
+- **The ring** is 2px of `--ring` at 7.5px round a point and 3px outside a bubble, the page's two
+  sizes, drawn after every mark. The plot's own focus is `BAR_PLOT`'s outset ring.
+- **The keys** are core's `scatterKeyAction`. **ArrowUp goes to the next shown series and
+  ArrowDown to the previous one**: the page's S-4 A says "ArrowUp and ArrowDown to the nearest
+  point in x of the next or previous shown series", and this follows that wording literally,
+  respectively, which is the reverse of the pie's and the radar's ArrowDown-is-next; the owner's to
+  confirm. With nothing held, ArrowRight, ArrowDown and Home arrive on the first point in x of the
+  first shown series, and ArrowLeft, ArrowUp and End on the last point of the last one, as a
+  listbox does ("Keyboard ends"). ArrowUp and ArrowDown pass over a hidden or an empty series, and
+  a tie in x goes to the earlier point. Enter and Space stay the page's: a point has no press.
+- **Escape lets go of any held point**, whether the keys or the pointer hold it, while the plot has
+  the focus, under `carryEscapeGuard` as the pie's does, so a dialog round the chart stays open
+  and the next Escape is its. A change of `series` finds the held point again by its series' id
+  and its two values; a hold whose point is gone, or whose series is hidden, is let go, so no stale
+  hold swallows an Escape.
+- **The readout** heads with the point's `label` and its series, the page's "Job 2417 · Brakes",
+  through `scatterChartPointName`, then one row per axis and the size, with no swatch. The status
+  line says the two names with a comma instead (`scatterChartPointSpoken`, "Job 2417, Brakes"), so
+  no screen reader says the dot, through `scatterChartPoint` or `scatterChartPointSize`.
+- **The size key** is the page's two rings, then the smallest and the largest size drawn
+  ("1 · 4", `scatterChartSizeRange`); `sizeLabel` names it, "Size" (`scatterChartSize`) when not
+  given. The key is `aria-hidden`: the table carries every size. Its rings are the page's two fixed
+  sizes, a symbol of the rule rather than the smallest and the largest bubble.
+- **Eight words arrived** in `CHART_LABELS`, in all six catalogues: the summary, the point's and
+  the bubble's reading, the size's default name, the table's point column, the readout's heading,
+  the status line's name and the size key's range. The loading, error,
+  empty and table words are the common chart words the pie and the radar take.
+- **States follow the radar's**: three loading bars, the error with "Try again" when `retry` is
+  listened for, the `EmptyState` when no series has a finite point, and the hidden table with
+  `table="toggle"` and `printTable`. The line chart's `empty` slot is not taken (one owner question
+  for every stage-25 kind, `docs/residuals.md`).
+- **The table lists the drawn points of the shown series**, as X-6's "of what it draws" asks; a
+  hidden series, and a point outside a given domain, leave it, where S-4 A's sentence says the
+  hidden table "lists every point".
+- **No contract entry arrived.** The scatter is a site of the bubble edge entries (the
+  hundred-and-forty-eighth to the hundred-and-fifty-second of `indicators`), the area washes (the
+  hundred-and-twelfth to the hundred-and-sixteenth), `--border` against a card and `--ring` against
+  a card; the points are the `series` entry against `--card`.
+
 ## Stage 26: block press in the availability grid's other views (`stage-26-availability-press.html`, 2026-12-25)
 
 **Status: approved on 2026-12-25.** The owner took every recommendation on the page (E-1 A,

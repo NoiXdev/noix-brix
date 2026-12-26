@@ -60,6 +60,16 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
         "A treemap tile's name is only its three placeholders, a colon and a comma in both languages.",
     radarChartAxis:
         "A radar axis's name is only its two placeholders and a colon in both languages.",
+    scatterChartPoint:
+        "A scatter point's reading is only its three placeholders, a colon and a comma in both languages.",
+    scatterChartPointSize:
+        "A bubble's reading is only its four placeholders, a colon and commas in both languages.",
+    scatterChartPointName:
+        "A scatter point's heading is only its two placeholders and a middle dot in both languages.",
+    scatterChartPointSpoken:
+        "A scatter point's spoken name is only its two placeholders and a comma in both languages.",
+    scatterChartSizeRange:
+        "A size key's range is only its two placeholders and a middle dot in both languages.",
     heatmapDay: "A heatmap day's name is only its two placeholders and a colon in both languages.",
     heatmapCell:
         "A heatmap cell's name is only its three placeholders, a comma and a colon in both languages.",
@@ -148,6 +158,16 @@ const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
         "A treemap tile's name is only its three placeholders, a colon and a comma in both languages.",
     radarChartAxis:
         "A radar axis's name is only its two placeholders and a colon in both languages.",
+    scatterChartPoint:
+        "A scatter point's reading is only its three placeholders, a colon and a comma in both languages.",
+    scatterChartPointSize:
+        "A bubble's reading is only its four placeholders, a colon and commas in both languages.",
+    scatterChartPointName:
+        "A scatter point's heading is only its two placeholders and a middle dot in both languages.",
+    scatterChartPointSpoken:
+        "A scatter point's spoken name is only its two placeholders and a comma in both languages.",
+    scatterChartSizeRange:
+        "A size key's range is only its two placeholders and a middle dot in both languages.",
     heatmapDay: "A heatmap day's name is only its two placeholders and a colon in both languages.",
     heatmapCell:
         "A heatmap cell's name is only its three placeholders, a comma and a colon in both languages.",
@@ -181,6 +201,7 @@ const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
 const SAME_IN_POLISH_AND_GERMAN: Record<string, string> = {
     timeZoneRegionEurope: 'The region "Europa" is spelled the same in Polish and German.',
     iconPickerGroupSymbols: 'The group heading "Symbole" is the plural in Polish and in German.',
+    scatterChartPointHead: 'The table head "Punkt" is the same word in Polish and German.',
     cronDayOfMonth: 'A day of the month is an ordinal, a number and a full stop, in both.',
 };
 
@@ -190,6 +211,13 @@ const SAME_IN_POLISH_AND_GERMAN: Record<string, string> = {
  * no-break space before a colon, so a template of placeholders round a colon is not on it.
  */
 const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
+    scatterChartPointHead: 'The table head "Point" is the same word in French and English.',
+    scatterChartPointName:
+        "A scatter point's heading is only its two placeholders and a middle dot in both languages.",
+    scatterChartPointSpoken:
+        "A scatter point's spoken name is only its two placeholders and a comma in both languages.",
+    scatterChartSizeRange:
+        "A size key's range is only its two placeholders and a middle dot in both languages.",
     timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
     timelineRowsWindowDays:
         "A row's window over two days is each day and time and an en dash, in every language.",
@@ -296,6 +324,16 @@ const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
         "A treemap tile's name is only its three placeholders, a colon and a comma in both languages.",
     radarChartAxis:
         "A radar axis's name is only its two placeholders and a colon in both languages.",
+    scatterChartPoint:
+        "A scatter point's reading is only its three placeholders, a colon and a comma in both languages.",
+    scatterChartPointSize:
+        "A bubble's reading is only its four placeholders, a colon and commas in both languages.",
+    scatterChartPointName:
+        "A scatter point's heading is only its two placeholders and a middle dot in both languages.",
+    scatterChartPointSpoken:
+        "A scatter point's spoken name is only its two placeholders and a comma in both languages.",
+    scatterChartSizeRange:
+        "A size key's range is only its two placeholders and a middle dot in both languages.",
     heatmapDay: "A heatmap day's name is only its two placeholders and a colon in both languages.",
     heatmapCell:
         "A heatmap cell's name is only its three placeholders, a comma and a colon in both languages.",
@@ -394,6 +432,16 @@ const SAME_IN_ROMANIAN_AND_ENGLISH: Record<string, string> = {
         "A treemap tile's name is only its three placeholders, a colon and a comma in both languages.",
     radarChartAxis:
         "A radar axis's name is only its two placeholders and a colon in both languages.",
+    scatterChartPoint:
+        "A scatter point's reading is only its three placeholders, a colon and a comma in both languages.",
+    scatterChartPointSize:
+        "A bubble's reading is only its four placeholders, a colon and commas in both languages.",
+    scatterChartPointName:
+        "A scatter point's heading is only its two placeholders and a middle dot in both languages.",
+    scatterChartPointSpoken:
+        "A scatter point's spoken name is only its two placeholders and a comma in both languages.",
+    scatterChartSizeRange:
+        "A size key's range is only its two placeholders and a middle dot in both languages.",
     heatmapDay: "A heatmap day's name is only its two placeholders and a colon in both languages.",
     heatmapCell:
         "A heatmap cell's name is only its three placeholders, a comma and a colon in both languages.",

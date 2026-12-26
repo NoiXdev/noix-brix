@@ -3,7 +3,7 @@
   "family": "chart",
   "title": "Chart",
   "group": "Data",
-  "summary": "Bar and stacked column charts and a time-series line chart, drawn in the theme's colour roles.",
+  "summary": "Bar and stacked column charts, a time-series line chart and a scatter or bubble chart, drawn in the theme's colour roles.",
   "playground": {
     "vue": "/chart",
     "react": "/chart"
@@ -379,6 +379,203 @@
           }
         ],
         "exposed": []
+      },
+      {
+        "name": "ScatterChart",
+        "importPath": "@noix-dev/brix-vue/chart",
+        "peers": ["chart.js", "vue-chartjs"],
+        "description": "A scatter chart: points over two value axes, each series in its colour role and its own shape (circle, square, triangle, diamond, cross: core's `SERIES_SHAPES`), every point in a 1px casing of the ground. A point with a `size` makes it a bubble chart: each bubble is its series' 10% tint inside a 1.5px edge in its role, its area in proportion to its size, the largest drawn first, with a size key under the legend. At most five series are drawn; a series' `role` replaces its colour.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "series",
+            "type": "ScatterSeries[]",
+            "required": true,
+            "default": null,
+            "description": "The series, in order; only the first five are drawn, one per series colour and shape.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "xLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The horizontal axis' name, under it, in the readout and in the table's head.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "yLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The vertical axis' name, beside it, in the readout and in the table's head.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "xDomain",
+            "type": "[number, number]",
+            "required": false,
+            "default": "undefined",
+            "description": "A fixed `[low, high]` for the x axis; automatic from the shown points otherwise.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "yDomain",
+            "type": "[number, number]",
+            "required": false,
+            "default": "undefined",
+            "description": "A fixed `[low, high]` for the y axis; automatic from the shown points otherwise.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatX",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Writes an x value, for the ticks, the readout and the table.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatY",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Writes a y value, for the ticks, the readout and the table.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "sizeLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The size's name in the size key, the readout and the table; \"Size\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatSize",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Writes a size, for the size key, the readout and the table.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hiddenSeries",
+            "type": "string[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The ids of the series that are hidden (`v-model:hidden-series`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "legend",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draw the legend of toggle buttons below the plot.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ground",
+            "type": "string",
+            "required": false,
+            "default": "'--card'",
+            "description": "The opaque role the chart sits on, which the canvas colours are read against.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Replaces the computed description (\"Points: 39, series: 3\").",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale of the values; the runtime's own when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the plot.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the plot.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:hiddenSeries"],
+        "events": [
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "The error's \"Try again\" was pressed.",
+            "source": "brix"
+          },
+          {
+            "name": "update:hiddenSeries",
+            "payload": "ids: string[]",
+            "description": "A legend press asks for this list of hidden series ids.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
       }
     ],
     "types": [
@@ -386,9 +583,12 @@
       "StackedBarChartProps",
       "LineChartProps",
       "LineSeries",
-      "LineThreshold"
+      "LineThreshold",
+      "ScatterChartProps",
+      "ScatterPoint",
+      "ScatterSeries"
     ],
-    "example": "<script setup lang=\"ts\">\nimport { BarChart, LineChart } from '@noix-dev/brix-vue/chart';\n\nconst hours = ['2026-12-09T09:00Z', '2026-12-09T10:00Z', '2026-12-09T11:00Z'];\nconst series = [{ id: 'bench', label: 'On the bench', values: [4, 7, 5] }];\n</script>\n\n<template>\n    <BarChart label=\"Hours booked this week\" :labels=\"['Mon', 'Tue', 'Wed']\" :values=\"[4, 7, 5]\" />\n    <LineChart label=\"Bikes on the bench\" :timestamps=\"hours\" :series=\"series\" />\n</template>\n"
+    "example": "<script setup lang=\"ts\">\nimport { BarChart, LineChart, ScatterChart } from '@noix-dev/brix-vue/chart';\n\nconst hours = ['2026-12-09T09:00Z', '2026-12-09T10:00Z', '2026-12-09T11:00Z'];\nconst series = [{ id: 'bench', label: 'On the bench', values: [4, 7, 5] }];\nconst jobs = [\n    {\n        id: 'brakes',\n        label: 'Brakes',\n        points: [\n            { x: 1.5, y: 120 },\n            { x: 0.5, y: 45 },\n        ],\n    },\n];\n</script>\n\n<template>\n    <BarChart label=\"Hours booked this week\" :labels=\"['Mon', 'Tue', 'Wed']\" :values=\"[4, 7, 5]\" />\n    <LineChart label=\"Bikes on the bench\" :timestamps=\"hours\" :series=\"series\" />\n    <ScatterChart label=\"Bills against time\" x-label=\"Hours\" y-label=\"Bill\" :series=\"jobs\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -775,6 +975,217 @@
         "events": [],
         "slots": [],
         "exposed": []
+      },
+      {
+        "name": "ScatterChart",
+        "importPath": "@noix-dev/brix-react/chart",
+        "peers": ["chart.js"],
+        "description": "A scatter chart: points over two value axes, each series in its colour role and its own shape (circle, square, triangle, diamond, cross: core's `SERIES_SHAPES`), every point in a 1px casing of the ground. A point with a `size` makes it a bubble chart: each bubble is its series' 10% tint inside a 1.5px edge in its role, its area in proportion to its size, the largest drawn first, with a size key under the legend. At most five series are drawn; a series' `role` replaces its colour.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "series",
+            "type": "ScatterSeries[]",
+            "required": true,
+            "default": null,
+            "description": "The series, in order; only the first five are drawn, one per series colour and shape.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "xLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The horizontal axis' name, under it, in the readout and in the table's head.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "yLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The vertical axis' name, beside it, in the readout and in the table's head.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "xDomain",
+            "type": "[number, number]",
+            "required": false,
+            "default": null,
+            "description": "A fixed `[low, high]` for the x axis; automatic from the shown points otherwise.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "yDomain",
+            "type": "[number, number]",
+            "required": false,
+            "default": null,
+            "description": "A fixed `[low, high]` for the y axis; automatic from the shown points otherwise.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatX",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Writes an x value, for the ticks, the readout and the table.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatY",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Writes a y value, for the ticks, the readout and the table.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "sizeLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The size's name in the size key, the readout and the table; \"Size\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatSize",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Writes a size, for the size key, the readout and the table.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hiddenSeries",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The ids of the series that are hidden.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onHiddenSeriesChange",
+            "type": "(ids: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "A legend press asks for this list of hidden series ids.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultHiddenSeries",
+            "type": "string[]",
+            "required": false,
+            "default": "NO_IDS",
+            "description": "The hidden series' ids at first, while `hiddenSeries` is not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "legend",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draw the legend of toggle buttons below the plot.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ground",
+            "type": "string",
+            "required": false,
+            "default": "'--card'",
+            "description": "The opaque role the chart sits on, which the canvas colours are read against.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces the computed description (\"Points: 39, series: 3\").",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale of the values; the provided language, else the runtime's own, when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the plot.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the plot.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The error's \"Try again\" was pressed; without it the error draws no button.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
       }
     ],
     "types": [
@@ -782,8 +1193,11 @@
       "StackedBarChartProps",
       "LineChartProps",
       "LineSeries",
-      "LineThreshold"
+      "LineThreshold",
+      "ScatterChartProps",
+      "ScatterPoint",
+      "ScatterSeries"
     ],
-    "example": "import { BarChart, LineChart } from '@noix-dev/brix-react/chart';\n\nconst hours = ['2026-12-09T09:00Z', '2026-12-09T10:00Z', '2026-12-09T11:00Z'];\nconst series = [{ id: 'bench', label: 'On the bench', values: [4, 7, 5] }];\n\nexport function Example() {\n    return (\n        <>\n            <BarChart\n                label=\"Hours booked this week\"\n                labels={['Mon', 'Tue', 'Wed']}\n                values={[4, 7, 5]}\n            />\n            <LineChart label=\"Bikes on the bench\" timestamps={hours} series={series} />\n        </>\n    );\n}\n"
+    "example": "import { BarChart, LineChart, ScatterChart } from '@noix-dev/brix-react/chart';\n\nconst hours = ['2026-12-09T09:00Z', '2026-12-09T10:00Z', '2026-12-09T11:00Z'];\nconst series = [{ id: 'bench', label: 'On the bench', values: [4, 7, 5] }];\nconst jobs = [\n    {\n        id: 'brakes',\n        label: 'Brakes',\n        points: [\n            { x: 1.5, y: 120 },\n            { x: 0.5, y: 45 },\n        ],\n    },\n];\n\nexport function Example() {\n    return (\n        <>\n            <BarChart\n                label=\"Hours booked this week\"\n                labels={['Mon', 'Tue', 'Wed']}\n                values={[4, 7, 5]}\n            />\n            <LineChart label=\"Bikes on the bench\" timestamps={hours} series={series} />\n            <ScatterChart label=\"Bills against time\" xLabel=\"Hours\" yLabel=\"Bill\" series={jobs} />\n        </>\n    );\n}\n"
   }
 }

@@ -9463,6 +9463,57 @@
         ]
       },
       {
+        "id": "scatter-chart",
+        "title": "Scatter chart",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "bubbleRadius",
+            "kind": "function",
+            "signature": "(size: number | undefined, largest: number) => number",
+            "value": null,
+            "description": "A bubble's radius: its area in proportion to its size against the largest size drawn, never under `SCATTER_BUBBLE_MIN_RADIUS`. A size that is not a number above 0 is drawn at the smallest."
+          },
+          {
+            "name": "SCATTER_BUBBLE_MIN_RADIUS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "3",
+            "description": "The smallest bubble's radius, so a bubble of a tiny size can still be seen and pointed at."
+          },
+          {
+            "name": "SCATTER_BUBBLE_RADIUS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "20",
+            "description": "The largest bubble's radius, in CSS pixels."
+          },
+          {
+            "name": "SCATTER_POINT_SIZE",
+            "kind": "constant",
+            "signature": "number",
+            "value": "3.6",
+            "description": "A plain scatter point's size, the radius of its shape."
+          },
+          {
+            "name": "scatterKeyAction",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "What a key does on a scatter's plot. `series` is the list the chart draws, `shown` says which of them are shown, and `active` is the point held, or `null`."
+          },
+          {
+            "name": "scatterOrder",
+            "kind": "function",
+            "signature": "(series: readonly { points: readonly ScatterWalkPoint[]; }[]) => number[][]",
+            "value": null,
+            "description": "Each series' points in the order the keys walk them: by `x`, a tie kept in the caller's order. The result holds the points' positions in their series; a point whose `x` or `y` is not a finite number is skipped."
+          }
+        ],
+        "types": ["ScatterKeyAction", "ScatterPlace", "ScatterWalkPoint"]
+      },
+      {
         "id": "meter",
         "title": "Meter",
         "family": null,

@@ -6,5 +6,20 @@
   "lineChartRange": "od {low} do {high}",
   "lineChartReadoutRange": "{label} {value}, {range}",
   "lineChartSummaryRange": "{summary}; zakres pokazano dla: {series}",
-  "stackedBarChartTotal": "Suma"
+  "stackedBarChartTotal": "Suma",
+  "scatterChartSummary": "Punkty: {count}, serie: {series}",
+  "scatterChartPoint": "{label}: {x}, {y}",
+  "scatterChartPointSize": "{label}: {x}, {y}, {size}",
+  "scatterChartSize": "Rozmiar",
+  "scatterChartPointHead": "Punkt",
+  "scatterChartPointName": "{point} · {series}",
+  "scatterChartPointSpoken": "{point}, {series}",
+  "scatterChartSizeRange": "{min} · {max}",
+  "chartShowChart": "Wykres",
+  "chartShowTable": "Tabela",
+  "chartViewLabel": "Pokaż jako",
+  "chartEmptyTitle": "Brak danych",
+  "chartLoading": "Wczytywanie wykresu",
+  "chartTableCaption": "{label}: dane",
+  "statTileRetry": "Spróbuj ponownie"
 }

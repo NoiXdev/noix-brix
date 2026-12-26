@@ -336,6 +336,22 @@ export interface UiLabels {
     lineChartSummaryRange: string;
     /** The word for a stacked chart's column total, in its computed description. */
     stackedBarChartTotal: string;
+    /** A scatter chart's summary: how many points it draws, in how many series. */
+    scatterChartSummary: string;
+    /** A scatter point read out by the keys: its name and its two values. */
+    scatterChartPoint: string;
+    /** A bubble read out by the keys: its name, its two values and its size. */
+    scatterChartPointSize: string;
+    /** The name of a bubble's size where the caller gives none (`sizeLabel`). */
+    scatterChartSize: string;
+    /** The head of a scatter's data table's column of point names. */
+    scatterChartPointHead: string;
+    /** A scatter point's heading in its readout: the point's name and its series' name. */
+    scatterChartPointName: string;
+    /** The same two names as the status line says them, before the point's values. */
+    scatterChartPointSpoken: string;
+    /** A bubble chart's size key: the smallest and the largest size drawn. */
+    scatterChartSizeRange: string;
     /** A radar chart's computed summary; `{axes}` (how many axes), `{count}` (the series drawn). */
     radarChartSummary: string;
     /** An axis of a radar as it is read; `{axis}`, then `{values}` (each shown series' value). */
