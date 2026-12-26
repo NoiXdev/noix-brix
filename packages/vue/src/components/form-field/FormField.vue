@@ -242,7 +242,7 @@ function FieldLabel() {
 </script>
 
 <template>
-    <div data-slot="form-field" class="grid gap-1.5">
+    <div data-slot="form-field" class="grid content-start gap-1.5">
         <div
             v-if="hasEnd"
             data-slot="form-field-label-line"

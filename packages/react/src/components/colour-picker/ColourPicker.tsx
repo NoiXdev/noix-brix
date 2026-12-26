@@ -463,7 +463,11 @@ export function ColourPicker(props: ColourPickerProps) {
     return (
         // The field's wiring stops at this picker: nothing inside it reads the field.
         <FormFieldContext value={null}>
-            <div data-slot="form-field" className={cn('grid gap-1.5', className)} style={style}>
+            <div
+                data-slot="form-field"
+                className={cn('grid content-start gap-1.5', className)}
+                style={style}
+            >
                 {!field && label ? (
                     <Label htmlFor={fieldId}>
                         {label}

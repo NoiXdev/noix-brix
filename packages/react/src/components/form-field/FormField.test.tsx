@@ -27,6 +27,18 @@ describe('FormField', () => {
         expect(container.querySelector('input')).not.toBeNull();
     });
 
+    it('packs its rows at the top when a parent grid stretches it (content-start)', () => {
+        // A field beside a taller neighbour in a grid row is stretched to the row's height; with
+        // `align-content: normal` the extra height would go to its own rows and push the label
+        // down beside the neighbour.
+        const { container } = render(
+            <FormField id="bike" label="Bike">
+                {() => null}
+            </FormField>,
+        );
+        expect(root(container).className).toBe('grid content-start gap-1.5');
+    });
+
     it('marks its root and its label so the page-density styles can find them', () => {
         const { container } = render(
             <FormField id="bike" label="Bike">
@@ -863,6 +875,6 @@ describe('FormField', () => {
 
 /** The base revision's markup, recorded before this change. */
 const BASE_HINT =
-    '<div data-slot="form-field" class="grid gap-1.5"><label id="f-label" for="f" data-slot="label" class="gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed">Frame number</label><input id="f" aria-labelledby="f-label" aria-describedby="f-hint"><p id="f-hint" data-slot="form-field-hint" class="text-muted-foreground text-xs">On the seat tube</p></div>';
+    '<div data-slot="form-field" class="grid content-start gap-1.5"><label id="f-label" for="f" data-slot="label" class="gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed">Frame number</label><input id="f" aria-labelledby="f-label" aria-describedby="f-hint"><p id="f-hint" data-slot="form-field-hint" class="text-muted-foreground text-xs">On the seat tube</p></div>';
 const BASE_ERROR =
-    '<div data-slot="form-field" class="grid gap-1.5"><label id="f-label" for="f" data-slot="label" class="gap-2 leading-none group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed text-[10.5px] font-extrabold tracking-[0.1em] text-muted-foreground uppercase">Frame number</label><input id="f" aria-labelledby="f-label" aria-describedby="f-error" aria-invalid="true"><p id="f-error" role="alert" class="text-destructive text-sm">Enter a frame number</p></div>';
+    '<div data-slot="form-field" class="grid content-start gap-1.5"><label id="f-label" for="f" data-slot="label" class="gap-2 leading-none group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed text-[10.5px] font-extrabold tracking-[0.1em] text-muted-foreground uppercase">Frame number</label><input id="f" aria-labelledby="f-label" aria-describedby="f-error" aria-invalid="true"><p id="f-error" role="alert" class="text-destructive text-sm">Enter a frame number</p></div>';

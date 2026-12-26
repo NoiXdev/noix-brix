@@ -605,7 +605,7 @@ const OPTION =
 <template>
     <div
         data-slot="form-field"
-        :class="cn('grid gap-1.5', props.class)"
+        :class="cn('grid content-start gap-1.5', props.class)"
         :style="attrs.style as never"
     >
         <Label v-if="!fieldWiring && props.label" :for="fieldId">

@@ -67,7 +67,7 @@ describe('TimePicker inside a form field', () => {
     it('keeps its own label alone', () => {
         // bare
         expect(markup(<TimePicker />)).toMatchInlineSnapshot(`
-          "<div data-slot="form-field" class="grid gap-1.5">
+          "<div data-slot="form-field" class="grid content-start gap-1.5">
           <div data-slot="input" class="border-muted-foreground dark:bg-input/30 relative flex h-9 w-full min-w-0 items-center rounded-lg border bg-transparent transition-colors focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2 has-[input[aria-invalid=true]]:border-destructive has-[input[aria-invalid=true]]:ring-destructive/20 dark:has-[input[aria-invalid=true]]:ring-destructive/40 has-[input[aria-invalid=true]]:ring-3">
           <input id="id1" inputmode="numeric" autocomplete="off" class="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent pr-9 pl-2.5 text-base tabular-nums outline-none disabled:cursor-not-allowed md:text-sm" type="text" value="">
           <button type="button" data-slot="time-picker-trigger" aria-label="Choose a time" class="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-lg transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none" id="id2" aria-haspopup="dialog" aria-expanded="false" data-state="closed">
@@ -96,7 +96,7 @@ describe('TimePicker inside a form field', () => {
                 />,
             ),
         ).toMatchInlineSnapshot(`
-          "<div data-slot="form-field" class="grid gap-1.5">
+          "<div data-slot="form-field" class="grid content-start gap-1.5">
           <label for="pickup" data-slot="label" class="gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed">Pick-up time<span aria-hidden="true" class="text-destructive">*</span>
           </label>
           <div data-slot="input" class="border-muted-foreground dark:bg-input/30 relative flex h-9 w-full min-w-0 items-center rounded-lg border bg-transparent transition-colors focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2 has-[input[aria-invalid=true]]:border-destructive has-[input[aria-invalid=true]]:ring-destructive/20 dark:has-[input[aria-invalid=true]]:ring-destructive/40 has-[input[aria-invalid=true]]:ring-3">
@@ -116,7 +116,7 @@ describe('TimePicker inside a form field', () => {
         `);
         // disabled
         expect(markup(<TimePicker label="Pick-up time" disabled />)).toMatchInlineSnapshot(`
-          "<div data-slot="form-field" class="grid gap-1.5">
+          "<div data-slot="form-field" class="grid content-start gap-1.5">
           <label for="id1" data-slot="label" class="gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed">Pick-up time</label>
           <div data-slot="input" class="border-muted-foreground relative flex h-9 w-full min-w-0 items-center rounded-lg border transition-colors focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2 has-[input[aria-invalid=true]]:border-destructive has-[input[aria-invalid=true]]:ring-destructive/20 dark:has-[input[aria-invalid=true]]:ring-destructive/40 has-[input[aria-invalid=true]]:ring-3 bg-input/50 dark:bg-input/80 cursor-not-allowed opacity-50">
           <input id="id1" inputmode="numeric" autocomplete="off" disabled="" class="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent pr-9 pl-2.5 text-base tabular-nums outline-none disabled:cursor-not-allowed md:text-sm" type="text" value="">

@@ -26,6 +26,14 @@ describe('FormField', () => {
         expect(wrapper.find(':scope > [data-slot="label"]').exists()).toBe(true);
     });
 
+    it('packs its rows at the top when a parent grid stretches it (content-start)', () => {
+        // A field beside a taller neighbour in a grid row is stretched to the row's height; with
+        // `align-content: normal` the extra height would go to its own rows and push the label
+        // down beside the neighbour.
+        const wrapper = mount(FormField, { props: { id: 'bike', label: 'Bike' } });
+        expect(wrapper.classes()).toEqual(['grid', 'content-start', 'gap-1.5']);
+    });
+
     it('generates an id and hands it to the control when none is given', () => {
         const wrapper = mount(FormField, {
             props: { label: 'Bike' },
@@ -651,6 +659,6 @@ describe('FormField', () => {
 
 /** The base revision's markup (outerHTML, dev build), recorded before this change. */
 const BASE_HINT =
-    '<div data-slot="form-field" class="grid gap-1.5"><label data-slot="label" for="f" id="f-label" class="gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed">Frame number<!--v-if--></label><input id="f" aria-labelledby="f-label" aria-describedby="f-hint"><p id="f-hint" data-slot="form-field-hint" class="text-muted-foreground text-xs">On the seat tube</p><!-- The wrapper exists to carry the id `describedBy` names; the slot\'s content stays\n             whatever the caller wrote. --><!--v-if--><!--v-if--></div>';
+    '<div data-slot="form-field" class="grid content-start gap-1.5"><label data-slot="label" for="f" id="f-label" class="gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed">Frame number<!--v-if--></label><input id="f" aria-labelledby="f-label" aria-describedby="f-hint"><p id="f-hint" data-slot="form-field-hint" class="text-muted-foreground text-xs">On the seat tube</p><!-- The wrapper exists to carry the id `describedBy` names; the slot\'s content stays\n             whatever the caller wrote. --><!--v-if--><!--v-if--></div>';
 const BASE_ERROR =
-    '<div data-slot="form-field" class="grid gap-1.5"><label data-slot="label" for="f" id="f-label" class="gap-2 leading-none group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed text-[10.5px] font-extrabold tracking-[0.1em] text-muted-foreground uppercase">Frame number<!--v-if--></label><input id="f" aria-labelledby="f-label" aria-describedby="f-error" aria-invalid="true"><!--v-if--><!-- The wrapper exists to carry the id `describedBy` names; the slot\'s content stays\n             whatever the caller wrote. --><!--v-if--><p id="f-error" role="alert" class="text-destructive text-sm">Enter a frame number</p></div>';
+    '<div data-slot="form-field" class="grid content-start gap-1.5"><label data-slot="label" for="f" id="f-label" class="gap-2 leading-none group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed text-[10.5px] font-extrabold tracking-[0.1em] text-muted-foreground uppercase">Frame number<!--v-if--></label><input id="f" aria-labelledby="f-label" aria-describedby="f-error" aria-invalid="true"><!--v-if--><!-- The wrapper exists to carry the id `describedBy` names; the slot\'s content stays\n             whatever the caller wrote. --><!--v-if--><p id="f-error" role="alert" class="text-destructive text-sm">Enter a frame number</p></div>';

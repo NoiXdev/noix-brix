@@ -225,7 +225,7 @@ const BIKE = [
                 <div data-slot="form-section" class="flex flex-col gap-4 px-4 py-4">
                     <h2 class="font-heading text-sm font-semibold tracking-wide uppercase">Bike</h2>
                     <div class="grid gap-3 sm:grid-cols-2">
-                        <div data-slot="form-field" class="grid gap-1.5">
+                        <div data-slot="form-field" class="grid content-start gap-1.5">
                             <label
                                 data-slot="label"
                                 for="field-frame"
@@ -235,7 +235,7 @@ const BIKE = [
                             </label>
                             <Input id="field-frame" v-model="frame" />
                         </div>
-                        <div data-slot="form-field" class="grid gap-1.5">
+                        <div data-slot="form-field" class="grid content-start gap-1.5">
                             <label
                                 data-slot="label"
                                 for="field-service"
@@ -255,7 +255,7 @@ const BIKE = [
                         Schedule
                     </h2>
                     <div class="grid gap-3 sm:grid-cols-2">
-                        <div data-slot="form-field" class="grid gap-1.5">
+                        <div data-slot="form-field" class="grid content-start gap-1.5">
                             <label
                                 data-slot="label"
                                 for="field-mechanic"
@@ -265,7 +265,7 @@ const BIKE = [
                             </label>
                             <Input id="field-mechanic" v-model="mechanic" />
                         </div>
-                        <div data-slot="form-field" class="grid gap-1.5">
+                        <div data-slot="form-field" class="grid content-start gap-1.5">
                             <label
                                 data-slot="label"
                                 for="field-due"
@@ -275,7 +275,7 @@ const BIKE = [
                             </label>
                             <Input id="field-due" v-model="due" type="date" />
                         </div>
-                        <div data-slot="form-field" class="grid gap-1.5">
+                        <div data-slot="form-field" class="grid content-start gap-1.5">
                             <label
                                 data-slot="label"
                                 for="field-estimate"

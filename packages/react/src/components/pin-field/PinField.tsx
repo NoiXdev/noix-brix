@@ -1009,7 +1009,11 @@ export function PinField(props: PinFieldProps) {
     return (
         // The field's wiring stops at this PIN field: nothing inside it reads the field.
         <FormFieldContext value={null}>
-            <div data-slot="form-field" className={cn('grid gap-1.5', className)} style={style}>
+            <div
+                data-slot="form-field"
+                className={cn('grid content-start gap-1.5', className)}
+                style={style}
+            >
                 {!field && label ? (
                     <Label id={labelId} htmlFor={isSingle ? singleId : undefined}>
                         {label}

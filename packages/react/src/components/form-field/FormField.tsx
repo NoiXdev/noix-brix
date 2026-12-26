@@ -253,7 +253,11 @@ export function FormField({
     ) : null;
 
     return (
-        <div {...rest} data-slot="form-field" className={cn('grid gap-1.5', className)}>
+        <div
+            {...rest}
+            data-slot="form-field"
+            className={cn('grid content-start gap-1.5', className)}
+        >
             {end !== undefined ? (
                 <div
                     data-slot="form-field-label-line"
