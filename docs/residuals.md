@@ -8548,3 +8548,38 @@ they leave. Figures are the gate's own maths, in house order where six are given
   hold the ring's distance from the slice: near the whole circle that gap thins (1.6px at 98.5 % in
   a donut, by the review's probe), and the closed ring at 99.9 % comes within 0.7px. Their paint has
   not been looked at.
+
+## Heatmaps: what no browser has seen, and what is left
+
+- **No browser has drawn them.** The families' suites and both playground pages' suites run in
+  jsdom; the right-to-left mirror of the cells, the HTML plates and names over the drawing, the
+  print rules, the ring's paint, the readout's place beside a cell, the scroll to the newest week
+  and the touch size have not been looked at, and the playground's contrast walk has not been run
+  over the page.
+- **The hatch is measured as a stripe, not as a pattern.** The hundred-and-thirtieth of
+  `indicators`, `--muted-foreground` at 35% over the card against the card, recorded at 1.57-2.06,
+  names the heatmap's no-data cells as a site; the stripes' 45° pattern and their spacing are not
+  read. No-data cells carry no ring of their own; their name and their table row say it.
+- **The ramp is held in the gate, not in the browser.** `ramps` measures the five steps' distances
+  over `--card`; the family draws them only on its own card box, and a caller who puts the chart's
+  box on another ground is not measured.
+- **The status line and a cell's name join with a colon and a comma written by the labels**
+  (`heatmapDay`, `heatmapCell`); the date and the number are the locale's, through
+  `Intl.DateTimeFormat` and the number format, in UTC.
+- **The server and hydrate suites cover the usage example only**, the two charts at rest; a held
+  cell is client state, and the readout's place is measured in the browser only.
+- **A matrix's column names are thinned to every k-th** where they would collide (core's
+  `matrixHeatmapLabelEvery`, from the longest name's estimated width); the estimate is not a
+  measurement of the font.
+- **The focus ring's geometry at the touch size is CSS** (`x`, `y`, `width`, `height` and `rx` in
+  the ring's `style`, over the attributes that draw it at scale 1), so its edge stays 2px past a
+  1px gap on the screen at every `--brix-heatmap-scale`, and its stroke keeps 2px by
+  `vector-effect: non-scaling-stroke`. jsdom keeps only the width and the height of that style, so
+  the suites pin those; a browser without the SVG geometry properties draws the ring at the scale
+  of the drawing, 4px past 2px at the calendar's touch size.
+- **The readout follows its cell on a scroll and a resize, and hides while the cell is out of the
+  scroller's view**; it is placed from the screen's rects after the focus has moved, and the suites
+  read that order from rects they set by hand. No browser has scrolled a wide year under it.
+- **A wide plate is cut, not grown.** With `showValues`, a value wider than its 34px cell (four
+  digits and more, or a long `formatValue`) is cut with an ellipsis on its plate; the readout and
+  the table carry it whole. Zero has no plate.

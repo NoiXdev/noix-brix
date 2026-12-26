@@ -11683,6 +11683,85 @@ shipped code does that the page does not say, or says otherwise:
   the status line, ends with the same list ("Other: 9, 6.9%, 6 of 6. Includes Bells, Lights"). A
   donut's hole keeps its two lines and names "Other" only.
 
+### 25b as built: the heatmaps
+
+`heatmap` shipped in both packages, `CalendarHeatmap` and `MatrixHeatmap` in the barrel, their
+layout, steps and keys in core (`heatmap.ts`); what the shipped code does that the page does not
+say, or says otherwise:
+
+- **No contract entry is new.** The scale is the `sequential` ramp and the three step indicators
+  25a added; their sites now name `heatmap/heatmapClasses.ts`, as do the entries the family reads
+  by: the plates' `--foreground` on `--card`, the readout's, the key's and the table's inks, the
+  error and its "Try again", `--muted` against `--card` and the focus ring against `--card` (4.09
+  at worst, noix light).
+- **The steps.** Equal ranges of the largest value, or the caller's `thresholds` when they are
+  exactly three, rising and above zero, each an inclusive upper bound of its step (core's
+  `heatmapSteps`); any other `thresholds` falls back to equal ranges. A value at or under zero
+  draws the zero look, one that is not finite draws no data, and a largest value of 0 puts every
+  value on the zero step. For whole-number data a step's range is whole numbers ("Step: 5 to 6 of
+  9").
+- **A missing day, or a cell missing from `values`, is zero; only `null` is no data.** The key
+  names No data always, whether or not the range holds one, and it is hidden from assistive
+  technology, as the pie's legend is.
+- **`start` and `end` are required;** the family never reads today. The chart is empty when the
+  range is unreadable or reversed, when no key of `days` falls in it, or when a matrix has no row
+  or no column. It has no empty slot.
+- **The calendar's keys.** ArrowUp and ArrowDown move a day within its week and stop at its ends,
+  ArrowLeft and ArrowRight a week in the reading direction and stay put where that week has no
+  such day, PageUp and PageDown a month, clamped to the range, and Home and End go to its first
+  and last day. The tab stop starts on the last day, the matrix's on its first cell; the matrix's
+  Home and End go to the row's ends and Ctrl with them to the first and last cell. The ring, the
+  held cell and Escape follow the pie's model exactly (25a).
+- **The plates are HTML, not SVG.** A matrix's `showValues` draws each plate as a `bg-card` box
+  placed over its cell by percentages, so that the cells' group can be mirrored right to left
+  (`rtl:-scale-x-100` round the view box) without turning any number; the row, column, month and
+  weekday names are HTML for the same reason, placed with `inset-inline-start`.
+- **The readout is drawn in the card box, outside the scroller,** and placed from the held cell's
+  box 8px past it, on the side with room, so a weeks scroller never clips it.
+- **Touch.** At the touch size the days are 24px and the matrix's cells 47 by 36px
+  (`--brix-heatmap-scale`, 2 and 1.3847, in `control-size.css`); the drawing scrolls sideways and
+  the row names stay put. The calendar scrolls its newest week into view each time the drawing
+  is drawn.
+- **The hidden table's buttons are out of the tab order** while the table is hidden
+  (`tabindex="-1"`), where a press is listened for; shown by the Chart and Table choice, they are
+  in it. The matrix's row heads are table heads without `scope`, which the table family's
+  pass-through does not type; the corner over them is a plain cell (`TableCell`), not a head
+  with no name.
+- **Four label keys the page does not name.** `heatmapCellHeading` (a matrix cell's readout
+  heading, "{row}, {column}"), `heatmapMatrixSummary` (the matrix's summary sentence, "Rows:
+  {rows}, columns: {columns}, the most: {max}"), `heatmapDate` (the calendar table's date head)
+  and `heatmapValue` (the value head where the caller names no `valueLabel`), in all six
+  catalogues.
+- **A plate is the cell's `formatValue` text, and zero has none.** The plates write what the
+  readout and the table write; zero's `--muted` step is its own answer, as no data's hatch is.
+  A plate wider than its cell is cut with an ellipsis (`truncate`), and the readout and the table
+  carry the value whole.
+- **The ring is drawn in screen units at the touch size.** Its stroke keeps 2px by
+  `vector-effect: non-scaling-stroke` (`HEATMAP_RING`), and its box is CSS geometry
+  (`heatmapRingStyle`: `x`, `y`, `width`, `height` and `rx` as `calc()` over
+  `--brix-heatmap-scale`), so it stays 2px past a 1px gap on the screen at every scale, as the
+  tree diagram's cards keep theirs; the day's `[rx:2]` is the same CSS property already.
+- **The readout follows the held cell.** It is placed after a key has moved the focus (so after
+  the browser has scrolled the cell into view), again on the scroller's scroll and on a window
+  resize, and hidden (`visibility: hidden`) while the cell's centre is out of the scroller's view.
+- **A pointer moving over the cells draws no plate and no table again**, and only the one or two
+  rows holding the held cell or the tab stop: each row of cells is its own part, drawn again with
+  its data or those two indices (`v-memo` in Vue, `memo` in React), and the plates and the table
+  are drawn with the data alone. In jsdom a 50 by 50 matrix with `showValues` takes 50 hovers in
+  about 100 ms in both packages, where it took 5.7 s (Vue) and 11.5 s (React).
+- **The calendar scrolls to the newest week again** when the range or `weekStart` moves the
+  layout, and loads as a grid of 26 weeks where `start` or `end` cannot be read.
+- **The grid keeps its own name** beside the group's, because a grid needs one; the pie's
+  slices are a group with no grid, so the pie keeps the group's alone. The group keeps its
+  `aria-label` too: the family draws no visible title for an `aria-labelledby` to point at, and
+  while it loads, fails, is empty or shows its table there is no grid, so the group's is then the
+  chart's only name.
+- **React redraws a row only for new data.** A caller gives `values`, `days`, `rows`, `columns`,
+  `thresholds` and `formatValue` as stable references; an inline one is new data on every render
+  of the parent and draws every row again, which each component's docblock says.
+- **A step's range never reads past the largest value**: a threshold above the data reads up
+  to it ("Step: 1 to 1 of 1", core's `heatmapStepRange`).
+
 ## Stage 26: block press in the availability grid's other views (`stage-26-availability-press.html`, 2026-12-25)
 
 **Status: approved on 2026-12-25.** The owner took every recommendation on the page (E-1 A,
