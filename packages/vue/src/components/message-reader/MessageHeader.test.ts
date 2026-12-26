@@ -282,13 +282,37 @@ describe('MessageHeader', () => {
         expect(row.hasAttribute('aria-disabled')).toBe(false);
         const reason = document.getElementById(row.getAttribute('aria-describedby')!);
         expect(reason?.textContent?.trim()).toBe('Only for the owner');
+        // Named by its label alone (`aria-labelledby` wins over the content), so the reason is
+        // its description and not read a second time in its name.
+        const label = document.getElementById(row.getAttribute('aria-labelledby')!);
+        expect(label?.textContent?.trim()).toBe('Export');
+        expect(row.contains(label)).toBe(true);
         expect(row.querySelector('span')?.className).toBe('opacity-50');
         const moved = document.body.querySelector<HTMLElement>('[data-action="move"]')!;
+        expect(moved.hasAttribute('aria-labelledby')).toBe(false);
         expect(moved.hasAttribute('data-disabled')).toBe(true);
         row.click();
         await flushPromises();
         expect(header.emitted('action')).toBeUndefined();
         expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
+    });
+
+    it('builds the ids of a reasoned row from its place, whatever its key holds', async () => {
+        const header = render({
+            actions: [
+                ...ACTIONS,
+                { key: 'export all', label: 'Export', disabledReason: 'Only for the owner' },
+            ],
+        });
+        await header.get('[data-action="more"]').trigger('click');
+        await flushPromises();
+        const row = document.body.querySelector<HTMLElement>('[data-action="export all"]')!;
+        const named = row.getAttribute('aria-labelledby')!;
+        const described = row.getAttribute('aria-describedby')!;
+        expect(named.split(/\s+/)).toHaveLength(1);
+        expect(described.split(/\s+/)).toHaveLength(1);
+        expect(document.getElementById(named)?.textContent?.trim()).toBe('Export');
+        expect(document.getElementById(described)?.textContent?.trim()).toBe('Only for the owner');
     });
 
     it('hands attributes and class to the root', () => {

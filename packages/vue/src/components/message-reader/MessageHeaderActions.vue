@@ -35,7 +35,10 @@ const emit = defineEmits<{
 }>();
 
 const uid = useId();
-const reasonId = (key: string) => `message-header-${uid}-reason-${key}`;
+const reasonId = (index: number) => `message-header-${uid}-reason-i:${index}`;
+// A row in "More" that gives a reason is named by its label alone (`aria-labelledby`), so the
+// reason beside it is its description and not also part of its name.
+const labelId = (index: number) => `message-header-${uid}-label-i:${index}`;
 
 function choose(action: MessageAction, event: Event): void {
     if (action.disabledReason) {
@@ -80,11 +83,12 @@ function choose(action: MessageAction, event: Event): void {
             </MenuTrigger>
             <MenuContent>
                 <MenuItem
-                    v-for="action in props.split.more"
+                    v-for="(action, index) in props.split.more"
                     :key="action.key"
                     :disabled="action.disabled && !action.disabledReason"
                     :data-disabled-reason="action.disabledReason || undefined"
-                    :aria-describedby="action.disabledReason ? reasonId(action.key) : undefined"
+                    :aria-labelledby="action.disabledReason ? labelId(index) : undefined"
+                    :aria-describedby="action.disabledReason ? reasonId(index) : undefined"
                     :data-action="action.key"
                     @select="choose(action, $event)"
                 >
@@ -94,12 +98,14 @@ function choose(action: MessageAction, event: Event): void {
                         aria-hidden="true"
                         :class="action.disabledReason && MESSAGE_HEADER_MENU_FADED"
                     />
-                    <span :class="action.disabledReason && MESSAGE_HEADER_MENU_FADED">{{
-                        action.label
-                    }}</span>
+                    <span
+                        :id="action.disabledReason ? labelId(index) : undefined"
+                        :class="action.disabledReason && MESSAGE_HEADER_MENU_FADED"
+                        >{{ action.label }}</span
+                    >
                     <span
                         v-if="action.disabledReason"
-                        :id="reasonId(action.key)"
+                        :id="reasonId(index)"
                         :class="menuItemHintClass"
                     >
                         {{ action.disabledReason }}

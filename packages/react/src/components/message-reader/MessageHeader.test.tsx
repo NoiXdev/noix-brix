@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MessageAddress } from '@noix-dev/brix-core';
@@ -263,6 +263,25 @@ describe('MessageHeader', () => {
         expect(document.querySelector('[role="menu"]')).not.toBeNull();
     });
 
+    it('builds the ids of a reasoned row from its place, whatever its key holds', () => {
+        const header = draw({
+            actions: [
+                ...ACTIONS,
+                { key: 'export all', label: 'Export', disabledReason: 'Only for the owner' },
+            ],
+        });
+        const more = header.querySelector('[data-action="more"]')!;
+        fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+        const row = document.querySelector<HTMLElement>(
+            '[role="menuitem"][data-action="export all"]',
+        )!;
+        expect(row.getAttribute('aria-labelledby')!.split(/\s+/)).toHaveLength(1);
+        expect(row.getAttribute('aria-describedby')!.split(/\s+/)).toHaveLength(1);
+        expect(
+            screen.getByRole('menuitem', { name: 'Export', description: 'Only for the owner' }),
+        ).toBe(row);
+    });
+
     it('keeps a reasoned row in More focusable, described by its reason, and choosing nothing', () => {
         const onAction = vi.fn();
         const header = draw({
@@ -281,6 +300,11 @@ describe('MessageHeader', () => {
         expect(row.hasAttribute('aria-disabled')).toBe(false);
         const reason = document.getElementById(row.getAttribute('aria-describedby')!);
         expect(reason?.textContent).toBe('Only for the owner');
+        // Named by its label alone, so the reason is its description and not read a second time
+        // in its name.
+        expect(
+            screen.getByRole('menuitem', { name: 'Export', description: 'Only for the owner' }),
+        ).toBe(row);
         expect(row.querySelector('span')?.className).toBe('opacity-50');
         const moved = document.querySelector('[role="menuitem"][data-action="move"]')!;
         expect(moved.hasAttribute('data-disabled')).toBe(true);

@@ -206,6 +206,7 @@ export function MessageHeader({
     const uid = useId();
     const listId = (list: MessageRecipientList) => `message-header-${uid}-${list}`;
     const reasonId = `message-header-${uid}-reason`;
+    const labelId = `message-header-${uid}-label`;
 
     const [expanded, setExpanded] = useControllableState<boolean>({
         value: expandedProp,
@@ -299,7 +300,7 @@ export function MessageHeader({
                         </Button>
                     </MenuTrigger>
                     <MenuContent>
-                        {split.more.map((action) => {
+                        {split.more.map((action, index) => {
                             const Icon = action.icon;
                             const reason = action.disabledReason;
                             return (
@@ -307,9 +308,10 @@ export function MessageHeader({
                                     key={action.key}
                                     disabled={action.disabled && !reason}
                                     data-disabled-reason={reason || undefined}
-                                    aria-describedby={
-                                        reason ? `${reasonId}-${action.key}` : undefined
-                                    }
+                                    // Named by its label alone, so the reason beside it is its
+                                    // description and not also part of its name.
+                                    aria-labelledby={reason ? `${labelId}-i:${index}` : undefined}
+                                    aria-describedby={reason ? `${reasonId}-i:${index}` : undefined}
                                     data-action={action.key}
                                     onSelect={(event) => {
                                         if (reason) event.preventDefault();
@@ -322,12 +324,15 @@ export function MessageHeader({
                                             className={reason && MESSAGE_HEADER_MENU_FADED}
                                         />
                                     )}
-                                    <span className={reason && MESSAGE_HEADER_MENU_FADED}>
+                                    <span
+                                        id={reason ? `${labelId}-i:${index}` : undefined}
+                                        className={reason && MESSAGE_HEADER_MENU_FADED}
+                                    >
                                         {action.label}
                                     </span>
                                     {reason && (
                                         <span
-                                            id={`${reasonId}-${action.key}`}
+                                            id={`${reasonId}-i:${index}`}
                                             className={menuItemHintClass}
                                         >
                                             {reason}
