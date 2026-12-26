@@ -28,7 +28,9 @@ import type { ConfirmDialogProps } from './props';
  * - `hideClose` — the dialog is answered with its own two buttons, so there is no cross.
  * - `persistent`, **while `busy`** — Escape and a press outside must not dismiss a dialog whose
  *   action is in flight, because the refusal that might come back would have nowhere to show.
- *   When nothing is running they still dismiss it, which is the same as Cancel.
+ *   When nothing is running they still dismiss it, which is the same as Cancel. With
+ *   `cancelWhileBusy` the dialog is not persistent while busy either: Cancel, Escape and a press
+ *   outside all ask for `false`, and abandoning the request is the caller's.
  * - `role="alertdialog"` when `tone` is `danger`: a destructive confirmation interrupts, and an
  *   alert dialog is announced as one. It rides in as an attribute (`Dialog` has no `role`
  *   prop; reka binds its own `dialog` before the consumer's attributes, so this wins). A
@@ -39,7 +41,8 @@ import type { ConfirmDialogProps } from './props';
  * focusable and at full strength, and refuses every press, so the focus of the reader who pressed
  * it stays on it. A caller that found the busy button with `:disabled`, `[disabled]` or
  * `toBeDisabled()` finds nothing now: it matches `[data-loading]`, `[aria-busy=true]` or
- * `toHaveAttribute('aria-disabled', 'true')` instead. Cancel is natively disabled while busy.
+ * `toHaveAttribute('aria-disabled', 'true')` instead. Cancel is natively disabled while busy,
+ * unless `cancelWhileBusy` keeps it live.
  *
  * A DOUBLE PRESS. A press of either button that reports shuts out the next one for 500 ms
  * (`CONFIRM_GUARD_MS`), or until the dialog closes or is opened again, whichever comes first.
@@ -50,7 +53,9 @@ import type { ConfirmDialogProps } from './props';
  * pressed within it after a Confirm that reported does nothing; Escape and a press outside still
  * close. After the window a press reports again even if nothing changed, so the buttons are never
  * dead; anything that has to hold longer is the caller's `busy`. The window is a timestamp
- * comparison, so nothing runs after unmount.
+ * comparison, so nothing runs after unmount. The one exception is `cancelWhileBusy`
+ * while busy: there Cancel is how the reader abandons the request a Confirm started, so it ends
+ * the window and reports at once; a second Cancel inside the new window is still one report.
  *
  * FOCUS. Enter must not delete. reka hands the focus to the first focusable element of the
  * content when it opens, and `Dialog` forwards that event; here it is cancelled and the focus
@@ -143,15 +148,40 @@ const percent = computed<number | null>(() => {
 });
 
 const guard = createConfirmGuard();
+/**
+ * Whether the window that is open, if one is, was opened by a Confirm. It is cleared where the
+ * window ends early and when Cancel reports; after the 500 ms it may stay set, which is harmless,
+ * because all it does is let Cancel release a window that has already ended.
+ */
+let confirmOpenedWindow = false;
 watch(
     () => props.open,
-    () => guard.release(),
+    () => {
+        guard.release();
+        confirmOpenedWindow = false;
+    },
 );
 
 function answer(report: () => void): void {
     if (guard.take()) {
         report();
     }
+}
+
+function confirmPress(): void {
+    answer(() => {
+        confirmOpenedWindow = true;
+        emit('confirm');
+    });
+}
+
+/** Cancel, which under `cancelWhileBusy` abandons a running request inside a Confirm's window. */
+function cancelPress(): void {
+    if (props.busy && props.cancelWhileBusy && confirmOpenedWindow) guard.release();
+    answer(() => {
+        confirmOpenedWindow = false;
+        emit('update:open', false);
+    });
 }
 
 /** A component ref, so the element is behind `$el`. */
@@ -184,7 +214,7 @@ const dialogBindings = (): Record<string, unknown> =>
         :open="props.open"
         :title="props.title"
         :description="spokenDescription"
-        :persistent="props.busy"
+        :persistent="props.busy && !props.cancelWhileBusy"
         hide-close
         size="md"
         v-bind="dialogBindings()"
@@ -258,8 +288,8 @@ const dialogBindings = (): Record<string, unknown> =>
                 type="button"
                 variant="outline"
                 data-testid="confirm-dialog-cancel"
-                :disabled="props.busy"
-                @click="answer(() => emit('update:open', false))"
+                :disabled="props.busy && !props.cancelWhileBusy"
+                @click="cancelPress"
             >
                 {{ props.cancelLabel ?? labels.cancel }}
             </Button>
@@ -268,7 +298,7 @@ const dialogBindings = (): Record<string, unknown> =>
                 :variant="props.tone === 'danger' ? 'destructive-solid' : 'default'"
                 data-testid="confirm-dialog-confirm"
                 :loading="props.busy"
-                @click="answer(() => emit('confirm'))"
+                @click="confirmPress"
             >
                 {{ props.confirmLabel ?? labels.confirm }}
             </Button>

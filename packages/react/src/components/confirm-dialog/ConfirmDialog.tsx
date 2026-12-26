@@ -55,9 +55,15 @@ export type ConfirmDialogProps = Omit<
      * `loading`: a spinner, `aria-busy` and `aria-disabled`, focusable, at full strength) and
      * refuses a second press; it is not natively disabled, so match it with `[data-loading]` or
      * `[aria-busy=true]`, not `:disabled`. Cancel is disabled, and Escape and a press outside do
-     * nothing.
+     * nothing, unless `cancelWhileBusy` is set.
      */
     busy?: boolean;
+    /**
+     * While `busy`, Cancel stays live and Escape and a press outside close the dialog again, each
+     * asking for `false` as Cancel does when nothing runs. The confirm button stays busy. The
+     * caller abandons the request when the dialog closes. Off by default.
+     */
+    cancelWhileBusy?: boolean;
     /** A refusal from the server. Shown in place; the dialog stays open. */
     error?: string | null;
     /**
@@ -98,7 +104,10 @@ const NOTE_LINE = 'col-start-2';
  * window, so a Cancel pressed within it after a Confirm that reported does nothing; Escape and a
  * press outside still close. After the window a press reports again even if nothing changed, so
  * the buttons are never dead; anything that has to hold longer is the caller's `busy`. The window
- * is a timestamp comparison, so nothing runs after unmount.
+ * is a timestamp comparison, so nothing runs after unmount. The one
+ * exception is `cancelWhileBusy` while busy: there Cancel is how the reader abandons the request a
+ * Confirm started, so it ends the window and reports at once; a second Cancel inside the new
+ * window is still one report.
  *
  * COMPOSITION. This is `Dialog` and nothing else: the overlay, the portal, the focus trap and
  * the stacking are its, and a `className` or any other attribute passed here reaches its panel.
@@ -107,7 +116,9 @@ const NOTE_LINE = 'col-start-2';
  * - `hideClose` — the dialog is answered with its own two buttons, so there is no cross.
  * - `persistent`, **while `busy`** — Escape and a press outside must not dismiss a dialog whose
  *   action is in flight, because the refusal that might come back would have nowhere to show.
- *   When nothing is running they still dismiss it, which is the same as Cancel.
+ *   When nothing is running they still dismiss it, which is the same as Cancel. With
+ *   `cancelWhileBusy` the dialog is not persistent while busy either: Cancel, Escape and a press
+ *   outside all ask for `false`, and abandoning the request is the caller's.
  * - `role="alertdialog"` when `tone` is `danger`: a destructive confirmation interrupts, and an
  *   alert dialog is announced as one. It is written after the consumer's attributes, so it wins
  *   over a `role` passed here. A neutral confirmation passes no role at all and keeps the
@@ -118,7 +129,8 @@ const NOTE_LINE = 'col-start-2';
  * focusable and at full strength, and refuses every press, so the focus of the reader who pressed
  * it stays on it. A caller that found the busy button with `:disabled`, `[disabled]` or
  * `toBeDisabled()` finds nothing now: it matches `[data-loading]`, `[aria-busy=true]` or
- * `toHaveAttribute('aria-disabled', 'true')` instead. Cancel is natively disabled while busy.
+ * `toHaveAttribute('aria-disabled', 'true')` instead. Cancel is natively disabled while busy,
+ * unless `cancelWhileBusy` keeps it live.
  *
  * FOCUS. Enter must not delete. The engine hands the focus to the first focusable element of
  * the content when it opens; here that event is cancelled and the focus goes to Cancel, the way
@@ -177,6 +189,7 @@ export function ConfirmDialog({
     cancelLabel,
     tone = 'default',
     busy,
+    cancelWhileBusy,
     error,
     progress,
     progressLabel,
@@ -201,8 +214,29 @@ export function ConfirmDialog({
 
     const [guard] = useState(createConfirmGuard);
 
+    // Whether the window that is open, if one is, was opened by a Confirm. It is cleared where the
+    // window ends early and when Cancel reports; after the 500 ms it may stay set, which is
+    // harmless, because all it does is let Cancel release a window that has already ended.
+    const confirmOpenedWindow = useRef(false);
+
     function answer(report: () => void): void {
         if (guard.take()) report();
+    }
+
+    function confirmPress(): void {
+        answer(() => {
+            confirmOpenedWindow.current = true;
+            onConfirm?.();
+        });
+    }
+
+    // Cancel, which under `cancelWhileBusy` abandons a running request inside a Confirm's window.
+    function cancelPress(): void {
+        if (busy && cancelWhileBusy && confirmOpenedWindow.current) guard.release();
+        answer(() => {
+            confirmOpenedWindow.current = false;
+            setCurrent(false);
+        });
     }
 
     const [current, setCurrent] = useControllableState<boolean>({
@@ -214,6 +248,7 @@ export function ConfirmDialog({
     // Closing, and opening again, end the window early.
     useEffect(() => {
         guard.release();
+        confirmOpenedWindow.current = false;
     }, [guard, current]);
 
     function focusTheWayOut(event: Event): void {
@@ -230,7 +265,7 @@ export function ConfirmDialog({
             onOpenChange={setCurrent}
             title={title}
             description={spokenDescription}
-            persistent={busy}
+            persistent={busy && !cancelWhileBusy}
             hideClose
             size="md"
             onOpenAutoFocus={focusTheWayOut}
@@ -241,8 +276,8 @@ export function ConfirmDialog({
                         type="button"
                         variant="outline"
                         data-testid="confirm-dialog-cancel"
-                        disabled={busy}
-                        onClick={() => answer(() => setCurrent(false))}
+                        disabled={busy && !cancelWhileBusy}
+                        onClick={cancelPress}
                     >
                         {cancelLabel ?? labels.cancel}
                     </Button>
@@ -251,7 +286,7 @@ export function ConfirmDialog({
                         variant={tone === 'danger' ? 'destructive-solid' : 'default'}
                         data-testid="confirm-dialog-confirm"
                         loading={busy}
-                        onClick={() => answer(() => onConfirm?.())}
+                        onClick={confirmPress}
                     >
                         {confirmLabel ?? labels.confirm}
                     </Button>

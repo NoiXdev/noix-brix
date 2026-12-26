@@ -157,17 +157,36 @@ export function ConfirmDialogView() {
         timers.current.add(id);
     }
 
-    /** The same, with no length to report: the line sweeps until the answer comes. */
+    // The count in flight, so that closing the dialog can abandon it.
+    const shelfCount = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    /**
+     * The same, with no length to report: the line sweeps until the answer comes. The dialog keeps
+     * Cancel live while it runs (`cancelWhileBusy`), and closing it abandons the count.
+     */
     function checkShelf(): void {
         if (waitingBusy) return;
         setWaitingBusy(true);
         const end = setTimeout(() => {
             timers.current.delete(end);
+            shelfCount.current = null;
             setWaitingBusy(false);
             setWaiting(false);
             setLastAction('The shelf count matches the books.');
         }, 2500);
+        shelfCount.current = end;
         timers.current.add(end);
+    }
+
+    function answerShelf(next: boolean): void {
+        setWaiting(next);
+        const end = shelfCount.current;
+        if (next || end === null) return;
+        clearTimeout(end);
+        timers.current.delete(end);
+        shelfCount.current = null;
+        setWaitingBusy(false);
+        setLastAction('The shelf count was abandoned.');
     }
 
     /** Stands in for a server round trip, so the busy state can be watched. */
@@ -326,7 +345,9 @@ export function ConfirmDialogView() {
                       `progressLabel` as the words under the line, and closes the dialog when the
                       last job is done. The line is drawn only while busy; the buttons stay locked
                       and Escape does nothing. With a `progress` of `null` the line sweeps instead,
-                      for work whose length nobody knows, and holds still under reduced motion."
+                      for work whose length nobody knows, and holds still under reduced motion.
+                      The shelf count can be abandoned: with `cancelWhileBusy` Cancel, Escape and
+                      a press outside close it while it runs, and the page drops the count."
                     >
                         <div className="flex flex-wrap gap-3">
                             <Button variant="outline" onClick={() => setArchiving(true)}>
@@ -352,11 +373,12 @@ export function ConfirmDialogView() {
                         />
                         <ConfirmDialog
                             open={waiting}
-                            onOpenChange={setWaiting}
+                            onOpenChange={answerShelf}
                             title="Count the shelf against the books?"
                             description="The shop's server compares every part."
                             confirmLabel="Count"
                             busy={waitingBusy}
+                            cancelWhileBusy
                             progress={null}
                             progressLabel="Waiting for the server"
                             onConfirm={checkShelf}

@@ -35,6 +35,21 @@ describe('the confirm dialog page', () => {
         expect(note()!.querySelectorAll('p')).toHaveLength(2);
     });
 
+    it('lets the shelf count be abandoned while it runs', async () => {
+        const page = mount(ConfirmDialogView, { attachTo: document.body });
+        await flushPromises();
+
+        button('Count the shelf').click();
+        await flushPromises();
+        (document.querySelector('[data-testid="confirm-dialog-confirm"]') as HTMLElement).click();
+        await flushPromises();
+        expect(document.querySelector('[role="progressbar"]')).not.toBeNull();
+        (document.querySelector('[data-testid="confirm-dialog-cancel"]') as HTMLElement).click();
+        await flushPromises();
+
+        expect(page.text()).toContain('The shelf count was abandoned.');
+    });
+
     it('puts the note after the warning in the measured refused dialog', async () => {
         const page = mount(ConfirmDialogView, { attachTo: document.body });
         await flushPromises();

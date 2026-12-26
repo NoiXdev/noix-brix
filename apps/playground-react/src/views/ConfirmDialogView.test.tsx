@@ -176,6 +176,16 @@ describe('the confirm dialog page', () => {
         expect(document.body.textContent).toContain('The shelf count matches the books.');
     });
 
+    it('lets the shelf count be abandoned while it runs', async () => {
+        render(<ConfirmDialogView />);
+        await press(buttonReading('Count the shelf'));
+        await press(at('confirm-dialog-confirm')!);
+        expect(document.querySelector('[role="progressbar"]')).not.toBeNull();
+        await press(at('confirm-dialog-cancel')!);
+
+        expect(document.body.textContent).toContain('The shelf count was abandoned.');
+    });
+
     it('holds the batch dialog busy at 12 of 38 for the walk and lets it go', async () => {
         render(<ConfirmDialogView />);
         const state = (declared.current ?? [])[1]!;

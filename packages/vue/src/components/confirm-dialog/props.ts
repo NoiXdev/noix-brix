@@ -28,9 +28,15 @@ export interface ConfirmDialogProps {
      * `loading`: a spinner, `aria-busy` and `aria-disabled`, focusable, at full strength) and
      * refuses a second press; it is not natively disabled, so match it with `[data-loading]` or
      * `[aria-busy=true]`, not `:disabled`. Cancel is disabled, and Escape and a press outside do
-     * nothing.
+     * nothing, unless `cancelWhileBusy` is set.
      */
     busy?: boolean;
+    /**
+     * While `busy`, Cancel stays live and Escape and a press outside close the dialog again, each
+     * asking for `false` as Cancel does when nothing runs. The confirm button stays busy. The
+     * caller abandons the request when the dialog closes. Off by default.
+     */
+    cancelWhileBusy?: boolean;
     /** A refusal from the server. Shown in place; the dialog stays open. */
     error?: string | null;
     /**

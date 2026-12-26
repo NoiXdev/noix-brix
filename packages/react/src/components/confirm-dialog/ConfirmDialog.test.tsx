@@ -141,6 +141,65 @@ describe('ConfirmDialog', () => {
         expect(onConfirm).not.toHaveBeenCalled();
     });
 
+    describe('cancelWhileBusy', () => {
+        it('keeps Cancel live while busy, and it asks to close', async () => {
+            const onOpenChange = vi.fn();
+            const onConfirm = vi.fn();
+            await open({ busy: true, cancelWhileBusy: true, onOpenChange, onConfirm });
+
+            expect(cancelButton().disabled).toBe(false);
+            fireEvent.click(cancelButton());
+            await settle();
+
+            expect(onOpenChange.mock.calls).toEqual([[false]]);
+            expect(onConfirm).not.toHaveBeenCalled();
+        });
+
+        it('lets Escape close it while busy', async () => {
+            const onOpenChange = vi.fn();
+            await open({ busy: true, cancelWhileBusy: true, onOpenChange });
+
+            pressEscape();
+            await settle();
+
+            expect(onOpenChange.mock.calls).toEqual([[false]]);
+        });
+
+        it('lets a press outside close it while busy', async () => {
+            const onOpenChange = vi.fn();
+            await open({ busy: true, cancelWhileBusy: true, onOpenChange });
+
+            fireEvent.pointerDown(document.body, { button: 0, pointerType: 'mouse' });
+            fireEvent.click(document.body, { button: 0 });
+            await settle();
+
+            expect(onOpenChange.mock.calls).toEqual([[false]]);
+        });
+
+        it('keeps the confirm button busy', async () => {
+            const onConfirm = vi.fn();
+            await open({ busy: true, cancelWhileBusy: true, onConfirm });
+
+            expect(confirmButton().getAttribute('aria-busy')).toBe('true');
+            fireEvent.click(confirmButton());
+            await settle();
+
+            expect(onConfirm).not.toHaveBeenCalled();
+        });
+
+        it('changes nothing while nothing runs', async () => {
+            const onOpenChange = vi.fn();
+            await open({ cancelWhileBusy: true, onOpenChange });
+
+            expect(cancelButton().disabled).toBe(false);
+            expect(confirmButton().hasAttribute('aria-busy')).toBe(false);
+            pressEscape();
+            await settle();
+
+            expect(onOpenChange.mock.calls).toEqual([[false]]);
+        });
+    });
+
     it('does not let Escape or a press outside dismiss it while the action runs', async () => {
         const onOpenChange = vi.fn();
         await open({ busy: true, onOpenChange });
@@ -451,6 +510,24 @@ describe('ConfirmDialog', () => {
                     {...extra}
                 />
             );
+
+            // Under `cancelWhileBusy`, Cancel abandons the request the Confirm started, so the
+            // window that Confirm opened does not swallow it; a second Cancel is still one report.
+            it('hears a Cancel inside the window under cancelWhileBusy while busy', async () => {
+                const onConfirm = vi.fn();
+                const onOpenChange = vi.fn();
+                const { rerender } = await open({ onConfirm, onOpenChange, cancelWhileBusy: true });
+                confirmButton().click();
+                rerender(draw(onConfirm, { onOpenChange, cancelWhileBusy: true, busy: true }));
+                await settle();
+
+                cancelButton().click();
+                cancelButton().click();
+                await settle();
+
+                expect(onConfirm).toHaveBeenCalledTimes(1);
+                expect(onOpenChange.mock.calls).toEqual([[false]]);
+            });
 
             it('emits once for two presses in one tick, with a caller that has not locked it yet', async () => {
                 const onConfirm = vi.fn(() => new Promise<void>(() => {}));

@@ -159,6 +159,23 @@ describe('ConfirmDialog', () => {
             wrapper.unmount();
         });
 
+        // Under `cancelWhileBusy`, Cancel abandons the request the Confirm started, so the window
+        // that Confirm opened does not swallow it; a second Cancel is still one report.
+        it('hears a Cancel inside the window under cancelWhileBusy while busy', async () => {
+            const wrapper = await open({ cancelWhileBusy: true });
+            confirmButton().click();
+            await wrapper.setProps({ busy: true });
+            await flushPromises();
+
+            cancelButton().click();
+            cancelButton().click();
+            await flushPromises();
+
+            expect(wrapper.emitted('confirm')).toHaveLength(1);
+            expect(wrapper.emitted('update:open')).toEqual([[false]]);
+            wrapper.unmount();
+        });
+
         it('asks to close once for a double press on Cancel, and a confirm after it is not heard', async () => {
             const wrapper = await open();
 
@@ -218,6 +235,63 @@ describe('ConfirmDialog', () => {
         await flushPromises();
         expect(wrapper.emitted('confirm')).toBeUndefined();
         wrapper.unmount();
+    });
+
+    describe('cancelWhileBusy', () => {
+        it('keeps Cancel live while busy, and it asks to close', async () => {
+            const wrapper = await open({ busy: true, cancelWhileBusy: true });
+
+            expect(cancelButton().disabled).toBe(false);
+            cancelButton().click();
+            await flushPromises();
+
+            expect(wrapper.emitted('update:open')).toEqual([[false]]);
+            expect(wrapper.emitted('confirm')).toBeUndefined();
+            wrapper.unmount();
+        });
+
+        it('lets Escape close it while busy', async () => {
+            const wrapper = await open({ busy: true, cancelWhileBusy: true });
+
+            pressEscape();
+            await flushPromises();
+
+            expect(wrapper.emitted('update:open')).toEqual([[false]]);
+            wrapper.unmount();
+        });
+
+        it('lets a press outside close it while busy', async () => {
+            const wrapper = await open({ busy: true, cancelWhileBusy: true });
+
+            document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+            await flushPromises();
+
+            expect(wrapper.emitted('update:open')).toEqual([[false]]);
+            wrapper.unmount();
+        });
+
+        it('keeps the confirm button busy', async () => {
+            const wrapper = await open({ busy: true, cancelWhileBusy: true });
+
+            expect(confirmButton().getAttribute('aria-busy')).toBe('true');
+            confirmButton().click();
+            await flushPromises();
+
+            expect(wrapper.emitted('confirm')).toBeUndefined();
+            wrapper.unmount();
+        });
+
+        it('changes nothing while nothing runs', async () => {
+            const wrapper = await open({ cancelWhileBusy: true });
+
+            expect(cancelButton().disabled).toBe(false);
+            expect(confirmButton().hasAttribute('aria-busy')).toBe(false);
+            pressEscape();
+            await flushPromises();
+
+            expect(wrapper.emitted('update:open')).toEqual([[false]]);
+            wrapper.unmount();
+        });
     });
 
     it('does not let Escape or a press outside dismiss it while the action runs', async () => {

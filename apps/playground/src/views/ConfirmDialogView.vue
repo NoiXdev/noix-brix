@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Button, ConfirmDialog, FormField, Input } from '@noix-dev/brix-vue';
-import { nextTick, onBeforeUnmount, ref } from 'vue';
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import { repairJobs } from '../fixtures/workshop';
@@ -80,18 +80,35 @@ function archiveJobs(): void {
     timers.add(id);
 }
 
-/** The same, with no length to report: the line sweeps until the answer comes. */
+/** The count in flight, so that closing the dialog can abandon it. */
+let shelfCount: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * The same, with no length to report: the line sweeps until the answer comes. The dialog keeps
+ * Cancel live while it runs (`cancel-while-busy`), and closing it abandons the count.
+ */
 function checkShelf(): void {
     if (waitingBusy.value) return;
     waitingBusy.value = true;
     const end = setTimeout(() => {
         timers.delete(end);
+        shelfCount = null;
         waitingBusy.value = false;
         waiting.value = false;
         lastAction.value = 'The shelf count matches the books.';
     }, 2500);
+    shelfCount = end;
     timers.add(end);
 }
+
+watch(waiting, (now) => {
+    if (now || shelfCount === null) return;
+    clearTimeout(shelfCount);
+    timers.delete(shelfCount);
+    shelfCount = null;
+    waitingBusy.value = false;
+    lastAction.value = 'The shelf count was abandoned.';
+});
 
 /**
  * What the page hands the contrast instrument on top of the resting page. The dialog draws
@@ -293,7 +310,9 @@ const openStates: OpenState[] = [
                       `progressLabel` as the words under the line, and closes the dialog when the
                       last job is done. The line is drawn only while busy; the buttons stay locked
                       and Escape does nothing. With a `progress` of `null` the line sweeps instead,
-                      for work whose length nobody knows, and holds still under reduced motion."
+                      for work whose length nobody knows, and holds still under reduced motion.
+                      The shelf count can be abandoned: with `cancel-while-busy` Cancel, Escape and
+                      a press outside close it while it runs, and the page drops the count."
             >
                 <div class="flex flex-wrap gap-3">
                     <Button variant="outline" @click="archiving = true">Archive 38 jobs</Button>
@@ -318,6 +337,7 @@ const openStates: OpenState[] = [
                     description="The shop's server compares every part."
                     confirm-label="Count"
                     :busy="waitingBusy"
+                    cancel-while-busy
                     :progress="null"
                     progress-label="Waiting for the server"
                     @confirm="checkShelf"
