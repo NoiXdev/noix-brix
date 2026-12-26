@@ -1061,3 +1061,51 @@ describe('DataTable cards, the default sort and the slot of a hand-made toolbar'
         expect(document.querySelector('[data-testid="column-menu-panel"]')).not.toBeNull();
     });
 });
+
+describe('DataTable cards, the list keeps every card inside its width', () => {
+    // A one-track grid's `auto` track takes the min-content width of its widest item, so one
+    // long title that does not wrap would widen every card past the list's edge. Every one-track
+    // grid of the list (the list, a group, a group's list, a card and its fields) names a track
+    // that can shrink, `minmax(0, 1fr)`. jsdom does no layout, so this pins the strings; the
+    // overflow itself was not measured in a browser here.
+    it('names a shrinkable track on the list, the groups, the cards and their fields', () => {
+        const SHRINKS = 'grid-cols-[minmax(0,1fr)]';
+        mountJobs(
+            {
+                groupKey: (row: unknown) => (row as Job).stage,
+                groupLabel: (key: string) => key,
+            },
+            {
+                'cell:job': ({ row }: { row: Job }) =>
+                    h(
+                        'span',
+                        { class: 'truncate' },
+                        `${row.job} rear wheel rebuild and full service`,
+                    ),
+                group: ({ groupKey }: { groupKey: string }) => h('span', groupKey),
+            },
+        );
+        expect(list()!.classList).toContain(SHRINKS);
+        const groups = document.querySelectorAll<HTMLElement>(
+            '[data-slot="data-table-card-group"]',
+        );
+        expect(groups).toHaveLength(2);
+        groups.forEach((group) => {
+            expect(group.classList).toContain(SHRINKS);
+            expect(group.parentElement!.classList).toContain(SHRINKS);
+        });
+        expect(cards()).toHaveLength(3);
+        cards().forEach((el) => {
+            expect(el.classList).toContain(SHRINKS);
+            expect(el.querySelector('[data-slot="data-table-card-fields"]')!.classList).toContain(
+                SHRINKS,
+            );
+        });
+    });
+
+    it('keeps the shrinkable track on a flush list and its cards', () => {
+        mountJobs({ flush: true });
+        expect(list()!.classList).toContain('grid-cols-[minmax(0,1fr)]');
+        cards().forEach((el) => expect(el.classList).toContain('grid-cols-[minmax(0,1fr)]'));
+    });
+});

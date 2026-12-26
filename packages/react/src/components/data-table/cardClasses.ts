@@ -2,8 +2,12 @@
 // to the family: the list is drawn by the table in its place, never on its own. Every ink on a
 // card is a contract entry (invariant 3, "the data table's cards").
 
-/** The list of cards: one per row, 10px apart, no markers. */
-export const CARDS = 'm-0 grid list-none gap-2.5 p-0';
+/**
+ * The list of cards: one per row, 10px apart, no markers. Its one track is `minmax(0, 1fr)`, as on
+ * every one-track grid below: an `auto` track takes its widest item's min-content width, so one
+ * long title that does not wrap would widen every card past the list's edge.
+ */
+export const CARDS = 'm-0 grid grid-cols-[minmax(0,1fr)] list-none gap-2.5 p-0';
 
 /** A `flush` list: one divided list run to its container's edges, under a line. */
 export const CARDS_FLUSH = 'border-border gap-0 border-t';
@@ -13,11 +17,11 @@ export const CARDS_FLUSH = 'border-border gap-0 border-t';
  * and 10px between its lines. Its edge is `ring-foreground/10`, decoration as on every card.
  */
 export const CARD =
-    'ring-foreground/10 bg-card text-card-foreground grid gap-2.5 rounded-xl p-3 text-sm ring-1';
+    'ring-foreground/10 bg-card text-card-foreground grid grid-cols-[minmax(0,1fr)] gap-2.5 rounded-xl p-3 text-sm ring-1';
 
 /** A `flush` card: no edge and no corner, parted from the next by the table's own row rule. */
 export const CARD_FLUSH =
-    'bg-card text-card-foreground border-border grid gap-2.5 border-b px-4 py-3 text-sm';
+    'bg-card text-card-foreground border-border grid grid-cols-[minmax(0,1fr)] gap-2.5 border-b px-4 py-3 text-sm';
 
 /**
  * The row's washes on a card: `bg-muted/50` over the card, as one opaque mix so the wash is the
@@ -60,7 +64,7 @@ export const CARD_STATUS = 'flex shrink-0 items-center';
 export const CARD_ACTIONS = 'flex shrink-0 items-center gap-1';
 
 /** The fields: one line per field, the label at the start and the value at the end. */
-export const CARD_FIELDS = 'm-0 grid gap-1 text-[13px]';
+export const CARD_FIELDS = 'm-0 grid grid-cols-[minmax(0,1fr)] gap-1 text-[13px]';
 export const CARD_FIELD = 'flex min-w-0 items-baseline justify-between gap-3';
 export const CARD_FIELD_LABEL =
     'text-muted-foreground max-w-[45%] flex-none text-[12.5px] font-medium';
@@ -77,8 +81,8 @@ export const CARD_PANEL = 'bg-muted/40 -mx-3 -mb-3 rounded-b-xl px-3 pt-2.5 pb-3
 export const CARD_PANEL_FLUSH = 'bg-muted/40 -mx-4 -mb-3 px-4 pt-2.5 pb-3';
 
 /** A group: its header band above its own list of cards. */
-export const CARD_GROUP = 'grid gap-2';
-export const CARD_GROUP_LIST = 'm-0 grid list-none gap-2.5 p-0';
+export const CARD_GROUP = 'grid grid-cols-[minmax(0,1fr)] gap-2';
+export const CARD_GROUP_LIST = 'm-0 grid grid-cols-[minmax(0,1fr)] list-none gap-2.5 p-0';
 /** The group's header: the table's group row as a band, `bg-primary/5`. */
 export const CARD_GROUP_BAND =
     'bg-primary/5 hover:bg-primary/10 flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-[13px] font-semibold';
