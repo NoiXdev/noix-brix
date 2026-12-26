@@ -9219,6 +9219,14 @@ the schemes match and such an address is dropped as the page's own, so this cost
   the parent reports nothing. An empty `children` draws the action disabled, and a parent with a
   `disabledReason` opens nothing and is drawn as any reasoned action. Not built: the issue's
   in-place sub-panel with a back row on a phone, a new look (`docs/residuals.md`).
+- **One action may carry emphasis** (#251), `primary: true`: it is the default (primary) button at
+  size `sm`, and the others stay outline, or ghost when icon-only. The first worded action that
+  sets it wins, and it is not read on an icon-only action, which stays ghost. Below 480px the first
+  action stays a button and keeps its emphasis; **decided: an emphasised action that lands in
+  "More" is an ordinary row**, with no look of its own, and nothing is reordered to keep it
+  visible. No contract entry is added: the button's words are `--primary-foreground` on
+  `--primary` and its shape `--primary` against the page and a card, entries that now name the
+  header as a site.
 
 ## Stage 13: availability grid, as built (`stage-13-availability-grid.html`, 2026-12-19)
 

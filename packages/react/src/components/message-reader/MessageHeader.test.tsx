@@ -306,6 +306,79 @@ describe('MessageHeader', () => {
         expect(plain.textContent).toBe('Mark as read');
     });
 
+    // Fails if: emphasis is not drawn as the primary `sm` button, more than one action takes it,
+    // an icon-only action takes it, or it keeps a look inside "More" (#251).
+    it('draws the one emphasised action as the primary sm button, the first that asks for it', () => {
+        const header = draw({
+            actions: [
+                { key: 'reply', label: 'Reply', primary: true },
+                { key: 'forward', label: 'Forward', primary: true },
+                { key: 'flag', label: 'Flag', iconOnly: true, icon: FlagGlyph, primary: true },
+            ],
+        });
+        const look = (key: string) => {
+            const button = header.querySelector(`[data-action="${key}"]`)!;
+            return [button.getAttribute('data-variant'), button.getAttribute('data-size')];
+        };
+        expect(look('reply')).toEqual(['default', 'sm']);
+        expect(look('forward')).toEqual(['outline', 'sm']);
+        expect(look('flag')).toEqual(['ghost', 'icon-sm']);
+    });
+
+    it('draws nothing as primary when no action asks for it, nor an icon-only one that does', () => {
+        const header = draw({
+            actions: [
+                { key: 'flag', label: 'Flag', iconOnly: true, icon: FlagGlyph, primary: true },
+                { key: 'reply', label: 'Reply' },
+            ],
+        });
+        const variants = [
+            ...header.querySelectorAll('[data-slot="message-header-actions"] [data-action]'),
+        ].map((button) => button.getAttribute('data-variant'));
+        expect(variants).toEqual(['ghost', 'outline']);
+    });
+
+    it('keeps the emphasis on the first action when narrow, and none inside More', () => {
+        let callback: ResizeObserverCallback | undefined;
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                constructor(cb: ResizeObserverCallback) {
+                    callback = cb;
+                }
+                observe() {}
+                disconnect() {}
+            },
+        );
+        const header = draw({ actions: [{ ...ACTIONS[0]!, primary: true }, ...ACTIONS.slice(1)] });
+        act(() =>
+            callback!(
+                [{ contentRect: { width: 360 } } as ResizeObserverEntry],
+                {} as ResizeObserver,
+            ),
+        );
+        expect(header.querySelector('[data-action="reply"]')!.getAttribute('data-variant')).toBe(
+            'default',
+        );
+        cleanup();
+        vi.unstubAllGlobals();
+
+        const folded = draw({
+            actions: [...ACTIONS.slice(0, 5), { key: 'export', label: 'Export', primary: true }],
+            visibleActions: 4,
+        });
+        const more = folded.querySelector('[data-action="more"]')!;
+        fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+        const row = document.querySelector<HTMLElement>('[role="menuitem"][data-action="export"]')!;
+        expect(row.getAttribute('data-slot')).toBe('menu-item');
+        expect(row.hasAttribute('data-variant')).toBe(false);
+        expect(row.className).not.toContain('bg-primary');
+        const variants = [
+            ...folded.querySelectorAll('[data-slot="message-header-actions"] > [data-action]'),
+        ].map((button) => button.getAttribute('data-variant'));
+        expect(variants).not.toContain('default');
+    });
+
     describe('an action with children (#250)', () => {
         const MOVE: MessageAction = {
             key: 'move',

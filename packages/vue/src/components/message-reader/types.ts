@@ -21,11 +21,17 @@ export interface MessageAction {
     /** Draws a ghost icon button named by its label, in place of an outline button with words. */
     iconOnly?: boolean;
     /**
+     * Emphasis: the action is drawn as the primary (default) button at size `sm`, the others staying
+     * outline, or ghost with `iconOnly`. At most one action carries it: the first worded one that
+     * sets it, and it is not read on an icon-only action. In "More" it has no look.
+     */
+    primary?: boolean;
+    /**
      * The actions it opens, one level deep: in "More" the action is a row that opens a sub-panel of
      * them, and as a button it opens a menu of them. Choosing one reports the child's own key; the
      * action itself reports nothing. An empty list draws the action disabled, and with
      * `disabledReason` it opens nothing and is drawn as any reasoned action. A child's own
-     * `children` and `iconOnly` are not read.
+     * `children`, `iconOnly` and `primary` are not read.
      */
     children?: MessageAction[];
 }

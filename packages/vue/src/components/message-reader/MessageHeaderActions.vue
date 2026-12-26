@@ -36,6 +36,9 @@ import type { MessageAction } from './types';
  * as a button as a menu on that button, in the look the `Dropdown` family's trigger has (the
  * button alone, no caret). The sub-panel follows the reading direction, read from the actions'
  * own element as "More" opens, because the menu engine reads only a direction provider of its own.
+ *
+ * The emphasised action (`emphasis`, the header's choice) is the primary button at size `sm`, on
+ * the row and narrow alike; in "More" it is an ordinary row.
  */
 const props = defineProps<{
     /** The actions, split into the row and "More". */
@@ -44,6 +47,8 @@ const props = defineProps<{
     below: boolean;
     /** The "More actions" button's name. */
     moreLabel: string;
+    /** The key of the one emphasised action, drawn as the primary button while it is a button. */
+    emphasis?: string;
 }>();
 
 const emit = defineEmits<{
@@ -57,6 +62,9 @@ const reasonId = (place: string) => `message-header-${uid}-reason-i:${place}`;
 // reason beside it is its description and not also part of its name.
 const labelId = (place: string) => `message-header-${uid}-label-i:${place}`;
 
+/** A button's look: ghost with no words, primary for the emphasised action, outline otherwise. */
+const variantOf = (action: MessageAction): 'ghost' | 'default' | 'outline' =>
+    action.iconOnly ? 'ghost' : action.key === props.emphasis ? 'default' : 'outline';
 /** Whether an action opens its children rather than reporting its own key. */
 const opens = (action: MessageAction): boolean =>
     action.children !== undefined && !action.disabledReason;
@@ -137,7 +145,7 @@ ActionRow.props = ['action', 'place'];
                 <MenuTrigger as-child>
                     <Button
                         type="button"
-                        :variant="action.iconOnly ? 'ghost' : 'outline'"
+                        :variant="variantOf(action)"
                         :size="action.iconOnly ? 'icon-sm' : 'sm'"
                         :aria-label="action.iconOnly ? action.label : undefined"
                         :data-action="action.key"
@@ -156,7 +164,7 @@ ActionRow.props = ['action', 'place'];
             <Button
                 v-else
                 type="button"
-                :variant="action.iconOnly ? 'ghost' : 'outline'"
+                :variant="variantOf(action)"
                 :size="action.iconOnly ? 'icon-sm' : 'sm'"
                 :aria-label="action.iconOnly ? action.label : undefined"
                 :disabled="(action.disabled || opens(action)) && !action.disabledReason"

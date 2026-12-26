@@ -171,14 +171,16 @@ function names(
  * THE META LINE holds the attachment count ("Attachments: 3", with a clip glyph) and `meta`; with
  * neither it is not drawn.
  *
- * THE ACTIONS are data, `{ key, label, icon?, disabled?, disabledReason?, iconOnly?, children? }`:
- * the first `visibleActions` (5, icon-only ones counted) are outline buttons at size `sm`, or ghost
- * icon buttons with `iconOnly`, and the rest go in a ghost "More actions" menu, which opens on the
- * pointer going down. They are drawn once, after the recipients, and the layout puts them beside
- * the subject on a wide header. Below 480px of the header's own width they fold to the first and
- * "More" and stay under the recipients, aligned to the start, where they are read; the face drops
- * to `sm` and the indent goes. Crossing 480px moves them and remounts nothing, so a focused action
- * and an open "More" stay. Pressing one calls `onAction` with its key. There is no destructive
+ * THE ACTIONS are data, `{ key, label, icon?, disabled?, disabledReason?, iconOnly?, children?,
+ * primary? }`: the first `visibleActions` (5, icon-only ones counted) are outline buttons at size
+ * `sm`, or ghost icon buttons with `iconOnly`, and the rest go in a ghost "More actions" menu,
+ * which opens on the pointer going down. They are drawn once, after the recipients, and the layout
+ * puts them beside the subject on a wide header. Below 480px of the header's own width they fold to
+ * the first and "More" and stay under the recipients, aligned to the start, where they are read;
+ * the face drops to `sm` and the indent goes. Crossing 480px moves them and remounts nothing, so a
+ * focused action and an open "More" stay. Pressing one calls `onAction` with its key. One worded
+ * action may carry emphasis (`primary`, the first that sets it): it is the primary button at size
+ * `sm` while it is a button, narrow too, and an ordinary row in "More". There is no destructive
  * look: a delete is a ghost icon button. A disabled action with a reason stays focusable and says
  * why: a button by the shipped `disabledReason`, a row in "More" by being described by its reason,
  * faded, and choosing nothing (the menu part writes the row's `aria-disabled` itself, so the row
@@ -339,12 +341,18 @@ export function MessageHeader({
         );
     }
 
+    // The one emphasised action: the first worded action that asks for it.
+    const emphasis = actions.find((action) => action.primary === true && !action.iconOnly)?.key;
+    /** A button's look: ghost with no words, primary for the emphasised action, else outline. */
+    const variantOf = (action: MessageAction): 'ghost' | 'default' | 'outline' =>
+        action.iconOnly ? 'ghost' : action.key === emphasis ? 'default' : 'outline';
+
     /** One of the row's buttons; `trigger` draws it as the trigger of its children's menu. */
     function actionButton(action: MessageAction, trigger: boolean): ReactNode {
         const Icon = action.icon;
         const own = {
             type: 'button' as const,
-            variant: action.iconOnly ? ('ghost' as const) : ('outline' as const),
+            variant: variantOf(action),
             size: action.iconOnly ? ('icon-sm' as const) : ('sm' as const),
             'aria-label': action.iconOnly ? action.label : undefined,
             'data-action': action.key,
