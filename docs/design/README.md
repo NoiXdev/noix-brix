@@ -55,7 +55,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-24-workflow-builder.html`                                     | a workflow builder and a rule builder, two new families: approved 2026-12-25                            | —    |
 | `stage-25-charts-and-graphs.html`                                    | the remaining chart and diagram kinds, nine new families: approved on 2026-12-25                        | —    |
 | `stage-26-availability-press.html`                                   | block press in the availability grid's day columns and phone bars, coloured titles: approved 2026-12-25 | —    |
-| `stage-27-stat-tile-edge.html`                                       | an accent edge on the stat tile's start side in a state tone (#228): proposed, not approved             | —    |
+| `stage-27-stat-tile-edge.html`                                       | an accent edge on the stat tile's start side in a state tone (#228): approved 2026-12-26                | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                                | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                               | —    |
@@ -11778,3 +11778,12 @@ unchanged, so no page was made. The hit area is the block's sibling rather than 
 because the block's `overflow-hidden` box clips a child's hit-testing as well as its paint. Both packages, with
 suites in each and core's; the "Two benches" block of both playground pages has an "Open a job on
 one press" checkbox. What no browser has seen is in `docs/residuals.md`.
+
+## Stage 27: an accent edge on the stat tile (`stage-27-stat-tile-edge.html`, 2026-12-26)
+
+**Status: approved on 2026-12-26.** The owner took every recommendation on the page (E-1 A to
+E-6 A): `edge?: StateTone` alone; a 3px inline-start border with the start padding reduced to
+13px; the edge inside the ring, at full strength on the hover ground and under focus; no edge
+while the tile loads or is in error; the tone draws the edge and nothing else; the tile size
+only, not the summary. Every edge is a status dot entry against `--card` and the page already,
+so no contract entry arrives.
