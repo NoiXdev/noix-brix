@@ -230,7 +230,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 2307,
+    "lines": 2311,
     "roles": 42,
     "source": "brix",
     "tests": 3
@@ -334,7 +334,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 30,
     "fixed": 0,
-    "lines": 17941,
+    "lines": 17989,
     "roles": 119,
     "source": "brix",
     "tests": 17
@@ -446,7 +446,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 1620,
+    "lines": 1670,
     "roles": 2,
     "source": "brix",
     "tests": 1
@@ -526,7 +526,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
     "fixed": 0,
-    "lines": 1234,
+    "lines": 1250,
     "roles": 5,
     "source": "brix",
     "tests": 1
@@ -562,7 +562,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
     "fixed": 0,
-    "lines": 2603,
+    "lines": 2607,
     "roles": 35,
     "source": "brix",
     "tests": 2
@@ -698,7 +698,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 7,
     "fixed": 0,
-    "lines": 1516,
+    "lines": 1545,
     "roles": 14,
     "source": "brix",
     "tests": 2
@@ -830,7 +830,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 9,
     "fixed": 0,
-    "lines": 4175,
+    "lines": 4179,
     "roles": 28,
     "source": "brix",
     "tests": 7
@@ -1018,7 +1018,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 3077,
+    "lines": 3139,
     "roles": 7,
     "source": "brix",
     "tests": 2
@@ -1210,7 +1210,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 1123,
+    "lines": 1218,
     "roles": 23,
     "source": "brix",
     "tests": 1
@@ -1308,7 +1308,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 2515,
+    "lines": 2519,
     "roles": 34,
     "source": "brix",
     "tests": 3
@@ -1422,7 +1422,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 9,
     "fixed": 0,
-    "lines": 2520,
+    "lines": 2577,
     "roles": 15,
     "source": "brix",
     "tests": 5
