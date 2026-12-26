@@ -8443,6 +8443,40 @@ they leave. Figures are the gate's own maths, in house order where six are given
 - **A node's corner radius and its 4px start edge do not follow the zoom**, so at 25% a card is a
   50×16 box with 12px corners: what keeps the rings at 2px keeps these at their size too.
 
+## Network graph: what no browser has seen, and what is left
+
+- **No browser has rendered the family.** The pills, the links' layer at the zoom with a `viewBox`
+  at zoom 1 and `non-scaling-stroke`, the arrowheads drawn at 1/zoom, the badges, the plates, the
+  submenu and the box written `dir="ltr"` round a mirrored canvas are read from inline styles in
+  jsdom only.
+- **The arrows walk the drawn centres**, which jsdom does not lay out: the suites pin the walk on
+  stored positions, and a force layout's walk is core's figures only. The force layout's spread is
+  pinned in core (the thirteen-node parts map fits a 1200 by 800 box at 76%, a 500-node tree at 26%,
+  over the 25% floor, with no two pills touching, and a new node beside the far stored node it
+  hangs off, within one and a half links), not seen.
+- **A link's label plate is sized from its character count** (6.2px a character), not measured, so
+  a server draws it the same; a wide or a narrow font overflows it or leaves room.
+- **The pan, the wheel and the minimap** are driven in no suite; a pinch is not handled at all, by
+  the owner's acceptance.
+- **Editing is not built** (stage 25h), by the owner's acceptance: no move, link, rename, add,
+  remove, pin, history or "Lay out again", and nothing emits a `GraphChange`.
+- **The focus ring keeps the recipe's 2px gap**, not X-8's 1px, by the owner's acceptance.
+- **Escape does not clear a drawn path**, by the owner's acceptance: it cancels a pick, and the
+  menu's Clear the path clears a path.
+- **The legend's dots sit on the page**, and no entry reads them there: the `series` entry
+  measures the five roles against `--card` only, which is the pill's ground for a node's dot.
+- **A hidden group's legend toggle under the pointer** draws `--muted-foreground` on `--muted`,
+  the badge hue `neutral`'s pairing, which no entry measures (5.05 at worst, kingfisher light),
+  as the line chart's legend does.
+- **The phone layout** follows `useBreakpoint('md')`, which a server and jsdom answer as wide, so a
+  phone's first paint after hydration draws the canvas until the breakpoint is read.
+- **`Dropdown`'s submenus follow the menu engine's left to right.** `RowActionsMenu` reads the
+  page's direction as it opens (or takes `dir`), so a row menu's submenu opens with ArrowLeft on a
+  right-to-left page; `Dropdown` passes no direction to its `MenuRoot`, so its submenu still opens
+  with ArrowRight there unless the application provides one to the engine. Left as it is.
+- **A submenu draws command rows only.** A `RowLinkAction` given among a `RowSubmenuAction`'s
+  `children`, which the type does not allow, is left out rather than drawn.
+
 ## Gantt chart: what no browser has seen, and what is left
 
 - **Nothing of the family has been seen in a browser.** The rows, the bars, the connectors, the

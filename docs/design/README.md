@@ -11762,6 +11762,85 @@ say, or says otherwise:
 - **A step's range never reads past the largest value**: a threshold above the data reads up
   to it ("Step: 1 to 1 of 1", core's `heatmapStepRange`).
 
+### Stage 25, N: the network graph, read-only (25g), as built (2026-12-26)
+
+**Status: the read-only half built in both packages**; editing (N-9) is stage 25h. `NetworkGraph`
+is in the barrel of both packages with the types `GraphDocument`, `GraphNode`, `GraphEdge`,
+`GraphPosition`, `GraphView`, `GraphChange` and `GraphLoadReport`. Core holds the object and its
+walks in `networkGraph.ts`: `isGraphDocument`, `graphDrawn`, `graphLoadReport` and
+`graphUsablePositions` (a stored position with a coordinate that is not finite is ignored); the two
+layouts, `graphForceLayout` (300 seeded steps of spring and charge with cooling, each free node
+started from a hash of its key, no trigonometry, the layered layout above 500 nodes; a free node
+linked to a stored one starts beside it and is drawn toward it, and the free nodes are then scaled
+so the median link that moves is `length`, shortened past 170 nodes, each about its home, the
+stored node it hangs off, or the middle of the nodes no stored one reaches; then they are pushed
+apart where two pills would touch, by a pass that compares only the nodes in neighbouring cells of
+a grid one pill wide and high, `networkGraphSeparate.ts`, private to core) and `graphLayeredLayout` (longest-path layers with loops
+turned round in node order, barycentre sweeps, down or across, its free nodes pushed off the stored
+ones); `graphCentres`, which keeps every stored position under `free` and only the pinned ones
+under `force` and `layered`, and `graphDraw`, which cuts every link at both pills, bows parallel
+links apart, gives a directed one its arrow's tip and mirrors for right to left, so the reading
+direction never runs the layout again (`graphLayout` is the two together); and `graphArrowPath`
+(an arrowhead at a zoom, never longer than two fifths of its link, `GRAPH_ARROW_SHARE`),
+`graphLinkWidths`, `graphFit`, `graphPath`, `graphNeighbours`, `graphAdjacency`, `graphNearest`,
+`graphArrowDirection`, `graphReadingOrder` (rows grouped within half a pill's height),
+`graphFilter` (a query, or `around`: one node and its neighbours by key, the node itself kept while
+its group is hidden), `graphGroups` and
+`graphGroupRole`. The family adds no contract entry: it names itself as a site of the twenty-five
+it reads. The legend's dots sit on the page and the `series` entry measures the five roles
+against `--card` only.
+
+**Labels.** `labels/network-graph.ts` holds 40 keys, 28 of them new; the zoom plate's four are
+named from `common.ts`, where the tree diagram's Fit and Zoom words live by name, and so are the
+charts' common words (`chartLoading`, `chartEmptyTitle`, `chartTableCaption`, `chartOther`, the
+Chart and Table choice's three) and the stat tile's Try again (`statTileRetry`).
+
+**Deviations from the page.**
+
+- **The canvas is the tree diagram's, by its class strings, not a shared private module.** The
+  pill, the head, the box, the zoom plate, the minimap and the hint bar are imported from
+  `tree-diagram/treeDiagramClasses.ts`; the zoom, pan and fit helpers are core's tree diagram ones.
+  The pan, the wheel, the minimap and the drawing in view are restated in the family. The
+  legend's toggle is every chart's `LEGEND_BUTTON` (`lib/chartReadout.ts`).
+- **Focus is the outset recipe's 2px gap**, as the page's N section says (the eighty-sixth of
+  `indicators`), not X-8's 1px gap, which is for a chart's marks.
+- **"Go to a neighbour" is a submenu**, drawn by `RowActionsMenu`'s new submenu row
+  (`RowSubmenuAction`, additive: a row with `children` and neither `handler` nor `href`), the menu
+  family's `MenuSub`. It reaches every host of the row menu (`RowActions`, `ContextMenu`, whose
+  `select` reports a submenu's rows, and the data table's). Its rows are commands only; a link row
+  given among them is not drawn. Enter, Space and the arrow into it in the reading direction open
+  it, the other arrow closes it onto its row, and Escape closes the whole menu. The menu engine
+  reads only a direction provider of its own, so `RowActionsMenu` takes `dir` (the graph passes
+  its own) and otherwise reads the computed direction of the element it belongs to as it opens,
+  in both packages: a submenu on a right-to-left page opens with ArrowLeft. `Dropdown` keeps the
+  engine's left to right (`docs/residuals.md`).
+- **A hinted row is named by its label alone, in every host.** The submenu's rows carry the rule
+  `fix(row-actions): name a hinted action by its label alone` (`e94e1d324`, on main before this
+  stage) gave the top-level rows: a row with a `hint` points `aria-labelledby` at its label and
+  `aria-describedby` at its hint, so a screen reader reads the hint once, as the description. It
+  is a deliberate change to every host of the row menu, `RowActions`, `ContextMenu`, the data
+  table's row menu and the network graph's, and the owner kept it: a host that read the hint as
+  part of the row's name now reads the label alone, and the hint after it.
+- **The head's Free, Force and Layered choice is built**, with `layout` as a model (`v-model:layout`,
+  `layout` with `onLayoutChange` and `defaultLayout`); it never writes the document, so there is
+  no "Lay out again".
+- **The legend draws five groups and "Other"**, which hides and shows every group past the fifth.
+- **`table="toggle"` and N-12's phone layout are built**: the Chart and Table choice draws the
+  table in the canvas's place, and under `md` the table is drawn first, the canvas behind the
+  choice. The table's caption is the charts' `{label}: the data`.
+- **The pick hint names all four arrows, Enter and Escape**; Escape cancels a pick and does not
+  clear a drawn path, which the menu's Clear the path does.
+- **An arrowhead keeps its size on screen at every zoom**, as the line does, but never passes two
+  fifths of its link, so a short link zoomed far out still shows its line.
+- **The view is fitted again when the layout choice changes**, and Chart after Table brings the
+  box's scroll back where the table found it. The first fit waits for a box that is still there a
+  task later, so a phone's first wide render, gone once the breakpoint is read, fits nothing and
+  the canvas is fitted when Chart is chosen.
+- **No pinch.** The wheel with Ctrl zooms; a touch pinch is not handled.
+- **Ten keys the page did not list**: a node's name without a group, its links' sentence, the
+  table's two heads, the menu's name, the legend's name, the layout choice's name, "Show every
+  node", Clear the path and the path hint.
+
 ## Stage 26: block press in the availability grid's other views (`stage-26-availability-press.html`, 2026-12-25)
 
 **Status: approved on 2026-12-25.** The owner took every recommendation on the page (E-1 A,
