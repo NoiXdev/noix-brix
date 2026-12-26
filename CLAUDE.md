@@ -3507,6 +3507,21 @@ code:
   `@vue-expect-error` is never used, because a check that is not strict reports it. A new door imports `attributes.d.ts` as a type (`entry.test.ts`),
   and a shipped file that reads `process` declares it, in the Vue and core packages and in the
   React one alike (each component package's `noBundlerGlobals.test.ts`).
+- **Every public component exports its props type beside it**, as `<Name>Props`, from the module
+  a consumer imports the component from (the root barrel or its door), under the same name in
+  both packages, because `parity:check` compares the type names a family's `index.ts` exports;
+  `src/propsTypes.test.ts` in each package walks `docs/api/` and fails on a component without
+  one. In Vue the interface lives in the family's `props.ts`, with every local type it names,
+  never in the `.vue` file: the component takes it with `import type` for `defineProps`, with
+  the `/* @vue-ignore */` pass-through left in `defineProps` itself, where `pnpm passthrough`
+  reads it, and the family's `index.ts` re-exports it from `./props`. A module the barrel or a
+  door reaches takes nothing but `default` from a `.vue` file, because a consumer's plain `tsc`
+  behind a shim that declares a `.vue` module's default export only fails on any other name
+  (TS2614); the Vue `src/propsTypes.test.ts` walks those modules and fails on one. A generic
+  component's interface takes its own type parameter (`InputProps<T>`), and the React twin takes
+  the same one where it has no use for it. `pnpm api` follows the import to read the members'
+  comments. `Button` and `CardTitle` also export their `cva` unions (`ButtonVariant`,
+  `ButtonSize`, `CardTitleSize`); any other size or kind is reachable as `<Name>Props['size']`.
 - **A part with a listener of its own states its order.** In new work, a listener of the part's
   own on an element a consumer's listeners reach is bound through
   `packages/vue/src/lib/consumerFirst.ts`, so a consumer's handler for the same event runs first;
