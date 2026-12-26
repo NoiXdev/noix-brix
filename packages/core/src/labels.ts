@@ -95,6 +95,7 @@ import { GANTT_CHART_LABELS } from './labels/gantt-chart';
 import { SORTABLE_TREE_LABELS } from './labels/sortable-tree';
 import { RULE_BUILDER_LABELS } from './labels/rule-builder';
 import { TREE_DIAGRAM_LABELS } from './labels/tree-diagram';
+import { WORKFLOW_BUILDER_LABELS } from './labels/workflow-builder';
 import { TIMER_CHIP_LABELS } from './labels/timer-chip';
 import { TOAST_LABELS } from './labels/toast';
 import { UPDATE_NOTICE_LABELS } from './labels/update-notice';
@@ -2672,6 +2673,230 @@ export interface UiLabels {
     treeDiagramRetry: string;
     /** The tree diagram's carry hint word for the inward arrow: into the node before. */
     treeDiagramKeyInto: string;
+    /** The workflow builder head's choice that shows the outline. */
+    workflowBuilderOutline: string;
+    /** The workflow builder head's choice that shows the canvas. */
+    workflowBuilderCanvas: string;
+    /** The name of the workflow builder's outline and canvas choice. */
+    workflowBuilderPresentation: string;
+    /** The workflow builder's undo button. */
+    workflowBuilderUndo: string;
+    /** The workflow builder's redo button. */
+    workflowBuilderRedo: string;
+    /** The canvas button that lays every block out again. */
+    workflowBuilderTidy: string;
+    /** The word before a workflow's trigger. */
+    workflowBuilderTrigger: string;
+    /** The trigger row of a workflow that has none yet. */
+    workflowBuilderChooseTrigger: string;
+    /** The row and the button that add a step to a list. */
+    workflowBuilderAddStep: string;
+    /** The "Add a step" menu's search field. */
+    workflowBuilderSearchSteps: string;
+    /** The "Add a step" menu while nothing matches what is typed. */
+    workflowBuilderNoMatch: string;
+    /** The heading of the builder's own kinds in the "Add a step" menu. */
+    workflowBuilderFlow: string;
+    /** A step menu's row that adds a step before it. */
+    workflowBuilderAddBefore: string;
+    /** A step menu's row that adds a step after it. */
+    workflowBuilderAddAfter: string;
+    /** A branching step menu's row that adds a branch. */
+    workflowBuilderAddBranch: string;
+    /** The badge of a condition's first branch. */
+    workflowBuilderIf: string;
+    /** The badge of a condition's further branch. */
+    workflowBuilderElseIf: string;
+    /** The badge of a condition's last branch. */
+    workflowBuilderElse: string;
+    /** The name of a condition step. */
+    workflowBuilderCondition: string;
+    /** The name of a step whose lanes run at the same time. */
+    workflowBuilderParallel: string;
+    /** The name of a loop over a list; takes `{list}`. */
+    workflowBuilderForEach: string;
+    /** The name of a step that waits for a while. */
+    workflowBuilderWait: string;
+    /** The name of a step that ends the workflow. */
+    workflowBuilderEnd: string;
+    /** The name of a switch step; takes `{value}`. */
+    workflowBuilderSwitch: string;
+    /** The badge of a switch's case branch. */
+    workflowBuilderCase: string;
+    /** The badge of a switch's last branch. */
+    workflowBuilderDefault: string;
+    /** A switch's summary: how many cases; takes `{count}`. */
+    workflowBuilderCases: string;
+    /** The name of a loop that repeats until its rules hold. */
+    workflowBuilderRepeatUntil: string;
+    /** The name of a loop that repeats a number of times; takes `{count}`. */
+    workflowBuilderRepeatTimes: string;
+    /** The label of a loop's body: the steps run for each item. */
+    workflowBuilderNextItem: string;
+    /** The name of a step that waits until a date and time. */
+    workflowBuilderWaitUntil: string;
+    /** The name of a step that waits for an event; takes `{event}`. */
+    workflowBuilderWaitForEvent: string;
+    /** The badge of a wait's timeout branch. */
+    workflowBuilderTimeout: string;
+    /** The name of a wait's timeout setting. */
+    workflowBuilderTimeoutAfter: string;
+    /** A parallel step's summary: it goes on when every lane is done. */
+    workflowBuilderJoinAll: string;
+    /** A parallel step's summary: it goes on when the first lane is done. */
+    workflowBuilderJoinFirst: string;
+    /** The name of a try step, and the badge of its first branch. */
+    workflowBuilderTry: string;
+    /** The badge of an error branch, and the name of what an error does. */
+    workflowBuilderOnError: string;
+    /** A step's badge: how many times it is retried; takes `{count}`. */
+    workflowBuilderRetries: string;
+    /** The name of the setting for what an error does after the retries. */
+    workflowBuilderIfItFails: string;
+    /** An error's choice: the workflow stops. */
+    workflowBuilderStop: string;
+    /** An error's choice: the workflow goes on. */
+    workflowBuilderGoOn: string;
+    /** An error's choice: the step's error branch runs. */
+    workflowBuilderErrorBranch: string;
+    /** The name of a step that runs another workflow; takes `{workflow}`. */
+    workflowBuilderRunWorkflow: string;
+    /** The summary of a step that waits for the workflow it runs. */
+    workflowBuilderWaitsForIt: string;
+    /** An end's outcome: done. */
+    workflowBuilderOutcomeDone: string;
+    /** An end's outcome: failed; takes `{message}`. */
+    workflowBuilderOutcomeFailed: string;
+    /** An end's outcome: cancelled. */
+    workflowBuilderOutcomeCancelled: string;
+    /** The name of the data picker's list. */
+    workflowBuilderPickData: string;
+    /** The data picker's search field. */
+    workflowBuilderSearchData: string;
+    /** A template field's control that puts a field of an earlier step into the text. */
+    workflowBuilderInsertField: string;
+    /** A step's problem: a reference to a step that does not run before it. */
+    workflowBuilderOutOfScope: string;
+    /** A step's problem: a reference to a field an earlier step does not give. */
+    workflowBuilderNotOutput: string;
+    /** A step's problem: a slot under its fewest; takes `{kind}` and `{slot}`. */
+    workflowBuilderSlotNeedsOne: string;
+    /** A repeat-until step's problem: it has no most. */
+    workflowBuilderNeedsMax: string;
+    /** A branching step's summary: how many branches; takes `{count}`. */
+    workflowBuilderBranches: string;
+    /** A step menu's row that copies it. */
+    workflowBuilderDuplicate: string;
+    /** A step menu's row that turns it off. */
+    workflowBuilderTurnOff: string;
+    /** A step menu's row that turns it on again. */
+    workflowBuilderTurnOn: string;
+    /** The badge of a step that is turned off, and its switch. */
+    workflowBuilderOff: string;
+    /** The badge and the callout heading that count the problems; takes `{count}`. */
+    workflowBuilderProblems: string;
+    /** The callout line under the problems count. */
+    workflowBuilderCannotRun: string;
+    /** The badge and the problem of a step after an end. */
+    workflowBuilderNeverRuns: string;
+    /** The badge of a step of a kind the builder does not know. */
+    workflowBuilderUnknown: string;
+    /** An unknown step's title and problem; takes `{kind}`. */
+    workflowBuilderUnknownStep: string;
+    /** The badge of a block the canvas placed because it had no position. */
+    workflowBuilderPlaced: string;
+    /** The name of a step's note field. */
+    workflowBuilderNote: string;
+    /** The heading of a step's settings in its side panel. */
+    workflowBuilderSettings: string;
+    /** The line of a workflow with no steps yet. */
+    workflowBuilderEmpty: string;
+    /** The refusal of a drop on a step that holds no steps. */
+    workflowBuilderHoldsNothing: string;
+    /** A run's status of a step that is done; takes `{time}`. */
+    workflowBuilderStatusDone: string;
+    /** A run's status of a step that is running. */
+    workflowBuilderStatusRunning: string;
+    /** A run's status of a step that waits; takes `{time}`. */
+    workflowBuilderStatusWaiting: string;
+    /** A run's status of a step that failed; takes `{message}`. */
+    workflowBuilderStatusFailed: string;
+    /** A run's status of a step that was skipped. */
+    workflowBuilderStatusSkipped: string;
+    /** A run's word on a branch that was not taken. */
+    workflowBuilderNotTaken: string;
+    /** The callout of a workflow a newer builder wrote. */
+    workflowBuilderNewerVersion: string;
+    /** The name of a step's menu of actions; takes `{label}`. */
+    workflowBuilderMenu: string;
+    /** A step menu's row and the side panel's button that delete it. */
+    workflowBuilderDelete: string;
+    /** The badge of a parallel step's lane. */
+    workflowBuilderLane: string;
+    /** The name of a loop's list setting. */
+    workflowBuilderList: string;
+    /** The name of a repeat step's count setting. */
+    workflowBuilderTimes: string;
+    /** The name of a repeat-until step's most setting. */
+    workflowBuilderMax: string;
+    /** The name of a wait's duration setting. */
+    workflowBuilderFor: string;
+    /** The name of a wait-until step's date and time setting. */
+    workflowBuilderAt: string;
+    /** The name of a wait's event setting. */
+    workflowBuilderEvent: string;
+    /** The name of a parallel step's join setting. */
+    workflowBuilderJoin: string;
+    /** The name of a sub-flow step's workflow setting. */
+    workflowBuilderWorkflow: string;
+    /** The name of an end's outcome setting. */
+    workflowBuilderOutcome: string;
+    /** The name of an end's message setting. */
+    workflowBuilderMessage: string;
+    /** The name of a step's retry count setting. */
+    workflowBuilderAttempts: string;
+    /** The name of a step's wait between retries. */
+    workflowBuilderRetryWait: string;
+    /** A duration in minutes; takes `{count}`. */
+    workflowBuilderMinutes: string;
+    /** A duration in hours; takes `{count}`. */
+    workflowBuilderHours: string;
+    /** A duration in days; takes `{count}`. */
+    workflowBuilderDays: string;
+    /** The name of a duration's unit choice. */
+    workflowBuilderUnit: string;
+    /** A duration's unit choice: minutes. */
+    workflowBuilderUnitMinutes: string;
+    /** A duration's unit choice: hours. */
+    workflowBuilderUnitHours: string;
+    /** A duration's unit choice: days. */
+    workflowBuilderUnitDays: string;
+    /** A step's problem: a required setting is empty; takes `{field}`. */
+    workflowBuilderRequired: string;
+    /** A step's problem: its event is no longer offered. */
+    workflowBuilderEventGone: string;
+    /** A step's problem: its workflow is no longer offered. */
+    workflowBuilderWorkflowGone: string;
+    /** A branch's problem: one of its rules is not finished. */
+    workflowBuilderRulesProblem: string;
+    /** The name of a switch step's value setting. */
+    workflowBuilderValue: string;
+    /** An end's outcome choice: failed. */
+    workflowBuilderFailed: string;
+    /** A wait for an event's summary: its timeout; takes `{duration}`. */
+    workflowBuilderTimeoutSummary: string;
+    /** A step's problem: another step holds its key. */
+    workflowBuilderDuplicateKey: string;
+    /** A branch menu row: move the branch before the one above it in its slot. */
+    workflowBuilderMoveUp: string;
+    /** A branch menu row: move the branch after the one below it in its slot. */
+    workflowBuilderMoveDown: string;
+    /** The step panel's name for how the wait grows between retries. */
+    workflowBuilderBackoff: string;
+    /** A retry waits as long each time. */
+    workflowBuilderBackoffFixed: string;
+    /** A retry waits twice as long as the one before. */
+    workflowBuilderBackoffDouble: string;
 }
 
 /**
@@ -2779,6 +3004,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SORTABLE_TREE_LABELS,
     ...RULE_BUILDER_LABELS,
     ...TREE_DIAGRAM_LABELS,
+    ...WORKFLOW_BUILDER_LABELS,
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the

@@ -269,3 +269,59 @@ export const chartMarkPosition: UiLabels['chartMarkPosition'] = '{index} of {cou
 
 /** The `chartTableCaption` label's English default. */
 export const chartTableCaption: UiLabels['chartTableCaption'] = '{label}: the data';
+/** The `treeDiagramFit` label's English default, read by the tree diagram and the workflow builder. */
+export const treeDiagramFit: UiLabels['treeDiagramFit'] = 'Fit to the box';
+
+/** The `treeDiagramZoom` label's English default, read by the tree diagram and the workflow builder. */
+export const treeDiagramZoom: UiLabels['treeDiagramZoom'] = 'Zoom {percent}%';
+
+/** The `sortableTreeHintInto` label's English default, read by the sortable tree and the workflow builder. */
+export const sortableTreeHintInto: UiLabels['sortableTreeHintInto'] = 'into the row above';
+
+/** The `ruleBuilderEmptyRule` label's English default, read by the rule builder and the workflow builder. */
+export const ruleBuilderEmptyRule: UiLabels['ruleBuilderEmptyRule'] = 'Field: Not set';
+
+/** The `ruleBuilderAnd` label's English default, read by the rule builder and the workflow builder. */
+export const ruleBuilderAnd: UiLabels['ruleBuilderAnd'] = 'and';
+
+/** The `ruleBuilderOr` label's English default, read by the rule builder and the workflow builder. */
+export const ruleBuilderOr: UiLabels['ruleBuilderOr'] = 'or';
+
+/** The `ruleBuilderYes` label's English default, read by the rule builder and the workflow builder. */
+export const ruleBuilderYes: UiLabels['ruleBuilderYes'] = 'Yes';
+
+/** The `ruleBuilderNo` label's English default, read by the rule builder and the workflow builder. */
+export const ruleBuilderNo: UiLabels['ruleBuilderNo'] = 'No';
+
+/** The `ruleBuilderField` label's English default, read by the rule builder and the workflow builder. */
+export const ruleBuilderField: UiLabels['ruleBuilderField'] = 'Field';
+
+/** The `ruleBuilderIs` label's English default, read by the rule builder and the workflow builder. */
+export const ruleBuilderIs: UiLabels['ruleBuilderIs'] = 'is';
+
+/** The `ruleBuilderIsNot` label's English default, read by the rule builder and the workflow builder. */
+export const ruleBuilderIsNot: UiLabels['ruleBuilderIsNot'] = 'is not';
+
+/** The `ruleBuilderContains` label's English default, read by the rule builder and the workflow builder. */
+export const ruleBuilderContains: UiLabels['ruleBuilderContains'] = 'contains';
+
+/** The `ruleBuilderIsMoreThan` label's English default, read by the rule builder and the workflow builder. */
+export const ruleBuilderIsMoreThan: UiLabels['ruleBuilderIsMoreThan'] = 'is more than';
+
+/** The `ruleBuilderIsLessThan` label's English default, read by the rule builder and the workflow builder. */
+export const ruleBuilderIsLessThan: UiLabels['ruleBuilderIsLessThan'] = 'is less than';
+
+/** The `ruleBuilderIsBefore` label's English default, read by the rule builder and the workflow builder. */
+export const ruleBuilderIsBefore: UiLabels['ruleBuilderIsBefore'] = 'is before';
+
+/** The `ruleBuilderIsAfter` label's English default, read by the rule builder and the workflow builder. */
+export const ruleBuilderIsAfter: UiLabels['ruleBuilderIsAfter'] = 'is after';
+
+/** The `ruleBuilderHasAnyOf` label's English default, read by the rule builder and the workflow builder. */
+export const ruleBuilderHasAnyOf: UiLabels['ruleBuilderHasAnyOf'] = 'has any of';
+
+/** The `ruleBuilderIsEmpty` label's English default, read by the rule builder and the workflow builder. */
+export const ruleBuilderIsEmpty: UiLabels['ruleBuilderIsEmpty'] = 'is empty';
+
+/** The `ruleBuilderIsNotEmpty` label's English default, read by the rule builder and the workflow builder. */
+export const ruleBuilderIsNotEmpty: UiLabels['ruleBuilderIsNotEmpty'] = 'is not empty';

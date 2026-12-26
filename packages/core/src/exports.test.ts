@@ -397,6 +397,30 @@ describe('package exports', () => {
         expect(Object.keys(barrel.RECURRENCE_FIELD_LABELS)).toContain('recurrenceNone');
     });
 
+    it("offers the workflow builder's model, catalogue and labels from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'applyWorkflowChange',
+            'defineWorkflowCatalogue',
+            'migrateWorkflow',
+            'workflowRows',
+            'workflowLayout',
+            'workflowConnectors',
+            'workflowProblems',
+            'workflowScope',
+            'workflowLoadReport',
+            'workflowUndo',
+            'workflowRedo',
+            'workflowNudge',
+            'workflowRefStep',
+            'workflowTemplateRefs',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(barrel.WORKFLOW_VERSION).toBe(1);
+        expect(Object.keys(barrel.WORKFLOW_BUILDER_LABELS)).toHaveLength(150);
+    });
+
     it("offers the rule builder's model and labels from the barrel", async () => {
         const barrel = await import('./index');
         for (const name of [

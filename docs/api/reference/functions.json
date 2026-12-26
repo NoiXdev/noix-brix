@@ -2293,6 +2293,439 @@
         ]
       },
       {
+        "id": "workflow",
+        "title": "Workflow",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "applyWorkflowChange",
+            "kind": "function",
+            "signature": "(doc: WorkflowDocument, edit: WorkflowEdit, catalogue?: WorkflowCatalogue<unknown>) => WorkflowEditResult | null",
+            "value": null,
+            "description": "Applies an edit and returns the next object and its change, or `null` when the edit changes nothing (a key no step holds, a branch its slot has no room for). The object given is never changed, and the next object is a copy that changes only the paths the edit touches: an add writes the new steps' positions and those of the blocks that made room, a move the moved steps', a place the one block's, a remove drops the removed steps', and \"Tidy up\" writes every position. Every other edit leaves `canvas` as it was, so a step placed on load stays placed (and badged) until it is moved or placed. A `view` or `collapse` edit touches only `view` and `collapsed`."
+          },
+          {
+            "name": "emptyWorkflow",
+            "kind": "function",
+            "signature": "() => WorkflowDocument",
+            "value": null,
+            "description": "An empty workflow: no trigger, no steps."
+          },
+          {
+            "name": "emptyWorkflowHistory",
+            "kind": "function",
+            "signature": "() => WorkflowHistory",
+            "value": null,
+            "description": "An empty history."
+          },
+          {
+            "name": "isWorkflowData",
+            "kind": "function",
+            "signature": "(value: unknown) => value is WorkflowDataRef",
+            "value": null,
+            "description": "Whether a value is a reference (`{ \"$data\": \"…\" }`)."
+          },
+          {
+            "name": "migrateWorkflow",
+            "kind": "function",
+            "signature": "(input: unknown) => WorkflowDocument",
+            "value": null,
+            "description": "Reads a saved object as this version's shape: version 1 is returned as it is (the same object), a missing version is read as 1, and anything that is not an object is an empty workflow. A newer version is returned as it is too, and the builder draws it read-only (`workflowIsNewer`)."
+          },
+          {
+            "name": "WORKFLOW_BLOCK",
+            "kind": "constant",
+            "signature": "Readonly<{ width: 232; height: 60; }>",
+            "value": null,
+            "description": "A block's size on the canvas at 100%."
+          },
+          {
+            "name": "WORKFLOW_BUILT_IN_KINDS",
+            "kind": "constant",
+            "signature": "readonly string[]",
+            "value": null,
+            "description": "The built-in kinds a person can add, in the order the \"Add a step\" menu lists them."
+          },
+          {
+            "name": "WORKFLOW_HISTORY_LIMIT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "50",
+            "description": "The most changes undo goes back."
+          },
+          {
+            "name": "WORKFLOW_KINDS",
+            "kind": "constant",
+            "signature": "Readonly<Record<string, WorkflowKindSpec>>",
+            "value": null,
+            "description": "The built-in kinds and their slots (section K of the approved page)."
+          },
+          {
+            "name": "WORKFLOW_NUDGE",
+            "kind": "constant",
+            "signature": "Readonly<{ step: 8; far: 40; }>",
+            "value": null,
+            "description": "How far Alt with an arrow moves a block, and Alt with Shift."
+          },
+          {
+            "name": "WORKFLOW_PITCH",
+            "kind": "constant",
+            "signature": "number",
+            "value": "104",
+            "description": "The height a new block makes room by: one block and its gap."
+          },
+          {
+            "name": "WORKFLOW_TRIGGER_KEY",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'trigger'",
+            "description": "What a step's id is in the outline's tree for the trigger."
+          },
+          {
+            "name": "WORKFLOW_VERSION",
+            "kind": "constant",
+            "signature": "number",
+            "value": "1",
+            "description": "The version of the saved object this builder writes."
+          },
+          {
+            "name": "workflowAccepts",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "Whether a carried step may go under `parentKey` in the outline's tree: the top list (`null`) or a branch, never a step (a step holds branches, not steps) and never the trigger. On top of the structure, the step's catalogue entry's `accepts` and the caller's `accepts` are asked; a string is the reason a place is refused. Only `true` is a place the carry offers."
+          },
+          {
+            "name": "workflowCanRemoveBranch",
+            "kind": "function",
+            "signature": "(doc: WorkflowDocument, key: string, catalogue?: WorkflowCatalogue<unknown>) => boolean",
+            "value": null,
+            "description": "Whether a branch may be removed: its slot keeps at least its fewest (`min`) without it. A condition's only if, a loop's body and a parallel block's second lane are refused."
+          },
+          {
+            "name": "workflowCarryRows",
+            "kind": "function",
+            "signature": "(rows: readonly WorkflowRow[]) => WorkflowRow[]",
+            "value": null,
+            "description": "The outline's rows a carry walks: the steps and the branches only, never the trigger or an \"Add a step\" row, so a place's index is the step's index in its list."
+          },
+          {
+            "name": "workflowConnectors",
+            "kind": "function",
+            "signature": "(doc: WorkflowDocument, positions: Record<string, WorkflowPoint>, catalogue?: WorkflowCatalogue<unknown>) => WorkflowConnector[]",
+            "value": null,
+            "description": "The connectors the structure draws between the positions: from each step to the next in its list, from a step to the first step of each branch (or the branch's empty place), from the last of each branch back to the join, and from a join on to the next step. A connector with a stored bend runs through its points."
+          },
+          {
+            "name": "workflowDataRefs",
+            "kind": "function",
+            "signature": "(value: unknown) => string[]",
+            "value": null,
+            "description": "Every reference a value holds, at any depth."
+          },
+          {
+            "name": "workflowDuplicateKeys",
+            "kind": "function",
+            "signature": "(doc: WorkflowDocument) => string[]",
+            "value": null,
+            "description": "The keys two or more steps or branches hold, each once."
+          },
+          {
+            "name": "workflowEntry",
+            "kind": "function",
+            "signature": "<Form>(step: WorkflowStep, catalogue: WorkflowCatalogue<Form> | undefined) => WorkflowKindEntry<Form> | undefined",
+            "value": null,
+            "description": "The catalogue entry a step is drawn from: its trigger, action, event or kind."
+          },
+          {
+            "name": "workflowFind",
+            "kind": "function",
+            "signature": "(doc: WorkflowDocument, key: string) => WorkflowFound | undefined",
+            "value": null,
+            "description": "Finds a step or a branch by its key (the first, if two hold it)."
+          },
+          {
+            "name": "workflowHistoryRecord",
+            "kind": "function",
+            "signature": "(history: WorkflowHistory, before: WorkflowDocument, change: WorkflowChange, limit?: number) => WorkflowHistory",
+            "value": null,
+            "description": "The history after a change: an undoable change remembers the object before it (at most `limit`) and clears what redo had; a `view` or `collapse` change is skipped."
+          },
+          {
+            "name": "workflowIsNewer",
+            "kind": "function",
+            "signature": "(doc: WorkflowDocument) => boolean",
+            "value": null,
+            "description": "Whether a newer builder wrote the object, which this one draws read-only."
+          },
+          {
+            "name": "workflowKeys",
+            "kind": "function",
+            "signature": "(doc: WorkflowDocument) => Set<string>",
+            "value": null,
+            "description": "Every key a step or a branch holds, the trigger's included."
+          },
+          {
+            "name": "workflowKnows",
+            "kind": "function",
+            "signature": "(step: WorkflowStep, catalogue?: WorkflowCatalogue<unknown>) => boolean",
+            "value": null,
+            "description": "Whether the builder knows a step: a built-in kind (a trigger and an action whose type the catalogue lists, when one is given), or a kind of the catalogue's."
+          },
+          {
+            "name": "workflowLayout",
+            "kind": "function",
+            "signature": "(doc: WorkflowDocument, catalogue?: WorkflowCatalogue<unknown>) => WorkflowLayout",
+            "value": null,
+            "description": "The series-parallel layout (W-6 A): a list is a column; a fork's branches stand side by side under it and join again below; a body stands under its loop; an aside branch leaves to the inline end and the main path goes straight on. Pure, and the same on a server: it places a step that has no position, makes room for an added one, and is all of \"Tidy up\"."
+          },
+          {
+            "name": "workflowLayoutOf",
+            "kind": "function",
+            "signature": "(step: WorkflowStep, catalogue?: WorkflowCatalogue<unknown>) => WorkflowLayoutKind | undefined",
+            "value": null,
+            "description": "How a step's branches are drawn: its kind's layout, `aside` for a lone error branch."
+          },
+          {
+            "name": "workflowLoadReport",
+            "kind": "function",
+            "signature": "(doc: WorkflowDocument, catalogue?: WorkflowCatalogue<unknown>) => WorkflowLoadReport",
+            "value": null,
+            "description": "What a load finds in an object, without changing it."
+          },
+          {
+            "name": "workflowNewKey",
+            "kind": "function",
+            "signature": "(doc: WorkflowDocument, base: string) => string",
+            "value": null,
+            "description": "A key no step or branch holds yet, from `base` made a slug (no dots): `base`, else `base-2`, `base-3`, … `trigger` is never given. A key loaded with a dot keeps working; only new ones are dot-free."
+          },
+          {
+            "name": "workflowNewStep",
+            "kind": "function",
+            "signature": "(doc: WorkflowDocument, kind: string, type?: string, catalogue?: WorkflowCatalogue<unknown>) => WorkflowStep",
+            "value": null,
+            "description": "A new step of a kind, with the branches its slots need (a condition its if and its else, a loop its body, a parallel block two lanes, a try its error), its keys new in `doc`."
+          },
+          {
+            "name": "workflowNudge",
+            "kind": "function",
+            "signature": "(at: WorkflowPoint, pressed: string, shift: boolean, dir?: \"ltr\" | \"rtl\") => WorkflowPoint | null",
+            "value": null,
+            "description": "The position Alt with an arrow nudges a block to (W-12 A): 8px, 40px with Shift, ArrowLeft and ArrowRight in the reading direction, clamped to the canvas's start edges; `null` for any other key. The structure never changes."
+          },
+          {
+            "name": "workflowPositions",
+            "kind": "function",
+            "signature": "(doc: WorkflowDocument, catalogue?: WorkflowCatalogue<unknown>) => Record<string, WorkflowPoint>",
+            "value": null,
+            "description": "The position each step has: the stored one, else placed beside its predecessor."
+          },
+          {
+            "name": "workflowProblems",
+            "kind": "function",
+            "signature": "<Form>(doc: WorkflowDocument, catalogue?: WorkflowCatalogue<Form>, fields?: readonly RuleField[]) => WorkflowProblem[]",
+            "value": null,
+            "description": "Every problem of the workflow, in flow order: from the structure (an unknown step, a duplicate key, a slot under its fewest, a step after an end, a reference out of scope, a rule with a problem) and from the catalogue (an event or a workflow that is gone, a required setting, the caller's `validate`). Nothing is changed."
+          },
+          {
+            "name": "workflowRedo",
+            "kind": "function",
+            "signature": "(history: WorkflowHistory, current: WorkflowDocument) => { history: WorkflowHistory; doc: WorkflowDocument; change: WorkflowChange; } | null",
+            "value": null,
+            "description": "Redo: the object the last undo took back; `null` with none."
+          },
+          {
+            "name": "workflowRefInScope",
+            "kind": "function",
+            "signature": "(groups: readonly WorkflowScopeGroup[], path: string) => boolean",
+            "value": null,
+            "description": "Whether a reference is in a step's scope: it names a field the scope offers (`steps.parts.item`), or a field under one (`steps.parts.item.size`), of a step that runs before the step on its path. It is matched by its path, so a step key with a dot in it is read as written; a reference to a field the step does not output is out of scope, and so is one under a field whose own fields are listed but that names none of them."
+          },
+          {
+            "name": "workflowRefStep",
+            "kind": "function",
+            "signature": "(groups: readonly WorkflowScopeGroup[], path: string) => WorkflowScopeGroup | undefined",
+            "value": null,
+            "description": "The step of the scope a reference names by its head (`trigger`, `steps.<key>`), whether or not the step outputs the field, the longest head first, so a loaded dotted key is read as written."
+          },
+          {
+            "name": "workflowRows",
+            "kind": "function",
+            "signature": "(doc: WorkflowDocument, options?: { label?: (row: Omit<WorkflowRow, \"label\">) => string; adds?: boolean; }) => WorkflowRow[]",
+            "value": null,
+            "description": "The object flattened to the outline's rows, each naming its parent (`parentKey`), in flow order: the trigger first, then each step, its branches under it and their steps under those, and an \"Add a step\" row at the end of every list when `adds` is set. `label` gives a row's words."
+          },
+          {
+            "name": "workflowScope",
+            "kind": "function",
+            "signature": "<Form>(doc: WorkflowDocument, key: string, catalogue?: WorkflowCatalogue<Form>, labels?: { item?: string; index?: string; }) => WorkflowScopeGroup[]",
+            "value": null,
+            "description": "The data a step can pick (W-18 A): the trigger's outputs, every step's before it on its path (the steps before it in its list and in every list above it, never a sibling branch's), a loop's item and index inside its body only, and an event's outputs after it, grouped by step in flow order. A key no step holds reads every step before the end of the top list. A built-in control kind (a delay, a call, a loop after its body), and a step whose entry lists `outputs: []`, offers nothing and has a group with no fields, so a reference to it reads as a field it does not give (`notOutput`) rather than a step that does not run before; a trigger, an action, an event or a caller's kind whose outputs are not known (no catalogue, no entry, or no `outputs`) has an `open` group with no fields."
+          },
+          {
+            "name": "workflowSlots",
+            "kind": "function",
+            "signature": "(step: WorkflowStep, catalogue?: WorkflowCatalogue<unknown>) => readonly WorkflowSlotSpec[]",
+            "value": null,
+            "description": "The slots a step takes: its kind's, and an `error` slot on any step whose `onError` is `branch` or that holds an error branch already. An unknown kind takes the slots its branches name, so nothing under it is hidden."
+          },
+          {
+            "name": "workflowSlotsWithRoom",
+            "kind": "function",
+            "signature": "(step: WorkflowStep, catalogue?: WorkflowCatalogue<unknown>) => WorkflowSlotSpec[]",
+            "value": null,
+            "description": "The slots that could take one more branch of a step."
+          },
+          {
+            "name": "workflowSteps",
+            "kind": "function",
+            "signature": "(doc: WorkflowDocument) => WorkflowStep[]",
+            "value": null,
+            "description": "Every step of the workflow in flow order, the trigger first."
+          },
+          {
+            "name": "workflowTemplateRefs",
+            "kind": "function",
+            "signature": "(text: string) => string[]",
+            "value": null,
+            "description": "The references a template field's plain text holds as `{{path}}` tokens, in order: a token names a path as a `$data` reference does (`trigger…` or `steps.<key>…`); anything else between braces is text."
+          },
+          {
+            "name": "workflowUndo",
+            "kind": "function",
+            "signature": "(history: WorkflowHistory, current: WorkflowDocument) => { history: WorkflowHistory; doc: WorkflowDocument; change: WorkflowChange; } | null",
+            "value": null,
+            "description": "Undo: the object before the last undoable change, with the current view; `null` with none."
+          }
+        ],
+        "types": [
+          "WorkflowBranch",
+          "WorkflowCanvas",
+          "WorkflowChange",
+          "WorkflowConnector",
+          "WorkflowDataRef",
+          "WorkflowDocument",
+          "WorkflowDuration",
+          "WorkflowEdit",
+          "WorkflowEditResult",
+          "WorkflowFound",
+          "WorkflowHistory",
+          "WorkflowKindSpec",
+          "WorkflowLayout",
+          "WorkflowLoadReport",
+          "WorkflowPoint",
+          "WorkflowProblem",
+          "WorkflowRow",
+          "WorkflowRun",
+          "WorkflowRunStatus",
+          "WorkflowScopeField",
+          "WorkflowScopeGroup",
+          "WorkflowStep",
+          "WorkflowView"
+        ]
+      },
+      {
+        "id": "workflow-catalogue",
+        "title": "Workflow catalogue",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "defineWorkflowCatalogue",
+            "kind": "function",
+            "signature": "<Form = unknown>(entries: WorkflowCatalogueEntries<Form>) => WorkflowCatalogue<Form>",
+            "value": null,
+            "description": "Checks a catalogue (a type listed once per list, a kind once, a kind's slots once each, one `last` slot at most) and returns it frozen, every list present. Throws a `TypeError` naming the entry that is wrong."
+          }
+        ],
+        "types": [
+          "WorkflowCatalogue",
+          "WorkflowCatalogueEntries",
+          "WorkflowDataField",
+          "WorkflowKindEntry",
+          "WorkflowLayoutKind",
+          "WorkflowPlace",
+          "WorkflowReference",
+          "WorkflowScopeGroupLike",
+          "WorkflowSettingField",
+          "WorkflowSlotSpec"
+        ]
+      },
+      {
+        "id": "workflow-words",
+        "title": "Workflow words",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "workflowBranchBadge",
+            "kind": "function",
+            "signature": "<Form>(branch: WorkflowBranch, owner: WorkflowStep | undefined, catalogue: WorkflowCatalogue<Form> | undefined, labels: WorkflowBuilderLabels) => string",
+            "value": null,
+            "description": "A branch's badge: its slot's words (\"If\", \"Else\"), the caller's slot label, or its own label."
+          },
+          {
+            "name": "workflowBranchText",
+            "kind": "function",
+            "signature": "<Form>(doc: WorkflowDocument, branch: WorkflowBranch, catalogue: WorkflowCatalogue<Form> | undefined, labels: WorkflowWordsLabels) => string",
+            "value": null,
+            "description": "A branch's text after its badge: its rules in words, its case value, or its own label."
+          },
+          {
+            "name": "workflowDataWords",
+            "kind": "function",
+            "signature": "<Form>(doc: WorkflowDocument, key: string, value: unknown, catalogue?: WorkflowCatalogue<Form>) => string",
+            "value": null,
+            "description": "A reference's words: the picked field's name in the step's scope, else its path's last part."
+          },
+          {
+            "name": "workflowDurationWords",
+            "kind": "function",
+            "signature": "(duration: unknown, labels: WorkflowBuilderLabels) => string",
+            "value": null,
+            "description": "A duration in words: \"Days: 3\"."
+          },
+          {
+            "name": "workflowProblemWords",
+            "kind": "function",
+            "signature": "<Form>(doc: WorkflowDocument, problem: WorkflowProblem, catalogue: WorkflowCatalogue<Form> | undefined, labels: WorkflowBuilderLabels) => string",
+            "value": null,
+            "description": "A problem's sentence, which the row's second line and the callout draw."
+          },
+          {
+            "name": "workflowRunWords",
+            "kind": "function",
+            "signature": "(status: { status: WorkflowRunStatus; at?: string; message?: string; }, labels: WorkflowBuilderLabels) => string",
+            "value": null,
+            "description": "A run's word for a step's status: \"Done 10:42\", \"Waiting until 13 Dec\", \"Failed: …\"."
+          },
+          {
+            "name": "workflowSettingFields",
+            "kind": "function",
+            "signature": "<Form>(doc: WorkflowDocument, step: WorkflowStep, catalogue: WorkflowCatalogue<Form> | undefined, labels: WorkflowBuilderLabels) => WorkflowSettingField[]",
+            "value": null,
+            "description": "The settings the side panel draws for a step: its entry's `settings`, or the builder's own for a built-in kind. A field keyed `$type` is the step's catalogue type (a trigger's, an event's), written with the step and never into `settings`."
+          },
+          {
+            "name": "workflowStepSummary",
+            "kind": "function",
+            "signature": "<Form>(doc: WorkflowDocument, step: WorkflowStep | null | undefined, catalogue: WorkflowCatalogue<Form> | undefined, labels: WorkflowWordsLabels) => string",
+            "value": null,
+            "description": "A step's summary line: the caller's `summary` for its entry, or the builder's words."
+          },
+          {
+            "name": "workflowStepTitle",
+            "kind": "function",
+            "signature": "<Form>(doc: WorkflowDocument, step: WorkflowStep | null | undefined, catalogue: WorkflowCatalogue<Form> | undefined, labels: WorkflowBuilderLabels) => string",
+            "value": null,
+            "description": "A step's title: its entry's name, or the builder's words for its own kinds."
+          }
+        ],
+        "types": ["WorkflowWordsLabels"]
+      },
+      {
         "id": "crop-variant",
         "title": "Crop variant",
         "family": null,
@@ -4662,6 +5095,13 @@
             "signature": "Readonly<{ menuLinkNewTab: string; }>",
             "value": null,
             "description": "The labels the user menu family reads, with their English defaults."
+          },
+          {
+            "name": "WORKFLOW_BUILDER_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the workflow builder family reads, with their English defaults."
           }
         ],
         "types": [
@@ -4764,7 +5204,8 @@
           "TreeNavLabels",
           "UiLabels",
           "UpdateNoticeLabels",
-          "UserMenuLabels"
+          "UserMenuLabels",
+          "WorkflowBuilderLabels"
         ]
       },
       {

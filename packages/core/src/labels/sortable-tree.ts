@@ -5,6 +5,7 @@ import {
     sortableListHintDrop,
     sortableListKeySpace,
     sortableListRemoved,
+    sortableTreeHintInto,
     treeNavCancelledIn,
     treeNavCancelledTop,
     treeNavDroppedIn,
@@ -25,7 +26,7 @@ import {
 const sortableTree = {
     sortableTree: 'Actions for {label}',
     sortableTreeMoving: 'Moving {label}…',
-    sortableTreeHintInto: 'into the row above',
+    sortableTreeHintInto,
     sortableTreeEmpty: 'Nothing here yet.',
     treeNavMove,
     treeNavPickedUpIn,

@@ -222,6 +222,8 @@ const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
     messageReaderCc: 'The recipient list\'s term "Cc" is the same in French and English mail.',
     chatListOthers: 'The heading "Conversations" is the same word in French and English.',
     chatMessageName: "A message's name is only its two placeholders and a comma in both languages.",
+    workflowBuilderMessage: "An end step's message setting is the same noun in French.",
+    workflowBuilderUnitMinutes: "A duration's unit, minutes, is the same plural noun in French.",
 };
 
 /**
