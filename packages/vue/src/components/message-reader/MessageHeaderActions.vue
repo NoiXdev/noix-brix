@@ -348,7 +348,9 @@ ActionRow.props = ['action', 'place'];
                             @select="enter(action, $event)"
                         >
                             <ActionLabel :action="action" />
-                            <ChevronRightIcon aria-hidden="true" />
+                            <!-- The forward glyph follows the reading direction, as the back row's does. -->
+                            <ChevronLeftIcon v-if="dir === 'rtl'" aria-hidden="true" />
+                            <ChevronRightIcon v-else aria-hidden="true" />
                         </MenuItem>
                         <MenuSub v-else-if="opens(action)">
                             <MenuSubTrigger :disabled="shut(action)" :data-action="action.key">

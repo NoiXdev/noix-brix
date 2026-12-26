@@ -684,6 +684,9 @@ describe('MessageHeader', () => {
                 return d;
             };
             const back = () => document.querySelector<HTMLElement>('[data-message-header-back]');
+            /** The glyph at the end of the parent's row, which points the way in. */
+            const forward = () =>
+                row('move')!.lastElementChild?.querySelector('path')?.getAttribute('d');
             const rows = () =>
                 [...document.querySelectorAll('[role="menu"] [role="menuitem"]')].map(
                     (item) => item.getAttribute('data-action') ?? 'back',
@@ -703,6 +706,7 @@ describe('MessageHeader', () => {
                 const parent = row('move')!;
                 expect(parent.getAttribute('data-slot')).toBe('menu-item');
                 expect(parent.hasAttribute('aria-haspopup')).toBe(false);
+                expect(forward()).toBe(glyph(ChevronRightIcon));
                 parent.focus();
                 await press(parent, 'Enter');
                 expect(subPanel()).toBeNull();
@@ -729,14 +733,16 @@ describe('MessageHeader', () => {
                 expect(document.querySelector('[role="menu"]')).toBeNull();
             });
 
-            // Fails if: the back row's glyph or the arrows do not follow a right-to-left page.
-            it('mirrors the back row and the arrows on a right-to-left page', async () => {
+            // Fails if: the parent row's or the back row's glyph, or the arrows, do not follow a
+            // right-to-left page.
+            it('mirrors both glyphs and the arrows on a right-to-left page', async () => {
                 document.body.setAttribute('dir', 'rtl');
                 try {
                     stubResize();
                     const header = draw({ actions: [{ key: 'reply', label: 'Reply' }, MOVE] });
                     await resize(360);
                     await open(header.querySelector('[data-action="more"]')!);
+                    expect(forward()).toBe(glyph(ChevronLeftIcon));
                     row('move')!.focus();
                     await press(row('move'), 'ArrowRight');
                     expect(back()).toBeNull();
@@ -783,13 +789,16 @@ describe('MessageHeader', () => {
                 expect(document.activeElement).toBe(header.querySelector('[data-action="more"]'));
             });
 
+            // Eight actions: "More" holds delete, tag and move when wide, and all but reply when
+            // narrow, so the parent's row and a plain row are never the panel's first row, which
+            // is where a lost focus would fall back to.
+            const MANY: MessageAction[] = [...ACTIONS, { key: 'tag', label: 'Tag' }, MOVE];
+
             // Fails if: the header widening while the in-place view holds the focus leaves it on
-            // the page rather than on the parent's row, now a sub-menu row.
+            // the page, or on the panel's first row, rather than on the parent's row.
             it('hands the focus to the parent row when the header widens in the in-place view', async () => {
                 stubResize();
-                const header = draw({
-                    actions: [{ key: 'reply', label: 'Reply' }, ...ACTIONS.slice(1, 5), MOVE],
-                });
+                const header = draw({ actions: MANY });
                 await resize(360);
                 await open(header.querySelector('[data-action="more"]')!);
                 row('move')!.focus();
@@ -797,8 +806,59 @@ describe('MessageHeader', () => {
                 expect(document.activeElement).toBe(row('bench-one'));
                 await resize(720);
                 await settle();
+                expect(rows()).toEqual(['delete', 'tag', 'move']);
                 expect(document.activeElement).toBe(row('move'));
                 expect(row('move')!.getAttribute('data-slot')).toBe('menu-sub-trigger');
+            });
+
+            // Fails if: a row the focus left before the parent was entered takes it back on
+            // widening, rather than the parent's row.
+            it('hands the focus to the parent row, not to a row focused before it, on widening', async () => {
+                stubResize();
+                const header = draw({ actions: MANY });
+                await resize(360);
+                await open(header.querySelector('[data-action="more"]')!);
+                row('tag')!.focus();
+                await press(row('tag'), 'ArrowDown');
+                expect(document.activeElement).toBe(row('move'));
+                await press(row('move'), 'Enter');
+                expect(document.activeElement).toBe(row('bench-one'));
+                await resize(720);
+                await settle();
+                expect(document.activeElement).toBe(row('move'));
+            });
+
+            // Fails if: crossing 480px redraws a plain row of "More" that is not the first, or
+            // moves the focus off it, either way.
+            it('keeps the focus on a plain row that is not the first, either way', async () => {
+                stubResize();
+                const header = draw({ actions: MANY });
+                await resize(360);
+                await open(header.querySelector('[data-action="more"]')!);
+                row('tag')!.focus();
+                await resize(720);
+                await settle();
+                expect(document.activeElement).toBe(row('tag'));
+                await resize(360);
+                await settle();
+                expect(document.activeElement).toBe(row('tag'));
+            });
+
+            // Fails if: the header narrowing while a wide sub-panel holds the focus lands it on
+            // the panel's first row rather than on the parent's row, now an in-place row.
+            it("hands the focus to the parent's row when the header narrows with its sub-panel open", async () => {
+                stubResize();
+                const header = draw({ actions: MANY });
+                await resize(720);
+                await open(header.querySelector('[data-action="more"]')!);
+                row('move')!.focus();
+                await press(row('move'), 'Enter');
+                expect(subPanel()).not.toBeNull();
+                expect(document.activeElement).toBe(row('bench-one'));
+                await resize(360);
+                await settle();
+                expect(document.activeElement).toBe(row('move'));
+                expect(row('move')!.getAttribute('data-slot')).toBe('menu-item');
             });
         });
     });

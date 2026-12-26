@@ -9217,18 +9217,20 @@ the schemes match and such an address is dropped as the page's own, so this cost
   - **As a visible button, owner decision of 2026-12-26: it opens a menu of its children on that
     button and draws a trailing caret**, the shipped `ChevronDownIcon` at `size-3.5 shrink-0`
     (`MESSAGE_HEADER_CARET`), `aria-hidden`, in the button's own ink and at the gap the button
-    keeps between its glyph and its label, with no other styling. Enter, Space and ArrowDown open
-    it, `aria-expanded` says whether it is open, and a choice or Escape gives the focus back to the
-    button. In React it opens on the pointer going down, as every composed React menu does. Its
+    keeps between its glyph and its label, with no other styling. Only a parent that opens draws
+    it: a disabled parent and one with a `disabledReason` open nothing and draw no caret. Enter,
+    Space and ArrowDown open it, `aria-expanded` says whether it is open, and a choice or Escape
+    gives the focus back to the button. In React it opens on the pointer going down, as every composed React menu does. Its
     menu takes no reading direction, because it has no level to enter; a nested level would have
     to take it, as "More" does.
   - **On a narrow header, owner decision of 2026-12-26: the sub-panel replaces the panel in place,
     with a back row.** It is keyed on the header's own narrow state (under 480px of its width), not
     on the touch control size: the trouble is the width two side-by-side panels need (256px and
     256px at 375px), which the header already measures, and a touch kiosk with a wide header has
-    the room. The parent's row is an ordinary menu row with the family's chevron at its end; Enter,
-    Space, a press or the arrow into it in the reading direction show its children in place of
-    the panel's rows, under a back row, and move the focus to the first child. The back row is an
+    the room. The parent's row is an ordinary menu row with the family's chevron at its end,
+    pointing the way in (`ChevronLeftIcon` right to left, as the back row's glyph turns); Enter,
+    Space, a press or the arrow into it in the reading direction show its children in place of the
+    panel's rows, under a back row, and move the focus to the first child. The back row is an
     ordinary menu row with `ChevronLeftIcon` at its start (`ChevronRightIcon` right to left), at the
     "More" row's glyph size, showing the parent's label, and named "Back to {label}"
     (`messageReaderBack`, a new key in the label contract and the six catalogues); it, or the arrow
@@ -9238,8 +9240,10 @@ the schemes match and such an address is dropped as the page's own, so this cost
     left on the page. A visible parent whose menu is open and that folds into "More" loses its
     menu, as the engine unmounts it, and the focus goes to "More"; a "More" row that is redrawn (a
     parent's row between the in-place row and the sub-menu row) hands the focus to its new row, and
-    the in-place view, on widening, to its parent's row, else to the panel's first row. The open
-    menu itself is not carried over.
+    the in-place view, on widening, to its parent's row, else to the panel's first row; a wide
+    sub-panel that holds the focus as the header narrows hands it to its parent's row too. The
+    React engine hands a lost focus to the panel's first row on the way, which counts as lost. The
+    open menu itself is not carried over.
   - **Not verified in a browser**: the in-place view, the caret and the focus hand-over were
     settled in jsdom only.
 - **One action may carry emphasis** (#251), `primary: true`: it is the default (primary) button at

@@ -203,7 +203,8 @@ function names(
  * the first child, and the back row or the other arrow returns to the parent's row. Escape closes
  * "More" from either view, and the direction is read from the page as "More" opens. As a button
  * it opens a menu of its children on the pointer going down, with a trailing caret, and takes the
- * focus back after a choice or Escape. An empty `children` draws it disabled; with a
+ * focus back after a choice or Escape; that menu takes no direction, deliberately, because it has
+ * no level to enter (a nested level would have to take it). An empty `children` draws it disabled; with a
  * `disabledReason` it opens nothing. The header crossing 480px with a menu open never leaves the
  * focus on the page: a parent that folds into "More" hands it to "More", and a redrawn row of
  * "More" to its new row, else to the panel's first row.
@@ -271,6 +272,9 @@ export function MessageHeader({
     const moreFocus = useRef<string | null>(null);
     // Where the focus goes once a change of view is drawn: the first child, or a row by its key.
     const focusAfter = useRef<{ first: true } | { key: string } | null>(null);
+    // Set while the header crossing 480px is being drawn, so the rows the engine focuses on the
+    // way (it hands a lost focus to the panel's first row) are not taken for the reader's.
+    const crossing = useRef(false);
     const onMoreOpen = (open: boolean) => {
         setMoreOpen(open);
         setEntered(null);
@@ -283,12 +287,20 @@ export function MessageHeader({
     useEffect(() => {
         const element = root.current;
         if (typeof ResizeObserver === 'undefined' || !element) return;
+        let was = false;
         const observer = new ResizeObserver((entries) => {
             const width = entries[0]?.contentRect.width ?? 0;
             const next = width > 0 && width < MESSAGE_HEADER_NARROW;
+            if (next !== was) crossing.current = true;
+            was = next;
             setNarrow(next);
-            // The header widening leaves the in-place view of a narrow "More".
-            if (!next) setEntered(null);
+            // The header widening leaves the in-place view of a narrow "More", whose parent's
+            // row then stands for the focus it held.
+            if (!next)
+                setEntered((from) => {
+                    if (from !== null) moreFocus.current = from;
+                    return null;
+                });
         });
         observer.observe(element);
         return () => observer.disconnect();
@@ -384,22 +396,32 @@ export function MessageHeader({
     };
     const onPanelFocus = (event: FocusEvent<HTMLElement>) => {
         // Only a row of the panel's own list is recorded, so the parent's row stands for the
-        // in-place view.
-        if (inPlace !== null) return;
-        const key = (event.target as HTMLElement).closest<HTMLElement>('[data-action]')?.dataset
-            .action;
+        // in-place view and for its sub-panel, whose focus events reach here through the portal.
+        if (inPlace !== null || crossing.current) return;
+        const target = event.target as HTMLElement;
+        if (target.closest('[role="menu"]') !== event.currentTarget) return;
+        const key = target.closest<HTMLElement>('[data-action]')?.dataset.action;
         if (key !== undefined) moreFocus.current = key;
     };
     // The header crossing 480px redraws the rows a menu here may hold the focus on. Once the
     // engine has handed the focus on (its own return runs on a timer), a focus left on the page
     // goes to the row or the button that now stands for the one it was on.
     useEffect(() => {
-        if (openParent.current === null && !moreOpen) return;
+        if (openParent.current === null && !moreOpen) {
+            crossing.current = false;
+            return;
+        }
         const timer = setTimeout(() => {
+            crossing.current = false;
             const active = document.activeElement;
             const element = block.current;
-            if ((active !== null && active !== document.body) || element === null) return;
             const panel = moreOpen ? morePanel() : null;
+            // A focus the engine moved inside "More" on the way counts as lost, as one on the page.
+            const lost =
+                active === null ||
+                active === document.body ||
+                (panel !== null && panel.contains(active));
+            if (!lost || element === null) return;
             const target =
                 panel !== null
                     ? (byKey(panel, moreFocus.current) ?? firstRow(panel))
@@ -582,7 +604,12 @@ export function MessageHeader({
                                           onSelect={(event) => enter(action, event)}
                                       >
                                           {labelOf(action)}
-                                          <ChevronRightIcon aria-hidden="true" />
+                                          {/* The forward glyph follows the reading direction, as the back row's does. */}
+                                          {dir === 'rtl' ? (
+                                              <ChevronLeftIcon aria-hidden="true" />
+                                          ) : (
+                                              <ChevronRightIcon aria-hidden="true" />
+                                          )}
                                       </MenuItem>
                                   ) : opens(action) ? (
                                       <MenuSub key={action.key}>
