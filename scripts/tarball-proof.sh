@@ -32,6 +32,9 @@
 #                                        `import()` from one private module (ADR 0014)
 #   @noix-dev/brix-vue/point-map                the map of many points: a second door on `leaflet`,
 #                                        loaded through the location map's private loader
+#   @noix-dev/brix-vue/icons                    the glyphs the components draw, for an application's
+#                                        own markup: a door with no library, so the barrel stays
+#                                        free of them (ADR 0013's amendment of 2026-12-26)
 #   @noix-dev/brix-vue/chart                    the two bar charts: the door that carries `chart.js` and
 #                                        `vue-chartjs`, and reaches `@noix-dev/brix-tokens` at run
 #                                        time through its `dependencies` entry, as the barrel does
@@ -81,6 +84,7 @@
 #   @noix-dev/brix-react/qr-code             the QR code: the door that carries `uqr`, as the Vue one does
 #   @noix-dev/brix-react/location-map        the map: the door that carries `leaflet`, as the Vue one does
 #   @noix-dev/brix-react/point-map           the map of many points, the same peer, as the Vue one does
+#   @noix-dev/brix-react/icons               the glyphs the components draw, as the Vue door does
 #   @noix-dev/brix-react/chart               the two bar charts: the door that carries `chart.js`, and
 #                                        reaches `@noix-dev/brix-tokens` at run time, as the barrel
 #                                        does through `Badge`, `Chip` and `lib/toneColour.ts`
@@ -727,6 +731,9 @@ import { QrCode } from '@noix-dev/brix-vue/qr-code';
 // the scenario at the end does not declare it. The family loads the library with `import()`.
 import { LocationMap } from '@noix-dev/brix-vue/location-map';
 import { PointMap } from '@noix-dev/brix-vue/point-map';
+// One glyph through the icons door, which carries no library: the build proves the subpath
+// resolves through the packed `exports` map and that `src/icons.ts` is in the tarball.
+import { CheckIcon } from '@noix-dev/brix-vue/icons';
 import { applyTableDensity } from '@noix-dev/brix-core/appearance';
 // The label catalogue, through the ONE exports entry that is a glob. A glob is the entry a
 // `files` list drops silently: `files: ["src"]` happens to carry it, and a narrower list that
@@ -826,6 +833,7 @@ createApp({
                 label: 'Vans on the road',
                 points: [{ id: 'van-1', label: 'Van 1', lat: 50.9413, lng: 6.9583 }],
             }),
+            h(CheckIcon, { class: 'size-5' }),
             // The data table's parts (ADR 0022), all fourteen, through the root barrel with no
             // subpath, and used in a table built by hand, which is what they are published for.
             // A NAMED IMPORT is the real check: the bundler fails the build on a name the package
@@ -1738,6 +1746,8 @@ import { QrCode } from '@noix-dev/brix-react/qr-code';
 // section 10's application does not declare it. The library is loaded with `import()`.
 import { LocationMap } from '@noix-dev/brix-react/location-map';
 import { PointMap } from '@noix-dev/brix-react/point-map';
+// One glyph through the icons door, which carries no library, as in the Vue application.
+import { CheckIcon } from '@noix-dev/brix-react/icons';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
@@ -1851,6 +1861,7 @@ createRoot(document.getElementById('app')).render(
         <ChatComposer defaultValue="" label="Message Workshop team" />
         <span>{SYNTAX_ROLES.length}</span>
         <QrCode value="https://example.test/pair" label="Code for the workshop app" />
+        <CheckIcon className="size-5" />
         <LocationMap
             tileUrl="https://tiles.example.test/{z}/{x}/{y}.png"
             attribution="Tiles © Example Maps"

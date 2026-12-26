@@ -2,7 +2,7 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * A folded paper map in three panels, the glyph of an open-the-map action.
+ * A folded paper map in three panels, the glyph of a map.
  *
  * Every attribute below is a DEFAULT: the caller's props are spread last, so a caller's
  * `strokeWidth` replaces the 2, and `className` is merged through `cn` so `size-3` beats the

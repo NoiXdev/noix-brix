@@ -7,6 +7,7 @@ import manifest from '../package.json';
 import {
     DOORS_CLIENT_ONLY,
     DOORS_COVERED,
+    NOT_A_DOOR,
     DOOR_FAMILIES,
     NOT_COVERED,
     OVERLAYS,
@@ -254,9 +255,11 @@ describe('the server suite itself', () => {
             .filter(([, { node, hydrate }]) => node === 'clean' && hydrate === 'clean')
             .map(([door]) => `${door}: move it to DOORS_COVERED`);
         expect(cleanInBoth).toEqual([]);
+        // The subpaths that are no family's door, pinned by name.
+        expect([...NOT_A_DOOR]).toEqual(['.', './styles.css', './package.json', './icons']);
         // Every door of the exports map, by its subpath, is in exactly one of the two.
         const doors = Object.keys(manifest.exports)
-            .filter((subpath) => !['.', './styles.css', './package.json'].includes(subpath))
+            .filter((subpath) => !NOT_A_DOOR.has(subpath))
             .map((subpath) => subpath.slice(2));
         expect([...DOORS_COVERED, ...Object.keys(DOORS_CLIENT_ONLY)].sort()).toEqual(doors.sort());
     });

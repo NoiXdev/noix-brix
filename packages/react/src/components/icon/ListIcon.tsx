@@ -2,8 +2,13 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * Every attribute below is a DEFAULT; see the contract in `index.ts`. The caller's props are
- * spread last so they win, and `className` is merged through `cn`.
+ * Three lines with bullets, the glyph of a bulleted list.
+ *
+ * Every attribute below is a DEFAULT; see the contract in `index.ts`. The caller's props are spread
+ * last so they win, and `className` is merged through `cn`.
+ *
+ * Deviation from the shared contract: the three bullets are filled (`fill="currentColor"`,
+ * no stroke), because a stroked 3px dot reads as a ring at 16px. The lines keep the 2px stroke.
  */
 export function ListIcon({ className, ...rest }: SVGProps<SVGSVGElement>) {
     return (

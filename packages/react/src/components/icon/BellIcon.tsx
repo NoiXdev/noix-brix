@@ -2,7 +2,9 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * An outline bell, for the notification list's trigger. See `CheckIcon` for why the caller's props are spread last.
+ * An outline bell, the glyph of notifications.
+ *
+ * See `CheckIcon` for why the caller's props are spread last.
  */
 export function BellIcon({ className, ...rest }: SVGProps<SVGSVGElement>) {
     return (

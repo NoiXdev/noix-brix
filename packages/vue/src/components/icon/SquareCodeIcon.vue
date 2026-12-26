@@ -3,8 +3,10 @@ import { cn } from '../../lib/cn';
 import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
- * Every attribute below is a DEFAULT; see the contract in `index.ts`. `v-bind` is written
- * last so a caller's attributes win, and `class` is merged through `cn`.
+ * Two angle brackets in a square, the glyph of a code block.
+ *
+ * Every attribute below is a DEFAULT; see the contract in `index.ts`. `v-bind` is written last so a
+ * caller's attributes win, and `class` is merged through `cn`.
  */
 defineOptions({ inheritAttrs: false });
 defineProps<IconPassThrough>();

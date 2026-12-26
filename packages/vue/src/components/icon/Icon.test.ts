@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import AtSignIcon from './AtSignIcon.vue';
@@ -225,13 +227,15 @@ describe('icons', () => {
     });
 
     /**
-     * ADR 0013 calls this assertion the enforcement of "the icons are an implementation
-     * detail". A name test alone is not: `export { CheckIcon as Check }` passes it
-     * untouched. So the barrel's VALUES are checked against the icon module, whatever the
-     * barrel calls them, and the names are checked as well — that half catches an icon
-     * added straight to the barrel without passing through this directory's own door.
+     * ADR 0013 called this assertion the enforcement of "the icons are an implementation
+     * detail". Since its amendment of 2026-12-26 the glyphs are public from `./icons`, and from
+     * there only: this case holds the barrel, and `entry.test.ts` holds the door. A name test
+     * alone is not enough: `export { CheckIcon as Check }` passes it untouched. So the barrel's
+     * VALUES are checked against the icon module, whatever the barrel calls them, and the names
+     * are checked as well — that half catches an icon added straight to the barrel without
+     * passing through this directory's own index.
      */
-    it('keeps the icons out of the public surface, whatever they are named', async () => {
+    it('keeps the icons out of the barrel, whatever they are named', async () => {
         const barrel = await import('../../index');
         const icons = await import('./index');
         const internal = new Set<unknown>(Object.values(icons));
@@ -241,5 +245,35 @@ describe('icons', () => {
 
         expect(leaked).toEqual([]);
         expect(Object.keys(barrel).filter((key) => key.endsWith('Icon'))).toEqual([]);
+    });
+
+    /**
+     * The drawing contract the `./icons` door publishes (ADR 0013's amendment of 2026-12-26) is a
+     * 2px stroke and no fill, except where a glyph's own docblock names its deviation. This case
+     * reads every glyph's source and pins the list of those that deviate, so a fourth one is a
+     * visible edit, and requires each of them to say so in its docblock.
+     */
+    it('names every glyph that deviates from the drawing contract, and the glyph says so', () => {
+        const dir = __dirname;
+        const deviating = readdirSync(dir)
+            .filter((file) => /Icon\.vue$/.test(file))
+            .filter((file) => {
+                const source = readFileSync(resolve(dir, file), 'utf8');
+                const drawing = source.slice(source.indexOf('<svg'));
+                const widths = [...drawing.matchAll(/(?:stroke-width|strokeWidth)="([^"]+)"/g)].map(
+                    (match) => match[1],
+                );
+                return widths.some((width) => width !== '2') || /fill="currentColor"/.test(drawing);
+            })
+            .map((file) => file.replace(/\.vue$/, ''))
+            .sort();
+
+        expect(deviating).toEqual(['BoldIcon', 'ListIcon', 'MailDotIcon']);
+        for (const name of deviating) {
+            const source = readFileSync(resolve(dir, `${name}.vue`), 'utf8');
+            expect(source.slice(0, source.indexOf('<svg'))).toContain(
+                'Deviation from the shared contract',
+            );
+        }
     });
 });

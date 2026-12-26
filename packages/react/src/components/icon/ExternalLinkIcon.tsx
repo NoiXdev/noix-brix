@@ -2,7 +2,9 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * An arrow leaving a box, for a link that opens another site or a new window. See `CheckIcon` for why the caller's props are spread last.
+ * An arrow leaving a box, the glyph of a link that opens another site or a new window.
+ *
+ * See `CheckIcon` for why the caller's props are spread last.
  */
 export function ExternalLinkIcon({ className, ...rest }: SVGProps<SVGSVGElement>) {
     return (

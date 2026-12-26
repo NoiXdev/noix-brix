@@ -3,12 +3,14 @@ import { cn } from '../../lib/cn';
 import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
- * Every attribute below is a DEFAULT; see the contract in `index.ts`. `v-bind` is written
- * last so a caller's attributes win, and `class` is merged through `cn`.
+ * A heavy letter B, the glyph of bold text.
  *
- * Deviation from the shared contract: `stroke-width` is 2.4, not 2. A bold glyph drawn at
- * the shared weight is hardly heavier than its neighbours in a 16px toolbar; 2.4 is the
- * weight the approved design (docs/design/slice-e.html) uses. Still only a default.
+ * Every attribute below is a DEFAULT; see the contract in `index.ts`. `v-bind` is written last so a
+ * caller's attributes win, and `class` is merged through `cn`.
+ *
+ * Deviation from the shared contract: `stroke-width` is 2.4, not 2. A bold glyph drawn at the
+ * shared weight is hardly heavier than its neighbours in a 16px toolbar; 2.4 is the weight the
+ * approved design (docs/design/slice-e.html) uses. Still only a default.
  */
 defineOptions({ inheritAttrs: false });
 defineProps<IconPassThrough>();

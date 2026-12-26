@@ -2,8 +2,10 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * Every attribute below is a DEFAULT; see the contract in `index.ts`. The caller's props are
- * spread last so they win, and `className` is merged through `cn`.
+ * A chevron pointing right, the glyph of going on or to the next item.
+ *
+ * Every attribute below is a DEFAULT; see the contract in `index.ts`. The caller's props are spread
+ * last so they win, and `className` is merged through `cn`.
  *
  * Drawn by `date-picker/CalendarPanel.vue` as the default of its `next-icon` slot.
  */

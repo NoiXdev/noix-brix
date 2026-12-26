@@ -2,7 +2,9 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * Three horizontal lines, for the button that opens a navigation drawer. See `CheckIcon` for why the caller's props are spread last.
+ * Three horizontal lines, the glyph of a button that opens a navigation drawer.
+ *
+ * See `CheckIcon` for why the caller's props are spread last.
  */
 export function MenuIcon({ className, ...rest }: SVGProps<SVGSVGElement>) {
     return (

@@ -3,11 +3,13 @@ import { cn } from '../../lib/cn';
 import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
- * Every attribute below is a DEFAULT. `v-bind="$attrs"` is written last on purpose: the
- * compiler emits `mergeProps` in source order and the last argument wins, so a caller's
- * `stroke-width="3"` replaces the 2 rather than being silently dropped. Written first — as
- * these were — it is dropped with no error. `class` is the one attribute that is merged
- * rather than replaced, by `cn`, so `size-3` beats the `size-4`.
+ * A calendar page with days on it, the glyph of a date.
+ *
+ * Every attribute below is a DEFAULT. `v-bind="$attrs"` is written last on purpose: the compiler
+ * emits `mergeProps` in source order and the last argument wins, so a caller's `stroke-width="3"`
+ * replaces the 2 rather than being silently dropped. Written first — as these were — it is dropped
+ * with no error. `class` is the one attribute that is merged rather than replaced, by `cn`, so
+ * `size-3` beats the `size-4`.
  *
  * Drawn by `date-picker/DateField.vue` as the default of its `calendar-icon` slot.
  */

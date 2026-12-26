@@ -5,6 +5,7 @@ import { format, resolveConfig } from 'prettier';
 import {
     PACKAGES,
     componentApi,
+    definition,
     functionOf,
     leadingComment,
     moduleExports,
@@ -13,6 +14,7 @@ import {
     resolveModule,
     returnsElement,
     vueChecker,
+    vueDocComment,
 } from './component-api.mjs';
 
 // The reference data for everything the three TypeScript packages export that is not a component:
@@ -30,15 +32,20 @@ import {
 // type, or declared as one, is not an entry; a non-family module's types are listed under its
 // group's `types`, by name.
 //
-// ITS GROUP is the family whose `index.ts` the barrel or the door takes it from, else the module
-// (`./labels`, `./language`, `./toasts`, `./lib/updateCheck`, `./lib/sessionMonitor` or
-// `./sessionMonitor`, `./lib/cn`, `./lib/useBreakpoint`). A name re-exported from another
+// ITS GROUP is the module of the door itself when that module is marked `owns`, which takes
+// everything it exports wherever it is defined (`./icons`, which re-exports the glyphs of the
+// internal `components/icon/`, no family: ADR 0013's amendment of 2026-12-26); else the family
+// whose `index.ts` the barrel or the door takes it from; else the module (`./labels`,
+// `./language`, `./toasts`, `./lib/updateCheck`, `./lib/sessionMonitor` or `./sessionMonitor`,
+// `./lib/cn`, `./lib/useBreakpoint`). A name re-exported from another
 // workspace package (`@noix-dev/brix-core`) is read at its definition there, through the
 // checker, and listed under the door it is exported from.
 // An export from any other module has no group: it is reported, not dropped.
 //
 // ITS KIND: `hook` for a function named `use…`, `component` for one that returns what React
-// renders, `function` for anything else callable (a `cva` recipe included), else `constant`.
+// renders or that a Vue `.vue` file defines, `function` for anything else callable (a `cva` recipe
+// included), else `constant`. A Vue component's description is the first docblock of its
+// `<script setup>`, read as `component-api.mjs` reads a family component's, and it has no signature.
 // The signature is the checker's, type parameters kept, on one line and at most 160 characters,
 // else null; a constant's is its declared type, else its widened one. `value` is a constant's
 // literal as written, when it is a string, a number or a boolean. The description is the first
@@ -83,6 +90,7 @@ const MODULES = [
     { id: 'breakpoint', title: 'Breakpoint', paths: ['lib/useBreakpoint'] },
     { id: 'link-door', title: 'Link door', paths: ['linkDoor'] },
     { id: 'portal-target', title: 'Portal target', paths: ['portalTarget'] },
+    { id: 'icons', title: 'Icons', paths: ['icons'], owns: true },
 ];
 
 /** Core: its barrel, its manifest and the tsconfig its program is compiled with. */
@@ -117,6 +125,8 @@ function doors(root, config) {
  */
 function placeOf(root, config, file, entry) {
     const src = resolve(root, config.dir, 'src');
+    const owner = moduleAt(relative(src, file).replace(/\.tsx?$/, ''));
+    if (owner?.owns) return { module: owner };
     const components = join(src, 'components');
     const target =
         entry.from !== null && entry.from.startsWith('.') ? resolveModule(file, entry.from) : file;
@@ -211,6 +221,22 @@ function readEntry(checker, name, symbol, framework) {
     };
 }
 
+/**
+ * One entry for a Vue component a non-family module re-exports (`./icons`): its docblock is the
+ * first of its `<script setup>`, read as `component-api.mjs` reads a family component's, and it
+ * has no signature, because the checker's print of an SFC's type is no signature at all.
+ */
+function vueComponentEntry(name, file) {
+    const comment = vueDocComment(file);
+    return {
+        name,
+        kind: 'component',
+        signature: null,
+        value: null,
+        description: comment?.paragraphs[0] ?? '',
+    };
+}
+
 /** The symbol a module exports as `name`, followed through every alias to its definition. */
 function exportedSymbol(program, checker, file, name) {
     const source = program.getSourceFile(file);
@@ -297,8 +323,11 @@ function collect(root, components) {
                 }
                 runtime.push({ framework, name: entry.name, importPath });
                 if (recorded.has(entry.name) || !known) continue;
+                const defined = framework === 'vue' ? definition(file, entry.name) : null;
                 groupFor(place, importPath).entries.push(
-                    readEntry(checker, entry.name, symbol, framework),
+                    defined?.file.endsWith('.vue')
+                        ? vueComponentEntry(entry.name, defined.file)
+                        : readEntry(checker, entry.name, symbol, framework),
                 );
             }
         }

@@ -3,8 +3,9 @@ import { cn } from '../../lib/cn';
 import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
- * A funnel, for a control that narrows a list by filters. See `CheckIcon` for why the caller's
- * attributes are bound last.
+ * A funnel, the glyph of a control that narrows a list by filters.
+ *
+ * See `CheckIcon` for why the caller's attributes are bound last.
  */
 defineOptions({ inheritAttrs: false });
 defineProps<IconPassThrough>();

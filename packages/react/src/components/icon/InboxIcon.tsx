@@ -2,7 +2,7 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * A tray with a slot, the glyph of an inbox with nothing in it.
+ * A tray with a slot, the glyph of an inbox.
  *
  * Every attribute below is a DEFAULT: the caller's props are spread last, so a caller's
  * `strokeWidth` replaces the 2, and `className` is merged through `cn` so `size-3` beats the

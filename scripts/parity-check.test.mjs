@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EXCEPTIONS, parity, parityCheck } from './parity-check.mjs';
+import { EXCEPTIONS, doorNames, iconsParity, parity, parityCheck } from './parity-check.mjs';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 
@@ -151,6 +151,7 @@ describe('parityCheck, over a throwaway tree', () => {
             mismatched: [],
             stale: [],
             unexported: [],
+            icons: null,
         });
     });
 
@@ -339,6 +340,56 @@ describe('parityCheck, over a throwaway tree', () => {
         assert.deepEqual(r.unknown, []);
     });
 
+    describe('the icons doors', () => {
+        const door = (names) =>
+            `/** A door. */\nexport {\n    ${names.join(',\n    ')},\n} from './components/icon';\n`;
+        const doors = (vueNames, reactNames) => ({
+            ...(vueNames ? { 'packages/vue/src/icons.ts': door(vueNames) } : {}),
+            ...(reactNames ? { 'packages/react/src/icons.ts': door(reactNames) } : {}),
+        });
+
+        it('reads the names a door exports, aliases by their exported name', () => {
+            const root = tree({
+                'packages/vue/src/icons.ts':
+                    "// export { NotAName } from 'x';\nexport { SpokeIcon, Rim as RimIcon } from './components/icon';\nimport type {} from './attributes';\n",
+            });
+            assert.deepEqual(doorNames(resolve(root, 'packages/vue/src/icons.ts')), [
+                'RimIcon',
+                'SpokeIcon',
+            ]);
+        });
+
+        it('passes a tree with neither door, and two doors that agree', () => {
+            assert.equal(iconsParity(tree({ ...tokens })), null);
+            const r = parityCheck(
+                tree({ ...tokens, ...vue, ...react(), ...doors(['SpokeIcon'], ['SpokeIcon']) }),
+                {},
+            );
+            assert.equal(r.icons, null);
+        });
+
+        it('fails a glyph exported on one side only, naming it', () => {
+            const r = parityCheck(
+                tree({
+                    ...tokens,
+                    ...vue,
+                    ...react(),
+                    ...doors(['RimIcon', 'SpokeIcon'], ['SpokeIcon']),
+                }),
+                {},
+            );
+            assert.deepEqual(r.icons, { absent: null, onlyVue: ['RimIcon'], onlyReact: [] });
+        });
+
+        it('fails a door that exists in one package only', () => {
+            const r = parityCheck(
+                tree({ ...tokens, ...vue, ...react(), ...doors(null, ['SpokeIcon']) }),
+                {},
+            );
+            assert.deepEqual(r.icons, { absent: 'vue', onlyVue: [], onlyReact: ['SpokeIcon'] });
+        });
+    });
+
     it('fails an empty React tree instead of passing it', () => {
         const root = tree({ ...tokens, ...vue, 'packages/react/src/index.ts': 'export {};\n' });
         assert.throws(() => parityCheck(root, {}), /no famil/i);
@@ -351,6 +402,8 @@ describe('parityCheck, over this repository', () => {
         assert.deepEqual(r.unknown, []);
         assert.deepEqual(r.mismatched, []);
         assert.deepEqual(r.stale, []);
+        assert.equal(r.icons, null);
+        assert.ok(doorNames(resolve(repoRoot, 'packages/vue/src/icons.ts')).length > 70);
     });
 
     it('has no exceptions, pinned by name', () => {

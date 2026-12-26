@@ -88,6 +88,17 @@ describe('exportedComponents, over the repository', () => {
                 (name) => JSON.parse(readFileSync(join(dir, name), 'utf8')).vue?.components ?? [],
             )
             .map(({ name, importPath }) => [name, importPath])
+            // A component no family owns, the glyphs of the `./icons` door, is documented in the
+            // reference data, under its group's import path.
+            .concat(
+                JSON.parse(
+                    readFileSync(join(dir, 'reference', 'functions.json'), 'utf8'),
+                ).vue.groups.flatMap((group) =>
+                    group.entries
+                        .filter((entry) => entry.kind === 'component')
+                        .map((entry) => [entry.name, group.importPath]),
+                ),
+            )
             .sort(([a], [b]) => a.localeCompare(b));
         const walked = components
             .map(({ name, entry }) => [

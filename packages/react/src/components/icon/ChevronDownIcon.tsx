@@ -2,8 +2,10 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * Every attribute below is a DEFAULT; see the contract in `index.ts`. The caller's props are
- * spread last so they win, and `className` is merged through `cn`.
+ * A chevron pointing down, the glyph of opening a list or a section.
+ *
+ * Every attribute below is a DEFAULT; see the contract in `index.ts`. The caller's props are spread
+ * last so they win, and `className` is merged through `cn`.
  */
 export function ChevronDownIcon({ className, ...rest }: SVGProps<SVGSVGElement>) {
     return (

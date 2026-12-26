@@ -50,7 +50,13 @@ export type NavItemProps = Omit<AnchorHTMLAttributes<HTMLElement>, 'children' | 
     current?: boolean;
     /** The row's name, where its content is not plain text; required for such a row in a rail. */
     label?: string;
-    /** The leading glyph, a node (the Vue `#icon` slot). A row in a rail needs one. */
+    /**
+     * The leading glyph, a node (the Vue `#icon` slot). A row in a rail needs one. The row draws
+     * the svg at 15px in an open column and 16px in the rail, whatever its `className` says. A
+     * glyph from `@noix-dev/brix-react/icons` fits: each draws a 2px stroke and no fill, except
+     * where its own docblock names its deviation. An icon of your own matches them on a 24 by 24
+     * grid with a 2px stroke in `currentColor`, round caps and round joins, and no fill.
+     */
     icon?: ReactNode;
     /** What waits behind the row, drawn at its end. 0 or less, or not a finite number, draws nothing. */
     count?: number;

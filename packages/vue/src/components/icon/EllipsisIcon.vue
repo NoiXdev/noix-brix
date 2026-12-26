@@ -3,9 +3,11 @@ import { cn } from '../../lib/cn';
 import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
- * A plus, the glyph of an add or pick action. Every attribute below is a DEFAULT: `v-bind="$attrs"` is written last, so a
- * caller's `stroke-width` replaces the 2, and `class` is merged through `cn` so `size-3` beats the
- * `size-4`. Drawn inline because the package ships no icon set (ADR 0013).
+ * Three dots in a row, the glyph of a button that opens what did not fit.
+ *
+ * Every attribute below is a DEFAULT: `v-bind="$attrs"` is written last, so a caller's
+ * `stroke-width` replaces the 2, and `class` is merged through `cn` so `size-3` beats the `size-4`.
+ * Drawn inline because the package ships no icon set (ADR 0013).
  */
 defineOptions({ inheritAttrs: false });
 defineProps<IconPassThrough>();

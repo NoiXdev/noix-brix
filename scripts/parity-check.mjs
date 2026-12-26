@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { familySignatures, unreachedDirectories } from './family-facts.mjs';
@@ -34,6 +35,10 @@ import { familySignatures, unreachedDirectories } from './family-facts.mjs';
 //     it. Fails. The same directory with no Vue twin at all is `unknown`; one that is internal
 //     on the Vue side too (`icon`) is not a family on either side and passes.
 //   - A React tree with no family at all is an error (`familySignatures` throws), never a pass.
+//   - `icons`: the names the two `./icons` doors (`src/icons.ts`) export differ, or one package
+//     has the door and the other does not. The glyphs are no family, so nothing above compares
+//     them, and the door promises one set in both packages (ADR 0013's amendment of
+//     2026-12-26). Fails, and names what each side has alone. A tree with neither door passes.
 //
 // LIMITS. The comparison is per family, not per part: two branches swapped, or a `data-slot`
 // dropped from one of two parts that share its value, passes. A `data-slot` written as a
@@ -102,6 +107,38 @@ export function parity(vue, react, exceptions = EXCEPTIONS) {
     return { missing, unknown, mismatched, stale };
 }
 
+/**
+ * The names a door module exports, read from its `export { … } from '…'` statements, sorted.
+ * `null` when the file does not exist.
+ */
+export function doorNames(file) {
+    if (!existsSync(file)) return null;
+    const source = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
+    const names = [];
+    for (const [, list] of source.matchAll(/export\s*\{([^}]*)\}\s*from/g)) {
+        for (const part of list.split(',')) {
+            const name = part
+                .trim()
+                .split(/\s+as\s+/)
+                .pop();
+            if (name) names.push(name);
+        }
+    }
+    return names.sort();
+}
+
+/** Compares the two `./icons` doors under `root`: `null` when they agree. */
+export function iconsParity(root) {
+    const vue = doorNames(resolve(root, 'packages/vue/src/icons.ts'));
+    const react = doorNames(resolve(root, 'packages/react/src/icons.ts'));
+    if (vue === null && react === null) return null;
+    const onlyVue = (vue ?? []).filter((name) => !(react ?? []).includes(name));
+    const onlyReact = (react ?? []).filter((name) => !(vue ?? []).includes(name));
+    const absent = vue === null ? 'vue' : react === null ? 'react' : null;
+    if (absent === null && onlyVue.length === 0 && onlyReact.length === 0) return null;
+    return { absent, onlyVue, onlyReact };
+}
+
 /** Reads both component trees under `root` and compares them. */
 export function parityCheck(root, exceptions = EXCEPTIONS) {
     const vue = familySignatures(root, 'vue');
@@ -114,13 +151,14 @@ export function parityCheck(root, exceptions = EXCEPTIONS) {
         ...result,
         unknown: [...result.unknown, ...unknown].sort(),
         unexported,
+        icons: iconsParity(root),
     };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const root = process.argv[2] ?? process.cwd();
     const vueTotal = Object.keys(familySignatures(resolve(root), 'vue')).length;
-    const { missing, unknown, mismatched, stale, unexported } = parityCheck(root);
+    const { missing, unknown, mismatched, stale, unexported, icons } = parityCheck(root);
     console.log(`ported ${vueTotal - missing.length} of ${vueTotal}`);
     if (missing.length > 0) console.log(`not ported yet: ${missing.join(', ')}`);
     for (const family of unknown) {
@@ -141,7 +179,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
             `${family}: an exception that excuses nothing (no such family, or no difference)`,
         );
     }
-    if (unknown.length > 0 || unexported.length > 0 || mismatched.length > 0 || stale.length > 0) {
+    if (icons !== null) {
+        const side = icons.absent === null ? '' : ` (no door in ${icons.absent})`;
+        console.error(
+            `icons: the two doors differ${side}; only in Vue: [${icons.onlyVue.join(', ')}]; only in React: [${icons.onlyReact.join(', ')}]`,
+        );
+    }
+    if (
+        unknown.length > 0 ||
+        unexported.length > 0 ||
+        mismatched.length > 0 ||
+        stale.length > 0 ||
+        icons !== null
+    ) {
         console.error('parity:check found a difference');
         process.exit(1);
     }

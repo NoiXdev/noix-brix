@@ -1,5 +1,6 @@
-// Internal door for the components that show an icon. Deliberately not re-exported from
-// the package barrel: see docs/decisions/0013-icons-as-slots.md.
+// The glyphs the components show. Not re-exported from the package barrel: the public way in
+// is `src/icons.ts`, the `./icons` door, which re-exports every name here (ADR 0013 and its
+// amendment of 2026-12-26). A glyph added here is added there too, or `entry.test.ts` fails.
 //
 // The contract each of these keeps: a 24x24 grid, `currentColor` stroke, `aria-hidden` and
 // not focusable, `size-4` — and every one of those is a DEFAULT, not a fixture. The caller's

@@ -2,7 +2,8 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * A circle holding an exclamation mark, the glyph beside a message that something could not be done.
+ * A circle holding an exclamation mark, the glyph beside a message that something could not be
+ * done.
  *
  * Every attribute below is a DEFAULT: the caller's props are spread last, so a caller's
  * `strokeWidth` replaces the 2, and `className` is merged through `cn` so `size-3` beats the

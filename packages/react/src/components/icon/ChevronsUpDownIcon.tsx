@@ -2,7 +2,9 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * Two chevrons, one up and one down, for a trigger that opens a list of choices. See `CheckIcon` for why the caller's props are spread last.
+ * Two chevrons, one up and one down, the glyph of a trigger that opens a list of choices.
+ *
+ * See `CheckIcon` for why the caller's props are spread last.
  */
 export function ChevronsUpDownIcon({ className, ...rest }: SVGProps<SVGSVGElement>) {
     return (

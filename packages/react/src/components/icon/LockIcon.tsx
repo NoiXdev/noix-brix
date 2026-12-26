@@ -2,7 +2,7 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * A closed padlock, the glyph of something the reader may not open.
+ * A closed padlock, the glyph of something the reader may not open or change.
  *
  * Every attribute below is a DEFAULT: the caller's props are spread last, so a caller's
  * `strokeWidth` replaces the 2, and `className` is merged through `cn` so `size-3` beats the

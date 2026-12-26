@@ -118,7 +118,11 @@ declare const process: { env: { NODE_ENV?: string } };
  * finite number, draws nothing and adds nothing to the column's `waiting`. No count, no markup:
  * a row without one renders exactly what it rendered before counts existed.
  *
- * @slot icon - - The leading glyph. A row in a rail needs one.
+ * @slot icon - - The leading glyph. A row in a rail needs one. The row draws the svg at 15px in an
+ * open column and 16px in the rail, whatever its class says. A glyph from
+ * `@noix-dev/brix-vue/icons` fits: each draws a 2px stroke and no fill, except where its own
+ * docblock names its deviation. An icon of your own matches them on a 24 by 24 grid with a 2px
+ * stroke in `currentColor`, round caps and round joins, and no fill.
  * @slot default - - The row's text, hidden in a rail.
  */
 defineOptions({ inheritAttrs: false });

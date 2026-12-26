@@ -3,8 +3,9 @@ import { cn } from '../../lib/cn';
 import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
- * An outline bell, for the notification list's trigger. See `CheckIcon` for why the caller's
- * attributes are bound last.
+ * An outline bell, the glyph of notifications.
+ *
+ * See `CheckIcon` for why the caller's attributes are bound last.
  */
 defineOptions({ inheritAttrs: false });
 defineProps<IconPassThrough>();

@@ -2,12 +2,14 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * Every attribute below is a DEFAULT; see the contract in `index.ts`. The caller's props are
- * spread last so they win, and `className` is merged through `cn`.
+ * A heavy letter B, the glyph of bold text.
  *
- * Deviation from the shared contract: `strokeWidth` is 2.4, not 2. A bold glyph drawn at
- * the shared weight is hardly heavier than its neighbours in a 16px toolbar; 2.4 is the
- * weight the approved design (docs/design/slice-e.html) uses. Still only a default.
+ * Every attribute below is a DEFAULT; see the contract in `index.ts`. The caller's props are spread
+ * last so they win, and `className` is merged through `cn`.
+ *
+ * Deviation from the shared contract: `strokeWidth` is 2.4, not 2. A bold glyph drawn at the shared
+ * weight is hardly heavier than its neighbours in a 16px toolbar; 2.4 is the weight the approved
+ * design (docs/design/slice-e.html) uses. Still only a default.
  */
 export function BoldIcon({ className, ...rest }: SVGProps<SVGSVGElement>) {
     return (

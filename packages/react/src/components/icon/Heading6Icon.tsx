@@ -2,8 +2,10 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * Every attribute below is a DEFAULT; see the contract in `index.ts`. The caller's props are
- * spread last so they win, and `className` is merged through `cn`.
+ * A letter H with a 6, the glyph of a sixth-level heading.
+ *
+ * Every attribute below is a DEFAULT; see the contract in `index.ts`. The caller's props are spread
+ * last so they win, and `className` is merged through `cn`.
  */
 export function Heading6Icon({ className, ...rest }: SVGProps<SVGSVGElement>) {
     return (

@@ -3,9 +3,11 @@ import { cn } from '../../lib/cn';
 import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
- * Drawn as an outline. A caller fills it with `fill="currentColor"`, which is how the rating
- * tells a given star from one not yet given by shape as well as by colour. See `CheckIcon`
- * for why the caller's attributes are bound last.
+ * A five-pointed star, drawn as an outline, the glyph of a rating or a favourite.
+ *
+ * A caller fills it with `fill="currentColor"`, which is how the rating tells a given star from one
+ * not yet given by shape as well as by colour. See `CheckIcon` for why the caller's attributes are
+ * bound last.
  */
 defineOptions({ inheritAttrs: false });
 defineProps<IconPassThrough>();

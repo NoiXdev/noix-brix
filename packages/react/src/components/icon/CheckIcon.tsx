@@ -2,10 +2,12 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * Every attribute below is a DEFAULT. The caller's props are spread last on purpose, so a
- * caller's `strokeWidth={3}` replaces the 2 rather than being silently dropped; written first,
- * it is dropped with no error. `className` is the one prop that is merged rather than
- * replaced, by `cn`, so `size-3` beats the `size-4`.
+ * A tick, the glyph of something done or chosen.
+ *
+ * Every attribute below is a DEFAULT. The caller's props are spread last on purpose, so a caller's
+ * `strokeWidth={3}` replaces the 2 rather than being silently dropped; written first, it is dropped
+ * with no error. `className` is the one prop that is merged rather than replaced, by `cn`, so
+ * `size-3` beats the `size-4`.
  */
 export function CheckIcon({ className, ...rest }: SVGProps<SVGSVGElement>) {
     return (

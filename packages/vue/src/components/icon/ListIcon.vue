@@ -3,8 +3,13 @@ import { cn } from '../../lib/cn';
 import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
- * Every attribute below is a DEFAULT; see the contract in `index.ts`. `v-bind` is written
- * last so a caller's attributes win, and `class` is merged through `cn`.
+ * Three lines with bullets, the glyph of a bulleted list.
+ *
+ * Every attribute below is a DEFAULT; see the contract in `index.ts`. `v-bind` is written last so a
+ * caller's attributes win, and `class` is merged through `cn`.
+ *
+ * Deviation from the shared contract: the three bullets are filled (`fill="currentColor"`,
+ * no stroke), because a stroked 3px dot reads as a ring at 16px. The lines keep the 2px stroke.
  */
 defineOptions({ inheritAttrs: false });
 defineProps<IconPassThrough>();

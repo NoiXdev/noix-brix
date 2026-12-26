@@ -221,6 +221,85 @@ import { DatePicker, UntilDatePicker } from '../src/components/date-picker/index
 import { DateRangePicker } from '../src/components/date-range-picker/index';
 import { DateTimePicker } from '../src/components/date-time-picker/index';
 import { GanttChart } from '../src/components/gantt-chart/index';
+import {
+    ArrowDownRightIcon,
+    ArrowDownToLineIcon,
+    ArrowRightIcon,
+    ArrowUpIcon,
+    ArrowUpRightIcon,
+    AtSignIcon,
+    BanIcon,
+    BellIcon,
+    BoldIcon,
+    BracesIcon,
+    CalendarDaysIcon,
+    CheckIcon,
+    ChevronDownIcon,
+    ChevronLeftIcon,
+    ChevronRightIcon,
+    ChevronUpIcon,
+    ChevronsUpDownIcon,
+    CircleAlertIcon,
+    CircleCheckIcon,
+    CircleStopIcon,
+    ClockIcon,
+    CodeIcon,
+    Columns3Icon,
+    CopyIcon,
+    DownloadIcon,
+    EllipsisIcon,
+    ExternalLinkIcon,
+    EyeIcon,
+    EyeOffIcon,
+    FileTextIcon,
+    FilterIcon,
+    FlipHorizontalIcon,
+    GripVerticalIcon,
+    Heading1Icon,
+    Heading2Icon,
+    Heading3Icon,
+    Heading4Icon,
+    Heading5Icon,
+    Heading6Icon,
+    InboxIcon,
+    InfoIcon,
+    ItalicIcon,
+    LinkIcon,
+    ListIcon,
+    ListOrderedIcon,
+    LoaderCircleIcon,
+    LocateIcon,
+    LockIcon,
+    MailDotIcon,
+    MapIcon,
+    MenuIcon,
+    MessageSquareIcon,
+    MinusIcon,
+    PauseIcon,
+    PenLineIcon,
+    PlayIcon,
+    PlusIcon,
+    RemoveFormattingIcon,
+    RotateCcwIcon,
+    RotateCwIcon,
+    SearchIcon,
+    SquareCodeIcon,
+    SquareIcon,
+    StarIcon,
+    StrikethroughIcon,
+    TableIcon,
+    TextQuoteIcon,
+    Trash2Icon,
+    TriangleAlertIcon,
+    UnderlineIcon,
+    Undo2Icon,
+    UploadIcon,
+    UsersIcon,
+    WifiOffIcon,
+    XIcon,
+    ZoomInIcon,
+    ZoomOutIcon,
+} from '../src/icons';
 import { ImageCropDialog } from '../src/components/image-crop-dialog/index';
 import { ImageUpload } from '../src/components/image-upload/index';
 import { LocationMap } from '../src/components/location-map/index';
@@ -627,6 +706,391 @@ function noop(): void {}
     <MatrixHeatmap v-bind="need(MatrixHeatmap)" title="x" />
     <MatrixHeatmap v-bind="need(MatrixHeatmap)" @click="noop" />
     <MatrixHeatmap v-bind="need(MatrixHeatmap)" @focus="noop" />
+    <ArrowDownRightIcon v-bind="need(ArrowDownRightIcon)" id="x" />
+    <ArrowDownRightIcon v-bind="need(ArrowDownRightIcon)" title="x" />
+    <ArrowDownRightIcon v-bind="need(ArrowDownRightIcon)" @click="noop" />
+    <ArrowDownRightIcon v-bind="need(ArrowDownRightIcon)" @focus="noop" />
+    <ArrowDownRightIcon v-bind="need(ArrowDownRightIcon)" viewBox="0 0 24 24" />
+    <ArrowDownToLineIcon v-bind="need(ArrowDownToLineIcon)" id="x" />
+    <ArrowDownToLineIcon v-bind="need(ArrowDownToLineIcon)" title="x" />
+    <ArrowDownToLineIcon v-bind="need(ArrowDownToLineIcon)" @click="noop" />
+    <ArrowDownToLineIcon v-bind="need(ArrowDownToLineIcon)" @focus="noop" />
+    <ArrowDownToLineIcon v-bind="need(ArrowDownToLineIcon)" viewBox="0 0 24 24" />
+    <ArrowRightIcon v-bind="need(ArrowRightIcon)" id="x" />
+    <ArrowRightIcon v-bind="need(ArrowRightIcon)" title="x" />
+    <ArrowRightIcon v-bind="need(ArrowRightIcon)" @click="noop" />
+    <ArrowRightIcon v-bind="need(ArrowRightIcon)" @focus="noop" />
+    <ArrowRightIcon v-bind="need(ArrowRightIcon)" viewBox="0 0 24 24" />
+    <ArrowUpIcon v-bind="need(ArrowUpIcon)" id="x" />
+    <ArrowUpIcon v-bind="need(ArrowUpIcon)" title="x" />
+    <ArrowUpIcon v-bind="need(ArrowUpIcon)" @click="noop" />
+    <ArrowUpIcon v-bind="need(ArrowUpIcon)" @focus="noop" />
+    <ArrowUpIcon v-bind="need(ArrowUpIcon)" viewBox="0 0 24 24" />
+    <ArrowUpRightIcon v-bind="need(ArrowUpRightIcon)" id="x" />
+    <ArrowUpRightIcon v-bind="need(ArrowUpRightIcon)" title="x" />
+    <ArrowUpRightIcon v-bind="need(ArrowUpRightIcon)" @click="noop" />
+    <ArrowUpRightIcon v-bind="need(ArrowUpRightIcon)" @focus="noop" />
+    <ArrowUpRightIcon v-bind="need(ArrowUpRightIcon)" viewBox="0 0 24 24" />
+    <AtSignIcon v-bind="need(AtSignIcon)" id="x" />
+    <AtSignIcon v-bind="need(AtSignIcon)" title="x" />
+    <AtSignIcon v-bind="need(AtSignIcon)" @click="noop" />
+    <AtSignIcon v-bind="need(AtSignIcon)" @focus="noop" />
+    <AtSignIcon v-bind="need(AtSignIcon)" viewBox="0 0 24 24" />
+    <BanIcon v-bind="need(BanIcon)" id="x" />
+    <BanIcon v-bind="need(BanIcon)" title="x" />
+    <BanIcon v-bind="need(BanIcon)" @click="noop" />
+    <BanIcon v-bind="need(BanIcon)" @focus="noop" />
+    <BanIcon v-bind="need(BanIcon)" viewBox="0 0 24 24" />
+    <BellIcon v-bind="need(BellIcon)" id="x" />
+    <BellIcon v-bind="need(BellIcon)" title="x" />
+    <BellIcon v-bind="need(BellIcon)" @click="noop" />
+    <BellIcon v-bind="need(BellIcon)" @focus="noop" />
+    <BellIcon v-bind="need(BellIcon)" viewBox="0 0 24 24" />
+    <BoldIcon v-bind="need(BoldIcon)" id="x" />
+    <BoldIcon v-bind="need(BoldIcon)" title="x" />
+    <BoldIcon v-bind="need(BoldIcon)" @click="noop" />
+    <BoldIcon v-bind="need(BoldIcon)" @focus="noop" />
+    <BoldIcon v-bind="need(BoldIcon)" viewBox="0 0 24 24" />
+    <BracesIcon v-bind="need(BracesIcon)" id="x" />
+    <BracesIcon v-bind="need(BracesIcon)" title="x" />
+    <BracesIcon v-bind="need(BracesIcon)" @click="noop" />
+    <BracesIcon v-bind="need(BracesIcon)" @focus="noop" />
+    <BracesIcon v-bind="need(BracesIcon)" viewBox="0 0 24 24" />
+    <CalendarDaysIcon v-bind="need(CalendarDaysIcon)" id="x" />
+    <CalendarDaysIcon v-bind="need(CalendarDaysIcon)" title="x" />
+    <CalendarDaysIcon v-bind="need(CalendarDaysIcon)" @click="noop" />
+    <CalendarDaysIcon v-bind="need(CalendarDaysIcon)" @focus="noop" />
+    <CalendarDaysIcon v-bind="need(CalendarDaysIcon)" viewBox="0 0 24 24" />
+    <CheckIcon v-bind="need(CheckIcon)" id="x" />
+    <CheckIcon v-bind="need(CheckIcon)" title="x" />
+    <CheckIcon v-bind="need(CheckIcon)" @click="noop" />
+    <CheckIcon v-bind="need(CheckIcon)" @focus="noop" />
+    <CheckIcon v-bind="need(CheckIcon)" viewBox="0 0 24 24" />
+    <ChevronDownIcon v-bind="need(ChevronDownIcon)" id="x" />
+    <ChevronDownIcon v-bind="need(ChevronDownIcon)" title="x" />
+    <ChevronDownIcon v-bind="need(ChevronDownIcon)" @click="noop" />
+    <ChevronDownIcon v-bind="need(ChevronDownIcon)" @focus="noop" />
+    <ChevronDownIcon v-bind="need(ChevronDownIcon)" viewBox="0 0 24 24" />
+    <ChevronLeftIcon v-bind="need(ChevronLeftIcon)" id="x" />
+    <ChevronLeftIcon v-bind="need(ChevronLeftIcon)" title="x" />
+    <ChevronLeftIcon v-bind="need(ChevronLeftIcon)" @click="noop" />
+    <ChevronLeftIcon v-bind="need(ChevronLeftIcon)" @focus="noop" />
+    <ChevronLeftIcon v-bind="need(ChevronLeftIcon)" viewBox="0 0 24 24" />
+    <ChevronRightIcon v-bind="need(ChevronRightIcon)" id="x" />
+    <ChevronRightIcon v-bind="need(ChevronRightIcon)" title="x" />
+    <ChevronRightIcon v-bind="need(ChevronRightIcon)" @click="noop" />
+    <ChevronRightIcon v-bind="need(ChevronRightIcon)" @focus="noop" />
+    <ChevronRightIcon v-bind="need(ChevronRightIcon)" viewBox="0 0 24 24" />
+    <ChevronsUpDownIcon v-bind="need(ChevronsUpDownIcon)" id="x" />
+    <ChevronsUpDownIcon v-bind="need(ChevronsUpDownIcon)" title="x" />
+    <ChevronsUpDownIcon v-bind="need(ChevronsUpDownIcon)" @click="noop" />
+    <ChevronsUpDownIcon v-bind="need(ChevronsUpDownIcon)" @focus="noop" />
+    <ChevronsUpDownIcon v-bind="need(ChevronsUpDownIcon)" viewBox="0 0 24 24" />
+    <ChevronUpIcon v-bind="need(ChevronUpIcon)" id="x" />
+    <ChevronUpIcon v-bind="need(ChevronUpIcon)" title="x" />
+    <ChevronUpIcon v-bind="need(ChevronUpIcon)" @click="noop" />
+    <ChevronUpIcon v-bind="need(ChevronUpIcon)" @focus="noop" />
+    <ChevronUpIcon v-bind="need(ChevronUpIcon)" viewBox="0 0 24 24" />
+    <CircleAlertIcon v-bind="need(CircleAlertIcon)" id="x" />
+    <CircleAlertIcon v-bind="need(CircleAlertIcon)" title="x" />
+    <CircleAlertIcon v-bind="need(CircleAlertIcon)" @click="noop" />
+    <CircleAlertIcon v-bind="need(CircleAlertIcon)" @focus="noop" />
+    <CircleAlertIcon v-bind="need(CircleAlertIcon)" viewBox="0 0 24 24" />
+    <CircleCheckIcon v-bind="need(CircleCheckIcon)" id="x" />
+    <CircleCheckIcon v-bind="need(CircleCheckIcon)" title="x" />
+    <CircleCheckIcon v-bind="need(CircleCheckIcon)" @click="noop" />
+    <CircleCheckIcon v-bind="need(CircleCheckIcon)" @focus="noop" />
+    <CircleCheckIcon v-bind="need(CircleCheckIcon)" viewBox="0 0 24 24" />
+    <CircleStopIcon v-bind="need(CircleStopIcon)" id="x" />
+    <CircleStopIcon v-bind="need(CircleStopIcon)" title="x" />
+    <CircleStopIcon v-bind="need(CircleStopIcon)" @click="noop" />
+    <CircleStopIcon v-bind="need(CircleStopIcon)" @focus="noop" />
+    <CircleStopIcon v-bind="need(CircleStopIcon)" viewBox="0 0 24 24" />
+    <ClockIcon v-bind="need(ClockIcon)" id="x" />
+    <ClockIcon v-bind="need(ClockIcon)" title="x" />
+    <ClockIcon v-bind="need(ClockIcon)" @click="noop" />
+    <ClockIcon v-bind="need(ClockIcon)" @focus="noop" />
+    <ClockIcon v-bind="need(ClockIcon)" viewBox="0 0 24 24" />
+    <CodeIcon v-bind="need(CodeIcon)" id="x" />
+    <CodeIcon v-bind="need(CodeIcon)" title="x" />
+    <CodeIcon v-bind="need(CodeIcon)" @click="noop" />
+    <CodeIcon v-bind="need(CodeIcon)" @focus="noop" />
+    <CodeIcon v-bind="need(CodeIcon)" viewBox="0 0 24 24" />
+    <Columns3Icon v-bind="need(Columns3Icon)" id="x" />
+    <Columns3Icon v-bind="need(Columns3Icon)" title="x" />
+    <Columns3Icon v-bind="need(Columns3Icon)" @click="noop" />
+    <Columns3Icon v-bind="need(Columns3Icon)" @focus="noop" />
+    <Columns3Icon v-bind="need(Columns3Icon)" viewBox="0 0 24 24" />
+    <CopyIcon v-bind="need(CopyIcon)" id="x" />
+    <CopyIcon v-bind="need(CopyIcon)" title="x" />
+    <CopyIcon v-bind="need(CopyIcon)" @click="noop" />
+    <CopyIcon v-bind="need(CopyIcon)" @focus="noop" />
+    <CopyIcon v-bind="need(CopyIcon)" viewBox="0 0 24 24" />
+    <DownloadIcon v-bind="need(DownloadIcon)" id="x" />
+    <DownloadIcon v-bind="need(DownloadIcon)" title="x" />
+    <DownloadIcon v-bind="need(DownloadIcon)" @click="noop" />
+    <DownloadIcon v-bind="need(DownloadIcon)" @focus="noop" />
+    <DownloadIcon v-bind="need(DownloadIcon)" viewBox="0 0 24 24" />
+    <EllipsisIcon v-bind="need(EllipsisIcon)" id="x" />
+    <EllipsisIcon v-bind="need(EllipsisIcon)" title="x" />
+    <EllipsisIcon v-bind="need(EllipsisIcon)" @click="noop" />
+    <EllipsisIcon v-bind="need(EllipsisIcon)" @focus="noop" />
+    <EllipsisIcon v-bind="need(EllipsisIcon)" viewBox="0 0 24 24" />
+    <ExternalLinkIcon v-bind="need(ExternalLinkIcon)" id="x" />
+    <ExternalLinkIcon v-bind="need(ExternalLinkIcon)" title="x" />
+    <ExternalLinkIcon v-bind="need(ExternalLinkIcon)" @click="noop" />
+    <ExternalLinkIcon v-bind="need(ExternalLinkIcon)" @focus="noop" />
+    <ExternalLinkIcon v-bind="need(ExternalLinkIcon)" viewBox="0 0 24 24" />
+    <EyeIcon v-bind="need(EyeIcon)" id="x" />
+    <EyeIcon v-bind="need(EyeIcon)" title="x" />
+    <EyeIcon v-bind="need(EyeIcon)" @click="noop" />
+    <EyeIcon v-bind="need(EyeIcon)" @focus="noop" />
+    <EyeIcon v-bind="need(EyeIcon)" viewBox="0 0 24 24" />
+    <EyeOffIcon v-bind="need(EyeOffIcon)" id="x" />
+    <EyeOffIcon v-bind="need(EyeOffIcon)" title="x" />
+    <EyeOffIcon v-bind="need(EyeOffIcon)" @click="noop" />
+    <EyeOffIcon v-bind="need(EyeOffIcon)" @focus="noop" />
+    <EyeOffIcon v-bind="need(EyeOffIcon)" viewBox="0 0 24 24" />
+    <FileTextIcon v-bind="need(FileTextIcon)" id="x" />
+    <FileTextIcon v-bind="need(FileTextIcon)" title="x" />
+    <FileTextIcon v-bind="need(FileTextIcon)" @click="noop" />
+    <FileTextIcon v-bind="need(FileTextIcon)" @focus="noop" />
+    <FileTextIcon v-bind="need(FileTextIcon)" viewBox="0 0 24 24" />
+    <FilterIcon v-bind="need(FilterIcon)" id="x" />
+    <FilterIcon v-bind="need(FilterIcon)" title="x" />
+    <FilterIcon v-bind="need(FilterIcon)" @click="noop" />
+    <FilterIcon v-bind="need(FilterIcon)" @focus="noop" />
+    <FilterIcon v-bind="need(FilterIcon)" viewBox="0 0 24 24" />
+    <FlipHorizontalIcon v-bind="need(FlipHorizontalIcon)" id="x" />
+    <FlipHorizontalIcon v-bind="need(FlipHorizontalIcon)" title="x" />
+    <FlipHorizontalIcon v-bind="need(FlipHorizontalIcon)" @click="noop" />
+    <FlipHorizontalIcon v-bind="need(FlipHorizontalIcon)" @focus="noop" />
+    <FlipHorizontalIcon v-bind="need(FlipHorizontalIcon)" viewBox="0 0 24 24" />
+    <GripVerticalIcon v-bind="need(GripVerticalIcon)" id="x" />
+    <GripVerticalIcon v-bind="need(GripVerticalIcon)" title="x" />
+    <GripVerticalIcon v-bind="need(GripVerticalIcon)" @click="noop" />
+    <GripVerticalIcon v-bind="need(GripVerticalIcon)" @focus="noop" />
+    <GripVerticalIcon v-bind="need(GripVerticalIcon)" viewBox="0 0 24 24" />
+    <Heading1Icon v-bind="need(Heading1Icon)" id="x" />
+    <Heading1Icon v-bind="need(Heading1Icon)" title="x" />
+    <Heading1Icon v-bind="need(Heading1Icon)" @click="noop" />
+    <Heading1Icon v-bind="need(Heading1Icon)" @focus="noop" />
+    <Heading1Icon v-bind="need(Heading1Icon)" viewBox="0 0 24 24" />
+    <Heading2Icon v-bind="need(Heading2Icon)" id="x" />
+    <Heading2Icon v-bind="need(Heading2Icon)" title="x" />
+    <Heading2Icon v-bind="need(Heading2Icon)" @click="noop" />
+    <Heading2Icon v-bind="need(Heading2Icon)" @focus="noop" />
+    <Heading2Icon v-bind="need(Heading2Icon)" viewBox="0 0 24 24" />
+    <Heading3Icon v-bind="need(Heading3Icon)" id="x" />
+    <Heading3Icon v-bind="need(Heading3Icon)" title="x" />
+    <Heading3Icon v-bind="need(Heading3Icon)" @click="noop" />
+    <Heading3Icon v-bind="need(Heading3Icon)" @focus="noop" />
+    <Heading3Icon v-bind="need(Heading3Icon)" viewBox="0 0 24 24" />
+    <Heading4Icon v-bind="need(Heading4Icon)" id="x" />
+    <Heading4Icon v-bind="need(Heading4Icon)" title="x" />
+    <Heading4Icon v-bind="need(Heading4Icon)" @click="noop" />
+    <Heading4Icon v-bind="need(Heading4Icon)" @focus="noop" />
+    <Heading4Icon v-bind="need(Heading4Icon)" viewBox="0 0 24 24" />
+    <Heading5Icon v-bind="need(Heading5Icon)" id="x" />
+    <Heading5Icon v-bind="need(Heading5Icon)" title="x" />
+    <Heading5Icon v-bind="need(Heading5Icon)" @click="noop" />
+    <Heading5Icon v-bind="need(Heading5Icon)" @focus="noop" />
+    <Heading5Icon v-bind="need(Heading5Icon)" viewBox="0 0 24 24" />
+    <Heading6Icon v-bind="need(Heading6Icon)" id="x" />
+    <Heading6Icon v-bind="need(Heading6Icon)" title="x" />
+    <Heading6Icon v-bind="need(Heading6Icon)" @click="noop" />
+    <Heading6Icon v-bind="need(Heading6Icon)" @focus="noop" />
+    <Heading6Icon v-bind="need(Heading6Icon)" viewBox="0 0 24 24" />
+    <InboxIcon v-bind="need(InboxIcon)" id="x" />
+    <InboxIcon v-bind="need(InboxIcon)" title="x" />
+    <InboxIcon v-bind="need(InboxIcon)" @click="noop" />
+    <InboxIcon v-bind="need(InboxIcon)" @focus="noop" />
+    <InboxIcon v-bind="need(InboxIcon)" viewBox="0 0 24 24" />
+    <InfoIcon v-bind="need(InfoIcon)" id="x" />
+    <InfoIcon v-bind="need(InfoIcon)" title="x" />
+    <InfoIcon v-bind="need(InfoIcon)" @click="noop" />
+    <InfoIcon v-bind="need(InfoIcon)" @focus="noop" />
+    <InfoIcon v-bind="need(InfoIcon)" viewBox="0 0 24 24" />
+    <ItalicIcon v-bind="need(ItalicIcon)" id="x" />
+    <ItalicIcon v-bind="need(ItalicIcon)" title="x" />
+    <ItalicIcon v-bind="need(ItalicIcon)" @click="noop" />
+    <ItalicIcon v-bind="need(ItalicIcon)" @focus="noop" />
+    <ItalicIcon v-bind="need(ItalicIcon)" viewBox="0 0 24 24" />
+    <LinkIcon v-bind="need(LinkIcon)" id="x" />
+    <LinkIcon v-bind="need(LinkIcon)" title="x" />
+    <LinkIcon v-bind="need(LinkIcon)" @click="noop" />
+    <LinkIcon v-bind="need(LinkIcon)" @focus="noop" />
+    <LinkIcon v-bind="need(LinkIcon)" viewBox="0 0 24 24" />
+    <ListIcon v-bind="need(ListIcon)" id="x" />
+    <ListIcon v-bind="need(ListIcon)" title="x" />
+    <ListIcon v-bind="need(ListIcon)" @click="noop" />
+    <ListIcon v-bind="need(ListIcon)" @focus="noop" />
+    <ListIcon v-bind="need(ListIcon)" viewBox="0 0 24 24" />
+    <ListOrderedIcon v-bind="need(ListOrderedIcon)" id="x" />
+    <ListOrderedIcon v-bind="need(ListOrderedIcon)" title="x" />
+    <ListOrderedIcon v-bind="need(ListOrderedIcon)" @click="noop" />
+    <ListOrderedIcon v-bind="need(ListOrderedIcon)" @focus="noop" />
+    <ListOrderedIcon v-bind="need(ListOrderedIcon)" viewBox="0 0 24 24" />
+    <LoaderCircleIcon v-bind="need(LoaderCircleIcon)" id="x" />
+    <LoaderCircleIcon v-bind="need(LoaderCircleIcon)" title="x" />
+    <LoaderCircleIcon v-bind="need(LoaderCircleIcon)" @click="noop" />
+    <LoaderCircleIcon v-bind="need(LoaderCircleIcon)" @focus="noop" />
+    <LoaderCircleIcon v-bind="need(LoaderCircleIcon)" viewBox="0 0 24 24" />
+    <LocateIcon v-bind="need(LocateIcon)" id="x" />
+    <LocateIcon v-bind="need(LocateIcon)" title="x" />
+    <LocateIcon v-bind="need(LocateIcon)" @click="noop" />
+    <LocateIcon v-bind="need(LocateIcon)" @focus="noop" />
+    <LocateIcon v-bind="need(LocateIcon)" viewBox="0 0 24 24" />
+    <LockIcon v-bind="need(LockIcon)" id="x" />
+    <LockIcon v-bind="need(LockIcon)" title="x" />
+    <LockIcon v-bind="need(LockIcon)" @click="noop" />
+    <LockIcon v-bind="need(LockIcon)" @focus="noop" />
+    <LockIcon v-bind="need(LockIcon)" viewBox="0 0 24 24" />
+    <MailDotIcon v-bind="need(MailDotIcon)" id="x" />
+    <MailDotIcon v-bind="need(MailDotIcon)" title="x" />
+    <MailDotIcon v-bind="need(MailDotIcon)" @click="noop" />
+    <MailDotIcon v-bind="need(MailDotIcon)" @focus="noop" />
+    <MailDotIcon v-bind="need(MailDotIcon)" viewBox="0 0 24 24" />
+    <MapIcon v-bind="need(MapIcon)" id="x" />
+    <MapIcon v-bind="need(MapIcon)" title="x" />
+    <MapIcon v-bind="need(MapIcon)" @click="noop" />
+    <MapIcon v-bind="need(MapIcon)" @focus="noop" />
+    <MapIcon v-bind="need(MapIcon)" viewBox="0 0 24 24" />
+    <MenuIcon v-bind="need(MenuIcon)" id="x" />
+    <MenuIcon v-bind="need(MenuIcon)" title="x" />
+    <MenuIcon v-bind="need(MenuIcon)" @click="noop" />
+    <MenuIcon v-bind="need(MenuIcon)" @focus="noop" />
+    <MenuIcon v-bind="need(MenuIcon)" viewBox="0 0 24 24" />
+    <MessageSquareIcon v-bind="need(MessageSquareIcon)" id="x" />
+    <MessageSquareIcon v-bind="need(MessageSquareIcon)" title="x" />
+    <MessageSquareIcon v-bind="need(MessageSquareIcon)" @click="noop" />
+    <MessageSquareIcon v-bind="need(MessageSquareIcon)" @focus="noop" />
+    <MessageSquareIcon v-bind="need(MessageSquareIcon)" viewBox="0 0 24 24" />
+    <MinusIcon v-bind="need(MinusIcon)" id="x" />
+    <MinusIcon v-bind="need(MinusIcon)" title="x" />
+    <MinusIcon v-bind="need(MinusIcon)" @click="noop" />
+    <MinusIcon v-bind="need(MinusIcon)" @focus="noop" />
+    <MinusIcon v-bind="need(MinusIcon)" viewBox="0 0 24 24" />
+    <PauseIcon v-bind="need(PauseIcon)" id="x" />
+    <PauseIcon v-bind="need(PauseIcon)" title="x" />
+    <PauseIcon v-bind="need(PauseIcon)" @click="noop" />
+    <PauseIcon v-bind="need(PauseIcon)" @focus="noop" />
+    <PauseIcon v-bind="need(PauseIcon)" viewBox="0 0 24 24" />
+    <PenLineIcon v-bind="need(PenLineIcon)" id="x" />
+    <PenLineIcon v-bind="need(PenLineIcon)" title="x" />
+    <PenLineIcon v-bind="need(PenLineIcon)" @click="noop" />
+    <PenLineIcon v-bind="need(PenLineIcon)" @focus="noop" />
+    <PenLineIcon v-bind="need(PenLineIcon)" viewBox="0 0 24 24" />
+    <PlayIcon v-bind="need(PlayIcon)" id="x" />
+    <PlayIcon v-bind="need(PlayIcon)" title="x" />
+    <PlayIcon v-bind="need(PlayIcon)" @click="noop" />
+    <PlayIcon v-bind="need(PlayIcon)" @focus="noop" />
+    <PlayIcon v-bind="need(PlayIcon)" viewBox="0 0 24 24" />
+    <PlusIcon v-bind="need(PlusIcon)" id="x" />
+    <PlusIcon v-bind="need(PlusIcon)" title="x" />
+    <PlusIcon v-bind="need(PlusIcon)" @click="noop" />
+    <PlusIcon v-bind="need(PlusIcon)" @focus="noop" />
+    <PlusIcon v-bind="need(PlusIcon)" viewBox="0 0 24 24" />
+    <RemoveFormattingIcon v-bind="need(RemoveFormattingIcon)" id="x" />
+    <RemoveFormattingIcon v-bind="need(RemoveFormattingIcon)" title="x" />
+    <RemoveFormattingIcon v-bind="need(RemoveFormattingIcon)" @click="noop" />
+    <RemoveFormattingIcon v-bind="need(RemoveFormattingIcon)" @focus="noop" />
+    <RemoveFormattingIcon v-bind="need(RemoveFormattingIcon)" viewBox="0 0 24 24" />
+    <RotateCcwIcon v-bind="need(RotateCcwIcon)" id="x" />
+    <RotateCcwIcon v-bind="need(RotateCcwIcon)" title="x" />
+    <RotateCcwIcon v-bind="need(RotateCcwIcon)" @click="noop" />
+    <RotateCcwIcon v-bind="need(RotateCcwIcon)" @focus="noop" />
+    <RotateCcwIcon v-bind="need(RotateCcwIcon)" viewBox="0 0 24 24" />
+    <RotateCwIcon v-bind="need(RotateCwIcon)" id="x" />
+    <RotateCwIcon v-bind="need(RotateCwIcon)" title="x" />
+    <RotateCwIcon v-bind="need(RotateCwIcon)" @click="noop" />
+    <RotateCwIcon v-bind="need(RotateCwIcon)" @focus="noop" />
+    <RotateCwIcon v-bind="need(RotateCwIcon)" viewBox="0 0 24 24" />
+    <SearchIcon v-bind="need(SearchIcon)" id="x" />
+    <SearchIcon v-bind="need(SearchIcon)" title="x" />
+    <SearchIcon v-bind="need(SearchIcon)" @click="noop" />
+    <SearchIcon v-bind="need(SearchIcon)" @focus="noop" />
+    <SearchIcon v-bind="need(SearchIcon)" viewBox="0 0 24 24" />
+    <SquareCodeIcon v-bind="need(SquareCodeIcon)" id="x" />
+    <SquareCodeIcon v-bind="need(SquareCodeIcon)" title="x" />
+    <SquareCodeIcon v-bind="need(SquareCodeIcon)" @click="noop" />
+    <SquareCodeIcon v-bind="need(SquareCodeIcon)" @focus="noop" />
+    <SquareCodeIcon v-bind="need(SquareCodeIcon)" viewBox="0 0 24 24" />
+    <SquareIcon v-bind="need(SquareIcon)" id="x" />
+    <SquareIcon v-bind="need(SquareIcon)" title="x" />
+    <SquareIcon v-bind="need(SquareIcon)" @click="noop" />
+    <SquareIcon v-bind="need(SquareIcon)" @focus="noop" />
+    <SquareIcon v-bind="need(SquareIcon)" viewBox="0 0 24 24" />
+    <StarIcon v-bind="need(StarIcon)" id="x" />
+    <StarIcon v-bind="need(StarIcon)" title="x" />
+    <StarIcon v-bind="need(StarIcon)" @click="noop" />
+    <StarIcon v-bind="need(StarIcon)" @focus="noop" />
+    <StarIcon v-bind="need(StarIcon)" viewBox="0 0 24 24" />
+    <StrikethroughIcon v-bind="need(StrikethroughIcon)" id="x" />
+    <StrikethroughIcon v-bind="need(StrikethroughIcon)" title="x" />
+    <StrikethroughIcon v-bind="need(StrikethroughIcon)" @click="noop" />
+    <StrikethroughIcon v-bind="need(StrikethroughIcon)" @focus="noop" />
+    <StrikethroughIcon v-bind="need(StrikethroughIcon)" viewBox="0 0 24 24" />
+    <TableIcon v-bind="need(TableIcon)" id="x" />
+    <TableIcon v-bind="need(TableIcon)" title="x" />
+    <TableIcon v-bind="need(TableIcon)" @click="noop" />
+    <TableIcon v-bind="need(TableIcon)" @focus="noop" />
+    <TableIcon v-bind="need(TableIcon)" viewBox="0 0 24 24" />
+    <TextQuoteIcon v-bind="need(TextQuoteIcon)" id="x" />
+    <TextQuoteIcon v-bind="need(TextQuoteIcon)" title="x" />
+    <TextQuoteIcon v-bind="need(TextQuoteIcon)" @click="noop" />
+    <TextQuoteIcon v-bind="need(TextQuoteIcon)" @focus="noop" />
+    <TextQuoteIcon v-bind="need(TextQuoteIcon)" viewBox="0 0 24 24" />
+    <Trash2Icon v-bind="need(Trash2Icon)" id="x" />
+    <Trash2Icon v-bind="need(Trash2Icon)" title="x" />
+    <Trash2Icon v-bind="need(Trash2Icon)" @click="noop" />
+    <Trash2Icon v-bind="need(Trash2Icon)" @focus="noop" />
+    <Trash2Icon v-bind="need(Trash2Icon)" viewBox="0 0 24 24" />
+    <TriangleAlertIcon v-bind="need(TriangleAlertIcon)" id="x" />
+    <TriangleAlertIcon v-bind="need(TriangleAlertIcon)" title="x" />
+    <TriangleAlertIcon v-bind="need(TriangleAlertIcon)" @click="noop" />
+    <TriangleAlertIcon v-bind="need(TriangleAlertIcon)" @focus="noop" />
+    <TriangleAlertIcon v-bind="need(TriangleAlertIcon)" viewBox="0 0 24 24" />
+    <UnderlineIcon v-bind="need(UnderlineIcon)" id="x" />
+    <UnderlineIcon v-bind="need(UnderlineIcon)" title="x" />
+    <UnderlineIcon v-bind="need(UnderlineIcon)" @click="noop" />
+    <UnderlineIcon v-bind="need(UnderlineIcon)" @focus="noop" />
+    <UnderlineIcon v-bind="need(UnderlineIcon)" viewBox="0 0 24 24" />
+    <Undo2Icon v-bind="need(Undo2Icon)" id="x" />
+    <Undo2Icon v-bind="need(Undo2Icon)" title="x" />
+    <Undo2Icon v-bind="need(Undo2Icon)" @click="noop" />
+    <Undo2Icon v-bind="need(Undo2Icon)" @focus="noop" />
+    <Undo2Icon v-bind="need(Undo2Icon)" viewBox="0 0 24 24" />
+    <UploadIcon v-bind="need(UploadIcon)" id="x" />
+    <UploadIcon v-bind="need(UploadIcon)" title="x" />
+    <UploadIcon v-bind="need(UploadIcon)" @click="noop" />
+    <UploadIcon v-bind="need(UploadIcon)" @focus="noop" />
+    <UploadIcon v-bind="need(UploadIcon)" viewBox="0 0 24 24" />
+    <UsersIcon v-bind="need(UsersIcon)" id="x" />
+    <UsersIcon v-bind="need(UsersIcon)" title="x" />
+    <UsersIcon v-bind="need(UsersIcon)" @click="noop" />
+    <UsersIcon v-bind="need(UsersIcon)" @focus="noop" />
+    <UsersIcon v-bind="need(UsersIcon)" viewBox="0 0 24 24" />
+    <WifiOffIcon v-bind="need(WifiOffIcon)" id="x" />
+    <WifiOffIcon v-bind="need(WifiOffIcon)" title="x" />
+    <WifiOffIcon v-bind="need(WifiOffIcon)" @click="noop" />
+    <WifiOffIcon v-bind="need(WifiOffIcon)" @focus="noop" />
+    <WifiOffIcon v-bind="need(WifiOffIcon)" viewBox="0 0 24 24" />
+    <XIcon v-bind="need(XIcon)" id="x" />
+    <XIcon v-bind="need(XIcon)" title="x" />
+    <XIcon v-bind="need(XIcon)" @click="noop" />
+    <XIcon v-bind="need(XIcon)" @focus="noop" />
+    <XIcon v-bind="need(XIcon)" viewBox="0 0 24 24" />
+    <ZoomInIcon v-bind="need(ZoomInIcon)" id="x" />
+    <ZoomInIcon v-bind="need(ZoomInIcon)" title="x" />
+    <ZoomInIcon v-bind="need(ZoomInIcon)" @click="noop" />
+    <ZoomInIcon v-bind="need(ZoomInIcon)" @focus="noop" />
+    <ZoomInIcon v-bind="need(ZoomInIcon)" viewBox="0 0 24 24" />
+    <ZoomOutIcon v-bind="need(ZoomOutIcon)" id="x" />
+    <ZoomOutIcon v-bind="need(ZoomOutIcon)" title="x" />
+    <ZoomOutIcon v-bind="need(ZoomOutIcon)" @click="noop" />
+    <ZoomOutIcon v-bind="need(ZoomOutIcon)" @focus="noop" />
+    <ZoomOutIcon v-bind="need(ZoomOutIcon)" viewBox="0 0 24 24" />
     <IconPicker v-bind="need(IconPicker)" id="x" />
     <IconPicker v-bind="need(IconPicker)" title="x" />
     <IconPicker v-bind="need(IconPicker)" @click="noop" />

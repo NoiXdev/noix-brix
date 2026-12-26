@@ -3,9 +3,14 @@ import { cn } from '../../lib/cn';
 import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
- * An envelope with a dot, the glyph of a button that marks a read row unread again. Every attribute below is a DEFAULT: `v-bind="$attrs"` is written last, so a
- * caller's `stroke-width` replaces the 2, and `class` is merged through `cn` so `size-3` beats the
- * `size-4`. Drawn inline because the package ships no icon set (ADR 0013).
+ * An envelope with a dot, the glyph of marking a message unread.
+ *
+ * Every attribute below is a DEFAULT: `v-bind="$attrs"` is written last, so a caller's
+ * `stroke-width` replaces the 2, and `class` is merged through `cn` so `size-3` beats the `size-4`.
+ * Drawn inline because the package ships no icon set (ADR 0013).
+ *
+ * Deviation from the shared contract: the dot is filled (`fill="currentColor"`, no stroke),
+ * because it is the unread mark and has to read as a solid point. The envelope keeps the 2px stroke.
  */
 defineOptions({ inheritAttrs: false });
 defineProps<IconPassThrough>();

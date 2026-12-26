@@ -3,12 +3,14 @@ import { cn } from '../../lib/cn';
 import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
- * Every attribute below is a DEFAULT. `v-bind="$attrs"` is written last on purpose: the
- * compiler emits `mergeProps` in source order and the last argument wins, so a caller's
- * `stroke-width="3"` replaces the 2 rather than being silently dropped. Written first — as
- * these were — it is dropped with no error. The first consumer in this repository to hit
- * exactly that needed a different glyph, the check (see `CheckIcon.vue`). `class` is the one
- * attribute that is merged rather than replaced, by `cn`, so `size-3` beats the `size-4`.
+ * A pen over a line, the glyph of editing.
+ *
+ * Every attribute below is a DEFAULT. `v-bind="$attrs"` is written last on purpose: the compiler
+ * emits `mergeProps` in source order and the last argument wins, so a caller's `stroke-width="3"`
+ * replaces the 2 rather than being silently dropped. Written first — as these were — it is dropped
+ * with no error. The first consumer in this repository to hit exactly that needed a different
+ * glyph, the check (see `CheckIcon.vue`). `class` is the one attribute that is merged rather than
+ * replaced, by `cn`, so `size-3` beats the `size-4`.
  */
 defineOptions({ inheritAttrs: false });
 defineProps<IconPassThrough>();

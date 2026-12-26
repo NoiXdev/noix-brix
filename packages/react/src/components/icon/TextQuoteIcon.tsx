@@ -2,8 +2,10 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * Every attribute below is a DEFAULT; see the contract in `index.ts`. The caller's props are
- * spread last so they win, and `className` is merged through `cn`.
+ * A bar beside lines of text, the glyph of a quotation.
+ *
+ * Every attribute below is a DEFAULT; see the contract in `index.ts`. The caller's props are spread
+ * last so they win, and `className` is merged through `cn`.
  */
 export function TextQuoteIcon({ className, ...rest }: SVGProps<SVGSVGElement>) {
     return (

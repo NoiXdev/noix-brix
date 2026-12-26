@@ -2,8 +2,9 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * An open circle, for the task toast's badge: the caller turns it (`animate-spin`). See
- * `CheckIcon` for why the caller's props are spread last.
+ * An open circle, the glyph of something under way; the caller turns it (`animate-spin`).
+ *
+ * See `CheckIcon` for why the caller's props are spread last.
  */
 export function LoaderCircleIcon({ className, ...rest }: SVGProps<SVGSVGElement>) {
     return (

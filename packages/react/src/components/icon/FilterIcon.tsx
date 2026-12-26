@@ -2,7 +2,9 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * A funnel, for a control that narrows a list by filters. See `CheckIcon` for why the caller's props are spread last.
+ * A funnel, the glyph of a control that narrows a list by filters.
+ *
+ * See `CheckIcon` for why the caller's props are spread last.
  */
 export function FilterIcon({ className, ...rest }: SVGProps<SVGSVGElement>) {
     return (

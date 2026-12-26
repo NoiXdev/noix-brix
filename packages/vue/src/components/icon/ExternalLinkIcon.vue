@@ -3,8 +3,9 @@ import { cn } from '../../lib/cn';
 import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
- * An arrow leaving a box, for a link that opens another site or a new window. See `CheckIcon` for why the caller's
- * attributes are bound last.
+ * An arrow leaving a box, the glyph of a link that opens another site or a new window.
+ *
+ * See `CheckIcon` for why the caller's attributes are bound last.
  */
 defineOptions({ inheritAttrs: false });
 defineProps<IconPassThrough>();

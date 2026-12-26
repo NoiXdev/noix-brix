@@ -344,6 +344,41 @@ describe('referenceApi, over core', () => {
     });
 });
 
+describe('the icons door, a module that owns what it re-exports', () => {
+    it('lists the glyphs of an internal directory under the door, as components with their docblocks', () => {
+        const copy = fixtureCopy();
+        for (const [pkg, line] of [
+            ['vue', "export { default as IconSpoke } from './components/icon/IconSpoke.vue';\n"],
+            ['react', "export { IconSpoke } from './components/icon/IconSpoke';\n"],
+        ]) {
+            writeFileSync(join(copy, `packages/${pkg}/src/icons.ts`), line);
+            const manifest = join(copy, `packages/${pkg}/package.json`);
+            const data = JSON.parse(readFileSync(manifest, 'utf8'));
+            data.exports['./icons'] = './src/icons.ts';
+            writeFileSync(manifest, JSON.stringify(data, null, 2));
+        }
+        const copied = componentApi(copy);
+        // The directory stays no family: the door is outside `components/`.
+        assert.equal(copied.icon, undefined);
+        const api = referenceApi(copy, copied);
+        for (const pkg of ['vue', 'react']) {
+            const icons = api[pkg].groups.find((g) => g.id === 'icons');
+            assert.equal(icons.title, 'Icons');
+            assert.equal(icons.family, null);
+            assert.equal(icons.importPath, `@noix-dev/brix-${pkg}/icons`);
+            assert.deepEqual(
+                icons.entries.map(({ name, kind, description }) => ({ name, kind, description })),
+                [{ name: 'IconSpoke', kind: 'component', description: 'An internal glyph.' }],
+            );
+        }
+        // The fixture's own gaps (an undocumented `partCount`) stay; the glyph adds none.
+        assert.deepEqual(
+            referenceGaps(api, copy, copied).filter((line) => line.includes('IconSpoke')),
+            [],
+        );
+    });
+});
+
 describe('referenceGaps: an export documented nowhere', () => {
     it('fails a runtime export that is neither a recorded component nor a reference entry', () => {
         const copy = fixtureCopy();

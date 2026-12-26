@@ -3,8 +3,9 @@ import { cn } from '../../lib/cn';
 import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
- * Three horizontal lines, for the button that opens a navigation drawer. See `CheckIcon` for why the caller's
- * attributes are bound last.
+ * Three horizontal lines, the glyph of a button that opens a navigation drawer.
+ *
+ * See `CheckIcon` for why the caller's attributes are bound last.
  */
 defineOptions({ inheritAttrs: false });
 defineProps<IconPassThrough>();

@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { AtSignIcon } from './AtSignIcon';
@@ -221,9 +224,9 @@ describe('icons', () => {
         expect(svg.getAttribute('aria-label')).toBe('Close');
     });
 
-    // ADR 0013: the icons are an implementation detail, so the barrel must not carry them,
-    // whatever it calls them.
-    it('keeps the icons out of the public surface, whatever they are named', async () => {
+    // ADR 0013 and its amendment of 2026-12-26: the glyphs are public from `./icons` only, so the
+    // barrel must not carry them, whatever it calls them. `entry.test.ts` holds the door.
+    it('keeps the icons out of the barrel, whatever they are named', async () => {
         const barrel = await import('../../index');
         const icons = await import('./index');
         const internal = new Set<unknown>(Object.values(icons));
@@ -233,5 +236,35 @@ describe('icons', () => {
 
         expect(leaked).toEqual([]);
         expect(Object.keys(barrel).filter((key) => key.endsWith('Icon'))).toEqual([]);
+    });
+
+    /**
+     * The drawing contract the `./icons` door publishes (ADR 0013's amendment of 2026-12-26) is a
+     * 2px stroke and no fill, except where a glyph's own docblock names its deviation. This case
+     * reads every glyph's source and pins the list of those that deviate, so a fourth one is a
+     * visible edit, and requires each of them to say so in its docblock.
+     */
+    it('names every glyph that deviates from the drawing contract, and the glyph says so', () => {
+        const dir = dirname(fileURLToPath(import.meta.url));
+        const deviating = readdirSync(dir)
+            .filter((file) => /Icon\.tsx$/.test(file))
+            .filter((file) => {
+                const source = readFileSync(resolve(dir, file), 'utf8');
+                const drawing = source.slice(source.indexOf('<svg'));
+                const widths = [...drawing.matchAll(/(?:stroke-width|strokeWidth)="([^"]+)"/g)].map(
+                    (match) => match[1],
+                );
+                return widths.some((width) => width !== '2') || /fill="currentColor"/.test(drawing);
+            })
+            .map((file) => file.replace(/\.tsx$/, ''))
+            .sort();
+
+        expect(deviating).toEqual(['BoldIcon', 'ListIcon', 'MailDotIcon']);
+        for (const name of deviating) {
+            const source = readFileSync(resolve(dir, `${name}.tsx`), 'utf8');
+            expect(source.slice(0, source.indexOf('<svg'))).toContain(
+                'Deviation from the shared contract',
+            );
+        }
     });
 });

@@ -2,9 +2,11 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * Drawn as an outline. A caller fills it with `fill="currentColor"`, which is how the rating
- * tells a given star from one not yet given by shape as well as by colour. See `CheckIcon`
- * for why the caller's props are spread last.
+ * A five-pointed star, drawn as an outline, the glyph of a rating or a favourite.
+ *
+ * A caller fills it with `fill="currentColor"`, which is how the rating tells a given star from one
+ * not yet given by shape as well as by colour. See `CheckIcon` for why the caller's props are
+ * spread last.
  */
 export function StarIcon({ className, ...rest }: SVGProps<SVGSVGElement>) {
     return (

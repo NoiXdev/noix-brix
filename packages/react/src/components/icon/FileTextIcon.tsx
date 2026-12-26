@@ -2,7 +2,7 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * A page with a folded corner and two lines of text, the glyph beside a plain note.
+ * A page with a folded corner and two lines of text, the glyph of a document or a note.
  *
  * Every attribute below is a DEFAULT: the caller's props are spread last, so a caller's
  * `strokeWidth` replaces the 2, and `className` is merged through `cn` so `size-3` beats the

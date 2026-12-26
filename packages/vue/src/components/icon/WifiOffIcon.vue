@@ -3,8 +3,9 @@ import { cn } from '../../lib/cn';
 import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
- * Signal arcs struck through, for a screen that says the connection is lost. See `CheckIcon` for why the caller's
- * attributes are bound last.
+ * Signal arcs struck through, the glyph of a lost connection.
+ *
+ * See `CheckIcon` for why the caller's attributes are bound last.
  */
 defineOptions({ inheritAttrs: false });
 defineProps<IconPassThrough>();

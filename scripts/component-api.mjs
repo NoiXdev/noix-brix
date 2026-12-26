@@ -639,6 +639,9 @@ function topStatement(node) {
     return current;
 }
 
+/** A `.vue` component's own docblock, by the rule `vueScript` reads it with; null when none. */
+export const vueDocComment = (file) => vueScript(file).docComment;
+
 /** What a component's own script says about its props, events, slots and itself. */
 function vueScript(file) {
     const blocks = scriptBlocks(file);

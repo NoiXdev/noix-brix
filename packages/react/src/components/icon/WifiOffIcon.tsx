@@ -2,7 +2,9 @@ import type { SVGProps } from 'react';
 import { cn } from '../../lib/cn';
 
 /**
- * Signal arcs struck through, for a screen that says the connection is lost. See `CheckIcon` for why the caller's props are spread last.
+ * Signal arcs struck through, the glyph of a lost connection.
+ *
+ * See `CheckIcon` for why the caller's props are spread last.
  */
 export function WifiOffIcon({ className, ...rest }: SVGProps<SVGSVGElement>) {
     return (

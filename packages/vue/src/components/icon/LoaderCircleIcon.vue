@@ -3,8 +3,9 @@ import { cn } from '../../lib/cn';
 import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
- * An open circle, for the task toast's badge: the caller turns it (`animate-spin`). See
- * `CheckIcon` for why the caller's attributes are bound last.
+ * An open circle, the glyph of something under way; the caller turns it (`animate-spin`).
+ *
+ * See `CheckIcon` for why the caller's attributes are bound last.
  */
 defineOptions({ inheritAttrs: false });
 defineProps<IconPassThrough>();

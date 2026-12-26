@@ -1365,3 +1365,43 @@ describe('the QR code door', () => {
         expect(source).not.toMatch(/from 'uqr'/);
     });
 });
+
+// The icons door (ADR 0013's amendment of 2026-12-26). The glyphs the components draw are public
+// from their own path and from nowhere else: the barrel stays free of them, so an application
+// that never imports the door carries none it does not draw. The door re-exports the internal
+// directory's index name for name, so a glyph added there and not here fails the first case.
+describe('the icons door', () => {
+    const read = (relative: string): string =>
+        readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+
+    it('exports every glyph of the icon directory, the same objects, and nothing else', async () => {
+        const door: Record<string, unknown> = await import('./icons');
+        const icons: Record<string, unknown> = await import('./components/icon');
+        expect(Object.keys(door).sort()).toEqual(Object.keys(icons).sort());
+        expect(Object.keys(door).length).toBeGreaterThan(70);
+        for (const [name, glyph] of Object.entries(icons)) expect(door[name]).toBe(glyph);
+        expect(Object.keys(door).every((name) => name.endsWith('Icon'))).toBe(true);
+    });
+
+    it('declares the subpath in the package exports, and no file there has a side effect', () => {
+        const manifest = JSON.parse(read('../package.json')) as {
+            exports: Record<string, string>;
+            sideEffects: string[];
+        };
+        expect(manifest.exports['./icons']).toBe('./src/icons.ts');
+        expect(manifest.sideEffects).toEqual(['**/*.css']);
+    });
+
+    it('re-exports by name only, so a bundler keeps just the glyphs an application imports', () => {
+        const source = read('./icons.ts');
+        expect(source).not.toMatch(/export \*/);
+        expect(source).not.toMatch(/^import /m);
+    });
+
+    it('is not reachable from the root barrel', async () => {
+        const icons = new Set<unknown>(Object.values(await import('./components/icon')));
+        expect(Object.entries(barrel).filter(([, value]) => icons.has(value))).toEqual([]);
+        expect(Object.keys(barrel).filter((name) => name.endsWith('Icon'))).toEqual([]);
+        expect(read('./index.ts')).not.toMatch(/['"]\.\/icons['"]|components\/icon['"/]/);
+    });
+});

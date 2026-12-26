@@ -3,8 +3,10 @@ import { cn } from '../../lib/cn';
 import type { IconPassThrough } from '../../lib/passThrough';
 
 /**
- * Every attribute below is a DEFAULT; `v-bind` is written last so a caller's attribute replaces
- * it, and `class` is merged through `cn`. See `CopyIcon.vue` for why the order matters.
+ * An arrow pointing right, the glyph of going on or going to.
+ *
+ * Every attribute below is a DEFAULT; `v-bind` is written last so a caller's attribute replaces it,
+ * and `class` is merged through `cn`. See `CopyIcon.vue` for why the order matters.
  */
 defineOptions({ inheritAttrs: false });
 defineProps<IconPassThrough>();

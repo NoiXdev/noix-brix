@@ -247,6 +247,554 @@
         "types": ["PortalRotation", "PortalTarget", "PortalTargetOptions"]
       },
       {
+        "id": "icons",
+        "title": "Icons",
+        "family": null,
+        "importPath": "@noix-dev/brix-vue/icons",
+        "entries": [
+          {
+            "name": "ArrowDownRightIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An arrow pointing down and to the right, the glyph of a fall."
+          },
+          {
+            "name": "ArrowDownToLineIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An arrow pointing down onto a line, the glyph of a jump to the end."
+          },
+          {
+            "name": "ArrowRightIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An arrow pointing right, the glyph of going on or going to."
+          },
+          {
+            "name": "ArrowUpIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An arrow pointing up, the glyph of an ascending order or a move up."
+          },
+          {
+            "name": "ArrowUpRightIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An arrow pointing up and to the right, the glyph of a rise."
+          },
+          {
+            "name": "AtSignIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An at sign, the glyph of an address or a mention."
+          },
+          {
+            "name": "BanIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A circle struck through, the glyph of something that is refused."
+          },
+          {
+            "name": "BellIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An outline bell, the glyph of notifications."
+          },
+          {
+            "name": "BoldIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A heavy letter B, the glyph of bold text."
+          },
+          {
+            "name": "BracesIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two curly braces, the glyph of a merge field: a placeholder a template fills in later."
+          },
+          {
+            "name": "CalendarDaysIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A calendar page with days on it, the glyph of a date."
+          },
+          {
+            "name": "CheckIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A tick, the glyph of something done or chosen."
+          },
+          {
+            "name": "ChevronDownIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A chevron pointing down, the glyph of opening a list or a section."
+          },
+          {
+            "name": "ChevronLeftIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A chevron pointing left, the glyph of going back or to the previous item."
+          },
+          {
+            "name": "ChevronRightIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A chevron pointing right, the glyph of going on or to the next item."
+          },
+          {
+            "name": "ChevronsUpDownIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two chevrons, one up and one down, the glyph of a trigger that opens a list of choices."
+          },
+          {
+            "name": "ChevronUpIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A chevron pointing up, the glyph of closing a section."
+          },
+          {
+            "name": "CircleAlertIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A circle holding an exclamation mark, the glyph beside a message that something could not be done."
+          },
+          {
+            "name": "CircleCheckIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A circle holding a tick, the glyph beside a message that something worked."
+          },
+          {
+            "name": "CircleStopIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A square in a circle, the glyph of stopping a task that is under way."
+          },
+          {
+            "name": "ClockIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A clock face, the glyph of a time."
+          },
+          {
+            "name": "CodeIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two angle brackets, the glyph of inline code."
+          },
+          {
+            "name": "Columns3Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A box split into three columns, the glyph of choosing columns."
+          },
+          {
+            "name": "CopyIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two overlapping pages, the glyph of copying."
+          },
+          {
+            "name": "DownloadIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An arrow pointing down into a tray, the glyph of a download."
+          },
+          {
+            "name": "EllipsisIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Three dots in a row, the glyph of a button that opens what did not fit."
+          },
+          {
+            "name": "ExternalLinkIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An arrow leaving a box, the glyph of a link that opens another site or a new window."
+          },
+          {
+            "name": "EyeIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An open eye, the glyph of showing something."
+          },
+          {
+            "name": "EyeOffIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An eye struck through, the glyph of hiding something."
+          },
+          {
+            "name": "FileTextIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A page with a folded corner and two lines of text, the glyph of a document or a note."
+          },
+          {
+            "name": "FilterIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A funnel, the glyph of a control that narrows a list by filters."
+          },
+          {
+            "name": "FlipHorizontalIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two arrowheads pointing away from a vertical axis, the glyph of a left-to-right mirror."
+          },
+          {
+            "name": "GripVerticalIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two columns of three dots, the glyph of a handle that moves what it sits in."
+          },
+          {
+            "name": "Heading1Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter H with a 1, the glyph of a first-level heading."
+          },
+          {
+            "name": "Heading2Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter H with a 2, the glyph of a second-level heading."
+          },
+          {
+            "name": "Heading3Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter H with a 3, the glyph of a third-level heading."
+          },
+          {
+            "name": "Heading4Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter H with a 4, the glyph of a fourth-level heading."
+          },
+          {
+            "name": "Heading5Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter H with a 5, the glyph of a fifth-level heading."
+          },
+          {
+            "name": "Heading6Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter H with a 6, the glyph of a sixth-level heading."
+          },
+          {
+            "name": "InboxIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A tray with a slot, the glyph of an inbox."
+          },
+          {
+            "name": "InfoIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A circle holding a stem and a dot, the glyph beside a message that informs."
+          },
+          {
+            "name": "ItalicIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A slanted letter I, the glyph of italic text."
+          },
+          {
+            "name": "LinkIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two chain links, the glyph of a link."
+          },
+          {
+            "name": "ListIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Three lines with bullets, the glyph of a bulleted list."
+          },
+          {
+            "name": "ListOrderedIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Three lines with numbers, the glyph of a numbered list."
+          },
+          {
+            "name": "LoaderCircleIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An open circle, the glyph of something under way; the caller turns it (`animate-spin`)."
+          },
+          {
+            "name": "LocateIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A ring with a dot in the middle and four ticks on its edge, the glyph of a find-my-position action."
+          },
+          {
+            "name": "LockIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A closed padlock, the glyph of something the reader may not open or change."
+          },
+          {
+            "name": "MailDotIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An envelope with a dot, the glyph of marking a message unread."
+          },
+          {
+            "name": "MapIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A folded paper map in three panels, the glyph of a map."
+          },
+          {
+            "name": "MenuIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Three horizontal lines, the glyph of a button that opens a navigation drawer."
+          },
+          {
+            "name": "MessageSquareIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A speech bubble, the glyph of a message or a comment."
+          },
+          {
+            "name": "MinusIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A horizontal bar, the glyph of no change, of taking away or of shrinking."
+          },
+          {
+            "name": "PauseIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two upright bars, the glyph of pause."
+          },
+          {
+            "name": "PenLineIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A pen over a line, the glyph of editing."
+          },
+          {
+            "name": "PlayIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A right-pointing triangle, the glyph of start and resume."
+          },
+          {
+            "name": "PlusIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A plus, the glyph of an add or pick action."
+          },
+          {
+            "name": "RemoveFormattingIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter T struck through, the glyph of clearing text formatting."
+          },
+          {
+            "name": "RotateCcwIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A circular arrow turning counter-clockwise, the glyph of a quarter turn to the left."
+          },
+          {
+            "name": "RotateCwIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A circular arrow turning clockwise, the glyph of a quarter turn to the right."
+          },
+          {
+            "name": "SearchIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A magnifying glass, the glyph of a search."
+          },
+          {
+            "name": "SquareCodeIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two angle brackets in a square, the glyph of a code block."
+          },
+          {
+            "name": "SquareIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A rounded square, the glyph of stop."
+          },
+          {
+            "name": "StarIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A five-pointed star, drawn as an outline, the glyph of a rating or a favourite."
+          },
+          {
+            "name": "StrikethroughIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter S struck through, the glyph of struck-through text."
+          },
+          {
+            "name": "TableIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A grid of cells, the glyph of a table."
+          },
+          {
+            "name": "TextQuoteIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A bar beside lines of text, the glyph of a quotation."
+          },
+          {
+            "name": "Trash2Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A waste bin with two lines on its side, the glyph of removing something."
+          },
+          {
+            "name": "TriangleAlertIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A warning triangle with an exclamation mark, the glyph beside a warning."
+          },
+          {
+            "name": "UnderlineIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter U over a line, the glyph of underlined text."
+          },
+          {
+            "name": "Undo2Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A bent arrow returning to where it started, the glyph of putting a change back as it was."
+          },
+          {
+            "name": "UploadIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An arrow pointing up out of a tray, the glyph of an upload."
+          },
+          {
+            "name": "UsersIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two heads and shoulders, the glyph of a group of people."
+          },
+          {
+            "name": "WifiOffIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Signal arcs struck through, the glyph of a lost connection."
+          },
+          {
+            "name": "XIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A cross, the glyph of closing, dismissing or removing."
+          },
+          {
+            "name": "ZoomInIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A magnifying glass with a plus in its lens, the glyph of an enlarge-the-view action."
+          },
+          {
+            "name": "ZoomOutIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A magnifying glass with a minus in its lens, the glyph of a shrink-the-view action."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "badge",
         "title": "Badge",
         "family": "badge",
@@ -857,6 +1405,554 @@
           }
         ],
         "types": ["PortalRotation", "PortalTarget"]
+      },
+      {
+        "id": "icons",
+        "title": "Icons",
+        "family": null,
+        "importPath": "@noix-dev/brix-react/icons",
+        "entries": [
+          {
+            "name": "ArrowDownRightIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An arrow pointing down and to the right, the glyph of a fall."
+          },
+          {
+            "name": "ArrowDownToLineIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An arrow pointing down onto a line, the glyph of a jump to the end."
+          },
+          {
+            "name": "ArrowRightIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An arrow pointing right, the glyph of going on or going to."
+          },
+          {
+            "name": "ArrowUpIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An arrow pointing up, the glyph of an ascending order or a move up."
+          },
+          {
+            "name": "ArrowUpRightIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An arrow pointing up and to the right, the glyph of a rise."
+          },
+          {
+            "name": "AtSignIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An at sign, the glyph of an address or a mention."
+          },
+          {
+            "name": "BanIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A circle struck through, the glyph of something that is refused."
+          },
+          {
+            "name": "BellIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An outline bell, the glyph of notifications."
+          },
+          {
+            "name": "BoldIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A heavy letter B, the glyph of bold text."
+          },
+          {
+            "name": "BracesIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two curly braces, the glyph of a merge field: a placeholder a template fills in later."
+          },
+          {
+            "name": "CalendarDaysIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A calendar page with days on it, the glyph of a date."
+          },
+          {
+            "name": "CheckIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A tick, the glyph of something done or chosen."
+          },
+          {
+            "name": "ChevronDownIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A chevron pointing down, the glyph of opening a list or a section."
+          },
+          {
+            "name": "ChevronLeftIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A chevron pointing left, the glyph of going back or to the previous item."
+          },
+          {
+            "name": "ChevronRightIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A chevron pointing right, the glyph of going on or to the next item."
+          },
+          {
+            "name": "ChevronsUpDownIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two chevrons, one up and one down, the glyph of a trigger that opens a list of choices."
+          },
+          {
+            "name": "ChevronUpIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A chevron pointing up, the glyph of closing a section."
+          },
+          {
+            "name": "CircleAlertIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A circle holding an exclamation mark, the glyph beside a message that something could not be done."
+          },
+          {
+            "name": "CircleCheckIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A circle holding a tick, the glyph beside a message that something worked."
+          },
+          {
+            "name": "CircleStopIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A square in a circle, the glyph of stopping a task that is under way."
+          },
+          {
+            "name": "ClockIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A clock face, the glyph of a time."
+          },
+          {
+            "name": "CodeIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two angle brackets, the glyph of inline code."
+          },
+          {
+            "name": "Columns3Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A box split into three columns, the glyph of choosing columns."
+          },
+          {
+            "name": "CopyIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two overlapping pages, the glyph of copying."
+          },
+          {
+            "name": "DownloadIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An arrow pointing down into a tray, the glyph of a download."
+          },
+          {
+            "name": "EllipsisIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Three dots in a row, the glyph of a button that opens what did not fit."
+          },
+          {
+            "name": "ExternalLinkIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An arrow leaving a box, the glyph of a link that opens another site or a new window."
+          },
+          {
+            "name": "EyeIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An open eye, the glyph of showing something."
+          },
+          {
+            "name": "EyeOffIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An eye struck through, the glyph of hiding something."
+          },
+          {
+            "name": "FileTextIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A page with a folded corner and two lines of text, the glyph of a document or a note."
+          },
+          {
+            "name": "FilterIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A funnel, the glyph of a control that narrows a list by filters."
+          },
+          {
+            "name": "FlipHorizontalIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two arrowheads pointing away from a vertical axis, the glyph of a left-to-right mirror."
+          },
+          {
+            "name": "GripVerticalIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two columns of three dots, the glyph of a handle that moves what it sits in."
+          },
+          {
+            "name": "Heading1Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter H with a 1, the glyph of a first-level heading."
+          },
+          {
+            "name": "Heading2Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter H with a 2, the glyph of a second-level heading."
+          },
+          {
+            "name": "Heading3Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter H with a 3, the glyph of a third-level heading."
+          },
+          {
+            "name": "Heading4Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter H with a 4, the glyph of a fourth-level heading."
+          },
+          {
+            "name": "Heading5Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter H with a 5, the glyph of a fifth-level heading."
+          },
+          {
+            "name": "Heading6Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter H with a 6, the glyph of a sixth-level heading."
+          },
+          {
+            "name": "InboxIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A tray with a slot, the glyph of an inbox."
+          },
+          {
+            "name": "InfoIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A circle holding a stem and a dot, the glyph beside a message that informs."
+          },
+          {
+            "name": "ItalicIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A slanted letter I, the glyph of italic text."
+          },
+          {
+            "name": "LinkIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two chain links, the glyph of a link."
+          },
+          {
+            "name": "ListIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Three lines with bullets, the glyph of a bulleted list."
+          },
+          {
+            "name": "ListOrderedIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Three lines with numbers, the glyph of a numbered list."
+          },
+          {
+            "name": "LoaderCircleIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An open circle, the glyph of something under way; the caller turns it (`animate-spin`)."
+          },
+          {
+            "name": "LocateIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A ring with a dot in the middle and four ticks on its edge, the glyph of a find-my-position action."
+          },
+          {
+            "name": "LockIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A closed padlock, the glyph of something the reader may not open or change."
+          },
+          {
+            "name": "MailDotIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An envelope with a dot, the glyph of marking a message unread."
+          },
+          {
+            "name": "MapIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A folded paper map in three panels, the glyph of a map."
+          },
+          {
+            "name": "MenuIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Three horizontal lines, the glyph of a button that opens a navigation drawer."
+          },
+          {
+            "name": "MessageSquareIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A speech bubble, the glyph of a message or a comment."
+          },
+          {
+            "name": "MinusIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A horizontal bar, the glyph of no change, of taking away or of shrinking."
+          },
+          {
+            "name": "PauseIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two upright bars, the glyph of pause."
+          },
+          {
+            "name": "PenLineIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A pen over a line, the glyph of editing."
+          },
+          {
+            "name": "PlayIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A right-pointing triangle, the glyph of start and resume."
+          },
+          {
+            "name": "PlusIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A plus, the glyph of an add or pick action."
+          },
+          {
+            "name": "RemoveFormattingIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter T struck through, the glyph of clearing text formatting."
+          },
+          {
+            "name": "RotateCcwIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A circular arrow turning counter-clockwise, the glyph of a quarter turn to the left."
+          },
+          {
+            "name": "RotateCwIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A circular arrow turning clockwise, the glyph of a quarter turn to the right."
+          },
+          {
+            "name": "SearchIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A magnifying glass, the glyph of a search."
+          },
+          {
+            "name": "SquareCodeIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two angle brackets in a square, the glyph of a code block."
+          },
+          {
+            "name": "SquareIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A rounded square, the glyph of stop."
+          },
+          {
+            "name": "StarIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A five-pointed star, drawn as an outline, the glyph of a rating or a favourite."
+          },
+          {
+            "name": "StrikethroughIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter S struck through, the glyph of struck-through text."
+          },
+          {
+            "name": "TableIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A grid of cells, the glyph of a table."
+          },
+          {
+            "name": "TextQuoteIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A bar beside lines of text, the glyph of a quotation."
+          },
+          {
+            "name": "Trash2Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A waste bin with two lines on its side, the glyph of removing something."
+          },
+          {
+            "name": "TriangleAlertIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A warning triangle with an exclamation mark, the glyph beside a warning."
+          },
+          {
+            "name": "UnderlineIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A letter U over a line, the glyph of underlined text."
+          },
+          {
+            "name": "Undo2Icon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A bent arrow returning to where it started, the glyph of putting a change back as it was."
+          },
+          {
+            "name": "UploadIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An arrow pointing up out of a tray, the glyph of an upload."
+          },
+          {
+            "name": "UsersIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two heads and shoulders, the glyph of a group of people."
+          },
+          {
+            "name": "WifiOffIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Signal arcs struck through, the glyph of a lost connection."
+          },
+          {
+            "name": "XIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A cross, the glyph of closing, dismissing or removing."
+          },
+          {
+            "name": "ZoomInIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A magnifying glass with a plus in its lens, the glyph of an enlarge-the-view action."
+          },
+          {
+            "name": "ZoomOutIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A magnifying glass with a minus in its lens, the glyph of a shrink-the-view action."
+          }
+        ],
+        "types": []
       },
       {
         "id": "badge",

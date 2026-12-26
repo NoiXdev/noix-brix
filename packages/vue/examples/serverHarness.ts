@@ -22,8 +22,17 @@ const familyOf = (path: string): string => path.replace(/^\.\//, '').replace(/\.
 /** Every family with a usage example, by its example's file name. */
 export const exampleFamilies: readonly string[] = Object.keys(loaders).map(familyOf).sort();
 
-/** The subpaths of `package.json`'s `exports` that are not a door. */
-const NOT_A_DOOR = new Set(['.', './styles.css', './package.json']);
+/**
+ * The subpaths of `package.json`'s `exports` that are not a family's door. `./icons` re-exports the
+ * internal glyphs (ADR 0013's amendment of 2026-12-26): it has no family and no example, and the
+ * glyphs render under a server and hydrate in every barrel example that draws one.
+ */
+export const NOT_A_DOOR: ReadonlySet<string> = new Set([
+    '.',
+    './styles.css',
+    './package.json',
+    './icons',
+]);
 
 /**
  * The door families, read from `package.json`'s `exports`: each subpath that is not the barrel,
