@@ -111,7 +111,7 @@ const props = withDefaults(
             /** The caller's refusal of a place, on top of the structure's. */
             accepts?: WorkflowBuilderAccepts;
             class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
+        } & /* @vue-ignore */ Omit<ElementPassThrough, 'onChange'>
     >(),
     {
         label: undefined,
