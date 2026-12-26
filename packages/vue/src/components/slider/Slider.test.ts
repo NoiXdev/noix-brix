@@ -129,6 +129,128 @@ describe('Slider', () => {
             expect(wrapper.get('[data-slot="slider-max"]').attributes('aria-hidden')).toBe('true');
         });
 
+        it('draws words of its own at the ends, and keeps format for the value', async () => {
+            const format = (value: number) => `${value} bar`;
+            const wrapper = await make({
+                modelValue: 4,
+                min: 2,
+                max: 8,
+                format,
+                minLabel: 'Soft ride',
+                maxLabel: 'Fast road',
+            });
+            expect(wrapper.get('[data-slot="slider-min"]').text()).toBe('Soft ride');
+            expect(wrapper.get('[data-slot="slider-max"]').text()).toBe('Fast road');
+            expect(wrapper.get('[data-slot="slider-min"]').attributes('aria-hidden')).toBe('true');
+            expect(wrapper.get('[data-slot="slider-max"]').attributes('aria-hidden')).toBe('true');
+            expect(wrapper.get('[data-slot="slider-value"]').text()).toBe('4 bar');
+            expect(thumbs(wrapper)[0]!.attributes('aria-valuetext')).toBe('4 bar');
+            expect(thumbs(wrapper)[0]!.attributes('aria-valuemin')).toBe('2');
+            expect(thumbs(wrapper)[0]!.attributes('aria-valuemax')).toBe('8');
+        });
+
+        it('takes words for one end only, and keeps format for the other and for a range', async () => {
+            const wrapper = await make({
+                modelValue: [3, 6],
+                min: 2,
+                max: 8,
+                format: (value: number) => `${value} bar`,
+                maxLabel: 'Fast road',
+            });
+            expect(wrapper.get('[data-slot="slider-min"]').text()).toBe('2 bar');
+            expect(wrapper.get('[data-slot="slider-max"]').text()).toBe('Fast road');
+            expect(thumbs(wrapper).map((thumb) => thumb.attributes('aria-valuetext'))).toEqual([
+                '3 bar',
+                '6 bar',
+            ]);
+        });
+
+        it('measures the ends again when their words change, and hides an end they push under the caption', async () => {
+            // Each end is as wide as its text, 12px a character; the caption sits centred on a
+            // marker at 150 of a 300px row.
+            vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+                this: HTMLElement,
+            ) {
+                const slot = this.dataset.slot ?? '';
+                const text = (this.textContent ?? '').length * 12;
+                const box: Record<string, [number, number]> = {
+                    'slider-bounds': [0, 300],
+                    'slider-marker': [150, 150],
+                    'slider-caption': [0, 90],
+                    'slider-min': [0, text],
+                    'slider-max': [300 - text, 300],
+                };
+                const [left, right] = box[slot] ?? [0, 0];
+                return {
+                    left,
+                    right,
+                    top: 0,
+                    bottom: 0,
+                    width: right - left,
+                    height: 0,
+                } as DOMRect;
+            });
+            const wrapper = await make({ modelValue: 3, marker: { value: 50, label: 'Default' } });
+            await nextTick();
+            const min = () => wrapper.get('[data-slot="slider-min"]');
+            expect(min().classes()).not.toContain('invisible');
+            await wrapper.setProps({ minLabel: 'Soft ride, gentle on tyres' });
+            await flushPromises();
+            expect(min().text()).toBe('Soft ride, gentle on tyres');
+            expect(min().classes()).toContain('invisible');
+            expect(wrapper.get('[data-slot="slider-max"]').classes()).not.toContain('invisible');
+        });
+
+        it('draws no end words with hideBounds, and describes nothing by them', async () => {
+            const wrapper = await make({ modelValue: 3, hideBounds: true, minLabel: 'Soft ride' });
+            expect(wrapper.find('[data-slot="slider-bounds"]').exists()).toBe(false);
+            expect(thumbs(wrapper)[0]!.attributes('aria-describedby')).toBeUndefined();
+        });
+
+        it('describes each thumb by the end words, after the caption, and keeps them hidden', async () => {
+            const wrapper = await make({
+                modelValue: [3, 6],
+                min: 2,
+                max: 8,
+                minLabel: 'Soft ride',
+                maxLabel: 'Fast road',
+                marker: { value: 4, label: 'Default' },
+            });
+            const said = (index: number) =>
+                thumbs(wrapper)
+                    [index]!.attributes('aria-describedby')!
+                    .split(' ')
+                    .map((id) => document.getElementById(id)?.textContent);
+            expect(said(0)).toEqual(['Default', 'Soft ride', 'Fast road']);
+            expect(said(1)).toEqual(['Default', 'Soft ride', 'Fast road']);
+            expect(wrapper.get('[data-slot="slider-min"]').attributes('aria-hidden')).toBe('true');
+            expect(wrapper.get('[data-slot="slider-max"]').attributes('aria-hidden')).toBe('true');
+        });
+
+        it('describes a thumb by one end word after a description of the caller', async () => {
+            const wrapper = await make({
+                modelValue: 3,
+                maxLabel: 'Fast road',
+                'aria-describedby': 'pressure-hint',
+            });
+            const ids = thumbs(wrapper)[0]!.attributes('aria-describedby')!.split(' ');
+            expect(ids[0]).toBe('pressure-hint');
+            expect(ids).toHaveLength(2);
+            expect(document.getElementById(ids[1]!)?.textContent).toBe('Fast road');
+            expect(wrapper.get('[data-slot="slider-min"]').attributes('id')).toBeUndefined();
+        });
+
+        it('describes nothing by the numbers, nor by an empty word, which draws none', async () => {
+            const wrapper = await make({
+                modelValue: 3,
+                format: (value: number) => `${value} bar`,
+                minLabel: '',
+            });
+            expect(wrapper.get('[data-slot="slider-min"]').text()).toBe('');
+            expect(wrapper.get('[data-slot="slider-max"]').text()).toBe('100 bar');
+            expect(thumbs(wrapper)[0]!.attributes('aria-describedby')).toBeUndefined();
+        });
+
         it('hides the value and the ends on request', async () => {
             const wrapper = await make({ modelValue: 3, hideValue: true, hideBounds: true });
             expect(wrapper.find('[data-slot="slider-value"]').exists()).toBe(false);

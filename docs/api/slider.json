@@ -79,7 +79,7 @@
             "type": "(value: number) => string",
             "required": false,
             "default": "undefined",
-            "description": "Writes a value with its unit: the value shown, the end labels and `aria-valuetext`.",
+            "description": "Writes a value with its unit: the value shown, the end labels (unless `minLabel` or `maxLabel` names one) and `aria-valuetext`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -98,6 +98,24 @@
             "required": false,
             "default": "false",
             "description": "Leaves out the end labels under the track.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "minLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Words of its own for the label under the track's start, in place of `format(min)`. The value shown and `aria-valuetext` keep `format`. The words describe each thumb (`aria-describedby`), and an empty string draws no words at that end.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Words of its own for the label under the track's end, in place of `format(max)`. The words describe each thumb (`aria-describedby`), and an empty string draws no words at that end.",
             "kind": "prop",
             "source": "brix"
           },
@@ -240,7 +258,7 @@
             "type": "(value: number) => string",
             "required": false,
             "default": null,
-            "description": "Writes a value with its unit: the value shown, the end labels and `aria-valuetext`.",
+            "description": "Writes a value with its unit: the value shown, the end labels (unless `minLabel` or `maxLabel` names one) and `aria-valuetext`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -259,6 +277,24 @@
             "required": false,
             "default": "false",
             "description": "Leaves out the end labels under the track.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "minLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Words of its own for the label under the track's start, in place of `format(min)`. The value shown and `aria-valuetext` keep `format`. The words describe each thumb (`aria-describedby`), and an empty string draws no words at that end.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Words of its own for the label under the track's end, in place of `format(max)`. The words describe each thumb (`aria-describedby`), and an empty string draws no words at that end.",
             "kind": "prop",
             "source": "brix"
           },

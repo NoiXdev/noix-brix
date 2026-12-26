@@ -22,12 +22,26 @@ export interface SliderProps<V extends number | [number, number] = number | [num
      * each end of a range. A disabled slider submits nothing.
      */
     name?: string;
-    /** Writes a value with its unit: the value shown, the end labels and `aria-valuetext`. */
+    /**
+     * Writes a value with its unit: the value shown, the end labels (unless `minLabel` or
+     * `maxLabel` names one) and `aria-valuetext`.
+     */
     format?: (value: number) => string;
     /** Draws the value nowhere. */
     hideValue?: boolean;
     /** Leaves out the end labels under the track. */
     hideBounds?: boolean;
+    /**
+     * Words of its own for the label under the track's start, in place of `format(min)`. The
+     * value shown and `aria-valuetext` keep `format`. The words describe each thumb
+     * (`aria-describedby`), and an empty string draws no words at that end.
+     */
+    minLabel?: string;
+    /**
+     * Words of its own for the label under the track's end, in place of `format(max)`. The words
+     * describe each thumb (`aria-describedby`), and an empty string draws no words at that end.
+     */
+    maxLabel?: string;
     /** A tick across the track at a value of note, with an optional caption under it. */
     marker?: { value: number; label?: string };
     /** Draws a tick under the track at every step, up to 21 stops. */

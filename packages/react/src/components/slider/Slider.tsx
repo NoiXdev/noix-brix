@@ -79,12 +79,26 @@ export type SliderProps<V extends SliderValue = SliderValue> = Omit<
      * end of a range. A disabled slider submits nothing.
      */
     name?: string;
-    /** Writes a value with its unit: the value shown, the end labels and `aria-valuetext`. */
+    /**
+     * Writes a value with its unit: the value shown, the end labels (unless `minLabel` or
+     * `maxLabel` names one) and `aria-valuetext`.
+     */
     format?: (value: number) => string;
     /** Draws the value nowhere. */
     hideValue?: boolean;
     /** Leaves out the end labels under the track. */
     hideBounds?: boolean;
+    /**
+     * Words of its own for the label under the track's start, in place of `format(min)`. The
+     * value shown and `aria-valuetext` keep `format`. The words describe each thumb
+     * (`aria-describedby`), and an empty string draws no words at that end.
+     */
+    minLabel?: string;
+    /**
+     * Words of its own for the label under the track's end, in place of `format(max)`. The words
+     * describe each thumb (`aria-describedby`), and an empty string draws no words at that end.
+     */
+    maxLabel?: string;
     /** A tick across the track at a value of note, with an optional caption under it. */
     marker?: { value: number; label?: string };
     /** Draws a tick under the track at every step, up to 21 stops. */
@@ -121,7 +135,12 @@ const ROUTED = [
  * Inside a `FormField` the value is drawn at the end of the field's label line; outside one, in a
  * row of its own above the track. `hideValue` draws it nowhere, `hideBounds` leaves out the end
  * labels under the track, which are hidden from assistive technology (each thumb's
- * `aria-valuemin` and `aria-valuemax` say them).
+ * `aria-valuemin` and `aria-valuemax` say them). `minLabel` and `maxLabel` give an end words of
+ * its own in place of `format(min)` or `format(max)`: the value shown and `aria-valuetext` keep
+ * `format`. Unlike the numbers, the words join each thumb's `aria-describedby`, after the
+ * marker's caption, because nothing else says what an end means. An empty string draws no words
+ * at that end, and describes nothing. An end the caption covers is not drawn, words included,
+ * though they still describe the thumbs.
  *
  * `marker` draws a tick across the track at a value of note, a default or a recommendation, and
  * its `label` as a caption under it, which joins each thumb's `aria-describedby`. An end label the
@@ -153,6 +172,8 @@ export function Slider<V extends SliderValue = SliderValue>({
     format,
     hideValue = false,
     hideBounds = false,
+    minLabel,
+    maxLabel,
     marker,
     ticks: withTicks = false,
     className,
@@ -160,7 +181,10 @@ export function Slider<V extends SliderValue = SliderValue>({
 }: SliderProps<V>) {
     const labels = useFamilyLabels(SLIDER_LABELS);
     const field = useFormFieldContext();
-    const captionId = `${useId()}-marker`;
+    const sliderId = useId();
+    const captionId = `${sliderId}-marker`;
+    const minWordsId = `${sliderId}-min`;
+    const maxWordsId = `${sliderId}-max`;
     const [model, setModel] = useControllableState<SliderValue | undefined>({
         value,
         defaultValue,
@@ -197,8 +221,15 @@ export function Slider<V extends SliderValue = SliderValue>({
     const rest: Record<string, unknown> = { ...consumer };
     for (const key of ROUTED) delete rest[key];
     const describedBy =
-        [consumer['aria-describedby'], caption ? captionId : undefined].filter(Boolean).join(' ') ||
-        undefined;
+        [
+            consumer['aria-describedby'],
+            caption ? captionId : undefined,
+            // The end words are drawn hidden, so browse mode reads them once, here.
+            !hideBounds && minLabel ? minWordsId : undefined,
+            !hideBounds && maxLabel ? maxWordsId : undefined,
+        ]
+            .filter(Boolean)
+            .join(' ') || undefined;
     // A consumer's `tabIndex`, for every thumb, spread only when given: the library writes its own
     // `0` before the thumb's props, and an `undefined` there would take the thumb out of the tab
     // order. Nothing while disabled, where the library leaves the thumbs out of it.
@@ -330,8 +361,8 @@ export function Slider<V extends SliderValue = SliderValue>({
         );
         setCovered((was) => (was.start === next.start && was.end === next.end ? was : next));
     }, []);
-    const minText = write(min);
-    const maxText = write(max);
+    const minText = minLabel ?? write(min);
+    const maxText = maxLabel ?? write(max);
     useLayoutEffect(measure, [measure, markerAt, caption, minText, maxText, showsBounds]);
     useEffect(() => {
         const row = bounds.current;
@@ -445,6 +476,7 @@ export function Slider<V extends SliderValue = SliderValue>({
                 <div ref={bounds} data-slot="slider-bounds" className={SLIDER_BOUNDS}>
                     {!hideBounds ? (
                         <span
+                            id={minLabel ? minWordsId : undefined}
                             data-slot="slider-min"
                             aria-hidden="true"
                             className={cn(SLIDER_BOUND_MIN, covered.start && SLIDER_BOUND_COVERED)}
@@ -474,6 +506,7 @@ export function Slider<V extends SliderValue = SliderValue>({
                     ) : null}
                     {!hideBounds ? (
                         <span
+                            id={maxLabel ? maxWordsId : undefined}
                             data-slot="slider-max"
                             aria-hidden="true"
                             className={cn(SLIDER_BOUND_MAX, covered.end && SLIDER_BOUND_COVERED)}

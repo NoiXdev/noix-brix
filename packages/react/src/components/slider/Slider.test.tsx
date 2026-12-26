@@ -147,6 +147,149 @@ describe('Slider', () => {
             expect(part(container, 'slider-max')!.getAttribute('aria-hidden')).toBe('true');
         });
 
+        it('draws words of its own at the ends, and keeps format for the value', () => {
+            const { container } = render(
+                <Slider
+                    aria-label="Tyre pressure"
+                    value={4}
+                    min={2}
+                    max={8}
+                    format={(value) => `${value} bar`}
+                    minLabel="Soft ride"
+                    maxLabel="Fast road"
+                />,
+            );
+            expect(part(container, 'slider-min')!.textContent).toBe('Soft ride');
+            expect(part(container, 'slider-max')!.textContent).toBe('Fast road');
+            expect(part(container, 'slider-min')!.getAttribute('aria-hidden')).toBe('true');
+            expect(part(container, 'slider-max')!.getAttribute('aria-hidden')).toBe('true');
+            expect(part(container, 'slider-value')!.textContent).toBe('4 bar');
+            expect(thumbs(container)[0]!.getAttribute('aria-valuetext')).toBe('4 bar');
+            expect(thumbs(container)[0]!.getAttribute('aria-valuemin')).toBe('2');
+            expect(thumbs(container)[0]!.getAttribute('aria-valuemax')).toBe('8');
+        });
+
+        it('takes words for one end only, and keeps format for the other and for a range', () => {
+            const { container } = render(
+                <Slider
+                    aria-label="Tyre pressure"
+                    value={[3, 6]}
+                    min={2}
+                    max={8}
+                    format={(value) => `${value} bar`}
+                    maxLabel="Fast road"
+                />,
+            );
+            expect(part(container, 'slider-min')!.textContent).toBe('2 bar');
+            expect(part(container, 'slider-max')!.textContent).toBe('Fast road');
+            expect(thumbs(container).map((thumb) => thumb.getAttribute('aria-valuetext'))).toEqual([
+                '3 bar',
+                '6 bar',
+            ]);
+        });
+
+        it('measures the ends again when their words change, and hides an end they push under the caption', () => {
+            // Each end is as wide as its text, 12px a character; the caption sits centred on a
+            // marker at 150 of a 300px row.
+            vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+                this: HTMLElement,
+            ) {
+                const slot = this.dataset.slot ?? '';
+                const text = (this.textContent ?? '').length * 12;
+                const box: Record<string, [number, number]> = {
+                    'slider-bounds': [0, 300],
+                    'slider-marker': [150, 150],
+                    'slider-caption': [0, 90],
+                    'slider-min': [0, text],
+                    'slider-max': [300 - text, 300],
+                };
+                const [left, right] = box[slot] ?? [0, 0];
+                return {
+                    left,
+                    right,
+                    top: 0,
+                    bottom: 0,
+                    width: right - left,
+                    height: 0,
+                } as DOMRect;
+            });
+            const view = (minLabel?: string) => (
+                <Slider
+                    aria-label="Tyre pressure"
+                    value={3}
+                    marker={{ value: 50, label: 'Default' }}
+                    minLabel={minLabel}
+                />
+            );
+            const { container, rerender } = render(view());
+            expect(part(container, 'slider-min')!.classList.contains('invisible')).toBe(false);
+            rerender(view('Soft ride, gentle on tyres'));
+            expect(part(container, 'slider-min')!.textContent).toBe('Soft ride, gentle on tyres');
+            expect(part(container, 'slider-min')!.classList.contains('invisible')).toBe(true);
+            expect(part(container, 'slider-max')!.classList.contains('invisible')).toBe(false);
+        });
+
+        it('draws no end words with hideBounds, and describes nothing by them', () => {
+            const { container } = render(
+                <Slider aria-label="Tyre pressure" value={3} hideBounds minLabel="Soft ride" />,
+            );
+            expect(part(container, 'slider-bounds')).toBeNull();
+            expect(thumbs(container)[0]!.getAttribute('aria-describedby')).toBeNull();
+        });
+
+        it('describes each thumb by the end words, after the caption, and keeps them hidden', () => {
+            const { container } = render(
+                <Slider
+                    aria-label="Tyre pressure"
+                    defaultValue={[3, 6]}
+                    min={2}
+                    max={8}
+                    minLabel="Soft ride"
+                    maxLabel="Fast road"
+                    marker={{ value: 4, label: 'Default' }}
+                />,
+            );
+            const said = (index: number) =>
+                thumbs(container)
+                    [index]!.getAttribute('aria-describedby')!
+                    .split(' ')
+                    .map((id) => document.getElementById(id)?.textContent);
+            expect(said(0)).toEqual(['Default', 'Soft ride', 'Fast road']);
+            expect(said(1)).toEqual(['Default', 'Soft ride', 'Fast road']);
+            expect(part(container, 'slider-min')!.getAttribute('aria-hidden')).toBe('true');
+            expect(part(container, 'slider-max')!.getAttribute('aria-hidden')).toBe('true');
+        });
+
+        it('describes a thumb by one end word after a description of the caller', () => {
+            const { container } = render(
+                <Slider
+                    aria-label="Tyre pressure"
+                    value={3}
+                    maxLabel="Fast road"
+                    aria-describedby="pressure-hint"
+                />,
+            );
+            const ids = thumbs(container)[0]!.getAttribute('aria-describedby')!.split(' ');
+            expect(ids[0]).toBe('pressure-hint');
+            expect(ids).toHaveLength(2);
+            expect(document.getElementById(ids[1]!)?.textContent).toBe('Fast road');
+            expect(part(container, 'slider-min')!.getAttribute('id')).toBeNull();
+        });
+
+        it('describes nothing by the numbers, nor by an empty word, which draws none', () => {
+            const { container } = render(
+                <Slider
+                    aria-label="Tyre pressure"
+                    value={3}
+                    format={(value) => `${value} bar`}
+                    minLabel=""
+                />,
+            );
+            expect(part(container, 'slider-min')!.textContent).toBe('');
+            expect(part(container, 'slider-max')!.textContent).toBe('100 bar');
+            expect(thumbs(container)[0]!.getAttribute('aria-describedby')).toBeNull();
+        });
+
         it('hides the value and the ends on request', () => {
             const { container } = render(
                 <Slider aria-label="Tubes" value={3} hideValue hideBounds />,

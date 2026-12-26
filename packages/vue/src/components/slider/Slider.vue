@@ -78,7 +78,12 @@ defineOptions({ inheritAttrs: false });
  * Inside a `FormField` the value is drawn at the end of the field's label line; outside one, in a
  * row of its own above the track. `hideValue` draws it nowhere, `hideBounds` leaves out the end
  * labels under the track, which are hidden from assistive technology (each thumb's
- * `aria-valuemin` and `aria-valuemax` say them).
+ * `aria-valuemin` and `aria-valuemax` say them). `minLabel` and `maxLabel` give an end words of
+ * its own in place of `format(min)` or `format(max)`: the value shown and `aria-valuetext` keep
+ * `format`. Unlike the numbers, the words join each thumb's `aria-describedby`, after the
+ * marker's caption, because nothing else says what an end means. An empty string draws no words
+ * at that end, and describes nothing. An end the caption covers is not drawn, words included,
+ * though they still describe the thumbs.
  *
  * `marker` draws a tick across the track at a value of note, a default or a recommendation, and
  * its `label` as a caption under it, which joins each thumb's `aria-describedby`. An end label the
@@ -113,7 +118,10 @@ const emits = defineEmits<{
 const attrs = useAttrs();
 const labels = useFamilyLabels(SLIDER_LABELS);
 const field = injectFormField();
-const captionId = `${useId()}-marker`;
+const sliderId = useId();
+const captionId = `${sliderId}-marker`;
+const minWordsId = `${sliderId}-min`;
+const maxWordsId = `${sliderId}-max`;
 
 const model = latchedModel<number | [number, number]>(() => props.modelValue, undefined);
 const given = computed(() => model.current.value ?? props.min);
@@ -176,7 +184,13 @@ const rootAttrs = computed(() => {
 });
 const describedBy = computed(
     () =>
-        [attrs['aria-describedby'] as string | undefined, caption.value ? captionId : undefined]
+        [
+            attrs['aria-describedby'] as string | undefined,
+            caption.value ? captionId : undefined,
+            // The end words are drawn hidden, so browse mode reads them once, here.
+            !props.hideBounds && props.minLabel ? minWordsId : undefined,
+            !props.hideBounds && props.maxLabel ? maxWordsId : undefined,
+        ]
             .filter(Boolean)
             .join(' ') || undefined,
 );
@@ -369,6 +383,8 @@ watch(
         props.min,
         props.max,
         props.format,
+        props.minLabel,
+        props.maxLabel,
         showsBounds.value,
     ],
     () => nextTick(measure),
@@ -455,10 +471,11 @@ watch(
         <div v-if="showsBounds" ref="bounds" data-slot="slider-bounds" :class="SLIDER_BOUNDS">
             <span
                 v-if="!hideBounds"
+                :id="minLabel ? minWordsId : undefined"
                 data-slot="slider-min"
                 aria-hidden="true"
                 :class="cn(SLIDER_BOUND_MIN, covered.start && SLIDER_BOUND_COVERED)"
-                >{{ write(min) }}</span
+                >{{ minLabel ?? write(min) }}</span
             >
             <span
                 v-if="caption !== undefined && markerAt !== undefined"
@@ -478,10 +495,11 @@ watch(
             >
             <span
                 v-if="!hideBounds"
+                :id="maxLabel ? maxWordsId : undefined"
                 data-slot="slider-max"
                 aria-hidden="true"
                 :class="cn(SLIDER_BOUND_MAX, covered.end && SLIDER_BOUND_COVERED)"
-                >{{ write(max) }}</span
+                >{{ maxLabel ?? write(max) }}</span
             >
         </div>
     </div>
