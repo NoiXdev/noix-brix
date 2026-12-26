@@ -49,6 +49,9 @@ import type { SelectFieldProps } from './props';
  * type. A caller that names `T` names `E` too, and `<T, string>` is what lets it pass
  * `emptyLabel` (`E` defaults to `undefined`).
  *
+ * The trigger shows the chosen option's `label` as it is now, so an option renamed under the
+ * same value renames the trigger, whether the list is open or shut.
+ *
  * A value the options do not hold is
  * kept and never rewritten, and the trigger shows the placeholder's words for it, as the React
  * field does (without marking itself `data-placeholder`, because a value is held).
@@ -123,6 +126,17 @@ const engineValue = computed(() => {
     if (!withEmpty) return props.modelValue;
     return isEmpty(held.value) ? EMPTY_ENTRY : held.value;
 });
+/**
+ * The chosen option's words as they are now. The engine's value text is the option's text copied
+ * when the option registered, so a label that changes under the same value would leave the
+ * trigger on the old words: the field hands the trigger the current label instead. `undefined`
+ * for a value the options do not hold, which leaves the engine's own text (the placeholder); an
+ * empty label is drawn as none, so it leaves the placeholder too.
+ */
+const chosenLabel = computed(() => {
+    if (withEmpty && isEmpty(held.value)) return props.emptyLabel;
+    return drawn.value.find((option) => option.value === held.value)?.label;
+});
 /** What the field's own native select submits: `''` while empty. */
 const nativeValue = computed(() => (isEmpty(held.value) ? '' : (held.value as string)));
 // The empty row and the field's own native select are drawn through a `v-for` over a list of
@@ -191,7 +205,9 @@ onBeforeUnmount(() => resetForm?.removeEventListener('reset', onReset));
         @update:model-value="onChange"
     >
         <SelectTrigger v-bind="$attrs" :size="size" :class="cn('w-full', $attrs.class as string)">
-            <SelectValue :placeholder="placeholder ?? labels.selectPlaceholder" />
+            <SelectValue :placeholder="placeholder ?? labels.selectPlaceholder">
+                <template v-if="chosenLabel">{{ chosenLabel }}</template>
+            </SelectValue>
         </SelectTrigger>
         <SelectContent>
             <SelectItem v-for="label in emptyRow" :key="label" :value="EMPTY_ENTRY">

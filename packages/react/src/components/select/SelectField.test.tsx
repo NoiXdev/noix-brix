@@ -55,6 +55,50 @@ describe('SelectField', () => {
         expect(onValueChange.mock.calls).toEqual([['m']]);
     });
 
+    it("shows the chosen option's current words after a rename under the same value", async () => {
+        const renamed = sizes.map((o) => (o.value === 'm' ? { ...o, label: 'Medium frame' } : o));
+        const { rerender } = render(<SelectField options={sizes} value="m" />);
+        await settle();
+        expect(trigger().textContent?.trim()).toBe('Medium');
+        trigger().focus();
+        rerender(<SelectField options={renamed} value="m" />);
+        await settle();
+        expect(trigger().textContent?.trim()).toBe('Medium frame');
+        expect(document.activeElement).toBe(trigger());
+        expect(trigger().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('renames the trigger while the list is open, and keeps it open', async () => {
+        const renamed = sizes.map((o) => (o.value === 'm' ? { ...o, label: 'Medium frame' } : o));
+        const { rerender } = render(<SelectField options={sizes} value="m" />);
+        await open();
+        const focused = document.activeElement;
+        rerender(<SelectField options={renamed} value="m" />);
+        await settle();
+        expect(trigger().getAttribute('aria-expanded')).toBe('true');
+        expect(screen.getByRole('option', { name: 'Medium frame' })).toBeTruthy();
+        expect(document.activeElement).toBe(focused);
+        expect(trigger().querySelector('[data-slot="select-value"]')!.textContent).toBe(
+            'Medium frame',
+        );
+    });
+
+    it('renames the trigger of a field that keeps its own value', async () => {
+        const renamed = sizes.map((o) => (o.value === 'l' ? { ...o, label: 'Large frame' } : o));
+        const { rerender } = render(<SelectField options={sizes} />);
+        await choose('Large');
+        rerender(<SelectField options={renamed} />);
+        await settle();
+        expect(trigger().textContent?.trim()).toBe('Large frame');
+    });
+
+    it('shows the placeholder for a chosen option whose label is empty', async () => {
+        const blank = sizes.map((o) => (o.value === 'm' ? { ...o, label: '' } : o));
+        render(<SelectField options={blank} value="m" placeholder="Frame size" />);
+        await settle();
+        expect(trigger().textContent?.trim()).toBe('Frame size');
+    });
+
     it('draws a disabled option disabled', async () => {
         render(<SelectField options={sizes} />);
         await open();

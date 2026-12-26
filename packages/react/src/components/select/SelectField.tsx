@@ -90,7 +90,8 @@ const stop = (event: Event): void => event.stopPropagation();
  *
  * A value the options do not hold is
  * kept and never rewritten, and the trigger shows the placeholder's words for it, as the Vue
- * field does (without marking itself `data-placeholder`, because a value is held).
+ * field does (without marking itself `data-placeholder`, because a value is held). So does a
+ * chosen option whose `label` is empty.
  *
  * To pick an option in a test: find the trigger by its role and name
  * (`getByRole('combobox', { name })`), open it with a pointer press or with focus and Enter,
@@ -147,6 +148,9 @@ export function SelectField<T extends string = string, E extends string | undefi
     }
     const held = withEmpty ? (controlled ? value : kept) : value !== undefined ? value : kept;
     const unheld = !isEmpty(held) && !drawn.some((o) => o.value === held);
+    // An option whose label is empty draws no words, so the trigger shows the placeholder's for
+    // it, as the Vue field does.
+    const blank = !isEmpty(held) && drawn.find((o) => o.value === held)?.label === '';
     const nativeValue = isEmpty(held) ? '' : (held as string);
     const nativeRef = useRef<HTMLSelectElement>(null);
     const engineRef = useRef<HTMLSpanElement>(null);
@@ -212,7 +216,7 @@ export function SelectField<T extends string = string, E extends string | undefi
     const triggerNode = (
         <SelectTrigger {...rest} size={size} className={cn('w-full', className)}>
             <SelectValue placeholder={placeholderText}>
-                {unheld ? placeholderText : undefined}
+                {unheld || blank ? placeholderText : undefined}
             </SelectValue>
         </SelectTrigger>
     );

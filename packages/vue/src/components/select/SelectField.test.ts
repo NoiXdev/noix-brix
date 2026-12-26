@@ -151,6 +151,58 @@ describe('SelectField', () => {
         expect(wrapper.props('modelValue')).toBe('xxl');
     });
 
+    it("shows the chosen option's current words after a rename under the same value", async () => {
+        const wrapper = mountField({ modelValue: 'm' });
+        await settle();
+        expect(trigger().textContent?.trim()).toBe('Medium');
+        trigger().focus();
+        await wrapper.setProps({
+            options: sizes.map((o) => (o.value === 'm' ? { ...o, label: 'Medium frame' } : o)),
+        });
+        await settle();
+        expect(trigger().textContent?.trim()).toBe('Medium frame');
+        expect(document.activeElement).toBe(trigger());
+        expect(trigger().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('renames the trigger while the list is open, and keeps it open', async () => {
+        const wrapper = mountField({ modelValue: 'm' });
+        trigger().focus();
+        trigger().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await settle();
+        const focused = document.activeElement;
+        await wrapper.setProps({
+            options: sizes.map((o) => (o.value === 'm' ? { ...o, label: 'Medium frame' } : o)),
+        });
+        await settle();
+        expect(trigger().getAttribute('aria-expanded')).toBe('true');
+        expect(option('Medium frame')).toBeTruthy();
+        expect(document.activeElement).toBe(focused);
+        expect(trigger().querySelector('[data-slot="select-value"]')!.textContent).toBe(
+            'Medium frame',
+        );
+    });
+
+    it('renames the trigger of a field that keeps its own value', async () => {
+        const wrapper = mountField();
+        await choose('Large');
+        await wrapper.setProps({
+            options: sizes.map((o) => (o.value === 'l' ? { ...o, label: 'Large frame' } : o)),
+        });
+        await settle();
+        expect(trigger().textContent?.trim()).toBe('Large frame');
+    });
+
+    it('shows the placeholder for a chosen option whose label is empty', async () => {
+        mountField({
+            options: sizes.map((o) => (o.value === 'm' ? { ...o, label: '' } : o)),
+            modelValue: 'm',
+            placeholder: 'Frame size',
+        });
+        await settle();
+        expect(trigger().textContent?.trim()).toBe('Frame size');
+    });
+
     it('keeps its own value when uncontrolled', async () => {
         mountField();
         await choose('Large');
