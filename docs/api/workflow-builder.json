@@ -1,0 +1,201 @@
+{
+  "schema": 1,
+  "family": "workflow-builder",
+  "title": "Workflow builder",
+  "group": "Data",
+  "summary": "A workflow builder: a trigger and its steps, with conditions, loops, waits, parallel paths and an end, edited in an outline and on a canvas over one serialisable object that holds the positions too.",
+  "playground": {
+    "vue": "/workflow-builder",
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue/workflow-builder",
+    "peers": ["@internationalized/date"],
+    "components": [
+      {
+        "name": "WorkflowBuilder",
+        "importPath": "@noix-dev/brix-vue/workflow-builder",
+        "peers": ["@internationalized/date"],
+        "description": "A workflow builder (stage 24, part W): a trigger and its steps, with conditions, loops, waits, parallel paths and an end, edited in an outline and on a canvas over **one serialisable object** that holds the canvas positions too. A load emits nothing: the object comes back exactly as it was given, unknown keys and positions kept, until a person changes something; every change is one `update:modelValue` with the change as its second argument. The caller's catalogue (`defineWorkflowCatalogue`) supplies the triggers, actions, events, kinds of its own and the rule fields; the conditions are edited with `RuleBuilder`. It never runs a workflow: `run` draws one the application read from its own engine.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "WorkflowDocument",
+            "required": true,
+            "default": null,
+            "description": "The workflow: the saved object, positions included.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The builder's name: its heading, and the name of the outline and the canvas.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "catalogue",
+            "type": "WorkflowCatalogue<unknown>",
+            "required": false,
+            "default": "undefined",
+            "description": "The caller's triggers, actions, events, kinds and rule fields.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "kinds",
+            "type": "readonly string[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The built-in kinds \"Add a step\" offers; every one when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readonly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the workflow with nothing to change: no handles, buttons or menus.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "run",
+            "type": "WorkflowRun",
+            "required": false,
+            "default": "undefined",
+            "description": "A run to draw on top, read from the application's own engine; never written.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "storeView",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Writes the view and the shut branches into the object; with `false` they are the `view` and `collapsed` models.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "history",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Undo and redo, 50 changes back.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "surface",
+            "type": "'card' | 'page'",
+            "required": false,
+            "default": "'card'",
+            "description": "The ground the builder sits on: a card of its own, or the page.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "accepts",
+            "type": "WorkflowBuilderAccepts",
+            "required": false,
+            "default": "undefined",
+            "description": "The caller's refusal of a place, on top of the structure's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "view",
+            "type": "WorkflowView",
+            "required": false,
+            "default": "undefined",
+            "description": "The view, while `storeView` is `false`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "collapsed",
+            "type": "string[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The shut steps and branches, while `storeView` is `false`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model", "v-model:collapsed", "v-model:view"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: WorkflowDocument, change: WorkflowChange",
+            "description": "The next object and what changed.",
+            "source": "brix"
+          },
+          {
+            "name": "update:collapsed",
+            "payload": "value: string[] | undefined",
+            "description": "Emitted with the new value when `collapsed` changes.",
+            "source": "brix"
+          },
+          {
+            "name": "update:view",
+            "payload": "value: WorkflowView | undefined",
+            "description": "Emitted with the new value when `view` changes.",
+            "source": "brix"
+          },
+          {
+            "name": "change",
+            "payload": "change: WorkflowChange",
+            "description": "What changed, after every update.",
+            "source": "brix"
+          },
+          {
+            "name": "problems",
+            "payload": "problems: WorkflowProblem[]",
+            "description": "The workflow's problems, on load and whenever they change.",
+            "source": "brix"
+          },
+          {
+            "name": "load-report",
+            "payload": "report: WorkflowLoadReport",
+            "description": "What a load found (steps placed, unknown steps, stray bends, duplicate keys).",
+            "source": "brix"
+          },
+          {
+            "name": "step-open",
+            "payload": "key: string",
+            "description": "A step's or a branch's panel was opened.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "settings",
+            "props": "WorkflowSettingsSlotProps",
+            "description": "The settings of a step whose entry has no `settings` and no `form`."
+          },
+          {
+            "name": "step",
+            "props": "WorkflowStepSlotProps",
+            "description": "A row's and a block's text."
+          },
+          {
+            "name": "empty",
+            "props": "",
+            "description": "Drawn while the workflow has no steps."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["WorkflowBuilderAccepts", "WorkflowSettingsSlotProps", "WorkflowStepSlotProps"],
+    "example": "<script setup lang=\"ts\">\nimport { defineWorkflowCatalogue, emptyWorkflow, type WorkflowDocument } from '@noix-dev/brix-core';\nimport { WorkflowBuilder } from '@noix-dev/brix-vue/workflow-builder';\nimport { ref } from 'vue';\n\n// What the workshop does when a repair job is done.\nconst workshop = defineWorkflowCatalogue({\n    triggers: [{ type: 'job.done', label: 'A repair job is marked done' }],\n    actions: [\n        {\n            type: 'text.send',\n            label: 'Send a text',\n            settings: [{ key: 'message', label: 'Message', type: 'template', required: true }],\n        },\n        { type: 'mail.send', label: 'Send an email' },\n    ],\n    fields: [{ key: 'customer.wantsText', label: 'Wants a text', type: 'boolean' }],\n});\nconst workflow = ref<WorkflowDocument>({\n    ...emptyWorkflow(),\n    trigger: { key: 't', kind: 'trigger', type: 'job.done' },\n    steps: [{ key: 'text', kind: 'action', type: 'text.send', settings: { message: 'Ready' } }],\n});\n</script>\n\n<template>\n    <WorkflowBuilder v-model=\"workflow\" :catalogue=\"workshop\" label=\"Pick-up messages\" />\n    <pre>{{ JSON.stringify(workflow, null, 2) }}</pre>\n</template>\n"
+  },
+  "react": null
+}

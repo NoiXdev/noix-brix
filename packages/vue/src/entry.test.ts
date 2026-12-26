@@ -6,6 +6,7 @@ import * as monthNavigator from './components/month-navigator';
 import * as ganttChart from './components/gantt-chart';
 import * as recurrenceField from './components/recurrence-field';
 import * as ruleBuilder from './components/rule-builder';
+import * as workflowBuilder from './components/workflow-builder';
 import * as chart from './components/chart';
 import * as codeEditor from './components/code-editor';
 import * as commentComposer from './components/comments/composer';
@@ -568,6 +569,37 @@ describe('the rule builder door', () => {
         const source = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
         expect(source).not.toMatch(/rule-?builder/i);
         expect(Object.keys(barrel)).not.toContain('RuleBuilder');
+    });
+});
+
+// The workflow builder carries no library of its own: its conditions are edited with the rule
+// builder, a door for the date picker's library, so it is a door for the same reason (ADR 0014's
+// amendment of 2026-12-25).
+describe('the workflow builder door', () => {
+    it('exports exactly WorkflowBuilder on its subpath', () => {
+        expect(Object.keys(workflowBuilder)).toEqual(['WorkflowBuilder']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        expect(pkg.exports['./workflow-builder']).toBe(
+            './src/components/workflow-builder/index.ts',
+        );
+    });
+
+    it('takes its condition editor from the rule builder family and names no library itself', () => {
+        const source = readFileSync(
+            resolve(__dirname, 'components/workflow-builder/WorkflowPanel.vue'),
+            'utf8',
+        );
+        expect(source).toMatch(/from '\.\.\/rule-builder\/RuleBuilder\.vue'/);
+        expect(source).not.toMatch(/from '(?:@internationalized\/date|reka-ui)'/);
+    });
+
+    it('is not reachable from the root barrel', () => {
+        const source = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        expect(source).not.toMatch(/workflow-?builder/i);
+        expect(Object.keys(barrel)).not.toContain('WorkflowBuilder');
     });
 });
 

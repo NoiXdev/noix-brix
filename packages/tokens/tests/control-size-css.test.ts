@@ -247,6 +247,83 @@ describe('control size CSS', () => {
         ]);
     });
 
+    it('makes a workflow outline row 52px, after the density rules that it outranks', () => {
+        const T = "[data-brix-control-size='touch'] ";
+        expect(
+            rules
+                .filter((rule) => rule.prelude.includes('workflow-'))
+                .map((rule) => ({
+                    selectors: rule.selectors,
+                    declarations: rule.declarations.map(
+                        ({ property, value }) => `${property}: ${value}`,
+                    ),
+                })),
+        ).toEqual([
+            {
+                selectors: [`${T}[data-slot='workflow-row']`],
+                declarations: ['min-height: 3.25rem'],
+            },
+        ]);
+        expect(wiring.indexOf("'./density.css'")).toBeLessThan(
+            wiring.indexOf("'./control-size.css'"),
+        );
+    });
+
+    it("resolves a workflow outline row's min-height from both files and the row's own utility", () => {
+        // The cascade, by hand, for the selectors these two files write on the row: each is a run
+        // of attribute tests on the root and on the row, the row's optionally under
+        // `:where(:not(...))`, which weighs nothing. Unlayered rules beat the row's Tailwind
+        // utility (`min-h-12`, or `min-h-8` on the add row); among them the heavier wins, then the
+        // later one, and control-size.css is imported after density.css.
+        const density = normalise(
+            readFileSync(resolve(import.meta.dirname, '../src/density.css'), 'utf8'),
+        );
+        const sheet = [density, css].flatMap((text) =>
+            [...text.matchAll(/([^{}]+)\{([^}]*)\}/g)].flatMap(([, prelude, body]) =>
+                splitTopLevel(prelude!.trim())
+                    .filter((s) => s.includes("[data-slot='workflow-row']"))
+                    .map((selector) => ({
+                        selector,
+                        value: /min-height:\s*([^;]+)/.exec(body!)?.[1]?.trim(),
+                    }))
+                    .filter((rule) => rule.value !== undefined),
+            ),
+        );
+        const attrs = (text: string) =>
+            [...text.matchAll(/\[([\w-]+)='([^']*)'\]/g)].map(([, name, value]) => ({
+                name: name!,
+                value: value!,
+            }));
+        const resolveRow = (root: Record<string, string>, type: 'step' | 'add') => {
+            const row: Record<string, string> = { 'data-slot': 'workflow-row', 'data-type': type };
+            let best = { weight: -1, value: type === 'add' ? '2rem' : '3rem' };
+            for (const { selector, value } of sheet) {
+                const [rootPart, rowPart] = selector.split(' ');
+                const where = /:where\(:not\((.*)\)\)$/.exec(rowPart!);
+                const own = rowPart!.replace(/:where\(.*$/, '');
+                const ok =
+                    attrs(rootPart!).every((a) => root[a.name] === a.value) &&
+                    attrs(own).every((a) => row[a.name] === a.value) &&
+                    (where === null || !attrs(where[1]!).every((a) => row[a.name] === a.value));
+                const weight = attrs(rootPart!).length + attrs(own).length;
+                if (ok && weight >= best.weight) best = { weight, value: value! };
+            }
+            return best.value;
+        };
+        const touch = { 'data-brix-control-size': 'touch' };
+        const table = (d: string) => ({ 'data-brix-table-density': d });
+        expect(resolveRow({}, 'step')).toBe('3rem');
+        expect(resolveRow(table('comfortable'), 'step')).toBe('3.5rem');
+        expect(resolveRow(table('compact'), 'step')).toBe('2.75rem');
+        expect(resolveRow(table('dense'), 'step')).toBe('2.25rem');
+        for (const d of ['comfortable', 'compact', 'dense']) {
+            expect(resolveRow({ ...table(d), ...touch }, 'step'), d).toBe('3.25rem');
+            expect(resolveRow(table(d), 'add'), d).toBe('2rem');
+            expect(resolveRow({ ...table(d), ...touch }, 'add'), d).toBe('3.25rem');
+        }
+        expect(resolveRow(touch, 'step')).toBe('3.25rem');
+    });
+
     it('changes one colour only: the resting toggle chip edge, to a field edge role', () => {
         const coloured = rules.flatMap((rule) =>
             rule.declarations
@@ -931,9 +1008,20 @@ describe('control size CSS beside a page density', () => {
 
     it('lets no density height shrink a target, because every target is a minimum', () => {
         // A `height` under a `min-height` loses in layout whatever the cascade, so density can
-        // shrink a touch target only through a `min-height` of its own, which it never sets.
+        // shrink a touch target only through a `min-height` of its own, which it sets in one place
+        // alone: the workflow outline's row, whose own `min-h-12` a `height` could never shrink.
+        // There the touch rule weighs the same and comes later, which the case above resolves.
         // That every touch target is a minimum is control-size-targets.test.ts's to hold.
         expect(densityRules.some((rule) => rule.properties.includes('height'))).toBe(true);
-        expect(densityRules.filter((rule) => rule.properties.includes('min-height'))).toEqual([]);
+        expect(
+            densityRules
+                .filter((rule) => rule.properties.includes('min-height'))
+                .flatMap((rule) => rule.selectors),
+        ).toEqual(
+            ['comfortable', 'compact', 'dense'].map(
+                (d) =>
+                    `[data-brix-table-density='${d}'] [data-slot='workflow-row']:where(:not([data-type='add']))`,
+            ),
+        );
     });
 });

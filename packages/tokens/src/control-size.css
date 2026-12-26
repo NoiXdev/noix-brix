@@ -1404,6 +1404,15 @@
     min-height: 2.25rem;
 }
 
+/* ---- The workflow builder's outline: a 52px row ---------------------------------
+   Stage 24's approved page: the touch size makes a row 52px whatever the table density. The
+   density rules there are a `min-height` too, the one density sets as a minimum; this file is
+   imported after `density.css` and its rule weighs the same, so it wins by source order (ADR
+   0027's amendment of 2026-12-26). It reaches the "Add a step" row as well. */
+[data-brix-control-size='touch'] [data-slot='workflow-row'] {
+    min-height: 3.25rem;
+}
+
 /* ---- Beside a page density: touch wins the size ------------------------------
    Under the touch size no control's height, type or hit area is reduced by either density
    axis; density keeps what it does to the spacing between things (section padding, gaps, the

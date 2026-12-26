@@ -81,6 +81,7 @@ import RecipientField from './components/recipient-field/RecipientField.vue';
 import TreeNav from './components/tree-nav/TreeNav.vue';
 import SortableTree from './components/sortable-tree/SortableTree.vue';
 import RuleBuilder from './components/rule-builder/RuleBuilder.vue';
+import WorkflowBuilder from './components/workflow-builder/WorkflowBuilder.vue';
 import TreeDiagram from './components/tree-diagram/TreeDiagram.vue';
 import TimeZoneSelect from './components/time-zone-select/TimeZoneSelect.vue';
 import TimePicker from './components/time-picker/TimePicker.vue';
@@ -2246,6 +2247,21 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'workflow-builder',
+        part: 'a row',
+        mount: () =>
+            h(WorkflowBuilder, {
+                modelValue: {
+                    version: 1,
+                    trigger: null,
+                    steps: [{ key: 'w', kind: 'wait', settings: {} }],
+                },
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-slot="workflow-row"][data-key="w"]'),
+        event: 'click',
+    },
+    {
         family: 'sortable-list',
         part: 'a handle',
         mount: () =>
@@ -2690,6 +2706,8 @@ const ANCESTOR: Record<string, string> = {
         "The add, remove and reorder buttons and the caller's controls act, a reorder button also by a pointer drag, whose engine listens on the window and, on the group, prevents a held finger's contextmenu and a dragging finger's touchmove without stopping them; a consumer listener lands on the group around the rows.",
     'rule-builder':
         'Add a rule, Add a group, the remove buttons and every shipped field of a rule act; a consumer listener lands on the root around them.',
+    'workflow-builder':
+        "A row, its handle and its buttons, a block, the head's buttons and every shipped field of the side panel act, a handle also by a pointer drag, whose engine listens on the window and, on the outline, prevents a held finger's contextmenu and a dragging finger's touchmove without stopping them; a consumer listener lands on the root around them.",
     'sortable-list':
         "A handle and the move buttons act, a handle also by a pointer drag, whose engine listens on the window and, on the root, prevents a held finger's contextmenu and a dragging finger's touchmove without stopping them; a consumer listener lands on the root around the list; a `SortableGroup`'s root is an ancestor of its lists, and its engine prevents a held finger's contextmenu and a dragging finger's touchmove there without stopping them.",
     'dashboard-grid':
@@ -3551,6 +3569,7 @@ describe('the families', () => {
             'timer-chip',
             'toast',
             'update-notice',
+            'workflow-builder',
         ]);
     });
 

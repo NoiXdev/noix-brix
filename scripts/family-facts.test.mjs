@@ -168,6 +168,7 @@ describe('familyFacts, over the real tree', () => {
             'tree-nav',
             'update-notice',
             'user-menu',
+            'workflow-builder',
         ]);
     });
 

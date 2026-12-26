@@ -150,7 +150,7 @@ describe('the shell', () => {
 
         vi.mocked(devViewOn).mockReturnValue(true);
         await app('/');
-        expect(screen.getByTestId('progress').textContent).toBe('0 of 125 families ported');
+        expect(screen.getByTestId('progress').textContent).toBe('0 of 126 families ported');
     });
 });
 

@@ -288,6 +288,32 @@ describe('density CSS', () => {
         }
     });
 
+    it('draws a workflow outline row at 56, 48, 44 and 36px, the summary inline when dense', () => {
+        const at = (density: string, slot: string) =>
+            [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+                .filter(
+                    ([, prelude]) =>
+                        prelude!.trim() ===
+                        `[data-brix-table-density='${density}'] [data-slot='${slot}']`,
+                )
+                .map(([, , body]) => body!.trim());
+        // The "Add a step" row keeps its own height: the rule leaves it out, and weighs nothing more.
+        const row = (density: string) =>
+            [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+                .filter(
+                    ([, prelude]) =>
+                        prelude!.trim() ===
+                        `[data-brix-table-density='${density}'] [data-slot='workflow-row']:where(:not([data-type='add']))`,
+                )
+                .map(([, , body]) => body!.trim());
+        expect(row('comfortable')).toEqual(['min-height: 3.5rem;']);
+        expect(row('compact')).toEqual(['min-height: 2.75rem;']);
+        expect(row('dense')).toEqual(['min-height: 2.25rem;']);
+        expect(at('dense', 'workflow-row-text')).toEqual([
+            'display: flex; align-items: baseline; gap: 0.5rem;',
+        ]);
+    });
+
     it('folds the presence chip in a table cell at compact and dense only', () => {
         // The chip's face form folds to the dot before the name; normal and comfortable keep it.
         const chip = selectors().filter((s) => s.includes("data-slot='presence-chip"));

@@ -379,6 +379,12 @@ export const routes = [
         component: () => import('./views/RuleBuilderView.vue'),
     },
     {
+        path: '/workflow-builder',
+        name: 'workflow-builder',
+        meta: { nav: 'Workflow builder' },
+        component: () => import('./views/WorkflowBuilderView.vue'),
+    },
+    {
         path: '/message-list',
         name: 'message-list',
         meta: { nav: 'Message list' },

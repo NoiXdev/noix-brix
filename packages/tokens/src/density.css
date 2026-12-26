@@ -777,3 +777,25 @@
         grid-column: 2;
     }
 }
+
+/* ---- The workflow builder's outline: a table of steps ---------------------------
+   Stage 24's approved page: a row is 56px comfortable, 48px normal (`min-h-12`, as drawn),
+   44px compact and 36px dense, where the summary moves onto the title's line. A `min-height`,
+   because the row's own `min-h-12` is one and a `height` under it never shrinks the row; it
+   outranks that utility (this file is unlayered), and the touch size's rule, which weighs the
+   same and comes later, outranks it in turn. The "Add a step" row keeps its own 32px: the
+   `:where()` keeps it out and adds no weight, so the touch rule still wins over this one. */
+[data-brix-table-density='comfortable'] [data-slot='workflow-row']:where(:not([data-type='add'])) {
+    min-height: 3.5rem;
+}
+[data-brix-table-density='compact'] [data-slot='workflow-row']:where(:not([data-type='add'])) {
+    min-height: 2.75rem;
+}
+[data-brix-table-density='dense'] [data-slot='workflow-row']:where(:not([data-type='add'])) {
+    min-height: 2.25rem;
+}
+[data-brix-table-density='dense'] [data-slot='workflow-row-text'] {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+}

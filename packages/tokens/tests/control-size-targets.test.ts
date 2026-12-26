@@ -362,6 +362,12 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
         declares: { 'min-height': '2.75rem' },
         why: "the approved 44px row (stage 20, decision S1-11), the nested navigation row's height",
     },
+    // A workflow builder's outline row (stage 24's page): 52px at the touch size whatever the
+    // table density, whose rows run from 36 to 56px.
+    "[data-slot='workflow-row']": {
+        declares: { 'min-height': '3.25rem' },
+        why: 'the approved 52px row of the workflow outline (stage 24)',
+    },
     "[data-slot='sortable-tree-action']": {
         declares: { 'min-width': '2.25rem', 'min-height': '2.25rem' },
         why: '36 x 36, the approved row button (stage 20, decision S1-11), inside the 44px row',

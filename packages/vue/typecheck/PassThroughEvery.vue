@@ -227,6 +227,7 @@ import { QrCode } from '../src/components/qr-code/index';
 import { RecurrenceField } from '../src/components/recurrence-field/index';
 import { RichEditor } from '../src/components/rich-editor/index';
 import { RuleBuilder } from '../src/components/rule-builder/index';
+import { WorkflowBuilder } from '../src/components/workflow-builder/index';
 
 /**
  * The props a component declares, so that a required prop does not hide the probe. `need`
@@ -1189,4 +1190,8 @@ function noop(): void {}
     <UserMenu v-bind="need(UserMenu)" @click="noop" />
     <UserMenu v-bind="need(UserMenu)" @focus="noop" />
     <UserMenu v-bind="need(UserMenu)" :disabled="true" />
+    <WorkflowBuilder v-bind="need(WorkflowBuilder)" id="x" />
+    <WorkflowBuilder v-bind="need(WorkflowBuilder)" title="x" />
+    <WorkflowBuilder v-bind="need(WorkflowBuilder)" @click="noop" />
+    <WorkflowBuilder v-bind="need(WorkflowBuilder)" @focus="noop" />
 </template>

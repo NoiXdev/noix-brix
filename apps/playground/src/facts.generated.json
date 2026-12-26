@@ -1420,5 +1420,17 @@
     "roles": 15,
     "source": "brix",
     "tests": 5
+  },
+  "workflow-builder": {
+    "composes": {
+      "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2747, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core"],
+    "files": 10,
+    "fixed": 0,
+    "lines": 5751,
+    "roles": 83,
+    "source": "brix",
+    "tests": 1
   }
 }
