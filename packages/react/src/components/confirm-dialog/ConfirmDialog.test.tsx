@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { StrictMode, useState } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
@@ -139,6 +139,143 @@ describe('ConfirmDialog', () => {
         fireEvent.keyDown(confirmButton(), { key: 'Enter' });
         await settle();
         expect(onConfirm).not.toHaveBeenCalled();
+    });
+
+    describe('the focus after a refusal', () => {
+        const draw = (extra: Partial<ConfirmDialogProps>) => (
+            <ConfirmDialog open title="Delete the repair job?" {...extra} />
+        );
+
+        it('keeps it on the confirm button the reader pressed', async () => {
+            const { rerender } = await open();
+            act(() => confirmButton().focus());
+            rerender(draw({ busy: true }));
+            await settle();
+            expect(document.activeElement).toBe(confirmButton());
+
+            rerender(draw({ error: 'The server refused.' }));
+            await settle();
+
+            expect(document.activeElement).toBe(confirmButton());
+        });
+
+        it('moves it back to the confirm button when it fell to the body', async () => {
+            const { rerender } = await open({ busy: true });
+            act(() => (document.activeElement as HTMLElement | null)?.blur());
+            expect(document.activeElement).toBe(document.body);
+
+            rerender(draw({ error: 'The server refused.' }));
+            await settle();
+
+            expect(document.activeElement).toBe(confirmButton());
+        });
+
+        it('leaves it where it moved inside the dialog', async () => {
+            const { rerender } = await open({ busy: true, cancelWhileBusy: true });
+            act(() => cancelButton().focus());
+
+            rerender(draw({ cancelWhileBusy: true, error: 'The server refused.' }));
+            await settle();
+
+            expect(document.activeElement).toBe(cancelButton());
+        });
+
+        it('moves nothing when the work ends without a refusal', async () => {
+            const { rerender } = await open({ busy: true });
+            act(() => (document.activeElement as HTMLElement | null)?.blur());
+
+            rerender(draw({}));
+            await settle();
+
+            // The engine's focus trap may put a lost focus on the panel; it is not the button.
+            expect(document.activeElement).not.toBe(confirmButton());
+        });
+
+        it('moves it to the confirm button from the panel itself', async () => {
+            const { rerender } = await open({ busy: true });
+            act(() => panel().focus());
+            expect(document.activeElement).toBe(panel());
+
+            rerender(draw({ error: 'The server refused.' }));
+            await settle();
+
+            expect(document.activeElement).toBe(confirmButton());
+        });
+
+        it('moves it back when the refusal arrives a render after busy ends', async () => {
+            const { rerender } = await open({ busy: true });
+            act(() => (document.activeElement as HTMLElement | null)?.blur());
+
+            rerender(draw({}));
+            await settle();
+            expect(document.activeElement).not.toBe(confirmButton());
+            rerender(draw({ error: 'The server refused.' }));
+            await settle();
+
+            expect(document.activeElement).toBe(confirmButton());
+        });
+
+        it('moves nothing for a busy that ends and starts again in one update', async () => {
+            function Caller() {
+                const [busy, setBusy] = useState(true);
+                const [error, setError] = useState<string | null>(null);
+                return (
+                    <>
+                        <button
+                            type="button"
+                            data-testid="flip"
+                            onClick={() => {
+                                setBusy(false);
+                                setError('The server refused.');
+                                setBusy(true);
+                            }}
+                        />
+                        <ConfirmDialog
+                            open
+                            title="Delete the repair job?"
+                            busy={busy}
+                            error={error}
+                        />
+                    </>
+                );
+            }
+            render(<Caller />);
+            await settle();
+            act(() => (document.activeElement as HTMLElement | null)?.blur());
+
+            fireEvent.click(byTestId('flip')!);
+            await settle();
+
+            expect(document.activeElement).not.toBe(confirmButton());
+        });
+
+        it('forgets a refusal that arrives after the dialog closed', async () => {
+            const { rerender } = await open({ busy: true, cancelWhileBusy: true });
+
+            rerender(draw({ open: false, busy: true, cancelWhileBusy: true }));
+            await settle();
+            rerender(draw({ open: false, cancelWhileBusy: true, error: 'The server refused.' }));
+            await settle();
+            rerender(draw({ cancelWhileBusy: true, error: 'The server refused.' }));
+            await settle();
+
+            expect(document.activeElement).toBe(cancelButton());
+        });
+
+        it('moves it back under StrictMode', async () => {
+            const strict = (extra: Partial<ConfirmDialogProps>) => (
+                <StrictMode>{draw(extra)}</StrictMode>
+            );
+            const { rerender } = render(strict({ busy: true }));
+            await settle();
+            act(() => (document.activeElement as HTMLElement | null)?.blur());
+            expect(document.activeElement).toBe(document.body);
+
+            rerender(strict({ error: 'The server refused.' }));
+            await settle();
+
+            expect(document.activeElement).toBe(confirmButton());
+        });
     });
 
     describe('cancelWhileBusy', () => {

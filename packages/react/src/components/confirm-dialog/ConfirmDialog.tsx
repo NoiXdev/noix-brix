@@ -96,18 +96,19 @@ const NOTE_LINE = 'col-start-2';
  * with the reader's decision still on screen. `error` is where that refusal is shown.
  *
  * A DOUBLE PRESS. A press of either button that reports shuts out the next one for 500 ms
- * (`CONFIRM_GUARD_MS`), or until the dialog closes or is opened again, whichever comes first.
- * Two presses in one tick are one report because the caller's `busy` cannot lock the buttons
- * between them (React draws after the tick), and a real double click is one report whatever the
- * parent draws in between: a redraw does not end the window. Cancel is held the same way, since
- * two presses on it asked to close twice (probed in the Vue family). The two buttons share one
- * window, so a Cancel pressed within it after a Confirm that reported does nothing; Escape and a
- * press outside still close. After the window a press reports again even if nothing changed, so
- * the buttons are never dead; anything that has to hold longer is the caller's `busy`. The window
- * is a timestamp comparison, so nothing runs after unmount. The one
- * exception is `cancelWhileBusy` while busy: there Cancel is how the reader abandons the request a
- * Confirm started, so it ends the window and reports at once; a second Cancel inside the new
- * window is still one report.
+ * (`CONFIRM_GUARD_MS`), or until the dialog closes or is opened again, whichever comes first. Two
+ * presses in one tick are one report because the caller's `busy` cannot lock the buttons between
+ * them (React draws after the tick), and a real double click is one report whatever the parent
+ * draws in between: a redraw does not end the window. Cancel is held the same way, since two
+ * presses on it asked to close twice (probed in the Vue family). The two buttons share one window,
+ * so a Cancel pressed within it after a Confirm that reported does nothing; Escape and a press
+ * outside still close. After the window a press reports again even if nothing changed, so the
+ * buttons are never dead; anything that has to hold longer is the caller's `busy`. A refusal that
+ * comes back within the window does not end it either, so a retry pressed then is not heard; the
+ * button reports again once the 500 ms are over. The window is a timestamp comparison, so nothing
+ * runs after unmount. The one exception is `cancelWhileBusy` while busy: there Cancel is how the
+ * reader abandons the request a Confirm started, so it ends the window and reports at once; a
+ * second Cancel inside the new window is still one report.
  *
  * COMPOSITION. This is `Dialog` and nothing else: the overlay, the portal, the focus trap and
  * the stacking are its, and a `className` or any other attribute passed here reaches its panel.
@@ -137,6 +138,13 @@ const NOTE_LINE = 'col-start-2';
  * out. That does not depend on where the buttons sit in the markup: reordering the footer cannot
  * make the destructive button the default. A consumer's `onOpenAutoFocus` runs first and the
  * dialog's own handler always runs after it.
+ *
+ * AFTER A REFUSAL. When `busy` ends while the dialog is open and an `error` is set, or an `error`
+ * arrives later, before the dialog closes or turns busy again, the focus stays where it is if it is
+ * anywhere inside the dialog, and moves to the confirm button when it has fallen outside it (to the
+ * body, after a browser blurred a disabled Cancel) or onto the panel itself, where a focus trap
+ * puts a focus it lost. The reader can try again or Tab to Cancel. A `busy` that ends with no
+ * `error` moves nothing: the caller closes the dialog then.
  *
  * COLOUR. Everything here is a role, measured against the panel (`--popover`), which in dark is
  * *lighter* than the page, so no figure taken against `--background` applies:
@@ -199,6 +207,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
     const labels = useFamilyLabels(CONFIRM_DIALOG_LABELS);
     const cancel = useRef<HTMLButtonElement>(null);
+    const confirmButton = useRef<HTMLButtonElement>(null);
 
     const noteLines = (typeof note === 'string' ? [note] : (note ?? [])).filter(
         (line) => line !== '',
@@ -251,6 +260,32 @@ export function ConfirmDialog({
         confirmOpenedWindow.current = false;
     }, [guard, current]);
 
+    // After a refusal the focus returns to the confirm button when it fell out of the dialog. The
+    // refusal is pending from the moment `busy` ends while the dialog is open until an `error` is
+    // set, or until the dialog closes or turns busy again, so an `error` set a render after `busy`
+    // ends still counts. Read after the commit, so the button is no longer busy when it takes the
+    // focus.
+    const wasBusy = useRef(busy);
+    const refusalPending = useRef(false);
+    useEffect(() => {
+        const was = wasBusy.current;
+        wasBusy.current = busy;
+        if (busy || !current) {
+            refusalPending.current = false;
+            return;
+        }
+        if (was) refusalPending.current = true;
+        if (!refusalPending.current || !error) return;
+        refusalPending.current = false;
+        const button = confirmButton.current;
+        if (!button) return;
+        const panel = button.closest('[role="dialog"], [role="alertdialog"]');
+        const active = document.activeElement;
+        if (active && active !== document.body && active !== panel && panel?.contains(active))
+            return;
+        button.focus();
+    }, [busy, current, error]);
+
     function focusTheWayOut(event: Event): void {
         onOpenAutoFocus?.(event);
         event.preventDefault();
@@ -282,6 +317,7 @@ export function ConfirmDialog({
                         {cancelLabel ?? labels.cancel}
                     </Button>
                     <Button
+                        ref={confirmButton}
                         type="button"
                         variant={tone === 'danger' ? 'destructive-solid' : 'default'}
                         data-testid="confirm-dialog-confirm"

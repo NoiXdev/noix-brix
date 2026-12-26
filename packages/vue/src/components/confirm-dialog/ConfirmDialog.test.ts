@@ -237,6 +237,109 @@ describe('ConfirmDialog', () => {
         wrapper.unmount();
     });
 
+    describe('the focus after a refusal', () => {
+        it('keeps it on the confirm button the reader pressed', async () => {
+            const wrapper = await open();
+            confirmButton().focus();
+            await wrapper.setProps({ busy: true });
+            await flushPromises();
+            expect(document.activeElement).toBe(confirmButton());
+
+            await wrapper.setProps({ busy: false, error: 'The server refused.' });
+            await flushPromises();
+
+            expect(document.activeElement).toBe(confirmButton());
+            wrapper.unmount();
+        });
+
+        it('moves it back to the confirm button when it fell to the body', async () => {
+            const wrapper = await open({ busy: true });
+            (document.activeElement as HTMLElement | null)?.blur();
+            expect(document.activeElement).toBe(document.body);
+
+            await wrapper.setProps({ busy: false, error: 'The server refused.' });
+            await flushPromises();
+
+            expect(document.activeElement).toBe(confirmButton());
+            wrapper.unmount();
+        });
+
+        it('leaves it where it moved inside the dialog', async () => {
+            const wrapper = await open({ busy: true, cancelWhileBusy: true });
+            cancelButton().focus();
+
+            await wrapper.setProps({ busy: false, error: 'The server refused.' });
+            await flushPromises();
+
+            expect(document.activeElement).toBe(cancelButton());
+            wrapper.unmount();
+        });
+
+        it('moves nothing when the work ends without a refusal', async () => {
+            const wrapper = await open({ busy: true });
+            (document.activeElement as HTMLElement | null)?.blur();
+
+            await wrapper.setProps({ busy: false });
+            await flushPromises();
+
+            expect(document.activeElement).not.toBe(confirmButton());
+            wrapper.unmount();
+        });
+
+        it('moves it to the confirm button from the panel itself', async () => {
+            const wrapper = await open({ busy: true });
+            const panel = document.querySelector<HTMLElement>('[role="dialog"]')!;
+            panel.focus();
+            expect(document.activeElement).toBe(panel);
+
+            await wrapper.setProps({ busy: false, error: 'The server refused.' });
+            await flushPromises();
+
+            expect(document.activeElement).toBe(confirmButton());
+            wrapper.unmount();
+        });
+
+        it('moves it back when the refusal arrives a tick after busy ends', async () => {
+            const wrapper = await open({ busy: true });
+            (document.activeElement as HTMLElement | null)?.blur();
+
+            await wrapper.setProps({ busy: false });
+            await flushPromises();
+            expect(document.activeElement).not.toBe(confirmButton());
+            await wrapper.setProps({ error: 'The server refused.' });
+            await flushPromises();
+
+            expect(document.activeElement).toBe(confirmButton());
+            wrapper.unmount();
+        });
+
+        it('moves nothing for a busy that ends and starts again in one tick', async () => {
+            const wrapper = await open({ busy: true });
+            (document.activeElement as HTMLElement | null)?.blur();
+
+            void wrapper.setProps({ busy: false, error: 'The server refused.' });
+            await wrapper.setProps({ busy: true });
+            await flushPromises();
+
+            expect(document.activeElement).not.toBe(confirmButton());
+            wrapper.unmount();
+        });
+
+        it('forgets a refusal that arrives after the dialog closed', async () => {
+            const wrapper = await open({ busy: true, cancelWhileBusy: true });
+
+            await wrapper.setProps({ open: false });
+            await flushPromises();
+            await wrapper.setProps({ busy: false, error: 'The server refused.' });
+            await flushPromises();
+            await wrapper.setProps({ open: true });
+            await flushPromises();
+
+            expect(document.activeElement).toBe(cancelButton());
+            wrapper.unmount();
+        });
+    });
+
     describe('cancelWhileBusy', () => {
         it('keeps Cancel live while busy, and it asks to close', async () => {
             const wrapper = await open({ busy: true, cancelWhileBusy: true });
