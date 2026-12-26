@@ -1,0 +1,37 @@
+// The props types of the family's components, apart from the components so that a module
+// that names one never names a `.vue` file for a type.
+
+export interface ConfirmDialogProps {
+    /** Whether the dialog is open. */
+    open: boolean;
+    /** The question, as a question: "Delete the repair job?" */
+    title: string;
+    /** What is acted on, named. Never "this item". */
+    subject?: string;
+    /** One line on what happens. */
+    description?: string;
+    /** A consequence the title cannot carry, set off in its own band. */
+    warning?: string;
+    /**
+     * Neutral advice after the warning: one paragraph for a string, one per string for a
+     * list, behind an info glyph. Empty strings and an empty list draw nothing.
+     */
+    note?: string | readonly string[];
+    /** Defaults to the `confirm` label of the contract. */
+    confirmLabel?: string;
+    /** Defaults to the `cancel` label of the contract. */
+    cancelLabel?: string;
+    /** `danger` paints the confirm button destructive and makes the dialog an alert dialog. */
+    tone?: 'default' | 'danger';
+    /** Locks both buttons so a second click cannot send a second request. */
+    busy?: boolean;
+    /** A refusal from the server. Shown in place; the dialog stays open. */
+    error?: string | null;
+    /**
+     * While `busy`: a fraction from 0 to 1 draws a measured bar, `null` an indeterminate one,
+     * `undefined` no line. Out of range is clamped; `NaN` is indeterminate.
+     */
+    progress?: number | null;
+    /** Text under the bar, for "12 of 38". Only drawn with a `progress`. */
+    progressLabel?: string;
+}

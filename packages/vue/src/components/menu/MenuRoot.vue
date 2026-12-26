@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { DropdownMenuRootEmits, DropdownMenuRootProps } from 'reka-ui';
+import type { DropdownMenuRootEmits } from 'reka-ui';
 import { DropdownMenuRoot, useForwardPropsEmits } from 'reka-ui';
+import type { MenuRootProps } from './props';
 
 /**
  * The root of a dropdown menu: it owns the open state and nothing else, and draws nothing.
@@ -15,7 +16,7 @@ import { DropdownMenuRoot, useForwardPropsEmits } from 'reka-ui';
  * @slot default { open: boolean } - A `MenuTrigger` and a `MenuContent`, with whether the menu is
  * open.
  */
-const props = defineProps<DropdownMenuRootProps>();
+const props = defineProps<MenuRootProps>();
 const emits = defineEmits<DropdownMenuRootEmits>();
 
 const forwarded = useForwardPropsEmits(props, emits);

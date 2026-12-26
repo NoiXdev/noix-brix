@@ -4,7 +4,7 @@ import { computed, onMounted, useAttrs, watchEffect } from 'vue';
 import { STATUS_DOT_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { type ClassValue, cn } from '../../lib/cn';
-import type { ColourTone, StateTone } from '../badge';
+import type { StateTone } from '../badge';
 import { Tooltip } from '../tooltip';
 import {
     STATUS_DOT_DOT,
@@ -19,6 +19,7 @@ import {
     STATUS_DOT_STATE_HIDDEN,
 } from './statusDotClasses';
 import { statusDotTone } from './statusDotTone';
+import type { StatusDotProps } from './props';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -94,30 +95,7 @@ const attrs = useAttrs();
 const labels = useFamilyLabels(STATUS_DOT_LABELS);
 
 const props = withDefaults(
-    defineProps<
-        {
-            /**
-             * What the state is of: "Server". Required unless `bare` or `decorative`, which ignore
-             * it; with a colour tone it names the item in every form but `decorative`.
-             */
-            label?: string;
-            /**
-             * The state, as a semantic tone: fine, slow, down, unknown, or active as `info`. Or a
-             * colour tone, `{ colour }` or a derived tone, which says no state word.
-             */
-            tone?: StateTone | ColourTone;
-            /** The state word, in place of the label contract's word for the tone; not with a colour tone. */
-            state?: string;
-            /** A detail drawn in a tooltip; the item then becomes a tab stop. */
-            title?: string;
-            /** `sm` is the 6px dot for the build stamp's 10px line; `lg` the 10px dot beside a page heading; `xl` the 20px swatch beside text of 24px and up. */
-            size?: 'default' | 'sm' | 'lg' | 'xl';
-            /** Draws the dot alone, as an image named by the state word, or by the label for a colour. */
-            bare?: boolean;
-            /** Draws the dot alone and hides it from assistive technology; implies `bare`. */
-            decorative?: boolean;
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>
-    >(),
+    defineProps<StatusDotProps & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>>(),
     {
         tone: 'neutral',
         state: undefined,

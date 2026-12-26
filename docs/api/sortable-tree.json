@@ -137,7 +137,8 @@
       "SortableTreeMoveAnswer",
       "SortableTreeMoveRequest",
       "SortableTreeNode",
-      "SortableTreeRowEndProps"
+      "SortableTreeRowEndProps",
+      "SortableTreeProps"
     ],
     "example": "<script setup lang=\"ts\">\nimport { moveTreeRow } from '@noix-dev/brix-core';\nimport {\n    SortableTree,\n    type SortableTreeMoveRequest,\n    type SortableTreeNode,\n} from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst rows = ref<SortableTreeNode[]>([\n    { key: 'drivetrain', label: 'Drivetrain', meta: '48 parts' },\n    { key: 'chains', parentKey: 'drivetrain', label: 'Chains', meta: '12' },\n    { key: 'cassettes', parentKey: 'drivetrain', label: 'Cassettes', meta: '9' },\n    { key: 'brakes', label: 'Brakes', meta: '28 parts' },\n    { key: 'pads', parentKey: 'brakes', label: 'Pads', meta: '22' },\n]);\nconst open = ref(['drivetrain']);\nconst selected = ref<string | null>(null);\n\nfunction move(request: SortableTreeMoveRequest) {\n    rows.value = moveTreeRow(rows.value, request);\n}\n</script>\n\n<template>\n    <SortableTree\n        v-model:open=\"open\"\n        v-model:selected=\"selected\"\n        label=\"Part categories\"\n        :rows=\"rows\"\n        @move=\"move\"\n    />\n</template>\n"
   },
@@ -305,6 +306,7 @@
       }
     ],
     "types": [
+      "SortableTreeProps",
       "SortableTreeAction",
       "SortableTreeMoveAnswer",
       "SortableTreeMoveRequest",

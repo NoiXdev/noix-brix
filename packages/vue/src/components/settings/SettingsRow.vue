@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { ElementPassThrough } from '../../lib/passThrough';
-import type { HTMLAttributes } from 'vue';
 import { computed, useId, useSlots, type Slot } from 'vue';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import Label from '../label/Label.vue';
 import type { SettingsRowSlotProps } from './types';
+import type { SettingsRowProps } from './props';
 
 /**
  * One setting: its label and a hint on the left, the control on the right, and an error
@@ -50,33 +50,7 @@ import type { SettingsRowSlotProps } from './types';
  * @slot hint - - The hint, in place of the `hint` prop: text with a `SettingsFigure` in it.
  */
 const props = withDefaults(
-    defineProps<
-        {
-            /** The setting's name. */
-            label: string;
-            /** A line under the label that says what the setting does. The `hint` slot wins over it. */
-            hint?: string;
-            /** An error under the control. The row is invalid while it is set. */
-            error?: string;
-            /** `end` puts the control at the row's end. */
-            align?: 'fill' | 'end';
-            /** The control's id. A generated one by default. */
-            id?: string;
-            /**
-             * The control is a group of controls rather than one labelable element: checkboxes
-             * under `role="group"`, a `SegmentedChoice`, a `RadioGroup`. The label is drawn
-             * without `for`, and `attrs` still names the group by `aria-labelledby`.
-             */
-            group?: boolean;
-            /**
-             * The control names itself, such as a button: the label is a heading for the row.
-             * The label is drawn without `for`, and `attrs` carries no `aria-labelledby`;
-             * `aria-describedby` stays. Wins over `group`.
-             */
-            namesItself?: boolean;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'id'>
-    >(),
+    defineProps<SettingsRowProps & /* @vue-ignore */ Omit<ElementPassThrough, 'id'>>(),
     {
         hint: undefined,
         error: undefined,

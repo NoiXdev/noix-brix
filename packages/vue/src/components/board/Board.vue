@@ -47,7 +47,8 @@ import {
     BOARD_SLOT,
     BOARD_TITLE,
 } from './boardClasses';
-import type { BoardCard, BoardColumn, BoardMove, BoardMoveAnswer } from './types';
+import type { BoardCard, BoardColumn, BoardMove } from './types';
+import type { BoardProps } from './props';
 
 /**
  * Columns of cards a person moves, by a pointer or by keyboard. The data is the caller's:
@@ -96,35 +97,14 @@ import type { BoardCard, BoardColumn, BoardMove, BoardMoveAnswer } from './types
  * stop or collapse button. A held Space or Enter acts once. An answer that rejects is not a
  * refusal with a reason: the card goes back as on Escape.
  */
-const props = withDefaults(
-    defineProps<
-        {
-            /** The columns, left to right. */
-            columns: readonly BoardColumn[];
-            /** Every card; a card's order within its column is its order here. */
-            cards: readonly C[];
-            /** Asked on every drop that changes a card's place; a string refuses it with that reason. */
-            onMove?: (move: BoardMove<C>) => BoardMoveAnswer;
-            /** A column's width in pixels. */
-            columnWidth?: number;
-            /** The heading level of a column's title. */
-            titleAs?: 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-            /** Gives each column a button that folds it to a strip. */
-            collapsible?: boolean;
-            /** The spoken name of a column's count; the label contract's words when not given. */
-            countLabel?: (count: number, limit?: number) => string;
-            class?: string;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    {
-        onMove: undefined,
-        columnWidth: 272,
-        titleAs: 'h3',
-        collapsible: false,
-        countLabel: undefined,
-        class: undefined,
-    },
-);
+const props = withDefaults(defineProps<BoardProps<C> & /* @vue-ignore */ ElementPassThrough>(), {
+    onMove: undefined,
+    columnWidth: 272,
+    titleAs: 'h3',
+    collapsible: false,
+    countLabel: undefined,
+    class: undefined,
+});
 
 const emit = defineEmits<{
     /** Enter on a card at rest, or a press on it: the card's own action. */

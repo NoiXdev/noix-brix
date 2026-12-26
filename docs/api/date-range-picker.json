@@ -109,7 +109,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["DateRangePickerProps"],
     "example": "<script setup lang=\"ts\">\nimport { DateRangePicker } from '@noix-dev/brix-vue/date-range-picker';\nimport { ref } from 'vue';\n\nconst from = ref('2026-12-10');\nconst to = ref('2026-12-14');\n</script>\n\n<template>\n    <DateRangePicker v-model:from=\"from\" v-model:to=\"to\" aria-label=\"Workshop booking period\" />\n</template>\n"
   },
   "react": {
@@ -257,7 +257,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["DateRangePickerProps"],
     "example": "import { DateRangePicker } from '@noix-dev/brix-react/date-range-picker';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [from, setFrom] = useState('2026-12-10');\n    const [to, setTo] = useState('2026-12-14');\n    return (\n        <DateRangePicker\n            from={from}\n            to={to}\n            onFromChange={setFrom}\n            onToChange={setTo}\n            aria-label=\"Workshop booking period\"\n        />\n    );\n}\n"
   }
 }

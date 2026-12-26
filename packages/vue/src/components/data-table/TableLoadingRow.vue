@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { TableEmpty } from '../table';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { TableLoadingRowProps } from './props';
 
 /**
  * The first load of a table that has no rows yet: the table primitive's own loading state, in
@@ -14,14 +15,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  * `Table`'s own `loading` prop, which the caller sets (`DataTable` sets both). Show it instead of
  * the empty row, never beside it. It emits nothing and takes no slot.
  */
-defineProps<
-    {
-        /** The number of columns the table draws, which the row spans. */
-        colspan: number;
-        /** The spinner's wording; the contract's `tableLoading` when not given. */
-        label?: string;
-    } & /* @vue-ignore */ ElementPassThrough
->();
+defineProps<TableLoadingRowProps & /* @vue-ignore */ ElementPassThrough>();
 </script>
 
 <template>

@@ -175,7 +175,7 @@
           },
           {
             "name": "formatDate",
-            "type": "( date: Date, context: { now: Date; locale: string; timeZone?: string }, ) => string",
+            "type": "(date: Date, context: { now: Date; locale: string; timeZone?: string }) => string",
             "required": false,
             "default": "undefined",
             "description": "Replaces a date's text; the `datetime` stays the ISO value.",
@@ -367,7 +367,7 @@
         "exposed": []
       }
     ],
-    "types": ["MessageListItem"],
+    "types": ["MessageListItem", "MessageListProps", "MessageListHeadProps"],
     "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport { MessageList, type MessageListItem } from '@noix-dev/brix-vue';\n\nconst messages: MessageListItem[] = [\n    {\n        key: 'm1',\n        sender: 'Mara Linden',\n        subject: 'Gravel bike: chain still skipping',\n        preview: 'On the first climb the chain jumped twice.',\n        date: '2026-12-18T08:42:00Z',\n        unread: true,\n    },\n    {\n        key: 'm2',\n        sender: 'Hannah Voss',\n        subject: 'Cargo bike collection on Tuesday',\n        date: '2026-12-17T12:00:00Z',\n    },\n    { key: 'm3', sender: 'Lena Hartwig', subject: 'Tandem wheel build', date: '2026-11-30' },\n];\nconst active = ref<string | number | null>(null);\nconst selected = ref<(string | number)[]>([]);\nconst opened = ref<string | number | null>(null);\n</script>\n\n<template>\n    <MessageList\n        v-model:active=\"active\"\n        v-model:selected=\"selected\"\n        label=\"Workshop\"\n        :messages=\"messages\"\n        @open=\"(key) => (opened = key)\"\n    />\n</template>\n"
   },
   "react": {
@@ -798,7 +798,7 @@
         "exposed": []
       }
     ],
-    "types": ["MessageListItem"],
+    "types": ["MessageListProps", "MessageListHeadProps", "MessageListItem"],
     "example": "import { useState } from 'react';\nimport { MessageList, type MessageListItem, type SelectionKey } from '@noix-dev/brix-react';\n\nconst MESSAGES: MessageListItem[] = [\n    {\n        key: 'm1',\n        sender: 'Mara Linden',\n        subject: 'Gravel bike: chain still skipping',\n        preview: 'On the first climb the chain jumped twice.',\n        date: '2026-12-18T08:42:00Z',\n        unread: true,\n    },\n    {\n        key: 'm2',\n        sender: 'Hannah Voss',\n        subject: 'Cargo bike collection on Tuesday',\n        date: '2026-12-17T12:00:00Z',\n    },\n    { key: 'm3', sender: 'Lena Hartwig', subject: 'Tandem wheel build', date: '2026-11-30' },\n];\n\nexport function Example() {\n    const [active, setActive] = useState<SelectionKey | null>(null);\n    const [selected, setSelected] = useState<SelectionKey[]>([]);\n    const [, setOpened] = useState<SelectionKey | null>(null);\n    return (\n        <MessageList\n            label=\"Workshop\"\n            messages={MESSAGES}\n            active={active}\n            onActiveChange={setActive}\n            selected={selected}\n            onSelectedChange={setSelected}\n            onOpen={setOpened}\n        />\n    );\n}\n"
   }
 }

@@ -4,8 +4,11 @@
  * and its toolbar. The composer is behind its own door, `@noix-dev/brix-vue/chat-composer`.
  */
 export { default as ChatMessage } from './ChatMessage.vue';
+export type { ChatMessageProps } from './props';
 export { default as ChatStream } from './ChatStream.vue';
+export type { ChatStreamProps } from './props';
 export { default as ConversationList } from './ConversationList.vue';
+export type { ConversationListProps } from './props';
 export type {
     ChatAttachment,
     ChatAuthor,

@@ -47,6 +47,7 @@ import {
     CRON_FIELD_RUNS,
 } from './cronFieldClasses';
 import type { FieldPassThrough } from '../../lib/passThrough';
+import type { CronFieldProps } from './props';
 
 defineOptions({ inheritAttrs: false });
 
@@ -93,34 +94,11 @@ defineOptions({ inheritAttrs: false });
  */
 const props = withDefaults(
     defineProps<
-        {
-            /** The expression as typed. Leave it out and the field keeps its own. */
-            modelValue?: string;
-            /** Draws the builder button and its dialog. */
-            builder?: boolean;
-            /** Draws the schedule in plain words under the box. */
-            describe?: boolean;
-            /** Lists the next runs under the box. */
-            preview?: boolean;
-            /** How many runs the preview lists: 5, at most `CRON_PREVIEW_MAX`. */
-            previewCount?: number;
-            /** The zone the schedule runs in and the preview is drawn in; the environment's when not given. */
-            timeZone?: string;
-            /**
-             * The language of names and times; when not given, the provided one, else the document's.
-             */
-            locale?: string;
-            /** The moment the preview counts from; the moment of the render when not given. */
-            now?: Date;
-            /** Shown while the field is empty. */
-            placeholder?: string;
-            /** Greys the field and its button out. */
-            disabled?: boolean;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<
-            FieldPassThrough,
-            'placeholder' | 'disabled' | 'type' | 'autocomplete' | 'spellcheck'
-        >
+        CronFieldProps &
+            /* @vue-ignore */ Omit<
+                FieldPassThrough,
+                'placeholder' | 'disabled' | 'type' | 'autocomplete' | 'spellcheck'
+            >
     >(),
     {
         modelValue: undefined,

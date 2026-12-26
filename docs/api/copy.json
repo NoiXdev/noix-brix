@@ -257,7 +257,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["CodeSnippetProps", "CopyButtonProps", "CopyFieldProps"],
     "example": "<script setup lang=\"ts\">\nimport { CodeSnippet, CopyField } from '@noix-dev/brix-vue';\n\nconst commands = 'workshop-labels pair \"bench-2\"\\nworkshop-labels print --job 1042';\n</script>\n\n<template>\n    <CopyField value=\"https://workshop.example.test/jobs/1042\" label=\"Copy job link\" />\n    <CodeSnippet :code=\"commands\" />\n</template>\n"
   },
   "react": {
@@ -539,7 +539,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["CodeSnippetProps", "CopyButtonProps", "CopyFieldProps"],
     "example": "import { CodeSnippet, CopyField } from '@noix-dev/brix-react';\n\nconst commands = 'workshop-labels pair \"bench-2\"\\nworkshop-labels print --job 1042';\n\nexport function Example() {\n    return (\n        <>\n            <CopyField value=\"https://workshop.example.test/jobs/1042\" label=\"Copy job link\" />\n            <CodeSnippet code={commands} />\n        </>\n    );\n}\n"
   }
 }

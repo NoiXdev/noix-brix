@@ -40,17 +40,7 @@ import {
     READOUT_VALUE,
 } from '../../lib/chartReadout';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
-
-interface StackDataset {
-    label: string;
-    values: number[];
-    /**
-     * The colour role this series takes, as the custom property's own name. Left out, the
-     * series takes the palette role at its own position: `--series-1` for the first, up to
-     * `--series-5`. A role and never a value.
-     */
-    color?: string;
-}
+import type { StackDataset, StackedBarChartProps } from './props';
 
 /**
  * A column chart of several series stacked on each other, one column per label, each series in
@@ -81,48 +71,7 @@ interface StackDataset {
  * should wrap the chart in a client-only boundary. Server rendering is not otherwise supported.
  */
 const props = withDefaults(
-    defineProps<
-        {
-            /** The category of each column, in order. */
-            labels: string[];
-            /**
-             * The series stacked in each column, bottom first: a `label`, one value per column and an
-             * optional colour role.
-             */
-            datasets: StackDataset[];
-            /** The opaque role the grid is composited over: name what the chart sits on. */
-            ground?: string;
-            /**
-             * Text appended to a value in the readout and in the computed description, such as a
-             * unit; never on a tick. Nothing when not given.
-             */
-            valueSuffix?: string;
-            /**
-             * The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the
-             * runtime's own locale, as in the other numeric families.
-             */
-            locale?: string;
-            /** The chart's name, written on the canvas. */
-            label?: string;
-            /** Replaces the computed description, which lists each column's series and total. */
-            summary?: string;
-            /**
-             * Writes a value, for the value axis' ticks, the readout and the description. It is
-             * called while the chart renders, so it must return a string and must not throw: a throw
-             * takes the chart down with it. A value that is not a finite number is written as a
-             * dash and never reaches it.
-             */
-            formatValue?: (value: number) => string;
-            /**
-             * What the readout shows: the segment under the pointer (the default), or the whole
-             * `column`, every shown series in series order and their total. With `column` and a
-             * `label` the plot is one tab stop: ArrowLeft and ArrowRight step a column, Home and End
-             * go to the ends, Escape hides the readout, and a polite status line says it.
-             */
-            tooltip?: 'segment' | 'column';
-            class?: string;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<StackedBarChartProps & /* @vue-ignore */ ElementPassThrough>(),
     {
         ground: '--card',
         valueSuffix: undefined,

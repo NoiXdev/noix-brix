@@ -1,5 +1,10 @@
 export { FrameSplit } from './FrameSplit';
+export type { FrameSplitProps } from './FrameSplit';
 export { FrameSidebar } from './FrameSidebar';
+export type { FrameSidebarProps } from './FrameSidebar';
 export { FrameCentred } from './FrameCentred';
+export type { FrameCentredProps } from './FrameCentred';
 export { FrameListDetail } from './FrameListDetail';
+export type { FrameListDetailProps } from './FrameListDetail';
 export { FrameInspector } from './FrameInspector';
+export type { FrameInspectorProps } from './FrameInspector';

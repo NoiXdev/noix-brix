@@ -6,7 +6,8 @@ import type { ElementPassThrough } from '../../lib/passThrough';
 import { Input } from '../input';
 import { formatKeyValue, keyValueEmpty, parseKeyValue } from './keyValue';
 import RepeatableRows from './RepeatableRows.vue';
-import type { KeyValueRow, RowErrors } from './types';
+import type { KeyValueRow } from './types';
+import type { KeyValueRowsProps } from './props';
 
 /**
  * Name and value pairs, the built-in row of `RepeatableRows`: two fields per row, a row named
@@ -16,39 +17,7 @@ import type { KeyValueRow, RowErrors } from './types';
  * `validate`.
  */
 const props = withDefaults(
-    defineProps<
-        {
-            /** The pairs the field holds. */
-            modelValue: KeyValueRow[];
-            /** The first column's heading; the label contract's "Name" when not given. */
-            keyLabel?: string;
-            /** The second column's heading; the label contract's "Value" when not given. */
-            valueLabel?: string;
-            /** Adds the `name=value` text view. */
-            textView?: boolean;
-            /** The fewest rows: at this many every remove button is disabled. */
-            min?: number;
-            /** The most rows: at this many the add button is disabled. */
-            max?: number;
-            /** A row's name; "name=value" when not given. */
-            rowLabel?: (row: KeyValueRow, index: number) => string;
-            /** Run on every change, over every row on screen, in order. */
-            validate?: (rows: KeyValueRow[]) => (RowErrors | undefined)[];
-            /** Whether a row counts as empty; both fields blank when not given. */
-            isEmpty?: (row: KeyValueRow) => boolean;
-            /** Emits an empty row too. */
-            keepEmpty?: boolean;
-            /** Draws a handle before each row that moves it. */
-            reorder?: boolean;
-            /** The field's name, for the group, the view switch and the text view. */
-            label?: string;
-            /** What the empty state says; the label contract's line when not given. */
-            emptyText?: string;
-            /** Disables every control the family draws, and the built-in pair's fields. */
-            disabled?: boolean;
-            class?: string;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<KeyValueRowsProps & /* @vue-ignore */ ElementPassThrough>(),
     {
         keyLabel: undefined,
         valueLabel: undefined,

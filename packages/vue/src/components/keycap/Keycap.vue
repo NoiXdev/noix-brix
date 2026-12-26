@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { KeycapProps } from './props';
 
 /**
  * A keyboard shortcut drawn as keys: `['Ctrl', 'K']` is two caps with a `+` between them.
@@ -31,13 +31,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  *
  * An empty `keys` renders no keys, no separator and an empty wrapper.
  */
-const props = defineProps<
-    {
-        /** The keys of the shortcut, in order, each drawn as one cap: `['Ctrl', 'K']`. */
-        keys: string[];
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<KeycapProps & /* @vue-ignore */ ElementPassThrough>();
 </script>
 
 <template>

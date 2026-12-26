@@ -5,7 +5,7 @@ import { hasContent } from '../../lib/slotContent';
 import { useFamilyLabels } from '../../lib/familyLabels';
 
 // `title` is omitted: it is derived, localised output (the build line from the label contract).
-type BuildStampProps = Omit<ComponentProps<'p'>, 'children' | 'title'> & {
+export type BuildStampProps = Omit<ComponentProps<'p'>, 'children' | 'title'> & {
     /** The build's version. Absent means there is no build, and the mark says DEV. */
     version?: string;
     /** The short commit the build was cut from; null or absent where there is none to name. */

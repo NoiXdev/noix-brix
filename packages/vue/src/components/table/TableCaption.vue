@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { TableCaptionProps } from './props';
 
 /**
  * A caption under the table that names or explains it.
@@ -9,11 +9,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  * @slot default - - The caption's text.
  */
 
-const props = defineProps<
-    {
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<TableCaptionProps & /* @vue-ignore */ ElementPassThrough>();
 </script>
 
 <template>

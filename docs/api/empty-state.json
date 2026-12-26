@@ -183,7 +183,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["EmptyStateProps", "SkeletonProps", "SkeletonGroupProps"],
     "example": "<script setup lang=\"ts\">\nimport { Card, CardContent, EmptyState } from '@noix-dev/brix-vue';\n\nfunction resetFilters(): void {\n    // clear the page's filters\n}\n</script>\n\n<template>\n    <Card>\n        <CardContent>\n            <EmptyState\n                variant=\"no-results\"\n                title=\"No jobs match\"\n                description='Nothing matches \"derailleur\" with the status Ready.'\n                @reset=\"resetFilters\"\n            />\n        </CardContent>\n    </Card>\n</template>\n"
   },
   "react": {
@@ -357,7 +357,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["EmptyStateProps", "SkeletonProps", "SkeletonGroupProps"],
     "example": "import { Card, CardContent, EmptyState } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <Card>\n            <CardContent>\n                <EmptyState\n                    variant=\"no-results\"\n                    title=\"No jobs match\"\n                    description='Nothing matches \"derailleur\" with the status Ready.'\n                    onReset={() => {\n                        // clear the page's filters\n                    }}\n                />\n            </CardContent>\n        </Card>\n    );\n}\n"
   }
 }

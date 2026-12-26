@@ -46,7 +46,7 @@ interface NumericKeypadHandle {
     focus(): void;
 }
 
-type NumericKeypadProps = Omit<
+export type NumericKeypadProps = Omit<
     ComponentProps<'div'>,
     'children' | 'role' | 'dir' | 'onSubmit' | 'defaultValue' | 'ref'
 > & {

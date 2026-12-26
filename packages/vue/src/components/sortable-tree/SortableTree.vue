@@ -29,7 +29,7 @@ import {
     type TreePointerTarget,
     type TreeRow,
 } from '@noix-dev/brix-core';
-import type { FunctionalComponent, HTMLAttributes, VNode, VNodeChild } from 'vue';
+import type { FunctionalComponent, VNode, VNodeChild } from 'vue';
 import {
     computed,
     h,
@@ -94,10 +94,10 @@ import {
 import type {
     SortableTreeAction,
     SortableTreeMoveAnswer,
-    SortableTreeMoveRequest,
     SortableTreeNode,
     SortableTreeRowEndProps,
 } from './types';
+import type { SortableTreeProps } from './props';
 
 /**
  * A tree on a page or in a card whose rows a person reorders among their siblings and moves under
@@ -161,32 +161,7 @@ import type {
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
-    defineProps<
-        {
-            /** The rows, flat: a row names its parent by `parentKey`; siblings keep this order. */
-            rows: SortableTreeNode[];
-            /** The tree's name, as a screen reader hears it. */
-            label?: string;
-            /** A row's actions: buttons at its end and rows of its menu. */
-            actions?: (row: SortableTreeNode) => SortableTreeAction[];
-            /**
-             * Whether rows can be moved, by the handle, Space and the menu's "Move": all, or by a
-             * predicate. Nothing is movable without `onMove`.
-             */
-            movable?: boolean | ((row: SortableTreeNode) => boolean);
-            /**
-             * A row was moved (written `@move`): its key, its new parent (`null` for the top), its
-             * index there, the row and where it was. `false` puts it back; a string puts it back
-             * and is said and drawn as the reason; a promise is waited for.
-             */
-            onMove?: (move: SortableTreeMoveRequest) => SortableTreeMoveAnswer;
-            /** The ground the tree sits on, which the dragged row's copy takes. */
-            surface?: 'page' | 'card' | 'popover';
-            /** The deepest level that is still indented further; below it rows keep that indent. */
-            indentLimit?: number;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'onSelect'>
-    >(),
+    defineProps<SortableTreeProps & /* @vue-ignore */ Omit<ElementPassThrough, 'onSelect'>>(),
     {
         label: undefined,
         actions: undefined,

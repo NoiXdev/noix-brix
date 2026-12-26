@@ -19,7 +19,6 @@ import {
     useSlots,
     watch,
 } from 'vue';
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import type { ElementPassThrough } from '../../lib/passThrough';
@@ -36,6 +35,7 @@ import {
     NUMERIC_KEYPAD_STATUS,
     NUMERIC_KEYPAD_SUBMIT,
 } from './numericKeypadClasses';
+import type { NumericKeypadProps } from './props';
 
 /**
  * An on-screen number pad: twelve keys in a 3 x 4 grid, 1 to 9, then backspace, 0 and OK, that
@@ -98,28 +98,7 @@ import {
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
-    defineProps<
-        {
-            /** The digits typed so far. `''` by default. */
-            modelValue?: string;
-            /** Digits that would make the value longer than this are refused. No limit when left out. */
-            maxLength?: number;
-            /** OK stays unavailable while the value is shorter than this. 1 by default. */
-            minLength?: number;
-            /** Disables every key: faded, out of the tab order, taking nothing. Wins over `busy`. */
-            disabled?: boolean;
-            /** The caller is working: every press refused, keys at full strength, OK a spinner. */
-            busy?: boolean;
-            /**
-             * Take digits, Backspace, Delete and Enter from a hardware keyboard while the pad is
-             * mounted (the last pad mounted takes them). On by default.
-             */
-            hardwareKeys?: boolean;
-            /** Overrides the five phrases member by member; the rest keep the contract's. */
-            labels?: Partial<NumericKeypadLabels>;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'role' | 'dir'>
-    >(),
+    defineProps<NumericKeypadProps & /* @vue-ignore */ Omit<ElementPassThrough, 'role' | 'dir'>>(),
     {
         modelValue: '',
         maxLength: undefined,

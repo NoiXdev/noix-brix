@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import type { PortalTarget } from '@noix-dev/brix-core';
-import type { DropdownMenuContentEmits, DropdownMenuContentProps } from 'reka-ui';
-import type { HTMLAttributes } from 'vue';
+import type { DropdownMenuContentEmits } from 'reka-ui';
 import { inject, provide, useTemplateRef } from 'vue';
 import { reactiveOmit, unrefElement } from '@vueuse/core';
 import { DropdownMenuContent, DropdownMenuPortal, useForwardPropsEmits } from 'reka-ui';
@@ -11,6 +9,7 @@ import { menuPanelClass } from './menuClasses';
 import { PANEL_DIALOG } from './panelDialog';
 import { SUB_PANEL_HOST } from './subPanelHost';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { MenuContentProps } from './props';
 
 /**
  * The panel of a dropdown menu, with the portal that draws it. Composes inside a `MenuRoot`,
@@ -32,18 +31,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<
-        DropdownMenuContentProps & {
-            class?: HTMLAttributes['class'];
-            /**
-             * Where the panel is drawn: a selector, an element, or `null` for in place, where it is
-             * declared. Unset, the provided target (`createPortalTarget`, `providePortalTarget`), else
-             * `document.body`. Give a selector under server rendering, where no element exists yet. Inside a
-             * target the stacking layers rank the overlays against one another, and against the rest of the
-             * page only if the target is not inside a lower stacking context; in place, an ancestor with
-             * `overflow: hidden` clips it.
-             */
-            portalTarget?: PortalTarget;
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'role' | 'tabindex' | 'dir'>
+        MenuContentProps & /* @vue-ignore */ Omit<ElementPassThrough, 'role' | 'tabindex' | 'dir'>
     >(),
     { align: 'end', sideOffset: 4 },
 );

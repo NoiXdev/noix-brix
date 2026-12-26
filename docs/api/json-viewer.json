@@ -160,7 +160,7 @@
         "exposed": []
       }
     ],
-    "types": ["JsonPath", "JsonViewerMask"],
+    "types": ["JsonPath", "JsonViewerMask", "JsonViewerProps"],
     "example": "<script setup lang=\"ts\">\nimport { JsonViewer } from '@noix-dev/brix-vue';\n\nconst payload = {\n    job: 1042,\n    status: 'ready',\n    customer: { name: 'Mara Linden', phone: '0170 555 0142' },\n    bike: 'Riverside Touring 520',\n    parts: ['Chain, 11-speed', 'Brake pads, front'],\n    hours: 1.5,\n    paid: false,\n    notes: null,\n};\n</script>\n\n<template>\n    <JsonViewer\n        :value=\"payload\"\n        :masked-paths=\"['customer.phone']\"\n        :initially-collapsed=\"['parts']\"\n        label=\"Job payload\"\n    />\n</template>\n"
   },
   "react": {
@@ -344,7 +344,7 @@
         "exposed": []
       }
     ],
-    "types": ["JsonPath", "JsonViewerMask"],
+    "types": ["JsonViewerProps", "JsonPath", "JsonViewerMask"],
     "example": "import { JsonViewer } from '@noix-dev/brix-react';\n\nconst payload = {\n    job: 1042,\n    status: 'ready',\n    customer: { name: 'Mara Linden', phone: '0170 555 0142' },\n    bike: 'Riverside Touring 520',\n    parts: ['Chain, 11-speed', 'Brake pads, front'],\n    hours: 1.5,\n    paid: false,\n    notes: null,\n};\n\nexport function Example() {\n    return (\n        <JsonViewer\n            value={payload}\n            maskedPaths={['customer.phone']}\n            initiallyCollapsed={['parts']}\n            label=\"Job payload\"\n        />\n    );\n}\n"
   }
 }

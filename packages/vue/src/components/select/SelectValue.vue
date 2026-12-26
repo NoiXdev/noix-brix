@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ElementPassThrough } from '../../lib/passThrough';
-import type { SelectValueProps } from 'reka-ui';
 import { SelectValue } from 'reka-ui';
+import type { SelectValueProps } from './props';
 
 /**
  * What the trigger shows: the chosen option's label, or `placeholder` while nothing is chosen.

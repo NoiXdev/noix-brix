@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue';
 import {
     BREADCRUMBS_LABELS,
@@ -21,7 +20,8 @@ import { EllipsisIcon } from '../icon';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../menu';
 import { Tooltip } from '../tooltip';
 import { nextFold, planTrail, trailKey, trailWidth } from './trail';
-import type { BreadcrumbItem, FoldStage } from './trail';
+import type { FoldStage } from './trail';
+import type { BreadcrumbsProps } from './props';
 
 /**
  * The trail to the page you are on: a `nav` named "Breadcrumb" that holds an ordered list of
@@ -71,19 +71,7 @@ import type { BreadcrumbItem, FoldStage } from './trail';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<
-    {
-        /** The levels of the trail, in order. The last one is the current page. */
-        items: BreadcrumbItem[];
-        /** The `nav`'s accessible name. */
-        label?: string;
-        /** Folds earlier than the width would: at most this many entries stay visible. Under 2 counts as 2. */
-        maxItems?: number;
-        /** Crumbs that are links as drop targets; never the current crumb, never a folded one. */
-        canDrop?: (item: BreadcrumbItem, index: number, event: DragEvent) => boolean;
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<BreadcrumbsProps & /* @vue-ignore */ ElementPassThrough>();
 
 const emit = defineEmits<{
     /** Something was dropped on a crumb `canDrop` took it for: its index and the drop's event. */

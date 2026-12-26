@@ -215,7 +215,13 @@
         "exposed": []
       }
     ],
-    "types": ["AvatarGroupPerson", "Presence"],
+    "types": [
+      "AvatarGroupPerson",
+      "Presence",
+      "AvatarProps",
+      "AvatarGroupProps",
+      "PresenceChipProps"
+    ],
     "example": "<script setup lang=\"ts\">\nimport { Avatar, AvatarGroup, PresenceChip } from '@noix-dev/brix-vue';\n\nconst bench = [\n    { name: 'Nadia Kraus' },\n    { name: 'Finn Weber' },\n    { name: 'Lea Brandt' },\n    { name: 'Ole Jansen' },\n    { name: 'Mira Holm' },\n];\n</script>\n\n<template>\n    <Avatar name=\"Nadia Kraus\" presence=\"available\" />\n    <PresenceChip presence=\"busy\" />\n    <AvatarGroup :people=\"bench\" />\n</template>\n"
   },
   "react": {
@@ -425,7 +431,13 @@
         "exposed": []
       }
     ],
-    "types": ["AvatarGroupPerson", "Presence"],
+    "types": [
+      "AvatarGroupPerson",
+      "Presence",
+      "AvatarProps",
+      "AvatarGroupProps",
+      "PresenceChipProps"
+    ],
     "example": "import { Avatar, AvatarGroup, PresenceChip } from '@noix-dev/brix-react';\n\nconst bench = [\n    { name: 'Nadia Kraus' },\n    { name: 'Finn Weber' },\n    { name: 'Lea Brandt' },\n    { name: 'Ole Jansen' },\n    { name: 'Mira Holm' },\n];\n\nexport function Example() {\n    return (\n        <>\n            <Avatar name=\"Nadia Kraus\" presence=\"available\" />\n            <PresenceChip presence=\"busy\" />\n            <AvatarGroup people={bench} />\n        </>\n    );\n}\n"
   }
 }

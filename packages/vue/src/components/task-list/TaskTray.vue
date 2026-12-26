@@ -29,6 +29,7 @@ import {
     TASK_TRAY_STATUS,
     TASK_TRAY_TRIGGER,
 } from './taskListClasses';
+import type { TaskTrayProps } from './props';
 
 /**
  * The status-bar summary of an application's background work, a button that opens the task list
@@ -58,30 +59,11 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<
-        {
-            /** The tasks, passed to the list. */
-            items: TaskItem[];
-            /** The list's name and the head's title. */
-            label?: string;
-            /** Draws the list's rows by state. */
-            grouped?: boolean;
-            /** The rows a group shows before its Show all button. */
-            groupLimit?: number;
-            /**
-             * Removes a done task this many ms after it is first seen done, whether the panel is
-             * open or shut; held while the pointer or the focus is inside the open panel.
-             */
-            clearDoneAfter?: number;
-            /** The trigger's text and the start of its name; "{count} running" when not given. */
-            summary?: string;
-            /** The trigger's bar, 0 to 1; indeterminate while anything runs when not given. */
-            summaryValue?: number | null;
-            /** Keeps the trigger drawn with no tasks. */
-            persistent?: boolean;
-        } & /* @vue-ignore */ Omit<
-            PlainButtonPassThrough,
-            'onCancel' | 'onPause' | 'onResume' | 'onRetry' | 'onOpen' | 'onRemove'
-        >
+        TaskTrayProps &
+            /* @vue-ignore */ Omit<
+                PlainButtonPassThrough,
+                'onCancel' | 'onPause' | 'onResume' | 'onRetry' | 'onOpen' | 'onRemove'
+            >
     >(),
     {
         label: undefined,

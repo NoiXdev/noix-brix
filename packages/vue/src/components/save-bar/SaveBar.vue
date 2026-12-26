@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { formatLabel, SAVE_BAR_LABELS } from '@noix-dev/brix-core';
-import type { HTMLAttributes } from 'vue';
 import {
     computed,
     onBeforeUnmount,
@@ -18,6 +17,7 @@ import { hasContent } from '../../lib/slotContent';
 import Button from '../button/Button.vue';
 import { CheckIcon, CircleAlertIcon } from '../icon';
 import Spinner from '../spinner/Spinner.vue';
+import type { SaveBarProps } from './props';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -96,38 +96,15 @@ declare const process: { env: { NODE_ENV?: string } };
  *
  * The attributes you pass and `class` land on the root.
  */
-const props = withDefaults(
-    defineProps<
-        {
-            /** What the form is doing. */
-            state: 'clean' | 'dirty' | 'saving' | 'saved' | 'error';
-            /** Why saving failed, read after "Could not save:". */
-            error?: string;
-            /** Draws "Save and close" beside Save. Ignored with `single`. */
-            saveAndClose?: boolean;
-            /** How long, in ms, the bar says "Saved" before it leaves (or, persistent, falls silent). */
-            savedFor?: number;
-            /** Draws the bar in every state; while clean it says nothing and shows its submits. */
-            persistent?: boolean;
-            /** Draws Discard while dirty, saving or failed. Defaults to the opposite of `persistent`. */
-            discardable?: boolean;
-            /** Draws one submit of the value `save-close`, so Enter in a field saves and closes. */
-            single?: boolean;
-            /** The region's name while the bar has something to say, instead of the label contract's. */
-            ariaLabel?: string;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    {
-        error: undefined,
-        saveAndClose: false,
-        savedFor: 2000,
-        persistent: false,
-        discardable: undefined,
-        single: false,
-        ariaLabel: undefined,
-    },
-);
+const props = withDefaults(defineProps<SaveBarProps & /* @vue-ignore */ ElementPassThrough>(), {
+    error: undefined,
+    saveAndClose: false,
+    savedFor: 2000,
+    persistent: false,
+    discardable: undefined,
+    single: false,
+    ariaLabel: undefined,
+});
 
 const emit = defineEmits<{
     /** Discard was pressed. */

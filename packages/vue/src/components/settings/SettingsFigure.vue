@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ElementPassThrough } from '../../lib/passThrough';
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
+import type { SettingsFigureProps } from './props';
 
 /**
  * A figure inside a settings row's hint, drawn in monospace tabular numerals so a count that
@@ -13,9 +13,7 @@ import { cn } from '../../lib/cn';
  *
  * @slot default - - The figure.
  */
-const props = defineProps<
-    { class?: HTMLAttributes['class'] } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<SettingsFigureProps & /* @vue-ignore */ ElementPassThrough>();
 
 const FIGURE = 'font-mono text-[11.5px] font-semibold tabular-nums text-foreground';
 </script>

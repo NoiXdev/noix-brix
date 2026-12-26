@@ -252,7 +252,7 @@
           },
           {
             "name": "formatDate",
-            "type": "( date: Date, context: { now: Date; locale: string; timeZone?: string }, ) => string",
+            "type": "(date: Date, context: { now: Date; locale: string; timeZone?: string }) => string",
             "required": false,
             "default": "undefined",
             "description": "Replaces the date's text; the `datetime` stays the ISO time.",
@@ -321,7 +321,13 @@
         "exposed": []
       }
     ],
-    "types": ["MessageAction", "MessageAddress", "MessageScheme"],
+    "types": [
+      "MessageAction",
+      "MessageAddress",
+      "MessageScheme",
+      "MessageBodyProps",
+      "MessageHeaderProps"
+    ],
     "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport { MessageBody, MessageHeader, type MessageAction } from '@noix-dev/brix-vue';\n\nconst actions: MessageAction[] = [\n    { key: 'reply', label: 'Reply' },\n    { key: 'forward', label: 'Forward' },\n    { key: 'archive', label: 'Archive' },\n];\nconst html =\n    '<p>On the first climb the chain jumped twice.</p><img src=\"https://spokeworks.example/chain.jpg\" alt=\"The chain\">';\nconst remote = ref(false);\nconst pressed = ref('');\n</script>\n\n<template>\n    <article>\n        <MessageHeader\n            subject=\"Gravel bike: chain still skipping\"\n            :from=\"{ name: 'Mara Linden', address: 'mara@spokeworks.example' }\"\n            :to=\"[{ name: 'Bench desk', address: 'bench@spokeworks.example' }]\"\n            date=\"2026-12-18T08:42:00Z\"\n            :actions=\"actions\"\n            @action=\"(key) => (pressed = key)\"\n        />\n        <MessageBody\n            :html=\"html\"\n            subject=\"Gravel bike: chain still skipping\"\n            :remote-content=\"remote\"\n            @show-remote=\"remote = true\"\n        />\n    </article>\n</template>\n"
   },
   "react": {
@@ -662,7 +668,13 @@
         "exposed": []
       }
     ],
-    "types": ["MessageAction", "MessageAddress", "MessageScheme"],
+    "types": [
+      "MessageBodyProps",
+      "MessageHeaderProps",
+      "MessageAction",
+      "MessageAddress",
+      "MessageScheme"
+    ],
     "example": "import { useState } from 'react';\nimport { MessageBody, MessageHeader, type MessageAction } from '@noix-dev/brix-react';\n\nconst ACTIONS: MessageAction[] = [\n    { key: 'reply', label: 'Reply' },\n    { key: 'forward', label: 'Forward' },\n    { key: 'archive', label: 'Archive' },\n];\nconst HTML =\n    '<p>On the first climb the chain jumped twice.</p><img src=\"https://spokeworks.example/chain.jpg\" alt=\"The chain\">';\n\nexport function Example() {\n    const [remote, setRemote] = useState(false);\n    const [, setPressed] = useState('');\n    return (\n        <article>\n            <MessageHeader\n                subject=\"Gravel bike: chain still skipping\"\n                from={{ name: 'Mara Linden', address: 'mara@spokeworks.example' }}\n                to={[{ name: 'Bench desk', address: 'bench@spokeworks.example' }]}\n                date=\"2026-12-18T08:42:00Z\"\n                actions={ACTIONS}\n                onAction={setPressed}\n            />\n            <MessageBody\n                html={HTML}\n                subject=\"Gravel bike: chain still skipping\"\n                remoteContent={remote}\n                onShowRemote={() => setRemote(true)}\n            />\n        </article>\n    );\n}\n"
   }
 }

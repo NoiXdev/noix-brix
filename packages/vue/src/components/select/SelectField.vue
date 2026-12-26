@@ -19,7 +19,8 @@ import SelectContent from './SelectContent.vue';
 import SelectItem from './SelectItem.vue';
 import SelectTrigger from './SelectTrigger.vue';
 import SelectValue from './SelectValue.vue';
-import type { SelectFieldModel, SelectFieldOption } from './types';
+import type { SelectFieldModel } from './types';
+import type { SelectFieldProps } from './props';
 
 /**
  * A select from an `options` array, in one tag: it composes `Select`, `SelectTrigger`,
@@ -62,31 +63,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<
-        {
-            /**
-             * The chosen option's value. Left out, the field keeps its own. `null` (with
-             * `emptyLabel`) is the empty entry.
-             */
-            modelValue?: E extends string ? T | null : T;
-            /** The options, drawn in this order. */
-            options: readonly SelectFieldOption[];
-            /** The trigger's text while nothing is chosen. Defaults to the label contract's. */
-            placeholder?: string;
-            /**
-             * The label of a leading entry that stands for no value ("All", "None"). Choosing it
-             * emits `null`, and the trigger shows it while the value is empty. Left out or blank,
-             * there is no such entry. Whether there is one is fixed when the field is created.
-             */
-            emptyLabel?: E;
-            /** Shuts the whole field. */
-            disabled?: boolean;
-            /** The form field name of the hidden native select. */
-            name?: string;
-            /** Marks the hidden native select required. */
-            required?: boolean;
-            /** The trigger's height: `default`, or `sm` for a toolbar. */
-            size?: 'sm' | 'default';
-        } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'disabled' | 'name'>
+        SelectFieldProps<T, E> & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'disabled' | 'name'>
     >(),
     {
         modelValue: undefined,

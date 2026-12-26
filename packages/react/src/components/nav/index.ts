@@ -1,7 +1,13 @@
 export { NavGroup } from './NavGroup';
+export type { NavGroupProps } from './NavGroup';
 export { NavItem } from './NavItem';
+export type { NavItemProps } from './NavItem';
 export { NavMenuButton } from './NavMenuButton';
+export type { NavMenuButtonProps } from './NavMenuButton';
 export { NavSection } from './NavSection';
+export type { NavSectionProps } from './NavSection';
 export { NavSidebar } from './NavSidebar';
+export type { NavSidebarProps } from './NavSidebar';
 export { NavTabBar } from './NavTabBar';
+export type { NavTabBarProps } from './NavTabBar';
 export type { NavCountTone, NavNode } from './navNode';

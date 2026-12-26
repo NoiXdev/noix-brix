@@ -99,7 +99,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["PopoverPanelProps"],
     "example": "<script setup lang=\"ts\">\nimport { Button, PopoverPanel } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <PopoverPanel>\n        <template #trigger>\n            <Button>Wheel sizes</Button>\n        </template>\n        <template #panel>\n            <p>26, 28 and 29 inch wheels are in stock.</p>\n        </template>\n    </PopoverPanel>\n</template>\n"
   },
   "react": {
@@ -346,7 +346,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["PopoverPanelProps"],
     "example": "import { Button, PopoverPanel } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <PopoverPanel\n            trigger={<Button>Wheel sizes</Button>}\n            panel={<p>26, 28 and 29 inch wheels are in stock.</p>}\n        />\n    );\n}\n"
   }
 }

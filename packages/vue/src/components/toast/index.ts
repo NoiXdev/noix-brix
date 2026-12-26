@@ -3,3 +3,4 @@
  * closes by itself, and an error or a success with a link stays until closed.
  */
 export { default as ToastHost } from './ToastHost.vue';
+export type { ToastHostProps } from './props';

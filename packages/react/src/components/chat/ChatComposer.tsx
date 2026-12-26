@@ -52,7 +52,7 @@ interface ChatComposerSubmit {
     editing?: ChatKey;
 }
 
-type ChatComposerProps = Omit<
+export type ChatComposerProps = Omit<
     ComponentProps<'div'>,
     'children' | 'defaultValue' | 'onSubmit' | 'ref'
 > & {

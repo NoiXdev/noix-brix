@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { ElementPassThrough } from '../../lib/passThrough';
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { SETTINGS_BLOCK } from './settingsClasses';
+import type { SettingsBlockProps } from './props';
 
 /**
  * Free content inside a `SettingsCard`, for what is not a setting: a note, an empty state, a short
@@ -15,9 +15,7 @@ import { SETTINGS_BLOCK } from './settingsClasses';
  *
  * @slot default - - The content.
  */
-const props = defineProps<
-    { class?: HTMLAttributes['class'] } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<SettingsBlockProps & /* @vue-ignore */ ElementPassThrough>();
 </script>
 
 <template>

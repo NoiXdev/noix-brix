@@ -138,7 +138,7 @@
         ]
       }
     ],
-    "types": ["DropAreaRefusal", "DropAreaState"],
+    "types": ["DropAreaProps", "DropAreaRefusal", "DropAreaState"],
     "example": "<script setup lang=\"ts\">\nimport { pickFiles } from '@noix-dev/brix-core';\nimport type { DroppedFiles } from '@noix-dev/brix-core';\nimport { Button, DropArea, useUiLabels } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst labels = useUiLabels();\nconst documents = ref(['quote-job-1042.pdf', 'front-wheel.jpg']);\n\nfunction add(dropped: DroppedFiles): void {\n    documents.value.push(...dropped.files.map((entry) => entry.path));\n}\n</script>\n\n<template>\n    <DropArea target=\"Job #1042\" accept=\"application/pdf,image/*\" hint=\"PDF or images\" @files=\"add\">\n        <ul>\n            <li v-for=\"name in documents\" :key=\"name\">{{ name }}</li>\n        </ul>\n        <Button @click=\"pickFiles({ multiple: true }).then(add)\">{{ labels.uploadFiles }}</Button>\n        <Button @click=\"pickFiles({ folder: true }).then(add)\">{{ labels.uploadFolder }}</Button>\n    </DropArea>\n</template>\n"
   },
   "react": {
@@ -292,7 +292,7 @@
         ]
       }
     ],
-    "types": ["DropAreaRefusal", "DropAreaState"],
+    "types": ["DropAreaProps", "DropAreaRefusal", "DropAreaState"],
     "example": "import { pickFiles } from '@noix-dev/brix-core';\nimport type { DroppedFiles } from '@noix-dev/brix-core';\nimport { Button, DropArea, useUiLabels } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const labels = useUiLabels();\n    const [documents, setDocuments] = useState(['quote-job-1042.pdf', 'front-wheel.jpg']);\n    const add = (dropped: DroppedFiles) =>\n        setDocuments((now) => [...now, ...dropped.files.map((entry) => entry.path)]);\n    return (\n        <DropArea\n            target=\"Job #1042\"\n            accept=\"application/pdf,image/*\"\n            hint=\"PDF or images\"\n            onFiles={add}\n        >\n            <ul>\n                {documents.map((name) => (\n                    <li key={name}>{name}</li>\n                ))}\n            </ul>\n            <Button onClick={() => void pickFiles({ multiple: true }).then(add)}>\n                {labels.uploadFiles}\n            </Button>\n            <Button onClick={() => void pickFiles({ folder: true }).then(add)}>\n                {labels.uploadFolder}\n            </Button>\n        </DropArea>\n    );\n}\n"
   }
 }

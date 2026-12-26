@@ -6,6 +6,7 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- see the comment above
 /// <reference path="../location-map/stylesheet.d.ts" />
 export { default as PointMap } from './PointMap.vue';
+export type { PointMapProps } from './props';
 export type { PointMapPoint } from './pointMapPoint';
 export type { PointMapTone } from './pointMapTone';
 

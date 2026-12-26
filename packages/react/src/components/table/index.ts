@@ -1,9 +1,18 @@
 export { Table } from './Table';
+export type { TableProps } from './Table';
 export { TableBody } from './TableBody';
+export type { TableBodyProps } from './TableBody';
 export { TableCaption } from './TableCaption';
+export type { TableCaptionProps } from './TableCaption';
 export { TableCell } from './TableCell';
+export type { TableCellProps } from './TableCell';
 export { TableEmpty } from './TableEmpty';
+export type { TableEmptyProps } from './TableEmpty';
 export { TableFooter } from './TableFooter';
+export type { TableFooterProps } from './TableFooter';
 export { TableHead } from './TableHead';
+export type { TableHeadProps } from './TableHead';
 export { TableHeader } from './TableHeader';
+export type { TableHeaderProps } from './TableHeader';
 export { TableRow } from './TableRow';
+export type { TableRowProps } from './TableRow';

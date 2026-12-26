@@ -267,6 +267,7 @@
       }
     ],
     "types": [
+      "RichEditorProps",
       "RichEditorExposed",
       "RichEditorAction",
       "RichEditorMenuAction",
@@ -593,6 +594,7 @@
       }
     ],
     "types": [
+      "RichEditorProps",
       "RichEditorExposed",
       "RichEditorAction",
       "RichEditorMenuAction",

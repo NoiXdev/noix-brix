@@ -13,7 +13,6 @@ import {
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { type ClassValue, cn } from '../../lib/cn';
 import AvatarFace from './AvatarFace.vue';
-import type { AvatarGroupPerson } from './types';
 import {
     AVATAR_GROUP,
     AVATAR_GROUP_MORE,
@@ -26,6 +25,7 @@ import {
     avatarGroupOverlapClass,
     avatarSize,
 } from './presenceClasses';
+import type { AvatarGroupProps } from './props';
 
 /**
  * A stack of faces for a group or the people on a job: each face after the first overlaps the one
@@ -52,18 +52,7 @@ const attrs = useAttrs();
 const labels = useFamilyLabels(PRESENCE_LABELS);
 
 const props = withDefaults(
-    defineProps<
-        {
-            /** Everyone in the group, in order. */
-            people: readonly AvatarGroupPerson[];
-            /** Faces drawn before the counter. */
-            max?: number;
-            /** 22, 28, 34 or 44px, as `Avatar`. */
-            size?: 'xs' | 'sm' | 'md' | 'lg';
-            /** Prints "Nadia, Finn and 4 more" beside the stack, which then is hidden. */
-            summary?: boolean;
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>
-    >(),
+    defineProps<AvatarGroupProps & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>>(),
     { max: 3, size: 'sm', summary: false },
 );
 

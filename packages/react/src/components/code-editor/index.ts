@@ -1,5 +1,6 @@
 /** A code editor on the eight syntax roles, behind its own door with the editor library. */
 export { CodeEditor } from './CodeEditor';
+export type { CodeEditorProps } from './CodeEditor';
 // The eight syntax roles and the extension built from them leave through this door too: an
 // application that renders an editor and colours a legend, a diff or a token chip to match it
 // otherwise retypes the eight names one package out, and `syntaxHighlighting` lets a consumer

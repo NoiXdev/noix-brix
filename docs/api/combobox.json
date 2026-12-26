@@ -31,7 +31,7 @@
           },
           {
             "name": "options",
-            "type": "readonly Option[]",
+            "type": "readonly { id: T; label: string }[]",
             "required": true,
             "default": null,
             "description": "The options to show for the current search, each an `id` (a number or a string) and a `label`; the caller supplies them.",
@@ -124,7 +124,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["ComboboxProps"],
     "example": "<script setup lang=\"ts\">\nimport { Combobox } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst customer = ref<number | null>(null);\nconst customers = [\n    { id: 1, label: 'Ines Carvalho' },\n    { id: 2, label: 'Tomas Weber' },\n];\n</script>\n\n<template>\n    <Combobox v-model=\"customer\" :options=\"customers\" label=\"Customer\" />\n</template>\n"
   },
   "react": {
@@ -263,7 +263,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["ComboboxProps"],
     "example": "import { Combobox } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst customers = [\n    { id: 1, label: 'Ines Carvalho' },\n    { id: 2, label: 'Tomas Weber' },\n];\n\nexport function Example() {\n    const [customer, setCustomer] = useState<number | null>(null);\n\n    return (\n        <Combobox\n            value={customer}\n            onValueChange={setCustomer}\n            options={customers}\n            label=\"Customer\"\n        />\n    );\n}\n"
   }
 }

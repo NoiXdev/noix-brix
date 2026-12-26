@@ -3,5 +3,7 @@
  * and its share.
  */
 export { default as Meter } from './Meter.vue';
+export type { MeterProps } from './props';
 export { default as MeterList } from './MeterList.vue';
+export type { MeterListProps } from './props';
 export type { MeterItem } from './meterItem';

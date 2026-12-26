@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FILTER_BAR_LABELS, formatLabel, type BreakpointName } from '@noix-dev/brix-core';
+import { FILTER_BAR_LABELS, formatLabel } from '@noix-dev/brix-core';
 import {
     computed,
     onBeforeUpdate,
@@ -10,7 +10,6 @@ import {
     ref,
     useId,
     useSlots,
-    type HTMLAttributes,
 } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
@@ -37,6 +36,7 @@ import FilterBarStatus from './FilterBarStatus.vue';
 import { FILTER_BAR } from './filterBarContext';
 import { focusFell, focusFirstIn } from './focusHandOff';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { FilterBarProps } from './props';
 
 /**
  * A row of filter parts above a table or a list: a search field, quick filters and menus, actions
@@ -76,22 +76,12 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  * @slot active - - The pills of the filters that are on; Reset is drawn while it renders something.
  * @slot count - - The result count, drawn into the bar's own status region.
  */
-const props = withDefaults(
-    defineProps<
-        {
-            /** The landmark's name, "Filter jobs". */
-            label: string;
-            /** Below this breakpoint the bar folds behind a "Filter" button. */
-            foldBelow?: BreakpointName;
-            /** How many filters are on, drawn on the folded bar's button. */
-            activeCount?: number;
-            /** The width of the search slot on a wide bar, any CSS length; never wider than the row. */
-            searchWidth?: string;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    { foldBelow: 'md', activeCount: undefined, searchWidth: '260px', class: undefined },
-);
+const props = withDefaults(defineProps<FilterBarProps & /* @vue-ignore */ ElementPassThrough>(), {
+    foldBelow: 'md',
+    activeCount: undefined,
+    searchWidth: '260px',
+    class: undefined,
+});
 
 const emit = defineEmits<{
     /** "Reset filters" was pressed. */

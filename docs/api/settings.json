@@ -297,7 +297,15 @@
         "exposed": []
       }
     ],
-    "types": ["SettingsRowSlotProps"],
+    "types": [
+      "SettingsRowSlotProps",
+      "SettingsBlockProps",
+      "SettingsCardProps",
+      "SettingsFigureProps",
+      "SettingsListProps",
+      "SettingsListItemProps",
+      "SettingsRowProps"
+    ],
     "example": "<script setup lang=\"ts\">\nimport { Input, SettingsCard, SettingsRow, Switch } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst saturdays = ref(true);\n</script>\n\n<template>\n    <SettingsCard title=\"Opening hours\">\n        <SettingsRow v-slot=\"{ attrs }\" label=\"Workshop name\">\n            <Input v-bind=\"attrs\" model-value=\"Spoke & Chain\" />\n        </SettingsRow>\n        <SettingsRow v-slot=\"{ id, labelId }\" label=\"Open on Saturdays\" align=\"end\">\n            <Switch :id=\"id\" v-model=\"saturdays\" :aria-labelledby=\"labelId\" />\n        </SettingsRow>\n    </SettingsCard>\n</template>\n"
   },
   "react": {
@@ -607,7 +615,15 @@
         "exposed": []
       }
     ],
-    "types": ["SettingsRowSlotProps"],
+    "types": [
+      "SettingsBlockProps",
+      "SettingsCardProps",
+      "SettingsFigureProps",
+      "SettingsListProps",
+      "SettingsListItemProps",
+      "SettingsRowProps",
+      "SettingsRowSlotProps"
+    ],
     "example": "import { Input, SettingsCard, SettingsRow, Switch } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [saturdays, setSaturdays] = useState(true);\n\n    return (\n        <SettingsCard title=\"Opening hours\">\n            <SettingsRow label=\"Workshop name\">\n                {(field) => <Input {...field.attrs} defaultValue=\"Spoke & Chain\" />}\n            </SettingsRow>\n            <SettingsRow label=\"Open on Saturdays\" align=\"end\">\n                {(field) => (\n                    <Switch\n                        id={field.id}\n                        value={saturdays}\n                        onValueChange={setSaturdays}\n                        aria-labelledby={field.labelId}\n                    />\n                )}\n            </SettingsRow>\n        </SettingsCard>\n    );\n}\n"
   }
 }

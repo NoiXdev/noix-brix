@@ -5,6 +5,7 @@ import { useAttrs } from 'vue';
 import { XIcon } from '../icon';
 import { type ClassValue, cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { UpdateNoticeProps } from './props';
 
 /**
  * Tells the reader a newer build is deployed. It takes one boolean and emits two events, and it
@@ -53,12 +54,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
 defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
 
-defineProps<
-    {
-        /** Whether a newer build is known and not dismissed. False draws nothing. */
-        available: boolean;
-    } & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>
->();
+defineProps<UpdateNoticeProps & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>>();
 defineEmits<{
     /** The reader asked for the reload. Nothing has been reloaded. */
     reload: [];

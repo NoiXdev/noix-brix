@@ -22,7 +22,7 @@ import {
     type LogTone,
 } from '@noix-dev/brix-core';
 import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import type { FunctionalComponent, HTMLAttributes } from 'vue';
+import type { FunctionalComponent } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Button, buttonVariants } from '../button';
@@ -73,6 +73,7 @@ import {
     LOG_WINDOW_FROM,
 } from './logLayout';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { LogViewerProps } from './props';
 
 /**
  * A log on the code surface: lines that arrive while it follows the tail, a search over the data,
@@ -105,47 +106,18 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  *
  * @slot line - - Draws a line's text in place of the family's: `{ line, index }`.
  */
-const props = withDefaults(
-    defineProps<
-        {
-            /** The log, oldest first. */
-            lines: LogLine[];
-            /** The log's name, read by assistive technology. */
-            label: string;
-            /** Draws the line numbers. */
-            lineNumbers?: boolean;
-            /** Draws the time column, when any line carries a time. */
-            timestamps?: boolean;
-            /** Decodes ANSI colour, weight and underline codes; others are removed from the text. */
-            ansi?: boolean;
-            /** The log's own `aria-live`: `off` (written out) or `polite`. */
-            live?: 'off' | 'polite';
-            /** Draws the search field, its count and its two buttons. */
-            search?: boolean;
-            /** The toolbar's copy-all and download buttons. */
-            actions?: ('copy' | 'download')[];
-            /** The downloaded file's name. */
-            downloadName?: string;
-            /** The time zone a time is printed in; the runtime's when not given. */
-            timeZone?: string;
-            /** The locale a time is printed in; the runtime's when not given. */
-            locale?: string;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    {
-        lineNumbers: true,
-        timestamps: true,
-        ansi: false,
-        live: 'off',
-        search: true,
-        actions: () => ['copy', 'download'],
-        downloadName: 'log.txt',
-        timeZone: undefined,
-        locale: undefined,
-        class: undefined,
-    },
-);
+const props = withDefaults(defineProps<LogViewerProps & /* @vue-ignore */ ElementPassThrough>(), {
+    lineNumbers: true,
+    timestamps: true,
+    ansi: false,
+    live: 'off',
+    search: true,
+    actions: () => ['copy', 'download'],
+    downloadName: 'log.txt',
+    timeZone: undefined,
+    locale: undefined,
+    class: undefined,
+});
 
 /** Whether the view stays at the tail, as `v-model:follow`. On by default. */
 const follow = defineModel<boolean>('follow', { default: true });

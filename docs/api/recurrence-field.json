@@ -199,7 +199,7 @@
         "exposed": []
       }
     ],
-    "types": ["RecurrenceBadge", "RecurrenceListedDate"],
+    "types": ["RecurrenceFieldProps", "RecurrenceBadge", "RecurrenceListedDate"],
     "example": "<script setup lang=\"ts\">\nimport { FormField } from '@noix-dev/brix-vue';\nimport { RecurrenceField } from '@noix-dev/brix-vue/recurrence-field';\nimport { ref } from 'vue';\n\n// The bench clean starts on Monday 18 January 2027 and repeats every week.\nconst rule = ref('FREQ=WEEKLY;BYDAY=MO');\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Clean the workbench\">\n        <RecurrenceField v-bind=\"attrs\" v-model=\"rule\" start=\"2027-01-18\" />\n    </FormField>\n</template>\n"
   },
   "react": {
@@ -419,7 +419,7 @@
         "exposed": []
       }
     ],
-    "types": ["RecurrenceBadge", "RecurrenceListedDate"],
+    "types": ["RecurrenceFieldProps", "RecurrenceBadge", "RecurrenceListedDate"],
     "example": "import { FormField } from '@noix-dev/brix-react';\nimport { RecurrenceField } from '@noix-dev/brix-react/recurrence-field';\nimport { useState } from 'react';\n\n// The bench clean starts on Monday 18 January 2027 and repeats every week.\nexport function Example() {\n    const [rule, setRule] = useState('FREQ=WEEKLY;BYDAY=MO');\n    return (\n        <FormField label=\"Clean the workbench\">\n            {(field) => (\n                <RecurrenceField\n                    {...field.attrs}\n                    value={rule}\n                    onValueChange={setRule}\n                    start=\"2027-01-18\"\n                />\n            )}\n        </FormField>\n    );\n}\n"
   }
 }

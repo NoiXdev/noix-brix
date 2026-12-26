@@ -22,7 +22,6 @@ import {
     useSlots,
     watch,
     watchEffect,
-    type HTMLAttributes,
 } from 'vue';
 import { cn } from '../../lib/cn';
 import { createConfirmGuard } from '../../lib/confirmGuard';
@@ -47,6 +46,7 @@ import {
     LOCATION_FIELD_STATUS_ERROR,
     LOCATION_FIELD_STATUS_ICON,
 } from './locationFieldClasses';
+import type { LocationFieldProps } from './props';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -94,33 +94,7 @@ defineOptions({ inheritAttrs: false });
  * through one polite live region, and the map dialog has one of its own.
  */
 const props = withDefaults(
-    defineProps<
-        {
-            /** The place, `null` while empty. Leave it out and the field keeps its own. */
-            modelValue?: LocationPoint | null;
-            /** Decimal places written and emitted, 0 to 8. */
-            precision?: number;
-            /** Draws "Use my location" where the browser offers geolocation, after mount. */
-            locate?: boolean;
-            /** Handed to the browser's geolocation as they are; `timeout` is 10000 unless given. */
-            locateOptions?: { timeout?: number; maximumAge?: number; highAccuracy?: boolean };
-            /** Where the `map` slot is drawn: behind a button in a dialog, or under the boxes. */
-            mapLayout?: 'dialog' | 'inline';
-            /** Greys the field out and draws its actions disabled. */
-            disabled?: boolean;
-            /** Shows the place without letting it change, and draws no actions. */
-            readonly?: boolean;
-            /** Shown in an empty box. */
-            placeholder?: { lat?: string; lng?: string };
-            /** Posts `name[lat]` and `name[lng]` through hidden inputs. */
-            name?: string;
-            /** The form the hidden inputs post into, by its id. */
-            form?: string;
-            /** Replaces words of the label contract, member by member. */
-            labels?: Partial<LocationFieldLabels>;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>
-    >(),
+    defineProps<LocationFieldProps & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>>(),
     {
         modelValue: undefined,
         precision: 6,

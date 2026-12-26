@@ -14,3 +14,4 @@
 
 /** The box a comment is written in, behind its own door with the rich editor. */
 export { CommentComposer } from './CommentComposer';
+export type { CommentComposerProps } from './CommentComposer';

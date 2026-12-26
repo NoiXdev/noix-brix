@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { ElementPassThrough } from '../../lib/passThrough';
-import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { STEPPER_LABELS, formatLabel, stepperPosition } from '@noix-dev/brix-core';
 import type { StepperState, StepperStep } from '@noix-dev/brix-core';
@@ -8,6 +7,7 @@ import { cn } from '../../lib/cn';
 import { useListened } from '../../lib/listened';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { CheckIcon, CircleAlertIcon } from '../icon';
+import type { StepperProps } from './props';
 
 /**
  * An ordered list of steps and where you are in it. It is display only: the caller owns the
@@ -46,22 +46,9 @@ import { CheckIcon, CircleAlertIcon } from '../icon';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(
-    defineProps<
-        {
-            /** The steps, in order, each with its own state. */
-            steps: StepperStep[];
-            /** `vertical` (default), `horizontal`, or the `compact` count and bar. */
-            layout?: 'vertical' | 'horizontal' | 'compact';
-            /** A width in pixels: below it the stepper draws the compact form. No default. */
-            compactBelow?: number;
-            /** The list's, or the compact group's, accessible name. */
-            label?: string;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    { layout: 'vertical' },
-);
+const props = withDefaults(defineProps<StepperProps & /* @vue-ignore */ ElementPassThrough>(), {
+    layout: 'vertical',
+});
 
 const emit = defineEmits<{
     /** A done or error step's label was pressed: its index in `steps` and the step itself. */

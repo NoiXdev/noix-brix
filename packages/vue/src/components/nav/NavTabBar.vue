@@ -6,10 +6,8 @@ import {
     NAV_LABELS,
     navCountTone,
     navCountTotal,
-    type LinkMatch,
     type LinkTarget,
 } from '@noix-dev/brix-core';
-import type { HTMLAttributes } from 'vue';
 import { computed, provide, ref, useId, useSlots } from 'vue';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -43,6 +41,7 @@ import type { NavCountTone, NavNode } from './navNode';
 import { matchedCurrent } from './NavNodes';
 import NavSidebar from './NavSidebar.vue';
 import { NAV_FOLLOWED } from './navRegistry';
+import type { NavTabBarProps } from './props';
 
 /**
  * A tab bar for phones (stage 19's approved page, T2): three to five destinations at the foot of
@@ -95,25 +94,7 @@ import { NAV_FOLLOWED } from './navRegistry';
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
-    defineProps<
-        {
-            /** The bar's accessible name, as a navigation landmark's. */
-            label: string;
-            /** The bar's entries: three to five rows. A section or a group is not drawn. */
-            items: NavNode[];
-            /** The rest of the navigation, opened in a sheet by a last "More" entry. */
-            more?: NavNode[];
-            /** The current page, matched against the rows' `to` (a route object by content). */
-            current?: LinkTarget;
-            /** How `current` is matched: `exact` (the default) or `prefix`, as in `NavSidebar`. */
-            match?: LinkMatch;
-            /** How high a visible count may read: above it the count reads `cap+`. */
-            countCap?: number;
-            /** The breakpoint from which the bar is hidden; `null` hides it at none. */
-            hideFrom?: 'md' | 'lg' | null;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'aria-label'>
-    >(),
+    defineProps<NavTabBarProps & /* @vue-ignore */ Omit<ElementPassThrough, 'aria-label'>>(),
     {
         more: undefined,
         current: undefined,

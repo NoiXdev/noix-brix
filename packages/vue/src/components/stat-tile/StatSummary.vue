@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ElementPassThrough } from '../../lib/passThrough';
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
+import type { StatSummaryProps } from './props';
 
 /**
  * A strip for tiles of the `summary` size: label and value cells divided by hairlines, with no
@@ -12,11 +12,7 @@ import { cn } from '../../lib/cn';
  *
  * @slot default - - `StatTile`s of `size="summary"`.
  */
-const props = defineProps<
-    {
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<StatSummaryProps & /* @vue-ignore */ ElementPassThrough>();
 </script>
 
 <template>

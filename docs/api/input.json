@@ -61,7 +61,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["InputProps"],
     "example": "<script setup lang=\"ts\">\nimport { Input, Label } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Label for=\"customer\">Customer name</Label>\n    <Input id=\"customer\" />\n</template>\n"
   },
   "react": {
@@ -119,7 +119,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["InputProps"],
     "example": "import { Input, Label } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <>\n            <Label htmlFor=\"customer\">Customer name</Label>\n            <Input id=\"customer\" />\n        </>\n    );\n}\n"
   }
 }

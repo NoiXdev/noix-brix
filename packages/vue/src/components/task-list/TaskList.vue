@@ -13,7 +13,7 @@ import {
     type TaskState,
 } from '@noix-dev/brix-core';
 import { computed, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from 'vue';
-import type { Component, HTMLAttributes } from 'vue';
+import type { Component } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useListened } from '../../lib/listened';
 import { cn } from '../../lib/cn';
@@ -59,6 +59,7 @@ import {
     TASK_LIST_STATUS_SHOWN,
     TASK_LIST_TITLE,
 } from './taskListClasses';
+import type { TaskListProps } from './props';
 
 /**
  * A list of the background work an application runs: each task with a progress bar, a state and
@@ -96,23 +97,11 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<
-        {
-            /** The tasks, in the order they are drawn (within their group, with `grouped`). */
-            items: TaskItem[];
-            /** The list's name and the head's title; "Background tasks" when not given. */
-            label?: string;
-            /** Draws the rows by state, failed first, each group capped at `groupLimit`. */
-            grouped?: boolean;
-            /** The rows a group shows before its Show all button. */
-            groupLimit?: number;
-            /** Removes a done task this many ms after it is first seen done. */
-            clearDoneAfter?: number;
-            /** Merged over the root's own classes, through `tailwind-merge`. */
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<
-            ElementPassThrough,
-            'onCancel' | 'onPause' | 'onResume' | 'onRetry' | 'onOpen' | 'onRemove'
-        >
+        TaskListProps &
+            /* @vue-ignore */ Omit<
+                ElementPassThrough,
+                'onCancel' | 'onPause' | 'onResume' | 'onRetry' | 'onOpen' | 'onRemove'
+            >
     >(),
     {
         label: undefined,

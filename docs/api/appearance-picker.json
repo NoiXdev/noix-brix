@@ -193,7 +193,13 @@
         "exposed": []
       }
     ],
-    "types": ["AppearanceAlign", "AppearanceChange", "AppearanceGroupName", "AppearanceLayout"],
+    "types": [
+      "AppearanceAlign",
+      "AppearanceChange",
+      "AppearanceGroupName",
+      "AppearanceLayout",
+      "AppearancePickerProps"
+    ],
     "example": "<script setup lang=\"ts\">\nimport { AppearancePicker } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <AppearancePicker :themes=\"['kingfisher', 'graphite']\" storage-prefix=\"workshop\" />\n</template>\n"
   },
   "react": {
@@ -395,7 +401,13 @@
         "exposed": []
       }
     ],
-    "types": ["AppearanceAlign", "AppearanceChange", "AppearanceGroupName", "AppearanceLayout"],
+    "types": [
+      "AppearancePickerProps",
+      "AppearanceAlign",
+      "AppearanceChange",
+      "AppearanceGroupName",
+      "AppearanceLayout"
+    ],
     "example": "import { AppearancePicker } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return <AppearancePicker themes={['kingfisher', 'graphite']} storagePrefix=\"workshop\" />;\n}\n"
   }
 }

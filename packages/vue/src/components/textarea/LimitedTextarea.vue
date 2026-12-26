@@ -5,6 +5,7 @@ import Textarea from './Textarea.vue';
 import TextLimitCounter from './TextLimitCounter.vue';
 import { textLength, textLimitFieldClass, textLimitState } from './textLimit';
 import type { FieldPassThrough } from '../../lib/passThrough';
+import type { LimitedTextareaProps } from './props';
 
 /**
  * A `Textarea` with a limit it shows but does not enforce: the value stays whole past the
@@ -14,29 +15,7 @@ import type { FieldPassThrough } from '../../lib/passThrough';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<
-    {
-        /**
-         * The field's text. A number is shown as its text; what the field emits is always text, so
-         * a `v-model` binds a `string` (or a `string | number`).
-         */
-        modelValue?: string | number;
-        /**
-         * How many characters the text may have, counted after trimming; `null` for no limit and no
-         * counter.
-         */
-        limit: number | null;
-        /** Overrides the label contract's `textLimitReached`. */
-        reachedText?: string;
-        /** Overrides the label contract's `textLimitOver`; receives the excess. */
-        overText?: (excess: number) => string;
-        /**
-         * The locale the count is grouped in. Left out, the provided language (`createUiLanguage`),
-         * else the runtime's own locale.
-         */
-        locale?: string;
-    } & /* @vue-ignore */ FieldPassThrough
->();
+const props = defineProps<LimitedTextareaProps & /* @vue-ignore */ FieldPassThrough>();
 
 const emit = defineEmits<{
     /** Called with the field's text after every change, whole even past the limit. */

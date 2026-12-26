@@ -1,7 +1,7 @@
 import { type ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 
-type RecordAvatarProps = Omit<ComponentProps<'div'>, 'children'> & {
+export type RecordAvatarProps = Omit<ComponentProps<'div'>, 'children'> & {
     /** The record's picture. Null, undefined or empty all mean "no picture". */
     src?: string | null;
     /** Shown when there is no picture. One or two letters; the caller derives them. */

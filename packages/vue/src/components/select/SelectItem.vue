@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import type { ElementPassThrough } from '../../lib/passThrough';
-import type { SelectItemProps } from 'reka-ui';
-import type { HTMLAttributes } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
 import { SelectItem, SelectItemIndicator, useForwardProps } from 'reka-ui';
 import { cn } from '../../lib/cn';
 import { CheckIcon } from '../icon';
 import SelectItemText from './SelectItemText.vue';
+import type { SelectItemProps } from './props';
 
 /**
  * One option. `value` is what `update:modelValue` reports, and `disabled` takes it out of reach
@@ -14,9 +13,7 @@ import SelectItemText from './SelectItemText.vue';
  */
 
 const props = defineProps<
-    SelectItemProps & {
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ Omit<ElementPassThrough, 'role' | 'tabindex'>
+    SelectItemProps & /* @vue-ignore */ Omit<ElementPassThrough, 'role' | 'tabindex'>
 >();
 
 defineSlots<{

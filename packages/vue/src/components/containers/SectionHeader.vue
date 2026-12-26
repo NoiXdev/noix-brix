@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { SectionHeaderProps } from './props';
 
 /**
  * The top of a section, holding its title, description and action above a divider. It must be a
@@ -10,11 +10,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  * @slot default - - The title, the description and the action.
  */
 
-const props = defineProps<
-    {
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<SectionHeaderProps & /* @vue-ignore */ ElementPassThrough>();
 </script>
 
 <template>

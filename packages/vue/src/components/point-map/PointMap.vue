@@ -13,7 +13,6 @@ import {
     POINT_MAP_ONE_ZOOM,
     pointMapFrame,
     subscribeAppearance,
-    type AttributionPart,
     type LocationPoint,
 } from '@noix-dev/brix-core';
 import {
@@ -26,7 +25,6 @@ import {
     useAttrs,
     useId,
     watch,
-    type HTMLAttributes,
 } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
@@ -74,6 +72,7 @@ import {
 } from './pointMapClasses';
 import { FIT_ROOM, PAN_STEP, POPUP_ROOM, type PointMapPoint } from './pointMapPoint';
 import { pointMapTone } from './pointMapTone';
+import type { PointMapProps } from './props';
 
 defineOptions({ inheritAttrs: false });
 
@@ -106,27 +105,7 @@ defineOptions({ inheritAttrs: false });
  * `label` unless the caller gives an `aria-label` and described by the markers' keys.
  */
 const props = withDefaults(
-    defineProps<
-        {
-            /** The places, drawn and reached in this order. */
-            points: readonly PointMapPoint[];
-            /** The tile template, such as `https://tiles.example/{z}/{x}/{y}.png`. */
-            tileUrl: string;
-            /** The tile template drawn while the map is in dark mode. */
-            tileUrlDark?: string;
-            /** The tile provider's credit: text, or parts of text and links. */
-            attribution: string | readonly AttributionPart[];
-            /** Where a map with no points opens, at zoom 3. */
-            center?: LocationPoint;
-            /** The farthest the map zooms out; read once, when the map is built. */
-            minZoom?: number;
-            /** The farthest the map zooms in; read once, when the map is built. */
-            maxZoom?: number;
-            /** The map's name. */
-            label?: string;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>
-    >(),
+    defineProps<PointMapProps & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>>(),
     {
         tileUrlDark: undefined,
         center: undefined,

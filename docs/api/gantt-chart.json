@@ -341,6 +341,7 @@
       }
     ],
     "types": [
+      "GanttChartProps",
       "GanttBy",
       "GanttChartAdd",
       "GanttChartAnswer",
@@ -790,6 +791,7 @@
       }
     ],
     "types": [
+      "GanttChartProps",
       "GanttBy",
       "GanttChartAdd",
       "GanttChartAnswer",

@@ -3,51 +3,6 @@ import { Chart, LinearScale, LineController, LineElement, PointElement } from 'c
 
 // Module scope, beside the bar charts' registration: it runs once, never per mount.
 Chart.register(LineController, LineElement, PointElement, LinearScale);
-
-/** One line of a line chart. */
-export interface LineSeries {
-    /** What the legend and the hidden list know it by. */
-    id: string;
-    /** Its name in the legend and the readout. */
-    label: string;
-    /** One value per timestamp; `null` is a gap. A shorter array is padded with gaps. */
-    values: (number | null)[];
-    /** A colour role by its custom property name, in place of its series role. */
-    role?: string;
-    /**
-     * Fill the series: a 10% wash of its role from its line down to zero. A gap ends the area and a
-     * value alone takes none. From the sixth series on it is ignored unless the series names its own
-     * `role`. While a shown series has an area and `yDomain` is not given, the value axis includes 0.
-     * Ignored while the series draws a `range`.
-     */
-    area?: boolean;
-    /**
-     * A band between a low and a high per timestamp, behind the line: a 14% wash of its role, two
-     * arrays padded with gaps like `values`. A gap in either ends the band, and a timestamp alone
-     * between gaps takes none. From the sixth series on it is ignored unless the series names its
-     * own `role`. The readout says the low and the high under the value, and the value axis takes
-     * them in.
-     */
-    range?: { low: (number | null)[]; high: (number | null)[] };
-}
-
-/** A level drawn across the chart as a line with a label. */
-export interface LineThreshold {
-    value: number;
-    label: string;
-    /**
-     * `warning` and `danger` are alert levels in their state tone; `muted` is a reference level
-     * (a target, a baseline, the value an alert clears at) in `--muted-foreground`, with no band.
-     */
-    tone: 'warning' | 'danger' | 'muted';
-    /** An 8% band of the tone on the side of the line it names. Ignored for `muted`. */
-    band?: 'above' | 'below';
-    /**
-     * The line's pattern, 1.5px in every style: `dashed` (6 on, 4 off; the default), `dotted`
-     * (2 on, 3 off) or `solid`. Any other value is dashed.
-     */
-    lineStyle?: 'dashed' | 'dotted' | 'solid';
-}
 </script>
 
 <script setup lang="ts">
@@ -97,6 +52,7 @@ import {
     type RangeOptions,
     type ThresholdOptions,
 } from './lineChartPlugins';
+import type { LineChartProps } from './props';
 
 /**
  * A time series: one line per series over shared timestamps, on a linear axis of epoch
@@ -156,62 +112,21 @@ import {
  *
  * @slot empty - - What the box shows when there is no data; an empty state by default.
  */
-const props = withDefaults(
-    defineProps<
-        {
-            /** The x position of every value, shared by every series, ascending. */
-            timestamps: (number | string | Date)[];
-            /** The lines, in order. */
-            series: LineSeries[];
-            /** The chart's name. */
-            label: string;
-            /** Replaces the computed description ("06:00 to 22:00, 3 series"). */
-            summary?: string;
-            /** The zone the axis and the readout are written in; the runtime's own when not given. */
-            timeZone?: string;
-            /** The locale of the times and the values; the runtime's own when not given. */
-            locale?: string;
-            /** The caller's own x ticks, in epoch ms, in place of the computed ones. */
-            ticks?: number[];
-            /** Writes a time, for the ticks and the readout alike. */
-            formatTime?: (ms: number) => string;
-            /** Text after every value in the readout, such as a unit. */
-            yUnit?: string;
-            /** Writes a value, for the y ticks and the readout. */
-            formatValue?: (value: number) => string;
-            /** A fixed `[low, high]` for the y axis; automatic from the shown series otherwise. */
-            yDomain?: [number, number];
-            /**
-             * Levels drawn across the chart, each a line with a label. A `tone` of `warning` or `danger`
-             * is an alert level and can take a band above or below its line; `muted` is a reference
-             * level with no band. `lineStyle` is `dashed` (the default), `dotted` or `solid`.
-             */
-            thresholds?: LineThreshold[];
-            /** The ids of the series that are hidden. */
-            hiddenSeries?: string[];
-            /** Draw the legend of toggle buttons below the plot. */
-            legend?: boolean;
-            /** The opaque role the chart sits on, which the canvas colours are read against. */
-            ground?: string;
-            class?: string;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    {
-        summary: undefined,
-        timeZone: undefined,
-        locale: undefined,
-        ticks: undefined,
-        formatTime: undefined,
-        yUnit: undefined,
-        formatValue: undefined,
-        yDomain: undefined,
-        thresholds: () => [],
-        hiddenSeries: undefined,
-        legend: true,
-        ground: '--card',
-        class: undefined,
-    },
-);
+const props = withDefaults(defineProps<LineChartProps & /* @vue-ignore */ ElementPassThrough>(), {
+    summary: undefined,
+    timeZone: undefined,
+    locale: undefined,
+    ticks: undefined,
+    formatTime: undefined,
+    yUnit: undefined,
+    formatValue: undefined,
+    yDomain: undefined,
+    thresholds: () => [],
+    hiddenSeries: undefined,
+    legend: true,
+    ground: '--card',
+    class: undefined,
+});
 
 const emit = defineEmits<{
     /** A legend press asks for this list of hidden series ids. */

@@ -158,7 +158,13 @@
         "exposed": []
       }
     ],
-    "types": ["ResultLeading", "ResultRow", "ResultSection"],
+    "types": [
+      "ResultWindowProps",
+      "ResultWindowTriggerProps",
+      "ResultLeading",
+      "ResultRow",
+      "ResultSection"
+    ],
     "example": "<script setup lang=\"ts\">\nimport { ResultWindow, ResultWindowTrigger, type ResultSection } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst open = ref(false);\nconst query = ref('');\nconst sections: ResultSection[] = [\n    {\n        key: 'customers',\n        heading: 'Customers',\n        rows: [\n            {\n                id: 'c1',\n                label: 'Linden, Mara',\n                secondary: 'mara@example.org',\n                leading: { kind: 'avatar', initials: 'ML' },\n                opens: '/customers/1',\n            },\n        ],\n    },\n];\n</script>\n\n<template>\n    <ResultWindowTrigger label=\"Search\" :keys=\"['Ctrl', 'K']\" @click=\"open = true\" />\n    <ResultWindow v-model:open=\"open\" v-model:query=\"query\" :sections=\"sections\" />\n</template>\n"
   },
   "react": {
@@ -436,7 +442,13 @@
         "exposed": []
       }
     ],
-    "types": ["ResultLeading", "ResultRow", "ResultSection"],
+    "types": [
+      "ResultWindowProps",
+      "ResultWindowTriggerProps",
+      "ResultLeading",
+      "ResultRow",
+      "ResultSection"
+    ],
     "example": "import { ResultWindow, ResultWindowTrigger, type ResultSection } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst sections: ResultSection[] = [\n    {\n        key: 'customers',\n        heading: 'Customers',\n        rows: [\n            {\n                id: 'c1',\n                label: 'Linden, Mara',\n                secondary: 'mara@example.org',\n                leading: { kind: 'avatar', initials: 'ML' },\n                opens: '/customers/1',\n            },\n        ],\n    },\n];\n\nexport function Example() {\n    const [open, setOpen] = useState(false);\n    const [query, setQuery] = useState('');\n    return (\n        <>\n            <ResultWindowTrigger\n                label=\"Search\"\n                keys={['Ctrl', 'K']}\n                onClick={() => setOpen(true)}\n            />\n            <ResultWindow\n                open={open}\n                onOpenChange={setOpen}\n                query={query}\n                onQueryChange={setQuery}\n                sections={sections}\n            />\n        </>\n    );\n}\n"
   }
 }

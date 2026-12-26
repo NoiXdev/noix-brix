@@ -8,9 +8,13 @@
 // way `ImageUpload` ships behind its own door for importing the crop dialog while `FileUpload`
 // stays in the barrel. Nothing exported here imports the composer.
 export { CommentMessage } from './CommentMessage';
+export type { CommentMessageProps } from './CommentMessage';
 export { CommentThread } from './CommentThread';
+export type { CommentThreadProps } from './CommentThread';
 export { CommentAttachments } from './CommentAttachments';
+export type { CommentAttachmentsProps } from './CommentAttachments';
 export { CommentAttachment } from './CommentAttachment';
+export type { CommentAttachmentProps } from './CommentAttachment';
 export type { CommentEvent, CommentNode, CommentThreadEntry } from './commentNode';
 export {
     levelByKey,

@@ -73,11 +73,8 @@ import {
     frameInspectorBounds,
     frameSeparatorDrag,
     frameSeparatorStep,
-    type BreakpointName,
     type DragState,
-    type FrameInspectorSize,
 } from '@noix-dev/brix-core';
-import type { HTMLAttributes } from 'vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -99,23 +96,10 @@ import {
     INSPECTOR_WIDE,
 } from './inspectorClasses';
 import { DETAIL_BODY, PANE_HEAD, SEPARATOR, SEPARATOR_GRIP } from './listDetailClasses';
+import type { FrameInspectorProps } from './props';
 
 const props = withDefaults(
-    defineProps<
-        {
-            /** The panel's title, drawn in its head; it names the panel's region and its sheet. */
-            panelTitle: string;
-            /** The panel's width: 320, 380 or 440px; the start and the reset of a resizable frame. */
-            size?: FrameInspectorSize;
-            /** Draws the separator that resizes the panel. */
-            resizable?: boolean;
-            /** Below this width of the frame itself, the panel is a sheet over the main region. */
-            sheetBelow?: BreakpointName;
-            /** The panel's `id`, for a toggle's `aria-controls`. Made up when not given. */
-            panelId?: string;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<FrameInspectorProps & /* @vue-ignore */ ElementPassThrough>(),
     { size: 'md', resizable: false, sheetBelow: 'md' },
 );
 

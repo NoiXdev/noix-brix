@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import type { PortalTarget } from '@noix-dev/brix-core';
-import type { DropdownMenuSubContentEmits, DropdownMenuSubContentProps } from 'reka-ui';
-import type { HTMLAttributes } from 'vue';
+import type { DropdownMenuSubContentEmits } from 'reka-ui';
 import { computed, inject } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
 import { DropdownMenuPortal, DropdownMenuSubContent, useForwardPropsEmits } from 'reka-ui';
@@ -10,6 +8,7 @@ import { usePortalBinding } from '../../lib/portalTarget';
 import { menuPanelClass } from './menuClasses';
 import { SUB_PANEL_HOST } from './subPanelHost';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { MenuSubContentProps } from './props';
 
 /**
  * The panel of a sub-menu, inside a `MenuSub` and after its `MenuSubTrigger`. It carries the
@@ -38,17 +37,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<
-    DropdownMenuSubContentProps & {
-        class?: HTMLAttributes['class'];
-        /**
-         * Where the sub-panel is drawn: a selector or an element moves it there. Unset or `null`,
-         * it is drawn where the menu's own panel is, beside it and never inside it (see above),
-         * whatever target that panel took. Give a selector under server rendering.
-         */
-        portalTarget?: PortalTarget;
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<MenuSubContentProps & /* @vue-ignore */ ElementPassThrough>();
 const emits = defineEmits<DropdownMenuSubContentEmits>();
 
 const delegatedProps = reactiveOmit(props, 'class', 'portalTarget');

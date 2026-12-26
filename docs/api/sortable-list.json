@@ -145,7 +145,13 @@
         "exposed": []
       }
     ],
-    "types": ["SortableItem", "SortableMove", "SortableMoveAnswer"],
+    "types": [
+      "SortableItem",
+      "SortableMove",
+      "SortableMoveAnswer",
+      "SortableGroupProps",
+      "SortableListProps"
+    ],
     "example": "<script setup lang=\"ts\">\nimport {\n    SortableGroup,\n    SortableList,\n    type SortableItem,\n    type SortableMove,\n} from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst benches = ref<Record<string, SortableItem[]>>({\n    'bench-1': [\n        { id: '1040', label: '#1040 Gear tune' },\n        { id: '1042', label: '#1042 Brake bleed' },\n    ],\n    'bench-2': [{ id: '1044', label: '#1044 Headset service' }],\n});\n\nfunction move({ item, from, to, toIndex }: SortableMove) {\n    const lists = benches.value;\n    lists[from] = lists[from]!.filter((each) => each.id !== item.id);\n    lists[to] = [...lists[to]!.slice(0, toIndex), item, ...lists[to]!.slice(toIndex)];\n}\n</script>\n\n<template>\n    <SortableGroup label=\"Workshop benches\" @move=\"move\">\n        <div>\n            <SortableList list-id=\"bench-1\" label=\"Bench 1 · Mara\" :items=\"benches['bench-1']!\" />\n            <SortableList list-id=\"bench-2\" label=\"Bench 2 · Tomás\" :items=\"benches['bench-2']!\" />\n        </div>\n    </SortableGroup>\n</template>\n"
   },
   "react": {
@@ -297,7 +303,13 @@
         "exposed": []
       }
     ],
-    "types": ["SortableItem", "SortableMove", "SortableMoveAnswer"],
+    "types": [
+      "SortableGroupProps",
+      "SortableListProps",
+      "SortableItem",
+      "SortableMove",
+      "SortableMoveAnswer"
+    ],
     "example": "import {\n    SortableGroup,\n    SortableList,\n    type SortableItem,\n    type SortableMove,\n} from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst BENCHES: Record<string, SortableItem[]> = {\n    'bench-1': [\n        { id: '1040', label: '#1040 Gear tune' },\n        { id: '1042', label: '#1042 Brake bleed' },\n    ],\n    'bench-2': [{ id: '1044', label: '#1044 Headset service' }],\n};\n\nexport function Example() {\n    const [benches, setBenches] = useState(BENCHES);\n    const move = ({ item, from, to, toIndex }: SortableMove) =>\n        setBenches((lists) => {\n            const next = { ...lists, [from]: lists[from]!.filter((each) => each.id !== item.id) };\n            const into = next[to]!;\n            return { ...next, [to]: [...into.slice(0, toIndex), item, ...into.slice(toIndex)] };\n        });\n    return (\n        <SortableGroup label=\"Workshop benches\" onMove={move}>\n            <div>\n                <SortableList listId=\"bench-1\" label=\"Bench 1 · Mara\" items={benches['bench-1']!} />\n                <SortableList\n                    listId=\"bench-2\"\n                    label=\"Bench 2 · Tomás\"\n                    items={benches['bench-2']!}\n                />\n            </div>\n        </SortableGroup>\n    );\n}\n"
   }
 }

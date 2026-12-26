@@ -32,6 +32,7 @@ import {
     PRESENCE_CHIP_WITH_FACE,
     PRESENCE_CHIP_WORD,
 } from './presenceClasses';
+import type { PresenceChipProps } from './props';
 
 /**
  * A person's presence as one fact in a row of others: the status dot, the state word, an optional
@@ -62,22 +63,7 @@ const labels = useFamilyLabels(PRESENCE_LABELS);
 
 const props = withDefaults(
     defineProps<
-        {
-            /** The state: its dot and its word. */
-            presence: Presence;
-            /** Draws the face form: a 20px face, the name, then the dot and the word. */
-            name?: string;
-            /** The face's picture, in the face form. */
-            src?: string | null;
-            /** The time the state ends, already formatted by the caller ("14:30"). */
-            until?: string;
-            /** Set by hand: the pencil, and "set by hand" read. */
-            manual?: boolean;
-            /** Replaces the label contract's word. */
-            state?: string;
-            /** A tooltip that describes the chip; the chip then becomes a tab stop. */
-            title?: string;
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'title' | 'tabindex'>
+        PresenceChipProps & /* @vue-ignore */ Omit<ElementPassThrough, 'title' | 'tabindex'>
     >(),
     {
         name: undefined,

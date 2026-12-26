@@ -3,6 +3,7 @@
  * handle or by keyboard, with one selected row and buttons of their own.
  */
 export { SortableTree } from './SortableTree';
+export type { SortableTreeProps } from './SortableTree';
 export type {
     SortableTreeAction,
     SortableTreeMoveAnswer,

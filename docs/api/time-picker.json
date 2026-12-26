@@ -130,7 +130,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["TimePickerProps"],
     "example": "<script setup lang=\"ts\">\nimport { TimePicker } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst pickup = ref('16:30');\n</script>\n\n<template>\n    <TimePicker v-model=\"pickup\" label=\"Bike ready for pickup\" />\n</template>\n"
   },
   "react": {
@@ -260,7 +260,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["TimePickerProps"],
     "example": "import { TimePicker } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [pickup, setPickup] = useState('16:30');\n    return <TimePicker value={pickup} onValueChange={setPickup} label=\"Bike ready for pickup\" />;\n}\n"
   }
 }

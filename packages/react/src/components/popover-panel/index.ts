@@ -3,3 +3,4 @@
 // does the same from the package barrel. It owns the popover engine, so nothing that composes it
 // imports the library.
 export { PopoverPanel } from './PopoverPanel';
+export type { PopoverPanelProps } from './PopoverPanel';

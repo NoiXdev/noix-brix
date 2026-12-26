@@ -7,6 +7,7 @@ import CopyButton from './CopyButton.vue';
 import CopyHint from './CopyHint.vue';
 import { CODE_SNIPPET, CODE_SNIPPET_BUTTON, CODE_SNIPPET_CODE } from './copyClasses';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { CodeSnippetProps } from './props';
 
 defineOptions({ inheritAttrs: false });
 
@@ -21,14 +22,7 @@ defineOptions({ inheritAttrs: false });
  * scrolls away or clips. When the clipboard refuses, the code is selected and a hint names the
  * keys to press.
  */
-const props = defineProps<
-    {
-        /** The code, as it is drawn and copied. */
-        code: string;
-        /** The copy button's name. */
-        label?: string;
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<CodeSnippetProps & /* @vue-ignore */ ElementPassThrough>();
 
 const emit = defineEmits<{
     /** The code is on the clipboard: what was copied. */

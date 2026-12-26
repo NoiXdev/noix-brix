@@ -6,7 +6,8 @@ import { createSSRApp, h, nextTick } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { Line as LineStub } from 'vue-chartjs';
 import { Filler } from 'chart.js';
-import LineChart, { type LineSeries } from './LineChart.vue';
+import LineChart from './LineChart.vue';
+import type { LineSeries } from './props';
 import { rangePlugin } from './lineChartPlugins';
 
 // As the bar charts' suites do: `Line` is replaced, and what is asserted is what the component

@@ -1,7 +1,14 @@
 export { Box } from './Box';
+export type { BoxProps } from './Box';
 export { Section } from './Section';
+export type { SectionProps } from './Section';
 export { SectionAction } from './SectionAction';
+export type { SectionActionProps } from './SectionAction';
 export { SectionContent } from './SectionContent';
+export type { SectionContentProps } from './SectionContent';
 export { SectionDescription } from './SectionDescription';
+export type { SectionDescriptionProps } from './SectionDescription';
 export { SectionHeader } from './SectionHeader';
+export type { SectionHeaderProps } from './SectionHeader';
 export { SectionTitle } from './SectionTitle';
+export type { SectionTitleProps } from './SectionTitle';

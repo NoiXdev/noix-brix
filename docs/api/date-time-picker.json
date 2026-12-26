@@ -142,7 +142,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["DateTimePickerProps"],
     "example": "<script setup lang=\"ts\">\nimport { DateTimePicker } from '@noix-dev/brix-vue/date-time-picker';\nimport { ref } from 'vue';\n\nconst pickup = ref<string | null>('2026-12-10T14:30:00Z');\n</script>\n\n<template>\n    <DateTimePicker v-model=\"pickup\" aria-label=\"Bike pickup date and time\" />\n</template>\n"
   },
   "react": {
@@ -308,7 +308,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["DateTimePickerProps"],
     "example": "import { DateTimePicker } from '@noix-dev/brix-react/date-time-picker';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [pickup, setPickup] = useState<string | null>('2026-12-10T14:30:00Z');\n    return (\n        <DateTimePicker\n            value={pickup}\n            onValueChange={setPickup}\n            aria-label=\"Bike pickup date and time\"\n        />\n    );\n}\n"
   }
 }

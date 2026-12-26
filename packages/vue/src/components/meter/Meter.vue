@@ -2,11 +2,9 @@
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { METER_LABELS, formatLabel, meterShares, readMeter } from '@noix-dev/brix-core';
 import { computed, useAttrs, useId } from 'vue';
-import type { HTMLAttributes } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
-import type { StateTone } from '../badge';
 import {
     METER_BAR_FILL,
     METER_BAR_HEAD,
@@ -17,8 +15,8 @@ import {
     METER_BAR_SHARE_ALONE,
     meterBarFillClass,
     meterBarTrackClass,
-    type MeterBarSize,
 } from './meterBarClasses';
+import type { MeterProps } from './props';
 
 /**
  * A meter: one horizontal bar for a value out of a maximum, with a label and a readout of the
@@ -55,35 +53,7 @@ import {
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
-    defineProps<
-        {
-            /** The value; below 0 or not finite reads as 0, above `max` is written as it is. */
-            value: number;
-            /** The maximum; 0 or below draws the empty track and writes no share. */
-            max?: number;
-            /** The name and the head's start; without it a caller names the meter with `aria-label`. */
-            label?: string;
-            /** What the head's end shows; the value text always carries both. */
-            readout?: 'both' | 'value' | 'share' | 'none';
-            /** Written after the value, after a no-break space (`h`). */
-            unit?: string;
-            /** Turns the value into text; the number in `locale` when not given. `unit` still follows. */
-            format?: (value: number) => string;
-            /**
-             * The locale the value and the share are written in; the provided language
-             * (`createUiLanguage`) when not given, else the runtime's own.
-             */
-            locale?: string;
-            /** The fill: one of the badge's state tones; `--primary` when not given. */
-            tone?: StateTone;
-            /** A custom property's name for the fill (`--series-2`); wins over `tone`. */
-            role?: string;
-            /** `md` draws the track 8px tall, `sm` 4px. */
-            size?: MeterBarSize;
-            /** Merged over the root's own classes, through `tailwind-merge`. */
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>
-    >(),
+    defineProps<MeterProps & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>>(),
     {
         max: 100,
         label: undefined,

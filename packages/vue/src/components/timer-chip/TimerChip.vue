@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import type { ElementPassThrough } from '../../lib/passThrough';
-import type { HTMLAttributes } from 'vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
 import {
     TIMER_CHIP_LABELS,
     formatLabel,
     formatTimerElapsed,
     timerElapsedMs,
-    type LinkTarget,
 } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
 import { useListened } from '../../lib/listened';
@@ -18,7 +16,7 @@ import { stateToneClasses, stateToneEdgeClasses } from '../badge';
 import { PauseIcon, PlayIcon, SquareIcon } from '../icon';
 import { timerControlOf, timerSuccessor } from './focusHandoff';
 import type { TimerControl } from './focusHandoff';
-import type { TimerChipState } from './types';
+import type { TimerChipProps } from './props';
 
 /**
  * A chip with a running clock for a piece of work, and pause and stop. It is the session
@@ -64,30 +62,11 @@ import type { TimerChipState } from './types';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(
-    defineProps<
-        {
-            /** What the timer is doing. The caller owns it. */
-            state?: TimerChipState;
-            /** When the current running span began, as a `Date` or epoch milliseconds. */
-            startedAt?: Date | number;
-            /** Milliseconds from earlier running spans. */
-            elapsed?: number;
-            /** What is tracked, in the chip and in its name: "Job #1042". */
-            label?: string;
-            /**
-             * Makes the label a link to this destination, a path or a route object, drawn through the
-             * application's link door (`createLinkDoor`), else its registered `RouterLink`, else an
-             * anchor. A route object no link can be drawn for leaves the label plain text.
-             */
-            to?: LinkTarget;
-            /** `seconds` prints `h:mm:ss`, `minutes` prints `h:mm`. */
-            precision?: 'seconds' | 'minutes';
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    { state: 'idle', elapsed: 0, precision: 'seconds' },
-);
+const props = withDefaults(defineProps<TimerChipProps & /* @vue-ignore */ ElementPassThrough>(), {
+    state: 'idle',
+    elapsed: 0,
+    precision: 'seconds',
+});
 
 const emit = defineEmits<{
     /** The start button was pressed (the chip is idle). */

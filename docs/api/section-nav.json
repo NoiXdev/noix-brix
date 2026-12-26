@@ -88,7 +88,7 @@
         "exposed": []
       }
     ],
-    "types": ["SectionNavEntry", "SectionNavScroller"],
+    "types": ["SectionNavEntry", "SectionNavScroller", "SectionNavProps"],
     "example": "<script setup lang=\"ts\">\nimport { SectionNav, type SectionNavEntry } from '@noix-dev/brix-vue';\n\nconst sections: SectionNavEntry[] = [\n    { id: 'overview', label: 'Overview' },\n    { id: 'brakes', label: 'Brakes' },\n    {\n        id: 'drivetrain',\n        label: 'Drivetrain',\n        badge: { text: '2', tone: 'warning', label: '2 open questions' },\n    },\n];\n</script>\n\n<template>\n    <SectionNav :sections=\"sections\" />\n    <section id=\"overview\"><h2>Overview</h2></section>\n    <section id=\"brakes\"><h2>Brakes</h2></section>\n    <section id=\"drivetrain\"><h2>Drivetrain</h2></section>\n</template>\n"
   },
   "react": {
@@ -182,7 +182,7 @@
         "exposed": []
       }
     ],
-    "types": ["SectionNavEntry", "SectionNavScroller"],
+    "types": ["SectionNavProps", "SectionNavEntry", "SectionNavScroller"],
     "example": "import { SectionNav, type SectionNavEntry } from '@noix-dev/brix-react';\n\nconst sections: SectionNavEntry[] = [\n    { id: 'overview', label: 'Overview' },\n    { id: 'brakes', label: 'Brakes' },\n    {\n        id: 'drivetrain',\n        label: 'Drivetrain',\n        badge: { text: '2', tone: 'warning', label: '2 open questions' },\n    },\n];\n\nexport function Example() {\n    return (\n        <>\n            <SectionNav sections={sections} />\n            <section id=\"overview\">\n                <h2>Overview</h2>\n            </section>\n            <section id=\"brakes\">\n                <h2>Brakes</h2>\n            </section>\n            <section id=\"drivetrain\">\n                <h2>Drivetrain</h2>\n            </section>\n        </>\n    );\n}\n"
   }
 }

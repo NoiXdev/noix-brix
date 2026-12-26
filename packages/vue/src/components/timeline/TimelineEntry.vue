@@ -78,10 +78,10 @@ import {
     timelineSpanIsOne,
     timelineTone,
     timelineToneName,
-    type TimelineDensity,
     type TimelineGroupToggle,
     type TimelineItem,
 } from './timelineItem';
+import type { TimelineEntryProps } from './props';
 
 /**
  * One entry of a timeline, drawn as a `div`: the marker, then a line of actor, action, state
@@ -131,27 +131,7 @@ const slots = useSlots();
 const labels = useFamilyLabels(TIMELINE_LABELS);
 
 const props = withDefaults(
-    defineProps<
-        {
-            /** The entry to draw. */
-            item: TimelineItem;
-            /** `compact` draws one line with a dot and no body. */
-            density?: TimelineDensity;
-            /** IANA zone the time is worded and its tooltip written in. Default: the runtime's. */
-            timeZone?: string;
-            /**
-             * BCP 47 tag for the time. Default: the provided language, else the document's `lang`,
-             * else the runtime's.
-             */
-            locale?: string;
-            /** The moment the time is measured from. Left out, the shared clock supplies it. */
-            now?: Date | number | string;
-            /** Whether a day heading names the entry's day, which turns the time into the clock time. */
-            grouped?: boolean;
-            /** Whether a group is open. Left out, the entry holds it, from the item's `defaultOpen`. */
-            open?: boolean;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<TimelineEntryProps & /* @vue-ignore */ ElementPassThrough>(),
     {
         density: 'comfortable',
         timeZone: undefined,

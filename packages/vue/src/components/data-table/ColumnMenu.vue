@@ -15,6 +15,7 @@ import { ChevronDownIcon, Columns3Icon, SearchIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
 import ColumnMenuOrder from './ColumnMenuOrder.vue';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { ColumnMenuProps } from './props';
 
 /**
  * The control that hides and shows a table's columns: a trigger, and a panel of checkboxes
@@ -85,31 +86,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  */
 const props = withDefaults(
     // The element's type, not the popover content's, which reorders unions in unrelated API data.
-    defineProps<
-        {
-            /** Every column of the table; an `alwaysVisible` one is not offered. */
-            columns: DataTableColumn[];
-            /** The keys of the columns currently shown. Owned by the caller. */
-            visibleKeys: string[];
-            /**
-             * Keeps the order of `visibleKeys`: a column turned off leaves its place, a column turned
-             * on and every column "Show all" adds are appended at the end (those in definition
-             * order). Off, the keys are emitted in definition order, as always.
-             */
-            keepOrder?: boolean;
-            /**
-             * Lets the visible columns be put in order, by a handle on each row; implies `keepOrder`.
-             * The table draws that order only with `columnOrder="visibleKeys"`.
-             */
-            reorder?: boolean;
-            /**
-             * Draws the trigger as its glyph alone, named by `tableColumns`, with
-             * `data-slot="column-menu-trigger"`, which the touch size grows to 48 x 48. A data
-             * table's card list (`cardsBelow`) draws it so.
-             */
-            compact?: boolean;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<ColumnMenuProps & /* @vue-ignore */ ElementPassThrough>(),
     { keepOrder: false, reorder: false, compact: false },
 );
 

@@ -13,7 +13,6 @@ import {
     type MessageRecipientList,
 } from '@noix-dev/brix-core';
 import { computed, onBeforeUnmount, onMounted, ref, useAttrs, useId, useSlots } from 'vue';
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useLanguageOrRuntime } from '../../lib/pageLanguage';
@@ -40,7 +39,7 @@ import {
     MESSAGE_READER_HIDDEN,
 } from './messageReaderClasses';
 import MessageHeaderActions from './MessageHeaderActions.vue';
-import type { MessageAction } from './types';
+import type { MessageHeaderProps } from './props';
 
 defineOptions({ inheritAttrs: false });
 
@@ -88,48 +87,7 @@ defineOptions({ inheritAttrs: false });
  * @slot meta - - Extra items for the meta line: a label, a folder name, the body's blocked state.
  */
 const props = withDefaults(
-    defineProps<
-        {
-            /** The subject. Empty draws "(no subject)". */
-            subject?: string;
-            /** The subject's heading level, 1 to 6. The look is the same at every level. */
-            headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
-            /** The sender. */
-            from: MessageAddress;
-            /** A picture address for the sender's face; without it, the initials. */
-            face?: string | null;
-            /** The To list, drawn when given and not empty. */
-            to?: MessageAddress[];
-            /** The Cc list, drawn when given and not empty. */
-            cc?: MessageAddress[];
-            /** The Bcc list. The caller gives it only where the reader may see it. */
-            bcc?: MessageAddress[];
-            /** The reader's own address or addresses, drawn as "me". */
-            self?: string | string[];
-            /** How many names each list shows while folded. */
-            collapseAfter?: number;
-            /** When the message arrived, as a `Date`, epoch milliseconds or an ISO string. */
-            date?: Date | number | string;
-            /** The present, which decides what "today" is. Read from the clock when left out. */
-            now?: Date | number | string;
-            /** BCP 47 tag for the date. Left out: the provider's language, else the page's. */
-            locale?: string;
-            /** IANA zone the calendar day is read in. Left out: the runtime's. */
-            timeZone?: string;
-            /** Replaces the date's text; the `datetime` stays the ISO time. */
-            formatDate?: (
-                date: Date,
-                context: { now: Date; locale: string; timeZone?: string },
-            ) => string;
-            /** The number of attachments, for the meta line; 0 draws none. */
-            attachments?: number;
-            /** The actions, in order. */
-            actions?: MessageAction[];
-            /** How many actions are buttons before "More", icon-only ones counted. */
-            visibleActions?: number;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<MessageHeaderProps & /* @vue-ignore */ ElementPassThrough>(),
     {
         subject: '',
         headingLevel: 2,

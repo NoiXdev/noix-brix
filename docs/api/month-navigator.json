@@ -165,7 +165,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["MonthNavigatorProps"],
     "example": "<script setup lang=\"ts\">\nimport { calendarMarks } from '@noix-dev/brix-core';\nimport { MonthNavigator } from '@noix-dev/brix-vue/month-navigator';\nimport { ref } from 'vue';\n\nconst date = ref('2026-12-09');\nconst jobs = [\n    { id: 1, start: '2026-12-08T09:00:00+01:00', tone: 'success' as const },\n    { id: 2, start: '2026-12-09T11:30:00+01:00' },\n    { id: 3, start: '2026-12-09T14:00:00+01:00', tone: 'warning' as const },\n    { id: 4, start: '2026-12-15T16:30:00+01:00' },\n];\nconst marks = calendarMarks(jobs, 'Europe/Berlin');\n</script>\n\n<template>\n    <MonthNavigator v-model:date=\"date\" :marks=\"marks\" />\n</template>\n"
   },
   "react": {
@@ -358,7 +358,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["MonthNavigatorProps"],
     "example": "import { calendarMarks } from '@noix-dev/brix-core';\nimport { MonthNavigator } from '@noix-dev/brix-react/month-navigator';\nimport { useState } from 'react';\n\nconst jobs = [\n    { id: 1, start: '2026-12-08T09:00:00+01:00', tone: 'success' as const },\n    { id: 2, start: '2026-12-09T11:30:00+01:00' },\n    { id: 3, start: '2026-12-09T14:00:00+01:00', tone: 'warning' as const },\n    { id: 4, start: '2026-12-15T16:30:00+01:00' },\n];\nconst marks = calendarMarks(jobs, 'Europe/Berlin');\n\nexport function Example() {\n    const [date, setDate] = useState('2026-12-09');\n    return <MonthNavigator date={date} onDateChange={setDate} marks={marks} />;\n}\n"
   }
 }

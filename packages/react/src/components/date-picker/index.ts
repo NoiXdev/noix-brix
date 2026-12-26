@@ -5,6 +5,8 @@
  * (ADR 0014).
  */
 export { DatePicker } from './DatePicker';
+export type { DatePickerProps } from './DatePicker';
 export { UntilDatePicker } from './UntilDatePicker';
+export type { UntilDatePickerProps } from './UntilDatePicker';
 export { provideDateFieldGuard } from './dateFieldGuard';
 export type { DateFieldGuard } from './dateFieldGuard';

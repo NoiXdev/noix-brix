@@ -12,6 +12,7 @@ import {
 } from '../../lib/toneColour';
 
 export { default as Badge } from './Badge.vue';
+export type { BadgeProps } from './props';
 
 /**
  * The colour half of every tone — background, text and their dark-mode variants, with no

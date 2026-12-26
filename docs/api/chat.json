@@ -794,7 +794,11 @@
       "ChatKey",
       "ChatMessageItem",
       "ChatQuote",
-      "ChatReaction"
+      "ChatReaction",
+      "ChatMessageProps",
+      "ChatStreamProps",
+      "ConversationListProps",
+      "ChatComposerProps"
     ],
     "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport {\n    ChatStream,\n    ConversationList,\n    type ChatConversationItem,\n    type ChatKey,\n    type ChatMessageItem,\n} from '@noix-dev/brix-vue';\n\nconst conversations: ChatConversationItem[] = [\n    { key: 'team', name: 'Workshop team', kind: 'room', unread: 2 },\n    { key: 'mara', name: 'Mara Linden', kind: 'direct' },\n];\nconst mara = { id: 'mara', name: 'Mara Linden' };\nconst messages = ref<ChatMessageItem[]>([\n    { key: 'm1', author: mara, date: '2026-12-18T08:30:00Z', text: 'Is the gravel bike ready?' },\n    {\n        key: 'm2',\n        author: { id: 'me', name: 'Nora Albers' },\n        date: '2026-12-18T08:32:00Z',\n        text: 'Thursday at nine.',\n        state: 'read',\n    },\n]);\nconst active = ref<ChatKey | null>('mara');\n</script>\n\n<template>\n    <ConversationList\n        v-model:active=\"active\"\n        label=\"Conversations\"\n        :conversations=\"conversations\"\n    />\n    <ChatStream label=\"Messages with Mara Linden\" :messages=\"messages\" me=\"me\" />\n</template>\n"
   },
@@ -1738,6 +1742,9 @@
       }
     ],
     "types": [
+      "ChatMessageProps",
+      "ChatStreamProps",
+      "ConversationListProps",
       "ChatAttachment",
       "ChatAuthor",
       "ChatConversationItem",
@@ -1746,7 +1753,8 @@
       "ChatKey",
       "ChatMessageItem",
       "ChatQuote",
-      "ChatReaction"
+      "ChatReaction",
+      "ChatComposerProps"
     ],
     "example": "import { useState } from 'react';\nimport {\n    ChatStream,\n    ConversationList,\n    type ChatConversationItem,\n    type ChatKey,\n    type ChatMessageItem,\n} from '@noix-dev/brix-react';\n\nconst CONVERSATIONS: ChatConversationItem[] = [\n    { key: 'team', name: 'Workshop team', kind: 'room', unread: 2 },\n    { key: 'mara', name: 'Mara Linden', kind: 'direct' },\n];\nconst mara = { id: 'mara', name: 'Mara Linden' };\nconst MESSAGES: ChatMessageItem[] = [\n    { key: 'm1', author: mara, date: '2026-12-18T08:30:00Z', text: 'Is the gravel bike ready?' },\n    {\n        key: 'm2',\n        author: { id: 'me', name: 'Nora Albers' },\n        date: '2026-12-18T08:32:00Z',\n        text: 'Thursday at nine.',\n        state: 'read',\n    },\n];\n\nexport function Example() {\n    const [active, setActive] = useState<ChatKey | null>('mara');\n    return (\n        <>\n            <ConversationList\n                label=\"Conversations\"\n                conversations={CONVERSATIONS}\n                active={active}\n                onActiveChange={setActive}\n            />\n            <ChatStream label=\"Messages with Mara Linden\" messages={MESSAGES} me=\"me\" />\n        </>\n    );\n}\n"
   }

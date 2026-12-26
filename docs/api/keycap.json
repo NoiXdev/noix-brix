@@ -36,7 +36,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["KeycapProps"],
     "example": "<script setup lang=\"ts\">\nimport { Keycap } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Keycap :keys=\"['Ctrl', 'K']\" />\n</template>\n"
   },
   "react": {
@@ -67,7 +67,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["KeycapProps"],
     "example": "import { Keycap } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return <Keycap keys={['Ctrl', 'K']} />;\n}\n"
   }
 }

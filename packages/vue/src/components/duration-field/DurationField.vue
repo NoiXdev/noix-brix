@@ -21,6 +21,7 @@ import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { latchedModel } from '../../lib/latchedModel';
 import { FIELD_ADORNMENT, FIELD_BOX, FIELD_BOX_INPUT, FIELD_STATUS } from './fieldBoxClasses';
 import type { FieldPassThrough } from '../../lib/passThrough';
+import type { DurationFieldProps } from './props';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -68,34 +69,18 @@ defineOptions({ inheritAttrs: false });
  */
 const props = withDefaults(
     defineProps<
-        {
-            /**
-             * The duration in whole minutes from 0, `null` when empty. Leave it out and the field
-             * keeps its own.
-             */
-            modelValue?: number | null;
-            /** The shortest duration taken, in minutes; a shorter one is refused. */
-            min?: number;
-            /** The longest duration taken, in minutes; a longer one is refused. */
-            max?: number;
-            /** Rounds a reading up to the next multiple of this many minutes, and says so. */
-            step?: number;
-            /** Shown while the field is empty. */
-            placeholder?: string;
-            /** Greys the field out. */
-            disabled?: boolean;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<
-            FieldPassThrough,
-            | 'min'
-            | 'max'
-            | 'step'
-            | 'placeholder'
-            | 'disabled'
-            | 'type'
-            | 'inputmode'
-            | 'autocomplete'
-        >
+        DurationFieldProps &
+            /* @vue-ignore */ Omit<
+                FieldPassThrough,
+                | 'min'
+                | 'max'
+                | 'step'
+                | 'placeholder'
+                | 'disabled'
+                | 'type'
+                | 'inputmode'
+                | 'autocomplete'
+            >
     >(),
     {
         modelValue: undefined,

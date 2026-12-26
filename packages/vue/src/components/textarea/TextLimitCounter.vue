@@ -6,6 +6,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { textLimitState } from './textLimit';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { TextLimitCounterProps } from './props';
 
 /**
  * The count under a limited field, and what it says at the limit and over it.
@@ -19,29 +20,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  * stale excess there. A field that mounts already at its limit announces nothing.
  */
 const props = withDefaults(
-    defineProps<
-        {
-            /** How many characters the field holds now. */
-            count: number;
-            /** How many characters the field may hold; `null` draws nothing. */
-            limit: number | null;
-            /** Overrides the label contract's `textLimitReached`. */
-            reachedText?: string;
-            /** Overrides the label contract's `textLimitOver`; receives the excess. */
-            overText?: (excess: number) => string;
-            // Not `'en-US'` on purpose: this is the family that exists to prove the label contract
-            // works, and a consumer who supplies the German catalogue should not get German words
-            // beside American digit grouping.
-
-            /**
-             * The locale the numbers are grouped in. Left out, the provided language
-             * (`createUiLanguage`), else `Intl.NumberFormat` takes the runtime's own locale, so the
-             * digits follow the reader's language. A tag `Intl` refuses (`en_US`) falls back to the
-             * runtime's own too. A caller who wants a fixed grouping names it here.
-             */
-            locale?: string;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<TextLimitCounterProps & /* @vue-ignore */ ElementPassThrough>(),
     {
         reachedText: undefined,
         overText: undefined,

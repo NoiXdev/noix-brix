@@ -23,7 +23,6 @@ import {
     useId,
     watch,
 } from 'vue';
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -68,6 +67,7 @@ import {
     CHAT_TOOLBAR_BUTTON,
     CHAT_TOOLBAR_INSIDE,
 } from './chatClasses';
+import type { ChatMessageProps } from './props';
 
 /**
  * One message as the stream draws it, in `CommentMessage`'s grammar at the card density: a 34px
@@ -93,35 +93,11 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<
-        {
-            /** The message. */
-            message: ChatMessageItem;
-            /** The first row of a group: the face and the name are drawn. */
-            first?: boolean;
-            /** The reader's own message: the edge, Edit and Delete. */
-            own?: boolean;
-            /** The reader's id, for a mention of the reader. */
-            me?: ChatKey;
-            /** Draws the delivery state; else it is in the description only. */
-            showState?: boolean;
-            /** The roving tab stop: the message is `tabindex` 0 and its controls are reachable. */
-            tabbable?: boolean;
-            /** Words the description starts with: the day, "New". */
-            before?: readonly string[];
-            /** Draws the toolbar inside the message's top edge, near the stream's top. */
-            nearTop?: boolean;
-            /** A link to the message, for More's Copy link. */
-            linkFor?: (message: ChatMessageItem) => string | undefined;
-            /** BCP 47 tag. Left out: the provided language, else the page's, else the runtime's. */
-            locale?: string;
-            /** IANA zone the time is read in. Left out: the runtime's. */
-            timeZone?: string;
-            /** Merged over the root's own classes, through `tailwind-merge`. */
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<
-            ElementPassThrough,
-            'onReact' | 'onReply' | 'onEdit' | 'onDelete' | 'onResend' | 'onDiscard' | 'onJump'
-        >
+        ChatMessageProps &
+            /* @vue-ignore */ Omit<
+                ElementPassThrough,
+                'onReact' | 'onReply' | 'onEdit' | 'onDelete' | 'onResend' | 'onDiscard' | 'onJump'
+            >
     >(),
     {
         first: true,

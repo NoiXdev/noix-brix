@@ -7,7 +7,7 @@ import { Badge, type Tone } from '../badge';
 import { RecordAvatar } from '../record-avatar';
 import { levelTone, toneInk, type CommentLevel } from './commentLevels';
 
-type CommentMessageProps = Omit<ComponentProps<'div'>, 'children' | 'role'> & {
+export type CommentMessageProps = Omit<ComponentProps<'div'>, 'children' | 'role'> & {
     /** Who wrote it. Also the source of the initials, unless `initials` is given. */
     author: string;
     /** One or two letters. Without it the family derives them from `author`. */

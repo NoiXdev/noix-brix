@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import type { BreakpointName } from '@noix-dev/brix-core';
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { DetailLayoutProps } from './props';
 
 /**
  * A record page's two columns: a 200px column beside the main one, which sticks under the
@@ -31,13 +30,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  * @slot default - - The main column.
  */
 const props = withDefaults(
-    defineProps<
-        {
-            /** Below this breakpoint the two columns stack, the nav above the main column. */
-            stackBelow?: BreakpointName;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<DetailLayoutProps & /* @vue-ignore */ ElementPassThrough>(),
     { stackBelow: 'lg' },
 );
 

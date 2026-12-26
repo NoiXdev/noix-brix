@@ -194,7 +194,12 @@
         "exposed": []
       }
     ],
-    "types": ["WorkflowBuilderAccepts", "WorkflowSettingsSlotProps", "WorkflowStepSlotProps"],
+    "types": [
+      "WorkflowBuilderProps",
+      "WorkflowBuilderAccepts",
+      "WorkflowSettingsSlotProps",
+      "WorkflowStepSlotProps"
+    ],
     "example": "<script setup lang=\"ts\">\nimport { defineWorkflowCatalogue, emptyWorkflow, type WorkflowDocument } from '@noix-dev/brix-core';\nimport { WorkflowBuilder } from '@noix-dev/brix-vue/workflow-builder';\nimport { ref } from 'vue';\n\n// What the workshop does when a repair job is done.\nconst workshop = defineWorkflowCatalogue({\n    triggers: [{ type: 'job.done', label: 'A repair job is marked done' }],\n    actions: [\n        {\n            type: 'text.send',\n            label: 'Send a text',\n            settings: [{ key: 'message', label: 'Message', type: 'template', required: true }],\n        },\n        { type: 'mail.send', label: 'Send an email' },\n    ],\n    fields: [{ key: 'customer.wantsText', label: 'Wants a text', type: 'boolean' }],\n});\nconst workflow = ref<WorkflowDocument>({\n    ...emptyWorkflow(),\n    trigger: { key: 't', kind: 'trigger', type: 'job.done' },\n    steps: [{ key: 'text', kind: 'action', type: 'text.send', settings: { message: 'Ready' } }],\n});\n</script>\n\n<template>\n    <WorkflowBuilder v-model=\"workflow\" :catalogue=\"workshop\" label=\"Pick-up messages\" />\n    <pre>{{ JSON.stringify(workflow, null, 2) }}</pre>\n</template>\n"
   },
   "react": {
@@ -441,7 +446,12 @@
         "exposed": []
       }
     ],
-    "types": ["WorkflowBuilderAccepts", "WorkflowSettingsSlotProps", "WorkflowStepSlotProps"],
+    "types": [
+      "WorkflowBuilderProps",
+      "WorkflowBuilderAccepts",
+      "WorkflowSettingsSlotProps",
+      "WorkflowStepSlotProps"
+    ],
     "example": "import { defineWorkflowCatalogue, emptyWorkflow, type WorkflowDocument } from '@noix-dev/brix-core';\nimport { WorkflowBuilder } from '@noix-dev/brix-react/workflow-builder';\nimport { useState } from 'react';\n\n// What the workshop does when a repair job is done.\nconst workshop = defineWorkflowCatalogue({\n    triggers: [{ type: 'job.done', label: 'A repair job is marked done' }],\n    actions: [\n        {\n            type: 'text.send',\n            label: 'Send a text',\n            settings: [{ key: 'message', label: 'Message', type: 'template', required: true }],\n        },\n        { type: 'mail.send', label: 'Send an email' },\n    ],\n    fields: [{ key: 'customer.wantsText', label: 'Wants a text', type: 'boolean' }],\n});\n\nexport function Example() {\n    const [workflow, setWorkflow] = useState<WorkflowDocument>({\n        ...emptyWorkflow(),\n        trigger: { key: 't', kind: 'trigger', type: 'job.done' },\n        steps: [{ key: 'text', kind: 'action', type: 'text.send', settings: { message: 'Ready' } }],\n    });\n    return (\n        <>\n            <WorkflowBuilder\n                value={workflow}\n                onValueChange={setWorkflow}\n                catalogue={workshop}\n                label=\"Pick-up messages\"\n            />\n            <pre>{JSON.stringify(workflow, null, 2)}</pre>\n        </>\n    );\n}\n"
   }
 }

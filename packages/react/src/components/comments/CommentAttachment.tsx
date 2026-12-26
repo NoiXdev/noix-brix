@@ -8,7 +8,7 @@ import { FileTextIcon } from '../icon';
 // types reads this file.
 declare const process: { env: { NODE_ENV?: string } };
 
-type CommentAttachmentProps = Omit<ComponentProps<'li'>, 'children'> & {
+export type CommentAttachmentProps = Omit<ComponentProps<'li'>, 'children'> & {
     /** The file's name, shown and read. */
     name: string;
     /** Where the file is opened or downloaded. */

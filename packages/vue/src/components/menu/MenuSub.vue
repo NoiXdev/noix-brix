@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { DropdownMenuSubEmits, DropdownMenuSubProps } from 'reka-ui';
+import type { DropdownMenuSubEmits } from 'reka-ui';
 import { DropdownMenuSub, useForwardPropsEmits } from 'reka-ui';
+import type { MenuSubProps } from './props';
 
 /**
  * A sub-menu inside a `MenuContent`: it owns one sub-panel's open state and nothing else, and
@@ -19,7 +20,7 @@ import { DropdownMenuSub, useForwardPropsEmits } from 'reka-ui';
  * @slot default { open: boolean } - A `MenuSubTrigger` and a `MenuSubContent`, with whether the
  * sub-panel is open.
  */
-const props = defineProps<DropdownMenuSubProps>();
+const props = defineProps<MenuSubProps>();
 const emits = defineEmits<DropdownMenuSubEmits>();
 
 const forwarded = useForwardPropsEmits(props, emits);

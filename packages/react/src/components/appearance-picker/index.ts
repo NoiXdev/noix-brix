@@ -1,4 +1,5 @@
 export { AppearancePicker } from './AppearancePicker';
+export type { AppearancePickerProps } from './AppearancePicker';
 
 /**
  * Which shape the picker takes: a settings card of rows, one trigger with a panel, or one group

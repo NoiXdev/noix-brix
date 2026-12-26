@@ -4,7 +4,7 @@ import { keepsBrowserMenu, registerMenuTarget } from '@noix-dev/brix-core';
 import { onBeforeUnmount, onMounted, ref, useAttrs } from 'vue';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import RowActionsMenu from './RowActionsMenu.vue';
-import type { RowMenuAction } from './rowActions';
+import type { RowActionsProps } from './props';
 
 // The attributes are bound by hand: the row's own contextmenu handler goes behind a consumer's.
 defineOptions({ inheritAttrs: false });
@@ -94,25 +94,11 @@ defineOptions({ inheritAttrs: false });
  * The kebab and the panel are `RowActionsMenu.vue`, the family's private menu half, which a data
  * table composes in its own rows; this component is that menu inside a list row.
  */
-const props = withDefaults(
-    defineProps<
-        {
-            /**
-             * The row's actions, in order: each a label and a handler, or a label and an `href` (a
-             * `RowLinkAction`), optionally with a hint, danger ink or disabled. They fill both the
-             * kebab menu and the right-click menu.
-             */
-            actions: RowMenuAction[];
-            /** The kebab's `data-testid`. */
-            kebabTestid?: string;
-            /** Accessible name of the kebab, which has no text of its own. Defaults to the contract's `moreActions`. */
-            menuLabel?: string;
-            /** Shows the kebab's name in a tooltip on hover and on keyboard focus, as its name. */
-            kebabTooltip?: boolean;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    { kebabTestid: 'kebab', menuLabel: undefined, kebabTooltip: false },
-);
+const props = withDefaults(defineProps<RowActionsProps & /* @vue-ignore */ ElementPassThrough>(), {
+    kebabTestid: 'kebab',
+    menuLabel: undefined,
+    kebabTooltip: false,
+});
 
 defineSlots<{
     /** The row's own content, at the left of the kebab. */

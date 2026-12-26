@@ -381,7 +381,13 @@
         "exposed": []
       }
     ],
-    "types": ["LineSeries", "LineThreshold"],
+    "types": [
+      "BarChartProps",
+      "StackedBarChartProps",
+      "LineChartProps",
+      "LineSeries",
+      "LineThreshold"
+    ],
     "example": "<script setup lang=\"ts\">\nimport { BarChart, LineChart } from '@noix-dev/brix-vue/chart';\n\nconst hours = ['2026-12-09T09:00Z', '2026-12-09T10:00Z', '2026-12-09T11:00Z'];\nconst series = [{ id: 'bench', label: 'On the bench', values: [4, 7, 5] }];\n</script>\n\n<template>\n    <BarChart label=\"Hours booked this week\" :labels=\"['Mon', 'Tue', 'Wed']\" :values=\"[4, 7, 5]\" />\n    <LineChart label=\"Bikes on the bench\" :timestamps=\"hours\" :series=\"series\" />\n</template>\n"
   },
   "react": {
@@ -771,7 +777,13 @@
         "exposed": []
       }
     ],
-    "types": ["LineSeries", "LineThreshold"],
+    "types": [
+      "BarChartProps",
+      "StackedBarChartProps",
+      "LineChartProps",
+      "LineSeries",
+      "LineThreshold"
+    ],
     "example": "import { BarChart, LineChart } from '@noix-dev/brix-react/chart';\n\nconst hours = ['2026-12-09T09:00Z', '2026-12-09T10:00Z', '2026-12-09T11:00Z'];\nconst series = [{ id: 'bench', label: 'On the bench', values: [4, 7, 5] }];\n\nexport function Example() {\n    return (\n        <>\n            <BarChart\n                label=\"Hours booked this week\"\n                labels={['Mon', 'Tue', 'Wed']}\n                values={[4, 7, 5]}\n            />\n            <LineChart label=\"Bikes on the bench\" timestamps={hours} series={series} />\n        </>\n    );\n}\n"
   }
 }

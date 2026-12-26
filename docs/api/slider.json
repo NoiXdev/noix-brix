@@ -139,7 +139,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["SliderProps"],
     "example": "<script setup lang=\"ts\">\nimport { FormField, Slider } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst tubes = ref(6);\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Spare tubes to keep\">\n        <Slider v-bind=\"attrs\" v-model=\"tubes\" :max=\"20\" />\n    </FormField>\n</template>\n"
   },
   "react": {
@@ -287,7 +287,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["SliderProps"],
     "example": "import { FormField, Slider } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [tubes, setTubes] = useState(6);\n\n    return (\n        <FormField label=\"Spare tubes to keep\">\n            {(field) => <Slider {...field.attrs} value={tubes} onValueChange={setTubes} max={20} />}\n        </FormField>\n    );\n}\n"
   }
 }

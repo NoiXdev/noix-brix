@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { formatLabel, isNavCount, NAV_LABELS } from '@noix-dev/brix-core';
-import type { HTMLAttributes } from 'vue';
 import { computed, useAttrs } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
@@ -8,6 +7,7 @@ import { Button } from '../button';
 import { MenuIcon } from '../icon';
 import { navMenuButtonClass, navMenuDotClass } from './navClasses';
 import type { PlainButtonPassThrough } from '../../lib/passThrough';
+import type { NavMenuButtonProps } from './props';
 
 /**
  * The top bar's menu button, which opens a `NavSidebar` drawer: a ghost icon button with the menu
@@ -27,11 +27,7 @@ import type { PlainButtonPassThrough } from '../../lib/passThrough';
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<
-    {
-        /** What waits in the menu. Above 0 the button carries a dot and says the number. */
-        waiting?: number;
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'type'>
+    NavMenuButtonProps & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'type'>
 >();
 
 const labels = useFamilyLabels(NAV_LABELS);

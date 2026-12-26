@@ -118,7 +118,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["SaveBarProps"],
     "example": "<script setup lang=\"ts\">\nimport { Input, SaveBar, SettingsCard, SettingsRow } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst name = ref('Spoke & Chain');\nconst state = ref<'clean' | 'dirty' | 'saving'>('clean');\n</script>\n\n<template>\n    <form @submit.prevent=\"state = 'saving'\">\n        <SettingsCard title=\"Workshop\">\n            <SettingsRow v-slot=\"{ attrs }\" label=\"Workshop name\">\n                <Input v-bind=\"attrs\" v-model=\"name\" @input=\"state = 'dirty'\" />\n            </SettingsRow>\n            <template #footer>\n                <SaveBar :state=\"state\" @discard=\"state = 'clean'\" />\n            </template>\n        </SettingsCard>\n    </form>\n</template>\n"
   },
   "react": {
@@ -230,7 +230,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["SaveBarProps"],
     "example": "import { Input, SaveBar, SettingsCard, SettingsRow } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [name, setName] = useState('Spoke & Chain');\n    const [state, setState] = useState<'clean' | 'dirty' | 'saving'>('clean');\n\n    return (\n        <form\n            onSubmit={(event) => {\n                event.preventDefault();\n                setState('saving');\n            }}\n        >\n            <SettingsCard\n                title=\"Workshop\"\n                footer={<SaveBar state={state} onDiscard={() => setState('clean')} />}\n            >\n                <SettingsRow label=\"Workshop name\">\n                    {(field) => (\n                        <Input\n                            {...field.attrs}\n                            value={name}\n                            onChange={(event) => {\n                                setName(event.target.value);\n                                setState('dirty');\n                            }}\n                        />\n                    )}\n                </SettingsRow>\n            </SettingsCard>\n        </form>\n    );\n}\n"
   }
 }

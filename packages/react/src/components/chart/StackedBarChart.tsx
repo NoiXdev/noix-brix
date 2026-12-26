@@ -54,7 +54,7 @@ interface StackDataset {
     color?: string;
 }
 
-type StackedBarChartProps = Omit<ComponentProps<'div'>, 'children'> & {
+export type StackedBarChartProps = Omit<ComponentProps<'div'>, 'children'> & {
     /** The category of each column, in order. */
     labels: string[];
     /**

@@ -298,7 +298,9 @@
       "TimelineGroupToggle",
       "TimelineItem",
       "TimelineState",
-      "TimelineTransition"
+      "TimelineTransition",
+      "TimelineProps",
+      "TimelineEntryProps"
     ],
     "example": "<script setup lang=\"ts\">\nimport { Timeline, type TimelineItem } from '@noix-dev/brix-vue';\n\nconst items: TimelineItem[] = [\n    { id: 3, at: '2026-12-09T14:12:00Z', actor: 'Mara Linden', text: 'commented on Job #1042' },\n    {\n        id: 2,\n        at: '2026-12-09T10:40:00Z',\n        actor: 'Jonas',\n        text: 'changed the status',\n        tone: 'info',\n        transition: {\n            from: { label: 'Waiting for parts', tone: 'warning' },\n            to: { label: 'Ready', tone: 'success' },\n        },\n    },\n    { id: 1, at: '2026-12-08T09:05:00Z', actor: 'Parts desk', text: 'received a freehub body' },\n];\n</script>\n\n<template>\n    <Timeline :items=\"items\">\n        <template #icon>\n            <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\">\n                <circle cx=\"12\" cy=\"12\" r=\"8\" />\n            </svg>\n        </template>\n    </Timeline>\n</template>\n"
   },
@@ -641,6 +643,8 @@
       }
     ],
     "types": [
+      "TimelineProps",
+      "TimelineEntryProps",
       "TimelineDensity",
       "TimelineGroupToggle",
       "TimelineItem",

@@ -63,7 +63,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["RecordAvatarProps"],
     "example": "<script setup lang=\"ts\">\nimport { RecordAvatar } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <RecordAvatar initials=\"WS\" />\n</template>\n"
   },
   "react": {
@@ -121,7 +121,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["RecordAvatarProps"],
     "example": "import { RecordAvatar } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return <RecordAvatar initials=\"WS\" />;\n}\n"
   }
 }

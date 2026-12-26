@@ -73,25 +73,14 @@
  * own width and a tall one would grow the brand box past the frame. The form region needs none,
  * because `overflow-auto` already suppresses a grid item's automatic minimum size.
  */
-import type { BreakpointName } from '@noix-dev/brix-core';
-import type { HTMLAttributes } from 'vue';
 import { computed, useSlots } from 'vue';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { BRAND_FROM } from './splitClasses';
+import type { FrameSplitProps } from './props';
 
-const props = defineProps<
-    {
-        class?: HTMLAttributes['class'];
-        /**
-         * Below this width of the frame (a name of core's `BREAKPOINTS`), the brand region is not
-         * drawn and the form takes the whole frame; from it up, the 55/45 split, which then never
-         * stacks. Applies only while both regions are given. Absent, the frame stacks below 640px.
-         */
-        brandFrom?: BreakpointName;
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<FrameSplitProps & /* @vue-ignore */ ElementPassThrough>();
 
 defineSlots<{
     /** The 55% region. Absent, the form takes the whole frame. */

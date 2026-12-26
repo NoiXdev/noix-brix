@@ -1,4 +1,5 @@
 export { ImageCropDialog } from './ImageCropDialog';
+export type { ImageCropDialogProps } from './ImageCropDialog';
 export type { ImageCropDialogLabels } from './ImageCropDialog';
 // The crop types beside the component that takes them: a caller who already imports the dialog
 // should not have to reach into a second package to type the `variants` it is given and the

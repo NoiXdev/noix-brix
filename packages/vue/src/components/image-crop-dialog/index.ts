@@ -1,5 +1,6 @@
 export { default as ImageCropDialog } from './ImageCropDialog.vue';
-export type { ImageCropDialogLabels } from './ImageCropDialog.vue';
+export type { ImageCropDialogProps } from './props';
+export type { ImageCropDialogLabels } from './props';
 // The crop types beside the component that takes them, as the spec asks: a caller who already
 // imports the dialog should not have to reach into a second package to type the `variants` it is
 // given and the `crops` it hands back. TYPES ONLY, and the geometry stays in `@noix-dev/brix-core`: a

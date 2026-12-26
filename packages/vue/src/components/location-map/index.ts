@@ -5,6 +5,7 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- see the comment above
 /// <reference path="./stylesheet.d.ts" />
 export { default as LocationMap } from './LocationMap.vue';
+export type { LocationMapProps } from './props';
 
 // The attribute types a consumer's strict template check asks for (ADR 0037).
 import type {} from '../../attributes';

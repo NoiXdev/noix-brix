@@ -115,7 +115,7 @@
         ]
       }
     ],
-    "types": [],
+    "types": ["NumericKeypadProps"],
     "example": "<script setup lang=\"ts\">\nimport { NumericKeypad, PinField } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst pin = ref('');\nconst wrong = ref(false);\n\nfunction signIn(value: string) {\n    wrong.value = value !== '2468';\n    pin.value = '';\n}\n</script>\n\n<template>\n    <PinField :model-value=\"pin\" label=\"Mechanic PIN\" :length=\"4\" :interactive=\"false\" />\n    <p v-if=\"wrong\" role=\"alert\">Wrong PIN. Try again.</p>\n    <NumericKeypad v-model=\"pin\" :max-length=\"4\" :min-length=\"4\" @submit=\"signIn\" />\n</template>\n"
   },
   "react": {
@@ -251,7 +251,7 @@
         ]
       }
     ],
-    "types": [],
+    "types": ["NumericKeypadProps"],
     "example": "import { NumericKeypad, PinField } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [pin, setPin] = useState('');\n    const [wrong, setWrong] = useState(false);\n\n    function signIn(value: string) {\n        setWrong(value !== '2468');\n        setPin('');\n    }\n\n    return (\n        <>\n            <PinField value={pin} label=\"Mechanic PIN\" length={4} interactive={false} />\n            {wrong && <p role=\"alert\">Wrong PIN. Try again.</p>}\n            <NumericKeypad\n                value={pin}\n                onValueChange={setPin}\n                maxLength={4}\n                minLength={4}\n                onSubmit={signIn}\n            />\n        </>\n    );\n}\n"
   }
 }

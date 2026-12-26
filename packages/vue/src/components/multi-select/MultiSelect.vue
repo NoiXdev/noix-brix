@@ -8,7 +8,7 @@ import {
 } from '@noix-dev/brix-core';
 import { createReusableTemplate, onClickOutside, useDebounceFn } from '@vueuse/core';
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue';
-import type { CSSProperties, HTMLAttributes, Ref } from 'vue';
+import type { CSSProperties, Ref } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
@@ -55,6 +55,7 @@ import {
 } from './multiSelectClasses';
 import type { MultiSelectOption } from './types';
 import type { FieldPassThrough } from '../../lib/passThrough';
+import type { MultiSelectProps } from './props';
 
 /**
  * `SearchSelect` for several values: the value is an array of string ids in the order they were
@@ -104,56 +105,18 @@ import type { FieldPassThrough } from '../../lib/passThrough';
  */
 const props = withDefaults(
     defineProps<
-        {
-            /** The chosen ids, in the order they were chosen. */
-            modelValue: string[];
-            /** The options to choose from, each a `value` and a `label`. */
-            options: readonly MultiSelectOption[];
-            /** The query input's id, so a `<label for>` can name it. */
-            id?: string;
-            /** What the chips are called in the chip list's name; the label contract's "Chosen". */
-            listLabel?: string;
-            /** The most values that can be chosen. At the limit the picker shuts by itself. */
-            max?: number;
-            /** Shuts the picker, not the chips: the list does not open and the chips stay removable. */
-            pickerDisabled?: boolean;
-            /** Why the picker is shut, drawn under the box. At `max` the label contract says it. */
-            pickerDisabledReason?: string;
-            /** Fades the field and takes every part of it out of use. */
-            disabled?: boolean;
-            /** Draws the chips without remove buttons and never opens the list. */
-            readonly?: boolean;
-            /** The label of a chip whose value no option holds. Without it the chip shows the id. */
-            missingLabel?: (id: string) => string;
-            /** How many chips are drawn before a "+N more" chip folds the rest away. */
-            maxVisible?: number;
-            /** The query input's placeholder; the label contract's `search` when not given. */
-            placeholder?: string;
-            /** Overrides the label contract's `noMatches` for the empty list. */
-            emptyText?: string;
-            /** Shows a loading line in place of the list while the caller fetches options. */
-            loading?: boolean;
-            /** Stops filtering locally: typing emits a debounced `search` and `options` is the answer. */
-            serverFilter?: boolean;
-            /** With `serverFilter`, opening the list emits `search` with `''` at once. */
-            searchOnOpen?: boolean;
-            /**
-             * Offers a quick-create row for a typed term that matches no option's label exactly,
-             * compared trimmed and folded as the search folds (case, accents and `ß`).
-             */
-            creatable?: boolean;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<
-            FieldPassThrough,
-            | 'id'
-            | 'disabled'
-            | 'readonly'
-            | 'placeholder'
-            | 'max'
-            | 'type'
-            | 'role'
-            | 'autocomplete'
-        >
+        MultiSelectProps &
+            /* @vue-ignore */ Omit<
+                FieldPassThrough,
+                | 'id'
+                | 'disabled'
+                | 'readonly'
+                | 'placeholder'
+                | 'max'
+                | 'type'
+                | 'role'
+                | 'autocomplete'
+            >
     >(),
     {
         id: undefined,

@@ -5,7 +5,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { type ClassValue, cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { type CalloutSize, CALLOUT_SIZE } from './sizes';
-import { stateToneClasses, stateToneEdgeClasses, type StateTone } from '../badge';
+import { stateToneClasses, stateToneEdgeClasses } from '../badge';
 import {
     CircleAlertIcon,
     CircleCheckIcon,
@@ -15,6 +15,7 @@ import {
     XIcon,
 } from '../icon';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { CalloutProps } from './props';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -78,28 +79,7 @@ const slots = useSlots();
 const labels = useFamilyLabels(CALLOUT_LABELS);
 
 const props = withDefaults(
-    defineProps<
-        {
-            /** Which of the five states the notice is in. */
-            tone?: StateTone;
-            /** `inline` is a box; `banner` is a full-width strip with one edge. */
-            variant?: 'inline' | 'banner';
-            /** The title, as words. The `title` slot wins over it. */
-            title?: string;
-            /** The element the title is drawn as. The look does not depend on it. */
-            titleAs?: 'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-            /** Draw no glyph, not even a given one. */
-            hideIcon?: boolean;
-            /** Draw a dismiss control. The family holds no state: it only emits `dismiss`. */
-            dismissible?: boolean;
-            /**
-             * `md` (default), `lg` for a page's lead message, `display` for a screen read from
-             * afar. A banner takes no size and is drawn at `md`; `display` draws no actions and
-             * no dismiss control.
-             */
-            size?: 'md' | 'lg' | 'display';
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>
-    >(),
+    defineProps<CalloutProps & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>>(),
     {
         tone: 'info',
         variant: 'inline',

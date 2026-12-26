@@ -69,7 +69,7 @@ function tileFor(state: DropAreaState | null): string {
           : DROP_AREA_TILE;
 }
 
-type DropAreaProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
+export type DropAreaProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
     /** Filled with `{ clearRefusals }`, which takes the refusal lines away. */
     ref?: Ref<{ clearRefusals(): void }>;
     /** The file types the area takes, in the `<input accept>` syntax; every type when left out. */

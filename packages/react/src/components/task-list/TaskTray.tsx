@@ -37,7 +37,7 @@ import {
     TASK_TRAY_TRIGGER,
 } from './taskListClasses';
 
-type TaskTrayProps = Omit<
+export type TaskTrayProps = Omit<
     ComponentPropsWithRef<'button'>,
     'children' | 'onCancel' | 'onPause' | 'onResume' | 'onRetry' | 'onOpen' | 'onRemove'
 > & {

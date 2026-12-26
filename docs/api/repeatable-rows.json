@@ -358,7 +358,9 @@
       "RepeatableRowsColumn",
       "RepeatableRowsField",
       "RepeatableRowsParse",
-      "RowErrors"
+      "RowErrors",
+      "KeyValueRowsProps",
+      "RepeatableRowsProps"
     ],
     "example": "<script setup lang=\"ts\">\nimport { FormField, KeyValueRows, type KeyValueRow } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst specs = ref<KeyValueRow[]>([\n    { key: 'frame size', value: '56 cm' },\n    { key: 'wheel', value: '28 in' },\n]);\n</script>\n\n<template>\n    <FormField label=\"Bike specs\">\n        <template #default=\"{ attrs }\">\n            <KeyValueRows v-model=\"specs\" :aria-labelledby=\"attrs['aria-labelledby']\" />\n        </template>\n    </FormField>\n</template>\n"
   },
@@ -737,6 +739,8 @@
       }
     ],
     "types": [
+      "RepeatableRowsProps",
+      "KeyValueRowsProps",
       "KeyValueRow",
       "RepeatableRowsColumn",
       "RepeatableRowsField",

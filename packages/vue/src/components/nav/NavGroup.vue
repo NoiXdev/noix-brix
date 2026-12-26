@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { HTMLAttributes, Ref } from 'vue';
+import type { Ref } from 'vue';
 import {
     computed,
     inject,
@@ -34,6 +34,7 @@ import {
 import { NAV_COLLAPSED, NAV_COUNTS, NAV_DEPTH, NAV_GROUP } from './navRegistry';
 import type { NavEntry, NavGroupApi } from './navRegistry';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { NavGroupProps } from './props';
 
 /**
  * A navigation level that holds levels: a trigger row and, beneath it, the items and groups it
@@ -79,17 +80,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<
-    {
-        /** The trigger row's label, and the name the group is known by. */
-        label: string;
-        // ADR 0017.
-
-        /** Whether the group is open in the column. The consumer owns it. */
-        open?: boolean;
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<NavGroupProps & /* @vue-ignore */ ElementPassThrough>();
 const emit = defineEmits<{
     /** Asked for by a press on the trigger in the column; the group never sets `open` itself. */
     'update:open': [boolean];

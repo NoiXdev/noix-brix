@@ -4,7 +4,9 @@
  * can be shut.
  */
 export { default as TreeNav } from './TreeNav.vue';
+export type { TreeNavProps } from './props';
 export { default as TreeNavSection } from './TreeNavSection.vue';
+export type { TreeNavSectionProps } from './props';
 export type {
     TreeNavMoveAnswer,
     TreeNavMoveRequest,

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { CheckboxIndicator, CheckboxRoot } from 'reka-ui';
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { CheckIcon } from '../icon';
 import type { PlainButtonPassThrough } from '../../lib/passThrough';
+import type { CheckboxProps } from './props';
 
 /**
  * A box a person ticks to turn one option on or off, with an indeterminate state for a partly
@@ -11,16 +11,8 @@ import type { PlainButtonPassThrough } from '../../lib/passThrough';
  */
 
 const props = defineProps<
-    {
-        // 'indeterminate' is display-only: the box reports `aria-checked="mixed"`, and a click
-        // still emits a plain boolean for the caller to interpret.
-        modelValue: boolean | 'indeterminate';
-        /** Greys the box out and ignores presses. */
-        disabled?: boolean;
-        /** The id of the box, so a `<label for>` can name it. */
-        id?: string;
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'id' | 'disabled' | 'role' | 'type'>
+    CheckboxProps &
+        /* @vue-ignore */ Omit<PlainButtonPassThrough, 'id' | 'disabled' | 'role' | 'type'>
 >();
 const emits = defineEmits<{
     /** A press: the new state, always a plain boolean (a press on a half-ticked box is `true`). */

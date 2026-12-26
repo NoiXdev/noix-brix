@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { ElementPassThrough } from '../../lib/passThrough';
-import { provide, toRef, type HTMLAttributes } from 'vue';
+import { provide, toRef } from 'vue';
 import { cn } from '../../lib/cn';
 import { SETTINGS_LIST, SETTINGS_LIST_ROWS, SETTINGS_LIST_TRAY } from './settingsClasses';
 import { SETTINGS_LIST_VARIANT } from './settingsList';
+import type { SettingsListProps } from './props';
 
 /**
  * A list of things a setting holds (devices, keys, addresses), drawn inside a `SettingsCard` under
@@ -22,13 +23,7 @@ import { SETTINGS_LIST_VARIANT } from './settingsList';
  * @slot default - - The `SettingsListItem`s.
  */
 const props = withDefaults(
-    defineProps<
-        {
-            /** `rows` draws full-width items under rules; `tray` draws them on a tray. */
-            variant?: 'rows' | 'tray';
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<SettingsListProps & /* @vue-ignore */ ElementPassThrough>(),
     { variant: 'rows' },
 );
 

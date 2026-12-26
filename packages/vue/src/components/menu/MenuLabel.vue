@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { DropdownMenuLabelProps } from 'reka-ui';
 import { DropdownMenuLabel, useForwardProps } from 'reka-ui';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { MenuLabelProps } from './props';
 
 /**
  * A heading for a group of rows inside a `MenuContent`. It is not a row: the arrow keys skip it
@@ -13,7 +13,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  *
  * @slot default - - The heading's text.
  */
-const props = defineProps<DropdownMenuLabelProps & /* @vue-ignore */ ElementPassThrough>();
+const props = defineProps<MenuLabelProps & /* @vue-ignore */ ElementPassThrough>();
 
 const forwarded = useForwardProps(props);
 </script>

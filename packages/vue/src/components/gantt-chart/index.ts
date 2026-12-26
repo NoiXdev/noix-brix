@@ -1,5 +1,6 @@
 /** A Gantt chart: tasks in phases over calendar days, with dependencies, to plan and reschedule. */
 export { default as GanttChart } from './GanttChart.vue';
+export type { GanttChartProps } from './props';
 export type {
     GanttBy,
     GanttChartAdd,

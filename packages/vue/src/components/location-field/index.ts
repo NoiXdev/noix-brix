@@ -4,4 +4,5 @@
  * for a map the application brings.
  */
 export { default as LocationField } from './LocationField.vue';
+export type { LocationFieldProps } from './props';
 export type { LocationFieldMapSlotProps } from './types';

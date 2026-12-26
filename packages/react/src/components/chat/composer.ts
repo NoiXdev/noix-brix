@@ -8,3 +8,4 @@
 
 /** The box a chat message is written in, behind its own door with the rich editor. */
 export { ChatComposer } from './ChatComposer';
+export type { ChatComposerProps } from './ChatComposer';

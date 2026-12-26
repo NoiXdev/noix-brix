@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { SearchIcon } from '../icon';
 import { Keycap } from '../keycap';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { ResultWindowTriggerProps } from './props';
 
 /**
  * The button a result window opens from: drawn like the outline button, in the placeholder ink,
@@ -14,15 +14,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  * `click` listener, which lands on the native button, and wires the shortcut it shows (the
  * window's docblock has a recipe for Ctrl/Cmd+K).
  */
-const props = defineProps<
-    {
-        /** The button's text and its accessible name ("Search"). */
-        label: string;
-        /** The shortcut to show, one cap per key (`['⌘', 'K']`). None by default. */
-        keys?: string[];
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<ResultWindowTriggerProps & /* @vue-ignore */ ElementPassThrough>();
 </script>
 
 <template>

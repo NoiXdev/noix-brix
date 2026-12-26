@@ -199,7 +199,7 @@
         "exposed": []
       }
     ],
-    "types": ["MultiSelectOption"],
+    "types": ["MultiSelectOption", "MultiSelectProps"],
     "example": "<script setup lang=\"ts\">\nimport { FormField, MultiSelect } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst chosen = ref<string[]>(['mara', 'pavel']);\nconst mechanics = [\n    { value: 'mara', label: 'Mara Linden' },\n    { value: 'tomas', label: 'Tomás Oyelaran' },\n    { value: 'pavel', label: 'Pavel Idris' },\n];\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Mechanics on the job\">\n        <MultiSelect v-bind=\"attrs\" v-model=\"chosen\" :options=\"mechanics\" />\n    </FormField>\n</template>\n"
   },
   "react": {
@@ -410,7 +410,7 @@
         "exposed": []
       }
     ],
-    "types": ["MultiSelectOption"],
+    "types": ["MultiSelectProps", "MultiSelectOption"],
     "example": "import { FormField, MultiSelect } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst mechanics = [\n    { value: 'mara', label: 'Mara Linden' },\n    { value: 'tomas', label: 'Tomás Oyelaran' },\n    { value: 'pavel', label: 'Pavel Idris' },\n];\n\nexport function Example() {\n    const [chosen, setChosen] = useState<string[]>(['mara', 'pavel']);\n\n    return (\n        <FormField label=\"Mechanics on the job\">\n            {({ attrs }) => (\n                <MultiSelect\n                    {...attrs}\n                    value={chosen}\n                    onValueChange={setChosen}\n                    options={mechanics}\n                />\n            )}\n        </FormField>\n    );\n}\n"
   }
 }

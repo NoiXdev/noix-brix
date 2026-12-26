@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, onMounted, ref, type HTMLAttributes } from 'vue';
+import { computed, inject, onMounted, ref } from 'vue';
 import { FILTER_BAR_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
@@ -7,6 +7,7 @@ import { RESULT_COUNT, RESULT_COUNT_SHOWN } from './filterBarClasses';
 import { countParts } from './countParts';
 import { IN_BAR_STATUS } from './filterBarContext';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { ResultCountProps } from './props';
 
 /**
  * How many results a filter leaves, "12 of 137 jobs", as a polite status.
@@ -24,19 +25,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  *
  * `class` and every attribute land on its root.
  */
-const props = defineProps<
-    {
-        /** How many results are shown. */
-        shown: number;
-        /** How many there are without the filters. */
-        total: number;
-        /** What is counted, "jobs". */
-        noun?: string;
-        /** The whole text in place of "{shown} of {total} {noun}". */
-        label?: string;
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<ResultCountProps & /* @vue-ignore */ ElementPassThrough>();
 
 const labels = useFamilyLabels(FILTER_BAR_LABELS);
 // Inside the bar's status region the region is the bar's, and it is already there.

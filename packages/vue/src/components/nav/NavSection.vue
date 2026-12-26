@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from 'vue';
 import { computed, inject, provide, ref, useSlots } from 'vue';
 import { cn } from '../../lib/cn';
 import {
@@ -11,6 +10,7 @@ import {
 } from './navClasses';
 import { NAV_COLLAPSED, NAV_DEPTH } from './navRegistry';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { NavSectionProps } from './props';
 
 /**
  * A band of the navigation column: an uppercase header over the rows and groups it holds.
@@ -62,15 +62,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<
-    {
-        /** The band's title, drawn as its uppercase header. */
-        title?: string;
-        /** An accent name, put on a `data-brix-accent` attribute for the theme to read. */
-        accent?: string;
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>
->();
+const props = defineProps<NavSectionProps & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>>();
 
 const slots = useSlots();
 const accent = computed(() => props.accent?.trim() || undefined);

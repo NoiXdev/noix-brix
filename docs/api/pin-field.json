@@ -187,7 +187,7 @@
         ]
       }
     ],
-    "types": [],
+    "types": ["PinFieldProps"],
     "example": "<script setup lang=\"ts\">\nimport { PinField } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst code = ref('');\n</script>\n\n<template>\n    <PinField v-model=\"code\" label=\"Bike locker code\" />\n</template>\n"
   },
   "react": {
@@ -398,7 +398,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["PinFieldProps"],
     "example": "import { PinField } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [code, setCode] = useState('');\n    return <PinField value={code} onValueChange={setCode} label=\"Bike locker code\" />;\n}\n"
   }
 }

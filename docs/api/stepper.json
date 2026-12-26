@@ -70,7 +70,7 @@
         "exposed": []
       }
     ],
-    "types": ["StepperStep", "StepperState"],
+    "types": ["StepperStep", "StepperState", "StepperProps"],
     "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport { Stepper, type StepperStep } from '@noix-dev/brix-vue';\n\nconst steps: StepperStep[] = [\n    { label: 'Customer', description: 'Mara Linden', state: 'done' },\n    { label: 'Bike', description: 'Gravel 700c, size 54', state: 'done' },\n    { label: 'Parts', description: 'One part has no price.', state: 'error' },\n    { label: 'Quote', state: 'current' },\n    { label: 'Confirm', state: 'upcoming' },\n];\nconst chosen = ref<string>('none');\n</script>\n\n<template>\n    <Stepper :steps=\"steps\" @step-select=\"(index, step) => (chosen = step.label)\" />\n    <p>Chosen: {{ chosen }}</p>\n</template>\n"
   },
   "react": {
@@ -137,7 +137,7 @@
         "exposed": []
       }
     ],
-    "types": ["StepperStep", "StepperState"],
+    "types": ["StepperProps", "StepperStep", "StepperState"],
     "example": "import { useState } from 'react';\nimport { Stepper, type StepperStep } from '@noix-dev/brix-react';\n\nconst steps: StepperStep[] = [\n    { label: 'Customer', description: 'Mara Linden', state: 'done' },\n    { label: 'Bike', description: 'Gravel 700c, size 54', state: 'done' },\n    { label: 'Parts', description: 'One part has no price.', state: 'error' },\n    { label: 'Quote', state: 'current' },\n    { label: 'Confirm', state: 'upcoming' },\n];\n\nexport function Example() {\n    const [chosen, setChosen] = useState('none');\n    return (\n        <>\n            <Stepper steps={steps} onStepSelect={(index, step) => setChosen(step.label)} />\n            <p>Chosen: {chosen}</p>\n        </>\n    );\n}\n"
   }
 }

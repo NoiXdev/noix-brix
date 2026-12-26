@@ -2,11 +2,11 @@
 import { TABLE_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { reactiveOmit } from '@vueuse/core';
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import TableCell from './TableCell.vue';
 import TableRow from './TableRow.vue';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { TableEmptyProps } from './props';
 
 /**
  * The one row a table draws when it has no rows, and the one it draws while the rows are
@@ -23,30 +23,11 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  *
  * @slot default - - The message shown when there are no rows; replaced while `loading`.
  */
-const props = withDefaults(
-    defineProps<
-        {
-            class?: HTMLAttributes['class'];
-            /** The number of columns the table draws, which the row spans. */
-            colspan?: number;
-            /**
-             * The rows are on their way: the row says so with the contract's `tableLoading` in place
-             * of the message.
-             */
-            loading?: boolean;
-            /**
-             * Overrides the contract's `tableLoading` for one call site, and only while `loading`.
-             * Omitted, the contract's sentence is what is shown.
-             */
-            loadingText?: string;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    {
-        colspan: 1,
-        loading: false,
-        loadingText: undefined,
-    },
-);
+const props = withDefaults(defineProps<TableEmptyProps & /* @vue-ignore */ ElementPassThrough>(), {
+    colspan: 1,
+    loading: false,
+    loadingText: undefined,
+});
 
 const labels = useFamilyLabels(TABLE_LABELS);
 const delegatedProps = reactiveOmit(props, 'class', 'loading', 'loadingText');

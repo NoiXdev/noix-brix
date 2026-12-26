@@ -1,7 +1,10 @@
 /** Bar and stacked column charts and a time-series line chart, drawn in the theme's colour roles. */
 export { BarChart } from './BarChart';
+export type { BarChartProps } from './BarChart';
 export { StackedBarChart } from './StackedBarChart';
+export type { StackedBarChartProps } from './StackedBarChart';
 export { LineChart } from './LineChart';
+export type { LineChartProps } from './LineChart';
 export type { LineSeries, LineThreshold } from './LineChart';
 // The five categorical series roles leave through this door too. A consumer drawing a legend
 // swatch beside the canvas, or colouring anything to match a series, otherwise retypes the five

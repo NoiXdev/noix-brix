@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import type { DropdownMenuSubTriggerProps } from 'reka-ui';
-import type { HTMLAttributes } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
 import { DropdownMenuSubTrigger, useForwardProps } from 'reka-ui';
 import { cn } from '../../lib/cn';
 import { ChevronRightIcon } from '../icon';
 import { menuItemLayoutClass, menuRowClass } from './menuClasses';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { MenuSubTriggerProps } from './props';
 
 /**
  * The row that opens a sub-menu, first inside a `MenuSub`. It looks like a `MenuItem` and the
@@ -23,11 +22,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<
-    DropdownMenuSubTriggerProps & {
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<MenuSubTriggerProps & /* @vue-ignore */ ElementPassThrough>();
 
 defineSlots<{
     /** The row's label. */

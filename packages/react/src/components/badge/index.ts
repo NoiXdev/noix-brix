@@ -12,6 +12,7 @@ import {
 } from '../../lib/toneColour';
 
 export { Badge } from './Badge';
+export type { BadgeProps } from './Badge';
 
 /**
  * The colour half of every tone — background, text and their dark-mode variants, with no

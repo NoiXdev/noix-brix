@@ -13,6 +13,7 @@
 
 /** A rich text editor, behind its own door with the editor library. */
 export { RichEditor } from './RichEditor';
+export type { RichEditorProps } from './RichEditor';
 export type { RichEditorExposed } from './RichEditor';
 export type { RichEditorAction, RichEditorMenuAction, RichEditorMenuItem } from './action';
 export type {

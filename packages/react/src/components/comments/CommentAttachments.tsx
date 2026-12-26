@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 
-type CommentAttachmentsProps = ComponentProps<'ul'> & {
+export type CommentAttachmentsProps = ComponentProps<'ul'> & {
     /** The list's accessible name; the contract's `commentAttachments` when not given. */
     label?: string;
 };

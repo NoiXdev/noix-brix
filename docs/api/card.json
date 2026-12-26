@@ -214,7 +214,17 @@
         "exposed": []
       }
     ],
-    "types": ["CardTitleVariants"],
+    "types": [
+      "CardTitleVariants",
+      "CardTitleSize",
+      "CardProps",
+      "CardActionProps",
+      "CardContentProps",
+      "CardDescriptionProps",
+      "CardFooterProps",
+      "CardHeaderProps",
+      "CardTitleProps"
+    ],
     "example": "<script setup lang=\"ts\">\nimport {\n    Card,\n    CardContent,\n    CardDescription,\n    CardFooter,\n    CardHeader,\n    CardTitle,\n} from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Card>\n        <CardHeader>\n            <CardTitle>Repair job 1042</CardTitle>\n            <CardDescription>Commuter bike, 28 inch wheels</CardDescription>\n        </CardHeader>\n        <CardContent>New rear tyre and a brake adjustment.</CardContent>\n        <CardFooter>Ready on Friday</CardFooter>\n    </Card>\n</template>\n"
   },
   "react": {
@@ -390,7 +400,17 @@
         "exposed": []
       }
     ],
-    "types": ["CardTitleVariants"],
+    "types": [
+      "CardProps",
+      "CardActionProps",
+      "CardContentProps",
+      "CardDescriptionProps",
+      "CardFooterProps",
+      "CardHeaderProps",
+      "CardTitleProps",
+      "CardTitleSize",
+      "CardTitleVariants"
+    ],
     "example": "import {\n    Card,\n    CardContent,\n    CardDescription,\n    CardFooter,\n    CardHeader,\n    CardTitle,\n} from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <Card>\n            <CardHeader>\n                <CardTitle>Repair job 1042</CardTitle>\n                <CardDescription>Commuter bike, 28 inch wheels</CardDescription>\n            </CardHeader>\n            <CardContent>New rear tyre and a brake adjustment.</CardContent>\n            <CardFooter>Ready on Friday</CardFooter>\n        </Card>\n    );\n}\n"
   }
 }

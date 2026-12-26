@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { ElementPassThrough } from '../../lib/passThrough';
-import type { PortalTarget } from '@noix-dev/brix-core';
-import type { SelectContentEmits, SelectContentProps } from 'reka-ui';
-import type { HTMLAttributes } from 'vue';
+import type { SelectContentEmits } from 'reka-ui';
 import { computed, useAttrs } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
 import { SelectContent, SelectPortal, SelectViewport, useForwardPropsEmits } from 'reka-ui';
@@ -10,6 +8,7 @@ import { cn } from '../../lib/cn';
 import { usePortalBinding, usePortalTurned } from '../../lib/portalTarget';
 import SelectScrollDownButton from './SelectScrollDownButton.vue';
 import SelectScrollUpButton from './SelectScrollUpButton.vue';
+import type { SelectContentProps } from './props';
 
 /**
  * The list a trigger opens, portalled to the body unless a portal target says otherwise
@@ -25,20 +24,7 @@ defineOptions({
 });
 
 const props = withDefaults(
-    defineProps<
-        SelectContentProps & {
-            class?: HTMLAttributes['class'];
-            /**
-             * Where the list is drawn: a selector, an element, or `null` for in place, where it is
-             * declared. Unset, the provided target (`createPortalTarget`, `providePortalTarget`), else
-             * `document.body`. Give a selector under server rendering, where no element exists yet. Inside a
-             * target the stacking layers rank the overlays against one another, and against the rest of the
-             * page only if the target is not inside a lower stacking context; in place, an ancestor with
-             * `overflow: hidden` clips it.
-             */
-            portalTarget?: PortalTarget;
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'dir' | 'role'>
-    >(),
+    defineProps<SelectContentProps & /* @vue-ignore */ Omit<ElementPassThrough, 'dir' | 'role'>>(),
     {
         position: 'item-aligned',
         align: 'center',

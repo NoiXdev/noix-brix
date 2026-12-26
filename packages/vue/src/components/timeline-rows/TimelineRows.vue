@@ -60,7 +60,6 @@ import {
     watch,
     watchEffect,
     type FunctionalComponent,
-    type HTMLAttributes,
 } from 'vue';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -124,13 +123,8 @@ import {
     TIMELINE_ROWS_ZONE,
     blockTone,
 } from './timelineRowsClasses';
-import type {
-    TimelineBlock,
-    TimelineBlockScope,
-    TimelineRow,
-    TimelineRowsAnswer,
-    TimelineRowsChange,
-} from './types';
+import type { TimelineBlock, TimelineBlockScope, TimelineRow, TimelineRowsAnswer } from './types';
+import type { TimelineRowsProps } from './props';
 
 /**
  * Rows of one day's time, each open in a window of its own, with blocks to move and resize. One
@@ -214,42 +208,7 @@ import type {
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
-    defineProps<
-        {
-            /** The rows, top to bottom. */
-            rows: TimelineRow<T>[];
-            /** The blocks, each on a row by `rowId`. */
-            blocks: TimelineBlock<T>[];
-            /** The minutes a move snaps to: a whole number from 1 to 1440. */
-            step?: number;
-            /**
-             * The shown time as `'HH:MM'`, or as two instants over several days; unset, the whole
-             * hours round every row's window.
-             */
-            axis?: { start: TimelineTime; end: TimelineTime };
-            /**
-             * The IANA zone instants are drawn and read in; the runtime's when unset. Give it when the rows
-             * are drawn on a server, whose zone is not the reader's, or the two draw different hours.
-             */
-            timeZone?: string;
-            /** The language days, times and the zone are written in; the page's when unset. */
-            locale?: string;
-            /** Whether nothing can be moved; a block still selects and opens. */
-            readonly?: boolean;
-            /**
-             * What opens a block besides Enter: `'double'`, a double click (the default), or
-             * `'press'`, a single press or tap that did not become a drag. The focus never opens.
-             */
-            openOn?: 'double' | 'press';
-            /**
-             * A block was moved or resized (written `@change`): its id, its row, its new start and
-             * end, how, the block and where it was. `false` puts it back; a string puts it back and
-             * is said as the reason; a promise is waited for.
-             */
-            onChange?: (change: TimelineRowsChange<TimelineBlock<T>>) => TimelineRowsAnswer;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'onChange'>
-    >(),
+    defineProps<TimelineRowsProps<T> & /* @vue-ignore */ Omit<ElementPassThrough, 'onChange'>>(),
     {
         step: undefined,
         axis: undefined,

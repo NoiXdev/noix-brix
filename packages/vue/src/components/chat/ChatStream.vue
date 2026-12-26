@@ -22,7 +22,7 @@ import {
     type ChatMessageItem,
 } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from 'vue';
-import type { HTMLAttributes, Slot } from 'vue';
+import type { Slot } from 'vue';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useListened } from '../../lib/listened';
@@ -57,6 +57,7 @@ import {
     CHAT_TYPING_DOT,
     CHAT_TYPING_DOTS,
 } from './chatClasses';
+import type { ChatStreamProps } from './props';
 
 /**
  * The messages of one conversation, oldest first, as rows (never bubbles): core's `chatGroups`
@@ -104,55 +105,19 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<
-        {
-            /** The log's name: "Messages in Workshop team". */
-            label: string;
-            /** The loaded messages, oldest first. */
-            messages: ChatMessageItem[];
-            /** The reader's id. */
-            me?: ChatKey;
-            /** The key of the last message the reader had seen; the "new" divider follows it. */
-            lastSeen?: ChatKey | null;
-            /** The names of who is typing. */
-            typing?: readonly string[];
-            /** Minutes between two messages of one group, at most. */
-            groupWithin?: number;
-            /** A key to open at: scrolled to and focused when the list is new. */
-            scrollTo?: ChatKey | null;
-            /** Older messages exist: the top draws Load older messages. */
-            hasOlder?: boolean;
-            /** Older messages are loading: the spinner, and `aria-busy` on the log. */
-            loadingOlder?: boolean;
-            /** Older messages failed to load; a string replaces the line. */
-            olderError?: boolean | string;
-            /** Emits `load-older` by itself when the top scrolls near. */
-            autoLoad?: boolean;
-            /** The first load (skeleton messages), or with messages a reload (`aria-busy`). */
-            loading?: boolean;
-            /** The stream failed to load; a string is the failed state's description. */
-            error?: boolean | string;
-            /** The present the day dividers are read against. Left out: the clock. */
-            now?: Date | number | string;
-            /** A link to a message, for More's Copy link. */
-            linkFor?: (message: ChatMessageItem) => string | undefined;
-            /** BCP 47 tag. Left out: the provided language, else the page's, else the runtime's. */
-            locale?: string;
-            /** IANA zone the days and times are read in. Left out: the runtime's. */
-            timeZone?: string;
-            /** Merged over the root's own classes, through `tailwind-merge`. */
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<
-            ElementPassThrough,
-            | 'onReact'
-            | 'onReply'
-            | 'onEdit'
-            | 'onDelete'
-            | 'onResend'
-            | 'onDiscard'
-            | 'onJump'
-            | 'onRetry'
-            | 'onSeen'
-        >
+        ChatStreamProps &
+            /* @vue-ignore */ Omit<
+                ElementPassThrough,
+                | 'onReact'
+                | 'onReply'
+                | 'onEdit'
+                | 'onDelete'
+                | 'onResend'
+                | 'onDiscard'
+                | 'onJump'
+                | 'onRetry'
+                | 'onSeen'
+            >
     >(),
     {
         me: undefined,

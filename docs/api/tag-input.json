@@ -217,7 +217,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["TagInputProps"],
     "example": "<script setup lang=\"ts\">\nimport { FormField, TagInput } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst tags = ref<string[]>(['booked-online', 'warranty']);\nconst refusal = ref<string | null>(null);\n\nfunction validate(tag: string): string | undefined {\n    return /^[a-z0-9-]+$/.test(tag) ? undefined : 'Tags take lowercase letters, digits and dashes.';\n}\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Job tags\" :error=\"refusal ?? undefined\">\n        <TagInput\n            v-bind=\"attrs\"\n            v-model=\"tags\"\n            :validate=\"validate\"\n            :is-locked=\"(tag) => tag === 'booked-online'\"\n            @refusal-change=\"refusal = $event\"\n        />\n    </FormField>\n</template>\n"
   },
   "react": {
@@ -446,7 +446,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["TagInputProps"],
     "example": "import { FormField, TagInput } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nfunction validate(tag: string): string | undefined {\n    return /^[a-z0-9-]+$/.test(tag) ? undefined : 'Tags take lowercase letters, digits and dashes.';\n}\n\nexport function Example() {\n    const [tags, setTags] = useState<string[]>(['booked-online', 'warranty']);\n    const [refusal, setRefusal] = useState<string | null>(null);\n\n    return (\n        <FormField label=\"Job tags\" error={refusal ?? undefined}>\n            {({ attrs }) => (\n                <TagInput\n                    {...attrs}\n                    value={tags}\n                    onValueChange={setTags}\n                    validate={validate}\n                    isLocked={(tag) => tag === 'booked-online'}\n                    onRefusalChange={setRefusal}\n                />\n            )}\n        </FormField>\n    );\n}\n"
   }
 }

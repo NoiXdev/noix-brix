@@ -124,7 +124,7 @@
         ]
       }
     ],
-    "types": ["PointMapPoint", "PointMapTone"],
+    "types": ["PointMapProps", "PointMapPoint", "PointMapTone"],
     "example": "<script setup lang=\"ts\">\nimport { PointMap, type PointMapPoint } from '@noix-dev/brix-vue/point-map';\nimport { ref } from 'vue';\n\nconst vans: PointMapPoint[] = [\n    { id: 'van-1', label: 'Van 1', lat: 50.9413, lng: 6.9583, tone: 'success', status: 'On a job' },\n    { id: 'van-2', label: 'Van 2', lat: 50.9301, lng: 6.9502, tone: 'danger', status: 'Flat tyre' },\n    { id: 'depot', label: 'Depot', lat: 50.9375, lng: 6.9603, tone: 'neutral', status: 'Closed' },\n];\nconst chosen = ref<string | null>(null);\n</script>\n\n<template>\n    <PointMap\n        label=\"Vans on the road\"\n        tile-url=\"https://tiles.example/{z}/{x}/{y}.png\"\n        attribution=\"Tiles © Example Maps\"\n        :points=\"vans\"\n        @select=\"chosen = $event\"\n    >\n        <template #popup=\"{ point }\">\n            <a :href=\"`/vans/${point.id}`\">Open the jobs of {{ point.label }}</a>\n        </template>\n    </PointMap>\n    <p>Chosen: {{ chosen ?? 'none' }}</p>\n</template>\n"
   },
   "react": {
@@ -260,7 +260,7 @@
         ]
       }
     ],
-    "types": ["PointMapPoint", "PointMapTone"],
+    "types": ["PointMapProps", "PointMapPoint", "PointMapTone"],
     "example": "import { PointMap, type PointMapPoint } from '@noix-dev/brix-react/point-map';\nimport { useState } from 'react';\n\nconst vans: PointMapPoint[] = [\n    { id: 'van-1', label: 'Van 1', lat: 50.9413, lng: 6.9583, tone: 'success', status: 'On a job' },\n    { id: 'van-2', label: 'Van 2', lat: 50.9301, lng: 6.9502, tone: 'danger', status: 'Flat tyre' },\n    { id: 'depot', label: 'Depot', lat: 50.9375, lng: 6.9603, tone: 'neutral', status: 'Closed' },\n];\n\nexport function Example() {\n    const [chosen, setChosen] = useState<string | null>(null);\n    return (\n        <>\n            <PointMap\n                label=\"Vans on the road\"\n                tileUrl=\"https://tiles.example/{z}/{x}/{y}.png\"\n                attribution=\"Tiles © Example Maps\"\n                points={vans}\n                onSelect={setChosen}\n                popup={(point) => <a href={`/vans/${point.id}`}>Open the jobs of {point.label}</a>}\n            />\n            <p>Chosen: {chosen ?? 'none'}</p>\n        </>\n    );\n}\n"
   }
 }

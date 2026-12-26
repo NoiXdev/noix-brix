@@ -15,6 +15,7 @@ import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { useAppearanceRevision } from './appearanceRevision';
 import { readRoleColor } from './chartColor';
+import type { BarChartProps } from './props';
 
 /**
  * A bar chart: one bar per label, in a colour role of the theme.
@@ -31,72 +32,18 @@ import { readRoleColor } from './chartColor';
  * will therefore log a hydration mismatch when the client adds the canvas. A consumer who minds
  * should wrap the chart in a client-only boundary. Server rendering is not otherwise supported.
  */
-const props = withDefaults(
-    defineProps<
-        {
-            /** The category of each bar, in order. */
-            labels: string[];
-            /** The value of each bar, in the order of `labels`. */
-            values: number[];
-            /**
-             * The colour role the bars take, as the custom property's own name (`--primary`). A
-             * role and never a value, so the bars follow the theme; a consumer's theme may declare
-             * roles brix does not.
-             */
-            color?: string;
-            /**
-             * The opaque role the grid is composited over, since a translucent grid colour has
-             * nothing to blend with on a canvas. Name what the chart sits on.
-             */
-            ground?: string;
-            /**
-             * Text appended to a value in the tooltip and in the computed description, such as a
-             * unit; never on a tick. Nothing when not given.
-             */
-            valueSuffix?: string;
-            /**
-             * The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the
-             * runtime's own locale — deliberately, and not `'en-US'` or `'de-DE'`: a consumer who
-             * supplies a catalogue in their language should not get American digit grouping
-             * beside it. A caller who wants a fixed grouping names it here.
-             */
-            locale?: string;
-            /** The chart's name, written on the canvas. */
-            label?: string;
-            /** Replaces the computed description, which lists each bar and its value. */
-            summary?: string;
-            /**
-             * Writes a value, for the value axis' ticks, the tooltip and the description. It is
-             * called while the chart renders, so it must return a string and must not throw: a throw
-             * takes the chart down with it. Without it, a value that is not a finite number is written
-             * in the tooltip as `Intl.NumberFormat` writes it, as before; with it, as a dash.
-             */
-            formatValue?: (value: number) => string;
-            /** Which way the bars run: `horizontal` (the default) or upright, `vertical`. */
-            orientation?: 'horizontal' | 'vertical';
-            /**
-             * A colour role per bar, in the order of `labels`, by the custom property's own name;
-             * a bar whose entry is missing takes `color`. A role and never a value: an entry must be
-             * a colour role the theme declares, and one it does not (a hex value included) throws
-             * while the chart renders, as `color` does. Map data to roles through a fixed table.
-             */
-            colors?: (string | undefined)[];
-            class?: string;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    {
-        color: '--primary',
-        ground: '--card',
-        valueSuffix: undefined,
-        locale: undefined,
-        label: undefined,
-        summary: undefined,
-        formatValue: undefined,
-        orientation: 'horizontal',
-        colors: undefined,
-        class: undefined,
-    },
-);
+const props = withDefaults(defineProps<BarChartProps & /* @vue-ignore */ ElementPassThrough>(), {
+    color: '--primary',
+    ground: '--card',
+    valueSuffix: undefined,
+    locale: undefined,
+    label: undefined,
+    summary: undefined,
+    formatValue: undefined,
+    orientation: 'horizontal',
+    colors: undefined,
+    class: undefined,
+});
 
 const numberFormatter = computed(() => new Intl.NumberFormat(props.locale));
 /** A value as the chart writes it, with the suffix; a missing value is a dash, with none. */

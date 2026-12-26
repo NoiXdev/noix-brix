@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { LabelProps } from 'reka-ui';
-import { useAttrs, type HTMLAttributes } from 'vue';
+import { useAttrs } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
 import { Primitive } from 'reka-ui';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { LabelProps } from './props';
 
 /**
  * The text that names a form control, drawn as a `<label>`.
@@ -16,14 +16,9 @@ import type { ElementPassThrough } from '../../lib/passThrough';
 // The attributes are bound by hand: the label's own listener goes behind a consumer's, not beside.
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(
-    defineProps<
-        LabelProps & { class?: HTMLAttributes['class'] } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    {
-        as: 'label',
-    },
-);
+const props = withDefaults(defineProps<LabelProps & /* @vue-ignore */ ElementPassThrough>(), {
+    as: 'label',
+});
 
 const delegatedProps = reactiveOmit(props, 'class');
 const attrs = useAttrs();

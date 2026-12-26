@@ -12,7 +12,6 @@ import {
     type DiffRow,
 } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import type { HTMLAttributes } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { cn } from '../../lib/cn';
@@ -48,6 +47,7 @@ import {
 } from './diffClasses';
 import type { DiffLayout } from './diffLayout';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { DiffViewProps } from './props';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -89,43 +89,17 @@ declare const process: { env: { NODE_ENV?: string } };
  * listens for nothing on the root; its listeners are on the fold rows, the Show all button and
  * the layout switch.
  */
-const props = withDefaults(
-    defineProps<
-        {
-            /** The old text; the family computes a line diff against `after`. */
-            before?: string;
-            /** The new text. */
-            after?: string;
-            /** A prepared unified diff; wins over `before` and `after`. */
-            diff?: string;
-            /** The region's name, such as "Changes to the service checklist". */
-            label: string;
-            /** The layout switch and the counts above the surface. */
-            toolbar?: boolean;
-            /** The unchanged lines kept on either side of a change. */
-            context?: number;
-            /** The rows drawn before the first press of Show all. */
-            visibleLines?: number;
-            /** The cap: past this many changed lines a warning shows, and a press draws this many rows more. */
-            maxLines?: number;
-            /** The two gutters. */
-            lineNumbers?: boolean;
-            /** Merged over the root's own classes, through `tailwind-merge`. */
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    {
-        before: undefined,
-        after: undefined,
-        diff: undefined,
-        toolbar: true,
-        context: 3,
-        visibleLines: 400,
-        maxLines: 20000,
-        lineNumbers: true,
-        class: undefined,
-    },
-);
+const props = withDefaults(defineProps<DiffViewProps & /* @vue-ignore */ ElementPassThrough>(), {
+    before: undefined,
+    after: undefined,
+    diff: undefined,
+    toolbar: true,
+    context: 3,
+    visibleLines: 400,
+    maxLines: 20000,
+    lineNumbers: true,
+    class: undefined,
+});
 
 /** The layout the reader chose: `unified` (the default) or `split`. */
 const layout = defineModel<DiffLayout>('layout', { default: 'unified' });

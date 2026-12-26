@@ -14,8 +14,9 @@ import {
     menuLabelClass,
 } from '../menu';
 import { TableHead } from '../table';
-import type { DataTableColumn, TableSort } from '@noix-dev/brix-core';
+import type { TableSort } from '@noix-dev/brix-core';
 import type { CellPassThrough } from '../../lib/passThrough';
+import type { SortableHeadProps } from './props';
 
 /**
  * One column head. A plain column is a label; a sortable one is a button that fills the whole
@@ -58,22 +59,9 @@ import type { CellPassThrough } from '../../lib/passThrough';
  * here would be drawn on two sides out of four, which is not an indicator. The fourth kind of
  * `ring-inset` site in CLAUDE.md's control-state recipe.
  */
-const props = withDefaults(
-    defineProps<
-        {
-            /** The column this head names: its label, and whether and how it sorts. */
-            column: DataTableColumn;
-            /** The table's whole sort; the head shows its own part of it. */
-            sort: TableSort;
-            /**
-             * Whether a `sortChoices` menu offers "Clear sort". `false` draws neither that entry nor
-             * the separator before it, for a table whose rows always have an order.
-             */
-            clearable?: boolean;
-        } & /* @vue-ignore */ CellPassThrough
-    >(),
-    { clearable: true },
-);
+const props = withDefaults(defineProps<SortableHeadProps & /* @vue-ignore */ CellPassThrough>(), {
+    clearable: true,
+});
 
 const emit = defineEmits<{
     /** "Advance this column": carries the column's own `key`, never its `sortKey`. */

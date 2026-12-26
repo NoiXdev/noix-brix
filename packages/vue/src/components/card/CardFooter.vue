@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue';
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { CARD_FOOTER_LINKED, cardLinkKey } from './cardLink';
+import type { CardFooterProps } from './props';
 
 /**
  * A tinted strip along the bottom of a card, for actions or totals.
@@ -15,11 +15,7 @@ import { CARD_FOOTER_LINKED, cardLinkKey } from './cardLink';
  * @slot default - - The footer's content.
  */
 
-const props = defineProps<
-    {
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<CardFooterProps & /* @vue-ignore */ ElementPassThrough>();
 const link = inject(cardLinkKey, null);
 const linked = computed(() => !!link?.value);
 </script>

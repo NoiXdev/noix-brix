@@ -1,5 +1,7 @@
 export { default as DatePicker } from './DatePicker.vue';
+export type { DatePickerProps } from './props';
 export { default as UntilDatePicker } from './UntilDatePicker.vue';
+export type { UntilDatePickerProps } from './props';
 export { provideDateFieldGuard } from './dateFieldGuard';
 export type { DateFieldGuard } from './dateFieldGuard';
 

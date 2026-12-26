@@ -10,11 +10,9 @@ import {
     messageFrameTampered,
     prepareMessageMail,
     type MessageFrameLook,
-    type MessageScheme,
     type PreparedMail,
 } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import type { ElementPassThrough } from '../../lib/passThrough';
@@ -30,6 +28,7 @@ import {
     MESSAGE_BODY_SKELETON,
     MESSAGE_READER_HIDDEN,
 } from './messageReaderClasses';
+import type { MessageBodyProps } from './props';
 
 defineOptions({ inheritAttrs: false });
 
@@ -99,29 +98,7 @@ defineOptions({ inheritAttrs: false });
  * and `class` land on the root, never on the frame.
  */
 const props = withDefaults(
-    defineProps<
-        {
-            /** The mail's HTML part. Wins over `text`. Never cleaned by the family. */
-            html?: string | null;
-            /** The mail's plain-text part, drawn when there is no HTML. */
-            text?: string | null;
-            /** Each `cid:` reference's `blob:` or `data:` address, by the reference. */
-            inlineImages?: Record<string, string>;
-            /** Whether remote pictures load. Off: they are taken out and the banner offers them. */
-            remoteContent?: boolean;
-            /** Whether the banner offers "Always for this sender". */
-            allowAlways?: boolean;
-            /** `auto` decides per mail; `follow` and `paper` force the dark-mode treatment. */
-            scheme?: MessageScheme;
-            /** Draws the skeleton: the message is still being fetched. */
-            loading?: boolean;
-            /** The subject, for the frame's name. */
-            subject?: string;
-            /** The frame's whole name, in place of "Message: {subject}". */
-            title?: string;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>
-    >(),
+    defineProps<MessageBodyProps & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>>(),
     {
         html: null,
         text: null,

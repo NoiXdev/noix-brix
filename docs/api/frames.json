@@ -519,7 +519,13 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": [
+      "FrameCentredProps",
+      "FrameInspectorProps",
+      "FrameListDetailProps",
+      "FrameSidebarProps",
+      "FrameSplitProps"
+    ],
     "example": "<script setup lang=\"ts\">\nimport { FrameCentred, FrameInspector, FrameListDetail } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst jobs = ['W-1042 · Drivetrain overhaul', 'W-1043 · Wheel build'];\nconst chosen = ref<string | null>(null);\nconst details = ref(false);\n</script>\n\n<template>\n    <FrameCentred>\n        <template #bar>Cycle Workshop</template>\n        <p>Three repair jobs are open.</p>\n        <template #footer>Open Monday to Saturday</template>\n    </FrameCentred>\n    <FrameListDetail\n        :open=\"chosen !== null\"\n        list-label=\"Repair jobs\"\n        :detail-label=\"chosen ?? undefined\"\n        @back=\"chosen = null\"\n    >\n        <template #list>\n            <button v-for=\"job in jobs\" :key=\"job\" type=\"button\" @click=\"chosen = job\">\n                {{ job }}\n            </button>\n        </template>\n        <template #detail>\n            <p>{{ chosen }} is on the bench.</p>\n        </template>\n    </FrameListDetail>\n    <FrameInspector v-model:open=\"details\" panel-title=\"Chain, 11-speed\">\n        <button type=\"button\" :aria-expanded=\"details\" @click=\"details = !details\">Details</button>\n        <template #panel><p>Fourteen on the shelf.</p></template>\n    </FrameInspector>\n</template>\n"
   },
   "react": {
@@ -1161,7 +1167,13 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": [
+      "FrameCentredProps",
+      "FrameInspectorProps",
+      "FrameListDetailProps",
+      "FrameSidebarProps",
+      "FrameSplitProps"
+    ],
     "example": "import { FrameCentred, FrameInspector, FrameListDetail } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst jobs = ['W-1042 · Drivetrain overhaul', 'W-1043 · Wheel build'];\n\nexport function Example() {\n    const [chosen, setChosen] = useState<string | null>(null);\n    const [details, setDetails] = useState(false);\n    return (\n        <>\n            <FrameCentred bar=\"Cycle Workshop\" footer=\"Open Monday to Saturday\">\n                <p>Three repair jobs are open.</p>\n            </FrameCentred>\n            <FrameListDetail\n                open={chosen !== null}\n                listLabel=\"Repair jobs\"\n                detailLabel={chosen ?? undefined}\n                onBack={() => setChosen(null)}\n                list={jobs.map((job) => (\n                    <button key={job} type=\"button\" onClick={() => setChosen(job)}>\n                        {job}\n                    </button>\n                ))}\n                detail={<p>{chosen} is on the bench.</p>}\n            />\n            <FrameInspector\n                open={details}\n                onOpenChange={setDetails}\n                panelTitle=\"Chain, 11-speed\"\n                panel={<p>Fourteen on the shelf.</p>}\n            >\n                <button type=\"button\" aria-expanded={details} onClick={() => setDetails(!details)}>\n                    Details\n                </button>\n            </FrameInspector>\n        </>\n    );\n}\n"
   }
 }

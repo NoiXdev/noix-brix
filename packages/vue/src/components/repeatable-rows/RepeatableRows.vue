@@ -61,12 +61,8 @@ import {
     RR_TOP,
     RR_TRACK,
 } from './repeatableRowsClasses';
-import type {
-    RepeatableRowsColumn,
-    RepeatableRowsField,
-    RepeatableRowsParse,
-    RowErrors,
-} from './types';
+import type { RepeatableRowsField, RowErrors } from './types';
+import type { RepeatableRowsProps } from './props';
 
 /**
  * Rows a person adds and removes, each drawn by the caller in the `row` slot on one grid with the
@@ -108,54 +104,7 @@ import type {
  * built on every render shows every message again on every render.
  */
 const props = withDefaults(
-    defineProps<
-        {
-            /** The rows the field holds, without the empty ones unless `keepEmpty`. */
-            modelValue: T[];
-            /** Makes a new row. */
-            create: () => T;
-            /** The columns: their headings, their controls' names and their grid tracks. */
-            columns: readonly RepeatableRowsColumn[];
-            /** The fewest rows: at this many every remove button is disabled. */
-            min?: number;
-            /** The most rows: at this many the add button is disabled. */
-            max?: number;
-            /** A row's name in the remove button and the announcements; none when it gives ''. */
-            rowLabel?: (row: T, index: number) => string;
-            /** Run on every change, over every row on screen, in order. */
-            validate?: (rows: T[]) => (RowErrors | undefined)[];
-            /** Whether a row counts as empty; no row does when not given. */
-            isEmpty?: (row: T) => boolean;
-            /** Emits an empty row too. */
-            keepEmpty?: boolean;
-            /** Draws a handle before each row that moves it. */
-            reorder?: boolean;
-            /** Draws a move-up and a move-down button before every row's remove button. */
-            moveButtons?: boolean;
-            /** Reads the text view; with `format`, it turns the text view on. */
-            parse?: (text: string) => RepeatableRowsParse<T>;
-            /** Writes the rows as the text view's text. */
-            format?: (rows: T[]) => string;
-            /** The field's name, for the group, the view switch and the text view. */
-            label?: string;
-            /** What the empty state says; the label contract's line when not given. */
-            emptyText?: string;
-            /** Disables every control the family draws, and the built-in pair's fields. */
-            disabled?: boolean;
-            /**
-             * Messages a server gave, by the row's index in the value (or by `rowKey`), shown until
-             * that row changes. A new object shows its messages again and the same object does not,
-             * so hold it in state: an object literal built on every render re-shows them each time.
-             */
-            errors?: Readonly<Record<string | number, RowErrors>>;
-            /**
-             * Matches `errors` by this key instead of the row's index in the value. A number is compared
-             * as text, so a numeric id matches the key `errors` holds it under.
-             */
-            rowKey?: (row: T) => string | number;
-            class?: string;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<RepeatableRowsProps<T> & /* @vue-ignore */ ElementPassThrough>(),
     {
         min: undefined,
         max: undefined,

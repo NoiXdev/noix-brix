@@ -108,7 +108,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["PageHeaderProps"],
     "example": "<script setup lang=\"ts\">\nimport { Badge, Button, PageHeader } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <PageHeader title=\"#1042 Brake service\" back-to=\"/jobs\" back-label=\"Jobs\">\n        <template #badges>\n            <Badge tone=\"info\">On the bench</Badge>\n        </template>\n        <template #actions>\n            <Button>Mark ready</Button>\n        </template>\n    </PageHeader>\n</template>\n"
   },
   "react": {
@@ -229,7 +229,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["PageHeaderProps"],
     "example": "import { Badge, Button, PageHeader } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <PageHeader\n            title=\"#1042 Brake service\"\n            backTo=\"/jobs\"\n            backLabel=\"Jobs\"\n            badges={<Badge tone=\"info\">On the bench</Badge>}\n            actions={<Button>Mark ready</Button>}\n        />\n    );\n}\n"
   }
 }

@@ -322,7 +322,7 @@
         "exposed": []
       }
     ],
-    "types": ["TaskItem"],
+    "types": ["TaskItem", "TaskListProps", "TaskTrayProps"],
     "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport { TaskList, type TaskItem } from '@noix-dev/brix-vue';\n\nconst tasks = ref<TaskItem[]>([\n    {\n        id: 'photos',\n        name: 'Uploading photos for job 1042',\n        state: 'running',\n        value: 9.6,\n        max: 31,\n        readout: '9.6 MB of 31 MB',\n        pausable: true,\n    },\n    { id: 'catalogue', name: 'Importing the parts catalogue', state: 'running' },\n    {\n        id: 'invoices',\n        name: 'Exporting the March invoices',\n        state: 'failed',\n        error: 'The archive refused the file.',\n    },\n]);\n\nconst set = (id: string, state: TaskItem['state']) =>\n    (tasks.value = tasks.value.map((task) => (task.id === id ? { ...task, state } : task)));\n</script>\n\n<template>\n    <TaskList\n        :items=\"tasks\"\n        @cancel=\"(id) => set(id, 'cancelled')\"\n        @pause=\"(id) => set(id, 'paused')\"\n        @resume=\"(id) => set(id, 'running')\"\n        @retry=\"(id) => set(id, 'queued')\"\n        @remove=\"(id) => (tasks = tasks.filter((task) => task.id !== id))\"\n    />\n</template>\n"
   },
   "react": {
@@ -735,7 +735,7 @@
         "exposed": []
       }
     ],
-    "types": ["TaskItem"],
+    "types": ["TaskItem", "TaskListProps", "TaskTrayProps"],
     "example": "import { useState } from 'react';\nimport { TaskList, type TaskItem } from '@noix-dev/brix-react';\n\nconst START: TaskItem[] = [\n    {\n        id: 'photos',\n        name: 'Uploading photos for job 1042',\n        state: 'running',\n        value: 9.6,\n        max: 31,\n        readout: '9.6 MB of 31 MB',\n        pausable: true,\n    },\n    { id: 'catalogue', name: 'Importing the parts catalogue', state: 'running' },\n    {\n        id: 'invoices',\n        name: 'Exporting the March invoices',\n        state: 'failed',\n        error: 'The archive refused the file.',\n    },\n];\n\nexport function Example() {\n    const [tasks, setTasks] = useState(START);\n    const set = (id: string, state: TaskItem['state']) =>\n        setTasks((all) => all.map((task) => (task.id === id ? { ...task, state } : task)));\n    return (\n        <TaskList\n            items={tasks}\n            onCancel={(id) => set(id, 'cancelled')}\n            onPause={(id) => set(id, 'paused')}\n            onResume={(id) => set(id, 'running')}\n            onRetry={(id) => set(id, 'queued')}\n            onRemove={(id) => setTasks((all) => all.filter((task) => task.id !== id))}\n        />\n    );\n}\n"
   }
 }

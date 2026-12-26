@@ -20,6 +20,7 @@ import {
     type RecipientFieldGroupEntry,
 } from './recipientFieldGroup';
 import { RECIPIENT_COPY, RECIPIENT_GROUP_DRAGGING, RECIPIENT_SR } from './recipientFieldClasses';
+import type { RecipientFieldGroupProps } from './props';
 
 /**
  * Joins recipient fields (To, Cc and Bcc), so that a recipient moves from one to another by a
@@ -39,7 +40,7 @@ import { RECIPIENT_COPY, RECIPIENT_GROUP_DRAGGING, RECIPIENT_SR } from './recipi
  * previous or next field that takes it, in document order; the move is said by the field it went
  * to and focus follows the chip. At the first and the last such field nothing happens.
  */
-const props = defineProps<{ class?: string } & /* @vue-ignore */ ElementPassThrough>();
+const props = defineProps<RecipientFieldGroupProps & /* @vue-ignore */ ElementPassThrough>();
 
 defineSlots<{
     /** The fields, laid out in elements of your own. */

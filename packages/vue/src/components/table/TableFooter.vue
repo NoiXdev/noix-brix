@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { TableFooterProps } from './props';
 
 /**
  * The footer of a table, for rows such as totals.
@@ -9,11 +9,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  * @slot default - - The footer's rows.
  */
 
-const props = defineProps<
-    {
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<TableFooterProps & /* @vue-ignore */ ElementPassThrough>();
 </script>
 
 <template>

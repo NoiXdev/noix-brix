@@ -18,7 +18,6 @@ import {
     pieSlicePath,
 } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, ref, useId, useSlots, watch } from 'vue';
-import type { HTMLAttributes } from 'vue';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { CHART_MARK_FOCUS, READOUT, READOUT_HEADING, READOUT_VALUE } from '../../lib/chartReadout';
@@ -70,6 +69,7 @@ import {
     PIE_OTHER,
     PIE_SLICE,
 } from './pieChartClasses';
+import type { PieChartProps } from './props';
 
 /**
  * A pie, or a donut with `hole`: the parts of one whole as slices, clockwise from twelve in the
@@ -103,54 +103,19 @@ import {
  * error. Right to left the slices run anticlockwise and the legend sits on the inline end, as
  * always. Nothing moves: the lift is not animated.
  */
-const props = withDefaults(
-    defineProps<
-        {
-            /** The parts, in the order they are drawn. */
-            slices: PieSlice[];
-            /** The chart's name, which the group, the table's caption and the summary carry. */
-            label: string;
-            /** `true` draws a donut, a hole at 62 % of the radius; a number is its own share. */
-            hole?: boolean | number;
-            /** The most marks drawn, "Other" counted; between 2 and 6, and 6 when not given. */
-            maxCategories?: number;
-            /** Turns a value into text; the number in `locale` when not given. */
-            formatValue?: (value: number) => string;
-            /** The word under the total in a donut's hole; "Total" when not given. */
-            caption?: string;
-            /** `toggle` adds the Chart and Table choice; the table is always behind the drawing. */
-            table?: 'hidden' | 'toggle';
-            /** Prints the data table under the drawing. */
-            printTable?: boolean;
-            /** Draws the loading look; the chart is busy. */
-            loading?: boolean;
-            /** Draws the chart's error in its place, the caller's words. */
-            error?: string;
-            /** The summary a screen reader hears, in place of the one the chart computes. */
-            summary?: string;
-            /**
-             * The locale numbers and shares are written in; the provided language
-             * (`createUiLanguage`) when not given, else the runtime's own.
-             */
-            locale?: string;
-            /** Merged over the root's own classes, through `tailwind-merge`. */
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    {
-        hole: false,
-        maxCategories: 6,
-        formatValue: undefined,
-        caption: undefined,
-        table: 'hidden',
-        printTable: false,
-        loading: false,
-        error: undefined,
-        summary: undefined,
-        locale: undefined,
-        class: undefined,
-    },
-);
+const props = withDefaults(defineProps<PieChartProps & /* @vue-ignore */ ElementPassThrough>(), {
+    hole: false,
+    maxCategories: 6,
+    formatValue: undefined,
+    caption: undefined,
+    table: 'hidden',
+    printTable: false,
+    loading: false,
+    error: undefined,
+    summary: undefined,
+    locale: undefined,
+    class: undefined,
+});
 
 const emit = defineEmits<{
     /** A slice was pressed, by Enter, Space or a click; "Other" hands back what it holds. */

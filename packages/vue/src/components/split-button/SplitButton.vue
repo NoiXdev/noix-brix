@@ -9,7 +9,7 @@ import { Button } from '../button';
 import { reasonButtonClass, reasonOf } from '../button/busy';
 import { ChevronDownIcon } from '../icon';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
-import type { SplitButtonItem } from './splitButtonItem';
+import type { SplitButtonProps } from './props';
 
 /**
  * A filled primary pill with an arrow joined to it: the main part runs `primary`, the arrow
@@ -78,36 +78,12 @@ import type { SplitButtonItem } from './splitButtonItem';
  * The arrow's glyph is `trigger-icon`, a named slot (ADR 0013), and its accessible name is
  * `menuLabel`, falling back to the contract's `moreActions`.
  */
-const props = withDefaults(
-    defineProps<
-        {
-            /** What the main part of the button runs: a `value` and a `label`. */
-            primary: SplitButtonItem;
-            /**
-             * The alternatives the arrow's menu offers, each a `value` and a `label`, optionally with
-             * a hint. With none it is one plain button.
-             */
-            items: SplitButtonItem[];
-            /** Greys both parts out; nothing can be chosen. */
-            disabled?: boolean;
-            /**
-             * A request the main part started is running: the main part is busy and ignores presses,
-             * and the arrow fades and opens nothing.
-             */
-            loading?: boolean;
-            /**
-             * Disables both parts and says why: focusable, presses refused, faded at half strength,
-             * the reason a description. Wins over `disabled` and `loading`.
-             */
-            disabledReason?: string;
-            /** Prefix of the test ids: `{testid}`, `{testid}-menu`, `{testid}-item-{value}`. */
-            testid: string;
-            /** Accessible name of the arrow, which has no text of its own. Defaults to the contract's `moreActions`. */
-            menuLabel?: string;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    { disabled: false, loading: false, disabledReason: undefined, menuLabel: undefined },
-);
+const props = withDefaults(defineProps<SplitButtonProps & /* @vue-ignore */ ElementPassThrough>(), {
+    disabled: false,
+    loading: false,
+    disabledReason: undefined,
+    menuLabel: undefined,
+});
 
 const emit = defineEmits<{
     /** Called with the value of what was chosen: the primary's when the main part is pressed. */

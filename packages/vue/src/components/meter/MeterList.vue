@@ -8,7 +8,6 @@ import {
     readMeter,
 } from '@noix-dev/brix-core';
 import { computed, useAttrs, useId } from 'vue';
-import type { HTMLAttributes } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
@@ -21,7 +20,6 @@ import {
     METER_BAR_SHARE_ALONE,
     meterBarFillClass,
     meterBarTrackClass,
-    type MeterBarSize,
 } from './meterBarClasses';
 import {
     METER_ITEM_LABEL,
@@ -39,7 +37,7 @@ import {
     METER_ROW_TRACK,
     METER_ROW_VALUE,
 } from './meterClasses';
-import type { MeterItem } from './meterItem';
+import type { MeterListProps } from './props';
 
 /**
  * A meter list: the meter's bar option by option, for results counted per option (answers to a
@@ -76,41 +74,7 @@ import type { MeterItem } from './meterItem';
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
-    defineProps<
-        {
-            /** The options, drawn in the order given. */
-            items: MeterItem[];
-            /** The list's name and the head's start, the caller's own text. */
-            label?: string;
-            /** Text on the head's end side, such as "87 answers". */
-            total?: string;
-            /** What every share is taken of; the sum of the counts when not given. */
-            outOf?: number;
-            /** Marks every option with the highest count above 0. */
-            markLeading?: boolean;
-            /** `stacked`, a meter per option; `inline`, the options on one aligned grid. */
-            layout?: 'stacked' | 'inline';
-            /** What each option shows beside its bar; the value text always carries both. */
-            readout?: 'both' | 'value' | 'share' | 'none';
-            /** Written after every count, after a no-break space. */
-            unit?: string;
-            /** Turns a count into text; the number in `locale` when not given. `unit` still follows. */
-            format?: (value: number) => string;
-            /**
-             * The locale counts and shares are written in; the provided language
-             * (`createUiLanguage`) when not given, else the runtime's own.
-             */
-            locale?: string;
-            /** Every option's fill, unless the option names its own: one of the badge's state tones. */
-            tone?: StateTone;
-            /** A custom property's name for every option's fill; wins over `tone`. */
-            role?: string;
-            /** `md` draws each track 8px tall, `sm` 4px. */
-            size?: MeterBarSize;
-            /** Merged over the root's own classes, through `tailwind-merge`. */
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>
-    >(),
+    defineProps<MeterListProps & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>>(),
     {
         label: undefined,
         total: undefined,

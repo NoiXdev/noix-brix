@@ -18,7 +18,7 @@ import {
     type CommentLevel,
 } from './commentLevels';
 
-type CommentComposerProps = Omit<
+export type CommentComposerProps = Omit<
     ComponentProps<'div'>,
     'children' | 'defaultValue' | 'onSubmit'
 > & {

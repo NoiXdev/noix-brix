@@ -4,7 +4,9 @@
  * can be shut.
  */
 export { TreeNav } from './TreeNav';
+export type { TreeNavProps } from './TreeNav';
 export { TreeNavSection } from './TreeNavSection';
+export type { TreeNavSectionProps } from './TreeNavSection';
 export type {
     TreeNavMoveAnswer,
     TreeNavMoveRequest,

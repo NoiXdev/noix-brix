@@ -151,7 +151,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["BlockingScreenProps"],
     "example": "<script setup lang=\"ts\">\nimport { BlockingScreen } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <BlockingScreen\n        title=\"Back shortly\"\n        message=\"The booking system is being serviced. Bookings made before 09:00 are safe.\"\n    />\n</template>\n"
   },
   "react": {
@@ -308,7 +308,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["BlockingScreenProps"],
     "example": "import { BlockingScreen } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <BlockingScreen\n            title=\"Back shortly\"\n            message=\"The booking system is being serviced. Bookings made before 09:00 are safe.\"\n        />\n    );\n}\n"
   }
 }

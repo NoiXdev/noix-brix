@@ -3,6 +3,7 @@
  * handle or by keyboard, with one selected row and buttons of their own.
  */
 export { default as SortableTree } from './SortableTree.vue';
+export type { SortableTreeProps } from './props';
 export type {
     SortableTreeAction,
     SortableTreeMoveAnswer,

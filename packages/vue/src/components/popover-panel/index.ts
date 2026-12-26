@@ -3,3 +3,4 @@
 // does the same from the package barrel. It owns the popover engine, so nothing that composes it
 // imports reka-ui.
 export { default as PopoverPanel } from './PopoverPanel.vue';
+export type { PopoverPanelProps } from './props';

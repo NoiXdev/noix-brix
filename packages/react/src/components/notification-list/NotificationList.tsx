@@ -14,7 +14,10 @@ import type { Notification, NotificationFilter } from './notifications';
 // types reads this file.
 declare const process: { env: { NODE_ENV?: string } };
 
-type NotificationListProps = Omit<ComponentPropsWithRef<'button'>, 'children' | 'onChange'> & {
+export type NotificationListProps = Omit<
+    ComponentPropsWithRef<'button'>,
+    'children' | 'onChange'
+> & {
     /** The notifications to list, in order; the unread count on the trigger is taken from them. */
     items: Notification[];
     /**

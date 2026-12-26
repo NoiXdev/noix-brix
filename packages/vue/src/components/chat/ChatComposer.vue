@@ -1,14 +1,6 @@
 <script setup lang="ts">
-import {
-    CHAT_LABELS,
-    formatLabel,
-    type ChatAttachment,
-    type ChatKey,
-    type ChatMessageItem,
-    type ChatQuote,
-} from '@noix-dev/brix-core';
+import { CHAT_LABELS, formatLabel, type ChatAttachment, type ChatKey } from '@noix-dev/brix-core';
 import { computed, nextTick, onMounted, ref, useAttrs, useId, watch } from 'vue';
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useListened } from '../../lib/listened';
@@ -17,7 +9,7 @@ import { Button } from '../button';
 import { CommentAttachment } from '../comments';
 import { isBlankBody } from '../comments/commentBody';
 import { AtSignIcon, PenLineIcon, XIcon } from '../icon';
-import { RichEditor, type RichEditorExposed, type RichEditorMentions } from '../rich-editor';
+import { RichEditor, type RichEditorExposed } from '../rich-editor';
 import { TextLimitCounter, textLength, textLimitState } from '../textarea';
 import {
     CHAT_COMPOSER,
@@ -40,6 +32,7 @@ import {
     CHAT_COMPOSER_SEND_WORD,
     CHAT_COMPOSER_STAGED,
 } from './chatClasses';
+import type { ChatComposerProps } from './props';
 
 /**
  * The box a chat message is written in: `CommentComposer`'s box, a header bar while replying or
@@ -82,37 +75,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<
-        {
-            /**
-             * The message as HTML: `''` while it is empty, as the editor reports it (and a
-             * caller clearing it writes `''`).
-             */
-            modelValue: string;
-            /** The editor's name and placeholder: "Message Workshop team". */
-            label: string;
-            /** The rich editor's mention list. */
-            mentions?: RichEditorMentions;
-            /** The message being answered: draws the bar. */
-            replyTo?: ChatQuote | null;
-            /** The reader's message being edited: draws the bar and fills the box. */
-            editing?: ChatMessageItem | null;
-            /** The files the caller has taken for the next message. */
-            attachments?: readonly ChatAttachment[];
-            /** Characters of the HTML, as the server measures them. With it, a counter. */
-            limit?: number;
-            /** Enter sends and Shift+Enter breaks the line; false on a phone. */
-            enterSends?: boolean;
-            /** Draws "Enter to send, Shift+Enter for a new line" in the footer. */
-            hint?: boolean;
-            /** The caller's in-flight flag: nothing is sent while it is true. */
-            busy?: boolean;
-            /** Fades the box whole and makes the editor read-only. */
-            disabled?: boolean;
-            /** Why the reader cannot write here; wins over `disabled` and keeps the editor a stop. */
-            disabledReason?: string;
-            /** Merged over the root's own classes, through `tailwind-merge`. */
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'onSubmit' | 'onCancel'>
+        ChatComposerProps & /* @vue-ignore */ Omit<ElementPassThrough, 'onSubmit' | 'onCancel'>
     >(),
     {
         mentions: undefined,

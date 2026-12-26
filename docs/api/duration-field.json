@@ -94,7 +94,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["DurationFieldProps"],
     "example": "<script setup lang=\"ts\">\nimport { DurationField, FormField } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst minutes = ref<number | null>(90);\nconst refusal = ref<string | null>(null);\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Labour time\" :error=\"refusal ?? undefined\">\n        <DurationField\n            v-bind=\"attrs\"\n            v-model=\"minutes\"\n            :max=\"720\"\n            @refusal-change=\"refusal = $event\"\n        />\n    </FormField>\n</template>\n"
   },
   "react": {
@@ -179,7 +179,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["DurationFieldProps"],
     "example": "import { DurationField, FormField } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [minutes, setMinutes] = useState<number | null>(90);\n    const [refusal, setRefusal] = useState<string | null>(null);\n    return (\n        <FormField label=\"Labour time\" error={refusal ?? undefined}>\n            {(field) => (\n                <DurationField\n                    {...field.attrs}\n                    value={minutes}\n                    onValueChange={setMinutes}\n                    max={720}\n                    onRefusalChange={setRefusal}\n                />\n            )}\n        </FormField>\n    );\n}\n"
   }
 }

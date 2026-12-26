@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import type { DropdownMenuSeparatorProps } from 'reka-ui';
-import type { HTMLAttributes } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
 import { DropdownMenuSeparator } from 'reka-ui';
 import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { MenuSeparatorProps } from './props';
 
 /**
  * A hairline between two groups of rows. It is not a row: reka gives it `role="separator"`
@@ -14,11 +13,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  * depends on): the groups are named by their rows' own text. It runs to the panel's edge
  * (`-mx-1` cancels the panel's `p-1`) the way `SelectSeparator` does.
  */
-const props = defineProps<
-    DropdownMenuSeparatorProps & {
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<MenuSeparatorProps & /* @vue-ignore */ ElementPassThrough>();
 
 const delegatedProps = reactiveOmit(props, 'class');
 </script>

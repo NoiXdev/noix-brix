@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { TREE_NAV_LABELS, formatLabel } from '@noix-dev/brix-core';
-import type { HTMLAttributes, Ref } from 'vue';
+import type { Ref } from 'vue';
 import { computed, inject, provide, ref, shallowRef, useId } from 'vue';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { cn } from '../../lib/cn';
@@ -24,6 +24,7 @@ import {
     TREE_NAV_TOGGLE_SHUT,
 } from './treeNavClasses';
 import { TREE_NAV_SECTION, type TreeNavTotal } from './treeNavContext';
+import type { TreeNavSectionProps } from './props';
 
 /**
  * One tree under its heading, one per account: the navigation section's band, whose title names
@@ -41,13 +42,7 @@ import { TREE_NAV_SECTION, type TreeNavTotal } from './treeNavContext';
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<
-    {
-        /** The heading, and the tree's name. */
-        title: string;
-        /** Whether the heading shuts and opens the tree. */
-        collapsible?: boolean;
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>
+    TreeNavSectionProps & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>
 >();
 
 /** Whether a collapsible section is shut. */

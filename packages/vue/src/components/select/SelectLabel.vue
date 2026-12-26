@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import type { ElementPassThrough } from '../../lib/passThrough';
-import type { SelectLabelProps } from 'reka-ui';
-import type { HTMLAttributes } from 'vue';
 import { SelectLabel } from 'reka-ui';
 import { cn } from '../../lib/cn';
+import type { SelectLabelProps } from './props';
 
 /**
  * The name of the `SelectGroup` it sits in.
@@ -11,9 +10,7 @@ import { cn } from '../../lib/cn';
  * @slot default - - The label's text.
  */
 
-const props = defineProps<
-    SelectLabelProps & { class?: HTMLAttributes['class'] } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<SelectLabelProps & /* @vue-ignore */ ElementPassThrough>();
 </script>
 
 <template>

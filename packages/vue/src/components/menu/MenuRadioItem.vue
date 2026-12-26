@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { DropdownMenuRadioItemEmits, DropdownMenuRadioItemProps } from 'reka-ui';
-import { useAttrs, type HTMLAttributes } from 'vue';
+import type { DropdownMenuRadioItemEmits } from 'reka-ui';
+import { useAttrs } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
 import { DropdownMenuItemIndicator, DropdownMenuRadioItem, useForwardPropsEmits } from 'reka-ui';
 import { cn } from '../../lib/cn';
@@ -9,6 +9,7 @@ import { CheckIcon } from '../icon';
 import { useHoldMenuTrigger } from './menuReturn';
 import { menuRowClass, menuTickLayoutClass } from './menuClasses';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { MenuRadioItemProps } from './props';
 
 /**
  * One choice of a set, inside a `MenuRadioGroup`: the label, and a tick at the right of the
@@ -22,11 +23,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<
-    DropdownMenuRadioItemProps & {
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<MenuRadioItemProps & /* @vue-ignore */ ElementPassThrough>();
 const emits = defineEmits<DropdownMenuRadioItemEmits>();
 
 defineSlots<{

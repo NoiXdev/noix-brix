@@ -26,15 +26,11 @@
  *
  * @slot default - - The box's content.
  */
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { BoxProps } from './props';
 
-const props = defineProps<
-    {
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<BoxProps & /* @vue-ignore */ ElementPassThrough>();
 </script>
 
 <template>

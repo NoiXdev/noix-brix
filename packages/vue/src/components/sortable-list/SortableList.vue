@@ -50,6 +50,7 @@ import {
     SORTABLE_SLOT,
 } from './sortableListClasses';
 import { useSortableGroup } from './sortableGroup';
+import type { SortableListProps } from './props';
 
 /**
  * A list a person puts in order, by a pointer or by keyboard on each row's handle and, with
@@ -97,23 +98,7 @@ import { useSortableGroup } from './sortableGroup';
  * `listId`, or with no group around it, nothing changes.
  */
 const props = withDefaults(
-    defineProps<
-        {
-            /** The items in their current order. The caller owns it and takes the new one from `reorder`. */
-            items: readonly T[];
-            /** Names the list for a screen reader. */
-            label: string;
-            /** The ground the list sits on: rows are divided by a rule on a `card`, not in a `popover`. */
-            surface?: 'card' | 'popover';
-            /** Draws a move-up and a move-down button at the end of every free row. */
-            moveButtons?: boolean;
-            /** Joins the nearest `SortableGroup`; without one, nothing changes. */
-            listId?: string;
-            /** What an empty list in a group says; the label contract's line when not given. */
-            emptyText?: string;
-            class?: string;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<SortableListProps<T> & /* @vue-ignore */ ElementPassThrough>(),
     {
         surface: 'card',
         moveButtons: false,

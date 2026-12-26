@@ -197,7 +197,14 @@
         "exposed": []
       }
     ],
-    "types": ["TreeNavMoveAnswer", "TreeNavMoveRequest", "TreeNavRow", "TreeNavRowEndProps"],
+    "types": [
+      "TreeNavMoveAnswer",
+      "TreeNavMoveRequest",
+      "TreeNavRow",
+      "TreeNavRowEndProps",
+      "TreeNavProps",
+      "TreeNavSectionProps"
+    ],
     "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport { NavSidebar, TreeNav, TreeNavSection, type TreeNavRow } from '@noix-dev/brix-vue';\n\nconst rows: TreeNavRow[] = [\n    { key: 'inbox', label: 'Inbox', to: '/mail/inbox', count: 3, strong: true },\n    { key: 'drafts', label: 'Drafts', to: '/mail/drafts' },\n    { key: 'sent', label: 'Sent', to: '/mail/sent' },\n    { key: 'suppliers', label: 'Suppliers', to: '/mail/suppliers' },\n    { key: 'tyres', parentKey: 'suppliers', label: 'Tyres', to: '/mail/tyres', count: 2 },\n    { key: 'bench', label: 'Bench notes', to: '/mail/bench' },\n];\nconst open = ref<string[]>([]);\n</script>\n\n<template>\n    <NavSidebar aria-label=\"Mail\">\n        <TreeNavSection title=\"Front desk\">\n            <TreeNav v-model:open=\"open\" :rows=\"rows\" current=\"inbox\" />\n        </TreeNavSection>\n    </NavSidebar>\n</template>\n"
   },
   "react": {
@@ -448,7 +455,14 @@
         "exposed": []
       }
     ],
-    "types": ["TreeNavMoveAnswer", "TreeNavMoveRequest", "TreeNavRow", "TreeNavRowEndProps"],
+    "types": [
+      "TreeNavProps",
+      "TreeNavSectionProps",
+      "TreeNavMoveAnswer",
+      "TreeNavMoveRequest",
+      "TreeNavRow",
+      "TreeNavRowEndProps"
+    ],
     "example": "import { useState } from 'react';\nimport { NavSidebar, TreeNav, TreeNavSection, type TreeNavRow } from '@noix-dev/brix-react';\n\nconst rows: TreeNavRow[] = [\n    { key: 'inbox', label: 'Inbox', to: '/mail/inbox', count: 3, strong: true },\n    { key: 'drafts', label: 'Drafts', to: '/mail/drafts' },\n    { key: 'sent', label: 'Sent', to: '/mail/sent' },\n    { key: 'suppliers', label: 'Suppliers', to: '/mail/suppliers' },\n    { key: 'tyres', parentKey: 'suppliers', label: 'Tyres', to: '/mail/tyres', count: 2 },\n    { key: 'bench', label: 'Bench notes', to: '/mail/bench' },\n];\n\nexport function Example() {\n    const [open, setOpen] = useState<string[]>([]);\n    return (\n        <NavSidebar\n            aria-label=\"Mail\"\n            onNavigate={(to, event) => {\n                event.preventDefault();\n                window.history.pushState(null, '', to);\n            }}\n        >\n            <TreeNavSection title=\"Front desk\">\n                <TreeNav rows={rows} current=\"inbox\" open={open} onOpenChange={setOpen} />\n            </TreeNavSection>\n        </NavSidebar>\n    );\n}\n"
   }
 }

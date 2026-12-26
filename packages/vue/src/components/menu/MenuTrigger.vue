@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { DropdownMenuTriggerProps } from 'reka-ui';
 import { DropdownMenuTrigger, useForwardProps } from 'reka-ui';
 import type { ButtonPassThrough } from '../../lib/passThrough';
+import type { MenuTriggerProps } from './props';
 
 /**
  * The element that opens a menu, inside a `MenuRoot`. Pass `as-child` to make your own button
@@ -14,7 +14,7 @@ import type { ButtonPassThrough } from '../../lib/passThrough';
  * @slot default - - The trigger's content, or with `as-child` the button that becomes the trigger.
  */
 const props = defineProps<
-    DropdownMenuTriggerProps & /* @vue-ignore */ Omit<ButtonPassThrough, 'disabled'>
+    MenuTriggerProps & /* @vue-ignore */ Omit<ButtonPassThrough, 'disabled'>
 >();
 
 const forwarded = useForwardProps(props);

@@ -124,7 +124,7 @@
         "exposed": []
       }
     ],
-    "types": ["FormFieldLabelVariant", "FormFieldSlotProps"],
+    "types": ["FormFieldLabelVariant", "FormFieldSlotProps", "FormFieldProps"],
     "example": "<script setup lang=\"ts\">\nimport { FormField, Input } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Frame size\" required hint=\"As printed on the frame\">\n        <Input v-bind=\"attrs\" />\n    </FormField>\n</template>\n"
   },
   "react": {
@@ -254,7 +254,7 @@
         "exposed": []
       }
     ],
-    "types": ["FormFieldLabelVariant", "FormFieldSlotProps"],
+    "types": ["FormFieldProps", "FormFieldLabelVariant", "FormFieldSlotProps"],
     "example": "import { FormField, Input } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <FormField label=\"Frame size\" required hint=\"As printed on the frame\">\n            {(field) => <Input {...field.attrs} />}\n        </FormField>\n    );\n}\n"
   }
 }

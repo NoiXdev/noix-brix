@@ -65,7 +65,7 @@
         "exposed": []
       }
     ],
-    "types": ["ChangeEntry", "ChangeList"],
+    "types": ["ChangeEntry", "ChangeList", "ChangeDiffProps"],
     "example": "<script setup lang=\"ts\">\nimport { ChangeDiff, type ChangeEntry } from '@noix-dev/brix-vue';\n\nconst changes: ChangeEntry[] = [\n    { field: 'Status', before: 'Waiting for part', after: 'Ready' },\n    { field: 'Quote', before: '84.00', after: '96.50' },\n    { field: 'Pick-up note', before: 'Call before noon', after: null },\n    {\n        field: 'Parts',\n        list: {\n            kept: ['Chain, 11-speed'],\n            removed: ['Brake pads, front'],\n            added: ['Brake pads, rear'],\n        },\n    },\n];\n</script>\n\n<template>\n    <ChangeDiff :changes=\"changes\" />\n</template>\n"
   },
   "react": {
@@ -132,7 +132,7 @@
         "exposed": []
       }
     ],
-    "types": ["ChangeEntry", "ChangeList"],
+    "types": ["ChangeDiffProps", "ChangeEntry", "ChangeList"],
     "example": "import { ChangeDiff, type ChangeEntry } from '@noix-dev/brix-react';\n\nconst changes: ChangeEntry[] = [\n    { field: 'Status', before: 'Waiting for part', after: 'Ready' },\n    { field: 'Quote', before: '84.00', after: '96.50' },\n    { field: 'Pick-up note', before: 'Call before noon', after: null },\n    {\n        field: 'Parts',\n        list: {\n            kept: ['Chain, 11-speed'],\n            removed: ['Brake pads, front'],\n            added: ['Brake pads, rear'],\n        },\n    },\n];\n\nexport function Example() {\n    return <ChangeDiff changes={changes} />;\n}\n"
   }
 }

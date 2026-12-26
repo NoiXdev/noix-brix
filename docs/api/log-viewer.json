@@ -148,7 +148,7 @@
         "exposed": []
       }
     ],
-    "types": ["LogLine", "LogTone"],
+    "types": ["LogLine", "LogTone", "LogViewerProps"],
     "example": "<script setup lang=\"ts\">\nimport { LogViewer, type LogLine } from '@noix-dev/brix-vue';\n\nconst lines: LogLine[] = [\n    { kind: 'heading', text: 'Stock count import' },\n    'info  Read 412 rows from the shelf scan',\n    'info  Matched 398 parts by their number',\n    { text: 'warn  Chain, 11-speed: counted twice', tone: 'warning' },\n    'info  Brake pads, front: 24 on hand',\n    { text: 'ok    Import finished', tone: 'success' },\n];\n</script>\n\n<template>\n    <LogViewer :lines=\"lines\" label=\"Stock count import\" />\n</template>\n"
   },
   "react": {
@@ -305,7 +305,7 @@
         "exposed": []
       }
     ],
-    "types": ["LogLine", "LogTone"],
+    "types": ["LogViewerProps", "LogLine", "LogTone"],
     "example": "import { LogViewer, type LogLine } from '@noix-dev/brix-react';\n\nconst lines: LogLine[] = [\n    { kind: 'heading', text: 'Stock count import' },\n    'info  Read 412 rows from the shelf scan',\n    'info  Matched 398 parts by their number',\n    { text: 'warn  Chain, 11-speed: counted twice', tone: 'warning' },\n    'info  Brake pads, front: 24 on hand',\n    { text: 'ok    Import finished', tone: 'success' },\n];\n\nexport function Example() {\n    return <LogViewer lines={lines} label=\"Stock count import\" />;\n}\n"
   }
 }

@@ -223,7 +223,17 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": [
+      "TableProps",
+      "TableBodyProps",
+      "TableCaptionProps",
+      "TableCellProps",
+      "TableEmptyProps",
+      "TableFooterProps",
+      "TableHeadProps",
+      "TableHeaderProps",
+      "TableRowProps"
+    ],
     "example": "<script setup lang=\"ts\">\nimport { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Table>\n        <TableHeader>\n            <TableRow>\n                <TableHead>Tag</TableHead>\n                <TableHead>Job</TableHead>\n            </TableRow>\n        </TableHeader>\n        <TableBody>\n            <TableRow>\n                <TableCell>W-1043</TableCell>\n                <TableCell>New chain</TableCell>\n            </TableRow>\n            <TableRow>\n                <TableCell>W-1044</TableCell>\n                <TableCell>Tyre change</TableCell>\n            </TableRow>\n        </TableBody>\n    </Table>\n</template>\n"
   },
   "react": {
@@ -387,7 +397,17 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": [
+      "TableProps",
+      "TableEmptyProps",
+      "TableBodyProps",
+      "TableCaptionProps",
+      "TableCellProps",
+      "TableFooterProps",
+      "TableHeadProps",
+      "TableHeaderProps",
+      "TableRowProps"
+    ],
     "example": "import {\n    Table,\n    TableBody,\n    TableCell,\n    TableHead,\n    TableHeader,\n    TableRow,\n} from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <Table>\n            <TableHeader>\n                <TableRow>\n                    <TableHead>Tag</TableHead>\n                    <TableHead>Job</TableHead>\n                </TableRow>\n            </TableHeader>\n            <TableBody>\n                <TableRow>\n                    <TableCell>W-1043</TableCell>\n                    <TableCell>New chain</TableCell>\n                </TableRow>\n                <TableRow>\n                    <TableCell>W-1044</TableCell>\n                    <TableCell>Tyre change</TableCell>\n                </TableRow>\n            </TableBody>\n        </Table>\n    );\n}\n"
   }
 }

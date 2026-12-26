@@ -11,9 +11,7 @@ import {
     setRuleMatch,
     updateRule,
     type Rule,
-    type RuleField,
     type RuleGroup,
-    type RuleWordsOptions,
 } from '@noix-dev/brix-core';
 import { computed, nextTick, provide, ref, useId, useSlots } from 'vue';
 import { cn } from '../../lib/cn';
@@ -23,6 +21,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
 import { RULE_BUILDER_CONTEXT, type RuleBuilderValueSlotProps } from './context';
 import { RULE_BUILDER } from './ruleBuilderClasses';
 import RuleBuilderGroup from './RuleBuilderGroup.vue';
+import type { RuleBuilderProps } from './props';
 
 /**
  * A rule builder: groups of field, operator and value rules joined by "All of these" or "Any of
@@ -67,39 +66,15 @@ import RuleBuilderGroup from './RuleBuilderGroup.vue';
  * It is a door, `@noix-dev/brix-vue/rule-builder`, because a date rule draws the date field,
  * which carries the date library (ADR 0014).
  */
-const props = withDefaults(
-    defineProps<
-        {
-            /** The rules. Leave it out and the builder keeps its own, starting empty. */
-            modelValue?: RuleGroup;
-            /** The fields a rule can test, listed in this order and grouped by their `group`. */
-            fields: readonly RuleField[];
-            /** How deep groups nest, the outer group being 1: 2 by default, clamped to 1 to 3. */
-            maxDepth?: number;
-            /** Names the builder (its `role="group"`); "All of these" or "Any of these" when not given. */
-            label?: string;
-            /** Draws every rule as its words, at full strength, with no remove or add buttons. */
-            readonly?: boolean;
-            /**
-             * Words a value is read as, in a rule's name and under `readonly`: return `undefined`
-             * to keep the builder's (an option's label, Yes or No, an amount, else the value).
-             */
-            formatValue?: RuleWordsOptions['formatValue'];
-            /** Shows the problems: the message under a rule with no value, and the invalid edges. */
-            invalid?: boolean;
-            class?: string;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    {
-        modelValue: undefined,
-        maxDepth: 2,
-        label: undefined,
-        readonly: false,
-        formatValue: undefined,
-        invalid: false,
-        class: undefined,
-    },
-);
+const props = withDefaults(defineProps<RuleBuilderProps & /* @vue-ignore */ ElementPassThrough>(), {
+    modelValue: undefined,
+    maxDepth: 2,
+    label: undefined,
+    readonly: false,
+    formatValue: undefined,
+    invalid: false,
+    class: undefined,
+});
 
 const emit = defineEmits<{
     /** The whole group, after every change. */

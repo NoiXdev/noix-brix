@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import type { CellPassThrough } from '../../lib/passThrough';
+import type { TableCellProps } from './props';
 
 /**
  * One data cell of a row.
@@ -9,11 +9,7 @@ import type { CellPassThrough } from '../../lib/passThrough';
  * @slot default - - The cell's content.
  */
 
-const props = defineProps<
-    {
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ CellPassThrough
->();
+const props = defineProps<TableCellProps & /* @vue-ignore */ CellPassThrough>();
 </script>
 
 <template>

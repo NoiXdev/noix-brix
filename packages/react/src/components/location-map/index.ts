@@ -5,3 +5,4 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- see the comment above
 /// <reference path="./stylesheet.d.ts" />
 export { LocationMap } from './LocationMap';
+export type { LocationMapProps } from './LocationMap';

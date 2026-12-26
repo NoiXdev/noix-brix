@@ -222,7 +222,7 @@
         "exposed": []
       }
     ],
-    "types": ["DateFieldGuard"],
+    "types": ["DatePickerProps", "UntilDatePickerProps", "DateFieldGuard"],
     "example": "<script setup lang=\"ts\">\nimport { DatePicker } from '@noix-dev/brix-vue/date-picker';\nimport { ref } from 'vue';\n\nconst dropOff = ref('2026-12-10');\n</script>\n\n<template>\n    <DatePicker v-model=\"dropOff\" aria-label=\"Bike drop-off date\" />\n</template>\n"
   },
   "react": {
@@ -509,7 +509,7 @@
         "exposed": []
       }
     ],
-    "types": ["DateFieldGuard"],
+    "types": ["DatePickerProps", "UntilDatePickerProps", "DateFieldGuard"],
     "example": "import { DatePicker } from '@noix-dev/brix-react/date-picker';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [dropOff, setDropOff] = useState('2026-12-10');\n    return (\n        <DatePicker value={dropOff} onValueChange={setDropOff} aria-label=\"Bike drop-off date\" />\n    );\n}\n"
   }
 }

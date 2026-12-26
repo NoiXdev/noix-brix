@@ -68,7 +68,7 @@ import {
     TASK_LIST_TITLE,
 } from './taskListClasses';
 
-type TaskListProps = Omit<
+export type TaskListProps = Omit<
     ComponentPropsWithRef<'div'>,
     'children' | 'onCancel' | 'onPause' | 'onResume' | 'onRetry' | 'onOpen' | 'onRemove'
 > & {

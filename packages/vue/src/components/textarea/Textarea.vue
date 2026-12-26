@@ -1,27 +1,17 @@
 <script setup lang="ts">
-import { useAttrs, type HTMLAttributes } from 'vue';
+import { useAttrs } from 'vue';
 import { useVModel } from '@vueuse/core';
 import { cn } from '../../lib/cn';
 import { useTextFieldModel } from '../../lib/textFieldModel';
 import type { FieldPassThrough } from '../../lib/passThrough';
+import type { TextareaProps } from './props';
 
 /** A multi-line text field that grows with its content. */
 
 // The attributes are bound by hand: the field's own listeners go behind a consumer's, not beside.
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<
-    {
-        class?: HTMLAttributes['class'];
-        /** The text the field starts with when no `v-model` is bound. */
-        defaultValue?: string | number;
-        /**
-         * The field's text. A number is shown as its text; what the field emits is always text, so
-         * a `v-model` binds a `string` (or a `string | number`).
-         */
-        modelValue?: string | number;
-    } & /* @vue-ignore */ FieldPassThrough
->();
+const props = defineProps<TextareaProps & /* @vue-ignore */ FieldPassThrough>();
 
 const emits = defineEmits<{
     /** Called with the field's text after every change. */

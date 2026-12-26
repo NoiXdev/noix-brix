@@ -247,7 +247,7 @@
         "exposed": []
       }
     ],
-    "types": ["MeterItem"],
+    "types": ["MeterItem", "MeterProps", "MeterListProps"],
     "example": "<script setup lang=\"ts\">\nimport { Meter, MeterList, type MeterItem } from '@noix-dev/brix-vue';\n\nconst answers: MeterItem[] = [\n    { id: 'early', label: '08:00 to 12:00', value: 41 },\n    { id: 'midday', label: '09:00 to 14:00', value: 27 },\n    { id: 'late', label: '10:00 to 16:00', value: 15 },\n    { id: 'closed', label: 'Closed on Saturdays', value: 4 },\n];\n</script>\n\n<template>\n    <Meter label=\"Bench hours booked this week\" :value=\"31\" :max=\"40\" unit=\"h\" />\n    <MeterList label=\"Saturday opening hours\" :items=\"answers\" />\n</template>\n"
   },
   "react": {
@@ -489,7 +489,7 @@
         "exposed": []
       }
     ],
-    "types": ["MeterItem"],
+    "types": ["MeterProps", "MeterListProps", "MeterItem"],
     "example": "import { Meter, MeterList, type MeterItem } from '@noix-dev/brix-react';\n\nconst answers: MeterItem[] = [\n    { id: 'early', label: '08:00 to 12:00', value: 41 },\n    { id: 'midday', label: '09:00 to 14:00', value: 27 },\n    { id: 'late', label: '10:00 to 16:00', value: 15 },\n    { id: 'closed', label: 'Closed on Saturdays', value: 4 },\n];\n\nexport function Example() {\n    return (\n        <>\n            <Meter label=\"Bench hours booked this week\" value={31} max={40} unit=\"h\" />\n            <MeterList label=\"Saturday opening hours\" items={answers} />\n        </>\n    );\n}\n"
   }
 }

@@ -101,7 +101,7 @@ export interface LineThreshold {
     lineStyle?: 'dashed' | 'dotted' | 'solid';
 }
 
-type LineChartProps = Omit<ComponentProps<'div'>, 'children'> & {
+export type LineChartProps = Omit<ComponentProps<'div'>, 'children'> & {
     /** The x position of every value, shared by every series, ascending. */
     timestamps: (number | string | Date)[];
     /** The lines, in order. */

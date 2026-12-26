@@ -90,7 +90,7 @@
         "exposed": []
       }
     ],
-    "types": ["StatusDotTone"],
+    "types": ["StatusDotTone", "StatusDotProps"],
     "example": "<script setup lang=\"ts\">\nimport { StatusDot } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <StatusDot label=\"Server\" tone=\"success\" />\n    <StatusDot label=\"Live updates\" tone=\"danger\" />\n    <StatusDot label=\"Brake service\" :tone=\"{ colour: '#f97316' }\" />\n</template>\n"
   },
   "react": {
@@ -175,7 +175,7 @@
         "exposed": []
       }
     ],
-    "types": ["StatusDotTone"],
+    "types": ["StatusDotTone", "StatusDotProps"],
     "example": "import { StatusDot } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <>\n            <StatusDot label=\"Server\" tone=\"success\" />\n            <StatusDot label=\"Live updates\" tone=\"danger\" />\n            <StatusDot label=\"Brake service\" tone={{ colour: '#f97316' }} />\n        </>\n    );\n}\n"
   }
 }

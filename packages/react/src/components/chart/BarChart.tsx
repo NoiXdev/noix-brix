@@ -9,7 +9,7 @@ import { readRoleColor } from './chartColor';
 // Module scope: this runs once, when the module is first evaluated, and never per mount.
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
 
-type BarChartProps = Omit<ComponentProps<'div'>, 'children' | 'color'> & {
+export type BarChartProps = Omit<ComponentProps<'div'>, 'children' | 'color'> & {
     /** The category of each bar, in order. */
     labels: string[];
     /** The value of each bar, in the order of `labels`. */

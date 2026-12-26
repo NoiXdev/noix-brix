@@ -23,6 +23,7 @@ import {
     MenuSeparator,
     MenuTrigger,
 } from '../menu';
+import type { PaginationProps } from './props';
 
 /**
  * The strip under a list: which entries are on screen, an optional switch for how many there
@@ -120,38 +121,7 @@ import {
  * is one fixed shape; `data-testid` and `class` given to `Pagination` itself reach its root.
  */
 const props = withDefaults(
-    defineProps<
-        {
-            /**
-             * The page the list holds, counted from 1; a page past the last one is shown as the last.
-             */
-            currentPage: number;
-            /** The number of the last page; `0` before anything has loaded reads as page 1 of 1. */
-            lastPage: number;
-            /** How many entries the whole list has, across every page. */
-            total: number;
-            /** How many entries one page holds. */
-            perPage: number;
-            /** Replaces the position text; receives the shown page and the clamped last page. */
-            pageLabel?: (current: number, last: number) => string;
-            /** Shows the page-size switch; list views opt in. */
-            pageSizeSwitch?: boolean;
-            /** True while the list shows all entries (up to the cap): the switch reads "All". */
-            showAll?: boolean;
-            /**
-             * The sizes the switch offers, in order; positive integers only, each once. Defaults to
-             * `PAGE_SIZE_OPTIONS`.
-             */
-            pageSizes?: readonly S[];
-            /**
-             * Replaces the range text: receives the first and the last entry shown and the total, and
-             * `(0, 0, 0)` for an empty list.
-             */
-            rangeLabel?: (from: number, to: number, total: number) => string;
-            /** Replaces the page text with a row of numbered page buttons, folded on a narrow pager. */
-            pageButtons?: boolean;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<PaginationProps<S> & /* @vue-ignore */ ElementPassThrough>(),
     {
         pageButtons: false,
         pageLabel: undefined,

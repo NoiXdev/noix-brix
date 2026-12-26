@@ -78,7 +78,7 @@ interface PointMapHandle {
     fit(): void;
 }
 
-type PointMapProps = Omit<
+export type PointMapProps = Omit<
     ComponentProps<'div'>,
     'children' | 'defaultValue' | 'onChange' | 'onSelect' | 'ref' | 'role'
 > & {

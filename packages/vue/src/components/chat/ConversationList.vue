@@ -14,7 +14,7 @@ import {
     type ChatKey,
 } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId } from 'vue';
-import type { HTMLAttributes, Slot } from 'vue';
+import type { Slot } from 'vue';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useListened } from '../../lib/listened';
@@ -64,6 +64,7 @@ import {
     CONVERSATION_LIST_TIME,
     CONVERSATION_LIST_UNREAD_INK,
 } from './chatClasses';
+import type { ConversationListProps } from './props';
 
 /**
  * The conversations of a chat, as a single-select listbox in the message list's grammar: one
@@ -98,28 +99,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<
-        {
-            /** The listbox's name: "Chats". */
-            label: string;
-            /** The conversations, in the order they are drawn. */
-            conversations: ChatConversationItem[];
-            /** The first load (skeleton rows), or with rows a reload (`aria-busy` only). */
-            loading?: boolean;
-            /** The list failed to load; a string is the failed state's description. */
-            error?: boolean | string;
-            /** The empty state's title; "No conversations" when not given. */
-            emptyTitle?: string;
-            /** The empty state's description. */
-            emptyText?: string;
-            /** The present the times are read against. Left out: the shared clock. */
-            now?: Date | number | string;
-            /** BCP 47 tag. Left out: the provided language, else the page's, else the runtime's. */
-            locale?: string;
-            /** IANA zone the calendar day is read in. Left out: the runtime's. */
-            timeZone?: string;
-            /** Merged over the root's own classes, through `tailwind-merge`. */
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'onRetry' | 'onOpen'>
+        ConversationListProps & /* @vue-ignore */ Omit<ElementPassThrough, 'onRetry' | 'onOpen'>
     >(),
     {
         loading: false,

@@ -667,7 +667,7 @@ describe('ImageUpload', () => {
          */
         it('leaves no string of the dialog unreachable through this component', () => {
             const source = readFileSync(
-                resolve(__dirname, '../image-crop-dialog/ImageCropDialog.vue'),
+                resolve(__dirname, '../image-crop-dialog/props.ts'),
                 'utf8',
             );
             const body = /export interface ImageCropDialogLabels \{\n([\s\S]*?)\n\}/.exec(

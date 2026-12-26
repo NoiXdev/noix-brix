@@ -103,7 +103,7 @@
         "exposed": []
       }
     ],
-    "types": ["RuleBuilderValueSlotProps"],
+    "types": ["RuleBuilderProps", "RuleBuilderValueSlotProps"],
     "example": "<script setup lang=\"ts\">\nimport {\n    ruleWords,\n    RULE_BUILDER_LABELS,\n    type RuleField,\n    type RuleGroup,\n} from '@noix-dev/brix-core';\nimport { RuleBuilder } from '@noix-dev/brix-vue/rule-builder';\nimport { ref } from 'vue';\n\n// Which repair jobs get a text when they are done.\nconst fields: RuleField[] = [\n    { key: 'customer.wantsText', label: 'Wants a text', group: 'Customer', type: 'boolean' },\n    { key: 'bill.paid', label: 'Paid', group: 'Bill', type: 'boolean' },\n    { key: 'job.total', label: 'Total', group: 'Job', type: 'money', currency: 'EUR' },\n    { key: 'job.readySince', label: 'Ready since', group: 'Job', type: 'date' },\n];\nconst rules = ref<RuleGroup>({\n    key: 'g1',\n    match: 'all',\n    rules: [\n        { key: 'r1', field: 'customer.wantsText', operator: 'is', value: true },\n        { key: 'r2', field: 'bill.paid', operator: 'is', value: true },\n    ],\n});\n</script>\n\n<template>\n    <RuleBuilder v-model=\"rules\" :fields=\"fields\" label=\"Send a text when\" />\n    <p>{{ ruleWords(rules, fields, RULE_BUILDER_LABELS) }}</p>\n</template>\n"
   },
   "react": {
@@ -215,7 +215,7 @@
         "exposed": []
       }
     ],
-    "types": ["RuleBuilderValueSlotProps"],
+    "types": ["RuleBuilderProps", "RuleBuilderValueSlotProps"],
     "example": "import {\n    ruleWords,\n    RULE_BUILDER_LABELS,\n    type RuleField,\n    type RuleGroup,\n} from '@noix-dev/brix-core';\nimport { RuleBuilder } from '@noix-dev/brix-react/rule-builder';\nimport { useState } from 'react';\n\n// Which repair jobs get a text when they are done.\nconst fields: RuleField[] = [\n    { key: 'customer.wantsText', label: 'Wants a text', group: 'Customer', type: 'boolean' },\n    { key: 'bill.paid', label: 'Paid', group: 'Bill', type: 'boolean' },\n    { key: 'job.total', label: 'Total', group: 'Job', type: 'money', currency: 'EUR' },\n    { key: 'job.readySince', label: 'Ready since', group: 'Job', type: 'date' },\n];\n\nexport function Example() {\n    const [rules, setRules] = useState<RuleGroup>({\n        key: 'g1',\n        match: 'all',\n        rules: [\n            { key: 'r1', field: 'customer.wantsText', operator: 'is', value: true },\n            { key: 'r2', field: 'bill.paid', operator: 'is', value: true },\n        ],\n    });\n    return (\n        <>\n            <RuleBuilder\n                value={rules}\n                onValueChange={setRules}\n                fields={fields}\n                label=\"Send a text when\"\n            />\n            <p>{ruleWords(rules, fields, RULE_BUILDER_LABELS)}</p>\n        </>\n    );\n}\n"
   }
 }

@@ -136,7 +136,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["CronFieldProps"],
     "example": "<script setup lang=\"ts\">\nimport { CronField, FormField } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst schedule = ref('30 7 * * 1-5');\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Send pick-up reminders\">\n        <CronField v-bind=\"attrs\" v-model=\"schedule\" />\n    </FormField>\n</template>\n"
   },
   "react": {
@@ -266,7 +266,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["CronFieldProps"],
     "example": "import { CronField, FormField } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [schedule, setSchedule] = useState('30 7 * * 1-5');\n    return (\n        <FormField label=\"Send pick-up reminders\">\n            {(field) => <CronField {...field.attrs} value={schedule} onValueChange={setSchedule} />}\n        </FormField>\n    );\n}\n"
   }
 }

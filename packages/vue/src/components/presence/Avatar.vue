@@ -23,6 +23,7 @@ import {
     avatarGlyphClass,
     avatarSize,
 } from './presenceClasses';
+import type { AvatarProps } from './props';
 
 /**
  * A person's round avatar: their picture, or their initials on the theme's primary mix, with an
@@ -56,24 +57,7 @@ const attrs = useAttrs();
 const labels = useFamilyLabels(PRESENCE_LABELS);
 
 const props = withDefaults(
-    defineProps<
-        {
-            /** The person's name: the accessible name, and the initials when there is no picture. */
-            name: string;
-            /** The picture. Null, undefined or empty all mean "no picture". */
-            src?: string | null;
-            /** Replaces the initials derived from `name`. */
-            initials?: string;
-            /** 22, 28, 34 or 44px; the badge is 8, 10, 12 or 14px. */
-            size?: 'xs' | 'sm' | 'md' | 'lg';
-            /** Draws the badge. Without it, or with `hidden`, no badge and no state in the name. */
-            presence?: Presence;
-            /** Replaces the state word in the name. */
-            state?: string;
-            /** Hides the avatar from assistive technology, for a row that prints the name and the state. */
-            decorative?: boolean;
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>
-    >(),
+    defineProps<AvatarProps & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>>(),
     {
         src: undefined,
         initials: undefined,

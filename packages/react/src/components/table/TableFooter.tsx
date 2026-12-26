@@ -1,8 +1,11 @@
 import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 
+/** The props `TableFooter` takes: those of the `<tfoot>` it draws. */
+export type TableFooterProps = ComponentProps<'tfoot'>;
+
 /** The footer of a table, for rows such as totals. */
-export function TableFooter({ className, children, ...rest }: ComponentProps<'tfoot'>) {
+export function TableFooter({ className, children, ...rest }: TableFooterProps) {
     return (
         <tfoot
             {...rest}

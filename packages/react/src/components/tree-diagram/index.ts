@@ -3,6 +3,7 @@
  * filter, a zoom, a branch to show it from, loading branches and moves.
  */
 export { TreeDiagram } from './TreeDiagram';
+export type { TreeDiagramProps } from './TreeDiagram';
 export type {
     TreeDiagramAction,
     TreeDiagramMoveAnswer,

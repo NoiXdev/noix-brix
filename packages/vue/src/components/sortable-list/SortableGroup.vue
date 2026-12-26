@@ -33,7 +33,7 @@ import {
     type SortableGroupContext,
     type SortableGroupEntry,
 } from './sortableGroup';
-import type { SortableItem, SortableMove, SortableMoveAnswer } from './sortableItem';
+import type { SortableItem, SortableMove } from './sortableItem';
 import {
     SORTABLE_CONTENT,
     SORTABLE_COPY,
@@ -45,6 +45,7 @@ import {
     SORTABLE_ROW_LIFTED,
     SORTABLE_ROW_SURFACE,
 } from './sortableListClasses';
+import type { SortableGroupProps } from './props';
 
 /**
  * Connects sortable lists, so that an item moves from one to another by the keys and by a
@@ -76,17 +77,7 @@ import {
  * item came from and asks nothing.
  */
 const props = withDefaults(
-    defineProps<
-        {
-            /** Names the group, a `group` around its lists; each list keeps its own name. */
-            label: string;
-            /** Asked on every drop that changes a place; a string refuses it with that reason. */
-            onMove?: (move: SortableMove<T>) => SortableMoveAnswer;
-            /** Whether an item may land in a list; asked before a carry offers that list. */
-            accepts?: (item: T, to: string) => boolean;
-            class?: string;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<SortableGroupProps<T> & /* @vue-ignore */ ElementPassThrough>(),
     { onMove: undefined, accepts: undefined, class: undefined },
 );
 

@@ -342,6 +342,7 @@ function stepsOf(symbol, type, checker) {
 /** Reads one component's props. Returns `{ props, shape }` or `{ reason }`. */
 function readComponent(file, program, checker, virtualName) {
     const source = program.getSourceFile(virtualName);
+    const ownProps = join(dirname(virtualName), 'props.ts');
     const relativeFile = file;
     if (!source) return { reason: `${relativeFile}: not in the program` };
     let wrapper = null;
@@ -422,7 +423,11 @@ function readComponent(file, program, checker, virtualName) {
             name: symbol.name,
             boolean,
             numeric,
-            inherited: !(symbol.declarations ?? []).some((d) => d.getSourceFile() === source),
+            // Own when the component's script or its family's `props.ts`, where the props
+            // interface lives, declares it; inherited when only a library or a shared type does.
+            inherited: !(symbol.declarations ?? []).some(
+                (d) => d.getSourceFile() === source || d.getSourceFile().fileName === ownProps,
+            ),
             defaultKey: defaults.has(symbol.name) ? defaults.get(symbol.name) : undefined,
             steps: stepsOf(symbol, propType, checker),
         };
@@ -904,7 +909,7 @@ export function summarise(census, { detail = false } = {}) {
         '              type literal, withDefaults and imported types alike. "inherited" is the part',
     );
     lines.push(
-        '              declared in a file other than the component file itself: a library type or a shared',
+        "              declared outside the component file and its family's props.ts: a library type or a shared",
     );
     lines.push(
         '              repo type, not known to be library props. The spec counted a different',

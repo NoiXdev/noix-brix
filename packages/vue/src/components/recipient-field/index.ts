@@ -6,4 +6,6 @@
  * recipients between them, by a pointer and by the keys.
  */
 export { default as RecipientField } from './RecipientField.vue';
+export type { RecipientFieldProps } from './props';
 export { default as RecipientFieldGroup } from './RecipientFieldGroup.vue';
+export type { RecipientFieldGroupProps } from './props';

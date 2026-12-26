@@ -16,7 +16,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { PROSE_ADDITIONS, PROSE_ROOT, PROSE_SHARED_RULES, PROSE_STOP } from './proseClasses';
 
-type ProseProps = ComponentProps<'div'> & {
+export type ProseProps = ComponentProps<'div'> & {
     /** Added to every heading's level, for what it is announced and drawn as. 0 to 5. */
     headingOffset?: number;
     /**

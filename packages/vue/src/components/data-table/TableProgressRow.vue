@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { TableCell, TableRow } from '../table';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { TableProgressRowProps } from './props';
 
 /**
  * A reload of a table that already shows rows: the stale rows stay (the caller dims them) and
@@ -18,14 +19,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  * `@noix-dev/brix-vue/styles.css`, which an application imports anyway; without it the bar is drawn
  * and does not move.
  */
-defineProps<
-    {
-        /** The number of columns the table draws, which the row spans. */
-        colspan: number;
-        /** The progress bar's accessible name. */
-        label: string;
-    } & /* @vue-ignore */ ElementPassThrough
->();
+defineProps<TableProgressRowProps & /* @vue-ignore */ ElementPassThrough>();
 </script>
 
 <template>

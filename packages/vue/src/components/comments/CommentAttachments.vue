@@ -3,6 +3,7 @@ import { COMMENTS_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { CommentAttachmentsProps } from './props';
 
 /**
  * The attachments of one message, as a list of `CommentAttachment` boxes that wrap. It goes into a
@@ -11,13 +12,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  *
  * @slot default - - The `CommentAttachment` items.
  */
-const props = defineProps<
-    {
-        /** The list's accessible name; the contract's `commentAttachments` when not given. */
-        label?: string;
-        class?: string;
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<CommentAttachmentsProps & /* @vue-ignore */ ElementPassThrough>();
 
 const labels = useFamilyLabels(COMMENTS_LABELS);
 </script>

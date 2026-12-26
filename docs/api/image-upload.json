@@ -178,7 +178,7 @@
         "exposed": []
       }
     ],
-    "types": ["ImageUploadLabels"],
+    "types": ["ImageUploadProps", "ImageUploadLabels"],
     "example": "<script setup lang=\"ts\">\nimport { ImageUpload } from '@noix-dev/brix-vue/image-upload';\nimport { ref } from 'vue';\n\nconst preview = ref<string | null>(null);\nconst original = ref<string | null>(null);\n\nfunction keep(cropped: File, source?: File) {\n    preview.value = URL.createObjectURL(cropped);\n    if (source) original.value = URL.createObjectURL(source);\n}\n\nfunction clear() {\n    preview.value = original.value = null;\n}\n\nconst convertPdf = () => Promise.reject(new Error('Scan the page as an image instead'));\n</script>\n\n<template>\n    <ImageUpload\n        :has-file=\"preview !== null\"\n        :preview-url=\"preview\"\n        :recrop-url=\"original\"\n        :convert-pdf=\"convertPdf\"\n        @select=\"keep($event.cropped, $event.original)\"\n        @recrop=\"keep($event.cropped)\"\n        @remove=\"clear\"\n    />\n</template>\n"
   },
   "react": {
@@ -362,7 +362,7 @@
         "exposed": []
       }
     ],
-    "types": ["ImageUploadLabels"],
+    "types": ["ImageUploadProps", "ImageUploadLabels"],
     "example": "import { ImageUpload } from '@noix-dev/brix-react/image-upload';\nimport { useState } from 'react';\n\nconst convertPdf = () => Promise.reject(new Error('Scan the page as an image instead'));\n\nexport function Example() {\n    const [preview, setPreview] = useState<string | null>(null);\n    const [original, setOriginal] = useState<string | null>(null);\n\n    function keep(cropped: File, source?: File) {\n        setPreview(URL.createObjectURL(cropped));\n        if (source) setOriginal(URL.createObjectURL(source));\n    }\n\n    function clear() {\n        setPreview(null);\n        setOriginal(null);\n    }\n\n    return (\n        <ImageUpload\n            hasFile={preview !== null}\n            previewUrl={preview}\n            recropUrl={original}\n            convertPdf={convertPdf}\n            onSelect={(event) => keep(event.cropped, event.original)}\n            onRecrop={(event) => keep(event.cropped)}\n            onRemove={clear}\n        />\n    );\n}\n"
   }
 }

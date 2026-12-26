@@ -195,7 +195,7 @@
         "exposed": []
       }
     ],
-    "types": ["StatTileTrend", "StatTileState"],
+    "types": ["StatTileTrend", "StatTileState", "StatTileProps", "StatSummaryProps"],
     "example": "<script setup lang=\"ts\">\nimport { Sparkline, StatTile } from '@noix-dev/brix-vue';\n\nconst closed = [3, 5, 4, 7, 6, 9, 8, 5, 6, 10, 9, 12, 11, 14];\n</script>\n\n<template>\n    <StatTile\n        label=\"Open jobs\"\n        :value=\"23\"\n        :trend=\"{ direction: 'up', label: '+4', tone: 'success' }\"\n        detail=\"since last week\"\n    >\n        <template #chart>\n            <Sparkline decorative :values=\"closed\" />\n        </template>\n    </StatTile>\n    <StatTile label=\"Waiting for parts\" :value=\"7\" :state=\"{ label: 'Low', tone: 'warning' }\" />\n</template>\n"
   },
   "react": {
@@ -409,7 +409,7 @@
         "exposed": []
       }
     ],
-    "types": ["StatTileTrend", "StatTileState"],
+    "types": ["StatTileProps", "StatSummaryProps", "StatTileTrend", "StatTileState"],
     "example": "import { Sparkline, StatTile } from '@noix-dev/brix-react';\n\nconst closed = [3, 5, 4, 7, 6, 9, 8, 5, 6, 10, 9, 12, 11, 14];\n\nexport function Example() {\n    return (\n        <>\n            <StatTile\n                label=\"Open jobs\"\n                value={23}\n                trend={{ direction: 'up', label: '+4', tone: 'success' }}\n                detail=\"since last week\"\n                chart={<Sparkline decorative values={closed} />}\n            />\n            <StatTile\n                label=\"Waiting for parts\"\n                value={7}\n                state={{ label: 'Low', tone: 'warning' }}\n            />\n        </>\n    );\n}\n"
   }
 }

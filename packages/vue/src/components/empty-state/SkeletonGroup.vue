@@ -4,6 +4,7 @@ import { EMPTY_STATE_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { type ClassValue, cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { SkeletonGroupProps } from './props';
 
 /**
  * The one announcement for a set of skeletons. The skeletons are hidden from assistive
@@ -33,12 +34,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
 defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
 const labels = useFamilyLabels(EMPTY_STATE_LABELS);
-const props = defineProps<
-    {
-        /** What is loading, as words. Unset or empty, the label contract's `skeletonLoading`. */
-        label?: string;
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<SkeletonGroupProps & /* @vue-ignore */ ElementPassThrough>();
 
 // The layout belongs to the busy element; `aria-busy` is the family's, so it is dropped.
 const rootAttrs = computed(() => {

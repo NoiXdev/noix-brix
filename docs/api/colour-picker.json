@@ -145,7 +145,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["ColourPickerProps"],
     "example": "<script setup lang=\"ts\">\nimport { ColourPicker } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst frame = ref('#0f766e');\n</script>\n\n<template>\n    <ColourPicker v-model=\"frame\" label=\"Frame colour\" />\n</template>\n"
   },
   "react": {
@@ -329,7 +329,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["ColourPickerProps"],
     "example": "import { ColourPicker } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [frame, setFrame] = useState('#0f766e');\n    return <ColourPicker value={frame} onValueChange={setFrame} label=\"Frame colour\" />;\n}\n"
   }
 }

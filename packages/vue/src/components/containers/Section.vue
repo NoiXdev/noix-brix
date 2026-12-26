@@ -81,23 +81,12 @@
  * `SectionContent`.
  */
 import { computed, provide, useAttrs } from 'vue';
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { createSectionRegion, sectionRegionKey } from './sectionRegion';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { SectionProps } from './props';
 
-const props = defineProps<
-    {
-        class?: HTMLAttributes['class'];
-        /**
-         * A colour accent by name, set as `data-brix-accent`: it draws a bar on the header and rebinds
-         * the theme's brand colours inside the section.
-         */
-        accent?: string;
-        /** Makes the section a region named by its title. */
-        region?: boolean;
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<SectionProps & /* @vue-ignore */ ElementPassThrough>();
 
 const attrs = useAttrs();
 const named = createSectionRegion(computed(() => props.region));

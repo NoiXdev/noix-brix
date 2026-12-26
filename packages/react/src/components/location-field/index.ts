@@ -4,4 +4,5 @@
  * prop for a map the application brings.
  */
 export { LocationField } from './LocationField';
+export type { LocationFieldProps } from './LocationField';
 export type { LocationFieldMapSlotProps } from './LocationField';

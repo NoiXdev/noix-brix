@@ -252,7 +252,8 @@
       "AvailabilityRowScope",
       "AvailabilitySlot",
       "AvailabilitySuggestion",
-      "AvailabilityTone"
+      "AvailabilityTone",
+      "AvailabilityGridProps"
     ],
     "example": "<script setup lang=\"ts\">\nimport { AvailabilityGrid, type AvailabilityDraft, type AvailabilityRow } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst date = ref('2026-12-10');\nconst draft = ref<AvailabilityDraft | null>({\n    start: '2026-12-10T15:00:00+01:00',\n    end: '2026-12-10T16:00:00+01:00',\n});\nconst rows: AvailabilityRow[] = [\n    {\n        id: 'jonas',\n        name: 'Jonas Weber',\n        secondary: 'Mechanic',\n        presence: 'meeting',\n        blocks: [{ start: '2026-12-10T09:00:00+01:00', end: '2026-12-10T10:30:00+01:00' }],\n        workingHours: [{ start: '2026-12-10T09:00:00+01:00', end: '2026-12-10T17:00:00+01:00' }],\n    },\n    {\n        id: 'booth',\n        name: 'Paint booth',\n        kind: 'resource',\n        blocks: [\n            {\n                start: '2026-12-10T15:30:00+01:00',\n                end: '2026-12-10T16:30:00+01:00',\n                kind: 'tentative',\n                title: 'Frame respray',\n            },\n        ],\n    },\n];\n</script>\n\n<template>\n    <AvailabilityGrid v-model:date=\"date\" v-model:draft=\"draft\" :rows=\"rows\" />\n</template>\n"
   },
@@ -528,6 +529,7 @@
       }
     ],
     "types": [
+      "AvailabilityGridProps",
       "AvailabilityBlock",
       "AvailabilityBlockPress",
       "AvailabilityClosure",

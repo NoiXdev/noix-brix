@@ -7,6 +7,7 @@
 // composer takes (`ChatAttachment`, `ChatQuote`, `ChatMessageItem`) are exported from there, so a
 // type-only import of them compiles away. One name, which `entry.test.ts` holds to.
 export { default as ChatComposer } from './ChatComposer.vue';
+export type { ChatComposerProps } from './props';
 
 // The attribute types a consumer's strict template check asks for (ADR 0037).
 import type {} from '../../attributes';

@@ -2,6 +2,7 @@
 import { computed, useAttrs } from 'vue';
 import { type ClassValue, cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { SkeletonProps } from './props';
 
 /**
  * A placeholder in the shape of what is on its way: `line` (the default) is a bar of text,
@@ -22,19 +23,11 @@ import type { ElementPassThrough } from '../../lib/passThrough';
 defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
 
-const props = withDefaults(
-    defineProps<
-        {
-            /** `line` is a bar of text, `block` a panel, `circle` an avatar. */
-            shape?: 'line' | 'block' | 'circle';
-            /** How many lines a `line` draws. Ignored by the other shapes. */
-            lines?: number;
-            /** A CSS length for the root's width. Unset, the root is as wide as its host. */
-            width?: string;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    { shape: 'line', lines: 1, width: undefined },
-);
+const props = withDefaults(defineProps<SkeletonProps & /* @vue-ignore */ ElementPassThrough>(), {
+    shape: 'line',
+    lines: 1,
+    width: undefined,
+});
 
 /** The most lines one skeleton draws: a finite, sane count whatever the caller passes. */
 const MAX_LINES = 20;

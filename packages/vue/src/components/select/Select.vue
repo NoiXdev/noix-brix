@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { SelectRootEmits, SelectRootProps } from 'reka-ui';
+import type { SelectRootEmits } from 'reka-ui';
 import { SelectRoot, useForwardPropsEmits } from 'reka-ui';
+import type { SelectProps } from './props';
 
 /**
  * The root of a select: it holds the chosen value and the open state, and renders no element of
@@ -9,7 +10,7 @@ import { SelectRoot, useForwardPropsEmits } from 'reka-ui';
  * @slot default - - The trigger and the list, with the chosen value and whether the list is open.
  */
 
-const props = defineProps<SelectRootProps>();
+const props = defineProps<SelectProps>();
 const emits = defineEmits<SelectRootEmits>();
 
 const forwarded = useForwardPropsEmits(props, emits);

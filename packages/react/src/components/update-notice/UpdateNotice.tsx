@@ -5,7 +5,7 @@ import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { XIcon } from '../icon';
 
-type UpdateNoticeProps = Omit<ComponentProps<'div'>, 'children' | 'role'> & {
+export type UpdateNoticeProps = Omit<ComponentProps<'div'>, 'children' | 'role'> & {
     /** Whether a newer build is known and not dismissed. False draws nothing. */
     available: boolean;
     /** The reader asked for the reload. Nothing has been reloaded. */

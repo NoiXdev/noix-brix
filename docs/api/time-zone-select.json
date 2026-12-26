@@ -113,7 +113,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["TimeZoneSelectProps"],
     "example": "<script setup lang=\"ts\">\nimport { Label, TimeZoneSelect } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst zone = ref<string | null>('Europe/Berlin');\n</script>\n\n<template>\n    <Label for=\"workshop-zone\">Workshop time zone</Label>\n    <TimeZoneSelect id=\"workshop-zone\" v-model=\"zone\" />\n</template>\n"
   },
   "react": {
@@ -252,7 +252,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["TimeZoneSelectProps"],
     "example": "import { Label, TimeZoneSelect } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [zone, setZone] = useState<string | null>('Europe/Berlin');\n\n    return (\n        <>\n            <Label htmlFor=\"workshop-zone\">Workshop time zone</Label>\n            <TimeZoneSelect id=\"workshop-zone\" value={zone} onValueChange={setZone} />\n        </>\n    );\n}\n"
   }
 }

@@ -121,7 +121,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["MoneyFieldProps"],
     "example": "<script setup lang=\"ts\">\nimport { FormField, MoneyField } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst cents = ref<number | null>(2990);\nconst refusal = ref<string | null>(null);\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Brake pads, per pair\" :error=\"refusal ?? undefined\">\n        <MoneyField\n            v-bind=\"attrs\"\n            v-model=\"cents\"\n            currency=\"EUR\"\n            @refusal-change=\"refusal = $event\"\n        />\n    </FormField>\n</template>\n"
   },
   "react": {
@@ -233,7 +233,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["MoneyFieldProps"],
     "example": "import { FormField, MoneyField } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [cents, setCents] = useState<number | null>(2990);\n    const [refusal, setRefusal] = useState<string | null>(null);\n    return (\n        <FormField label=\"Brake pads, per pair\" error={refusal ?? undefined}>\n            {(field) => (\n                <MoneyField\n                    {...field.attrs}\n                    value={cents}\n                    onValueChange={setCents}\n                    currency=\"EUR\"\n                    onRefusalChange={setRefusal}\n                />\n            )}\n        </FormField>\n    );\n}\n"
   }
 }

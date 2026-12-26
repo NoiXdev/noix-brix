@@ -1,8 +1,11 @@
 import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 
+/** The props `TableRow` takes: those of the `<tr>` it draws. */
+export type TableRowProps = ComponentProps<'tr'>;
+
 /** One row of a table. */
-export function TableRow({ className, children, ...rest }: ComponentProps<'tr'>) {
+export function TableRow({ className, children, ...rest }: TableRowProps) {
     return (
         <tr
             {...rest}

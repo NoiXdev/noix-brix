@@ -291,7 +291,8 @@
       "TreeDiagramMoveRequest",
       "TreeDiagramNode",
       "TreeDiagramNodeSlotProps",
-      "TreeDiagramTone"
+      "TreeDiagramTone",
+      "TreeDiagramProps"
     ],
     "example": "<script setup lang=\"ts\">\nimport { moveTreeRow } from '@noix-dev/brix-core';\nimport { TreeDiagram, type TreeDiagramMoveRequest, type TreeDiagramNode } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst people = ref<TreeDiagramNode[]>([\n    { key: 'owner', label: 'Mara Lind', detail: 'Owner', face: { initials: 'ML' } },\n    { key: 'bench', parentKey: 'owner', label: 'Repair bench', detail: 'Jonas Weber' },\n    { key: 'jonas', parentKey: 'bench', label: 'Jonas Weber', detail: 'Mechanic' },\n    { key: 'ada', parentKey: 'bench', label: 'Ada Novak', detail: 'Mechanic' },\n    { key: 'shop', parentKey: 'owner', label: 'Shop floor', detail: 'Lea Brandt' },\n]);\nconst selected = ref<string | null>(null);\n\nfunction move(request: TreeDiagramMoveRequest) {\n    people.value = moveTreeRow(people.value, request);\n}\n</script>\n\n<template>\n    <TreeDiagram v-model:selected=\"selected\" label=\"Workshop people\" :nodes=\"people\" :move=\"move\" />\n    <p>Selected: {{ selected ?? 'nobody' }}</p>\n</template>\n"
   },
@@ -639,6 +640,7 @@
       }
     ],
     "types": [
+      "TreeDiagramProps",
       "TreeDiagramAction",
       "TreeDiagramMoveAnswer",
       "TreeDiagramMoveRequest",

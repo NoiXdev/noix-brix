@@ -60,7 +60,15 @@
         "exposed": []
       }
     ],
-    "types": ["BadgeTone", "BadgeVariants", "ColourTone", "CustomTone", "StateTone", "Tone"],
+    "types": [
+      "BadgeTone",
+      "BadgeVariants",
+      "ColourTone",
+      "CustomTone",
+      "StateTone",
+      "Tone",
+      "BadgeProps"
+    ],
     "example": "<script setup lang=\"ts\">\nimport { Badge } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Badge>In workshop</Badge>\n</template>\n"
   },
   "react": {
@@ -109,7 +117,15 @@
         "exposed": []
       }
     ],
-    "types": ["BadgeTone", "BadgeVariants", "ColourTone", "CustomTone", "StateTone", "Tone"],
+    "types": [
+      "BadgeProps",
+      "BadgeTone",
+      "BadgeVariants",
+      "ColourTone",
+      "CustomTone",
+      "StateTone",
+      "Tone"
+    ],
     "example": "import { Badge } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return <Badge>In workshop</Badge>;\n}\n"
   }
 }

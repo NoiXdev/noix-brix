@@ -812,7 +812,13 @@
       "RowActivatable",
       "SelectionKey",
       "SortCycle",
-      "TableSort"
+      "TableSort",
+      "ColumnMenuProps",
+      "ExpandCaretProps",
+      "SortableHeadProps",
+      "TableLoadingRowProps",
+      "TableProgressRowProps",
+      "DataTableProps"
     ],
     "example": "<script setup lang=\"ts\">\nimport { DataTable, type DataTableColumn, type TableSort } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst columns: DataTableColumn[] = [\n    { key: 'tag', label: 'Tag' },\n    { key: 'job', label: 'Job' },\n];\nconst rows = [\n    { tag: 'W-1043', job: 'New chain' },\n    { tag: 'W-1044', job: 'Tyre change' },\n];\nconst visibleKeys = ref(['tag', 'job']);\nconst sort = ref<TableSort>(null);\n</script>\n\n<template>\n    <DataTable\n        v-model:visible-keys=\"visibleKeys\"\n        v-model:sort=\"sort\"\n        :columns=\"columns\"\n        :rows=\"rows\"\n        :row-key=\"(row) => row.tag\"\n    >\n        <template #cell:tag=\"{ row }\">{{ row.tag }}</template>\n        <template #cell:job=\"{ row }\">{{ row.job }}</template>\n    </DataTable>\n</template>\n"
   },
@@ -1891,6 +1897,12 @@
       }
     ],
     "types": [
+      "ColumnMenuProps",
+      "DataTableProps",
+      "ExpandCaretProps",
+      "SortableHeadProps",
+      "TableLoadingRowProps",
+      "TableProgressRowProps",
       "DataTableColumn",
       "DataTableSortChoice",
       "RowActivatable",

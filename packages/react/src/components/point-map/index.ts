@@ -6,5 +6,6 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- see the comment above
 /// <reference path="../location-map/stylesheet.d.ts" />
 export { PointMap } from './PointMap';
+export type { PointMapProps } from './PointMap';
 export type { PointMapPoint } from './pointMapPoint';
 export type { PointMapTone } from './pointMapTone';

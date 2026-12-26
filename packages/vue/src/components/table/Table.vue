@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { useAttrs, type HTMLAttributes } from 'vue';
+import { useAttrs } from 'vue';
 import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { TableProps } from './props';
 
 defineOptions({ inheritAttrs: false });
 
@@ -32,19 +33,7 @@ defineOptions({ inheritAttrs: false });
  * @slot default - - The table's parts: a `TableHeader`, a `TableBody` and an optional
  * `TableFooter` and `TableCaption`.
  */
-const props = defineProps<
-    {
-        class?: HTMLAttributes['class'];
-        /** Classes for the scrolling wrapper around the table, e.g. a top border. */
-        containerClass?: HTMLAttributes['class'];
-        /**
-         * Rows are on their way. Sets `aria-busy` on the table so assistive technology does not
-         * read a half-filled table as the finished one; `TableEmpty`'s own `loading` is what
-         * tells the reader that nothing is missing yet.
-         */
-        loading?: boolean;
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<TableProps & /* @vue-ignore */ ElementPassThrough>();
 
 // The two names and the row count go to the table, which they name and count; everything else
 // stays on the container, after the container's own attributes, where a fallthrough attribute

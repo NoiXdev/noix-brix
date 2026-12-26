@@ -2,6 +2,7 @@ import type { VariantProps } from 'class-variance-authority';
 import { cva } from 'class-variance-authority';
 
 export { Button } from './Button';
+export type { ButtonProps } from './Button';
 
 // The focus and invalid treatments are CLAUDE.md's control-state recipe, and the figures
 // behind both are there. Two things in this string are easy to "simplify" back into defects:
@@ -156,3 +157,7 @@ export const buttonVariants = cva(
     },
 );
 export type ButtonVariants = VariantProps<typeof buttonVariants>;
+/** A `Button` variant: `default`, `outline`, `secondary`, `ghost`, `destructive`, `destructive-solid`, `warning`, `link` or `brand`. */
+export type ButtonVariant = NonNullable<ButtonVariants['variant']>;
+/** A `Button` size: `default`, `xs`, `sm`, `lg`, `xl` or one of the four `icon` sizes. */
+export type ButtonSize = NonNullable<ButtonVariants['size']>;

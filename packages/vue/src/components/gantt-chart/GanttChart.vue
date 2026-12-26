@@ -65,7 +65,6 @@ import {
     type TreeNavMove,
     type TreeNavNode,
     type TreeRow,
-    type WeekStart,
 } from '@noix-dev/brix-core';
 import {
     computed,
@@ -78,7 +77,6 @@ import {
     useId,
     useTemplateRef,
     watch,
-    type HTMLAttributes,
 } from 'vue';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { cn } from '../../lib/cn';
@@ -214,17 +212,13 @@ import {
 } from './ganttChartClasses';
 import type {
     GanttBy,
-    GanttChartAdd,
     GanttChartAnswer,
-    GanttChartChange,
-    GanttChartLink,
-    GanttChartMove,
     GanttChartRange,
     GanttColumn,
-    GanttMenuRow,
     GanttTask,
     GanttTaskScope,
 } from './types';
+import type { Answer, GanttChartProps } from './props';
 
 /**
  * A Gantt chart: tasks in phases, each a bar over calendar days, with its progress, milestones,
@@ -290,52 +284,8 @@ import type {
  */
 defineOptions({ inheritAttrs: false });
 
-type Answer<E> = (event: E) => GanttChartAnswer;
-
 const props = withDefaults(
-    defineProps<
-        {
-            /** The tasks, flat, each under a phase by `parentKey`, in the order they are drawn. */
-            tasks: T[];
-            /** The task column's name, and the head's title. */
-            label?: string;
-            /** Whether tasks can be moved, resized, linked, moved in the plan and added. */
-            editable?: boolean;
-            /** The days shown; unset, the tasks' span with a week either side. */
-            range?: { start: string; end: string };
-            /** Where an edit may reach; unset, anywhere. */
-            bounds?: { start?: string; end?: string };
-            /** Today, 'YYYY-MM-DD'; unset, the clock in `timeZone`. */
-            today?: string;
-            /** The IANA zone today is read in; the runtime's when unset. */
-            timeZone?: string;
-            /** The language dates are written in; the page's when unset. */
-            locale?: string;
-            /** The day a week starts on, for the week scale's marks; the locale's when unset. */
-            weekStart?: WeekStart;
-            /** The open weekdays, 0 Sunday to 6 Saturday; Monday to Friday when unset. */
-            workWeek?: number[];
-            /** The closed dates, or a test of a date. */
-            closed?: string[] | ((date: string) => boolean);
-            /** Whether a change pushes its successors (`push`) or leaves them (`free`). */
-            scheduling?: 'push' | 'free';
-            /** What the box stands on: a card (the default) or the page's own ground. */
-            surface?: 'card' | 'page';
-            /** More rows in a task's menu, after the chart's own. */
-            menuRows?: (task: T) => GanttMenuRow[];
-            /** Whether the built-in head is drawn; without it the models are the caller's to drive. */
-            toolbar?: boolean;
-            /** The task's dates or progress changed (written `@change`). */
-            onChange?: Answer<GanttChartChange>;
-            /** A task moved in the plan (written `@move`). */
-            onMove?: Answer<GanttChartMove>;
-            /** A dependency was added, changed or removed (written `@link`). */
-            onLink?: Answer<GanttChartLink>;
-            /** A task was typed in the column (written `@add`); the caller writes it into `tasks`. */
-            onAdd?: Answer<GanttChartAdd>;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'onChange'>
-    >(),
+    defineProps<GanttChartProps<T> & /* @vue-ignore */ Omit<ElementPassThrough, 'onChange'>>(),
     {
         label: undefined,
         editable: false,

@@ -14,7 +14,7 @@ import {
     type CommentThreadEntry,
 } from './commentNode';
 
-type CommentThreadProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue'> & {
+export type CommentThreadProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue'> & {
     /**
      * The top-level comments in order, each carrying its answers, with any events between them
      * where they happened.

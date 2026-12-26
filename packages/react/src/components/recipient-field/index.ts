@@ -6,4 +6,6 @@
  * recipients between them, by a pointer and by the keys.
  */
 export { RecipientField } from './RecipientField';
+export type { RecipientFieldProps } from './RecipientField';
 export { RecipientFieldGroup } from './RecipientFieldGroup';
+export type { RecipientFieldGroupProps } from './RecipientFieldGroup';

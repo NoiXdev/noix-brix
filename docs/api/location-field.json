@@ -151,7 +151,7 @@
         "exposed": []
       }
     ],
-    "types": ["LocationFieldMapSlotProps"],
+    "types": ["LocationFieldProps", "LocationFieldMapSlotProps"],
     "example": "<script setup lang=\"ts\">\nimport { FormField, LocationField } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst pickUp = ref<{ lat: number; lng: number } | null>({ lat: 50.937531, lng: 6.960279 });\nconst refusal = ref<string | null>(null);\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Pick-up point\" :error=\"refusal ?? undefined\">\n        <LocationField v-bind=\"attrs\" v-model=\"pickUp\" locate @refusal-change=\"refusal = $event\" />\n    </FormField>\n</template>\n"
   },
   "react": {
@@ -317,7 +317,7 @@
         "exposed": []
       }
     ],
-    "types": ["LocationFieldMapSlotProps"],
+    "types": ["LocationFieldProps", "LocationFieldMapSlotProps"],
     "example": "import { FormField, LocationField } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [pickUp, setPickUp] = useState<{ lat: number; lng: number } | null>({\n        lat: 50.937531,\n        lng: 6.960279,\n    });\n    const [refusal, setRefusal] = useState<string | null>(null);\n    return (\n        <FormField label=\"Pick-up point\" error={refusal ?? undefined}>\n            {(field) => (\n                <LocationField\n                    {...field.attrs}\n                    value={pickUp}\n                    onValueChange={setPickUp}\n                    locate\n                    onRefusalChange={setRefusal}\n                />\n            )}\n        </FormField>\n    );\n}\n"
   }
 }

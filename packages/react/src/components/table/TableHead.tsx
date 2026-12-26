@@ -1,8 +1,11 @@
 import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 
+/** The props `TableHead` takes: those of the `<th>` it draws. */
+export type TableHeadProps = ComponentProps<'th'>;
+
 /** One heading cell of the header row. */
-export function TableHead({ className, children, ...rest }: ComponentProps<'th'>) {
+export function TableHead({ className, children, ...rest }: TableHeadProps) {
     return (
         <th
             {...rest}

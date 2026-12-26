@@ -1,9 +1,18 @@
 export { default as Table } from './Table.vue';
+export type { TableProps } from './props';
 export { default as TableBody } from './TableBody.vue';
+export type { TableBodyProps } from './props';
 export { default as TableCaption } from './TableCaption.vue';
+export type { TableCaptionProps } from './props';
 export { default as TableCell } from './TableCell.vue';
+export type { TableCellProps } from './props';
 export { default as TableEmpty } from './TableEmpty.vue';
+export type { TableEmptyProps } from './props';
 export { default as TableFooter } from './TableFooter.vue';
+export type { TableFooterProps } from './props';
 export { default as TableHead } from './TableHead.vue';
+export type { TableHeadProps } from './props';
 export { default as TableHeader } from './TableHeader.vue';
+export type { TableHeaderProps } from './props';
 export { default as TableRow } from './TableRow.vue';
+export type { TableRowProps } from './props';

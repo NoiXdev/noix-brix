@@ -1,23 +1,14 @@
 <script setup lang="ts">
 import { FILTER_BAR_LABELS, formatLabel } from '@noix-dev/brix-core';
-import {
-    inject,
-    nextTick,
-    onBeforeUnmount,
-    onBeforeUpdate,
-    onUpdated,
-    ref,
-    watch,
-    type HTMLAttributes,
-} from 'vue';
+import { inject, nextTick, onBeforeUnmount, onBeforeUpdate, onUpdated, ref, watch } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Chip } from '../chip';
 import { ACTIVE_FILTERS, ACTIVE_FILTERS_CHIP } from './filterBarClasses';
 import { FILTER_BAR } from './filterBarContext';
 import { focusFell, focusFirstIn } from './focusHandOff';
-import type { ActiveFilter } from './types';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { ActiveFiltersProps } from './props';
 
 /**
  * The filters that are on, one removable pill each, for a `FilterBar`'s `active` slot.
@@ -34,13 +25,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  * The root draws nothing (`display: contents`), so the pills sit in the row around them.
  * `class` and every attribute land on it.
  */
-const props = defineProps<
-    {
-        /** The filters that are on, in the order they are drawn. */
-        filters: ActiveFilter[];
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<ActiveFiltersProps & /* @vue-ignore */ ElementPassThrough>();
 
 const emit = defineEmits<{
     /** A pill's remove button was pressed: the filter's id. */

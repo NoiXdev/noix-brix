@@ -548,6 +548,7 @@ function scriptBlocks(file) {
                     ?.slice(1)
                     .find((text) => text !== undefined) ?? null,
             source: parse(`${file}.${blocks.length}.ts`, match[2]),
+            file,
         });
     }
     return blocks;
@@ -570,25 +571,57 @@ function calls(source, callee) {
     return out;
 }
 
-/** The members of a type node, following an interface or type alias of the same blocks. */
+/**
+ * The members of a type node, following an interface or type alias of the same blocks, or one a
+ * block imports from a relative `.ts` module (a family's `props.ts`). A member written behind
+ * `/* @vue-ignore *\/` is the attributes the component hands on, never its own props.
+ */
 function typeMembers(typeNode, blocks) {
-    if (typeNode === undefined) return [];
+    if (typeNode === undefined || ignoredByVue(typeNode)) return [];
     if (ts.isTypeLiteralNode(typeNode)) return [...typeNode.members];
     if (ts.isIntersectionTypeNode(typeNode)) {
-        return typeNode.types.flatMap((t) => typeMembers(t, blocks));
+        return typeNode.types
+            .filter((t) => !ignoredByVue(t))
+            .flatMap((t) => typeMembers(t, blocks));
     }
     if (ts.isParenthesizedTypeNode(typeNode)) return typeMembers(typeNode.type, blocks);
     if (ts.isTypeReferenceNode(typeNode) && ts.isIdentifier(typeNode.typeName)) {
-        const name = typeNode.typeName.text;
-        for (const { source } of blocks) {
-            for (const statement of source.statements) {
-                if (ts.isInterfaceDeclaration(statement) && statement.name.text === name) {
-                    return [...statement.members];
-                }
-                if (ts.isTypeAliasDeclaration(statement) && statement.name.text === name) {
-                    return typeMembers(statement.type, blocks);
-                }
+        return namedMembers(typeNode.typeName.text, blocks, new Set());
+    }
+    return [];
+}
+
+/** Whether a type node is written behind a `@vue-ignore` comment. */
+function ignoredByVue(node) {
+    return node.getSourceFile().text.slice(node.pos, node.getStart()).includes('@vue-ignore');
+}
+
+/** The members of the interface or type alias `name` declares, or imports from a `.ts` module. */
+function namedMembers(name, blocks, seen) {
+    for (const { source } of blocks) {
+        for (const statement of source.statements) {
+            if (ts.isInterfaceDeclaration(statement) && statement.name.text === name) {
+                return [...statement.members];
             }
+            if (ts.isTypeAliasDeclaration(statement) && statement.name.text === name) {
+                return typeMembers(statement.type, blocks);
+            }
+        }
+    }
+    for (const { source, file } of blocks) {
+        for (const statement of source.statements) {
+            if (!ts.isImportDeclaration(statement)) continue;
+            const bindings = statement.importClause?.namedBindings;
+            if (!bindings || !ts.isNamedImports(bindings)) continue;
+            const element = bindings.elements.find((e) => e.name.text === name);
+            if (element === undefined) continue;
+            const specifier = statement.moduleSpecifier.text;
+            if (!specifier.startsWith('.') || specifier.endsWith('.vue')) return [];
+            const target = resolveModule(file, specifier);
+            const imported = (element.propertyName ?? element.name).text;
+            if (seen.has(`${target}#${imported}`)) return [];
+            seen.add(`${target}#${imported}`);
+            return namedMembers(imported, [{ source: parse(target), file: target }], seen);
         }
     }
     return [];
@@ -1252,7 +1285,10 @@ function compiledComponents(file, module) {
  * those whose `…Props` type it also imports, or failing any, all of them.
  */
 function renderedEngineComponents(file, engine) {
-    const text = read(file);
+    // The props types a component names may come from the family's `props.ts`, and so may the
+    // engine props types that say which of its engine's components it draws.
+    const own = join(dirname(file), 'props.ts');
+    const text = read(file) + (/from\s*['"]\.\/props['"]/.test(read(file)) ? read(own) : '');
     const values = [];
     const types = new Set();
     const pattern = /import\s+(type\s+)?\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g;

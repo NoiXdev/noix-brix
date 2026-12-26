@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { DropdownMenuItemEmits, DropdownMenuItemProps } from 'reka-ui';
-import { useAttrs, type HTMLAttributes } from 'vue';
+import type { DropdownMenuItemEmits } from 'reka-ui';
+import { useAttrs } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
 import { DropdownMenuItem, useForwardPropsEmits } from 'reka-ui';
 import { cn } from '../../lib/cn';
@@ -8,6 +8,7 @@ import EngineChild, { splitForEngine } from '../../lib/EngineChild.vue';
 import { menuItemLayoutClass, menuRowClass } from './menuClasses';
 import { useHoldMenuTrigger } from './menuReturn';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { MenuItemProps } from './props';
 
 /**
  * One action row of a menu: a label and, if the caller draws one, a hint at the right (give
@@ -25,11 +26,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<
-    DropdownMenuItemProps & {
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<MenuItemProps & /* @vue-ignore */ ElementPassThrough>();
 const emits = defineEmits<DropdownMenuItemEmits>();
 
 const delegatedProps = reactiveOmit(props, 'class');

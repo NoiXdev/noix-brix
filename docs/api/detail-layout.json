@@ -47,7 +47,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["DetailLayoutProps"],
     "example": "<script setup lang=\"ts\">\nimport { DetailLayout, SectionNav } from '@noix-dev/brix-vue';\n\nconst sections = [\n    { id: 'contact', label: 'Contact' },\n    { id: 'bikes', label: 'Bikes' },\n];\n</script>\n\n<template>\n    <DetailLayout>\n        <template #nav>\n            <SectionNav :sections=\"sections\" />\n        </template>\n        <section id=\"contact\"><h2>Contact</h2></section>\n        <section id=\"bikes\"><h2>Bikes</h2></section>\n    </DetailLayout>\n</template>\n"
   },
   "react": {
@@ -96,7 +96,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["DetailLayoutProps"],
     "example": "import { DetailLayout, SectionNav } from '@noix-dev/brix-react';\n\nconst sections = [\n    { id: 'contact', label: 'Contact' },\n    { id: 'bikes', label: 'Bikes' },\n];\n\nexport function Example() {\n    return (\n        <DetailLayout nav={<SectionNav sections={sections} />}>\n            <section id=\"contact\">\n                <h2>Contact</h2>\n            </section>\n            <section id=\"bikes\">\n                <h2>Bikes</h2>\n            </section>\n        </DetailLayout>\n    );\n}\n"
   }
 }

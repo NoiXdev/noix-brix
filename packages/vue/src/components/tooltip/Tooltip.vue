@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import type { PortalTarget } from '@noix-dev/brix-core';
-import type { TooltipContentProps } from 'reka-ui';
 import {
     cloneVNode,
     Comment,
@@ -16,7 +14,7 @@ import {
     useId,
     watch,
 } from 'vue';
-import type { FunctionalComponent, HTMLAttributes, VNode } from 'vue';
+import type { FunctionalComponent, VNode } from 'vue';
 import {
     TooltipArrow,
     TooltipContent,
@@ -30,6 +28,7 @@ import { usePortalBinding } from '../../lib/portalTarget';
 import EngineChild from '../../lib/EngineChild.vue';
 import { skipWindow } from './skipWindow';
 import type { PopoverContentPassThrough } from '../../lib/passThrough';
+import type { TooltipProps } from './props';
 
 /**
  * A short hint for a control that takes focus: it opens on hover and on keyboard focus and
@@ -119,37 +118,12 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<
-        {
-            /** Keeps the tooltip shut however the open state is driven, and closes an open one. */
-            disabled?: boolean;
-            /** Whether the tooltip describes the trigger (the default) or names it. */
-            as?: 'description' | 'label';
-            /** Merged over the tooltip's own classes, through `tailwind-merge`. */
-            class?: HTMLAttributes['class'];
-            /** Which side of the trigger the tooltip prefers. */
-            side?: TooltipContentProps['side'];
-            /** How the tooltip lines up with the trigger along that side. */
-            align?: TooltipContentProps['align'];
-            /** The gap between the trigger and the tooltip, in pixels. */
-            sideOffset?: TooltipContentProps['sideOffset'];
-            /** Milliseconds the pointer rests on the trigger before the tooltip opens. */
-            delay?: number;
-            /** Lets the tooltip exist only while its trigger's text is cut (its own overflow). */
-            onlyWhenTruncated?: boolean;
-            /**
-             * Where the tooltip is drawn: a selector, an element, or `null` for in place, where it is
-             * declared. Unset, the provided target (`createPortalTarget`, `providePortalTarget`), else
-             * `document.body`. Give a selector under server rendering, where no element exists yet. Inside a
-             * target the stacking layers rank the overlays against one another, and against the rest of the
-             * page only if the target is not inside a lower stacking context; in place, an ancestor with
-             * `overflow: hidden` clips it.
-             */
-            portalTarget?: PortalTarget;
-        } & /* @vue-ignore */ Omit<
-            PopoverContentPassThrough,
-            // The engine's tooltip content fires only Escape and a press outside.
-            'onOpenAutoFocus' | 'onCloseAutoFocus' | 'onFocusOutside' | 'onInteractOutside'
-        >
+        TooltipProps &
+            /* @vue-ignore */ Omit<
+                PopoverContentPassThrough,
+                // The engine's tooltip content fires only Escape and a press outside.
+                'onOpenAutoFocus' | 'onCloseAutoFocus' | 'onFocusOutside' | 'onInteractOutside'
+            >
     >(),
     { as: 'description', side: 'top', align: 'center', sideOffset: 6, delay: 500 },
 );

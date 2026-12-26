@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import type { ButtonPassThrough } from '../../lib/passThrough';
-import type { SelectTriggerProps } from 'reka-ui';
-import type { HTMLAttributes } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
 import { SelectIcon, SelectTrigger, useForwardProps } from 'reka-ui';
 import { cn } from '../../lib/cn';
 import { ChevronDownIcon } from '../icon';
+import type { SelectTriggerProps } from './props';
 
 /**
  * The field that opens the list: a button with the `combobox` role, holding a `SelectValue` and an
@@ -14,13 +13,7 @@ import { ChevronDownIcon } from '../icon';
 
 const props = withDefaults(
     defineProps<
-        SelectTriggerProps & {
-            class?: HTMLAttributes['class'];
-            /**
-             * The height: `default` is the compact field of a dense screen, `sm` is for a toolbar.
-             */
-            size?: 'sm' | 'default';
-        } & /* @vue-ignore */ Omit<ButtonPassThrough, 'disabled' | 'role' | 'dir'>
+        SelectTriggerProps & /* @vue-ignore */ Omit<ButtonPassThrough, 'disabled' | 'role' | 'dir'>
     >(),
     { size: 'default' },
 );

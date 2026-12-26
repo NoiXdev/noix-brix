@@ -1,4 +1,5 @@
 export { default as CodeEditor } from './CodeEditor.vue';
+export type { CodeEditorProps } from './props';
 // The eight syntax roles and the extension built from them leave through this door too: an
 // application that renders an editor and colours a legend, a diff or a token chip to match it
 // otherwise retypes the eight names one package out, and `syntaxHighlighting` lets a consumer

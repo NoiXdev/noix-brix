@@ -8,6 +8,7 @@ import { stateToneClasses } from '../badge';
 import { Button } from '../button';
 import { CircleAlertIcon, InboxIcon, LockIcon, RotateCcwIcon, SearchIcon } from '../icon';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { EmptyStateProps } from './props';
 
 /**
  * A block for "there is nothing to show here", in two sizes and five variants whose glyph, words
@@ -47,27 +48,7 @@ const labels = useFamilyLabels(EMPTY_STATE_LABELS);
 const instance = getCurrentInstance();
 
 const props = withDefaults(
-    defineProps<
-        {
-            /** Which state this is: it picks the glyph, the words, the tone and the built-in action. */
-            variant?: 'empty' | 'no-results' | 'error' | 'no-access' | 'not-found';
-            /** `block` is for a card or a table body, `page` for a whole page area. */
-            size?: 'block' | 'page';
-            /** The title, in place of the variant's words. The `title` slot wins over it. */
-            title?: string;
-            /** The element the title is drawn as; `h3` at `block`, `h1` at `page`. */
-            titleAs?: 'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-            /**
-             * Draws no title at all: no heading element, whatever `title`, the `title` slot or
-             * `titleAs` say, so the state adds nothing to the page outline. The tile, the description
-             * and the actions are unchanged. A caller who needs the state announced adds
-             * `role="status"` to it.
-             */
-            hideTitle?: boolean;
-            /** The description, in place of the variant's words. The error's message goes here. */
-            description?: string;
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>
-    >(),
+    defineProps<EmptyStateProps & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>>(),
     {
         variant: 'empty',
         size: 'block',

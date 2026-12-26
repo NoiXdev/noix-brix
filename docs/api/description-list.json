@@ -69,7 +69,7 @@
         "exposed": []
       }
     ],
-    "types": ["DescriptionItem"],
+    "types": ["DescriptionItem", "DescriptionListProps"],
     "example": "<script setup lang=\"ts\">\nimport { DescriptionList, type DescriptionItem } from '@noix-dev/brix-vue';\n\nconst facts: DescriptionItem[] = [\n    { label: 'Customer', value: 'Mara Linden' },\n    { label: 'Booked in', value: '2 December 2026' },\n    { label: 'Frame number', value: 'WKS-54-7781-0429', copy: true },\n    { label: 'Bike', value: 'Gravel 700c, size 54, with the long-reach brake calipers' },\n    { label: 'Pick-up note', value: null },\n    { label: 'Mechanic', value: 'Pavel Idris' },\n];\n</script>\n\n<template>\n    <DescriptionList :items=\"facts\" :columns=\"3\" />\n</template>\n"
   },
   "react": {
@@ -136,7 +136,7 @@
         "exposed": []
       }
     ],
-    "types": ["DescriptionItem"],
+    "types": ["DescriptionListProps", "DescriptionItem"],
     "example": "import { DescriptionList, type DescriptionItem } from '@noix-dev/brix-react';\n\nconst facts: DescriptionItem[] = [\n    { label: 'Customer', value: 'Mara Linden' },\n    { label: 'Booked in', value: '2 December 2026' },\n    { label: 'Frame number', value: 'WKS-54-7781-0429', copy: true },\n    { label: 'Bike', value: 'Gravel 700c, size 54, with the long-reach brake calipers' },\n    { label: 'Pick-up note', value: null },\n    { label: 'Mechanic', value: 'Pavel Idris' },\n];\n\nexport function Example() {\n    return <DescriptionList items={facts} columns={3} />;\n}\n"
   }
 }

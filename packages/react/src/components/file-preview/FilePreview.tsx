@@ -12,7 +12,7 @@ import {
 } from './frame';
 import type { FilePreviewSize } from './frame';
 
-type FilePreviewProps = Omit<ComponentProps<'div'>, 'children'> & {
+export type FilePreviewProps = Omit<ComponentProps<'div'>, 'children'> & {
     /** The picture's address, or `null` while there is none yet. */
     previewUrl: string | null;
     /** Whether there is a file at all; without one nothing is drawn. */

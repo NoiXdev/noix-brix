@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ElementPassThrough } from '../../lib/passThrough';
-import type { SelectItemTextProps } from 'reka-ui';
 import { SelectItemText } from 'reka-ui';
+import type { SelectItemTextProps } from './props';
 
 /**
  * The option's label. It is drawn a second time inside the trigger while the option is chosen.

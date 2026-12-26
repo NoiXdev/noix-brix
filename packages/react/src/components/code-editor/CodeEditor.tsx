@@ -65,7 +65,7 @@ interface CodeEditorHandle {
     readonly insertAtCursor: (text: string) => void;
 }
 
-type CodeEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' | 'ref'> & {
+export type CodeEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' | 'ref'> & {
     /**
      * The document's text. Give it and the caller owns it; leave it out and the editor keeps its
      * own. A parent that stops giving it leaves the document as it is.

@@ -27,6 +27,7 @@ import {
     COPY_SR_ONLY,
 } from './copyClasses';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { CopyFieldProps } from './props';
 
 defineOptions({ inheritAttrs: false });
 
@@ -59,28 +60,13 @@ defineOptions({ inheritAttrs: false });
  *
  * @slot warning - - The shown-once strip's text, in place of the default two sentences.
  */
-const props = withDefaults(
-    defineProps<
-        {
-            /** The value shown and copied. */
-            value: string;
-            /**
-             * The text drawn in place of `value`, which stays what is copied and what `copied`
-             * carries. Not given, `value` is drawn; any string, the empty one too, is drawn as given.
-             */
-            display?: string;
-            /** The copy button's name. */
-            label?: string;
-            /** Shows bullets in place of the value until it is revealed. */
-            masked?: boolean;
-            /** Draws the shown-once warning strip. */
-            once?: boolean;
-            /** Lets the value wrap onto more lines instead of being cut with an ellipsis. */
-            wrap?: boolean;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    { label: undefined, display: undefined, masked: false, once: false, wrap: false },
-);
+const props = withDefaults(defineProps<CopyFieldProps & /* @vue-ignore */ ElementPassThrough>(), {
+    label: undefined,
+    display: undefined,
+    masked: false,
+    once: false,
+    wrap: false,
+});
 
 /** Whether a masked value is shown, as `v-model:revealed`. */
 const revealed = defineModel<boolean>('revealed', { default: false });

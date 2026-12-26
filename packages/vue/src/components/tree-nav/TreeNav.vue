@@ -42,13 +42,7 @@ import {
     type TreeNavPointerTarget,
     type TreeRow,
 } from '@noix-dev/brix-core';
-import type {
-    FunctionalComponent,
-    HTMLAttributes,
-    VNode,
-    VNodeArrayChildren,
-    VNodeChild,
-} from 'vue';
+import type { FunctionalComponent, VNode, VNodeArrayChildren, VNodeChild } from 'vue';
 import {
     Comment,
     Fragment,
@@ -140,12 +134,8 @@ import {
     TREE_NAV_TOGGLE_SPINNER,
 } from './treeNavClasses';
 import { TREE_NAV_SECTION, type TreeNavTotal } from './treeNavContext';
-import type {
-    TreeNavMoveAnswer,
-    TreeNavMoveRequest,
-    TreeNavRow,
-    TreeNavRowEndProps,
-} from './types';
+import type { TreeNavMoveAnswer, TreeNavRow, TreeNavRowEndProps } from './types';
+import type { TreeNavProps } from './props';
 
 /**
  * A folder tree for the navigation column: rows given flat, each naming its parent by
@@ -259,31 +249,7 @@ import type {
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
-    defineProps<
-        {
-            /** The rows, flat: a row names its parent by `parentKey`; siblings keep this order. */
-            rows: TreeNavRow[];
-            /** The key of the current page's row. */
-            current?: string;
-            /** Whether a shut folder draws the sum of every count below it. */
-            sumShut?: boolean;
-            /** A row's menu. A row whose list is empty draws no kebab and opens no menu. */
-            actions?: (row: TreeNavRow) => RowMenuAction[];
-            /** Whether a row takes what is dragged over it. Without it no row is a drop target. */
-            canDrop?: (row: TreeNavRow, event: DragEvent) => boolean;
-            /** Whether rows can be moved, by drag and by the menu's "Move": all, or by a predicate. */
-            movable?: boolean | ((row: TreeNavRow) => boolean);
-            /**
-             * A row was moved (written `@move`): its key, its new parent (`null` for the top), its
-             * index there, the row and where it was. `false` puts it back; a string puts it back
-             * and is said as the reason; a promise is waited for.
-             */
-            onMove?: (move: TreeNavMoveRequest) => TreeNavMoveAnswer;
-            /** Above it a count reads `cap+`. Unset, the column's `countCap`, else 99. */
-            countCap?: number;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'onDrop' | 'onSelect'>
-    >(),
+    defineProps<TreeNavProps & /* @vue-ignore */ Omit<ElementPassThrough, 'onDrop' | 'onSelect'>>(),
     {
         current: undefined,
         sumShut: true,

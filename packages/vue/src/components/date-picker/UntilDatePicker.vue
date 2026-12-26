@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import type { DateFormatPattern, WeekStart } from '@noix-dev/brix-core';
 import { DATE_PICKER_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, useAttrs } from 'vue';
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { CheckIcon } from '../icon';
 import DatePicker from './DatePicker.vue';
 import { resolveTodayZone } from './todayZone';
 import type { FieldPassThrough } from '../../lib/passThrough';
+import type { UntilDatePickerProps } from './props';
 
 /**
  * The end of a period that may still be running: a date field with an open-end button
@@ -28,35 +27,8 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<
-        {
-            /** The date as ISO `'YYYY-MM-DD'`, or `''` for none. */
-            modelValue: string;
-            /**
-             * Whether the period has no end: the field shows the `dateToday` label and the date
-             * stays empty.
-             */
-            openEnd: boolean;
-            /** Overrides the `dateOpenEnd` label. */
-            openEndLabel?: string;
-            /** The earliest date that can be typed or picked, as ISO; no limit when empty. */
-            min?: string;
-            /** The latest date that can be typed or picked, as ISO; no limit when empty. */
-            max?: string;
-            /** Greys the field and the open-end button out. */
-            disabled?: boolean;
-            /** The field's language (see `DatePicker`). */
-            locale?: string;
-            /** The field's typed and shown format (see `DatePicker`). */
-            format?: 'locale' | DateFormatPattern;
-            /** The calendar's first column (see `DatePicker`). */
-            weekStart?: WeekStart;
-            /**
-             * The IANA zone whose date is today in the field's calendar (see `DatePicker`); the
-             * browser's own when not given or not known, the latter with a development warning.
-             */
-            timeZone?: string;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<FieldPassThrough, 'min' | 'max' | 'disabled' | 'placeholder'>
+        UntilDatePickerProps &
+            /* @vue-ignore */ Omit<FieldPassThrough, 'min' | 'max' | 'disabled' | 'placeholder'>
     >(),
     {
         openEndLabel: undefined,

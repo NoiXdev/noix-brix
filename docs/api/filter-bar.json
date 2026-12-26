@@ -174,7 +174,7 @@
         "exposed": []
       }
     ],
-    "types": ["ActiveFilter"],
+    "types": ["ActiveFilter", "ActiveFiltersProps", "FilterBarProps", "ResultCountProps"],
     "example": "<script setup lang=\"ts\">\nimport {\n    ActiveFilters,\n    FilterBar,\n    ResultCount,\n    SearchField,\n    type ActiveFilter,\n} from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst query = ref('brake');\nconst filters = ref<ActiveFilter[]>([{ id: 'mechanic', label: 'Mechanic: Pavel Idris' }]);\n\nfunction remove(id: string) {\n    filters.value = filters.value.filter((filter) => filter.id !== id);\n}\n</script>\n\n<template>\n    <FilterBar label=\"Filter jobs\" :active-count=\"filters.length\" @reset=\"filters = []\">\n        <template #search>\n            <SearchField v-model=\"query\" label=\"Search jobs\" />\n        </template>\n        <template v-if=\"filters.length > 0\" #active>\n            <ActiveFilters :filters=\"filters\" @remove=\"remove\" />\n        </template>\n        <template v-if=\"filters.length > 0\" #count>\n            <ResultCount :shown=\"12\" :total=\"137\" noun=\"jobs\" />\n        </template>\n    </FilterBar>\n</template>\n"
   },
   "react": {
@@ -366,7 +366,7 @@
         "exposed": []
       }
     ],
-    "types": ["ActiveFilter"],
+    "types": ["ActiveFiltersProps", "FilterBarProps", "ResultCountProps", "ActiveFilter"],
     "example": "import {\n    ActiveFilters,\n    FilterBar,\n    ResultCount,\n    SearchField,\n    type ActiveFilter,\n} from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [query, setQuery] = useState('brake');\n    const [filters, setFilters] = useState<ActiveFilter[]>([\n        { id: 'mechanic', label: 'Mechanic: Pavel Idris' },\n    ]);\n\n    return (\n        <FilterBar\n            label=\"Filter jobs\"\n            activeCount={filters.length}\n            search={<SearchField value={query} onValueChange={setQuery} label=\"Search jobs\" />}\n            onReset={() => setFilters([])}\n            active={\n                filters.length > 0 ? (\n                    <ActiveFilters\n                        filters={filters}\n                        onRemove={(id) => setFilters(filters.filter((f) => f.id !== id))}\n                    />\n                ) : null\n            }\n            count={filters.length > 0 ? <ResultCount shown={12} total={137} noun=\"jobs\" /> : null}\n        />\n    );\n}\n"
   }
 }

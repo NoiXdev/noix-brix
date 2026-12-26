@@ -99,7 +99,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["RelativeTimeProps"],
     "example": "<script setup lang=\"ts\">\nimport { RelativeTime } from '@noix-dev/brix-vue';\n\n// Repair job 1042 was ready five minutes ago.\nconst readySince = Date.now() - 5 * 60_000;\n</script>\n\n<template>\n    <p>\n        Repair job 1042, ready since\n        <RelativeTime :datetime=\"readySince\" />\n    </p>\n</template>\n"
   },
   "react": {
@@ -193,7 +193,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["RelativeTimeProps"],
     "example": "import { RelativeTime } from '@noix-dev/brix-react';\n\n// Repair job 1042 was ready five minutes ago.\nconst readySince = Date.now() - 5 * 60_000;\n\nexport function Example() {\n    return (\n        <p>\n            Repair job 1042, ready since <RelativeTime datetime={readySince} />\n        </p>\n    );\n}\n"
   }
 }

@@ -12,7 +12,6 @@ import {
     trackDragPresence,
 } from '@noix-dev/brix-core';
 import type { DroppedFile, DroppedFiles } from '@noix-dev/brix-core';
-import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, ref, shallowRef, useAttrs } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
@@ -37,6 +36,7 @@ import {
     DROP_AREA_TILE_REFUSED,
 } from './dropAreaClasses';
 import type { DropAreaRefusal, DropAreaState } from './types';
+import type { DropAreaProps } from './props';
 
 /**
  * A region that takes files and folders dropped from the desktop, with a message while they are
@@ -96,44 +96,18 @@ import type { DropAreaRefusal, DropAreaState } from './types';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(
-    defineProps<
-        {
-            /** The file types the area takes, in the `<input accept>` syntax; every type when left out. */
-            accept?: string;
-            /** Whether a dropped folder is walked; `false` refuses it. */
-            folders?: boolean;
-            /** The largest file the area takes, in bytes; no limit when left out. */
-            maxBytes?: number;
-            /** How many files one drop may hand on; no limit when left out. */
-            maxFiles?: number;
-            /** What the files go into, for the panel's words ("… to {target}"). */
-            target?: string;
-            /** The panel's first line while files are over the area; the label contract's when left out. */
-            label?: string;
-            /** The panel's second line in every state but reading. */
-            hint?: string;
-            /** Takes nothing and draws nothing. */
-            disabled?: boolean;
-            /** Takes nothing, and says why in the panel while files are over the area; wins over `disabled`. */
-            disabledReason?: string;
-            /** Classes for the root. */
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    {
-        accept: undefined,
-        folders: true,
-        maxBytes: undefined,
-        maxFiles: undefined,
-        target: undefined,
-        label: undefined,
-        hint: undefined,
-        disabled: false,
-        disabledReason: undefined,
-        class: undefined,
-    },
-);
+const props = withDefaults(defineProps<DropAreaProps & /* @vue-ignore */ ElementPassThrough>(), {
+    accept: undefined,
+    folders: true,
+    maxBytes: undefined,
+    maxFiles: undefined,
+    target: undefined,
+    label: undefined,
+    hint: undefined,
+    disabled: false,
+    disabledReason: undefined,
+    class: undefined,
+});
 
 const emit = defineEmits<{
     /** Files were dropped and taken: every one the area took, with the folders walked. */

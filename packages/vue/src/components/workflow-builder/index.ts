@@ -4,6 +4,7 @@
  * positions too. A door, because its conditions are edited with the rule builder.
  */
 export { default as WorkflowBuilder } from './WorkflowBuilder.vue';
+export type { WorkflowBuilderProps } from './props';
 export type {
     WorkflowBuilderAccepts,
     WorkflowSettingsSlotProps,

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { useAttrs, useSlots } from 'vue';
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import Card from '../card/Card.vue';
+import type { SettingsCardProps } from './props';
 
 /**
  * A card of settings: a heading (`h2` by default, `titleAs` for another level), a description
@@ -46,23 +46,7 @@ import Card from '../card/Card.vue';
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
-    defineProps<
-        {
-            /** The card's heading. */
-            title: string;
-            /** The heading's element. */
-            titleAs?: 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-            /** A line under the heading. */
-            description?: string;
-            /**
-             * Where a badge goes: `beside` keeps it on the title's line and drops it under a title
-             * that wraps; `inline` lets it follow the title's last word. Only read while a badge is
-             * given.
-             */
-            badgeLayout?: 'beside' | 'inline';
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>
-    >(),
+    defineProps<SettingsCardProps & /* @vue-ignore */ Omit<ElementPassThrough, 'title'>>(),
     { titleAs: 'h2', description: undefined, badgeLayout: 'beside' },
 );
 

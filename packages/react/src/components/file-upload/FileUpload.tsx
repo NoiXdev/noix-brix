@@ -58,7 +58,7 @@ import type { StoredFile } from './readout';
 // types reads this file.
 declare const process: { env: { NODE_ENV?: string } };
 
-type FileUploadProps = Omit<
+export type FileUploadProps = Omit<
     ComponentProps<'div'>,
     'children' | 'onSelect' | 'role' | 'tabIndex'
 > & {

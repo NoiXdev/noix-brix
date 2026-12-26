@@ -80,12 +80,8 @@ import {
     frameListBounds,
     frameSeparatorDrag,
     frameSeparatorStep,
-    type BreakpointName,
     type DragState,
-    type FrameListSize,
-    type LinkTarget,
 } from '@noix-dev/brix-core';
-import type { HTMLAttributes } from 'vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
@@ -114,44 +110,10 @@ import {
     SKIP,
     STACK,
 } from './listDetailClasses';
+import type { FrameListDetailProps } from './props';
 
 const props = withDefaults(
-    defineProps<
-        {
-            /** An item is open: the detail is drawn, and a stacked frame shows it instead of the list. */
-            open?: boolean;
-            /** The list pane's accessible name. */
-            listLabel: string;
-            /** The detail pane's accessible name while an item is open. */
-            detailLabel?: string;
-            /** The list's width: 280, 340 or 400px; the start and the reset of a resizable frame. */
-            listSize?: FrameListSize;
-            /** Draws the separator that resizes the list. */
-            resizable?: boolean;
-            /** Below this width of the frame itself, one column. */
-            stackBelow?: BreakpointName;
-            /**
-             * The back control's destination, through the link door. Without it, or when the door
-             * can draw no link for it, the control is a button that emits `back`.
-             */
-            backTo?: LinkTarget;
-            /** The back control's words; `listLabel` by default. */
-            backLabel?: string;
-            /** A value whose change scrolls the detail body to the top: the open item's id. */
-            detailScrollKey?: unknown;
-            /** The empty detail's title, in place of the label contract's. */
-            emptyTitle?: string;
-            /** The empty detail's text, in place of the label contract's. */
-            emptyText?: string;
-            /** Draws no empty detail: for an empty or a failed list. */
-            emptyHidden?: boolean;
-            /** The list is loading: `aria-busy` on its pane, and no empty detail. */
-            listBusy?: boolean;
-            /** The detail is loading: `aria-busy` on its pane. */
-            detailBusy?: boolean;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<FrameListDetailProps & /* @vue-ignore */ ElementPassThrough>(),
     {
         open: false,
         detailLabel: undefined,

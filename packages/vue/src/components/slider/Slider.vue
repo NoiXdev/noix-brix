@@ -54,6 +54,7 @@ import {
     SLIDER_VALUE,
     sliderLeft,
 } from './sliderClasses';
+import type { SliderProps } from './props';
 
 // The attributes are routed by hand: the names and the state go to the thumbs, the rest to the root.
 defineOptions({ inheritAttrs: false });
@@ -98,40 +99,7 @@ defineOptions({ inheritAttrs: false });
  * Under `data-brix-control-size="touch"` the row is 48px with a 28px thumb on a 6px track.
  */
 const props = withDefaults(
-    defineProps<
-        {
-            /**
-             * The value: a number for one thumb, a pair for a range. Leave it out and the slider
-             * keeps its own. `V` is its type, taken from the bound value: `number` or
-             * `[number, number]`, or either when no model is bound.
-             */
-            modelValue?: V;
-            /** The lower bound. */
-            min?: number;
-            /** The upper bound. */
-            max?: number;
-            /** The distance between two values a thumb can take. */
-            step?: number;
-            /** Fades the slider and takes no key and no pointer. */
-            disabled?: boolean;
-            /**
-             * The name the value is submitted under in a form: `name` for one thumb, `name[]` for
-             * each end of a range. A disabled slider submits nothing.
-             */
-            name?: string;
-            /** Writes a value with its unit: the value shown, the end labels and `aria-valuetext`. */
-            format?: (value: number) => string;
-            /** Draws the value nowhere. */
-            hideValue?: boolean;
-            /** Leaves out the end labels under the track. */
-            hideBounds?: boolean;
-            /** A tick across the track at a value of note, with an optional caption under it. */
-            marker?: { value: number; label?: string };
-            /** Draws a tick under the track at every step, up to 21 stops. */
-            ticks?: boolean;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>
-    >(),
+    defineProps<SliderProps<V> & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>>(),
     // `undefined`, so Vue's boolean casting does not turn an absent model into a controlled value.
     { modelValue: undefined, min: 0, max: 100, step: 1, format: undefined, marker: undefined },
 );

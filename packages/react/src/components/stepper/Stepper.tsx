@@ -7,7 +7,7 @@ import { cn } from '../../lib/cn';
 import { useComposedRef } from '../../lib/Slot';
 import { CheckIcon, CircleAlertIcon } from '../icon';
 
-type StepperProps = Omit<ComponentPropsWithRef<'ol'>, 'children' | 'aria-label'> & {
+export type StepperProps = Omit<ComponentPropsWithRef<'ol'>, 'children' | 'aria-label'> & {
     /** The steps, in order, each with its own state. */
     steps: StepperStep[];
     /** `vertical` (default), `horizontal`, or the `compact` count and bar. */

@@ -3,4 +3,5 @@
  * over it.
  */
 export { DropArea } from './DropArea';
+export type { DropAreaProps } from './DropArea';
 export type { DropAreaRefusal, DropAreaState } from './types';

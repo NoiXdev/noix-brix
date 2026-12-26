@@ -3,6 +3,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
 import { computed, nextTick, ref } from 'vue';
 import { cn } from '../../lib/cn';
 import type { SegmentedOption } from './segmentedOption';
+import type { SegmentedChoiceProps } from './props';
 
 /**
  * One of a few options, all of them visible.
@@ -20,24 +21,7 @@ import type { SegmentedOption } from './segmentedOption';
  * first enabled one while nothing is chosen), and the arrow keys move to the next or previous
  * enabled option and choose it, wrapping at the ends. Home and End jump to the first and last.
  */
-const props = defineProps<
-    {
-        /**
-         * The value of the chosen option. `V` is the type of the values, taken from this and the
-         * options: `string`, or a union of literals the options are typed with.
-         */
-        modelValue: V;
-        /** The options, all drawn side by side: each a `value` and a `label`, optionally disabled. */
-        options: SegmentedOption<V>[];
-        /** Names the group for a screen reader — it has no visible label of its own. */
-        groupLabel: string;
-        /** Greys every option out; none can be chosen. */
-        disabled?: boolean;
-        /** Starts each option's test id (`<prefix>-<value>`) — for two choices on one page that share a value. */
-        testidPrefix?: string;
-        class?: string;
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<SegmentedChoiceProps<V> & /* @vue-ignore */ ElementPassThrough>();
 
 const emit = defineEmits<{
     /** Called with the value of the option a person chose. */

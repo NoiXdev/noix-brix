@@ -2,7 +2,16 @@ import type { ChangeEvent, ComponentPropsWithRef } from 'react';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 
-export type InputProps = Omit<ComponentPropsWithRef<'input'>, 'size' | 'value' | 'defaultValue'> & {
+/**
+ * The props of `Input`. `T` mirrors the Vue package's `InputProps<T>`, so `InputProps<number>`
+ * compiles in both; React's `value` and `defaultValue` stay `string | number` whatever it is, and
+ * `onValueChange` is called with the field's text.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- the Vue package's shape, unused here
+export type InputProps<T extends string | number = string | number> = Omit<
+    ComponentPropsWithRef<'input'>,
+    'size' | 'value' | 'defaultValue'
+> & {
     /**
      * The field's text. Give it and the caller owns it; leave it out and the field keeps its own.
      */

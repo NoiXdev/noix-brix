@@ -1,0 +1,82 @@
+// The props types of the family's components, apart from the components so that a module
+// that names one never names a `.vue` file for a type.
+import type { KeyValueRow, RepeatableRowsColumn, RepeatableRowsParse, RowErrors } from './types';
+
+export interface RepeatableRowsProps<T> {
+    /** The rows the field holds, without the empty ones unless `keepEmpty`. */
+    modelValue: T[];
+    /** Makes a new row. */
+    create: () => T;
+    /** The columns: their headings, their controls' names and their grid tracks. */
+    columns: readonly RepeatableRowsColumn[];
+    /** The fewest rows: at this many every remove button is disabled. */
+    min?: number;
+    /** The most rows: at this many the add button is disabled. */
+    max?: number;
+    /** A row's name in the remove button and the announcements; none when it gives ''. */
+    rowLabel?: (row: T, index: number) => string;
+    /** Run on every change, over every row on screen, in order. */
+    validate?: (rows: T[]) => (RowErrors | undefined)[];
+    /** Whether a row counts as empty; no row does when not given. */
+    isEmpty?: (row: T) => boolean;
+    /** Emits an empty row too. */
+    keepEmpty?: boolean;
+    /** Draws a handle before each row that moves it. */
+    reorder?: boolean;
+    /** Draws a move-up and a move-down button before every row's remove button. */
+    moveButtons?: boolean;
+    /** Reads the text view; with `format`, it turns the text view on. */
+    parse?: (text: string) => RepeatableRowsParse<T>;
+    /** Writes the rows as the text view's text. */
+    format?: (rows: T[]) => string;
+    /** The field's name, for the group, the view switch and the text view. */
+    label?: string;
+    /** What the empty state says; the label contract's line when not given. */
+    emptyText?: string;
+    /** Disables every control the family draws, and the built-in pair's fields. */
+    disabled?: boolean;
+    /**
+     * Messages a server gave, by the row's index in the value (or by `rowKey`), shown until
+     * that row changes. A new object shows its messages again and the same object does not,
+     * so hold it in state: an object literal built on every render re-shows them each time.
+     */
+    errors?: Readonly<Record<string | number, RowErrors>>;
+    /**
+     * Matches `errors` by this key instead of the row's index in the value. A number is compared
+     * as text, so a numeric id matches the key `errors` holds it under.
+     */
+    rowKey?: (row: T) => string | number;
+    class?: string;
+}
+
+export interface KeyValueRowsProps {
+    /** The pairs the field holds. */
+    modelValue: KeyValueRow[];
+    /** The first column's heading; the label contract's "Name" when not given. */
+    keyLabel?: string;
+    /** The second column's heading; the label contract's "Value" when not given. */
+    valueLabel?: string;
+    /** Adds the `name=value` text view. */
+    textView?: boolean;
+    /** The fewest rows: at this many every remove button is disabled. */
+    min?: number;
+    /** The most rows: at this many the add button is disabled. */
+    max?: number;
+    /** A row's name; "name=value" when not given. */
+    rowLabel?: (row: KeyValueRow, index: number) => string;
+    /** Run on every change, over every row on screen, in order. */
+    validate?: (rows: KeyValueRow[]) => (RowErrors | undefined)[];
+    /** Whether a row counts as empty; both fields blank when not given. */
+    isEmpty?: (row: KeyValueRow) => boolean;
+    /** Emits an empty row too. */
+    keepEmpty?: boolean;
+    /** Draws a handle before each row that moves it. */
+    reorder?: boolean;
+    /** The field's name, for the group, the view switch and the text view. */
+    label?: string;
+    /** What the empty state says; the label contract's line when not given. */
+    emptyText?: string;
+    /** Disables every control the family draws, and the built-in pair's fields. */
+    disabled?: boolean;
+    class?: string;
+}

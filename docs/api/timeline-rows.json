@@ -142,7 +142,8 @@
       "TimelineRow",
       "TimelineRowsAnswer",
       "TimelineRowsChange",
-      "TimelineRowsTone"
+      "TimelineRowsTone",
+      "TimelineRowsProps"
     ],
     "example": "<script setup lang=\"ts\">\nimport {\n    TimelineRows,\n    type TimelineBlock,\n    type TimelineRow,\n    type TimelineRowsChange,\n} from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst rows: TimelineRow[] = [\n    { id: 'bench-1', label: 'Bench 1', window: { start: '09:00', end: '15:00' } },\n    { id: 'bench-2', label: 'Bench 2', window: { start: '13:00', end: '17:00' } },\n];\nconst blocks = ref<TimelineBlock[]>([\n    { id: 'truing', rowId: 'bench-1', start: '09:00', end: '10:30', title: 'Wheel truing' },\n    { id: 'brakes', rowId: 'bench-1', start: '10:00', end: '11:00', title: 'Brake bleed' },\n    { id: 'fork', rowId: 'bench-2', start: '14:00', end: '15:30', title: 'Fork service' },\n]);\n\nfunction change(moved: TimelineRowsChange): void {\n    blocks.value = blocks.value.map((block) =>\n        block.id === moved.id\n            ? { ...block, rowId: moved.rowId, start: moved.start, end: moved.end }\n            : block,\n    );\n}\n</script>\n\n<template>\n    <TimelineRows :rows=\"rows\" :blocks=\"blocks\" @change=\"change\" />\n</template>\n"
   },
@@ -292,6 +293,7 @@
       }
     ],
     "types": [
+      "TimelineRowsProps",
       "TimelineBlock",
       "TimelineBlockScope",
       "TimelineRow",

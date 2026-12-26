@@ -4,6 +4,7 @@ import { type ClassValue, cn } from '../../lib/cn';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { hasContent } from '../../lib/slotContent';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { DisclosureProps } from './props';
 
 /**
  * A row that opens a panel below it. The row is a `button` with `aria-expanded`, the panel is
@@ -40,19 +41,11 @@ defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
 const slots = useSlots();
 
-const props = withDefaults(
-    defineProps<
-        {
-            /** The row's label. The `summary` slot wins over it. */
-            summary?: string;
-            /** The element that wraps the button. */
-            titleAs?: 'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-            /** Disable the button. An open panel stays open. */
-            disabled?: boolean;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    { summary: undefined, titleAs: 'div', disabled: false },
-);
+const props = withDefaults(defineProps<DisclosureProps & /* @vue-ignore */ ElementPassThrough>(), {
+    summary: undefined,
+    titleAs: 'div',
+    disabled: false,
+});
 
 /** Whether the panel is open. */
 const shown = defineModel<boolean>('open', { default: false });

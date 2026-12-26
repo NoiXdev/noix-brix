@@ -4,6 +4,7 @@ import { SESSION_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed } from 'vue';
 import { IDLE_TIMER_ORANGE_MS, formatIdleRemaining } from '../../lib/sessionMonitor';
+import type { IdleTimerProps } from './props';
 
 /**
  * A small chip that counts down to the sign-out after inactivity. It takes the time left as a
@@ -35,16 +36,7 @@ import { IDLE_TIMER_ORANGE_MS, formatIdleRemaining } from '../../lib/sessionMoni
  *   reading was 4.46 in kingfisher light, the one under 4.5:1, until the owner's palette
  *   decision of 2026-12-25 darkened that theme's light ink; all three are enforced pairs now.
  */
-const props = defineProps<
-    {
-        /** Milliseconds until the client deadline. */
-        remainingMs: number;
-        /** Puts the unit under the number instead of beside it. */
-        collapsed?: boolean;
-        /** The warning look from this many milliseconds on. `IDLE_TIMER_ORANGE_MS` when absent. */
-        warnFromMs?: number;
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<IdleTimerProps & /* @vue-ignore */ ElementPassThrough>();
 
 const labels = useFamilyLabels(SESSION_LABELS);
 

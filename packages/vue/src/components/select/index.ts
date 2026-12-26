@@ -1,14 +1,26 @@
 /** A field that opens a list of options and picks one of them. */
 export { default as Select } from './Select.vue';
+export type { SelectProps } from './props';
 export { default as SelectContent } from './SelectContent.vue';
+export type { SelectContentProps } from './props';
 export { default as SelectField } from './SelectField.vue';
+export type { SelectFieldProps } from './props';
 export { default as SelectGroup } from './SelectGroup.vue';
+export type { SelectGroupProps } from './props';
 export { default as SelectItem } from './SelectItem.vue';
+export type { SelectItemProps } from './props';
 export { default as SelectItemText } from './SelectItemText.vue';
+export type { SelectItemTextProps } from './props';
 export { default as SelectLabel } from './SelectLabel.vue';
+export type { SelectLabelProps } from './props';
 export { default as SelectScrollDownButton } from './SelectScrollDownButton.vue';
+export type { SelectScrollDownButtonProps } from './props';
 export { default as SelectScrollUpButton } from './SelectScrollUpButton.vue';
+export type { SelectScrollUpButtonProps } from './props';
 export { default as SelectSeparator } from './SelectSeparator.vue';
+export type { SelectSeparatorProps } from './props';
 export { default as SelectTrigger } from './SelectTrigger.vue';
+export type { SelectTriggerProps } from './props';
 export { default as SelectValue } from './SelectValue.vue';
+export type { SelectValueProps } from './props';
 export type { SelectFieldModel, SelectFieldOption } from './types';

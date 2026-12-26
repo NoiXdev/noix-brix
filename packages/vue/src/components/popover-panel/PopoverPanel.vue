@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import type { PortalTarget } from '@noix-dev/brix-core';
-import type { PopoverContentProps } from 'reka-ui';
 import {
     cloneVNode,
     Comment,
@@ -11,7 +9,7 @@ import {
     shallowRef,
     useAttrs,
 } from 'vue';
-import type { FunctionalComponent, HTMLAttributes, VNode } from 'vue';
+import type { FunctionalComponent, VNode } from 'vue';
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { cn } from '../../lib/cn';
 import EngineChild, { splitForContent } from '../../lib/EngineChild.vue';
@@ -20,6 +18,7 @@ import { holdEscape } from '../../lib/escapeHold';
 import { isLayerEscape, runListeners as run } from '../../lib/layerEscape';
 import { usePortalBinding } from '../../lib/portalTarget';
 import type { PopoverContentPassThrough } from '../../lib/passThrough';
+import type { PopoverPanelProps } from './props';
 
 /**
  * The panel a picker field hangs its content on. A family renders its field into `trigger` and
@@ -94,29 +93,7 @@ import type { PopoverContentPassThrough } from '../../lib/passThrough';
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
-    defineProps<
-        {
-            /** Keeps the panel shut however the open state is driven, and disables the trigger. */
-            disabled?: boolean;
-            /** Replaces the panel's own padding, radius and caps, through `tailwind-merge`. */
-            class?: HTMLAttributes['class'];
-            /** Which side of the trigger the panel takes. */
-            side?: PopoverContentProps['side'];
-            /** How the panel lines up with the trigger along that side. */
-            align?: PopoverContentProps['align'];
-            /** The gap between the trigger and the panel, in pixels. */
-            sideOffset?: PopoverContentProps['sideOffset'];
-            /**
-             * Where the panel is drawn: a selector, an element, or `null` for in place, where it is
-             * declared. Unset, the provided target (`createPortalTarget`, `providePortalTarget`), else
-             * `document.body`. Give a selector under server rendering, where no element exists yet. Inside a
-             * target the stacking layers rank the overlays against one another, and against the rest of the
-             * page only if the target is not inside a lower stacking context; in place, an ancestor with
-             * `overflow: hidden` clips it.
-             */
-            portalTarget?: PortalTarget;
-        } & /* @vue-ignore */ Omit<PopoverContentPassThrough, 'role'>
-    >(),
+    defineProps<PopoverPanelProps & /* @vue-ignore */ Omit<PopoverContentPassThrough, 'role'>>(),
     { side: 'bottom', align: 'start', sideOffset: 4 },
 );
 

@@ -138,39 +138,15 @@
  * at run time remounts the frame's contents, the bar, the navigation and the content: their scroll
  * position, open navigation groups, focus and any other state inside them are lost.
  */
-import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, ref, useSlots, useTemplateRef, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { TabBarInFrame } from '../../lib/tabBarPlace';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { FrameSidebarProps } from './props';
 
 const props = withDefaults(
-    defineProps<
-        {
-            class?: HTMLAttributes['class'];
-            /** `region` scrolls the content region inside the frame; `document` scrolls the window. */
-            scroll?: 'region' | 'document';
-            /** A value whose change scrolls the content region to the top, such as the route's path. */
-            scrollKey?: unknown;
-            /**
-             * `full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px;
-             * `preference` follows the reader's content-width preference (`applyContentWidth`).
-             */
-            contentWidth?: 'full' | 'page' | 'boxed' | 'preference';
-            /**
-             * `frame` draws the bar across the whole frame; `content` draws it over the content column
-             * only, with the navigation column running from top to bottom beside it.
-             */
-            barOver?: 'frame' | 'content';
-            /**
-             * Draws the content region with no padding, no scroll and no content box, as a
-             * one-column grid that gives its child the whole height: for a pane frame such as
-             * `FrameListDetail`. With `scroll="document"` it changes nothing.
-             */
-            fill?: boolean;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<FrameSidebarProps & /* @vue-ignore */ ElementPassThrough>(),
     {
         class: undefined,
         scroll: 'region',

@@ -446,7 +446,16 @@
         "exposed": []
       }
     ],
-    "types": ["NavCountTone", "NavNode"],
+    "types": [
+      "NavCountTone",
+      "NavNode",
+      "NavGroupProps",
+      "NavItemProps",
+      "NavMenuButtonProps",
+      "NavSectionProps",
+      "NavSidebarProps",
+      "NavTabBarProps"
+    ],
     "example": "<script setup lang=\"ts\">\nimport { NavSidebar, NavTabBar, type NavNode } from '@noix-dev/brix-vue';\n\nconst items: NavNode[] = [\n    { label: 'Repair jobs', to: '/jobs' },\n    { label: 'Parts', to: '/parts' },\n    { label: 'Customers', to: '/customers' },\n];\n</script>\n\n<template>\n    <NavSidebar aria-label=\"Workshop\" :items=\"items\" current=\"/jobs\" />\n    <NavTabBar label=\"Workshop\" :items=\"items\" current=\"/jobs\" />\n</template>\n"
   },
   "react": {
@@ -947,7 +956,16 @@
         "exposed": []
       }
     ],
-    "types": ["NavCountTone", "NavNode"],
+    "types": [
+      "NavGroupProps",
+      "NavItemProps",
+      "NavMenuButtonProps",
+      "NavSectionProps",
+      "NavSidebarProps",
+      "NavTabBarProps",
+      "NavCountTone",
+      "NavNode"
+    ],
     "example": "import { NavSidebar, NavTabBar, type NavNode } from '@noix-dev/brix-react';\n\nconst items: NavNode[] = [\n    { label: 'Repair jobs', to: '/jobs' },\n    { label: 'Parts', to: '/parts' },\n    { label: 'Customers', to: '/customers' },\n];\n\nexport function Example() {\n    const navigate = (to: string, event: { preventDefault(): void }) => {\n        event.preventDefault();\n        window.history.pushState(null, '', to);\n    };\n    return (\n        <>\n            <NavSidebar aria-label=\"Workshop\" items={items} current=\"/jobs\" onNavigate={navigate} />\n            <NavTabBar label=\"Workshop\" items={items} current=\"/jobs\" onNavigate={navigate} />\n        </>\n    );\n}\n"
   }
 }

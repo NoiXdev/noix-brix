@@ -10,6 +10,7 @@ import { Tooltip } from '../tooltip';
 import { COPY_SR_ONLY, COPY_SURFACE_CODE, COPY_TICK } from './copyClasses';
 import { useCopy } from './useCopy';
 import type { PlainButtonPassThrough } from '../../lib/passThrough';
+import type { CopyButtonProps } from './props';
 
 // The attributes are bound by hand: the button's own click goes behind a consumer's.
 defineOptions({ inheritAttrs: false });
@@ -46,29 +47,8 @@ defineOptions({ inheritAttrs: false });
  */
 const props = withDefaults(
     defineProps<
-        {
-            /** What is copied. */
-            value?: string;
-            /** Where the text comes from instead of `value`: awaited; a throw or rejection is a failure. */
-            getValue?: () => string | Promise<string>;
-            /** The button's name. It never changes. */
-            label?: string;
-            /** Draws the label as text beside the glyph, in an outlined small button. */
-            labelled?: boolean;
-            /** The icon-only button's size. A labelled button is always small. */
-            size?: 'default' | 'sm' | 'xs';
-            /** `code` re-inks the button for the code surface. */
-            surface?: 'default' | 'code';
-            /**
-             * The wording of a failure in place of "Copying did not work.", with `{keys}` where the
-             * shortcut goes. Give it only where the caller has selected the text for the user, as the
-             * field and the snippet do. It is what is announced and what a sighted user is shown for
-             * two seconds.
-             */
-            failedLabel?: string;
-            /** Takes the button out of use. */
-            disabled?: boolean;
-        } & /* @vue-ignore */ Omit<PlainButtonPassThrough, 'value' | 'disabled' | 'type'>
+        CopyButtonProps &
+            /* @vue-ignore */ Omit<PlainButtonPassThrough, 'value' | 'disabled' | 'type'>
     >(),
     {
         value: undefined,

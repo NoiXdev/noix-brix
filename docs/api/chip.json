@@ -164,7 +164,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["ChipProps", "ChipGroupProps"],
     "example": "<script setup lang=\"ts\">\nimport { Chip, ChipGroup } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst bikes = ref(['road bike']);\nconst repairs = ref(false);\n</script>\n\n<template>\n    <Chip label=\"In workshop\" tone=\"info\" :count=\"12\" />\n    <Chip\n        v-for=\"bike in bikes\"\n        :key=\"bike\"\n        :label=\"bike\"\n        kind=\"removable\"\n        @remove=\"bikes = bikes.filter((b) => b !== bike)\"\n    />\n    <ChipGroup label=\"Job type\">\n        <Chip v-model:pressed=\"repairs\" label=\"Repairs\" kind=\"toggle\" :count=\"41\" />\n    </ChipGroup>\n</template>\n"
   },
   "react": {
@@ -334,7 +334,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["ChipProps", "ChipGroupProps"],
     "example": "import { useState } from 'react';\nimport { Chip, ChipGroup } from '@noix-dev/brix-react';\n\nexport function Example() {\n    const [bikes, setBikes] = useState(['road bike']);\n\n    return (\n        <>\n            <Chip label=\"In workshop\" tone=\"info\" count={12} />\n            {bikes.map((bike) => (\n                <Chip\n                    key={bike}\n                    label={bike}\n                    kind=\"removable\"\n                    onRemove={() => setBikes(bikes.filter((b) => b !== bike))}\n                />\n            ))}\n            <ChipGroup label=\"Job type\">\n                <Chip label=\"Repairs\" kind=\"toggle\" count={41} defaultPressed={false} />\n            </ChipGroup>\n        </>\n    );\n}\n"
   }
 }

@@ -126,7 +126,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["TooltipProps"],
     "example": "<script setup lang=\"ts\">\nimport { Button, Tooltip } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Tooltip>\n        <template #trigger>\n            <Button>Delete</Button>\n        </template>\n        <template #content>Removes repair job 1042 from the bench</template>\n    </Tooltip>\n</template>\n"
   },
   "react": {
@@ -364,7 +364,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["TooltipProps"],
     "example": "import { Button, Tooltip } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <Tooltip\n            trigger={<Button>Delete</Button>}\n            content=\"Removes repair job 1042 from the bench\"\n        />\n    );\n}\n"
   }
 }

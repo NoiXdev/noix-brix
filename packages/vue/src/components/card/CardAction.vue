@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue';
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { CARD_ACTION_LINKED, cardLinkKey } from './cardLink';
+import type { CardActionProps } from './props';
 
 /**
  * A control placed at the end of a card's header, beside the title. In a linked card it is
@@ -13,11 +13,7 @@ import { CARD_ACTION_LINKED, cardLinkKey } from './cardLink';
  * @slot default - - The control, such as a button or a menu.
  */
 
-const props = defineProps<
-    {
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<CardActionProps & /* @vue-ignore */ ElementPassThrough>();
 const link = inject(cardLinkKey, null);
 const linked = computed(() => !!link?.value);
 </script>

@@ -11,13 +11,10 @@ import {
     maskDateTyping,
     parseDateInput,
     zoneToday,
-    type DateFormatPattern,
-    type WeekStart,
 } from '@noix-dev/brix-core';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, ref, useTemplateRef, watch } from 'vue';
-import type { HTMLAttributes } from 'vue';
 import CalendarPanel, { resolveWeekStart } from './CalendarPanel.vue';
 import DateField from './DateField.vue';
 import { resolveDateSettings, useDateDefaults } from './dateDefaults';
@@ -25,6 +22,7 @@ import { usePageLanguage } from '../../lib/pageLanguage';
 import { useDateField } from './useDateField';
 import { resolveTodayZone } from './todayZone';
 import type { FieldPassThrough } from '../../lib/passThrough';
+import type { DatePickerProps } from './props';
 
 /**
  * Whether typed ISO text (`2026-03-05`) is read in every format. On by default: it reads only text
@@ -59,44 +57,8 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<
-        {
-            /** The date as ISO `'YYYY-MM-DD'`, or `''` for none. */
-            modelValue: string;
-            /**
-             * The earliest date that can be typed or picked, as a plain ISO date `'YYYY-MM-DD'`; no
-             * limit when empty. A `min` after `max` leaves no date to accept. A bound in another
-             * form is still enforced, but a refusal then says the date is invalid.
-             */
-            min?: string;
-            /**
-             * The latest date that can be typed or picked, as a plain ISO date `'YYYY-MM-DD'`; no
-             * limit when empty. A `min` after `max` leaves no date to accept. A bound in another
-             * form is still enforced, but a refusal then says the date is invalid.
-             */
-            max?: string;
-            /** Greys the field out; it cannot be typed into and the calendar does not open. */
-            disabled?: boolean;
-            /**
-             * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; when not
-             * given, the provided language (`createUiLanguage`), else the document's `<html lang>` once
-             * the field has mounted, German when that is empty or refused.
-             */
-            locale?: string;
-            /**
-             * The order and separator a date is typed and shown in, or `'locale'` for the one the
-             * language writes; `'DD.MM.YYYY'` when not given.
-             */
-            format?: 'locale' | DateFormatPattern;
-            /** The calendar's first column, or `'locale'` for the language's own; Monday when not given. */
-            weekStart?: WeekStart;
-            /**
-             * The IANA zone whose date is today: the calendar's ring and Today button, the century of a
-             * typed two-digit year. The browser's own zone when not given; a zone the browser does
-             * not know is the browser's own too, with a development warning.
-             */
-            timeZone?: string;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<FieldPassThrough, 'min' | 'max' | 'disabled' | 'placeholder'>
+        DatePickerProps &
+            /* @vue-ignore */ Omit<FieldPassThrough, 'min' | 'max' | 'disabled' | 'placeholder'>
     >(),
     {
         min: '',

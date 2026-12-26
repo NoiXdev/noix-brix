@@ -72,14 +72,11 @@
  * `<template #bar>` or `<template #footer>` itself. The package imports no router; link-bearing
  * content arrives through the slots.
  */
-import type { HTMLAttributes } from 'vue';
 import { useSlots } from 'vue';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import type { ElementPassThrough } from '../../lib/passThrough';
-
-/** The named steps of the column's maximum width. `default` is the step the frame shipped with. */
-type Width = 'narrow' | 'default' | 'wide' | 'page';
+import type { FrameCentredProps, Width } from './props';
 
 /**
  * Each step's maximum width, as a class rather than a style binding: the figure stays visible in
@@ -93,19 +90,7 @@ const COLUMN_WIDTHS: Record<Width, string> = {
 };
 
 const props = withDefaults(
-    defineProps<
-        {
-            class?: HTMLAttributes['class'];
-            // `default` is the design record's 560px; the component docblock says why `wide` exists.
-
-            /**
-             * Which step the column's maximum width takes. Absent, `default`, which is 560px.
-             * `wide` is deliberately past the comfortable reading measure, and `page` (1024px) is the
-             * column of a public page, the same width `FrameSidebar`'s `contentWidth="page"` boxes.
-             */
-            width?: Width;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<FrameCentredProps & /* @vue-ignore */ ElementPassThrough>(),
     {
         width: 'default',
     },

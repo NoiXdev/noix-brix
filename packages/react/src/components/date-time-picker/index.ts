@@ -4,3 +4,4 @@
  * `@internationalized/date`, which is why it is not in the root barrel (ADR 0014).
  */
 export { DateTimePicker } from './DateTimePicker';
+export type { DateTimePickerProps } from './DateTimePicker';

@@ -76,7 +76,7 @@
         "exposed": []
       }
     ],
-    "types": ["BreadcrumbItem"],
+    "types": ["BreadcrumbItem", "BreadcrumbsProps"],
     "example": "<script setup lang=\"ts\">\nimport { Breadcrumbs, type BreadcrumbItem } from '@noix-dev/brix-vue';\n\nconst trail: BreadcrumbItem[] = [\n    { label: 'Workshop', to: '/' },\n    { label: 'Customers', to: '/customers' },\n    { label: 'Mara Linden', to: '/customers/mara-linden' },\n    { label: 'Jobs', to: '/customers/mara-linden/jobs' },\n    { label: 'Job #1042' },\n];\n</script>\n\n<template>\n    <Breadcrumbs :items=\"trail\" />\n</template>\n"
   },
   "react": {
@@ -161,7 +161,7 @@
         "exposed": []
       }
     ],
-    "types": ["BreadcrumbItem"],
+    "types": ["BreadcrumbsProps", "BreadcrumbItem"],
     "example": "import { Breadcrumbs, type BreadcrumbItem } from '@noix-dev/brix-react';\n\nconst trail: BreadcrumbItem[] = [\n    { label: 'Workshop', to: '/' },\n    { label: 'Customers', to: '/customers' },\n    { label: 'Mara Linden', to: '/customers/mara-linden' },\n    { label: 'Jobs', to: '/customers/mara-linden/jobs' },\n    { label: 'Job #1042' },\n];\n\nexport function Example() {\n    return (\n        <Breadcrumbs\n            items={trail}\n            onNavigate={(to, event) => {\n                event.preventDefault();\n                console.log('go to', to);\n            }}\n        />\n    );\n}\n"
   }
 }

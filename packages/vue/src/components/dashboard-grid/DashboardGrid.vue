@@ -57,6 +57,7 @@ import {
     DASHBOARD_GRID_STRIP,
     dashboardGridCollapse,
 } from './dashboardGridClasses';
+import type { DashboardGridProps } from './props';
 
 /**
  * A grid of widgets a person arranges: each widget placed on columns and rows with a fixed row
@@ -104,28 +105,7 @@ import {
  * nothing.
  */
 const props = withDefaults(
-    defineProps<
-        {
-            /**
-             * The widgets and their places. The caller owns it and takes the new layout back. Ids are
-             * unique within a grid; nothing checks it.
-             */
-            modelValue: T[];
-            /** The number of columns. */
-            columns?: number;
-            /** A row's height, in px. */
-            rowHeight?: number;
-            /** Edit mode: the guides, the strips and the handles. */
-            editing?: boolean;
-            /** Names the grid for a screen reader in edit mode. */
-            label: string;
-            /** The width of the grid below which it is drawn in one column; `false` never. */
-            collapseBelow?: 'sm' | 'md' | 'lg' | false;
-            /** Wording laid over the family's labels key by key. */
-            labels?: Partial<DashboardGridLabels>;
-            class?: string;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<DashboardGridProps<T> & /* @vue-ignore */ ElementPassThrough>(),
     {
         columns: 12,
         rowHeight: 56,

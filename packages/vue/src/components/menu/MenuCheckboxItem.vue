@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { DropdownMenuCheckboxItemEmits, DropdownMenuCheckboxItemProps } from 'reka-ui';
-import { useAttrs, type HTMLAttributes } from 'vue';
+import { useAttrs } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
 import { DropdownMenuCheckboxItem, DropdownMenuItemIndicator, useForwardPropsEmits } from 'reka-ui';
 import { cn } from '../../lib/cn';
@@ -9,6 +9,7 @@ import { CheckIcon } from '../icon';
 import { useHoldMenuTrigger } from './menuReturn';
 import { menuRowClass, menuTickLayoutClass } from './menuClasses';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { MenuCheckboxItemProps } from './props';
 
 /**
  * A row that is either ticked or not: the label, and a tick at the right of a ticked one.
@@ -33,11 +34,7 @@ defineOptions({ inheritAttrs: false });
  */
 type Checked = NonNullable<DropdownMenuCheckboxItemProps['modelValue']>;
 
-const props = defineProps<
-    DropdownMenuCheckboxItemProps & {
-        class?: HTMLAttributes['class'];
-    } & /* @vue-ignore */ ElementPassThrough
->();
+const props = defineProps<MenuCheckboxItemProps & /* @vue-ignore */ ElementPassThrough>();
 const emits = defineEmits<DropdownMenuCheckboxItemEmits>();
 
 defineSlots<{

@@ -148,7 +148,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["LocationMapProps"],
     "example": "<script setup lang=\"ts\">\nimport { FormField, LocationField } from '@noix-dev/brix-vue';\nimport { LocationMap } from '@noix-dev/brix-vue/location-map';\nimport { ref } from 'vue';\n\nconst pickUp = ref<{ lat: number; lng: number } | null>(null);\nconst tiles = 'https://tiles.example/{z}/{x}/{y}.png';\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Pick-up point\">\n        <LocationField v-bind=\"attrs\" v-model=\"pickUp\">\n            <template #map=\"{ value, update, ...state }\">\n                <LocationMap\n                    :model-value=\"value\"\n                    :tile-url=\"tiles\"\n                    attribution=\"Tiles © Example Maps\"\n                    :center=\"{ lat: 50.937531, lng: 6.960279 }\"\n                    v-bind=\"state\"\n                    @update:model-value=\"update\"\n                />\n            </template>\n        </LocationField>\n    </FormField>\n</template>\n"
   },
   "react": {
@@ -305,7 +305,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["LocationMapProps"],
     "example": "import { FormField, LocationField } from '@noix-dev/brix-react';\nimport { LocationMap } from '@noix-dev/brix-react/location-map';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [pickUp, setPickUp] = useState<{ lat: number; lng: number } | null>(null);\n    return (\n        <FormField label=\"Pick-up point\">\n            {(field) => (\n                <LocationField\n                    {...field.attrs}\n                    value={pickUp}\n                    onValueChange={setPickUp}\n                    map={({ value, update, disabled, readOnly, layout, label }) => (\n                        <LocationMap\n                            value={value}\n                            onValueChange={update}\n                            tileUrl=\"https://tiles.example/{z}/{x}/{y}.png\"\n                            attribution=\"Tiles © Example Maps\"\n                            center={{ lat: 50.937531, lng: 6.960279 }}\n                            disabled={disabled}\n                            readOnly={readOnly}\n                            layout={layout}\n                            label={label}\n                        />\n                    )}\n                />\n            )}\n        </FormField>\n    );\n}\n"
   }
 }

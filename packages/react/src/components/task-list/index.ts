@@ -3,5 +3,7 @@
  * actions, and the list's own actions.
  */
 export { TaskList } from './TaskList';
+export type { TaskListProps } from './TaskList';
 export { TaskTray } from './TaskTray';
+export type { TaskTrayProps } from './TaskTray';
 export type { TaskItem } from './tasks';

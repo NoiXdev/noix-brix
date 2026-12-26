@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormFieldLabelVariant, FormFieldSlotProps } from './types';
+import type { FormFieldSlotProps } from './types';
 import { computed, createCommentVNode, h, provide, ref, useId, useSlots, watchEffect } from 'vue';
 import { FORM_FIELD_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -7,6 +7,7 @@ import { cn } from '../../lib/cn';
 import { Label } from '../label';
 import { FORM_FIELD_CONTEXT } from './formFieldContext';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { FormFieldProps } from './props';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -70,34 +71,7 @@ declare const process: { env: { NODE_ENV?: string } };
  * The `id` prop only fixes the value the slot receives (for an external `<label for>` or a
  * test hook); it does not put the id on anything. Without it one is generated.
  */
-const props = defineProps<
-    {
-        /** The label's text; it names the control. Without it no label is drawn. */
-        label?: string;
-        /** The id handed to the control; generated when not given. It is not put on anything itself. */
-        id?: string;
-        /** A validation message under the control, announced with it as an alert, below the hint. */
-        error?: string;
-        /** A line under the control, announced with it; it stays while an error shows. */
-        hint?: string;
-        /** Draws an asterisk after the label and hands `required` to the control. */
-        required?: boolean;
-        /**
-         * Draws "(optional)" after the label, as part of the control's name. Exclusive with
-         * `required`, which wins.
-         */
-        optional?: boolean;
-        /** Keeps the label for assistive technology only. */
-        labelHidden?: boolean;
-        /** Hands `disabled` to the control and fades the label; the hint and the error stay. */
-        disabled?: boolean;
-        /**
-         * `caps` is `uppercase` through CSS only, so the DOM text and the accessible name stay as
-         * written.
-         */
-        labelVariant?: FormFieldLabelVariant;
-    } & /* @vue-ignore */ Omit<ElementPassThrough, 'id'>
->();
+const props = defineProps<FormFieldProps & /* @vue-ignore */ Omit<ElementPassThrough, 'id'>>();
 
 /**
  * Typed so the contract is discoverable from the component rather than from the prose above:

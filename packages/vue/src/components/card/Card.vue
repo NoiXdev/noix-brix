@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { safeHref, type LinkTarget } from '@noix-dev/brix-core';
+import { safeHref } from '@noix-dev/brix-core';
 import { computed, provide, useAttrs } from 'vue';
-import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { plainAnchor, useLinkDoor, type DrawnLink } from '../../lib/routerLink';
 import { CARD_LINKED, cardLinkArrowKey, cardLinkKey } from './cardLink';
 import { cardRegionKey, createCardRegion } from './cardRegion';
+import type { CardProps } from './props';
 
 /**
  * A surface that groups related content, made of a header, content and a footer.
@@ -57,40 +57,14 @@ import { cardRegionKey, createCardRegion } from './cardRegion';
  * @slot default - - The card's parts: a header, content and a footer.
  */
 
-const props = withDefaults(
-    defineProps<
-        {
-            class?: HTMLAttributes['class'];
-            /** `sm` tightens the card's spacing and pulls its title down to a smaller size. */
-            size?: 'default' | 'sm';
-            /**
-             * Drops the card's block padding and the gap between its parts, for a table or a list that
-             * runs to the card's edges. The parts keep their own room.
-             */
-            flush?: boolean;
-            /** Makes the card a region named by its title. */
-            region?: boolean;
-            /** Makes the card a link to this destination, a path or a route object, drawn in its title. */
-            to?: LinkTarget;
-            /** Makes the card a plain link to this address, drawn in its title; `to` wins over it. */
-            href?: string;
-            /**
-             * Draws an arrow after the title's words, inside the link. Read only while the card is a
-             * link; ignored otherwise. Write the title's words on the `CardTitle` tag's line, so no
-             * space is left before the arrow.
-             */
-            arrow?: boolean;
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    {
-        size: 'default',
-        flush: false,
-        region: false,
-        to: undefined,
-        href: undefined,
-        arrow: false,
-    },
-);
+const props = withDefaults(defineProps<CardProps & /* @vue-ignore */ ElementPassThrough>(), {
+    size: 'default',
+    flush: false,
+    region: false,
+    to: undefined,
+    href: undefined,
+    arrow: false,
+});
 
 const attrs = useAttrs();
 const named = createCardRegion(computed(() => props.region));

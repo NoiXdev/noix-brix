@@ -4,11 +4,10 @@ import {
     labelParts,
     messageSelectionBar,
     withPageSelected,
-    type MessageListItem,
     type SelectionKey,
 } from '@noix-dev/brix-core';
 import { computed, inject, ref } from 'vue';
-import type { HTMLAttributes, Slot } from 'vue';
+import type { Slot } from 'vue';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useLanguageOrRuntime } from '../../lib/pageLanguage';
@@ -27,6 +26,7 @@ import {
     MESSAGE_LIST_NOTE,
     MESSAGE_LIST_SELECTION,
 } from './messageListClasses';
+import type { MessageListHeadProps } from './props';
 
 /**
  * The message list's head: a box that checks every loaded row, then the caller's head (a filter,
@@ -46,24 +46,7 @@ import {
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
-    defineProps<
-        {
-            /** The loaded messages, as the list has them. */
-            messages: MessageListItem[];
-            /** Whether more messages exist than are loaded. */
-            hasMore?: boolean;
-            /** The folder's size, when the caller knows it. */
-            total?: number;
-            /** The first load or a reload: the box is disabled. */
-            loading?: boolean;
-            /** Whether the list is narrow (under 400px of its own width); handed to the slot. */
-            narrow?: boolean;
-            /** BCP 47 tag for the count. Left out: the provided language, else the page's. */
-            locale?: string;
-            /** Merged over the root's own classes, through `tailwind-merge`. */
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
+    defineProps<MessageListHeadProps & /* @vue-ignore */ ElementPassThrough>(),
     {
         hasMore: false,
         total: undefined,

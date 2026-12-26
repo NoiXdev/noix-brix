@@ -118,7 +118,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["CalloutProps"],
     "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport { Button, Callout } from '@noix-dev/brix-vue';\n\nconst open = ref(true);\n</script>\n\n<template>\n    <Callout\n        v-if=\"open\"\n        tone=\"warning\"\n        title=\"Waiting for a part for 9 days\"\n        dismissible\n        @dismiss=\"open = false\"\n    >\n        The rear derailleur for job 1043 has not been delivered.\n        <template #actions>\n            <Button variant=\"outline\" size=\"sm\">Order elsewhere</Button>\n        </template>\n    </Callout>\n</template>\n"
   },
   "react": {
@@ -230,7 +230,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["CalloutProps"],
     "example": "import { useState } from 'react';\nimport { Button, Callout } from '@noix-dev/brix-react';\n\nexport function Example() {\n    const [open, setOpen] = useState(true);\n\n    return (\n        open && (\n            <Callout\n                tone=\"warning\"\n                title=\"Waiting for a part for 9 days\"\n                actions={\n                    <Button variant=\"outline\" size=\"sm\">\n                        Order elsewhere\n                    </Button>\n                }\n                dismissible\n                onDismiss={() => setOpen(false)}\n            >\n                The rear derailleur for job 1043 has not been delivered.\n            </Callout>\n        )\n    );\n}\n"
   }
 }

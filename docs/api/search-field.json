@@ -100,7 +100,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["SearchFieldProps"],
     "example": "<script setup lang=\"ts\">\nimport { SearchField } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst query = ref('');\nconst searched = ref('');\n</script>\n\n<template>\n    <SearchField v-model=\"query\" label=\"Search parts\" @search=\"searched = $event\" />\n    <p>Searching for: {{ searched }}</p>\n</template>\n"
   },
   "react": {
@@ -212,7 +212,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["SearchFieldProps"],
     "example": "import { SearchField } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [query, setQuery] = useState('');\n    const [searched, setSearched] = useState('');\n\n    return (\n        <>\n            <SearchField\n                value={query}\n                onValueChange={setQuery}\n                label=\"Search parts\"\n                onSearch={setSearched}\n            />\n            <p>Searching for: {searched}</p>\n        </>\n    );\n}\n"
   }
 }

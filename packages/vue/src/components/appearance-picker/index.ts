@@ -1,4 +1,5 @@
 export { default as AppearancePicker } from './AppearancePicker.vue';
+export type { AppearancePickerProps } from './props';
 
 /**
  * Which shape the picker takes: a settings card of rows, one trigger with a panel, or one group

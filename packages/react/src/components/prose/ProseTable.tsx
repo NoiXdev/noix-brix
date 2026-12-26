@@ -7,6 +7,9 @@ function assignRef<E>(ref: Ref<E> | undefined, node: E | null): void {
     else if (ref !== null && ref !== undefined) ref.current = node;
 }
 
+/** The props `ProseTable` takes: those of the `<div>` it draws. */
+export type ProseTableProps = ComponentProps<'div'>;
+
 /**
  * The scroll box for a table written as a child of `Prose`, so that a wide table scrolls inside
  * its own box rather than widening the page. `Prose` draws the box (a 1px `--border` ring, 8px
@@ -20,7 +23,7 @@ function assignRef<E>(ref: Ref<E> | undefined, node: E | null): void {
  * with no change to the box (a picture in a cell loads). A bare child table, outside this part, is drawn
  * as a plain table and left alone. Other props, `className` and a ref land on the box.
  */
-export function ProseTable({ ref, ...rest }: ComponentProps<'div'>) {
+export function ProseTable({ ref, ...rest }: ProseTableProps) {
     const labels = useFamilyLabels(PROSE_LABELS);
     const root = useRef<HTMLDivElement | null>(null);
     const stop = useRef<ProseTableEnhancement | undefined>(undefined);

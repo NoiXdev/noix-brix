@@ -12,6 +12,7 @@ export {
     stateToneDotClasses,
     stateToneEdgeClasses,
     toneClasses,
+    type BadgeProps,
 } from './components/badge';
 export type {
     BadgeTone,
@@ -21,10 +22,10 @@ export type {
     StateTone,
     Tone,
 } from './components/badge';
-export { Board } from './components/board';
+export { Board, type BoardProps } from './components/board';
 export type { BoardCard, BoardColumn, BoardMove, BoardMoveAnswer } from './components/board';
-export { DashboardGrid } from './components/dashboard-grid';
-export { Keycap } from './components/keycap';
+export { DashboardGrid, type DashboardGridProps } from './components/dashboard-grid';
+export { Keycap, type KeycapProps } from './components/keycap';
 export {
     Card,
     CardAction,
@@ -34,15 +35,22 @@ export {
     CardHeader,
     CardTitle,
     cardTitleVariants,
+    type CardProps,
+    type CardActionProps,
+    type CardContentProps,
+    type CardDescriptionProps,
+    type CardFooterProps,
+    type CardHeaderProps,
+    type CardTitleProps,
 } from './components/card';
-export type { CardTitleVariants } from './components/card';
-export { Button, buttonVariants } from './components/button';
-export { Callout } from './components/callout';
-export type { ButtonVariants } from './components/button';
-export { FormField } from './components/form-field';
+export type { CardTitleSize, CardTitleVariants } from './components/card';
+export { Button, buttonVariants, type ButtonProps } from './components/button';
+export { Callout, type CalloutProps } from './components/callout';
+export type { ButtonSize, ButtonVariant, ButtonVariants } from './components/button';
+export { FormField, type FormFieldProps } from './components/form-field';
 export type { FormFieldLabelVariant, FormFieldSlotProps } from './components/form-field';
-export { Input } from './components/input';
-export { Label } from './components/label';
+export { Input, type InputProps } from './components/input';
+export { Label, type LabelProps } from './components/label';
 export {
     LimitedTextarea,
     TextLimitCounter,
@@ -50,11 +58,24 @@ export {
     textLength,
     textLimitFieldClass,
     textLimitState,
+    type LimitedTextareaProps,
+    type TextLimitCounterProps,
+    type TextareaProps,
 } from './components/textarea';
 export type { TextLimitState } from './components/textarea';
-export { SegmentedChoice } from './components/segmented-choice';
-export { RadioGroup, ChoiceCards } from './components/radio-group';
-export { RepeatableRows, KeyValueRows } from './components/repeatable-rows';
+export { SegmentedChoice, type SegmentedChoiceProps } from './components/segmented-choice';
+export {
+    RadioGroup,
+    ChoiceCards,
+    type RadioGroupProps,
+    type ChoiceCardsProps,
+} from './components/radio-group';
+export {
+    RepeatableRows,
+    KeyValueRows,
+    type RepeatableRowsProps,
+    type KeyValueRowsProps,
+} from './components/repeatable-rows';
 export type {
     KeyValueRow,
     RepeatableRowsColumn,
@@ -62,10 +83,15 @@ export type {
     RepeatableRowsParse,
     RowErrors,
 } from './components/repeatable-rows';
-export { Slider } from './components/slider';
-export { SortableGroup, SortableList } from './components/sortable-list';
+export { Slider, type SliderProps } from './components/slider';
+export {
+    SortableGroup,
+    SortableList,
+    type SortableGroupProps,
+    type SortableListProps,
+} from './components/sortable-list';
 export type { SortableItem, SortableMove, SortableMoveAnswer } from './components/sortable-list';
-export { SortableTree } from './components/sortable-tree';
+export { SortableTree, type SortableTreeProps } from './components/sortable-tree';
 export type {
     SortableTreeAction,
     SortableTreeMoveAnswer,
@@ -73,7 +99,7 @@ export type {
     SortableTreeNode,
     SortableTreeRowEndProps,
 } from './components/sortable-tree';
-export { TreeDiagram } from './components/tree-diagram';
+export { TreeDiagram, type TreeDiagramProps } from './components/tree-diagram';
 export type {
     TreeDiagramAction,
     TreeDiagramMoveAnswer,
@@ -84,40 +110,72 @@ export type {
 } from './components/tree-diagram';
 export type { RadioOption } from './components/radio-group';
 export type { SegmentedOption } from './components/segmented-choice';
-export { Rating } from './components/rating';
-export { RelativeTime } from './components/relative-time';
-export { EmptyState, Skeleton, SkeletonGroup } from './components/empty-state';
-export { Disclosure } from './components/disclosure';
-export { Checkbox } from './components/checkbox';
-export { Chip, ChipGroup } from './components/chip';
-export { ChangeDiff } from './components/change-diff';
+export { Rating, type RatingProps } from './components/rating';
+export { RelativeTime, type RelativeTimeProps } from './components/relative-time';
+export {
+    EmptyState,
+    Skeleton,
+    SkeletonGroup,
+    type EmptyStateProps,
+    type SkeletonProps,
+    type SkeletonGroupProps,
+} from './components/empty-state';
+export { Disclosure, type DisclosureProps } from './components/disclosure';
+export { Checkbox, type CheckboxProps } from './components/checkbox';
+export { Chip, ChipGroup, type ChipProps, type ChipGroupProps } from './components/chip';
+export { ChangeDiff, type ChangeDiffProps } from './components/change-diff';
 export type { ChangeEntry, ChangeList } from './components/change-diff';
-export { DescriptionList } from './components/description-list';
+export { DescriptionList, type DescriptionListProps } from './components/description-list';
 export type { DescriptionItem } from './components/description-list';
-export { DiffView } from './components/diff-view';
+export { DiffView, type DiffViewProps } from './components/diff-view';
 export type { DiffHunk, DiffLayout, DiffLine } from './components/diff-view';
-export { JsonViewer } from './components/json-viewer';
+export { JsonViewer, type JsonViewerProps } from './components/json-viewer';
 export type { JsonPath, JsonViewerMask } from './components/json-viewer';
-export { LogViewer } from './components/log-viewer';
+export { LogViewer, type LogViewerProps } from './components/log-viewer';
 export type { LogLine, LogTone } from './components/log-viewer';
-export { DetailLayout } from './components/detail-layout';
-export { Switch, SwitchField } from './components/switch';
-export { Sparkline } from './components/sparkline';
-export { SegmentedBar } from './components/segmented-bar';
+export { DetailLayout, type DetailLayoutProps } from './components/detail-layout';
+export { Switch, SwitchField, type SwitchProps, type SwitchFieldProps } from './components/switch';
+export { Sparkline, type SparklineProps } from './components/sparkline';
+export { SegmentedBar, type SegmentedBarProps } from './components/segmented-bar';
 export type { BarSegment } from './components/segmented-bar';
-export { PieChart } from './components/pie-chart';
+export { PieChart, type PieChartProps } from './components/pie-chart';
 export type { PieCentre, PieSlice } from './components/pie-chart';
-export { Meter, MeterList } from './components/meter';
+export { Meter, MeterList, type MeterProps, type MeterListProps } from './components/meter';
 export type { MeterItem } from './components/meter';
-export { ProgressBar } from './components/progress-bar';
-export { TaskList, TaskTray, type TaskItem } from './components/task-list';
-export { Spinner } from './components/spinner';
-export { SearchField } from './components/search-field';
-export { ActiveFilters, FilterBar, ResultCount } from './components/filter-bar';
+export { ProgressBar, type ProgressBarProps } from './components/progress-bar';
+export {
+    TaskList,
+    TaskTray,
+    type TaskItem,
+    type TaskListProps,
+    type TaskTrayProps,
+} from './components/task-list';
+export { Spinner, type SpinnerProps } from './components/spinner';
+export { SearchField, type SearchFieldProps } from './components/search-field';
+export {
+    ActiveFilters,
+    FilterBar,
+    ResultCount,
+    type ActiveFiltersProps,
+    type FilterBarProps,
+    type ResultCountProps,
+} from './components/filter-bar';
 export type { ActiveFilter } from './components/filter-bar';
-export { MessageList, MessageListHead } from './components/message-list';
+export {
+    MessageList,
+    MessageListHead,
+    type MessageListProps,
+    type MessageListHeadProps,
+} from './components/message-list';
 export type { MessageListItem } from './components/message-list';
-export { ChatMessage, ChatStream, ConversationList } from './components/chat';
+export {
+    ChatMessage,
+    ChatStream,
+    ConversationList,
+    type ChatMessageProps,
+    type ChatStreamProps,
+    type ConversationListProps,
+} from './components/chat';
 export type {
     ChatAttachment,
     ChatAuthor,
@@ -129,9 +187,14 @@ export type {
     ChatQuote,
     ChatReaction,
 } from './components/chat';
-export { MessageBody, MessageHeader } from './components/message-reader';
+export {
+    MessageBody,
+    MessageHeader,
+    type MessageBodyProps,
+    type MessageHeaderProps,
+} from './components/message-reader';
 export type { MessageAction, MessageAddress, MessageScheme } from './components/message-reader';
-export { TimelineRows } from './components/timeline-rows';
+export { TimelineRows, type TimelineRowsProps } from './components/timeline-rows';
 export type {
     TimelineBlock,
     TimelineBlockScope,
@@ -140,7 +203,7 @@ export type {
     TimelineRowsChange,
     TimelineRowsTone,
 } from './components/timeline-rows';
-export { AvailabilityGrid } from './components/availability-grid';
+export { AvailabilityGrid, type AvailabilityGridProps } from './components/availability-grid';
 export type {
     AvailabilityBlock,
     AvailabilityBlockPress,
@@ -152,14 +215,24 @@ export type {
     AvailabilitySuggestion,
     AvailabilityTone,
 } from './components/availability-grid';
-export { StatTile, StatSummary } from './components/stat-tile';
+export {
+    StatTile,
+    StatSummary,
+    type StatTileProps,
+    type StatSummaryProps,
+} from './components/stat-tile';
 export type { StatTileTrend, StatTileState } from './components/stat-tile';
-export { Stepper } from './components/stepper';
+export { Stepper, type StepperProps } from './components/stepper';
 export type { StepperStep, StepperState } from './components/stepper';
-export { Tabs } from './components/tabs';
-export { TimerChip } from './components/timer-chip';
+export { Tabs, type TabsProps } from './components/tabs';
+export { TimerChip, type TimerChipProps } from './components/timer-chip';
 export type { TimerChipState } from './components/timer-chip';
-export { Timeline, TimelineEntry } from './components/timeline';
+export {
+    Timeline,
+    TimelineEntry,
+    type TimelineProps,
+    type TimelineEntryProps,
+} from './components/timeline';
 export type {
     TimelineDensity,
     TimelineGroupToggle,
@@ -168,7 +241,7 @@ export type {
     TimelineTransition,
 } from './components/timeline';
 export type { TabItem, TabsChange } from './components/tabs';
-export { PopoverPanel } from './components/popover-panel';
+export { PopoverPanel, type PopoverPanelProps } from './components/popover-panel';
 export {
     DEFAULT_DIALOG_EDGE,
     DEFAULT_DIALOG_SIZE,
@@ -178,6 +251,8 @@ export {
     DialogSurface,
     edgeTakesWidth,
     TOAST_HOST_ATTRIBUTE,
+    type DialogProps,
+    type DialogSurfaceProps,
 } from './components/dialog';
 export type {
     DialogEdge,
@@ -185,31 +260,41 @@ export type {
     DialogInitialFocus,
     DialogSize,
 } from './components/dialog';
-export { ConfirmDialog } from './components/confirm-dialog';
-export { ToastHost } from './components/toast';
-export { Tooltip } from './components/tooltip';
-export { Breadcrumbs } from './components/breadcrumbs';
+export { ConfirmDialog, type ConfirmDialogProps } from './components/confirm-dialog';
+export { ToastHost, type ToastHostProps } from './components/toast';
+export { Tooltip, type TooltipProps } from './components/tooltip';
+export { Breadcrumbs, type BreadcrumbsProps } from './components/breadcrumbs';
 export type { BreadcrumbItem } from './components/breadcrumbs';
-export { IdleTimer, SessionDialogs } from './components/session';
-export { ResultWindow, ResultWindowTrigger } from './components/result-window';
+export {
+    IdleTimer,
+    SessionDialogs,
+    type IdleTimerProps,
+    type SessionDialogsProps,
+} from './components/session';
+export {
+    ResultWindow,
+    ResultWindowTrigger,
+    type ResultWindowProps,
+    type ResultWindowTriggerProps,
+} from './components/result-window';
 export type { ResultLeading, ResultRow, ResultSection } from './components/result-window';
-export { Dropdown } from './components/dropdown';
+export { Dropdown, type DropdownProps } from './components/dropdown';
 export type { DropdownItem } from './components/dropdown';
-export { SplitButton } from './components/split-button';
+export { SplitButton, type SplitButtonProps } from './components/split-button';
 export type { SplitButtonItem } from './components/split-button';
-export { RowActions } from './components/row-actions';
+export { RowActions, type RowActionsProps } from './components/row-actions';
 export type { RowAction, RowLinkAction, RowMenuAction } from './components/row-actions';
-export { SaveBar } from './components/save-bar';
-export { ContextMenu } from './components/context-menu';
-export { UserMenu } from './components/user-menu';
+export { SaveBar, type SaveBarProps } from './components/save-bar';
+export { ContextMenu, type ContextMenuProps } from './components/context-menu';
+export { UserMenu, type UserMenuProps } from './components/user-menu';
 export type { UserMenuItem } from './components/user-menu';
-export { Pagination } from './components/pagination';
-export { PageHeader } from './components/page-header';
-export { MorphSelect } from './components/morph-select';
-export { ColourPicker } from './components/colour-picker';
-export { TimePicker } from './components/time-picker';
-export { IconPicker } from './components/icon-picker';
-export { FilterCheckMenu } from './components/filter-check-menu';
+export { Pagination, type PaginationProps } from './components/pagination';
+export { PageHeader, type PageHeaderProps } from './components/page-header';
+export { MorphSelect, type MorphSelectProps } from './components/morph-select';
+export { ColourPicker, type ColourPickerProps } from './components/colour-picker';
+export { TimePicker, type TimePickerProps } from './components/time-picker';
+export { IconPicker, type IconPickerProps } from './components/icon-picker';
+export { FilterCheckMenu, type FilterCheckMenuProps } from './components/filter-check-menu';
 export type { FilterCheckOption } from './components/filter-check-menu';
 // The comment family, less its composer, which ships from its own subpath because its module
 // graph reaches a family carrying optional peers (ADR 0014). `components/comments/index.ts`
@@ -226,6 +311,10 @@ export {
     levelTone,
     narrowestLevel,
     toneInk,
+    type CommentAttachmentProps,
+    type CommentAttachmentsProps,
+    type CommentMessageProps,
+    type CommentThreadProps,
 } from './components/comments';
 export type {
     CommentEvent,
@@ -233,11 +322,11 @@ export type {
     CommentNode,
     CommentThreadEntry,
 } from './components/comments';
-export { NotificationList } from './components/notification-list';
+export { NotificationList, type NotificationListProps } from './components/notification-list';
 export type { Notification, NotificationFilter } from './components/notification-list';
-export { AutoFillDialog } from './components/autofill';
+export { AutoFillDialog, type AutoFillDialogProps } from './components/autofill';
 export type { AutoFillDialogHandle } from './components/autofill';
-export { AddressField } from './components/address-field';
+export { AddressField, type AddressFieldProps } from './components/address-field';
 export {
     NavGroup,
     NavItem,
@@ -245,9 +334,20 @@ export {
     NavSection,
     NavSidebar,
     NavTabBar,
+    type NavGroupProps,
+    type NavItemProps,
+    type NavMenuButtonProps,
+    type NavSectionProps,
+    type NavSidebarProps,
+    type NavTabBarProps,
 } from './components/nav';
 export type { NavCountTone, NavNode } from './components/nav';
-export { TreeNav, TreeNavSection } from './components/tree-nav';
+export {
+    TreeNav,
+    TreeNavSection,
+    type TreeNavProps,
+    type TreeNavSectionProps,
+} from './components/tree-nav';
 export type {
     TreeNavMoveAnswer,
     TreeNavMoveRequest,
@@ -269,6 +369,18 @@ export {
     SelectValue,
     type SelectFieldModel,
     type SelectFieldOption,
+    type SelectProps,
+    type SelectContentProps,
+    type SelectFieldProps,
+    type SelectGroupProps,
+    type SelectItemProps,
+    type SelectItemTextProps,
+    type SelectLabelProps,
+    type SelectScrollDownButtonProps,
+    type SelectScrollUpButtonProps,
+    type SelectSeparatorProps,
+    type SelectTriggerProps,
+    type SelectValueProps,
 } from './components/select';
 export {
     MenuCheckboxItem,
@@ -286,26 +398,51 @@ export {
     MenuTrigger,
     menuItemHintClass,
     menuLabelClass,
+    type MenuCheckboxItemProps,
+    type MenuContentProps,
+    type MenuGroupProps,
+    type MenuItemProps,
+    type MenuLabelProps,
+    type MenuRadioGroupProps,
+    type MenuRadioItemProps,
+    type MenuRootProps,
+    type MenuSeparatorProps,
+    type MenuSubProps,
+    type MenuSubContentProps,
+    type MenuSubTriggerProps,
+    type MenuTriggerProps,
 } from './components/menu';
-export { PinField } from './components/pin-field';
-export { NumericKeypad } from './components/numeric-keypad';
-export { Prose, ProseTable } from './components/prose';
-export { DurationField } from './components/duration-field';
-export { LocationField } from './components/location-field';
+export { PinField, type PinFieldProps } from './components/pin-field';
+export { NumericKeypad, type NumericKeypadProps } from './components/numeric-keypad';
+export { Prose, ProseTable, type ProseProps, type ProseTableProps } from './components/prose';
+export { DurationField, type DurationFieldProps } from './components/duration-field';
+export { LocationField, type LocationFieldProps } from './components/location-field';
 export type { LocationFieldMapSlotProps } from './components/location-field';
-export { CronField } from './components/cron-field';
-export { MoneyField } from './components/money-field';
-export { Combobox } from './components/combobox';
-export { CodeSnippet, CopyButton, CopyField } from './components/copy';
-export { SearchSelect } from './components/search-select';
+export { CronField, type CronFieldProps } from './components/cron-field';
+export { MoneyField, type MoneyFieldProps } from './components/money-field';
+export { Combobox, type ComboboxProps } from './components/combobox';
+export {
+    CodeSnippet,
+    CopyButton,
+    CopyField,
+    type CodeSnippetProps,
+    type CopyButtonProps,
+    type CopyFieldProps,
+} from './components/copy';
+export { SearchSelect, type SearchSelectProps } from './components/search-select';
 export type { SearchSelectAction, SearchSelectOption } from './components/search-select';
-export { TimeZoneSelect } from './components/time-zone-select';
-export { MultiSelect } from './components/multi-select';
+export { TimeZoneSelect, type TimeZoneSelectProps } from './components/time-zone-select';
+export { MultiSelect, type MultiSelectProps } from './components/multi-select';
 export type { MultiSelectOption } from './components/multi-select';
-export { TagInput } from './components/tag-input';
-export { RecipientField, RecipientFieldGroup } from './components/recipient-field';
-export { BlockingScreen } from './components/blocking-screen';
-export { SectionNav } from './components/section-nav';
+export { TagInput, type TagInputProps } from './components/tag-input';
+export {
+    RecipientField,
+    RecipientFieldGroup,
+    type RecipientFieldProps,
+    type RecipientFieldGroupProps,
+} from './components/recipient-field';
+export { BlockingScreen, type BlockingScreenProps } from './components/blocking-screen';
+export { SectionNav, type SectionNavProps } from './components/section-nav';
 export type { SectionNavEntry, SectionNavScroller } from './components/section-nav';
 export {
     SettingsBlock,
@@ -314,22 +451,31 @@ export {
     SettingsList,
     SettingsListItem,
     SettingsRow,
+    type SettingsBlockProps,
+    type SettingsCardProps,
+    type SettingsFigureProps,
+    type SettingsListProps,
+    type SettingsListItemProps,
+    type SettingsRowProps,
 } from './components/settings';
 export type { SettingsRowSlotProps } from './components/settings';
-export { BuildStamp } from './components/build-stamp';
-export { StatusDot, type StatusDotTone } from './components/status-dot';
+export { BuildStamp, type BuildStampProps } from './components/build-stamp';
+export { StatusDot, type StatusDotTone, type StatusDotProps } from './components/status-dot';
 export {
     Avatar,
     AvatarGroup,
     PresenceChip,
     type AvatarGroupPerson,
     type Presence,
+    type AvatarProps,
+    type AvatarGroupProps,
+    type PresenceChipProps,
 } from './components/presence';
-export { RecordAvatar } from './components/record-avatar';
-export { FilePreview } from './components/file-preview';
-export { FileUpload } from './components/file-upload';
+export { RecordAvatar, type RecordAvatarProps } from './components/record-avatar';
+export { FilePreview, type FilePreviewProps } from './components/file-preview';
+export { FileUpload, type FileUploadProps } from './components/file-upload';
 export type { StoredFile } from './components/file-upload';
-export { DropArea } from './components/drop-area';
+export { DropArea, type DropAreaProps } from './components/drop-area';
 export type { DropAreaRefusal, DropAreaState } from './components/drop-area';
 export {
     Box,
@@ -339,6 +485,13 @@ export {
     SectionDescription,
     SectionHeader,
     SectionTitle,
+    type BoxProps,
+    type SectionProps,
+    type SectionActionProps,
+    type SectionContentProps,
+    type SectionDescriptionProps,
+    type SectionHeaderProps,
+    type SectionTitleProps,
 } from './components/containers';
 export {
     Table,
@@ -350,6 +503,15 @@ export {
     TableHead,
     TableHeader,
     TableRow,
+    type TableProps,
+    type TableEmptyProps,
+    type TableBodyProps,
+    type TableCaptionProps,
+    type TableCellProps,
+    type TableFooterProps,
+    type TableHeadProps,
+    type TableHeaderProps,
+    type TableRowProps,
 } from './components/table';
 export {
     ColumnMenu,
@@ -371,6 +533,12 @@ export {
     TableProgressRow,
     withPageSelected,
     withRowSelected,
+    type ColumnMenuProps,
+    type DataTableProps,
+    type ExpandCaretProps,
+    type SortableHeadProps,
+    type TableLoadingRowProps,
+    type TableProgressRowProps,
 } from './components/data-table';
 export type {
     DataTableColumn,
@@ -386,18 +554,23 @@ export {
     FrameListDetail,
     FrameSidebar,
     FrameSplit,
+    type FrameCentredProps,
+    type FrameInspectorProps,
+    type FrameListDetailProps,
+    type FrameSidebarProps,
+    type FrameSplitProps,
 } from './components/frames';
 // `AppearanceGroup` and `AppearanceOption` are deliberately not re-exported: they describe
 // the props of a private child component, which a consumer can neither construct nor pass
 // anything to. `AppearanceLayout` is, because it types the `layout` prop.
-export { AppearancePicker } from './components/appearance-picker';
+export { AppearancePicker, type AppearancePickerProps } from './components/appearance-picker';
 export type {
     AppearanceAlign,
     AppearanceChange,
     AppearanceGroupName,
     AppearanceLayout,
 } from './components/appearance-picker';
-export { UpdateNotice } from './components/update-notice';
+export { UpdateNotice, type UpdateNoticeProps } from './components/update-notice';
 export { UPDATE_POLL_MS, createUpdateCheck } from './lib/updateCheck';
 export type { UpdateCheck, UpdateCheckOptions } from './lib/updateCheck';
 export {

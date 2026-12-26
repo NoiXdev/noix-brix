@@ -20,6 +20,7 @@ import {
     QR_THEMED_CLASS,
 } from './qrClasses';
 import { qrModule, qrPath } from './qrGeometry';
+import type { QrCodeProps } from './props';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -48,23 +49,11 @@ defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
 const labels = useFamilyLabels(QR_CODE_LABELS);
 
-const props = withDefaults(
-    defineProps<
-        {
-            /** What the code encodes. Never written into the document. */
-            value: string;
-            /** The code's accessible name: what it is for ("Code for the sign-in app"). */
-            label: string;
-            /** The plate's outer size in CSS pixels, quiet zone included. */
-            size?: 128 | 160 | 200;
-            /** The error correction level. */
-            level?: 'L' | 'M' | 'Q' | 'H';
-            /** Where loading and cannot-draw are drawn: on the white plate, or on a themed ground. */
-            placeholder?: 'plate' | 'themed';
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    { size: 160, level: 'M', placeholder: 'plate' },
-);
+const props = withDefaults(defineProps<QrCodeProps & /* @vue-ignore */ ElementPassThrough>(), {
+    size: 160,
+    level: 'M',
+    placeholder: 'plate',
+});
 
 const generator = shallowRef<Generator | null>(null);
 const failed = shallowRef(false);

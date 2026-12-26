@@ -124,7 +124,7 @@
         "exposed": []
       }
     ],
-    "types": ["DiffHunk", "DiffLayout", "DiffLine"],
+    "types": ["DiffHunk", "DiffLayout", "DiffLine", "DiffViewProps"],
     "example": "<script setup lang=\"ts\">\nimport { DiffView } from '@noix-dev/brix-vue';\n\nconst before = [\n    'Check the tyre pressure',\n    'Clean and oil the chain',\n    'Check both brakes',\n    'Test ride',\n].join('\\n');\n\nconst after = [\n    'Check the tyre pressure',\n    'Clean the chain; measure wear with the gauge',\n    'Check both brakes',\n    'Test ride, at least 2 km',\n].join('\\n');\n</script>\n\n<template>\n    <DiffView :before=\"before\" :after=\"after\" label=\"Changes to the service checklist\" />\n</template>\n"
   },
   "react": {
@@ -254,7 +254,7 @@
         "exposed": []
       }
     ],
-    "types": ["DiffHunk", "DiffLayout", "DiffLine"],
+    "types": ["DiffViewProps", "DiffHunk", "DiffLayout", "DiffLine"],
     "example": "import { DiffView } from '@noix-dev/brix-react';\n\nconst before = [\n    'Check the tyre pressure',\n    'Clean and oil the chain',\n    'Check both brakes',\n    'Test ride',\n].join('\\n');\n\nconst after = [\n    'Check the tyre pressure',\n    'Clean the chain; measure wear with the gauge',\n    'Check both brakes',\n    'Test ride, at least 2 km',\n].join('\\n');\n\nexport function Example() {\n    return <DiffView before={before} after={after} label=\"Changes to the service checklist\" />;\n}\n"
   }
 }

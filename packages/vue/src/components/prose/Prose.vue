@@ -1,16 +1,11 @@
 <script setup lang="ts">
-import {
-    enhanceProse,
-    type MergeField,
-    PROSE_LABELS,
-    type ProseEnhancement,
-} from '@noix-dev/brix-core';
-import type { HTMLAttributes } from 'vue';
+import { enhanceProse, PROSE_LABELS, type ProseEnhancement } from '@noix-dev/brix-core';
 import { onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { PROSE_ADDITIONS, PROSE_ROOT, PROSE_SHARED_RULES, PROSE_STOP } from './proseClasses';
+import type { ProseProps } from './props';
 
 /**
  * A container that draws content the application did not write as components (rendered
@@ -56,22 +51,11 @@ import { PROSE_ADDITIONS, PROSE_ROOT, PROSE_SHARED_RULES, PROSE_STOP } from './p
  * rhythm follows page density (`density.css`). Nothing is done on a server: the content is
  * rendered as given and read once the container is mounted.
  */
-const props = withDefaults(
-    defineProps<
-        {
-            /** Added to every heading's level, for what it is announced and drawn as. 0 to 5. */
-            headingOffset?: number;
-            /**
-             * Draws `{{token}}` in stored HTML as a merge field's chip: `true` draws the token, a
-             * list draws each field's label and marks a token the list does not hold. Opt-in; only
-             * HTML through `v-html` is touched, as with tables. Live.
-             */
-            mergeFields?: boolean | readonly MergeField[];
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ ElementPassThrough
-    >(),
-    { headingOffset: 0, mergeFields: undefined, class: undefined },
-);
+const props = withDefaults(defineProps<ProseProps & /* @vue-ignore */ ElementPassThrough>(), {
+    headingOffset: 0,
+    mergeFields: undefined,
+    class: undefined,
+});
 
 defineSlots<{
     /** The content to draw. */

@@ -65,7 +65,7 @@ export interface ImageUploadLabels {
     cropUseOriginalHint: string;
 }
 
-type ImageUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect' | 'onError'> & {
+export type ImageUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect' | 'onError'> & {
     /** The stored picture's thumbnail address, or `null` while there is none yet. */
     previewUrl: string | null;
     /**

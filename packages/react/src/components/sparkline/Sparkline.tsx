@@ -10,7 +10,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 
-type SparklineProps = Omit<
+export type SparklineProps = Omit<
     ComponentPropsWithRef<'svg'>,
     'children' | 'values' | 'color' | 'aria-label'
 > & {

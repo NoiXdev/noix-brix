@@ -3,12 +3,19 @@ import type { VariantProps } from 'class-variance-authority';
 import { cva } from 'class-variance-authority';
 
 export { default as Card } from './Card.vue';
+export type { CardProps } from './props';
 export { default as CardAction } from './CardAction.vue';
+export type { CardActionProps } from './props';
 export { default as CardContent } from './CardContent.vue';
+export type { CardContentProps } from './props';
 export { default as CardDescription } from './CardDescription.vue';
+export type { CardDescriptionProps } from './props';
 export { default as CardFooter } from './CardFooter.vue';
+export type { CardFooterProps } from './props';
 export { default as CardHeader } from './CardHeader.vue';
+export type { CardHeaderProps } from './props';
 export { default as CardTitle } from './CardTitle.vue';
+export type { CardTitleProps } from './props';
 
 /**
  * The class recipe of a card title's type size: call it with a `size`, either `auto`, the default,
@@ -49,3 +56,5 @@ export const cardTitleVariants = cva('font-heading leading-snug font-medium', {
 });
 
 export type CardTitleVariants = VariantProps<typeof cardTitleVariants>;
+/** A `CardTitle` size, as its `size` prop takes it. */
+export type CardTitleSize = NonNullable<CardTitleVariants['size']>;

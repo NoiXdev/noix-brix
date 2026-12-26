@@ -154,7 +154,7 @@
         "exposed": []
       }
     ],
-    "types": ["PieCentre", "PieSlice"],
+    "types": ["PieCentre", "PieSlice", "PieChartProps"],
     "example": "<script setup lang=\"ts\">\nimport { PieChart, type PieSlice } from '@noix-dev/brix-vue';\n\nconst jobs: PieSlice[] = [\n    { id: 'tune-up', label: 'Tune-up', value: 42 },\n    { id: 'brakes', label: 'Brakes', value: 28 },\n    { id: 'wheels', label: 'Wheels and tyres', value: 23 },\n    { id: 'drivetrain', label: 'Drivetrain', value: 17 },\n    { id: 'e-bike', label: 'E-bike service', value: 11 },\n    { id: 'bells', label: 'Bells', value: 5 },\n    { id: 'lights', label: 'Lights', value: 4 },\n];\n</script>\n\n<template>\n    <PieChart :slices=\"jobs\" label=\"Jobs by type this month\" hole />\n</template>\n"
   },
   "react": {
@@ -311,7 +311,7 @@
         "exposed": []
       }
     ],
-    "types": ["PieCentre", "PieSlice"],
+    "types": ["PieChartProps", "PieCentre", "PieSlice"],
     "example": "import { PieChart, type PieSlice } from '@noix-dev/brix-react';\n\nconst jobs: PieSlice[] = [\n    { id: 'tune-up', label: 'Tune-up', value: 42 },\n    { id: 'brakes', label: 'Brakes', value: 28 },\n    { id: 'wheels', label: 'Wheels and tyres', value: 23 },\n    { id: 'drivetrain', label: 'Drivetrain', value: 17 },\n    { id: 'e-bike', label: 'E-bike service', value: 11 },\n    { id: 'bells', label: 'Bells', value: 5 },\n    { id: 'lights', label: 'Lights', value: 4 },\n];\n\nexport function Example() {\n    return <PieChart slices={jobs} label=\"Jobs by type this month\" hole />;\n}\n"
   }
 }

@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import type { PrimitiveProps } from 'reka-ui';
-import type { Component, FunctionalComponent, HTMLAttributes, SetupContext, VNode } from 'vue';
-import type { ButtonVariants } from '.';
+import type { Component, FunctionalComponent, SetupContext, VNode } from 'vue';
 import { Primitive } from 'reka-ui';
 import {
     computed,
@@ -33,6 +31,7 @@ import {
     refusePress,
 } from './busy';
 import type { ButtonPassThrough } from '../../lib/passThrough';
+import type { ButtonProps } from './props';
 
 /**
  * A button for an action, in one of several variants and sizes.
@@ -111,41 +110,11 @@ import type { ButtonPassThrough } from '../../lib/passThrough';
  * @slot default - - The button's content: a label, a glyph or both.
  */
 
-interface Props extends PrimitiveProps {
-    /**
-     * How the button is drawn: `default`, `outline`, `secondary`, `ghost`, `destructive`,
-     * `destructive-solid`, `warning`, `link` or `brand`. `destructive-solid`, and `destructive`
-     * under the pointer, draw `--destructive-foreground` on a solid `--destructive`, an optional
-     * role a theme may bind; unbound it is `--background`.
-     */
-    variant?: ButtonVariants['variant'];
-    /**
-     * The button's height and padding; the `icon` sizes make a square button for a single glyph.
-     */
-    size?: ButtonVariants['size'];
-    /**
-     * A request the button started is running: busy, presses ignored, a leading spinner, full
-     * strength and still focusable.
-     */
-    loading?: boolean;
-    /**
-     * Shows the button's `aria-label` in a tooltip on hover and on keyboard focus, as its name,
-     * for an icon-only button. Without an `aria-label` it draws nothing.
-     */
-    tooltip?: boolean;
-    /**
-     * Disables the button and says why: focusable, presses refused, faded at half strength, the
-     * reason a description shown in a tooltip. Wins over `disabled` and `loading`.
-     */
-    disabledReason?: string;
-    class?: HTMLAttributes['class'];
-}
-
 // The attributes are bound by hand on the drawn element, in the place Vue's fallthrough put them,
 // so that the tooltip, a root with no element of its own, can wrap it.
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<Props & /* @vue-ignore */ ButtonPassThrough>(), {
+const props = withDefaults(defineProps<ButtonProps & /* @vue-ignore */ ButtonPassThrough>(), {
     as: 'button',
     loading: false,
     tooltip: false,

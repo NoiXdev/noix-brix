@@ -106,7 +106,7 @@
         "exposed": []
       }
     ],
-    "types": ["TimerChipState"],
+    "types": ["TimerChipState", "TimerChipProps"],
     "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport { TimerChip, type TimerChipState } from '@noix-dev/brix-vue';\n\nconst state = ref<TimerChipState>('running');\nconst startedAt = ref(Date.now() - 60 * 60 * 1000);\nconst elapsed = ref(0);\n\nfunction pause() {\n    elapsed.value += Date.now() - startedAt.value;\n    state.value = 'paused';\n}\nfunction resume() {\n    startedAt.value = Date.now();\n    state.value = 'running';\n}\nfunction stop() {\n    elapsed.value = 0;\n    state.value = 'idle';\n}\n</script>\n\n<template>\n    <TimerChip\n        :state=\"state\"\n        :started-at=\"startedAt\"\n        :elapsed=\"elapsed\"\n        label=\"Job #1042\"\n        @start=\"resume\"\n        @pause=\"pause\"\n        @resume=\"resume\"\n        @stop=\"stop\"\n    />\n</template>\n"
   },
   "react": {
@@ -227,7 +227,7 @@
         "exposed": []
       }
     ],
-    "types": ["TimerChipState"],
+    "types": ["TimerChipProps", "TimerChipState"],
     "example": "import { useState } from 'react';\nimport { TimerChip, type TimerChipState } from '@noix-dev/brix-react';\n\nexport function Example() {\n    const [state, setState] = useState<TimerChipState>('running');\n    const [startedAt, setStartedAt] = useState(() => Date.now() - 60 * 60 * 1000);\n    const [elapsed, setElapsed] = useState(0);\n\n    const resume = () => {\n        setStartedAt(Date.now());\n        setState('running');\n    };\n\n    return (\n        <TimerChip\n            state={state}\n            startedAt={startedAt}\n            elapsed={elapsed}\n            label=\"Job #1042\"\n            onStart={resume}\n            onResume={resume}\n            onPause={() => {\n                setElapsed((e) => e + Date.now() - startedAt);\n                setState('paused');\n            }}\n            onStop={() => {\n                setElapsed(0);\n                setState('idle');\n            }}\n        />\n    );\n}\n"
   }
 }

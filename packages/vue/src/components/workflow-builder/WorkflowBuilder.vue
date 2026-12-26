@@ -19,7 +19,6 @@ import {
     workflowUndo,
     type WorkflowBranch,
     type WorkflowStep,
-    type WorkflowCatalogue,
     type WorkflowKindEntry,
     type WorkflowChange,
     type WorkflowDocument,
@@ -27,10 +26,9 @@ import {
     type WorkflowHistory,
     type WorkflowLoadReport,
     type WorkflowProblem,
-    type WorkflowRun,
     type WorkflowView,
 } from '@noix-dev/brix-core';
-import type { HTMLAttributes, VNodeChild } from 'vue';
+import type { VNodeChild } from 'vue';
 import { computed, nextTick, onMounted, ref, shallowRef, toRaw, useAttrs, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
@@ -46,10 +44,10 @@ import SegmentedChoice from '../segmented-choice/SegmentedChoice.vue';
 import type {
     WorkflowAddEntry,
     WorkflowAddRequest,
-    WorkflowBuilderAccepts,
     WorkflowSettingsSlotProps,
     WorkflowStepSlotProps,
 } from './types';
+import type { WorkflowBuilderProps } from './props';
 import WorkflowAddMenu from './WorkflowAddMenu.vue';
 import WorkflowCanvas from './WorkflowCanvas.vue';
 import WorkflowOutline from './WorkflowOutline.vue';
@@ -87,32 +85,7 @@ defineOptions({ inheritAttrs: false });
  * stored view says, and the panel is a bottom sheet. Every attribute lands on the root.
  */
 const props = withDefaults(
-    defineProps<
-        {
-            /** The workflow: the saved object, positions included. */
-            modelValue: WorkflowDocument;
-            /** The builder's name: its heading, and the name of the outline and the canvas. */
-            label?: string;
-            /** The caller's triggers, actions, events, kinds and rule fields. */
-            catalogue?: WorkflowCatalogue<unknown>;
-            /** The built-in kinds "Add a step" offers; every one when not given. */
-            kinds?: readonly string[];
-            /** Draws the workflow with nothing to change: no handles, buttons or menus. */
-            readonly?: boolean;
-            /** A run to draw on top, read from the application's own engine; never written. */
-            run?: WorkflowRun;
-            /** Writes the view and the shut branches into the object; with `false` they are the
-             * `view` and `collapsed` models. */
-            storeView?: boolean;
-            /** Undo and redo, 50 changes back. */
-            history?: boolean;
-            /** The ground the builder sits on: a card of its own, or the page. */
-            surface?: 'card' | 'page';
-            /** The caller's refusal of a place, on top of the structure's. */
-            accepts?: WorkflowBuilderAccepts;
-            class?: HTMLAttributes['class'];
-        } & /* @vue-ignore */ Omit<ElementPassThrough, 'onChange'>
-    >(),
+    defineProps<WorkflowBuilderProps & /* @vue-ignore */ Omit<ElementPassThrough, 'onChange'>>(),
     {
         label: undefined,
         catalogue: undefined,
