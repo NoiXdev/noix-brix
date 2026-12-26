@@ -91,6 +91,7 @@ describe('familyFacts, over the real tree', () => {
             'form-field',
             'frames',
             'gantt-chart',
+            'heatmap',
             'icon-picker',
             'image-crop-dialog',
             'image-upload',
