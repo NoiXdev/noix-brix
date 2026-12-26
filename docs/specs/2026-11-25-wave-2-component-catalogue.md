@@ -96,7 +96,7 @@ Things that would make this a failure even if every component compiled:
 
 ## What exists today, measured
 
-brix: 129 families, 279650 lines, counted as `scripts/family-facts.mjs` counts them:
+brix: 130 families, 280935 lines, counted as `scripts/family-facts.mjs` counts them:
 newlines in every file of a family's directory, tests included — `address-field`, `appearance-picker`, `autofill`, `availability-grid`, `badge`, `blocking-screen`, `board`, `breadcrumbs`, `build-stamp`, `button`, `calendar-view`, `callout`, `card`, `change-diff`, `chart`, `chat`, `checkbox`, `chip`,
 `code-editor`, `colour-picker`, `combobox`, `comments`, `confirm-dialog`, `containers`, `context-menu`, `copy`, `cron-field`, `dashboard-grid`, `data-table`, `date-picker`, `date-range-picker`, `date-time-picker`, `description-list`, `detail-layout`, `dialog`, `diff-view`,
 `disclosure`, `drop-area`, `dropdown`, `duration-field`, `empty-state`, `file-preview`, `file-upload`, `filter-bar`, `filter-check-menu`, `form-field`, `frames`, `gantt-chart`, `heatmap`, `icon-picker`, `image-crop-dialog`, `image-upload`, `input`, `json-viewer`,
@@ -205,8 +205,8 @@ that drifts.
 that falls back to `--background`, named by every solid destructive fill that
 carries text; see ADR 0031's amendment of 2026-12-24.)
 
-**Total: 129 families. Shipped: 129. To build: 0.** The total is the catalogue's entries outside
-its page groups; shipped is the families that have generated facts (129), which the catalogue's
+**Total: 130 families. Shipped: 130. To build: 0.** The total is the catalogue's entries outside
+its page groups; shipped is the families that have generated facts (130), which the catalogue's
 shipped entries also number; to build is what remains of the total, whether it is to be built or
 ported. Nothing remains: the last one, `autofill`, was application-shaped with existing source.
 It was a straight port: it already took every string as a prop and knows nothing about where its

@@ -63,6 +63,12 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
         "A heatmap cell's name is only its three placeholders, a comma and a colon in both languages.",
     heatmapCellHeading:
         "A heatmap cell's readout heading is only its two placeholders and a comma in both languages.",
+    sankeyFlowLink:
+        "A sankey node's link in its flows is only its two placeholders and a space in both languages.",
+    sankeyStatus:
+        "A sankey's status line is only its two placeholders and a colon in both languages.",
+    sankeyOtherNode:
+        'A sankey node folded into Other is only its two placeholders and a colon in both languages.',
     meterValueText:
         "A meter's value text is only its two placeholders and a comma in both languages.",
     progressBarAnnounce:
@@ -143,6 +149,12 @@ const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
         "A heatmap cell's name is only its three placeholders, a comma and a colon in both languages.",
     heatmapCellHeading:
         "A heatmap cell's readout heading is only its two placeholders and a comma in both languages.",
+    sankeyFlowLink:
+        "A sankey node's link in its flows is only its two placeholders and a space in both languages.",
+    sankeyStatus:
+        "A sankey's status line is only its two placeholders and a colon in both languages.",
+    sankeyOtherNode:
+        'A sankey node folded into Other is only its two placeholders and a colon in both languages.',
     meterValueText:
         "A meter's value text is only its two placeholders and a comma in both languages.",
     progressBarAnnounce:
@@ -205,6 +217,8 @@ const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
     pieChartTotal: 'A pie chart\'s "Total" is the same word in French and English.',
     heatmapCellHeading:
         "A heatmap cell's readout heading is only its two placeholders and a comma in both languages.",
+    sankeyFlowLink:
+        "A sankey node's link in its flows is only its two placeholders and a space in both languages.",
     lineChartReadoutRange:
         'A readout row with a range is only its three placeholders and a comma in both languages.',
     segmentedBarPart:
@@ -281,6 +295,12 @@ const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
         "A heatmap cell's name is only its three placeholders, a comma and a colon in both languages.",
     heatmapCellHeading:
         "A heatmap cell's readout heading is only its two placeholders and a comma in both languages.",
+    sankeyFlowLink:
+        "A sankey node's link in its flows is only its two placeholders and a space in both languages.",
+    sankeyStatus:
+        "A sankey's status line is only its two placeholders and a colon in both languages.",
+    sankeyOtherNode:
+        'A sankey node folded into Other is only its two placeholders and a colon in both languages.',
     meterValueText:
         "A meter's value text is only its two placeholders and a comma in both languages.",
     progressBarAnnounce:
@@ -371,6 +391,12 @@ const SAME_IN_ROMANIAN_AND_ENGLISH: Record<string, string> = {
         "A heatmap cell's name is only its three placeholders, a comma and a colon in both languages.",
     heatmapCellHeading:
         "A heatmap cell's readout heading is only its two placeholders and a comma in both languages.",
+    sankeyFlowLink:
+        "A sankey node's link in its flows is only its two placeholders and a space in both languages.",
+    sankeyStatus:
+        "A sankey's status line is only its two placeholders and a colon in both languages.",
+    sankeyOtherNode:
+        'A sankey node folded into Other is only its two placeholders and a colon in both languages.',
     meterValueText:
         "A meter's value text is only its two placeholders and a comma in both languages.",
     progressBarAnnounce:

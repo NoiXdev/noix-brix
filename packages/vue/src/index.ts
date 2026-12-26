@@ -471,6 +471,13 @@ export {
     type MatrixHeatmapProps,
 } from './components/heatmap';
 export {
+    SankeyChart,
+    type SankeyChartProps,
+    type SankeyGroup,
+    type SankeyLink,
+    type SankeyNode,
+} from './components/sankey-chart';
+export {
     Meter,
     MeterList,
     type MeterItem,

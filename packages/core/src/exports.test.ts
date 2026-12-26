@@ -376,6 +376,16 @@ describe('package exports', () => {
         expect(Object.keys(barrel.HEATMAP_LABELS)).toHaveLength(18);
     });
 
+    it("offers the sankey's layout, keys and labels from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of ['sankeyLayout', 'sankeyKeyAction']) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(barrel.SANKEY_CHART_WIDTH).toBe(640);
+        expect(Object.keys(barrel.SANKEY_CHART_LABELS)).toHaveLength(21);
+        expect(barrel.SANKEY_CHART_LABELS.chartOther).toBe(barrel.PIE_CHART_LABELS.chartOther);
+    });
+
     it("offers the meter's shares, leading options, reading and labels from the barrel", async () => {
         const barrel = await import('./index');
         for (const name of ['leadingIndexes', 'meterShares', 'readMeter']) {

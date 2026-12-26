@@ -1,0 +1,23 @@
+{
+  "chartOther": "Altele",
+  "chartShowChart": "Grafic",
+  "chartShowTable": "Tabel",
+  "chartViewLabel": "Afișează ca",
+  "chartEmptyTitle": "Nu există date",
+  "chartLoading": "Se încarcă graficul",
+  "chartTableCaption": "{label}: datele",
+  "sankeyNode": "{label}: intrare {in}, ieșire {out}",
+  "sankeyFrom": "De la {label}",
+  "sankeyTo": "La {label}",
+  "sankeyLoop": "O legătură care se întoarce este omisă",
+  "sankeySummary": "Noduri: {nodes}, legături: {links}",
+  "sankeyStatus": "{label}: {flows}",
+  "sankeyFlowIn": "intrare {value}, de la {links}",
+  "sankeyFlowOut": "ieșire {value}, la {links}",
+  "sankeyFlowLink": "{label} {value}",
+  "sankeyLinkFrom": "De la",
+  "sankeyLinkTo": "La",
+  "sankeyLinkValue": "Valoare",
+  "sankeyOtherNode": "{other}: {label}",
+  "statTileRetry": "Încercați din nou"
+}

@@ -120,6 +120,7 @@ import SegmentedBar from './components/segmented-bar/SegmentedBar.vue';
 import PieChart from './components/pie-chart/PieChart.vue';
 import SunburstChart from './components/treemap-chart/SunburstChart.vue';
 import TreemapChart from './components/treemap-chart/TreemapChart.vue';
+import SankeyChart from './components/sankey-chart/SankeyChart.vue';
 import CalendarHeatmap from './components/heatmap/CalendarHeatmap.vue';
 import MatrixHeatmap from './components/heatmap/MatrixHeatmap.vue';
 import TimelineRows from './components/timeline-rows/TimelineRows.vue';
@@ -2865,6 +2866,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
     'segmented-bar': 'A bar and a legend with no listener; a consumer listener lands on the root.',
     heatmap:
         "Each root is a bare group: a consumer listener lands there alone. The cells' focus, pointerenter and click, their grid's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice, the table's buttons and the retry button are on internal elements no consumer listener reaches.",
+    'sankey-chart':
+        "The root is a bare group: a consumer listener lands there alone. The nodes' focus, pointerenter and click, their group's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice and the retry button are on internal elements no consumer listener reaches.",
     'pie-chart':
         "The root is a bare group: a consumer listener lands there alone. The slices' focus, pointerenter and click, their group's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice and the retry button are on internal elements no consumer listener reaches.",
     'treemap-chart':
@@ -3264,6 +3267,18 @@ describe('where a part has no own handler', () => {
                         children: [{ id: 'pads', label: 'Pads', value: 4 }],
                     },
                     label: 'Stock value',
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+        },
+        'sankey-chart': {
+            sankey: () =>
+                h(SankeyChart, {
+                    nodes: [
+                        { id: 'shelf', label: 'Shelf' },
+                        { id: 'bike', label: 'Bike' },
+                    ],
+                    links: [{ from: 'shelf', to: 'bike', value: 4 }],
+                    label: 'Where the parts went',
                     ...onAll(NO_OWN_EVENTS),
                 }),
         },
@@ -3727,6 +3742,7 @@ describe('the families', () => {
             'qr-code',
             'record-avatar',
             'result-window',
+            'sankey-chart',
             'save-bar',
             'section-nav',
             'segmented-bar',

@@ -1,0 +1,23 @@
+{
+  "chartOther": "Other",
+  "chartShowChart": "Chart",
+  "chartShowTable": "Table",
+  "chartViewLabel": "Show as",
+  "chartEmptyTitle": "No data",
+  "chartLoading": "Loading the chart",
+  "chartTableCaption": "{label}: the data",
+  "sankeyNode": "{label}: {in} in, {out} out",
+  "sankeyFrom": "From {label}",
+  "sankeyTo": "To {label}",
+  "sankeyLoop": "A link that loops back is left out",
+  "sankeySummary": "Nodes: {nodes}, links: {links}",
+  "sankeyStatus": "{label}: {flows}",
+  "sankeyFlowIn": "{value} in, from {links}",
+  "sankeyFlowOut": "{value} out, to {links}",
+  "sankeyFlowLink": "{label} {value}",
+  "sankeyLinkFrom": "From",
+  "sankeyLinkTo": "To",
+  "sankeyLinkValue": "Value",
+  "sankeyOtherNode": "{other}: {label}",
+  "statTileRetry": "Try again"
+}

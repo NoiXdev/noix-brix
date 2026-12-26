@@ -21,6 +21,7 @@ import { SegmentedBarView } from './views/SegmentedBarView';
 import { PieChartView } from './views/PieChartView';
 import { TreemapChartView } from './views/TreemapChartView';
 import { HeatmapView } from './views/HeatmapView';
+import { SankeyChartView } from './views/SankeyChartView';
 import { MeterView } from './views/MeterView';
 import { ProgressBarView } from './views/ProgressBarView';
 import { SparklineView } from './views/SparklineView';
@@ -180,6 +181,7 @@ export const routes: FamilyRoute[] = [
     { path: '/pie-chart', family: 'pie-chart', view: PieChartView },
     { path: '/treemap-chart', family: 'treemap-chart', view: TreemapChartView },
     { path: '/heatmap', family: 'heatmap', view: HeatmapView },
+    { path: '/sankey-chart', family: 'sankey-chart', view: SankeyChartView },
     { path: '/meter', family: 'meter', view: MeterView },
     { path: '/progress-bar', family: 'progress-bar', view: ProgressBarView },
     { path: '/sparkline', family: 'sparkline', view: SparklineView },

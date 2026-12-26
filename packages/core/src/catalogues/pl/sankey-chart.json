@@ -1,0 +1,23 @@
+{
+  "chartOther": "Inne",
+  "chartShowChart": "Wykres",
+  "chartShowTable": "Tabela",
+  "chartViewLabel": "Pokaż jako",
+  "chartEmptyTitle": "Brak danych",
+  "chartLoading": "Wczytywanie wykresu",
+  "chartTableCaption": "{label}: dane",
+  "sankeyNode": "{label}: wpływ {in}, wypływ {out}",
+  "sankeyFrom": "Od {label}",
+  "sankeyTo": "Do {label}",
+  "sankeyLoop": "Połączenie, które wraca, zostało pominięte",
+  "sankeySummary": "Węzły: {nodes}, połączenia: {links}",
+  "sankeyStatus": "{label}: {flows}",
+  "sankeyFlowIn": "wpływ {value}, od {links}",
+  "sankeyFlowOut": "wypływ {value}, do {links}",
+  "sankeyFlowLink": "{label} {value}",
+  "sankeyLinkFrom": "Od",
+  "sankeyLinkTo": "Do",
+  "sankeyLinkValue": "Wartość",
+  "sankeyOtherNode": "{other}: {label}",
+  "statTileRetry": "Spróbuj ponownie"
+}

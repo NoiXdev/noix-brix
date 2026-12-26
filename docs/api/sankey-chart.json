@@ -1,0 +1,320 @@
+{
+  "schema": 1,
+  "family": "sankey-chart",
+  "title": "Sankey chart",
+  "group": "Data",
+  "summary": "A sankey: where a flow goes, as nodes in columns joined by bands as wide as their flow.",
+  "playground": {
+    "vue": "/sankey-chart",
+    "react": "/sankey-chart"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "SankeyChart",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A sankey: where a flow goes, as nodes in columns joined by bands as wide as their flow, with each node's name and value beside its bar and a data table of the links behind it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "nodes",
+            "type": "SankeyNode[]",
+            "required": true,
+            "default": null,
+            "description": "The nodes; their order is where each column starts from.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "links",
+            "type": "SankeyLink[]",
+            "required": true,
+            "default": null,
+            "description": "The flows between them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groups",
+            "type": "SankeyGroup[]",
+            "required": false,
+            "default": "() => []",
+            "description": "The groups in the order they take a colour; the nodes that name no group share one colour.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the group, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "height",
+            "type": "number",
+            "required": false,
+            "default": "SANKEY_CHART_HEIGHT",
+            "description": "The height of the drawing in pixels; 280 when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxCategories",
+            "type": "number",
+            "required": false,
+            "default": "6",
+            "description": "The most colours, \"Other\" counted; between 2 and 6, and 6 when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Turns a value into text; the number in `locale` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale numbers are written in; the provided language (`createUiLanguage`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "The error's \"Try again\" was pressed.",
+            "source": "brix"
+          },
+          {
+            "name": "node-press",
+            "payload": "node: SankeyNode",
+            "description": "A node was pressed, by Enter, Space or a click.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["SankeyChartProps", "SankeyGroup", "SankeyLink", "SankeyNode"],
+    "example": "<script setup lang=\"ts\">\nimport {\n    SankeyChart,\n    type SankeyGroup,\n    type SankeyLink,\n    type SankeyNode,\n} from '@noix-dev/brix-vue';\n\nconst nodes: SankeyNode[] = [\n    { id: 'wholesaler', label: 'Wholesaler', group: 'supply' },\n    { id: 'second-hand', label: 'Second-hand', group: 'supply' },\n    { id: 'fitted', label: 'Fitted to a bike', group: 'bench' },\n    { id: 'spares', label: 'Kept as spares', group: 'bench' },\n    { id: 'billed', label: 'Billed', group: 'out' },\n    { id: 'returned', label: 'Returned', group: 'out' },\n];\n\nconst groups: SankeyGroup[] = [\n    { id: 'supply', label: 'Bought in' },\n    { id: 'bench', label: 'On the bench' },\n    { id: 'out', label: 'Gone out' },\n];\n\nconst links: SankeyLink[] = [\n    { from: 'wholesaler', to: 'fitted', value: 100 },\n    { from: 'wholesaler', to: 'spares', value: 20 },\n    { from: 'second-hand', to: 'fitted', value: 30 },\n    { from: 'fitted', to: 'billed', value: 130 },\n    { from: 'spares', to: 'returned', value: 20 },\n];\n</script>\n\n<template>\n    <SankeyChart\n        :nodes=\"nodes\"\n        :links=\"links\"\n        :groups=\"groups\"\n        label=\"Where the parts went this month\"\n    />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "SankeyChart",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A sankey: where a flow goes, as nodes in columns joined by bands as wide as their flow, with each node's name and value beside its bar and a data table of the links behind it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "nodes",
+            "type": "SankeyNode[]",
+            "required": true,
+            "default": null,
+            "description": "The nodes; their order is where each column starts from.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "links",
+            "type": "SankeyLink[]",
+            "required": true,
+            "default": null,
+            "description": "The flows between them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groups",
+            "type": "SankeyGroup[]",
+            "required": false,
+            "default": "NO_GROUPS",
+            "description": "The groups in the order they take a colour; the nodes that name no group share one colour.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the group, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "height",
+            "type": "number",
+            "required": false,
+            "default": "SANKEY_CHART_HEIGHT",
+            "description": "The height of the drawing in pixels; 280 when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxCategories",
+            "type": "number",
+            "required": false,
+            "default": "6",
+            "description": "The most colours, \"Other\" counted; between 2 and 6, and 6 when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Turns a value into text; the number in `locale` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale numbers are written in; the provided language (`UiLanguageProvider`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onNodePress",
+            "type": "(node: SankeyNode) => void",
+            "required": false,
+            "default": null,
+            "description": "A node was pressed, by Enter, Space or a click.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The error's \"Try again\" was pressed; without it the error draws no button.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["SankeyChartProps", "SankeyGroup", "SankeyLink", "SankeyNode"],
+    "example": "import {\n    SankeyChart,\n    type SankeyGroup,\n    type SankeyLink,\n    type SankeyNode,\n} from '@noix-dev/brix-react';\n\nconst nodes: SankeyNode[] = [\n    { id: 'wholesaler', label: 'Wholesaler', group: 'supply' },\n    { id: 'second-hand', label: 'Second-hand', group: 'supply' },\n    { id: 'fitted', label: 'Fitted to a bike', group: 'bench' },\n    { id: 'spares', label: 'Kept as spares', group: 'bench' },\n    { id: 'billed', label: 'Billed', group: 'out' },\n    { id: 'returned', label: 'Returned', group: 'out' },\n];\n\nconst groups: SankeyGroup[] = [\n    { id: 'supply', label: 'Bought in' },\n    { id: 'bench', label: 'On the bench' },\n    { id: 'out', label: 'Gone out' },\n];\n\nconst links: SankeyLink[] = [\n    { from: 'wholesaler', to: 'fitted', value: 100 },\n    { from: 'wholesaler', to: 'spares', value: 20 },\n    { from: 'second-hand', to: 'fitted', value: 30 },\n    { from: 'fitted', to: 'billed', value: 130 },\n    { from: 'spares', to: 'returned', value: 20 },\n];\n\nexport function Example() {\n    return (\n        <SankeyChart\n            nodes={nodes}\n            links={links}\n            groups={groups}\n            label=\"Where the parts went this month\"\n        />\n    );\n}\n"
+  }
+}

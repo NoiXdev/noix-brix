@@ -74,6 +74,7 @@ import { SEGMENTED_BAR_LABELS } from './labels/segmented-bar';
 import { PIE_CHART_LABELS } from './labels/pie-chart';
 import { HEATMAP_LABELS } from './labels/heatmap';
 import { TREEMAP_CHART_LABELS } from './labels/treemap-chart';
+import { SANKEY_CHART_LABELS } from './labels/sankey-chart';
 import { METER_LABELS } from './labels/meter';
 import { PROGRESS_BAR_LABELS } from './labels/progress-bar';
 import { TASK_LIST_LABELS } from './labels/task-list';
@@ -417,6 +418,32 @@ export interface UiLabels {
     heatmapDate: string;
     /** The heatmaps' value: their readout's row and a calendar table's value column. */
     heatmapValue: string;
+    /** A sankey node as it is read; `{label}`, `{in}` and `{out}` (its flows, formatted). */
+    sankeyNode: string;
+    /** A row of a sankey node's readout for a link into it; `{label}`, the node at its other end. */
+    sankeyFrom: string;
+    /** A row of a sankey node's readout for a link out of it; `{label}`, the node at its other end. */
+    sankeyTo: string;
+    /** Said after a sankey's summary when a link that would close a loop is left out. */
+    sankeyLoop: string;
+    /** A sankey's computed summary; `{nodes}` and `{links}`, the counts drawn. */
+    sankeySummary: string;
+    /** What a sankey's status line says of a node; `{label}`, `{flows}` (its flows in and out). */
+    sankeyStatus: string;
+    /** A sankey node's flow in, in its status line; `{value}` (formatted), `{links}` (by a comma). */
+    sankeyFlowIn: string;
+    /** A sankey node's flow out, in its status line; `{value}` (formatted), `{links}` (by a comma). */
+    sankeyFlowOut: string;
+    /** One link in a sankey node's flows; `{label}`, the node at its other end, and `{value}`. */
+    sankeyFlowLink: string;
+    /** The head of a sankey table's column of the nodes a link leaves. */
+    sankeyLinkFrom: string;
+    /** The head of a sankey table's column of the nodes a link reaches. */
+    sankeyLinkTo: string;
+    /** The head of a sankey table's value column. */
+    sankeyLinkValue: string;
+    /** A sankey node folded into "Other", wherever it is named; `{other}` (`chartOther`), `{label}`. */
+    sankeyOtherNode: string;
     /** A meter's value as it is read, after its name; `{value}` (with its unit), `{share}`. */
     meterValueText: string;
     /** The word on a meter list's leading option, read in that option's name as well. */
@@ -3095,6 +3122,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...PIE_CHART_LABELS,
     ...TREEMAP_CHART_LABELS,
     ...HEATMAP_LABELS,
+    ...SANKEY_CHART_LABELS,
     ...METER_LABELS,
     ...PROGRESS_BAR_LABELS,
     ...TASK_LIST_LABELS,

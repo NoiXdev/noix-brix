@@ -2617,7 +2617,7 @@
       "min": 3,
       "enforced": false,
       "why": "A step of the sequential scale is told by its neighbours and by the value the readout, the status line and the table carry, never by its edge against the card alone: the ramps entry holds each step apart from the next, and a faint first step is what an ordered scale is for. Recorded so that a theme that moves --primary or the card until a step vanishes is named.",
-      "site": "stage 25: heatmap/heatmapClasses.ts (HEATMAP_STEP_FILL, and HEATMAP_STEP_SWATCH in the key), and treemap-chart/treemapChartClasses.ts (TREEMAP_STEP_FILL, a tile with colourBy=\"value\") — the sequential scale's 30% step, --primary at 30% over a card, read against the card; the same 30% wash is a lit sankey link; 1.71 2.18 1.69 1.74 1.57 1.81 in house order",
+      "site": "stage 25: heatmap/heatmapClasses.ts (HEATMAP_STEP_FILL, and HEATMAP_STEP_SWATCH in the key), and treemap-chart/treemapChartClasses.ts (TREEMAP_STEP_FILL, a tile with colourBy=\"value\") — the sequential scale's 30% step, --primary at 30% over a card, read against the card; and sankey-chart/sankeyChartClasses.ts (SANKEY_LINK_LIT), a lit sankey link, the same 30% wash; 1.71 2.18 1.69 1.74 1.57 1.81 in house order",
       "recorded": [1.57, 2.18]
     },
     {
@@ -2638,6 +2638,17 @@
       "against": "--card",
       "min": 3,
       "site": "stage 25, enforced at 3:1 because it clears the floor in every theme and both modes: heatmap/heatmapClasses.ts (HEATMAP_STEP_FILL, and HEATMAP_STEP_SWATCH in the key), and treemap-chart/treemapChartClasses.ts (TREEMAP_STEP_FILL, a tile with colourBy=\"value\") — the sequential scale's 77% step, --primary at 77% over a card, read against the card; 5.05 7.54 5.02 4.39 3.67 4.94 in house order"
+    },
+    {
+      "ink": "--muted-foreground",
+      "alpha": 0.2,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "enforced": false,
+      "why": "A resting link is a faint band of the card by design: its value is the table's, the readout's and the status line's, and the node bars at both its ends carry the flow. Recorded so that a theme that moves the card or the secondary ink until a link vanishes is named.",
+      "site": "stage 25: sankey-chart/sankeyChartClasses.ts (SANKEY_LINK) — a resting sankey link, 20% --muted-foreground over a card, read against the card; 1.31 1.42 1.31 1.46 1.31 1.47 in house order; a lit link is the sequential scale's 30% step (SANKEY_LINK_LIT)",
+      "recorded": [1.31, 1.47]
     }
   ],
   "ramps": [

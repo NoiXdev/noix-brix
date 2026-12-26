@@ -535,6 +535,12 @@ export const routes = [
         component: () => import('./views/PieChartView.vue'),
     },
     {
+        path: '/sankey-chart',
+        name: 'sankey-chart',
+        meta: { nav: 'Sankey chart' },
+        component: () => import('./views/SankeyChartView.vue'),
+    },
+    {
         path: '/segmented-bar',
         name: 'segmented-bar',
         meta: { nav: 'Segmented bar' },

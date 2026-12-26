@@ -360,6 +360,14 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   steps, and `showValues` prints a matrix's values on card plates. One tab stop: the arrows move a
   cell and clamp, Escape lets go, and Enter or a click calls `onDayPress` or `onCellPress` where it
   is given. `table="toggle"`, `printTable`, `loading`, `error` and `onRetry` as on the pie chart.
+- `SankeyChart`, with the types `SankeyNode`, `SankeyLink` and `SankeyGroup`: where a flow goes, as
+  nodes in columns joined by bands as wide as their flow, drawn in SVG with a data table of the
+  links behind the drawing. A node stands in the column of its longest path from a source; a link
+  that would close a loop is left out and said in the summary. At most five groups take a series
+  colour and the rest fold into a hatched "Other"; a group's `role` names its own. One tab stop: the
+  arrows move within a column and to the nearest node of the next, and clamp, Home and End reach a
+  column's ends, Escape lets go, and Enter or a click calls `onNodePress` where it is given.
+  `table="toggle"`, `printTable`, `loading`, `error` and `onRetry` as on the pie chart.
 - `Meter` and `MeterList`, with the type `MeterItem`: one horizontal bar for a value out of a
   `max` (100 by default), with a `label` and a readout of the value and its share, drawn in HTML,
   and the same bar option by option for results counted per option. The track is `role="meter"`,

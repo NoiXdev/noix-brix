@@ -1,0 +1,23 @@
+{
+  "chartOther": "Overig",
+  "chartShowChart": "Grafiek",
+  "chartShowTable": "Tabel",
+  "chartViewLabel": "Weergeven als",
+  "chartEmptyTitle": "Geen gegevens",
+  "chartLoading": "Grafiek wordt geladen",
+  "chartTableCaption": "{label}: de gegevens",
+  "sankeyNode": "{label}: {in} in, {out} uit",
+  "sankeyFrom": "Van {label}",
+  "sankeyTo": "Naar {label}",
+  "sankeyLoop": "Een koppeling die terugloopt is weggelaten",
+  "sankeySummary": "Knooppunten: {nodes}, koppelingen: {links}",
+  "sankeyStatus": "{label}: {flows}",
+  "sankeyFlowIn": "{value} in, van {links}",
+  "sankeyFlowOut": "{value} uit, naar {links}",
+  "sankeyFlowLink": "{label} {value}",
+  "sankeyLinkFrom": "Van",
+  "sankeyLinkTo": "Naar",
+  "sankeyLinkValue": "Waarde",
+  "sankeyOtherNode": "{other}: {label}",
+  "statTileRetry": "Opnieuw proberen"
+}

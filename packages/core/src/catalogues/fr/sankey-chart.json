@@ -1,0 +1,23 @@
+{
+  "chartOther": "Autre",
+  "chartShowChart": "Graphique",
+  "chartShowTable": "Tableau",
+  "chartViewLabel": "Afficher en",
+  "chartEmptyTitle": "Aucune donnée",
+  "chartLoading": "Chargement du graphique",
+  "chartTableCaption": "{label} : les données",
+  "sankeyNode": "{label} : {in} en entrée, {out} en sortie",
+  "sankeyFrom": "De {label}",
+  "sankeyTo": "Vers {label}",
+  "sankeyLoop": "Un lien qui revient en arrière est omis",
+  "sankeySummary": "Nœuds : {nodes}, liens : {links}",
+  "sankeyStatus": "{label} : {flows}",
+  "sankeyFlowIn": "{value} en entrée, de {links}",
+  "sankeyFlowOut": "{value} en sortie, vers {links}",
+  "sankeyFlowLink": "{label} {value}",
+  "sankeyLinkFrom": "De",
+  "sankeyLinkTo": "Vers",
+  "sankeyLinkValue": "Valeur",
+  "sankeyOtherNode": "{other} : {label}",
+  "statTileRetry": "Réessayer"
+}

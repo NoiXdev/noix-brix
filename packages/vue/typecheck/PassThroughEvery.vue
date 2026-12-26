@@ -135,6 +135,7 @@ import {
     ResultWindow,
     ResultWindowTrigger,
     RowActions,
+    SankeyChart,
     SaveBar,
     SearchField,
     SearchSelect,
@@ -1382,6 +1383,10 @@ function noop(): void {}
     <RuleBuilder v-bind="need(RuleBuilder)" title="x" />
     <RuleBuilder v-bind="need(RuleBuilder)" @click="noop" />
     <RuleBuilder v-bind="need(RuleBuilder)" @focus="noop" />
+    <SankeyChart v-bind="need(SankeyChart)" id="x" />
+    <SankeyChart v-bind="need(SankeyChart)" title="x" />
+    <SankeyChart v-bind="need(SankeyChart)" @click="noop" />
+    <SankeyChart v-bind="need(SankeyChart)" @focus="noop" />
     <SaveBar v-bind="need(SaveBar)" id="x" />
     <SaveBar v-bind="need(SaveBar)" title="x" />
     <SaveBar v-bind="need(SaveBar)" @click="noop" />

@@ -11973,6 +11973,84 @@ shown; where it left a choice, or a look it does not draw, this is what was done
 - **A sunburst arc's name carries its place**, "n of m" over the depth-first walk, as a tile's
   does.
 
+### 25f as built: the sankey
+
+`sankey-chart` shipped in both packages, `SankeyChart` in the barrel with the types `SankeyNode`,
+`SankeyLink` and `SankeyGroup`, its layout and keys in core (`sankeyChart.ts`: `sankeyLayout` and
+`sankeyKeyAction`); what the shipped code does that the page does not say, or says otherwise:
+
+- **One contract entry is new**, the resting link: `--muted-foreground` at 20% over `--card`,
+  against `--card`, recorded at 1.31-1.47 and not enforced (1.31 1.42 1.31 1.46 1.31 1.47 in house
+  order, the gate's indicator path, the page's figures). A lit link is the sequential scale's 30%
+  step, whose entry names it (`SANKEY_LINK_LIT`). The node bar against a link (2.30 at worst on the
+  page) is measured by hand only, as the page has it.
+- **The columns' order is computed, not the caller's.** Each column starts in the caller's order;
+  up to four rounds of a weighted barycentre sweep forwards and backwards are kept only where they
+  cross fewer links (pairs of links that swap places over the columns both span, a link that skips
+  a column included, weighted by their values), so the page's data draws Second-hand above
+  Wholesaler and Kept as spares above Fitted to a bike. A link that skips a column still runs
+  behind the bars and names of the columns between: no dummy node lifts it clear.
+- **A node stands in the column of its longest path from a source**, and is as tall as the larger
+  of its flows in and out, at least 2px; the scale is the tightest column's, with the bars at 2px
+  taken from the room first. A crowded column narrows its 10px gap, down to 2px, and one that
+  cannot stand in `height` even then makes the drawing taller, so no bar or name leaves it. A
+  link's bands leave and reach a bar in the order of the far nodes' centres.
+- **A link that would close a loop is left out and said** (K-5: links are taken in the caller's
+  order, and one whose target already reaches its source is the one left out). A link at 0 or
+  under, not a finite number, or naming a node not given is left out without a word, and so is a
+  node no drawn link touches; a chart with no link to draw is the empty state.
+- **The colours are the groups'.** A node's group takes a series colour in the order of `groups`
+  and then of the nodes; past `maxCategories` (6, "Other" counted) the groups with the least flow
+  fold into the hatched "Other" of X-2 A, each bar inside its 1.5px ring. Every node that names no
+  group shares one key (core's `SANKEY_UNGROUPED`), so a chart without groups is drawn in
+  `--series-1` and hatches nothing: K says "their group's series role", and a hatch on a real
+  node that is in no fold would be a state the page never names. The page's own drawing cycles
+  the five colours down each column; nothing in the props can ask for that. A group's `role` (a
+  custom property) replaces its colour. A group's `label` is read nowhere yet: the page draws no
+  legend.
+- **"Other" says what it holds**, as X-2 A asks of the readout and the table: a folded node is
+  named "Other: {label}" (`sankeyOtherNode` over `chartOther`) by its bar, the readout, the status
+  line, its neighbours' flows and the table's cells.
+- **A pointer's target is a hit area, not the bar.** Under each bar lies a transparent rect
+  (`SANKEY_HIT`) 24px wide and tall (core's `SANKEY_HIT_MIN`, X-12), cut halfway to the nodes
+  above and below it, which takes the pointer's hover and press only; the bar keeps the tab stop,
+  its name and the ring, and is drawn over its hit area. A press on a hit area focuses its bar as
+  the pointer goes down, as a press on the bar does, and draws no ring for the pointer. **X-12 is
+  not met in a crowded column**: there the cut leaves less than 24px (about 4px for 40 nodes at the
+  least gap), because two hit areas never overlap; a dense column is read by the keyboard, the
+  readout and the table.
+- **A crowded column drops names**, as the page allows: in each column the names are kept by flow,
+  largest first, and one whose middle is nearer than a name's height (31px, 17px without values)
+  to a kept one is not drawn (core's `sankeyNamed`). Its bar, the readout, the status line and the
+  table still name it.
+- **The names and values are HTML over the drawing**, placed in the reading direction beside each
+  bar (the last column's on the bar's start side), so that the bars' group can be mirrored right to
+  left (`rtl:-scale-x-100`) without turning a word; `SANKEY_VALUE` is the drawing's 11.5px
+  secondary ink, where the page's class list says only "as the funnel's".
+- **The chart is laid out at its measured width**, 640 on a server and until it is measured, and
+  `height` (280) sets the drawing's height. Narrower than 480 the values move into the readout and
+  narrower than 360 the table is the chart, with no Chart and Table choice.
+- **The readout** opens beside the held node, on its name's side, headed "{label} · {value}", with
+  a row per link in and out ("From Wholesaler 100", "To Billed 128"); the rows carry no swatch.
+- **The status line** says the node with its flows in and out and each link by name ("Fitted to a
+  bike: 150 in, from Second-hand 30, …; 150 out, to Billed 128, Under warranty 22"), in the order
+  the bands are drawn.
+- **The ring** is a rect 2 out from the bar (`SANKEY_RING_OFFSET`), past the 1px gap of X-8 A,
+  drawn after every mark for the keyboard only, off paper. Escape, the held node and a press only
+  where `node-press` (`onNodePress`) is listened for follow the pie's model (25a).
+- **The empty state has no slot**, as the heatmaps' has none (25b): a chart with no link to draw
+  draws the `EmptyState` X-9 names as the default, with the charts' "No data".
+- **The breakpoints are the family's own.** "A phone" is 480px, where the values leave the bars;
+  360px, where the table is the chart, is the page's. The loading look is three columns of
+  `--muted` bars, the kind's own shape (X-9 A).
+- **Eight label keys the page does not name**: the status line and its parts (`sankeyStatus`,
+  `sankeyFlowIn`, `sankeyFlowOut`, `sankeyFlowLink`), the table's three heads (`sankeyLinkFrom`,
+  `sankeyLinkTo`, `sankeyLinkValue`) and a folded node's name (`sankeyOtherNode`), in all six
+  catalogues.
+- **A source and a sink name a zero side**: a node's name is the page's "{label}: {in} in, {out}
+  out", so a source reads "Wholesaler: 0 in, 120 out"; the status line names only the sides that
+  carry flow. Naming only those sides in the bar's name too is the owner's wording call.
+
 ## Stage 26: block press in the availability grid's other views (`stage-26-availability-press.html`, 2026-12-25)
 
 **Status: approved on 2026-12-25.** The owner took every recommendation on the page (E-1 A,

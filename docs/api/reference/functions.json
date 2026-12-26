@@ -6004,6 +6004,13 @@
             "description": "The labels the rule builder family reads, with their English defaults."
           },
           {
+            "name": "SANKEY_CHART_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the sankey family reads, with their English defaults."
+          },
+          {
             "name": "SAVE_BAR_LABELS",
             "kind": "constant",
             "signature": null,
@@ -6294,6 +6301,7 @@
           "RichEditorLabels",
           "RowActionsLabels",
           "RuleBuilderLabels",
+          "SankeyChartLabels",
           "SaveBarLabels",
           "SearchFieldLabels",
           "SearchSelectLabels",
@@ -9183,6 +9191,108 @@
           "HeatmapValue",
           "MatrixHeatmapCell",
           "MatrixHeatmapLayout"
+        ]
+      },
+      {
+        "id": "sankey-chart",
+        "title": "Sankey chart",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "SANKEY_CHART_HEIGHT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "280",
+            "description": "The height of a sankey's drawing, when the caller names none."
+          },
+          {
+            "name": "SANKEY_CHART_WIDTH",
+            "kind": "constant",
+            "signature": "number",
+            "value": "640",
+            "description": "The width a sankey is laid out at before its box is measured, and on a server."
+          },
+          {
+            "name": "SANKEY_HIT_MIN",
+            "kind": "constant",
+            "signature": "number",
+            "value": "24",
+            "description": "The least side of a node's hit area, a pointer's target (stage 25, X-12: 24px square)."
+          },
+          {
+            "name": "SANKEY_NODE_GAP",
+            "kind": "constant",
+            "signature": "number",
+            "value": "10",
+            "description": "The room between two nodes of one column, which a crowded column narrows."
+          },
+          {
+            "name": "SANKEY_NODE_GAP_MIN",
+            "kind": "constant",
+            "signature": "number",
+            "value": "2",
+            "description": "The least room between two nodes of a crowded column."
+          },
+          {
+            "name": "SANKEY_NODE_MIN",
+            "kind": "constant",
+            "signature": "number",
+            "value": "2",
+            "description": "The fewest units a node with flow is drawn tall, so the smallest still takes a ring."
+          },
+          {
+            "name": "SANKEY_NODE_WIDTH",
+            "kind": "constant",
+            "signature": "number",
+            "value": "10",
+            "description": "The width of a node's bar."
+          },
+          {
+            "name": "SANKEY_RING_OFFSET",
+            "kind": "constant",
+            "signature": "number",
+            "value": "2",
+            "description": "The focus ring's middle, past a bar's edge: the 1px gap and half of the 2px ring."
+          },
+          {
+            "name": "SANKEY_UNGROUPED",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'\u0000ungrouped'",
+            "description": "The colour key of every node that names no group: they share one colour (X-2 A)."
+          },
+          {
+            "name": "sankeyKeyAction",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "What a key does on a sankey, whose nodes stand in columns, clamping on both axes in the drawn plane (stage 25, K-4 A; \"Keyboard ends\"). `index` is the held node's place in the layout's `nodes`, `-1` for none, and `columns` the layout's columns."
+          },
+          {
+            "name": "sankeyLayout",
+            "kind": "function",
+            "signature": "<N extends SankeyNodeInput, L extends SankeyLinkInput>(nodes: readonly N[], links: readonly L[], options?: SankeyLayoutOptions) => SankeyLayout<N, L>",
+            "value": null,
+            "description": "The sankey of `nodes` and `links`, laid out for `width` by `height`."
+          },
+          {
+            "name": "sankeyNamed",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "Which nodes of a sankey draw their name beside the bar, where names stand `space` units tall: in each column the nodes are taken by flow, largest first (the upper one on a tie), and a node keeps its name only where its middle is at least `space` from the middle of every name kept before it. A node whose name is not drawn is still named by its bar, the readout, the status line and the table."
+          }
+        ],
+        "types": [
+          "SankeyColour",
+          "SankeyGroupInput",
+          "SankeyLayout",
+          "SankeyLayoutLink",
+          "SankeyLayoutNode",
+          "SankeyLayoutOptions",
+          "SankeyLinkInput",
+          "SankeyNodeInput"
         ]
       },
       {
