@@ -74,8 +74,9 @@ defineOptions({ inheritAttrs: false });
  * primary? }`: the first `visibleActions` (5, icon-only ones counted) are outline buttons at size
  * `sm`, or ghost icon buttons with `iconOnly`, and the rest go in a ghost "More actions" menu. They
  * are drawn once, after the recipients, and the layout puts them beside the subject on a wide
- * header. Below 480px of the header's own width they fold to the first and "More" and stay under
- * the recipients, aligned to the start, where they are read; the face drops to `sm` and the indent
+ * header. Below 480px of the header's own width they fold to the first `narrowVisibleActions` (1)
+ * and "More", wrapping rather than overflowing when those do not fit, and stay under the
+ * recipients, aligned to the start, where they are read; the face drops to `sm` and the indent
  * goes. Crossing 480px moves them and remounts nothing, so a focused action and an open "More"
  * stay. Pressing one emits `action` with its key. One worded action may carry emphasis (`primary`,
  * the first that sets it): it is the primary button at size `sm` while it is a button, narrow too,
@@ -115,6 +116,7 @@ const props = withDefaults(
         attachments: 0,
         actions: () => [],
         visibleActions: MESSAGE_HEADER_VISIBLE_ACTIONS,
+        narrowVisibleActions: 1,
         class: undefined,
     },
 );
@@ -231,8 +233,12 @@ function names(shown: readonly MessageAddress[]) {
 const emphasis = computed(
     () => props.actions.find((action) => action.primary === true && !action.iconOnly)?.key,
 );
+// The narrow count, where a value that is not a finite number is 1 rather than the wide default.
+const narrowCount = computed(() =>
+    Number.isFinite(props.narrowVisibleActions) ? props.narrowVisibleActions : 1,
+);
 const split = computed(() =>
-    splitMessageActions(props.actions, narrow.value ? 1 : props.visibleActions),
+    splitMessageActions(props.actions, narrow.value ? narrowCount.value : props.visibleActions),
 );
 const hasMeta = () => props.attachments > 0 || hasContent(slots.meta);
 </script>

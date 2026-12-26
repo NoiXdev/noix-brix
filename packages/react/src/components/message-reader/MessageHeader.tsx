@@ -98,6 +98,11 @@ export type MessageHeaderProps = Omit<ComponentProps<'div'>, 'children'> & {
     actions?: MessageAction[];
     /** How many actions are buttons before "More", icon-only ones counted. */
     visibleActions?: number;
+    /**
+     * How many actions are buttons before "More" while the header is narrower than 480px,
+     * icon-only ones counted; at least 1, and a value that is not a finite number is 1.
+     */
+    narrowVisibleActions?: number;
     /** Called with an action's key when it is pressed, from the row or from "More". */
     onAction?: (key: string) => void;
     /** Extra items for the meta line: a label, a folder name, the body's blocked state. */
@@ -176,23 +181,24 @@ function names(
  * `sm`, or ghost icon buttons with `iconOnly`, and the rest go in a ghost "More actions" menu,
  * which opens on the pointer going down. They are drawn once, after the recipients, and the layout
  * puts them beside the subject on a wide header. Below 480px of the header's own width they fold to
- * the first and "More" and stay under the recipients, aligned to the start, where they are read;
- * the face drops to `sm` and the indent goes. Crossing 480px moves them and remounts nothing, so a
- * focused action and an open "More" stay. Pressing one calls `onAction` with its key. One worded
- * action may carry emphasis (`primary`, the first that sets it): it is the primary button at size
- * `sm` while it is a button, narrow too, and an ordinary row in "More". There is no destructive
- * look: a delete is a ghost icon button. A disabled action with a reason stays focusable and says
- * why: a button by the shipped `disabledReason`, a row in "More" by being described by its reason,
- * faded, and choosing nothing (the menu part writes the row's `aria-disabled` itself, so the row
- * carries `data-disabled-reason` instead). A row's glyph and label are one group at the row's
- * start, the glyph at 14px (`size-3.5`), so a reason still goes to the row's end. An action with
- * `children` opens them, one level deep, and a child's choice calls `onAction` with the child's
- * key. In "More" it is a row with the menu family's chevron that opens a sub-panel: Enter, Space
- * and the arrow into it in the reading direction (ArrowRight, or ArrowLeft right to left) open it,
- * and the other arrow closes it and puts the focus back on its row; the direction is read from the
- * page as "More" opens. As a button it opens a menu of its children on the pointer going down, the
- * button alone with no caret, as the `Dropdown` family's trigger. An empty `children` draws it
- * disabled; with a `disabledReason` it opens nothing.
+ * the first `narrowVisibleActions` (1) and "More", wrapping rather than overflowing when those do
+ * not fit, and stay under the recipients, aligned to the start, where they are read; the face drops
+ * to `sm` and the indent goes. Crossing 480px moves them and remounts nothing, so a focused action
+ * and an open "More" stay. Pressing one calls `onAction` with its key. One worded action may carry
+ * emphasis (`primary`, the first that sets it): it is the primary button at size `sm` while it is a
+ * button, narrow too, and an ordinary row in "More". There is no destructive look: a delete is a
+ * ghost icon button. A disabled action with a reason stays focusable and says why: a button by the
+ * shipped `disabledReason`, a row in "More" by being described by its reason, faded, and choosing
+ * nothing (the menu part writes the row's `aria-disabled` itself, so the row carries
+ * `data-disabled-reason` instead). A row's glyph and label are one group at the row's start, the
+ * glyph at 14px (`size-3.5`), so a reason still goes to the row's end. An action with `children`
+ * opens them, one level deep, and a child's choice calls `onAction` with the child's key. In "More"
+ * it is a row with the menu family's chevron that opens a sub-panel: Enter, Space and the arrow
+ * into it in the reading direction (ArrowRight, or ArrowLeft right to left) open it, and the other
+ * arrow closes it and puts the focus back on its row; the direction is read from the page as "More"
+ * opens. As a button it opens a menu of its children on the pointer going down, the button alone
+ * with no caret, as the `Dropdown` family's trigger. An empty `children` draws it disabled; with a
+ * `disabledReason` it opens nothing.
  *
  * Other props and `className` land on the root. The width is read after mount.
  */
@@ -217,6 +223,7 @@ export function MessageHeader({
     attachments = 0,
     actions = EMPTY,
     visibleActions = MESSAGE_HEADER_VISIBLE_ACTIONS,
+    narrowVisibleActions = 1,
     onAction,
     meta,
     className,
@@ -296,7 +303,9 @@ export function MessageHeader({
         ? labels.messageReaderShowFewer
         : formatLabel(labels.messageReaderMore, { count: folded.hidden });
 
-    const split = splitMessageActions(actions, narrow ? 1 : visibleActions);
+    // The narrow count, where a value that is not a finite number is 1 rather than the wide default.
+    const narrowCount = Number.isFinite(narrowVisibleActions) ? narrowVisibleActions : 1;
+    const split = splitMessageActions(actions, narrow ? narrowCount : visibleActions);
     const hasMeta = attachments > 0 || (meta !== undefined && meta !== null && meta !== false);
 
     /** A row's glyph and label, one group at the row's start; faded where it gives a reason. */

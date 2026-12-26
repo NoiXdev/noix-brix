@@ -379,6 +379,73 @@ describe('MessageHeader', () => {
         expect(variants).not.toContain('default');
     });
 
+    // Fails if: the narrow header keeps a fixed one action rather than `narrowVisibleActions`,
+    // counts icon-only actions apart, or takes a non-finite count as the wide default (#253).
+    describe('narrowVisibleActions (#253)', () => {
+        const ROW: MessageAction[] = [
+            { key: 'reply', label: 'Reply', primary: true },
+            { key: 'flag', label: 'Flag', iconOnly: true, icon: FlagGlyph },
+            { key: 'delete', label: 'Delete', iconOnly: true, icon: FlagGlyph },
+            { key: 'forward', label: 'Forward' },
+            { key: 'print', label: 'Print' },
+        ];
+        function narrowWith(props: Partial<MessageHeaderProps>) {
+            let callback: ResizeObserverCallback | undefined;
+            vi.stubGlobal(
+                'ResizeObserver',
+                class {
+                    constructor(cb: ResizeObserverCallback) {
+                        callback = cb;
+                    }
+                    observe() {}
+                    disconnect() {}
+                },
+            );
+            const header = draw({ actions: ROW, ...props });
+            const keys = () =>
+                [
+                    ...header.querySelectorAll(
+                        '[data-slot="message-header-actions"] [data-action]',
+                    ),
+                ].map((button) => button.getAttribute('data-action'));
+            const wide = keys();
+            act(() =>
+                callback!(
+                    [{ contentRect: { width: 336 } } as ResizeObserverEntry],
+                    {} as ResizeObserver,
+                ),
+            );
+            vi.unstubAllGlobals();
+            return { header, wide, narrow: keys() };
+        }
+
+        it('keeps one action by default', () => {
+            expect(narrowWith({}).narrow).toEqual(['reply', 'more']);
+        });
+
+        it('keeps the count asked for, icon-only actions counted as one each', () => {
+            const { header, wide, narrow } = narrowWith({ narrowVisibleActions: 3 });
+            expect(wide).toEqual(['reply', 'flag', 'delete', 'forward', 'print']);
+            expect(narrow).toEqual(['reply', 'flag', 'delete', 'more']);
+            expect(
+                header.querySelector('[data-action="reply"]')!.getAttribute('data-variant'),
+            ).toBe('default');
+            // The row wraps rather than overflows when the count does not fit the width.
+            expect(
+                header
+                    .querySelector('[data-slot="message-header-actions"]')!
+                    .classList.contains('flex-wrap'),
+            ).toBe(true);
+        });
+
+        it('takes a count that is not a finite number as 1, and one below 1 as 1', () => {
+            for (const narrowVisibleActions of [Number.NaN, Number.POSITIVE_INFINITY, 0]) {
+                expect(narrowWith({ narrowVisibleActions }).narrow).toEqual(['reply', 'more']);
+                cleanup();
+            }
+        });
+    });
+
     describe('an action with children (#250)', () => {
         const MOVE: MessageAction = {
             key: 'move',

@@ -411,6 +411,76 @@ describe('MessageHeader', () => {
         ).not.toContain('default');
     });
 
+    // Fails if: the narrow header keeps a fixed one action rather than `narrowVisibleActions`,
+    // counts icon-only actions apart, or takes a non-finite count as the wide default (#253).
+    describe('narrowVisibleActions (#253)', () => {
+        const ROW: MessageAction[] = [
+            { key: 'reply', label: 'Reply', primary: true },
+            { key: 'flag', label: 'Flag', iconOnly: true, icon: FlagGlyph },
+            { key: 'delete', label: 'Delete', iconOnly: true, icon: FlagGlyph },
+            { key: 'forward', label: 'Forward' },
+            { key: 'print', label: 'Print' },
+        ];
+        async function narrowWith(props: Record<string, unknown>) {
+            let callback: ResizeObserverCallback | undefined;
+            vi.stubGlobal(
+                'ResizeObserver',
+                class {
+                    constructor(cb: ResizeObserverCallback) {
+                        callback = cb;
+                    }
+                    observe() {}
+                    disconnect() {}
+                },
+            );
+            const header = render({ actions: ROW, ...props });
+            const keys = () =>
+                header
+                    .findAll('[data-slot="message-header-actions"] [data-action]')
+                    .map((button) => button.attributes('data-action'));
+            const wide = keys();
+            callback!(
+                [{ contentRect: { width: 336 } } as ResizeObserverEntry],
+                {} as ResizeObserver,
+            );
+            await nextTick();
+            vi.unstubAllGlobals();
+            return { header, wide, narrow: keys() };
+        }
+
+        it('keeps one action by default', async () => {
+            const { narrow } = await narrowWith({});
+            expect(narrow).toEqual(['reply', 'more']);
+        });
+
+        it('keeps the count asked for, icon-only actions counted as one each', async () => {
+            const { header, wide, narrow } = await narrowWith({ narrowVisibleActions: 3 });
+            expect(wide).toEqual(['reply', 'flag', 'delete', 'forward', 'print']);
+            expect(narrow).toEqual(['reply', 'flag', 'delete', 'more']);
+            expect(header.get('[data-action="reply"]').attributes('data-variant')).toBe('default');
+            // The row wraps rather than overflows when the count does not fit the width.
+            expect(header.get('[data-slot="message-header-actions"]').classes()).toContain(
+                'flex-wrap',
+            );
+        });
+
+        it('takes a count that is not a finite number as 1, and one below 1 as 1', async () => {
+            expect((await narrowWith({ narrowVisibleActions: Number.NaN })).narrow).toEqual([
+                'reply',
+                'more',
+            ]);
+            wrapper?.unmount();
+            expect(
+                (await narrowWith({ narrowVisibleActions: Number.POSITIVE_INFINITY })).narrow,
+            ).toEqual(['reply', 'more']);
+            wrapper?.unmount();
+            expect((await narrowWith({ narrowVisibleActions: 0 })).narrow).toEqual([
+                'reply',
+                'more',
+            ]);
+        });
+    });
+
     describe('an action with children (#250)', () => {
         const MOVE: MessageAction = {
             key: 'move',

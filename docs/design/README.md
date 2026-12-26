@@ -9227,6 +9227,11 @@ the schemes match and such an address is dropped as the page's own, so this cost
   visible. No contract entry is added: the button's words are `--primary-foreground` on
   `--primary` and its shape `--primary` against the page and a card, entries that now name the
   header as a site.
+- **`narrowVisibleActions`** (#253), default 1, is the count of buttons before "More" while the
+  header is narrower than 480px, in place of the fixed 1; icon-only actions count as one each, as
+  in the wide row, and a value that is not a finite number is 1, not the wide default. The row
+  still wraps when the count does not fit the width. The threshold stays 480px; the issue's other
+  option, a `narrowBelow` prop, is not built.
 
 ## Stage 13: availability grid, as built (`stage-13-availability-grid.html`, 2026-12-19)
 

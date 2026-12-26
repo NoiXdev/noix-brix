@@ -287,6 +287,15 @@
             "source": "brix"
           },
           {
+            "name": "narrowVisibleActions",
+            "type": "number",
+            "required": false,
+            "default": "1",
+            "description": "How many actions are buttons before \"More\" while the header is narrower than 480px, icon-only ones counted; at least 1, and a value that is not a finite number is 1.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "expanded",
             "type": "boolean",
             "required": false,
@@ -640,6 +649,15 @@
             "required": false,
             "default": "MESSAGE_HEADER_VISIBLE_ACTIONS",
             "description": "How many actions are buttons before \"More\", icon-only ones counted.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "narrowVisibleActions",
+            "type": "number",
+            "required": false,
+            "default": "1",
+            "description": "How many actions are buttons before \"More\" while the header is narrower than 480px, icon-only ones counted; at least 1, and a value that is not a finite number is 1.",
             "kind": "prop",
             "source": "brix"
           },

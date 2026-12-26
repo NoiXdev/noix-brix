@@ -61,5 +61,10 @@ export interface MessageHeaderProps {
     actions?: MessageAction[];
     /** How many actions are buttons before "More", icon-only ones counted. */
     visibleActions?: number;
+    /**
+     * How many actions are buttons before "More" while the header is narrower than 480px,
+     * icon-only ones counted; at least 1, and a value that is not a finite number is 1.
+     */
+    narrowVisibleActions?: number;
     class?: HTMLAttributes['class'];
 }
