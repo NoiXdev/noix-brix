@@ -18,7 +18,7 @@ describe('the colour picker page', () => {
         const page = mount(ColourPickerView, { attachTo: document.body });
         await flushPromises();
         const field = [...document.querySelectorAll<HTMLButtonElement>('button[aria-label]')].find(
-            (b) => b.getAttribute('aria-label')?.endsWith(', Job category'),
+            (b) => b.getAttribute('aria-label')?.includes(', Job category'),
         )!;
         field.click();
         await flushPromises();

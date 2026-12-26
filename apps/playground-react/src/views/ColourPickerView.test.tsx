@@ -84,7 +84,7 @@ describe('the colour picker page', () => {
     it("offers the job palette by name and keeps the palette's spelling", async () => {
         const { container } = render(<ColourPickerView />);
         const field = [...container.querySelectorAll<HTMLButtonElement>('button[aria-label]')].find(
-            (b) => b.getAttribute('aria-label')?.endsWith(', Job category'),
+            (b) => b.getAttribute('aria-label')?.includes(', Job category'),
         )!;
         fireEvent.click(field);
         await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
