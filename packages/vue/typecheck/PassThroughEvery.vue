@@ -179,6 +179,7 @@ import {
     StatTile,
     StatusDot,
     Stepper,
+    SunburstChart,
     Switch,
     SwitchField,
     Table,
@@ -209,6 +210,7 @@ import {
     TreeDiagram,
     TreeNav,
     TreeNavSection,
+    TreemapChart,
     UpdateNotice,
     UserMenu,
 } from '../src/index';
@@ -1660,6 +1662,14 @@ function noop(): void {}
     <TreeNavSection v-bind="need(TreeNavSection)" title="x" />
     <TreeNavSection v-bind="need(TreeNavSection)" @click="noop" />
     <TreeNavSection v-bind="need(TreeNavSection)" @focus="noop" />
+    <SunburstChart v-bind="need(SunburstChart)" id="x" />
+    <SunburstChart v-bind="need(SunburstChart)" title="x" />
+    <SunburstChart v-bind="need(SunburstChart)" @click="noop" />
+    <SunburstChart v-bind="need(SunburstChart)" @focus="noop" />
+    <TreemapChart v-bind="need(TreemapChart)" id="x" />
+    <TreemapChart v-bind="need(TreemapChart)" title="x" />
+    <TreemapChart v-bind="need(TreemapChart)" @click="noop" />
+    <TreemapChart v-bind="need(TreemapChart)" @focus="noop" />
     <UpdateNotice v-bind="need(UpdateNotice)" id="x" />
     <UpdateNotice v-bind="need(UpdateNotice)" title="x" />
     <UpdateNotice v-bind="need(UpdateNotice)" @click="noop" />

@@ -1,0 +1,22 @@
+{
+  "chartOther": "Inne",
+  "chartShowChart": "Wykres",
+  "chartShowTable": "Tabela",
+  "chartViewLabel": "Pokaż jako",
+  "chartEmptyTitle": "Brak danych",
+  "chartLoading": "Wczytywanie wykresu",
+  "chartMarkPosition": "{index} z {count}",
+  "chartTableCaption": "{label}: dane",
+  "treemapUp": "Poziom wyżej",
+  "treemapPath": "Poziomy",
+  "treemapTile": "{label}: {value}, {share}",
+  "treemapHolds": "Wewnątrz: {count}",
+  "sunburstCentreUp": "Przejdź wyżej do: {label}",
+  "treemapSummary": "Części: {count}, łącznie: {total}",
+  "treemapOtherIncludes": "Obejmuje: {labels}",
+  "treemapPart": "Część",
+  "treemapGroup": "Grupa",
+  "treemapValue": "Wartość",
+  "treemapShare": "Udział",
+  "statTileRetry": "Spróbuj ponownie"
+}

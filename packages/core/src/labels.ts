@@ -73,6 +73,7 @@ import { SECTION_NAV_LABELS } from './labels/section-nav';
 import { SEGMENTED_BAR_LABELS } from './labels/segmented-bar';
 import { PIE_CHART_LABELS } from './labels/pie-chart';
 import { HEATMAP_LABELS } from './labels/heatmap';
+import { TREEMAP_CHART_LABELS } from './labels/treemap-chart';
 import { METER_LABELS } from './labels/meter';
 import { PROGRESS_BAR_LABELS } from './labels/progress-bar';
 import { TASK_LIST_LABELS } from './labels/task-list';
@@ -372,6 +373,28 @@ export interface UiLabels {
      * number; `{labels}`, by a comma.
      */
     pieChartLeftOut: string;
+    /** The step up a treemap or a sunburst takes, said as the keys take it. */
+    treemapUp: string;
+    /** The name of a treemap's trail back up its levels. */
+    treemapPath: string;
+    /** A treemap's tile or a sunburst's arc as it is read; `{label}`, `{value}` (formatted), `{share}`. */
+    treemapTile: string;
+    /** How many parts a treemap's tile or a sunburst's arc holds; `{count}`. */
+    treemapHolds: string;
+    /** The name of a drilled sunburst's centre, which goes up a level; `{label}`, the level above. */
+    sunburstCentreUp: string;
+    /** A treemap's or a sunburst's computed summary; `{count}` (the parts shown), `{total}`. */
+    treemapSummary: string;
+    /** The list a treemap's or a sunburst's "Other" holds, after its name; `{labels}`, by a comma. */
+    treemapOtherIncludes: string;
+    /** The head of a treemap or sunburst table's first column, the parts' names. */
+    treemapPart: string;
+    /** The head of a sunburst table's column naming the group a part is in. */
+    treemapGroup: string;
+    /** The head of a treemap or sunburst table's value column. */
+    treemapValue: string;
+    /** The head of a treemap or sunburst table's share column. */
+    treemapShare: string;
     /** The word before a heatmap key's lightest step. */
     heatmapLess: string;
     /** The word after a heatmap key's darkest step. */
@@ -3070,6 +3093,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SPARKLINE_LABELS,
     ...SEGMENTED_BAR_LABELS,
     ...PIE_CHART_LABELS,
+    ...TREEMAP_CHART_LABELS,
     ...HEATMAP_LABELS,
     ...METER_LABELS,
     ...PROGRESS_BAR_LABELS,

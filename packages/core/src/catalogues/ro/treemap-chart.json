@@ -1,0 +1,22 @@
+{
+  "chartOther": "Altele",
+  "chartShowChart": "Grafic",
+  "chartShowTable": "Tabel",
+  "chartViewLabel": "Afișează ca",
+  "chartEmptyTitle": "Nu există date",
+  "chartLoading": "Se încarcă graficul",
+  "chartMarkPosition": "{index} din {count}",
+  "chartTableCaption": "{label}: datele",
+  "treemapUp": "Un nivel mai sus",
+  "treemapPath": "Niveluri",
+  "treemapTile": "{label}: {value}, {share}",
+  "treemapHolds": "În interior: {count}",
+  "sunburstCentreUp": "Urcă la {label}",
+  "treemapSummary": "Părți: {count}, în total: {total}",
+  "treemapOtherIncludes": "Include {labels}",
+  "treemapPart": "Parte",
+  "treemapGroup": "Grup",
+  "treemapValue": "Valoare",
+  "treemapShare": "Pondere",
+  "statTileRetry": "Încercați din nou"
+}

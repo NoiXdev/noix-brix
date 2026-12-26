@@ -36,6 +36,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/chart', family: 'chart' },
     { path: '/segmented-bar', family: 'segmented-bar' },
     { path: '/pie-chart', family: 'pie-chart' },
+    { path: '/treemap-chart', family: 'treemap-chart' },
     { path: '/heatmap', family: 'heatmap' },
     { path: '/meter', family: 'meter' },
     { path: '/progress-bar', family: 'progress-bar' },

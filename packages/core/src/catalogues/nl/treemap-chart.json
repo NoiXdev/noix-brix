@@ -1,0 +1,22 @@
+{
+  "chartOther": "Overig",
+  "chartShowChart": "Grafiek",
+  "chartShowTable": "Tabel",
+  "chartViewLabel": "Weergeven als",
+  "chartEmptyTitle": "Geen gegevens",
+  "chartLoading": "Grafiek wordt geladen",
+  "chartMarkPosition": "{index} van {count}",
+  "chartTableCaption": "{label}: de gegevens",
+  "treemapUp": "Een niveau omhoog",
+  "treemapPath": "Niveaus",
+  "treemapTile": "{label}: {value}, {share}",
+  "treemapHolds": "Erin: {count}",
+  "sunburstCentreUp": "Omhoog naar {label}",
+  "treemapSummary": "Delen: {count}, in totaal: {total}",
+  "treemapOtherIncludes": "Bevat {labels}",
+  "treemapPart": "Deel",
+  "treemapGroup": "Groep",
+  "treemapValue": "Waarde",
+  "treemapShare": "Aandeel",
+  "statTileRetry": "Opnieuw proberen"
+}

@@ -8617,3 +8617,27 @@ they leave. Figures are the gate's own maths, in house order where six are given
 - **A wide plate is cut, not grown.** With `showValues`, a value wider than its 34px cell (four
   digits and more, or a long `formatValue`) is cut with an ellipsis on its plate; the readout and
   the table carry it whole. Zero has no plate.
+
+## Treemap and sunburst: what no browser has seen, and what is left
+
+- **No browser has drawn them.** The families' suites and both playground pages' suites run in
+  jsdom; the right-to-left mirror and the words laid out left to right inside it, the ring's
+  paint, the readout's place beside a tile, the measured width and the print rules have not been
+  looked at, and the playground's contrast walk has not been run over the page. Neither playground
+  draws a right-to-left pane for them.
+- **`depth` is not a prop.** The page names it ("`depth` 1; 2 draws ..."), but draws no picture of
+  depth 2, children inside a 20px head, so the treemap draws one level at a time and has no
+  `depth`. A reader of the page who looks for the prop finds it here.
+- **A tile you can drill into is `role="img"`**, as the pie's slices are (X-7 A), although going in
+  is its main action: "Inside: n" in its name is the only word that says it acts. A button role, or
+  `aria-expanded`, is the owner's call.
+- **The words' fit is an estimate**, from the characters at 0.6 of the font size (core's
+  `treemapTileWords` and `sunburstCentreFit`), never a measurement of the font, so a server and a
+  client agree; a wide face can still run a name to the tile's edge.
+- **"Other" may be drawn larger than its value** when it would be under 6px on a side (up to a
+  tenth of the level); the drawing then overstates it, which its share, its value and the table
+  do not.
+- **A focus request waits for the caller.** Under a controlled `path` the new level's focus and its
+  words arrive only when the caller writes the path back, and are dropped on the user's next key or
+  press, a move of the focus out of the chart, or another path; a caller that writes later than
+  that gets the level drawn and the focus left where it is.

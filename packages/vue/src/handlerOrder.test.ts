@@ -118,6 +118,8 @@ import Sparkline from './components/sparkline/Sparkline.vue';
 import Spinner from './components/spinner/Spinner.vue';
 import SegmentedBar from './components/segmented-bar/SegmentedBar.vue';
 import PieChart from './components/pie-chart/PieChart.vue';
+import SunburstChart from './components/treemap-chart/SunburstChart.vue';
+import TreemapChart from './components/treemap-chart/TreemapChart.vue';
 import CalendarHeatmap from './components/heatmap/CalendarHeatmap.vue';
 import MatrixHeatmap from './components/heatmap/MatrixHeatmap.vue';
 import TimelineRows from './components/timeline-rows/TimelineRows.vue';
@@ -2865,6 +2867,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
         "Each root is a bare group: a consumer listener lands there alone. The cells' focus, pointerenter and click, their grid's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice, the table's buttons and the retry button are on internal elements no consumer listener reaches.",
     'pie-chart':
         "The root is a bare group: a consumer listener lands there alone. The slices' focus, pointerenter and click, their group's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice and the retry button are on internal elements no consumer listener reaches.",
+    'treemap-chart':
+        "Each root is a bare group: a consumer listener lands there alone. The tiles' and the arcs' focus, pointerenter and click, their group's keydown, focusout, pointerdown and pointerleave, the trail's and the centre's buttons, the Chart and Table choice and the retry button are on internal elements no consumer listener reaches.",
     'timeline-rows':
         "The root is a bare div: a consumer listener lands there alone. The blocks' keydown, keyup, focus, focusout, pointerdown, click and dblclick are on internal buttons no consumer listener reaches, and their hit areas' pointerdown, click and dblclick on internal spans beside them; the pointer engine guards the box inside the root, and a drag's and a carry's own listeners are on the window.",
     'section-nav':
@@ -3238,6 +3242,28 @@ describe('where a part has no own handler', () => {
                 h(PieChart, {
                     slices: [{ id: 'brakes', label: 'Brakes', value: 28 }],
                     label: 'Jobs by type',
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+        },
+        'treemap-chart': {
+            treemap: () =>
+                h(TreemapChart, {
+                    root: {
+                        id: 'stock',
+                        label: 'Stock',
+                        children: [{ id: 'pads', label: 'Pads', value: 4 }],
+                    },
+                    label: 'Stock value',
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+            sunburst: () =>
+                h(SunburstChart, {
+                    root: {
+                        id: 'stock',
+                        label: 'Stock',
+                        children: [{ id: 'pads', label: 'Pads', value: 4 }],
+                    },
+                    label: 'Stock value',
                     ...onAll(NO_OWN_EVENTS),
                 }),
         },
@@ -3711,6 +3737,7 @@ describe('the families', () => {
             'table',
             'task-list',
             'timeline-rows',
+            'treemap-chart',
         ]);
     });
 });

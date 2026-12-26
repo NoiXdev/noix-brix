@@ -1,0 +1,22 @@
+{
+  "chartOther": "Sonstige",
+  "chartShowChart": "Diagramm",
+  "chartShowTable": "Tabelle",
+  "chartViewLabel": "Anzeigen als",
+  "chartEmptyTitle": "Keine Daten",
+  "chartLoading": "Diagramm wird geladen",
+  "chartMarkPosition": "{index} von {count}",
+  "chartTableCaption": "{label}: die Daten",
+  "treemapUp": "Eine Ebene höher",
+  "treemapPath": "Ebenen",
+  "treemapTile": "{label}: {value}, {share}",
+  "treemapHolds": "Darin: {count}",
+  "sunburstCentreUp": "Hoch zu {label}",
+  "treemapSummary": "Teile: {count}, insgesamt: {total}",
+  "treemapOtherIncludes": "Enthält {labels}",
+  "treemapPart": "Teil",
+  "treemapGroup": "Gruppe",
+  "treemapValue": "Wert",
+  "treemapShare": "Anteil",
+  "statTileRetry": "Erneut versuchen"
+}

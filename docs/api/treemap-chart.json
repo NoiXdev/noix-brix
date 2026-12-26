@@ -1,0 +1,641 @@
+{
+  "schema": 1,
+  "family": "treemap-chart",
+  "title": "Treemap and sunburst",
+  "group": "Data",
+  "summary": "A treemap and a sunburst: the shares of a hierarchy, drilled into one level at a time and back.",
+  "playground": {
+    "vue": "/treemap-chart",
+    "react": "/treemap-chart"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "SunburstChart",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A sunburst: the shares of a hierarchy as two rings round a hole, the shown part's children on the inner ring and theirs on the outer, clockwise from twelve in the caller's order with \"Other\" last (core's `sunburstArcs`), each child inside its parent's angle.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "root",
+            "type": "ShareNode",
+            "required": true,
+            "default": null,
+            "description": "The whole: its children are the first level drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the group, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "path",
+            "type": "string[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The ids from below the root to the shown part (written `v-model:path`); `[]`, the root, when not given. It is followed as far as it names parts with children.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxCategories",
+            "type": "number",
+            "required": false,
+            "default": "6",
+            "description": "The most marks drawn at each level, \"Other\" counted; between 2 and 6, and 6 when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Turns a value into text; the number in `locale` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale numbers and shares are written in; the provided language (`createUiLanguage`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:path"],
+        "events": [
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "The error's \"Try again\" was pressed.",
+            "source": "brix"
+          },
+          {
+            "name": "update:path",
+            "payload": "path: string[]",
+            "description": "The shown level changed: the ids below the root to the shown part.",
+            "source": "brix"
+          },
+          {
+            "name": "arc-press",
+            "payload": "node: ShareNode | null, holds: ShareNode[]",
+            "description": "An arc with no children was pressed, by Enter, Space or a click; \"Other\" hands back what it holds.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TreemapChart",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A treemap: the shares of a hierarchy as tiles, one level at a time, largest first from the inline start, \"Other\" last, each tile's area its share of the level (core's squarified `treemapTiles`).",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "colourBy",
+            "type": "'group' | 'value'",
+            "required": false,
+            "default": "'group'",
+            "description": "`group` (the default) draws each tile in its group's tint with a start edge and its words; `value` draws it on the sequential scale by its value, with no words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "width",
+            "type": "number",
+            "required": false,
+            "default": "TREEMAP_CHART_WIDTH",
+            "description": "The drawing's width before the box is measured, and on a server; 640 when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "height",
+            "type": "number",
+            "required": false,
+            "default": "TREEMAP_CHART_HEIGHT",
+            "description": "The drawing's height; 360 when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "root",
+            "type": "ShareNode",
+            "required": true,
+            "default": null,
+            "description": "The whole: its children are the first level drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the group, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "path",
+            "type": "string[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The ids from below the root to the shown part (written `v-model:path`); `[]`, the root, when\nnot given. It is followed as far as it names parts with children.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxCategories",
+            "type": "number",
+            "required": false,
+            "default": "6",
+            "description": "The most marks drawn at each level, \"Other\" counted; between 2 and 6, and 6 when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "((value: number) => string)",
+            "required": false,
+            "default": "undefined",
+            "description": "Turns a value into text; the number in `locale` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "\"hidden\" | \"toggle\"",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale numbers and shares are written in; the provided language\n(`createUiLanguage`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:path"],
+        "events": [
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "The error's \"Try again\" was pressed.",
+            "source": "brix"
+          },
+          {
+            "name": "update:path",
+            "payload": "path: string[]",
+            "description": "The shown level changed: the ids below the root to the shown part.",
+            "source": "brix"
+          },
+          {
+            "name": "tile-press",
+            "payload": "node: ShareNode | null, holds: ShareNode[]",
+            "description": "A tile with no children was pressed, by Enter, Space or a click; \"Other\" hands back what it holds.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["ShareNode", "SunburstChartProps", "TreemapChartProps"],
+    "example": "<script setup lang=\"ts\">\nimport { SunburstChart, TreemapChart, type ShareNode } from '@noix-dev/brix-vue';\n\nconst stock: ShareNode = {\n    id: 'stock',\n    label: 'Stock on the shelf',\n    children: [\n        {\n            id: 'drivetrain',\n            label: 'Drivetrain',\n            children: [\n                { id: 'chains', label: 'Chains', value: 620 },\n                { id: 'cassettes', label: 'Cassettes', value: 540 },\n            ],\n        },\n        {\n            id: 'brakes',\n            label: 'Brakes',\n            children: [\n                { id: 'pads', label: 'Pads', value: 420 },\n                { id: 'rotors', label: 'Rotors', value: 380 },\n            ],\n        },\n        { id: 'wheels', label: 'Wheels', value: 920 },\n        { id: 'tools', label: 'Tools', value: 260 },\n    ],\n};\n</script>\n\n<template>\n    <TreemapChart :root=\"stock\" label=\"Stock value by part\" />\n    <SunburstChart :root=\"stock\" label=\"Stock value by part\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "SunburstChart",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A sunburst: the shares of a hierarchy as two rings round a hole, the shown part's children on the inner ring and theirs on the outer, clockwise from twelve in the caller's order with \"Other\" last (core's `sunburstArcs`), each child inside its parent's angle.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "root",
+            "type": "ShareNode",
+            "required": true,
+            "default": null,
+            "description": "The whole: its children are the first level drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the group, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "path",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The ids from below the root to the shown part; `[]`, the root, when not given. It is followed as far as it names parts with children.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultPath",
+            "type": "string[]",
+            "required": false,
+            "default": "[]",
+            "description": "The shown part's ids at first, where `path` is not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onPathChange",
+            "type": "(path: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "The shown level changed: the ids below the root to the shown part.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "maxCategories",
+            "type": "number",
+            "required": false,
+            "default": "6",
+            "description": "The most marks drawn at each level, \"Other\" counted; between 2 and 6, and 6 when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Turns a value into text; the number in `locale` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale numbers and shares are written in; the provided language (`UiLanguageProvider`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The error's \"Try again\" was pressed; without it the error draws no button.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onArcPress",
+            "type": "(node: ShareNode | null, holds: ShareNode[]) => void",
+            "required": false,
+            "default": null,
+            "description": "An arc with no children was pressed, by Enter, Space or a click; \"Other\" hands back what it holds.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TreemapChart",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A treemap: the shares of a hierarchy as tiles, one level at a time, largest first from the inline start, \"Other\" last, each tile's area its share of the level (core's squarified `treemapTiles`).",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "root",
+            "type": "ShareNode",
+            "required": true,
+            "default": null,
+            "description": "The whole: its children are the first level drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the group, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "path",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The ids from below the root to the shown part; `[]`, the root, when not given. It is followed as far as it names parts with children.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultPath",
+            "type": "string[]",
+            "required": false,
+            "default": "[]",
+            "description": "The shown part's ids at first, where `path` is not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onPathChange",
+            "type": "(path: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "The shown level changed: the ids below the root to the shown part.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "maxCategories",
+            "type": "number",
+            "required": false,
+            "default": "6",
+            "description": "The most marks drawn at each level, \"Other\" counted; between 2 and 6, and 6 when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Turns a value into text; the number in `locale` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale numbers and shares are written in; the provided language (`UiLanguageProvider`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The error's \"Try again\" was pressed; without it the error draws no button.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "colourBy",
+            "type": "'group' | 'value'",
+            "required": false,
+            "default": "'group'",
+            "description": "`group` (the default) draws each tile in its group's tint with a start edge and its words; `value` draws it on the sequential scale by its value, with no words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "width",
+            "type": "number",
+            "required": false,
+            "default": "TREEMAP_CHART_WIDTH",
+            "description": "The drawing's width before the box is measured, and on a server; 640 when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "height",
+            "type": "number",
+            "required": false,
+            "default": "TREEMAP_CHART_HEIGHT",
+            "description": "The drawing's height; 360 when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onTilePress",
+            "type": "(node: ShareNode | null, holds: ShareNode[]) => void",
+            "required": false,
+            "default": null,
+            "description": "A tile with no children was pressed, by Enter, Space or a click; \"Other\" hands back what it holds.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["ShareNode", "SunburstChartProps", "TreemapChartProps"],
+    "example": "import { SunburstChart, TreemapChart, type ShareNode } from '@noix-dev/brix-react';\n\nconst stock: ShareNode = {\n    id: 'stock',\n    label: 'Stock on the shelf',\n    children: [\n        {\n            id: 'drivetrain',\n            label: 'Drivetrain',\n            children: [\n                { id: 'chains', label: 'Chains', value: 620 },\n                { id: 'cassettes', label: 'Cassettes', value: 540 },\n            ],\n        },\n        {\n            id: 'brakes',\n            label: 'Brakes',\n            children: [\n                { id: 'pads', label: 'Pads', value: 420 },\n                { id: 'rotors', label: 'Rotors', value: 380 },\n            ],\n        },\n        { id: 'wheels', label: 'Wheels', value: 920 },\n        { id: 'tools', label: 'Tools', value: 260 },\n    ],\n};\n\nexport function Example() {\n    return (\n        <>\n            <TreemapChart root={stock} label=\"Stock value by part\" />\n            <SunburstChart root={stock} label=\"Stock value by part\" />\n        </>\n    );\n}\n"
+  }
+}

@@ -6193,6 +6193,13 @@
             "description": "The labels the tree navigation family reads, with their English defaults."
           },
           {
+            "name": "TREEMAP_CHART_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the treemap chart family reads, with their English defaults."
+          },
+          {
             "name": "UPDATE_NOTICE_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ dismiss: string; updateTitle: string; updateText: string; updateReload: string; }>",
@@ -6313,6 +6320,7 @@
           "TimeZoneSelectLabels",
           "ToastLabels",
           "TreeDiagramLabels",
+          "TreemapChartLabels",
           "TreeNavLabels",
           "UiLabels",
           "UpdateNoticeLabels",
@@ -8853,6 +8861,185 @@
           }
         ],
         "types": ["PieChartLayout", "PieChartPart", "PieSliceShape"]
+      },
+      {
+        "id": "treemap-chart",
+        "title": "Treemap chart",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "shareKeyAction",
+            "kind": "function",
+            "signature": "(event: ChartMarkKeyEvent, index: number, marks: readonly ShareMark[], rtl?: boolean, canUp?: boolean) => ShareKeyAction | null",
+            "value": null,
+            "description": "What a key does on a treemap's tiles or a sunburst's arcs, the tree view pattern over the shown level (stage 25, T-5 A; \"Keyboard ends\"). `index` is the focused mark, `-1` for none; `marks` are in the order the keys walk; `rtl` turns ArrowLeft and ArrowRight round; `canUp` says the shown node is not the root."
+          },
+          {
+            "name": "shareTree",
+            "kind": "function",
+            "signature": "<T extends ShareTreeSource>(root: T, maxCategories?: number) => ShareTreeNode<T>",
+            "value": null,
+            "description": "The tree of shares under `root` (stage 25, T-1 A): a leaf keeps its value when it is above 0 and a finite number, a branch's value is the sum of its children's, and a node whose value is then 0 is left out. Each level keeps its children in the caller's order and folds the smallest into one \"Other\", always last, by `foldOther` with `maxCategories` (six marks by default, five colours and \"Other\"). \"Other\" is a leaf: it holds the folded nodes and draws none of them. The top-level groups take the series roles by their place, a node's valid `role` replaces its colour for it and its children, and a node with no colour of its own takes its group's."
+          },
+          {
+            "name": "shareTreeShown",
+            "kind": "function",
+            "signature": "<T>(root: ShareTreeNode<T>, path: readonly string[] | undefined) => ShareTreeShown<T>",
+            "value": null,
+            "description": "The node a path of ids shows (T-3 A): each id is a child of the node before it, starting below the root, that has children of its own. The path is followed as far as it can be, so an id that names nothing, a leaf or an \"Other\" ends it there and the rest is dropped."
+          },
+          {
+            "name": "squarify",
+            "kind": "function",
+            "signature": "(values: readonly number[], width: number, height: number) => ShareRect[]",
+            "value": null,
+            "description": "The squarified layout of Bruls, Huizing and van Wijk: `values`, largest first, laid out in rows along the shorter side of what is left of the rectangle, a value joining the current row while it does not make the row's worst aspect ratio worse. The rectangles are in the order of `values`, filling `width` by `height` from the top-left corner, their figures to two decimals. A value at 0 or under, or not a finite number, takes no room."
+          },
+          {
+            "name": "SUNBURST_CENTRE_ROOM",
+            "kind": "constant",
+            "signature": "number",
+            "value": null,
+            "description": "The width the hole's words are fitted to: its diameter, 4 in from each side."
+          },
+          {
+            "name": "SUNBURST_HOLE",
+            "kind": "constant",
+            "signature": "number",
+            "value": "46",
+            "description": "The radius of the sunburst's hole, where its inner ring starts."
+          },
+          {
+            "name": "SUNBURST_MIDDLE",
+            "kind": "constant",
+            "signature": "number",
+            "value": "78",
+            "description": "The radius where the sunburst's inner ring ends and its outer ring starts."
+          },
+          {
+            "name": "SUNBURST_RADIUS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "110",
+            "description": "The radius where the sunburst's outer ring ends."
+          },
+          {
+            "name": "SUNBURST_SIZE",
+            "kind": "constant",
+            "signature": "number",
+            "value": "240",
+            "description": "The side of the sunburst's square drawing, in its own units."
+          },
+          {
+            "name": "sunburstArcs",
+            "kind": "function",
+            "signature": "<T>(shown: ShareTreeNode<T>) => SunburstArc<T>[]",
+            "value": null,
+            "description": "The arcs of a sunburst (stage 25, T): the shown node's children on the first ring and their children on the second, clockwise from twelve in the caller's order, \"Other\" last, each child inside its parent's angle. The list is in depth-first order (a first-ring arc, then its own children), which is the order the keys walk. Each ring's shares add up to its part of 1 000: a first-ring leaf leaves its share of the second ring empty."
+          },
+          {
+            "name": "sunburstCentreFit",
+            "kind": "function",
+            "signature": "(text: string, size: number) => string",
+            "value": null,
+            "description": "The hole's words fitted to the hole: `text` as it is when it fits `SUNBURST_CENTRE_ROOM` at `size`, by the same estimate from its characters as a tile's words (X-10 A), and otherwise cut short with an ellipsis. The full name is in the mark's name and the readout, never only here."
+          },
+          {
+            "name": "TREEMAP_CHART_HEIGHT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "360",
+            "description": "A treemap's height, in its own units."
+          },
+          {
+            "name": "TREEMAP_CHART_WIDTH",
+            "kind": "constant",
+            "signature": "number",
+            "value": "640",
+            "description": "A treemap's width before its box is measured, and on a server, in its own units."
+          },
+          {
+            "name": "TREEMAP_GAP",
+            "kind": "constant",
+            "signature": "number",
+            "value": "2",
+            "description": "The space between two tiles: each tile is drawn 1 in from its share of the drawing."
+          },
+          {
+            "name": "TREEMAP_MIN_SIDE",
+            "kind": "constant",
+            "signature": "number",
+            "value": "6",
+            "description": "A tile under this on either side is folded into \"Other\" (T-4 A)."
+          },
+          {
+            "name": "TREEMAP_NAME_SIZE",
+            "kind": "constant",
+            "signature": "number",
+            "value": "12.5",
+            "description": "The name's font size, which the words' fit is estimated at."
+          },
+          {
+            "name": "TREEMAP_RING_OFFSET",
+            "kind": "constant",
+            "signature": "number",
+            "value": "2",
+            "description": "The focus ring's middle, past a tile's edge: the 1px gap and half of the 2px ring."
+          },
+          {
+            "name": "TREEMAP_VALUE_SIZE",
+            "kind": "constant",
+            "signature": "number",
+            "value": "11.5",
+            "description": "The value's font size, which the words' fit is estimated at."
+          },
+          {
+            "name": "TREEMAP_WORDS_HEIGHT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "34",
+            "description": "A tile under this height draws no words (T-4 A)."
+          },
+          {
+            "name": "TREEMAP_WORDS_INSET",
+            "kind": "constant",
+            "signature": "number",
+            "value": "10",
+            "description": "How far in from a tile's start the words sit, past the 3px edge."
+          },
+          {
+            "name": "TREEMAP_WORDS_WIDTH",
+            "kind": "constant",
+            "signature": "number",
+            "value": "56",
+            "description": "A tile under this width draws no words (T-4 A)."
+          },
+          {
+            "name": "treemapTiles",
+            "kind": "function",
+            "signature": "<T extends ShareTreeSource>(shown: ShareTreeNode<T>, width?: number, height?: number) => TreemapTile<T>[]",
+            "value": null,
+            "description": "The tiles of a treemap's shown level (T-2 A, T-4 A): the children of `shown`, largest first and \"Other\" last (a tie keeps the caller's order), squarified over `width` by `height`, each drawn `TREEMAP_GAP / 2` in from its share so two tiles stand 2 apart. A tile of the caller's that would be drawn under `TREEMAP_MIN_SIDE` on either side is folded into the level's \"Other\", which is made when there is none, and the level is laid out again; an \"Other\" that is itself under the side is given more room than its value, up to a tenth of the level, so every tile stays a target. The tiles are in the drawing's reading order, which is the order the keys walk."
+          },
+          {
+            "name": "treemapTileWords",
+            "kind": "function",
+            "signature": "(width: number, height: number, name: string, value: string) => boolean",
+            "value": null,
+            "description": "Whether a tile draws its words (T-4 A): it is at least `TREEMAP_WORDS_WIDTH` by `TREEMAP_WORDS_HEIGHT`, and its name and its value fit beside the 3px edge, by an estimate of their width from their characters (never measured, so a server and a client agree, X-10 A)."
+          }
+        ],
+        "types": [
+          "ShareKeyAction",
+          "ShareMark",
+          "ShareRect",
+          "ShareTreeNode",
+          "ShareTreeShown",
+          "ShareTreeSource",
+          "SunburstArc",
+          "TreemapTile"
+        ]
       },
       {
         "id": "heatmap",

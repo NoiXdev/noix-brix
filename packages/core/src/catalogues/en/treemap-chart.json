@@ -1,0 +1,22 @@
+{
+  "chartOther": "Other",
+  "chartShowChart": "Chart",
+  "chartShowTable": "Table",
+  "chartViewLabel": "Show as",
+  "chartEmptyTitle": "No data",
+  "chartLoading": "Loading the chart",
+  "chartMarkPosition": "{index} of {count}",
+  "chartTableCaption": "{label}: the data",
+  "treemapUp": "Up a level",
+  "treemapPath": "Levels",
+  "treemapTile": "{label}: {value}, {share}",
+  "treemapHolds": "Inside: {count}",
+  "sunburstCentreUp": "Go up to {label}",
+  "treemapSummary": "Parts: {count}, in all: {total}",
+  "treemapOtherIncludes": "Includes {labels}",
+  "treemapPart": "Part",
+  "treemapGroup": "Group",
+  "treemapValue": "Value",
+  "treemapShare": "Share",
+  "statTileRetry": "Try again"
+}

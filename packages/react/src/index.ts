@@ -151,6 +151,8 @@ export { SegmentedBar, type SegmentedBarProps } from './components/segmented-bar
 export type { BarSegment } from './components/segmented-bar';
 export { PieChart, type PieChartProps } from './components/pie-chart';
 export type { PieCentre, PieSlice } from './components/pie-chart';
+export { SunburstChart, TreemapChart } from './components/treemap-chart';
+export type { ShareNode, SunburstChartProps, TreemapChartProps } from './components/treemap-chart';
 export { CalendarHeatmap, MatrixHeatmap } from './components/heatmap';
 export type {
     CalendarHeatmapDays,

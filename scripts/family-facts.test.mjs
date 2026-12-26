@@ -168,6 +168,7 @@ describe('familyFacts, over the real tree', () => {
             'tooltip',
             'tree-diagram',
             'tree-nav',
+            'treemap-chart',
             'update-notice',
             'user-menu',
             'workflow-builder',

@@ -343,6 +343,16 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `onSlicePress` where it is given. `table="toggle"` adds a Chart and Table choice, `printTable`
   prints the table, `loading`, `error` and `onRetry` draw the states, and `centre` replaces the
   hole's words. It does not use the chart library.
+- `TreemapChart` and `SunburstChart`, with the type `ShareNode`: the shares of a `root` tree, one
+  level at a time, drawn in SVG with a data table behind the drawing. The treemap draws the shown
+  level's tiles largest first, each in its group's 10% tint with a start edge, its name and value
+  where they fit; `colourBy="value"` draws them on the sequential scale with no words. The sunburst
+  draws two rings round a hole that names the shown part, with a legend of the inner ring. Past
+  `maxCategories` marks (6) a level folds into a hatched "Other". A part with children goes into
+  them when pressed (`path`, `onPathChange`, `defaultPath`); the treemap's trail and the drilled
+  sunburst's centre go back up. One tab stop, the tree view's keys: ArrowUp and ArrowDown walk the
+  marks and clamp, ArrowRight goes in, ArrowLeft goes up, type-ahead finds a name, and Enter on a
+  leaf calls `onTilePress` or `onArcPress` where it is given. It does not use the chart library.
 - `CalendarHeatmap` and `MatrixHeatmap`, with the types `CalendarHeatmapDays` and
   `HeatmapCategory`: a number per day from `start` to `end`, as weeks of weekdays, or per row and
   column, drawn in SVG on a card box in the four steps of the sequential scale above a muted zero,

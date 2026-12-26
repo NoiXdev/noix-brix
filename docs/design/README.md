@@ -11911,6 +11911,68 @@ Chart and Table choice's three) and the stat tile's Try again (`statTileRetry`).
   table's two heads, the menu's name, the legend's name, the layout choice's name, "Show every
   node", Clear the path and the path hint.
 
+### 25e as built: the treemap and the sunburst
+
+Section T, in the barrel family `treemap-chart` (`TreemapChart`, `SunburstChart`, the type
+`ShareNode`), in both packages, with the layout in core (`treemapChart.ts`: `shareTree`,
+`shareTreeShown`, `squarify`, `treemapTiles`, `treemapTileWords`, `sunburstArcs`,
+`shareKeyAction`) and the labels in `labels/treemap-chart.ts`. What the page shows is built as
+shown; where it left a choice, or a look it does not draw, this is what was done.
+
+- **One level at a time.** The treemap draws the shown part's children only (`depth` 1). Depth 2,
+  children drawn inside a 20px head, has no picture on the page and is not built.
+- **`path` holds the ids below the root**, not the root's own: `[]` is the root. It is followed
+  only as far as it names parts with children, so a path that ends on a leaf shows the leaf's
+  parent. Vue writes it `v-model:path`; React takes `path`, `onPathChange` and `defaultPath`.
+- **The trail is the breadcrumbs' look restated on buttons**, in the family's own strings
+  (`TREEMAP_TRAIL_*`), not `Breadcrumbs`: a crumb there is a link through the link door or an inert
+  span, and a crumb here changes the shown level and opens no page. It is a `nav` named "Levels",
+  its last crumb `aria-current="location"`, its separator the breadcrumbs' caret where the page
+  draws a "›". A crumb puts the focus back on the tile the level was left by.
+- **The sunburst's keys over two rings.** ArrowUp and ArrowDown walk the arcs depth first (an inner
+  arc, then its own outer arcs) and clamp; ArrowRight on an inner arc enters its first outer arc,
+  and on an outer arc with children goes into them; ArrowLeft climbs from an outer arc to its inner
+  arc, and from an inner arc goes up a level. Enter on a branch goes into it. A press of a leaf is
+  `arc-press` (`onArcPress`); the treemap's is `tile-press` (`onTilePress`).
+- **The centre is a button only while drilled**, named "Go up to {label}"; at the root there is
+  nothing above, and the hole is words only. Going up from the last level puts the focus on the arc
+  it left, because the centre is gone.
+- **After a change of level the status line says where it is**: the shown part's name after going
+  in, "Up a level" after going up, then the focused mark.
+- **`colourBy="value"` is built for the treemap**, on the four steps of the `sequential` ramp over
+  the shown level (core's `heatmapSteps`), with no words and no edge (X-4 A); "Other" stays hatched.
+- **The readout**: the treemap's opens beside the held tile, on the side with room; the sunburst's
+  is its hole, as the donut's is.
+- **The width is measured**: the treemap lays out at `width` (640) on a server and until its box
+  is measured, then at the box's width; the height stays `height` (360). The page's 320 by 240
+  phone drawing is the same layout at a narrow box, with the caller's `height`.
+- **The data tables**: the treemap's holds the shown level (Part, Value, Share); the sunburst's
+  holds every drawn arc with its inner arc as a Group column. Neither has a total row.
+- **Five label keys the page did not list**: "Includes {labels}" for "Other", and the tables'
+  heads Part, Group, Value and Share.
+- **No contract entry.** The tile's ink on each series wash and each series edge on its wash were
+  entered with 25a; their sites now name `treemap-chart/treemapChartClasses.ts` (`TREEMAP_NAME`,
+  `TREEMAP_VALUE`, `TREEMAP_EDGE`, and `TREEMAP_STEP_FILL` for the scale's steps and the ramp). The
+  sunburst's full fills are the `series` entry against `--card`, and the hatch the recorded hatch
+  entry.
+- **A request to focus a new level waits for that level.** Going in or up by a key, a crumb, the
+  centre, and a press that drills while the focus is on the marks (a click, or a screen reader's
+  activation) all ask for the new level's mark; the request is kept until the shown path is the
+  one it asked for, and is dropped when the path becomes another, when the focus is taken to a
+  control outside the chart, and on the next key or press anywhere. It takes the focus only from
+  inside the chart, or from nowhere (a removed mark's), so a caller who declines or defers a
+  controlled `path` loses nothing to it.
+- **The tiles' words are laid out left to right** (`[direction:ltr]` on `TREEMAP_WORDS`) inside the
+  mirrored drawing, as the page's right-to-left treemap does on its `svg`; only the words take it,
+  because the marks' group keeps the page's direction for the keys.
+- **"Other" stays a target.** A level's "Other" that would be drawn under 6px on a side is given
+  more room than its value, up to a tenth of the level; its share and value stay its own.
+- **The hole's words are fitted to the hole** (core's `sunburstCentreFit`, by the tiles' estimate
+  from the characters), cut with an ellipsis; the mark's name and the table carry them whole. A
+  centre press that keeps the centre says "Up a level" and the new level in the status line.
+- **A sunburst arc's name carries its place**, "n of m" over the depth-first walk, as a tile's
+  does.
+
 ## Stage 26: block press in the availability grid's other views (`stage-26-availability-press.html`, 2026-12-25)
 
 **Status: approved on 2026-12-25.** The owner took every recommendation on the page (E-1 A,

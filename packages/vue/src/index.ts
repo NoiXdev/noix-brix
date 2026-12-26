@@ -456,6 +456,13 @@ export {
     type PieChartProps,
 } from './components/pie-chart';
 export {
+    SunburstChart,
+    TreemapChart,
+    type ShareNode,
+    type SunburstChartProps,
+    type TreemapChartProps,
+} from './components/treemap-chart';
+export {
     CalendarHeatmap,
     MatrixHeatmap,
     type CalendarHeatmapDays,

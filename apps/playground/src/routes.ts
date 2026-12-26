@@ -523,6 +523,12 @@ export const routes = [
         component: () => import('./views/HeatmapView.vue'),
     },
     {
+        path: '/treemap-chart',
+        name: 'treemap-chart',
+        meta: { nav: 'Treemap and sunburst' },
+        component: () => import('./views/TreemapChartView.vue'),
+    },
+    {
         path: '/pie-chart',
         name: 'pie-chart',
         meta: { nav: 'Pie chart' },

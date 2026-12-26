@@ -1425,6 +1425,16 @@
     "source": "brix",
     "tests": 6
   },
+  "treemap-chart": {
+    "composes": {},
+    "deps": ["@noix-dev/brix-core"],
+    "files": 8,
+    "fixed": 0,
+    "lines": 2164,
+    "roles": 26,
+    "source": "brix",
+    "tests": 2
+  },
   "update-notice": {
     "composes": {
       "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2684, "roles": 0, "tests": 1 }

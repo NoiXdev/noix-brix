@@ -342,6 +342,23 @@ describe('package exports', () => {
         expect(Object.keys(barrel.PIE_CHART_LABELS)).toHaveLength(18);
     });
 
+    it("offers the treemap's and the sunburst's layout, keys and labels from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'shareTree',
+            'shareTreeShown',
+            'squarify',
+            'treemapTiles',
+            'treemapTileWords',
+            'sunburstArcs',
+            'sunburstCentreFit',
+            'shareKeyAction',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(Object.keys(barrel.TREEMAP_CHART_LABELS)).toHaveLength(20);
+    });
+
     it("offers the heatmaps' layout, keys and labels from the barrel", async () => {
         const barrel = await import('./index');
         for (const name of [
