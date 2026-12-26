@@ -150,6 +150,12 @@
             "source": "brix"
           },
           {
+            "name": "load-report",
+            "payload": "report: WorkflowLoadReport",
+            "description": "What a load found (steps placed, unknown steps, stray bends, duplicate keys).",
+            "source": "brix"
+          },
+          {
             "name": "change",
             "payload": "change: WorkflowChange",
             "description": "What changed, after every update.",
@@ -159,12 +165,6 @@
             "name": "problems",
             "payload": "problems: WorkflowProblem[]",
             "description": "The workflow's problems, on load and whenever they change.",
-            "source": "brix"
-          },
-          {
-            "name": "load-report",
-            "payload": "report: WorkflowLoadReport",
-            "description": "What a load found (steps placed, unknown steps, stray bends, duplicate keys).",
             "source": "brix"
           },
           {
