@@ -72,7 +72,8 @@ export type SwitchFieldProps = Omit<SwitchProps, 'className' | 'style'> & {
  * (both land on the switch) the row draws no label and has no row press, so only the switch
  * toggles; with no description and no reason either, it is the switch alone (`inline-flex`, no
  * grid, no padding), for a card header's trailing slot. A development build logs an error for a row with no name at all, and a warning for
- * one with both `label` and `aria-label`, which are exclusive.
+ * one with both `label` and `aria-label`, which are exclusive. A consumer's `aria-label` or
+ * non-empty `aria-labelledby` names the switch; otherwise the label does, by reference.
  *
  * `value`, `defaultValue` and `onValueChange` hold the state, as on `Switch`; left out, the row
  * keeps its own, starting off. `className` and `style` land on the row; every other prop (`id`,

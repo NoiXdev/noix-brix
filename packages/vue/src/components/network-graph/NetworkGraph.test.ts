@@ -327,6 +327,14 @@ describe('NetworkGraph', () => {
         expect(shown(wrapper)).toEqual(['tube']);
     });
 
+    it('names the neighbours box by its label, by reference', () => {
+        const wrapper = mountGraph({ query: 'tube' });
+        const box = wrapper.get('[data-slot="network-graph-neighbours"] [role="checkbox"]');
+        const label = document.getElementById(box.attributes('aria-labelledby') ?? '');
+        expect(label?.tagName).toBe('LABEL');
+        expect(label?.getAttribute('for')).toBe(box.attributes('id'));
+    });
+
     it("shows a node's neighbours from its menu", async () => {
         const wrapper = mountGraph();
         await press(wrapper, 'motor', { key: 'F10', shiftKey: true });

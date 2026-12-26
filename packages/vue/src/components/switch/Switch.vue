@@ -10,7 +10,9 @@ import type { SwitchProps } from './props';
  * stay checkboxes. Renders `<button role="switch">` with `aria-checked`, `data-state` and
  * `data-disabled`; `id` and any test id land on the button, so a `<label for>` or a wrapping
  * `<label>` names and toggles it, and so does an `aria-label`. A test finds it with
- * `getByRole('switch', { name })`.
+ * `getByRole('switch', { name })`. The switch library copies the text of a `<label for>` into
+ * the switch's `aria-label` once, as it mounts, so a label whose words change later should also
+ * be named by `aria-labelledby` (its id), which outranks the copy; `SwitchField` does that.
  *
  * Without `modelValue` the switch keeps its own state, starting off. Once a parent has given a
  * value, the parent owns it from then on.

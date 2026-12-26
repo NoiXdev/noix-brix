@@ -25,6 +25,41 @@ describe('SwitchField', () => {
         expect(screen.getByRole('switch', { name: 'Text the customer' })).toBeTruthy();
     });
 
+    it('is named by the label it draws now, after the label changes', () => {
+        // The switch library writes no `aria-label` of its own, so the `<label for>` names the
+        // switch live; this pins that, beside the Vue twin, whose engine copies the label once.
+        const { rerender } = render(<SwitchField label="Text the customer" />);
+        expect(control().getAttribute('aria-label')).toBeNull();
+        rerender(<SwitchField label="Text the customer when the bike is ready" />);
+        expect(
+            screen.getByRole('switch', { name: 'Text the customer when the bike is ready' }),
+        ).toBeTruthy();
+    });
+
+    it('is named by the label alone beside a description and a reason', () => {
+        render(
+            <SwitchField
+                label="Text the customer"
+                description="A message when the repair is done"
+                disabledReason="No phone number on file"
+            />,
+        );
+        const button = screen.getByRole('switch', { name: 'Text the customer' });
+        const described = (button.getAttribute('aria-describedby') ?? '')
+            .split(/\s+/)
+            .map((id) => document.getElementById(id)?.textContent?.trim());
+        expect(described).toEqual(['A message when the repair is done', 'No phone number on file']);
+    });
+
+    it("is named by a consumer's aria-label given beside the label", () => {
+        // The two are exclusive and a development build warns; the button's own `aria-label`
+        // outranks the `<label htmlFor>`, as it does on the Vue twin.
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        render(<SwitchField label="Text the customer" aria-label="Notify" />);
+        expect(screen.getByRole('switch', { name: 'Notify' })).toBeTruthy();
+        warn.mockRestore();
+    });
+
     it('describes the switch with the description', () => {
         render(
             <SwitchField

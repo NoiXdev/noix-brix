@@ -908,13 +908,17 @@ const weekdaysDescribedBy = computed(
                     :data-excluded="row.occurrence.excluded ? '' : undefined"
                     :class="RECURRENCE_DATE_ROW"
                 >
+                    <!-- Named by reference: the engine copies a `<label for>` once, as it
+                         mounts, so a date worded again would not reach the name. -->
                     <Checkbox
                         :id="row.id"
+                        :aria-labelledby="`${row.id}-label`"
                         :model-value="!row.occurrence.excluded"
                         :disabled="props.disabled || datesPending"
                         @update:model-value="(kept: boolean) => keepDate(row.occurrence, kept)"
                     />
                     <label
+                        :id="`${row.id}-label`"
                         :for="row.id"
                         :class="
                             cn(RECURRENCE_DATE, row.occurrence.excluded && RECURRENCE_DATE_EXCLUDED)

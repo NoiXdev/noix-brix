@@ -17,7 +17,7 @@
         "name": "Switch",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "An on/off switch for a single boolean setting. Picking items from a list and accepting terms stay checkboxes. Renders `<button role=\"switch\">` with `aria-checked`, `data-state` and `data-disabled`; `id` and any test id land on the button, so a `<label for>` or a wrapping `<label>` names and toggles it, and so does an `aria-label`. A test finds it with `getByRole('switch', { name })`.",
+        "description": "An on/off switch for a single boolean setting. Picking items from a list and accepting terms stay checkboxes. Renders `<button role=\"switch\">` with `aria-checked`, `data-state` and `data-disabled`; `id` and any test id land on the button, so a `<label for>` or a wrapping `<label>` names and toggles it, and so does an `aria-label`. A test finds it with `getByRole('switch', { name })`. The switch library copies the text of a `<label for>` into the switch's `aria-label` once, as it mounts, so a label whose words change later should also be named by `aria-labelledby` (its id), which outranks the copy; `SwitchField` does that.",
         "domTarget": null,
         "props": [
           {
@@ -73,7 +73,7 @@
         "name": "SwitchField",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A switch in a row with its label and an optional description. `side` says where the switch sits: `end`, the default, is the settings row (label and description first, the switch at the row's end, where a stack of rows lines its switches up); `start` is the radio option row's shape, with the switch in the leading column. The row draws no horizontal padding and no hover fill; a stack of rows in a card is the caller's (`divide-y divide-border` and the card's padding). The label is a `<label for>` the switch, so it names it (`getByRole('switch', { name: label })`) and a press on it toggles; the description is named by the switch's `aria-describedby`, joined after one a consumer passes, and a press on it toggles too. Disabled, nothing toggles and the label fades. The keyboard is the switch's.",
+        "description": "A switch in a row with its label and an optional description. `side` says where the switch sits: `end`, the default, is the settings row (label and description first, the switch at the row's end, where a stack of rows lines its switches up); `start` is the radio option row's shape, with the switch in the leading column. The row draws no horizontal padding and no hover fill; a stack of rows in a card is the caller's (`divide-y divide-border` and the card's padding). The label is a `<label for>` the switch, so a press on it toggles, and the switch names it by `aria-labelledby` (`getByRole('switch', { name: label })`), so a label that changes while the row is drawn renames the switch: the switch library copies the text of a `<label for>` into `aria-label` once, as it mounts, and `aria-labelledby` outranks that copy. A consumer's `aria-label` or non-empty `aria-labelledby` names the switch; otherwise the label does, by reference (an empty one is not given). The description is named by the switch's `aria-describedby`, joined after one a consumer passes, and a press on it toggles too. Disabled, nothing toggles and the label fades. The keyboard is the switch's.",
         "domTarget": null,
         "props": [
           {

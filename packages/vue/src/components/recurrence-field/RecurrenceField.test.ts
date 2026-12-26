@@ -606,6 +606,29 @@ describe('RecurrenceField, a moved start', () => {
         expect(dates().slice(0, 2)).toEqual(['Tue, 26 Jan 2027', 'Mon, 1 Feb 2027']);
     });
 
+    it("names each date's box by its label's current words", async () => {
+        const { wrapper } = await mountField({
+            modelValue: 'FREQ=WEEKLY;BYDAY=MO',
+            followStart: false,
+            preview: true,
+        });
+        // The engine copies a `<label for>` into `aria-label` once, as it mounts; the box is
+        // named by reference instead, so a date worded again renames it.
+        const names = () =>
+            [...document.querySelectorAll('[data-slot="recurrence-field-date"] [role="checkbox"]')]
+                .slice(0, 2)
+                .map(
+                    (box) =>
+                        document.getElementById(box.getAttribute('aria-labelledby') ?? '')
+                            ?.textContent,
+                );
+        expect(names()).toEqual(['Mon, 18 Jan 2027', 'Mon, 25 Jan 2027']);
+        await wrapper.setProps({ start: '2027-01-26' });
+        await flushPromises();
+        await settle();
+        expect(names()).toEqual(['Tue, 26 Jan 2027', 'Mon, 1 Feb 2027']);
+    });
+
     it('writes nothing when follow-start is switched back on', async () => {
         const { wrapper, values } = await mountField({
             modelValue: 'FREQ=WEEKLY;BYDAY=MO',

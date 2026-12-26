@@ -976,8 +976,16 @@ function rootAttrs(): Record<string, unknown> {
                 >{{ hitsLine }}</span
             >
             <span data-slot="network-graph-neighbours" :class="C.NETWORK_NEIGHBOURS">
-                <Checkbox :id="`${id}-neighbours`" v-model="neighbours" />
-                <label :for="`${id}-neighbours`">{{ labels.networkNeighbours }}</label>
+                <!-- Named by reference: the engine copies a `<label for>` once, as it mounts, so
+                     a later change of language would not reach the name. -->
+                <Checkbox
+                    :id="`${id}-neighbours`"
+                    v-model="neighbours"
+                    :aria-labelledby="`${id}-neighbours-label`"
+                />
+                <label :id="`${id}-neighbours-label`" :for="`${id}-neighbours`">{{
+                    labels.networkNeighbours
+                }}</label>
             </span>
             <button
                 v-if="around !== null"

@@ -7,7 +7,9 @@ import type { CheckboxProps } from './props';
 
 /**
  * A box a person ticks to turn one option on or off, with an indeterminate state for a partly
- * chosen group.
+ * chosen group. The box library copies the text of a `<label for>` into the box's `aria-label`
+ * once, as it mounts, so a label whose words change later should also name the box by
+ * `aria-labelledby` (its id), which outranks the copy.
  */
 
 const props = defineProps<

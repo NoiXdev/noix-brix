@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import SwitchField from './SwitchField.vue';
 import {
     SWITCH_FIELD_CONTROL_END,
@@ -166,6 +166,10 @@ describe('SwitchField', () => {
                 .replace(' data-side="start"', '')
                 .replace(/id="[^"]*" data-slot="switch-field-description"/, 'data-slot="d"')
                 .replace(/aria-describedby="[^"]*"/, 'aria-describedby="d"')
+                // The label's id and the switch's reference to it, which name the switch by the
+                // label's current words (#240), are not compared.
+                .replace(/ aria-labelledby="[^"]*"/, '')
+                .replace(/<label id="[^"]*" /, '<label ')
                 // An empty `v-if` placeholder comment draws nothing and is not compared.
                 .replaceAll('<!--v-if-->', '');
             expect(html).toBe(BASE_START);
@@ -409,6 +413,112 @@ describe('SwitchField', () => {
  */
 const BASE_START =
     '<div data-slot="switch-field" class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-px text-start text-[13.5px]"><button id="sms" role="switch" type="button" aria-checked="false" aria-required="false" data-state="unchecked" data-slot="switch" class="relative inline-flex shrink-0 cursor-pointer items-center rounded-full bg-muted-foreground transition-colors data-[state=checked]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 h-5 w-9" aria-describedby="d" value="on"><span data-state="unchecked" data-slot="switch-thumb" class="pointer-events-none block rounded-full bg-background shadow transition-transform translate-x-0.5 data-[state=checked]:bg-primary-foreground h-4 w-4 data-[state=checked]:translate-x-4.5"></span></button><label for="sms" class="cursor-pointer font-medium leading-5 text-foreground">Text the customer</label><p data-slot="d" class="col-start-2 text-[12.5px] text-muted-foreground">Sent once, when the job is marked done.</p></div>';
+
+/**
+ * The accessible name in the order a browser computes it: `aria-labelledby`, then `aria-label`,
+ * then a `<label for>`.
+ */
+function accessibleName(wrapper: VueWrapper): string {
+    const button = control(wrapper).element as HTMLButtonElement;
+    const ids = button.getAttribute('aria-labelledby');
+    if (ids) {
+        return ids
+            .split(/\s+/)
+            .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+            .join(' ');
+    }
+    const label = button.getAttribute('aria-label');
+    if (label) return label;
+    return document.querySelector(`label[for="${button.id}"]`)?.textContent?.trim() ?? '';
+}
+
+describe('SwitchField name', () => {
+    // jsdom draws no layout and so has no `innerText`; the switch library reads it to copy the
+    // label into `aria-label`. Given it here, the copy happens as it does in a browser.
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'innerText');
+    beforeAll(() => {
+        Object.defineProperty(HTMLElement.prototype, 'innerText', {
+            configurable: true,
+            get(this: HTMLElement) {
+                return this.textContent ?? '';
+            },
+        });
+    });
+    afterAll(() => {
+        if (original) Object.defineProperty(HTMLElement.prototype, 'innerText', original);
+        else delete (HTMLElement.prototype as { innerText?: string }).innerText;
+    });
+
+    it('is named by the label it draws now, after the label changes', async () => {
+        const wrapper = mountField({ label: 'Text the customer' });
+        await flushPromises();
+        expect(accessibleName(wrapper)).toBe('Text the customer');
+        await wrapper.setProps({ label: 'Text the customer when the bike is ready' });
+        await flushPromises();
+        expect(accessibleName(wrapper)).toBe('Text the customer when the bike is ready');
+        wrapper.unmount();
+    });
+
+    it("keeps a consumer's aria-labelledby, which names the switch", async () => {
+        const outside = document.createElement('span');
+        outside.id = 'workshop-notify';
+        outside.textContent = 'Notify';
+        document.body.append(outside);
+        const wrapper = mountField(
+            { label: 'Text the customer' },
+            { 'aria-labelledby': 'workshop-notify' },
+        );
+        await flushPromises();
+        expect(control(wrapper).attributes('aria-labelledby')).toBe('workshop-notify');
+        expect(accessibleName(wrapper)).toBe('Notify');
+        wrapper.unmount();
+        outside.remove();
+    });
+
+    it('treats an empty aria-labelledby as not given', async () => {
+        const wrapper = mountField({ label: 'Text the customer' }, { 'aria-labelledby': '' });
+        await flushPromises();
+        await wrapper.setProps({ label: 'Text the customer when the bike is ready' });
+        await flushPromises();
+        expect(accessibleName(wrapper)).toBe('Text the customer when the bike is ready');
+        wrapper.unmount();
+    });
+
+    it('is named by the label alone beside a description and a reason', async () => {
+        const wrapper = mountField({
+            label: 'Text the customer',
+            description: 'A message when the repair is done',
+            disabledReason: 'No phone number on file',
+        });
+        await flushPromises();
+        expect(accessibleName(wrapper)).toBe('Text the customer');
+        const described = (control(wrapper).attributes('aria-describedby') ?? '')
+            .split(/\s+/)
+            .map((id) => document.getElementById(id)?.textContent?.trim());
+        expect(described).toEqual(['A message when the repair is done', 'No phone number on file']);
+        wrapper.unmount();
+    });
+
+    it("is named by a consumer's aria-label given beside the label", async () => {
+        // The two are exclusive and a development build warns; the consumer's name wins, as the
+        // browser ranks it and as on the React twin, so no reference to the label is written.
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const wrapper = mountField({ label: 'Text the customer' }, { 'aria-label': 'Notify' });
+        await flushPromises();
+        expect(control(wrapper).attributes('aria-labelledby')).toBeUndefined();
+        expect(accessibleName(wrapper)).toBe('Notify');
+        wrapper.unmount();
+        warn.mockRestore();
+    });
+
+    it('points at nothing without a label', async () => {
+        const wrapper = mountField({ label: undefined }, { 'aria-label': 'Text the customer' });
+        await flushPromises();
+        expect(control(wrapper).attributes('aria-labelledby')).toBeUndefined();
+        expect(accessibleName(wrapper)).toBe('Text the customer');
+        wrapper.unmount();
+    });
+});
 
 describe('SwitchField link keys', () => {
     // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.

@@ -38,8 +38,12 @@ defineOptions({ inheritAttrs: false });
  * row's end, where a stack of rows lines its switches up); `start` is the radio option row's
  * shape, with the switch in the leading column. The row draws no horizontal padding and no hover
  * fill; a stack of rows in a card is the caller's (`divide-y divide-border` and the card's
- * padding). The label is a `<label for>` the switch, so it names it (`getByRole('switch', {
- * name: label })`) and a press on it toggles; the description is named by the switch's
+ * padding). The label is a `<label for>` the switch, so a press on it toggles, and the switch
+ * names it by `aria-labelledby` (`getByRole('switch', { name: label })`), so a label that changes
+ * while the row is drawn renames the switch: the switch library copies the text of a `<label for>`
+ * into `aria-label` once, as it mounts, and `aria-labelledby` outranks that copy. A consumer's
+ * `aria-label` or non-empty `aria-labelledby` names the switch; otherwise the label does, by
+ * reference (an empty one is not given). The description is named by the switch's
  * `aria-describedby`, joined after one a consumer passes, and a press on it toggles too.
  * Disabled, nothing toggles and the label fades. The keyboard is the switch's.
  *
@@ -93,6 +97,7 @@ const attrs = useAttrs();
 const fallbackId = useId();
 const descriptionId = useId();
 const reasonId = useId();
+const labelId = useId();
 const switchId = computed(() => props.id ?? fallbackId);
 const end = computed(() => props.side !== 'start');
 /** A switch named another way, with nothing beside it: drawn as the switch alone. */
@@ -158,7 +163,17 @@ const switchAttrs = computed(() => {
             .filter(Boolean)
             .join(' ') || undefined;
     const inert = props.disabledReason ? { 'aria-disabled': 'true' } : {};
-    return { ...rest, 'aria-describedby': describedBy, ...inert };
+    // The label names the switch by reference, so that its current words are the name.
+    // A consumer's own name wins, as the browser ranks it: `aria-labelledby` is left as given and
+    // no reference to the label is written beside an `aria-label`.
+    const filled = (value: unknown) => typeof value === 'string' && value.trim() !== '';
+    const own = rest['aria-labelledby'];
+    const labelledBy = filled(own)
+        ? own
+        : props.label && !filled(rest['aria-label'])
+          ? labelId
+          : undefined;
+    return { ...rest, 'aria-labelledby': labelledBy, 'aria-describedby': describedBy, ...inert };
 });
 
 /**
@@ -218,6 +233,7 @@ const rowAttrs = () => consumerFirst({}, { onClick: onRowClick as Listener });
         />
         <label
             v-if="props.label"
+            :id="labelId"
             :for="switchId"
             :class="
                 cn(
