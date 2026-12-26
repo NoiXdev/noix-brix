@@ -44,7 +44,8 @@ defineOptions({ inheritAttrs: false });
  * navigation is a reason only a pointer can read — on exactly the rows whose reason matters
  * most, since `rowActions.ts` documents the hint as saying *why* an action is disabled. That is
  * the same defect as the two unnamed pager arrows this family's slice found: information
- * present for one input modality only.
+ * present for one input modality only. A hinted row is named by its label alone
+ * (`aria-labelledby`), so the hint is its description and is not read a second time in its name.
  *
  * THE SECOND RIGHT-CLICK. With a menu open, a right-click on another row switches to that row's
  * menu in one gesture, at the new point, and a right-click on the same row moves its menu there.

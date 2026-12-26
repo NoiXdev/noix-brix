@@ -80,7 +80,8 @@ export type RowActionsProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
  *
  * THE HINT is drawn on the row, beside the label, and referenced by `aria-describedby`, because
  * a `title` on a row that is `aria-disabled` and skipped in arrow navigation is a reason only a
- * pointer can read.
+ * pointer can read. A hinted row is named by its label alone (`aria-labelledby`), so the hint is
+ * its description and is not read a second time in its name.
  *
  * FOCUS. Both paths put focus on the first enabled action when the panel opens (the engine's
  * own choice, the panel itself on a pointer open, is replaced), and both hand it back to the

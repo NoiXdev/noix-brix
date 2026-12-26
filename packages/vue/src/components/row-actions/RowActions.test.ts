@@ -707,6 +707,64 @@ describe('RowActions', () => {
             expect(row.classList.contains('cursor-not-allowed')).toBe(false);
         });
 
+        // The hint is the row's description, so it must not be its name as well: a name taken
+        // from the row's content read the label and the hint, and a screen reader then read the
+        // hint twice. The row is named by its label (`aria-labelledby`), on command and link rows,
+        // enabled and disabled. Without a DOM accessibility library in this package, the name is
+        // computed here by the rule that applies: `aria-labelledby` wins over the content.
+        it('names a hinted row by its label alone and describes it by its hint', async () => {
+            const wrapper = mountRow([
+                { label: 'Assign mechanic', handler: vi.fn(), hint: 'Two free', testid: 'assign' },
+                {
+                    label: 'Delete',
+                    handler: vi.fn(),
+                    disabled: true,
+                    hint: 'Closed jobs only',
+                    testid: 'del',
+                },
+                {
+                    label: 'Parts supplier',
+                    href: 'https://parts.example/1042',
+                    target: '_blank',
+                    hint: 'New tab',
+                    testid: 'supplier',
+                },
+                {
+                    label: 'Archive',
+                    href: '/jobs/1042/archive',
+                    disabled: true,
+                    hint: 'Finish the job first',
+                    testid: 'archive',
+                },
+            ] as RowAction[]);
+            await openKebab(wrapper);
+            const textOf = (ids: string | null) =>
+                (ids ?? '')
+                    .split(' ')
+                    .map((id) => document.getElementById(id)?.textContent?.trim())
+                    .join(' ');
+            for (const [testid, name, hint] of [
+                ['assign', 'Assign mechanic', 'Two free'],
+                ['del', 'Delete', 'Closed jobs only'],
+                ['supplier', 'Parts supplier', 'New tab'],
+                ['archive', 'Archive', 'Finish the job first'],
+            ] as const) {
+                const row = item(testid);
+                expect(row.hasAttribute('aria-label'), testid).toBe(false);
+                expect(textOf(row.getAttribute('aria-labelledby')), testid).toBe(name);
+                expect(textOf(row.getAttribute('aria-describedby')), testid).toBe(hint);
+                const label = document.getElementById(row.getAttribute('aria-labelledby')!)!;
+                expect(row.contains(label), testid).toBe(true);
+            }
+        });
+
+        it('leaves a row with no hint named by its content', async () => {
+            const wrapper = mountRow([{ label: 'Delete', handler: vi.fn(), testid: 'del' }]);
+            await openKebab(wrapper);
+            expect(item('del').hasAttribute('aria-labelledby')).toBe(false);
+            expect(menuOf()?.querySelectorAll('[id*="-label-"]')).toHaveLength(0);
+        });
+
         it('leaves an action with no hint undescribed', async () => {
             const wrapper = mountRow([
                 { label: 'Delete', handler: vi.fn(), disabled: true, testid: 'del' },
@@ -1092,7 +1150,7 @@ describe('RowActions without the new fields', () => {
 
         await rightClick(wrapper);
         expect(mask(menuOf()!.outerHTML)).toMatchInlineSnapshot(
-            `"<div data-dismissable-layer="" tabindex="-1" id="…" aria-labelledby="…" data-slot="menu-content" class="bg-popover text-popover-foreground ring-foreground/10 z-50 max-h-(--reka-dropdown-menu-content-available-height) overflow-x-hidden overflow-y-auto rounded-lg p-1 shadow-md ring-1 outline-none min-w-36" data-orientation="vertical" role="menu" aria-orientation="vertical" data-reka-menu-content="" data-state="open" dir="ltr"><div data-reka-collection-item="" role="menuitem" tabindex="-1" data-slot="menu-item" class="group/item relative flex cursor-default items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px] outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50 justify-between whitespace-nowrap" data-testid="rename" data-highlighted=""><span>Rename</span><!--v-if--></div><a data-reka-collection-item="" role="menuitem" tabindex="-1" data-slot="menu-item" class="group/item relative flex cursor-default items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px] outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50 justify-between whitespace-nowrap" href="https://parts.example/1042" target="_blank" rel="noopener"><span>Open job card</span><!--v-if--></a><div data-reka-collection-item="" role="menuitem" tabindex="-1" aria-disabled="true" data-disabled="" data-slot="menu-item" class="group/item relative flex cursor-default items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px] outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50 justify-between whitespace-nowrap" aria-describedby="…"><span>Archive</span><span id="…" class="text-[11px]">Closed jobs only</span></div><div data-reka-collection-item="" role="menuitem" tabindex="-1" data-slot="menu-item" class="group/item relative flex cursor-default items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px] outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50 justify-between whitespace-nowrap text-destructive"><span>Delete</span><!--v-if--></div></div>"`,
+            `"<div data-dismissable-layer="" tabindex="-1" id="…" aria-labelledby="…" data-slot="menu-content" class="bg-popover text-popover-foreground ring-foreground/10 z-50 max-h-(--reka-dropdown-menu-content-available-height) overflow-x-hidden overflow-y-auto rounded-lg p-1 shadow-md ring-1 outline-none min-w-36" data-orientation="vertical" role="menu" aria-orientation="vertical" data-reka-menu-content="" data-state="open" dir="ltr"><div data-reka-collection-item="" role="menuitem" tabindex="-1" data-slot="menu-item" class="group/item relative flex cursor-default items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px] outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50 justify-between whitespace-nowrap" data-testid="rename" data-highlighted=""><span>Rename</span><!--v-if--></div><a data-reka-collection-item="" role="menuitem" tabindex="-1" data-slot="menu-item" class="group/item relative flex cursor-default items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px] outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50 justify-between whitespace-nowrap" href="https://parts.example/1042" target="_blank" rel="noopener"><span>Open job card</span><!--v-if--></a><div data-reka-collection-item="" role="menuitem" tabindex="-1" aria-disabled="true" data-disabled="" data-slot="menu-item" class="group/item relative flex cursor-default items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px] outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50 justify-between whitespace-nowrap" aria-labelledby="…" aria-describedby="…"><span id="…">Archive</span><span id="…" class="text-[11px]">Closed jobs only</span></div><div data-reka-collection-item="" role="menuitem" tabindex="-1" data-slot="menu-item" class="group/item relative flex cursor-default items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px] outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50 justify-between whitespace-nowrap text-destructive"><span>Delete</span><!--v-if--></div></div>"`,
         );
     });
 });

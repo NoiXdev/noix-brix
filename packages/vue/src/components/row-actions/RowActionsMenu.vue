@@ -28,7 +28,8 @@ defineOptions({ inheritAttrs: false });
  * the `menu/` family's, anchored to the kebab while `point` is `null` and to a zero-size rectangle
  * at `point` otherwise; one menu at a time across every instance (`claimRowMenu`); a scroll that
  * moves its anchor closes it (`scrollClosesRowMenu`); focus goes to the first enabled action as it
- * opens; a hint is drawn on the row and referenced by `aria-describedby`; `danger` is the
+ * opens; a hint is drawn on the row and referenced by `aria-describedby`, and the row is named by
+ * its label alone (`aria-labelledby`); `danger` is the
  * destructive ink.
  *
  * `open` and `point` are models. A press on the kebab opens the menu with `point` written back to
@@ -338,18 +339,29 @@ function hintClass(action: RowMenuAction): string {
  * glyph at 14px, a little quieter than the label's ink, and glyph and label 10px apart, so a
  * hint still goes to the row's end. Without a glyph it is the plain label it always was.
  */
-const ActionLabel: FunctionalComponent<{ action: RowMenuAction }> = ({ action }) =>
+const ActionLabel: FunctionalComponent<{ action: RowMenuAction; id?: string }> = ({
+    action,
+    id,
+}) =>
     action.icon === undefined
-        ? h('span', action.label)
-        : h('span', { class: 'flex items-center gap-2.5' }, [
+        ? h('span', { id }, action.label)
+        : h('span', { id, class: 'flex items-center gap-2.5' }, [
               h(action.icon, { class: 'size-3.5 shrink-0 opacity-80', 'aria-hidden': 'true' }),
               h('span', action.label),
           ]);
-ActionLabel.props = ['action'];
+ActionLabel.props = ['action', 'id'];
 
 /** A hint's own id, so the row can point `aria-describedby` at it. */
 function hintId(index: number): string {
     return `${uid}-hint-${index}`;
+}
+
+/**
+ * A hinted row's label id. The row is named by its label alone (`aria-labelledby`), so the hint,
+ * which it draws beside the label, is its description and not also part of its name.
+ */
+function labelId(index: number): string {
+    return `${uid}-label-${index}`;
 }
 
 /** The kebab's name, the contract's word unless the caller gives one. */
@@ -406,6 +418,7 @@ const Bare: FunctionalComponent = (_own, { slots }) => slots.default?.();
                     as-child
                     :data-testid="action.testid"
                     :disabled="!linkLive(action)"
+                    :aria-labelledby="action.hint === undefined ? undefined : labelId(index)"
                     :aria-describedby="action.hint === undefined ? undefined : hintId(index)"
                     :class="itemClass(action)"
                 >
@@ -413,7 +426,10 @@ const Bare: FunctionalComponent = (_own, { slots }) => slots.default?.();
                         :is="linkDoor(action).is"
                         v-bind="{ ...linkDoor(action).bind, ...linkDoor(action).on }"
                     >
-                        <ActionLabel :action="action" />
+                        <ActionLabel
+                            :id="action.hint === undefined ? undefined : labelId(index)"
+                            :action="action"
+                        />
                         <span
                             v-if="action.hint !== undefined"
                             :id="hintId(index)"
@@ -426,11 +442,15 @@ const Bare: FunctionalComponent = (_own, { slots }) => slots.default?.();
                     v-else
                     :data-testid="action.testid"
                     :disabled="action.disabled === true"
+                    :aria-labelledby="action.hint === undefined ? undefined : labelId(index)"
                     :aria-describedby="action.hint === undefined ? undefined : hintId(index)"
                     :class="itemClass(action)"
                     @select="choose(action.handler)"
                 >
-                    <ActionLabel :action="action" />
+                    <ActionLabel
+                        :id="action.hint === undefined ? undefined : labelId(index)"
+                        :action="action"
+                    />
                     <span
                         v-if="action.hint !== undefined"
                         :id="hintId(index)"

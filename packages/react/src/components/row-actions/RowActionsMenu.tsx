@@ -130,7 +130,8 @@ function focusPlacedElsewhere(): boolean {
  * zero-size anchor at the point; one menu at a time across every instance (`claimRowMenu`); a
  * scroll that moves its anchor closes it (`scrollClosesRowMenu`); focus goes to the first enabled
  * action as it opens; the kebab speaks for both paths (`aria-expanded`, `aria-controls`); a hint is
- * drawn on the row and referenced by `aria-describedby`; `danger` is the destructive ink.
+ * drawn on the row and referenced by `aria-describedby`, and the row is named by its label alone
+ * (`aria-labelledby`); `danger` is the destructive ink.
  *
  * `open` and `point` are the owner's. A press on the kebab asks for `point` `null` and `open`
  * `true`; a menu opened at a point asks for `point` `null` once it has finished closing.
@@ -405,6 +406,14 @@ export function RowActionsMenu({
     }
 
     /**
+     * A hinted row's label id. The row is named by its label alone (`aria-labelledby`), so the
+     * hint, which it draws beside the label, is its description and not also part of its name.
+     */
+    function labelId(index: number): string {
+        return `${uid}-label-${index}`;
+    }
+
+    /**
      * A link row's press. `onNavigate` or the link door's `navigate` cancels the event, and the
      * engine skips its own select on a cancelled click, so a routed row closes the menu itself;
      * the panel's close hands the focus back as a row the engine selects does.
@@ -416,16 +425,16 @@ export function RowActionsMenu({
     }
 
     /** The label, with the action's glyph before it in one group when it has one (ICONS). */
-    function labelOf(action: RowMenuAction): ReactNode {
+    function labelOf(action: RowMenuAction, id: string | undefined): ReactNode {
         const Icon = action.icon as
             ComponentType<{ className?: string; 'aria-hidden'?: 'true' }> | undefined;
         if (Icon === undefined) {
-            return <span>{action.label}</span>;
+            return <span id={id}>{action.label}</span>;
         }
         return (
             // The glyph at 14px, a little quieter than the label's ink; glyph and label as one
             // group, 10px apart, so a hint still goes to the row's end.
-            <span className="flex items-center gap-2.5">
+            <span id={id} className="flex items-center gap-2.5">
                 <Icon className="size-3.5 shrink-0 opacity-80" aria-hidden="true" />
                 <span>{action.label}</span>
             </span>
@@ -437,6 +446,7 @@ export function RowActionsMenu({
         // of "0" would otherwise collide with the unnamed row at index 0.
         const key = action.testid === undefined ? `i:${index}` : `t:${action.testid}`;
         const describedBy = action.hint === undefined ? undefined : hintId(index);
+        const labelledBy = action.hint === undefined ? undefined : labelId(index);
         if (isLinkAction(action)) {
             const live = action.disabled !== true && menuHref(action.href) !== null;
             const target = live ? action.target : undefined;
@@ -457,6 +467,7 @@ export function RowActionsMenu({
                     asChild
                     data-testid={action.testid}
                     disabled={!live}
+                    aria-labelledby={labelledBy}
                     aria-describedby={describedBy}
                     className={itemClass(action)}
                 >
@@ -467,7 +478,7 @@ export function RowActionsMenu({
                         download={live ? action.download : undefined}
                         onClick={link ? linkPress(link) : undefined}
                     >
-                        {labelOf(action)}
+                        {labelOf(action, labelledBy)}
                         {action.hint !== undefined && (
                             <span id={hintId(index)} className={hintClass(action)}>
                                 {action.hint}
@@ -482,6 +493,7 @@ export function RowActionsMenu({
                 key={key}
                 data-testid={action.testid}
                 disabled={action.disabled === true}
+                aria-labelledby={labelledBy}
                 aria-describedby={describedBy}
                 className={itemClass(action)}
                 onSelect={() => {
@@ -492,7 +504,7 @@ export function RowActionsMenu({
                     action.handler();
                 }}
             >
-                {labelOf(action)}
+                {labelOf(action, labelledBy)}
                 {action.hint !== undefined && (
                     <span id={hintId(index)} className={hintClass(action)}>
                         {action.hint}
