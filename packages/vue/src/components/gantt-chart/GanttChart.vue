@@ -663,7 +663,7 @@ const rows = computed<DrawnRow[]>(() => {
         if (!props.editable || props.onAdd === undefined) return;
         // The "Add a task" row closes each open phase: after its last drawn descendant.
         let at: TreeRow<TreeNavNode> | undefined = row;
-        let next = tree[index + 1];
+        let next: TreeRow<TreeNavNode> | undefined = tree[index + 1];
         const closing: TreeRow<TreeNavNode>[] = [];
         while (
             at !== undefined &&
