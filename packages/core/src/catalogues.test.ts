@@ -72,6 +72,10 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     cronSentenceEvery: 'The sentence is only its day clause, a comma and its frequency in both.',
     presenceName: "An avatar's name is only its two placeholders and a comma in both languages.",
     avatarGroupMore: "A stack's counter is only a plus sign and its count in both languages.",
+    availabilityGridMore:
+        "A crowded day's counter is only a plus sign and its count in both languages.",
+    availabilityGridDayList:
+        "A day list's name is only a person's name and the day, joined by a comma.",
     numericKeypadSubmit: 'A number pad\'s confirm key reads "OK" in German as in English.',
     calendarViewMoved: "A carried event's step is only its day and time, a comma between them.",
     chatListAuthor:
@@ -131,6 +135,10 @@ const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
     cronSentenceEvery: 'The sentence is only its day clause, a comma and its frequency in both.',
     presenceName: "An avatar's name is only its two placeholders and a comma in both languages.",
     avatarGroupMore: "A stack's counter is only a plus sign and its count in both languages.",
+    availabilityGridMore:
+        "A crowded day's counter is only a plus sign and its count in both languages.",
+    availabilityGridDayList:
+        "A day list's name is only a person's name and the day, joined by a comma.",
     numericKeypadSubmit: 'A number pad\'s confirm key reads "OK" in Polish as in English.',
 };
 
@@ -199,6 +207,10 @@ const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
     recurrenceDates: 'The list\'s heading "Dates" is the same word in French and English.',
     presenceName: "An avatar's name is only its two placeholders and a comma in both languages.",
     avatarGroupMore: "A stack's counter is only a plus sign and its count in both languages.",
+    availabilityGridMore:
+        "A crowded day's counter is only a plus sign and its count in both languages.",
+    availabilityGridDayList:
+        "A day list's name is only a person's name and the day, joined by a comma.",
     numericKeypadSubmit: 'A number pad\'s confirm key reads "OK" in French as in English.',
     locationFieldLatitude: 'The field "Latitude" is the same word in French and English.',
     locationFieldLongitude: 'The field "Longitude" is the same word in French and English.',
@@ -260,6 +272,10 @@ const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
     cronInMonths: 'The months clause is "{schedule}, in {months}", "in" the same word in Dutch.',
     presenceName: "An avatar's name is only its two placeholders and a comma in both languages.",
     avatarGroupMore: "A stack's counter is only a plus sign and its count in both languages.",
+    availabilityGridMore:
+        "A crowded day's counter is only a plus sign and its count in both languages.",
+    availabilityGridDayList:
+        "A day list's name is only a person's name and the day, joined by a comma.",
     frameListDetailDetails: 'The pane\'s name "Details" is the same word in Dutch and English.',
     treeNavLoadFailedReason:
         "A failed tree folder said with the caller's words is the name, a colon and the words.",
@@ -331,6 +347,10 @@ const SAME_IN_ROMANIAN_AND_ENGLISH: Record<string, string> = {
     cronSentenceEvery: 'The sentence is only its day clause, a comma and its frequency in both.',
     presenceName: "An avatar's name is only its two placeholders and a comma in both languages.",
     avatarGroupMore: "A stack's counter is only a plus sign and its count in both languages.",
+    availabilityGridMore:
+        "A crowded day's counter is only a plus sign and its count in both languages.",
+    availabilityGridDayList:
+        "A day list's name is only a person's name and the day, joined by a comma.",
     treeNavLoadFailedReason:
         "A failed tree folder said with the caller's words is the name, a colon and the words.",
     numericKeypadSubmit: 'A number pad\'s confirm key reads "OK" in Romanian as in English.',
