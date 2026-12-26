@@ -187,7 +187,7 @@
             "type": "boolean",
             "required": false,
             "default": "true",
-            "description": "With `creatable`, hides the quick-create row while the term equals an option's label (trimmed, case folded); on by default. Off, the row stays, for a list where two entries may share a name.",
+            "description": "With `creatable`, hides the quick-create row while the term equals an option's label (trimmed, and folded as the search folds: case, accents and `ß`, so `muller` equals `Müller`); on by default. Off, the row stays, for a list where two entries may share a name.",
             "kind": "prop",
             "source": "brix"
           },
@@ -489,7 +489,7 @@
             "type": "boolean",
             "required": false,
             "default": "true",
-            "description": "With `creatable`, hides the quick-create row while the term equals an option's label (trimmed, case folded); on by default. Off, the row stays, for a list where two entries may share a name.",
+            "description": "With `creatable`, hides the quick-create row while the term equals an option's label (trimmed, and folded as the search folds: case, accents and `ß`, so `muller` equals `Müller`); on by default. Off, the row stays, for a list where two entries may share a name.",
             "kind": "prop",
             "source": "brix"
           },

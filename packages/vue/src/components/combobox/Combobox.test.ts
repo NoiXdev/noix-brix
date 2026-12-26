@@ -625,6 +625,17 @@ describe('Combobox', () => {
             expect(createRow(wrapper).exists()).toBe(false);
         });
 
+        it('is not offered for a term that names an option without its accents or sharp s', async () => {
+            const withUmlaut = [...options, { id: 4, label: 'Jörg Weißmann' }];
+            for (const term of ['jorg weissmann', 'JÖRG WEISSMANN']) {
+                const wrapper = await typed(term, { options: withUmlaut });
+                expect(createRow(wrapper).exists(), term).toBe(false);
+            }
+            // `oe` is no fold of `ö`, so a near name is still offered.
+            const near = await typed('joerg weissmann', { options: withUmlaut });
+            expect(createRow(near).exists()).toBe(true);
+        });
+
         it('is not offered for an empty or a blank term', async () => {
             const wrapper = await typed('   ');
             expect(createRow(wrapper).exists()).toBe(false);

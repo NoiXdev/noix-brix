@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends string | number = number">
-import { COMBOBOX_LABELS, formatLabel } from '@noix-dev/brix-core';
+import { COMBOBOX_LABELS, foldSearch, formatLabel } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { onClickOutside, useDebounceFn } from '@vueuse/core';
 import { computed, nextTick, ref, useAttrs, useId, watch } from 'vue';
@@ -66,7 +66,10 @@ const props = withDefaults(
             loading?: boolean;
             /** Greys the field out and ignores input. */
             disabled?: boolean;
-            /** Offers a quick-create row for a typed term that matches no option exactly. */
+            /**
+             * Offers a quick-create row for a typed term that matches no option's label exactly,
+             * compared trimmed and folded as the search folds (case, accents and `ß`).
+             */
             creatable?: boolean;
         } & /* @vue-ignore */ Omit<
             FieldPassThrough,
@@ -133,7 +136,7 @@ const showsList = computed(() => open.value && !props.disabled);
 
 /**
  * The quick-create row: offered for a non-empty trimmed term that names no option, compared as
- * `SearchSelect` compares it (trimmed, case folded), and never while the list is loading, which
+ * `SearchSelect` compares it (trimmed, folded as the search folds: `foldSearch`), and never while the list is loading, which
  * draws no rows at all.
  */
 const showCreate = computed(() => {
@@ -141,8 +144,8 @@ const showCreate = computed(() => {
     if (!props.creatable || props.loading || value === '') {
         return false;
     }
-    const needle = value.toLowerCase();
-    return !props.options.some((o) => o.label.toLowerCase() === needle);
+    const needle = foldSearch(value);
+    return !props.options.some((o) => foldSearch(o.label) === needle);
 });
 // The create row sits one past the last option, so the keyboard can land on either.
 const rowCount = computed(() => props.options.length + (showCreate.value ? 1 : 0));

@@ -2,6 +2,7 @@
 import type { PlainButtonPassThrough } from '../../lib/passThrough';
 import {
     SEARCH_SELECT_LABELS,
+    foldSearch,
     formatLabel,
     matchesOption,
     optionSections,
@@ -190,8 +191,9 @@ const props = withDefaults(
             createOnEmpty?: boolean;
             /**
              * With `creatable`, hides the quick-create row while the term equals an option's label
-             * (trimmed, case folded); on by default. Off, the row stays, for a list where two
-             * entries may share a name.
+             * (trimmed, and folded as the search folds: case, accents and `ß`, so `muller` equals
+             * `Müller`); on by default. Off, the row stays, for a list where two entries may share
+             * a name.
              */
             hideCreateOnExactMatch?: boolean;
             /**
@@ -687,8 +689,8 @@ const showCreate = computed(() => {
     if (!props.hideCreateOnExactMatch) {
         return true;
     }
-    const needle = value.toLowerCase();
-    return !props.options.some((o) => o.label.toLowerCase() === needle);
+    const needle = foldSearch(value);
+    return !props.options.some((o) => foldSearch(o.label) === needle);
 });
 
 /** The action rows, or none. */

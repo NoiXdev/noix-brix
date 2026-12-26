@@ -309,6 +309,18 @@ describe('SearchSelect', () => {
         expect(screen.queryByTestId('search-select-create')).toBeNull();
     });
 
+    it('folds the exact match as the search does: accents, the sharp s and case', () => {
+        setup({ creatable: true, options: [...options, { value: 4, label: 'Jörg Weißmann' }] });
+        open();
+        for (const typed of ['jorg weissmann', 'JÖRG WEISSMANN', '  Jorg Weißmann ']) {
+            type(typed);
+            expect(screen.queryByTestId('search-select-create'), typed).toBeNull();
+        }
+        // Only the three folds: `oe` is not `ö`, so a near name is still offered.
+        type('joerg weissmann');
+        expect(screen.queryByTestId('search-select-create')).not.toBeNull();
+    });
+
     it('never offers quick-create when not creatable', () => {
         setup();
         open();
@@ -1826,14 +1838,21 @@ describe('SearchSelect search without accents', () => {
         { value: 2, label: 'Tomas Rivera' },
     ];
 
-    it('lists the accented option for a plain term and still offers to create the plain spelling', () => {
+    it('lists the accented option for a plain term and offers no create row for its spelling', () => {
         setup({ creatable: true, options: customers });
         open();
         type('jana muller');
         const rows = screen.queryAllByTestId(/^search-select-option-/);
         expect(rows).toHaveLength(1);
         expect(rows[0]!.textContent).toContain('Jana Müller');
-        // A different value a person may mean: the existence check does not fold.
+        // The existence check folds as the search does, so the plain spelling names the option.
+        expect(screen.queryByTestId('search-select-create')).toBeNull();
+    });
+
+    it('still offers the plain spelling with hideCreateOnExactMatch off', () => {
+        setup({ creatable: true, options: customers, hideCreateOnExactMatch: false });
+        open();
+        type('jana muller');
         expect(screen.getByTestId('search-select-create').textContent).toContain('jana muller');
     });
 });

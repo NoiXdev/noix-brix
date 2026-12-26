@@ -1,5 +1,6 @@
 import {
     MULTI_SELECT_LABELS,
+    foldSearch,
     formatLabel,
     matchesOption,
     optionSections,
@@ -119,7 +120,10 @@ export type MultiSelectProps = Omit<
     serverFilter?: boolean;
     /** With `serverFilter`, opening the list calls `onSearch` with `''` at once. */
     searchOnOpen?: boolean;
-    /** Offers a quick-create row for a typed term that matches no option exactly. */
+    /**
+     * Offers a quick-create row for a typed term that matches no option's label exactly, compared
+     * trimmed and folded as the search folds (case, accents and `ß`).
+     */
     creatable?: boolean;
     /** Lands on the root, around the box and the reason line. */
     className?: string;
@@ -327,7 +331,7 @@ export function MultiSelect({
     const showCreate =
         creatable &&
         typed !== '' &&
-        !options.some((o) => o.label.toLowerCase() === typed.toLowerCase());
+        !options.some((o) => foldSearch(o.label) === foldSearch(typed));
     const rowCount = loading ? 0 : drawn.length + (showCreate ? 1 : 0);
     const createIndex = showCreate ? drawn.length : -1;
 

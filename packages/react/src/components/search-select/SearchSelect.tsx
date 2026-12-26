@@ -1,5 +1,6 @@
 import {
     SEARCH_SELECT_LABELS,
+    foldSearch,
     formatLabel,
     matchesOption,
     optionSections,
@@ -157,8 +158,8 @@ export type SearchSelectProps = Omit<
     createOnEmpty?: boolean;
     /**
      * With `creatable`, hides the quick-create row while the term equals an option's label
-     * (trimmed, case folded); on by default. Off, the row stays, for a list where two entries may
-     * share a name.
+     * (trimmed, and folded as the search folds: case, accents and `ß`, so `muller` equals
+     * `Müller`); on by default. Off, the row stays, for a list where two entries may share a name.
      */
     hideCreateOnExactMatch?: boolean;
     /**
@@ -518,8 +519,8 @@ export function SearchSelect({
         if (!hideCreateOnExactMatch) {
             return true;
         }
-        const needle = typed.toLowerCase();
-        return !options.some((o) => o.label.toLowerCase() === needle);
+        const needle = foldSearch(typed);
+        return !options.some((o) => foldSearch(o.label) === needle);
     })();
     // Worded only while the row is drawn, so a caller's `createLabel` is not called on every
     // render of a list that offers no row.

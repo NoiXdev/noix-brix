@@ -842,6 +842,14 @@ describe('MorphSelect', () => {
             expect(createRow()).toBeNull();
         });
 
+        it('offers nothing for an entry the list holds with accents and a sharp s', async () => {
+            const held = vi.fn().mockResolvedValue([{ id: 8, label: 'Jörg Weißmann' }]);
+            render(<MorphSelect value={null} types={types} search={held} creatable />);
+            await chooseType('Customer');
+            await typedEntry('JORG WEISSMANN');
+            expect(createRow()).toBeNull();
+        });
+
         it('does not hand creatable or onCreate to the type trigger', () => {
             render(
                 <MorphSelect

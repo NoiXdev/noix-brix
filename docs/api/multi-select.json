@@ -169,7 +169,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Offers a quick-create row for a typed term that matches no option exactly.",
+            "description": "Offers a quick-create row for a typed term that matches no option's label exactly, compared trimmed and folded as the search folds (case, accents and `ß`).",
             "kind": "prop",
             "source": "brix"
           }
@@ -390,7 +390,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Offers a quick-create row for a typed term that matches no option exactly.",
+            "description": "Offers a quick-create row for a typed term that matches no option's label exactly, compared trimmed and folded as the search folds (case, accents and `ß`).",
             "kind": "prop",
             "source": "brix"
           },

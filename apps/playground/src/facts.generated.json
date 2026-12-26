@@ -242,7 +242,7 @@
     "deps": ["@noix-dev/brix-core", "@vueuse/core"],
     "files": 3,
     "fixed": 0,
-    "lines": 1216,
+    "lines": 1230,
     "roles": 19,
     "source": "brix",
     "tests": 1
@@ -734,7 +734,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 901,
+    "lines": 913,
     "roles": 0,
     "source": "brix",
     "tests": 1
@@ -746,7 +746,7 @@
     "deps": ["@noix-dev/brix-core", "@vueuse/core"],
     "files": 6,
     "fixed": 0,
-    "lines": 1883,
+    "lines": 1901,
     "roles": 25,
     "source": "brix",
     "tests": 2
@@ -1060,7 +1060,7 @@
     "deps": ["@noix-dev/brix-core", "@vueuse/core"],
     "files": 10,
     "fixed": 0,
-    "lines": 4807,
+    "lines": 4843,
     "roles": 56,
     "source": "brix",
     "tests": 6

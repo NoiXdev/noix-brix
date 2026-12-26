@@ -374,6 +374,20 @@ describe('MultiSelect', () => {
         expect(onCreate).toHaveBeenCalledWith('Ilse Okafor');
     });
 
+    it('offers no create row for a term that names an option, folded as the search folds', () => {
+        const { input } = render({
+            creatable: true,
+            options: [...mechanics, { value: 'jorg', label: 'Jörg Weißmann' }],
+        });
+        for (const term of ['tomas oyelaran', 'JORG WEISSMANN', ' jörg weißmann ']) {
+            fireEvent.change(input(), { target: { value: term } });
+            expect(document.body.textContent, term).not.toContain('Create “');
+        }
+        // `oe` is no fold of `ö`, so a near name is still offered.
+        fireEvent.change(input(), { target: { value: 'joerg weissmann' } });
+        expect(document.body.textContent).toContain('Create “joerg weissmann”');
+    });
+
     it('draws the loading line and the empty line', () => {
         const { input } = render({ loading: true });
         fireEvent.click(input());

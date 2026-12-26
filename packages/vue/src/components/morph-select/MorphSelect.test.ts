@@ -619,6 +619,18 @@ describe('MorphSelect', () => {
             await typedEntry(wrapper, 'marta lindqvist');
             expect(createRow(wrapper).exists()).toBe(false);
         });
+
+        it('offers nothing for an entry the list holds with accents and a sharp s', async () => {
+            const wrapper = mountInDocument({
+                modelValue: null,
+                types,
+                search: vi.fn().mockResolvedValue([{ id: 8, label: 'Jörg Weißmann' }]),
+                creatable: true,
+            });
+            await chooseType(wrapper, 'Customer');
+            await typedEntry(wrapper, 'JORG WEISSMANN');
+            expect(createRow(wrapper).exists()).toBe(false);
+        });
     });
 
     /*

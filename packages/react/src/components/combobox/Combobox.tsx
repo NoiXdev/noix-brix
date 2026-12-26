@@ -1,4 +1,4 @@
-import { COMBOBOX_LABELS, formatLabel } from '@noix-dev/brix-core';
+import { COMBOBOX_LABELS, foldSearch, formatLabel } from '@noix-dev/brix-core';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type {
     ChangeEvent,
@@ -60,7 +60,10 @@ export type ComboboxProps<T extends string | number = number> = Omit<
     loading?: boolean;
     /** Greys the field out and ignores input. */
     disabled?: boolean;
-    /** Offers a quick-create row for a typed term that matches no option exactly. */
+    /**
+     * Offers a quick-create row for a typed term that matches no option's label exactly, compared
+     * trimmed and folded as the search folds (case, accents and `ß`).
+     */
     creatable?: boolean;
     /**
      * The glyph on the clear button. Anything that draws nothing (`undefined`, `null`, `false`,
@@ -148,14 +151,14 @@ export function Combobox<T extends string | number = number>({
     const scrollToActive = useRef(false);
 
     // The quick-create row: offered for a non-empty trimmed term that names no option, compared as
-    // `SearchSelect` compares it (trimmed, case folded), and never while the list is loading, which
+    // `SearchSelect` compares it (trimmed, folded as the search folds: `foldSearch`), and never while the list is loading, which
     // draws no rows at all. It sits one past the last option, so the keyboard can land on either.
     const typedTerm = term.trim();
     const showCreate =
         creatable &&
         !loading &&
         typedTerm !== '' &&
-        !options.some((o) => o.label.toLowerCase() === typedTerm.toLowerCase());
+        !options.some((o) => foldSearch(o.label) === foldSearch(typedTerm));
     const rowCount = options.length + (showCreate ? 1 : 0);
     const createIndex = showCreate ? options.length : -1;
     const createText = formatLabel(labels.createOption, { term: typedTerm });

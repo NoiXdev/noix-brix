@@ -239,6 +239,26 @@ describe('SearchSelect', () => {
         expect(wrapper.find('[data-testid="search-select-create"]').exists()).toBe(false);
     });
 
+    it('folds the exact match as the search does: accents, the sharp s and case', async () => {
+        const wrapper = mount(SearchSelect, {
+            props: {
+                modelValue: null,
+                options: [...options, { value: 4, label: 'Jörg Weißmann' }],
+                creatable: true,
+            },
+        });
+        await openMenu(wrapper);
+        for (const typed of ['jorg weissmann', 'JÖRG WEISSMANN', '  Jorg Weißmann ']) {
+            await search(wrapper).setValue(typed);
+            expect(wrapper.find('[data-testid="search-select-create"]').exists(), typed).toBe(
+                false,
+            );
+        }
+        // Only the three folds: `oe` is not `ö`, so a near name is still offered.
+        await search(wrapper).setValue('joerg weissmann');
+        expect(wrapper.find('[data-testid="search-select-create"]').exists()).toBe(true);
+    });
+
     it('never offers quick-create when not creatable', async () => {
         const wrapper = mount(SearchSelect, { props: { modelValue: null, options } });
         await openMenu(wrapper);
@@ -1646,7 +1666,7 @@ describe('SearchSelect search without accents', () => {
         { value: 2, label: 'Tomas Rivera' },
     ];
 
-    it('lists the accented option for a plain term and still offers to create the plain spelling', async () => {
+    it('lists the accented option for a plain term and offers no create row for its spelling', async () => {
         const wrapper = mount(SearchSelect, {
             props: { modelValue: null, options: customers, creatable: true },
         });
@@ -1656,7 +1676,21 @@ describe('SearchSelect search without accents', () => {
         expect(wrapper.get('[data-testid^="search-select-option-"]').text()).toContain(
             'Jana Müller',
         );
-        // A different value a person may mean: the existence check does not fold.
+        // The existence check folds as the search does, so the plain spelling names the option.
+        expect(wrapper.find('[data-testid="search-select-create"]').exists()).toBe(false);
+    });
+
+    it('still offers the plain spelling with hideCreateOnExactMatch off', async () => {
+        const wrapper = mount(SearchSelect, {
+            props: {
+                modelValue: null,
+                options: customers,
+                creatable: true,
+                hideCreateOnExactMatch: false,
+            },
+        });
+        await openMenu(wrapper);
+        await search(wrapper).setValue('jana muller');
         expect(wrapper.get('[data-testid="search-select-create"]').text()).toContain('jana muller');
     });
 });

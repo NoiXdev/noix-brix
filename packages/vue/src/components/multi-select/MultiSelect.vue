@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
     MULTI_SELECT_LABELS,
+    foldSearch,
     formatLabel,
     matchesOption,
     optionSections,
@@ -136,7 +137,10 @@ const props = withDefaults(
             serverFilter?: boolean;
             /** With `serverFilter`, opening the list emits `search` with `''` at once. */
             searchOnOpen?: boolean;
-            /** Offers a quick-create row for a typed term that matches no option exactly. */
+            /**
+             * Offers a quick-create row for a typed term that matches no option's label exactly,
+             * compared trimmed and folded as the search folds (case, accents and `ß`).
+             */
             creatable?: boolean;
             class?: HTMLAttributes['class'];
         } & /* @vue-ignore */ Omit<
@@ -295,8 +299,8 @@ const showCreate = computed(() => {
     if (!props.creatable || value === '') {
         return false;
     }
-    const needle = value.toLowerCase();
-    return !props.options.some((o) => o.label.toLowerCase() === needle);
+    const needle = foldSearch(value);
+    return !props.options.some((o) => foldSearch(o.label) === needle);
 });
 const rowCount = computed(() =>
     props.loading ? 0 : drawn.value.length + (showCreate.value ? 1 : 0),
