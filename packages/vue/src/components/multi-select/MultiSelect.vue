@@ -307,7 +307,12 @@ const [DefineRow, ReuseRow] = createReusableTemplate<{
     index: number;
 }>({ inheritAttrs: false });
 
-const emitSearch = useDebounceFn((value: string) => emit('search', value), 250);
+// A search still waiting for a term that is gone is dropped: a create empties the term while the
+// list stays open, and the old term's answer, sent after it, would narrow the list to text nobody
+// sees. The React family reads its latest render the same way.
+const emitSearch = useDebounceFn((value: string) => {
+    if (value === term.value) emit('search', value);
+}, 250);
 
 // The panel is fixed and placed against the box, as `SearchSelect` places its panel.
 const placed = ref({ left: 0, top: 0, width: 0 });

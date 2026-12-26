@@ -410,6 +410,18 @@ describe('SearchSelect', () => {
         expect(onSearch).toHaveBeenLastCalledWith('an');
     });
 
+    it('reports no search for the old term after a pick inside the window', () => {
+        vi.useFakeTimers();
+        const { onSearch } = setup({ serverFilter: true });
+        open();
+        type('Pri');
+        fireEvent.click(screen.getByTestId('search-select-option-3'));
+        act(() => {
+            vi.advanceTimersByTime(300);
+        });
+        expect(onSearch).not.toHaveBeenCalled();
+    });
+
     it('reports no search when it filters locally', () => {
         vi.useFakeTimers();
         const { onSearch } = setup();

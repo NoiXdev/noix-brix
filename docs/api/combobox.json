@@ -104,7 +104,7 @@
           {
             "name": "search",
             "payload": "term: string",
-            "description": "The text typed, debounced by a quarter of a second.",
+            "description": "The text typed, debounced by a quarter of a second. A pick, a create or a clear drops the one still waiting, which is for text the field no longer shows. A search reported before that stays the last one sent, so a caller that filters its options by the term resets them on `update:modelValue` and `create`.",
             "source": "brix"
           },
           {
@@ -189,7 +189,7 @@
             "type": "(term: string) => void",
             "required": false,
             "default": null,
-            "description": "The text typed, debounced by a quarter of a second.",
+            "description": "The text typed, debounced by a quarter of a second. A pick, a create or a clear drops the one still waiting, which is for text the field no longer shows. A search reported before that stays the last one sent, so a caller that filters its options by the term resets them on `onValueChange` and `onCreate`.",
             "kind": "callback",
             "source": "brix"
           },

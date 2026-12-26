@@ -350,6 +350,34 @@ describe('TagInput', () => {
         expect(onSearch).toHaveBeenLastCalledWith('wh');
     });
 
+    it('reports no search for the old term after a paste commits it inside the window', () => {
+        vi.useFakeTimers();
+        const onSearch = vi.fn();
+        const { input, onValueChange } = render({ suggestions: [], serverFilter: true, onSearch });
+        type(input(), 'wh');
+        paste(input(), 'eel,brake-pads,');
+        act(() => vi.advanceTimersByTime(250));
+        expect(onValueChange).toHaveBeenLastCalledWith(['wheel', 'brake-pads']);
+        expect(onSearch).not.toHaveBeenCalled();
+    });
+
+    it('reports no search for the old term after a paste leaves a refused part', () => {
+        vi.useFakeTimers();
+        const onSearch = vi.fn();
+        const { input, onValueChange } = render({
+            suggestions: [],
+            serverFilter: true,
+            validate,
+            onSearch,
+        });
+        type(input(), 'wh');
+        paste(input(), 'eel,Brake');
+        act(() => vi.advanceTimersByTime(250));
+        expect(onValueChange).toHaveBeenLastCalledWith(['wheel']);
+        expect(input().value).toBe('Brake');
+        expect(onSearch).not.toHaveBeenCalled();
+    });
+
     it('takes everything out of use when disabled, and draws static chips when read only', () => {
         const off = render({ value: ['warranty'], disabled: true });
         expect(off.input().disabled).toBe(true);

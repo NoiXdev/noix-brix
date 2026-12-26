@@ -320,6 +320,32 @@ describe('TagInput', () => {
         expect(host.emitted('search')?.at(-1)).toEqual(['wh']);
     });
 
+    it('reports no search for the old term after a paste commits it inside the window', async () => {
+        vi.useFakeTimers();
+        const { wrapper, changes } = render({ suggestions: [], serverFilter: true });
+        await type(wrapper, 'wh');
+        await paste(wrapper, 'eel,brake-pads,');
+        vi.advanceTimersByTime(250);
+        expect(changes.at(-1)).toEqual(['wheel', 'brake-pads']);
+        expect(wrapper.findComponent(TagInput).emitted('search')).toBeUndefined();
+    });
+
+    it('reports no search for the old term after a paste leaves a refused part', async () => {
+        vi.useFakeTimers();
+        const { wrapper, changes, input } = render({
+            suggestions: [],
+            serverFilter: true,
+            validate,
+        });
+        await type(wrapper, 'wh');
+        await paste(wrapper, 'eel,Brake');
+        await nextTick();
+        vi.advanceTimersByTime(250);
+        expect(changes.at(-1)).toEqual(['wheel']);
+        expect(input().element.value).toBe('Brake');
+        expect(wrapper.findComponent(TagInput).emitted('search')).toBeUndefined();
+    });
+
     it('takes everything out of use when disabled, and draws static chips when read only', async () => {
         const off = render({ modelValue: ['warranty'], disabled: true });
         expect(off.input().attributes('disabled')).toBeDefined();

@@ -1132,3 +1132,80 @@ describe('Combobox types', () => {
         expect(written).toHaveLength(3);
     });
 });
+
+describe('Combobox: a pick, a clear or a create cancels the search on its way', () => {
+    function wait(): void {
+        act(() => {
+            vi.advanceTimersByTime(300);
+        });
+    }
+
+    it('reports no search for the old term after a pick inside the window', () => {
+        vi.useFakeTimers();
+        const onSearch = vi.fn();
+        const onValueChange = vi.fn();
+        render(<Host onSearch={onSearch} onValueChange={onValueChange} />);
+        fireEvent.change(input(), { target: { value: 'Pri' } });
+        fireEvent.click(option(3));
+        wait();
+
+        expect(onValueChange).toHaveBeenLastCalledWith(3);
+        expect(onSearch).not.toHaveBeenCalled();
+    });
+
+    it('reports no search for the old term after a clear inside the window', () => {
+        vi.useFakeTimers();
+        const onSearch = vi.fn();
+        const onValueChange = vi.fn();
+        render(
+            <Combobox
+                defaultValue={2}
+                options={options}
+                onSearch={onSearch}
+                onValueChange={onValueChange}
+            />,
+        );
+        fireEvent.change(input(), { target: { value: 'Tomas Riveraq' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+        wait();
+
+        expect(onValueChange).toHaveBeenLastCalledWith(null);
+        expect(onSearch).not.toHaveBeenCalled();
+    });
+
+    it('reports no search for the old term after a create inside the window', () => {
+        vi.useFakeTimers();
+        const onSearch = vi.fn();
+        const onCreate = vi.fn();
+        render(<Host creatable onSearch={onSearch} onCreate={onCreate} />);
+        fireEvent.change(input(), { target: { value: 'Wheel truing' } });
+        fireEvent.click(screen.getByTestId('combobox-create'));
+        wait();
+
+        expect(onCreate).toHaveBeenLastCalledWith('Wheel truing');
+        expect(onSearch).not.toHaveBeenCalled();
+    });
+
+    it('reports no search after a clear inside the window, also for text emptied to nothing', () => {
+        vi.useFakeTimers();
+        const onSearch = vi.fn();
+        render(<Combobox defaultValue={2} options={options} onSearch={onSearch} />);
+        fireEvent.change(input(), { target: { value: '' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+        wait();
+
+        expect(onSearch).not.toHaveBeenCalled();
+    });
+
+    it('still reports the term a closed list keeps, after Escape', () => {
+        vi.useFakeTimers();
+        const onSearch = vi.fn();
+        render(<Host onSearch={onSearch} />);
+        fireEvent.change(input(), { target: { value: 'Pri' } });
+        key('Escape');
+        wait();
+
+        expect(onSearch).toHaveBeenCalledTimes(1);
+        expect(onSearch).toHaveBeenLastCalledWith('Pri');
+    });
+});

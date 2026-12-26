@@ -34,7 +34,12 @@ export type ComboboxProps<T extends string | number = number> = Omit<
     defaultValue?: T | null;
     /** The chosen option's id, or `null` when the field is cleared. */
     onValueChange?: (id: T | null) => void;
-    /** The text typed, debounced by a quarter of a second. */
+    /**
+     * The text typed, debounced by a quarter of a second. A pick, a create or a clear drops the
+     * one still waiting, which is for text the field no longer shows. A search reported before
+     * that stays the last one sent, so a caller that filters its options by the term resets
+     * them on `onValueChange` and `onCreate`.
+     */
     onSearch?: (term: string) => void;
     /** The term typed in the quick-create row's offer, trimmed, when that row is chosen. */
     onCreate?: (term: string) => void;
@@ -194,7 +199,15 @@ export function Combobox<T extends string | number = number>({
     const onRow = activeOption !== undefined || (activeIndex >= 0 && activeIndex === createIndex);
     const activeDescendant = showsList && onRow ? optionId(activeIndex) : undefined;
 
-    const emitSearch = useDebouncedCallback((typed: string) => onSearch?.(typed), 250);
+    // A pick, a create and a clear set the field's text, so the search still waiting from the
+    // typing before them is dropped: sent after them, it would narrow the caller's list to text
+    // nobody sees. Each of the three moves this count on, and a search typed under an older count
+    // is not sent, whatever its term (also one emptied to ''), as the Vue family's cancel does.
+    // Escape and a focus move close the list but keep the term, and its search is still reported.
+    const searchRun = useRef(0);
+    const emitSearch = useDebouncedCallback((typed: string, run: number) => {
+        if (run === searchRun.current) onSearch?.(typed);
+    }, 250);
 
     // The highlighted row follows the keyboard into view. Only a key asks for it: a row the
     // pointer is over is already where the pointer is.
@@ -217,7 +230,7 @@ export function Combobox<T extends string | number = number>({
         setTerm(next);
         setOpen(true);
         setActiveIndex(-1);
-        emitSearch(next);
+        emitSearch(next, searchRun.current);
     }
     function show(): void {
         if (disabled) return;
@@ -228,16 +241,19 @@ export function Combobox<T extends string | number = number>({
         setActiveIndex(-1);
     }
     function pick(option: Option<T>): void {
+        searchRun.current += 1;
         setModel(option.id);
         close();
         setTerm('');
     }
     function create(): void {
+        searchRun.current += 1;
         onCreate?.(typedTerm);
         close();
         setTerm('');
     }
     function clear(): void {
+        searchRun.current += 1;
         setModel(null);
         setTerm('');
         // The button disappears with the value; keep the keyboard where it was.

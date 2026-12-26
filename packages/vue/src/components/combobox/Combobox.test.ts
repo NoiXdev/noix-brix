@@ -780,3 +780,63 @@ describe('Combobox types', () => {
         expect(written).toHaveLength(3);
     });
 });
+
+describe('Combobox: a pick, a clear or a create cancels the search on its way', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('reports no search for the old term after a pick inside the window', async () => {
+        vi.useFakeTimers();
+        const wrapper = mountInDocument();
+        await wrapper.get('[role="combobox"]').setValue('Pri');
+        await wrapper.get('[data-testid="combobox-option-3"]').trigger('click');
+        vi.advanceTimersByTime(300);
+
+        expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([3]);
+        expect(wrapper.emitted('search')).toBeUndefined();
+    });
+
+    it('reports no search for the old term after a clear inside the window', async () => {
+        vi.useFakeTimers();
+        const wrapper = mountInDocument({ modelValue: 2 });
+        await wrapper.get('[role="combobox"]').setValue('Tomas Riveraq');
+        await wrapper.get('[data-slot="combobox-clear"]').trigger('click');
+        vi.advanceTimersByTime(300);
+
+        expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([null]);
+        expect(wrapper.emitted('search')).toBeUndefined();
+    });
+
+    it('reports no search for the old term after a create inside the window', async () => {
+        vi.useFakeTimers();
+        const wrapper = mountInDocument({ creatable: true });
+        await wrapper.get('[role="combobox"]').setValue('Wheel truing');
+        await wrapper.get('[data-testid="combobox-create"]').trigger('click');
+        vi.advanceTimersByTime(300);
+
+        expect(wrapper.emitted('create')!.at(-1)).toEqual(['Wheel truing']);
+        expect(wrapper.emitted('search')).toBeUndefined();
+    });
+
+    it('reports no search after a clear inside the window, also for text emptied to nothing', async () => {
+        vi.useFakeTimers();
+        const wrapper = mountInDocument({ modelValue: 2 });
+        await wrapper.get('[role="combobox"]').setValue('');
+        await wrapper.get('[data-slot="combobox-clear"]').trigger('click');
+        vi.advanceTimersByTime(300);
+
+        expect(wrapper.emitted('search')).toBeUndefined();
+    });
+
+    it('still reports the term a closed list keeps, after Escape', async () => {
+        vi.useFakeTimers();
+        const wrapper = mountInDocument();
+        const input = wrapper.get('[role="combobox"]');
+        await input.setValue('Pri');
+        await input.trigger('keydown', { key: 'Escape' });
+        vi.advanceTimersByTime(300);
+
+        expect(wrapper.emitted('search')).toEqual([['Pri']]);
+    });
+});

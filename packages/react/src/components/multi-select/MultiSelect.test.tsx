@@ -374,6 +374,35 @@ describe('MultiSelect', () => {
         expect(onCreate).toHaveBeenCalledWith('Ilse Okafor');
     });
 
+    it('reports no search for the old term after a create inside the window', () => {
+        vi.useFakeTimers();
+        const onCreate = vi.fn();
+        const onSearch = vi.fn();
+        const { input } = render({ creatable: true, serverFilter: true, onCreate, onSearch });
+        fireEvent.change(input(), { target: { value: 'Ilse Okafor' } });
+        // The list is the caller's under `serverFilter`, so the create row is the last one.
+        fireEvent.keyDown(input(), { key: 'ArrowUp' });
+        fireEvent.keyDown(input(), { key: 'Enter' });
+        act(() => {
+            vi.advanceTimersByTime(260);
+        });
+        expect(onCreate).toHaveBeenCalledWith('Ilse Okafor');
+        expect(onSearch).not.toHaveBeenCalled();
+    });
+
+    it('still reports the term a pick keeps, since a pick leaves the term in place', () => {
+        vi.useFakeTimers();
+        const onSearch = vi.fn();
+        const { input } = render({ serverFilter: true, onSearch });
+        fireEvent.change(input(), { target: { value: 'Mara' } });
+        fireEvent.click(option('Mara Linden'));
+        act(() => {
+            vi.advanceTimersByTime(260);
+        });
+        expect(onSearch).toHaveBeenCalledTimes(1);
+        expect(onSearch).toHaveBeenCalledWith('Mara');
+    });
+
     it('offers no create row for a term that names an option, folded as the search folds', () => {
         const { input } = render({
             creatable: true,

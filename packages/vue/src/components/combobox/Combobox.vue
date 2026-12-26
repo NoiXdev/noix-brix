@@ -56,7 +56,12 @@ const props = withDefaults(
 const emit = defineEmits<{
     /** The chosen option's id, or `null` when the field is cleared. */
     (e: 'update:modelValue', id: T | null): void;
-    /** The text typed, debounced by a quarter of a second. */
+    /**
+     * The text typed, debounced by a quarter of a second. A pick, a create or a clear drops the
+     * one still waiting, which is for text the field no longer shows. A search reported before
+     * that stays the last one sent, so a caller that filters its options by the term resets
+     * them on `update:modelValue` and `create`.
+     */
     (e: 'search', term: string): void;
     /** The term typed in the quick-create row's offer, trimmed, when that row is chosen. */
     (e: 'create', term: string): void;
@@ -161,17 +166,23 @@ function close(): void {
     open.value = false;
     activeIndex.value = -1;
 }
+// A pick, a create and a clear set the field's text, so the search still waiting is for a term
+// that is gone: sent after them, it would narrow the caller's list to text nobody sees. Escape
+// and a focus move close the list but keep the term, and its search is still reported.
 function pick(option: Option): void {
+    emitSearch.cancel();
     emit('update:modelValue', option.id);
     close();
     term.value = '';
 }
 function create(): void {
+    emitSearch.cancel();
     emit('create', term.value.trim());
     close();
     term.value = '';
 }
 function clear(): void {
+    emitSearch.cancel();
     emit('update:modelValue', null);
     term.value = '';
     // The button disappears with the value; keep the keyboard where it was.

@@ -423,6 +423,37 @@ describe('MultiSelect', () => {
         expect(wrapper.findComponent(MultiSelect).emitted('create')).toEqual([['Ilse Okafor']]);
     });
 
+    it('reports no search for the old term after a create inside the window', async () => {
+        vi.useFakeTimers();
+        try {
+            const { wrapper, input } = render({ creatable: true, serverFilter: true });
+            const field = wrapper.findComponent(MultiSelect);
+            await input().setValue('Ilse Okafor');
+            // The list is the caller's under `serverFilter`, so the create row is the last one.
+            await input().trigger('keydown', { key: 'ArrowUp' });
+            await input().trigger('keydown', { key: 'Enter' });
+            vi.advanceTimersByTime(260);
+            expect(field.emitted('create')).toEqual([['Ilse Okafor']]);
+            expect(field.emitted('search')).toBeUndefined();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('still reports the term a pick keeps, since a pick leaves the term in place', async () => {
+        vi.useFakeTimers();
+        try {
+            const { wrapper, input } = render({ serverFilter: true });
+            const field = wrapper.findComponent(MultiSelect);
+            await input().setValue('Mara');
+            await option(wrapper, 'Mara Linden').trigger('click');
+            vi.advanceTimersByTime(260);
+            expect(field.emitted('search')).toEqual([['Mara']]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('offers no create row for a term that names an option, folded as the search folds', async () => {
         const { wrapper, input } = render({
             creatable: true,

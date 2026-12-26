@@ -373,6 +373,23 @@ describe('SearchSelect', () => {
         vi.useRealTimers();
     });
 
+    it('reports no search for the old term after a pick inside the window', async () => {
+        vi.useFakeTimers();
+        try {
+            const wrapper = mount(SearchSelect, {
+                props: { modelValue: null, options, serverFilter: true },
+            });
+            await openMenu(wrapper);
+            await search(wrapper).setValue('Pri');
+            await wrapper.get('[data-testid="search-select-option-3"]').trigger('click');
+            vi.advanceTimersByTime(300);
+            expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([3]);
+            expect(wrapper.emitted('search')).toBeUndefined();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     describe('with the keyboard', () => {
         it('opens from the trigger with ArrowDown and ArrowUp, and puts focus in the search field', async () => {
             for (const key of ['ArrowDown', 'ArrowUp']) {
