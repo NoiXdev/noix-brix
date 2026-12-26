@@ -23,7 +23,13 @@ export interface ConfirmDialogProps {
     cancelLabel?: string;
     /** `danger` paints the confirm button destructive and makes the dialog an alert dialog. */
     tone?: 'default' | 'danger';
-    /** Locks both buttons so a second click cannot send a second request. */
+    /**
+     * A request the confirmation started is running. The confirm button turns busy (`Button`'s
+     * `loading`: a spinner, `aria-busy` and `aria-disabled`, focusable, at full strength) and
+     * refuses a second press; it is not natively disabled, so match it with `[data-loading]` or
+     * `[aria-busy=true]`, not `:disabled`. Cancel is disabled, and Escape and a press outside do
+     * nothing.
+     */
     busy?: boolean;
     /** A refusal from the server. Shown in place; the dialog stays open. */
     error?: string | null;

@@ -95,7 +95,7 @@ describe('the confirm dialog page', () => {
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
         fireEvent.click(at('confirm-dialog-confirm')!);
-        expect((at('confirm-dialog-confirm') as HTMLButtonElement).disabled).toBe(true);
+        expect(at('confirm-dialog-confirm')?.getAttribute('aria-busy')).toBe('true');
         expect((at('confirm-dialog-cancel') as HTMLButtonElement).disabled).toBe(true);
 
         await act(async () => {
@@ -143,7 +143,7 @@ describe('the confirm dialog page', () => {
         expect(document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe(
             '32',
         );
-        expect((at('confirm-dialog-confirm') as HTMLButtonElement).disabled).toBe(true);
+        expect(at('confirm-dialog-confirm')?.getAttribute('aria-busy')).toBe('true');
 
         await act(async () => {
             vi.advanceTimersByTime(80 * 26 + 400);

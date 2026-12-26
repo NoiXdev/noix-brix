@@ -197,12 +197,26 @@ describe('ConfirmDialog', () => {
         wrapper.unmount();
     });
 
-    /** Both, so a second click cannot send a second delete. */
-    it('locks both buttons while the action runs', async () => {
-        const wrapper = await open({ busy: true });
+    /**
+     * Both, so a second click cannot send a second delete. The confirm button is busy, not
+     * natively disabled, so the focus of the reader who pressed it stays on it.
+     */
+    it('locks both buttons while the action runs, the confirm one busy and focusable', async () => {
+        const wrapper = await open({ busy: true, error: null });
 
-        expect(confirmButton().disabled).toBe(true);
+        expect(confirmButton().disabled).toBe(false);
+        expect(confirmButton().getAttribute('aria-disabled')).toBe('true');
+        expect(confirmButton().getAttribute('aria-busy')).toBe('true');
+        expect(confirmButton().hasAttribute('data-loading')).toBe(true);
+        expect(confirmButton().querySelector('[data-slot="spinner"]')).not.toBeNull();
         expect(cancelButton().disabled).toBe(true);
+
+        confirmButton().click();
+        confirmButton().dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        );
+        await flushPromises();
+        expect(wrapper.emitted('confirm')).toBeUndefined();
         wrapper.unmount();
     });
 

@@ -2067,6 +2067,16 @@ an approximation with another radius, padding, width, edge and title colour), th
 own duration, was added. The owner confirmed that correction on 2026-12-07. The approved progress
 line in the dialog, its bar and its count, is unchanged. The seventh toast draws the countdown tone below, which the owner confirmed afterwards.
 
+**The busy confirm button, by the owner's decision of 2026-12-26.** Item 6 draws the buttons
+disabled while `busy`. Since that decision the confirm button draws busy as `Button`'s `loading`
+does: a spinner before its label, at full strength rather than faded, with `aria-busy` and
+`aria-disabled`, and still focusable, so the focus of the reader who pressed it stays there and
+can return there after a refusal (issues 246 and 247). Its label at the default size gains about
+20px. Cancel stays disabled unless `cancelWhileBusy` keeps it live. A dialog given a `progress`
+therefore shows two busy cues: the spinner says the action the reader pressed is running, and the
+line in the body says how far it is. Neither is a new pairing: the spinner is the button's own ink
+on its own fill, and the line is the one recorded above.
+
 Under `prefers-reduced-motion` the countdown bar is not drawn, so the record's countdown bars
 disappear for a reader who has it set. An indeterminate bar stands still and a measured bar is
 drawn.

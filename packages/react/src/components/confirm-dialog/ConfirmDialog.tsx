@@ -50,7 +50,13 @@ export type ConfirmDialogProps = Omit<
     cancelLabel?: string;
     /** `danger` paints the confirm button destructive and makes the dialog an alert dialog. */
     tone?: 'default' | 'danger';
-    /** Locks both buttons so a second click cannot send a second request. */
+    /**
+     * A request the confirmation started is running. The confirm button turns busy (`Button`'s
+     * `loading`: a spinner, `aria-busy` and `aria-disabled`, focusable, at full strength) and
+     * refuses a second press; it is not natively disabled, so match it with `[data-loading]` or
+     * `[aria-busy=true]`, not `:disabled`. Cancel is disabled, and Escape and a press outside do
+     * nothing.
+     */
     busy?: boolean;
     /** A refusal from the server. Shown in place; the dialog stays open. */
     error?: string | null;
@@ -106,6 +112,13 @@ const NOTE_LINE = 'col-start-2';
  *   alert dialog is announced as one. It is written after the consumer's attributes, so it wins
  *   over a `role` passed here. A neutral confirmation passes no role at all and keeps the
  *   engine's `dialog`, so a consumer's own `role` stands there.
+ *
+ * BUSY. While `busy` the confirm button is `Button`'s `loading`, not natively disabled: it carries
+ * `aria-busy`, `aria-disabled` and `data-loading`, draws a spinner before its label, stays
+ * focusable and at full strength, and refuses every press, so the focus of the reader who pressed
+ * it stays on it. A caller that found the busy button with `:disabled`, `[disabled]` or
+ * `toBeDisabled()` finds nothing now: it matches `[data-loading]`, `[aria-busy=true]` or
+ * `toHaveAttribute('aria-disabled', 'true')` instead. Cancel is natively disabled while busy.
  *
  * FOCUS. Enter must not delete. The engine hands the focus to the first focusable element of
  * the content when it opens; here that event is cancelled and the focus goes to Cancel, the way
@@ -237,7 +250,7 @@ export function ConfirmDialog({
                         type="button"
                         variant={tone === 'danger' ? 'destructive-solid' : 'default'}
                         data-testid="confirm-dialog-confirm"
-                        disabled={busy}
+                        loading={busy}
                         onClick={() => answer(() => onConfirm?.())}
                     >
                         {confirmLabel ?? labels.confirm}

@@ -34,6 +34,13 @@ import type { ConfirmDialogProps } from './props';
  *   prop; reka binds its own `dialog` before the consumer's attributes, so this wins). A
  *   neutral confirmation keeps reka's `dialog`.
  *
+ * BUSY. While `busy` the confirm button is `Button`'s `loading`, not natively disabled: it carries
+ * `aria-busy`, `aria-disabled` and `data-loading`, draws a spinner before its label, stays
+ * focusable and at full strength, and refuses every press, so the focus of the reader who pressed
+ * it stays on it. A caller that found the busy button with `:disabled`, `[disabled]` or
+ * `toBeDisabled()` finds nothing now: it matches `[data-loading]`, `[aria-busy=true]` or
+ * `toHaveAttribute('aria-disabled', 'true')` instead. Cancel is natively disabled while busy.
+ *
  * A DOUBLE PRESS. A press of either button that reports shuts out the next one for 500 ms
  * (`CONFIRM_GUARD_MS`), or until the dialog closes or is opened again, whichever comes first.
  * Two presses in one tick are one report because the caller's `busy` cannot lock the buttons
@@ -260,7 +267,7 @@ const dialogBindings = (): Record<string, unknown> =>
                 type="button"
                 :variant="props.tone === 'danger' ? 'destructive-solid' : 'default'"
                 data-testid="confirm-dialog-confirm"
-                :disabled="props.busy"
+                :loading="props.busy"
                 @click="answer(() => emit('confirm'))"
             >
                 {{ props.confirmLabel ?? labels.confirm }}

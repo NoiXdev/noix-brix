@@ -123,11 +123,22 @@ describe('ConfirmDialog', () => {
         expect(byTestId('confirm-dialog-error')).toBeNull();
     });
 
-    // Both, so a second click cannot send a second delete.
-    it('locks both buttons while the action runs', async () => {
-        await open({ busy: true });
-        expect(confirmButton().disabled).toBe(true);
+    // Both, so a second click cannot send a second delete. The confirm button is busy, not
+    // natively disabled, so the focus of the reader who pressed it stays on it.
+    it('locks both buttons while the action runs, the confirm one busy and focusable', async () => {
+        const onConfirm = vi.fn();
+        await open({ busy: true, onConfirm });
+        expect(confirmButton().disabled).toBe(false);
+        expect(confirmButton().getAttribute('aria-disabled')).toBe('true');
+        expect(confirmButton().getAttribute('aria-busy')).toBe('true');
+        expect(confirmButton().hasAttribute('data-loading')).toBe(true);
+        expect(confirmButton().querySelector('[data-slot="spinner"]')).not.toBeNull();
         expect(cancelButton().disabled).toBe(true);
+
+        fireEvent.click(confirmButton());
+        fireEvent.keyDown(confirmButton(), { key: 'Enter' });
+        await settle();
+        expect(onConfirm).not.toHaveBeenCalled();
     });
 
     it('does not let Escape or a press outside dismiss it while the action runs', async () => {
@@ -391,14 +402,14 @@ describe('ConfirmDialog', () => {
             );
         }
 
-        it('emits once when the caller locks it on the first press: the second press meets a disabled button', async () => {
+        it('emits once when the caller locks it on the first press: the second press meets a busy button', async () => {
             const onConfirm = vi.fn();
             render(<Caller onConfirm={onConfirm} />);
             await settle();
 
             fireEvent.click(confirmButton());
             await settle();
-            expect(confirmButton().disabled).toBe(true);
+            expect(confirmButton().getAttribute('aria-busy')).toBe('true');
             fireEvent.click(confirmButton());
             fireEvent.click(confirmButton());
             await settle();
