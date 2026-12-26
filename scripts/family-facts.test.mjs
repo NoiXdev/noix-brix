@@ -114,6 +114,7 @@ describe('familyFacts, over the real tree', () => {
             'numeric-keypad',
             'page-header',
             'pagination',
+            'pie-chart',
             'pin-field',
             'point-map',
             'popover-panel',
