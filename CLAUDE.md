@@ -2112,7 +2112,7 @@ which is why the proof asserts one copy in its Vue, React and Nuxt applications.
 It also means the `exports` map **is** the public API, that a syntax a consumer's toolchain
 cannot read is a breaking change, and that `src/index.ts` is the only door for the families in the barrel and **not** for
 eighteen — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
-from the number written here before, because it was stale by three the first time anyone checked.
+from the number written here before, because it was stale by three the first time anyone checked. One more entry is a door but not a family's: `./icons` (`src/icons.ts`) re-exports every glyph of the internal `icon/` directory, name for name, and nothing else (ADR 0013's amendment of 2026-12-26). It sits outside `components/`, so the directory stays internal: no family file, no page, no facts bar of its own, and the barrel still exports no glyph. Its glyphs are documented as the "Icons" group of `docs/api/reference/functions.json`, the server suites list it in `NOT_A_DOOR` (`examples/serverHarness.ts`), and the first proof applications import one glyph from it in each package. `pnpm parity:check` holds the two packages' doors to the same names (`iconsParity` in `scripts/parity-check.mjs`), and the icon suites pin the glyphs whose docblocks name a deviation from the 2px, no-fill drawing (`BoldIcon`, `ListIcon`, `MailDotIcon`).
 `DatePicker`, `DateRangePicker` and `DateTimePicker` ship as `@noix-dev/brix-vue/date-picker`,
 `@noix-dev/brix-vue/date-range-picker` and `@noix-dev/brix-vue/date-time-picker`, and carry
 `@internationalized/date`, declared as an optional peer; `ImageCropDialog` and `ImageUpload` ship
@@ -2266,7 +2266,7 @@ The proof also serves its first application with Vite's dev server, and builds a
 application from the tarballs and serves it with the built server and with `nuxt dev`
 (`docs/usage.md`, "Use brix from Nuxt", is that application file by file); it starts no browser.
 
-Outside the barrel and those subpaths a component is private (see `AppearanceSegment`). The suites are the one thing
+Outside the barrel, those subpaths and `./icons` a component is private (see `AppearanceSegment`). The suites are the one thing
 deliberately left out of the tarball. Each package also ships a `README.md` of its own —
 npm renders the package-local one, so without it the registry page is blank for a package
 whose whole premise is that another team installs it.
@@ -3592,7 +3592,9 @@ code:
   (TS2614); the Vue `src/propsTypes.test.ts` walks those modules and fails on one. A generic
   component's interface takes its own type parameter (`InputProps<T>`), and the React twin takes
   the same one where it has no use for it. `pnpm api` follows the import to read the members'
-  comments. `Button` and `CardTitle` also export their `cva` unions (`ButtonVariant`,
+  comments. The glyphs of `./icons` are the exception: no family records them and they have no own prop,
+  so their props are the pass-through type, `IconPassThrough` (Vue) and
+  `SVGProps<SVGSVGElement>` (React) (ADR 0013's amendment of 2026-12-26). `Button` and `CardTitle` also export their `cva` unions (`ButtonVariant`,
   `ButtonSize`, `CardTitleSize`); any other size or kind is reachable as `<Name>Props['size']`.
 - **A part with a listener of its own states its order.** In new work, a listener of the part's
   own on an element a consumer's listeners reach is bound through
