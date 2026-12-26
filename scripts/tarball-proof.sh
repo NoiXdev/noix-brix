@@ -22,6 +22,8 @@
 #                                        DatePicker, which carries the date library
 #   @noix-dev/brix-vue/rule-builder             the rule builder: a door because a date rule's value is a
 #                                        DatePicker, for the recurrence field's reason
+#   @noix-dev/brix-vue/workflow-builder         the workflow builder: a door because its conditions are the
+#                                        rule builder, for the same reason
 #   @noix-dev/brix-vue/image-crop-dialog        the cropper dialog and the image field built on it: the
 #   @noix-dev/brix-vue/image-upload             doors that carry `cropperjs` (ADR 0014)
 #   @noix-dev/brix-vue/qr-code                  the QR code: the door that carries `uqr`, loaded with
@@ -97,6 +99,7 @@
 #   @noix-dev/brix-react/gantt-chart         the Gantt chart, a door for the same reason
 #   @noix-dev/brix-react/recurrence-field    the recurrence field, a door for what it imports, as in Vue
 #   @noix-dev/brix-react/rule-builder        the rule builder, a door for what it imports, as in Vue
+#   @noix-dev/brix-react/workflow-builder    the workflow builder, a door for what it imports, as in Vue
 #   @noix-dev/brix-react/styles.css          its Tailwind source declaration
 # The one entry left: `./package.json`, in all four. Nothing imports it — a resolver reads it
 # — so there is no door here to open.
@@ -692,6 +695,8 @@ import { RecurrenceField } from '@noix-dev/brix-vue/recurrence-field';
 // The rule builder, a door because a date rule's value is the date picker.
 import { RuleBuilder } from '@noix-dev/brix-vue/rule-builder';
 import { GanttChart } from '@noix-dev/brix-vue/gantt-chart';
+// The workflow builder, a door because its conditions are the rule builder.
+import { WorkflowBuilder } from '@noix-dev/brix-vue/workflow-builder';
 // The two cropper families, through their own subpaths: the doors that carry `cropperjs`, which
 // is installed in this application (a declared dependency above); the scenario at the end does not
 // declare it.
@@ -766,6 +771,7 @@ createApp({
             h(RecurrenceField, { modelValue: 'FREQ=WEEKLY;BYDAY=FR', start: '2026-11-27', 'aria-label': 'Repeats' }),
             h(RuleBuilder, { fields: [{ key: 'job.readySince', label: 'Ready since', type: 'date' }], label: 'Rules' }),
             h(GanttChart, { tasks: [{ key: 'fit', label: 'Fit the groupset', start: '2026-11-27', end: '2026-11-30' }], label: 'Frame rebuild', today: '2026-11-27' }),
+            h(WorkflowBuilder, { modelValue: { version: 1, trigger: null, steps: [] }, label: 'Workflow' }),
             // Both cropper doors, rendered for the reason the date fields are: used, so a bundler
             // resolves them. `src: null` keeps the dialog from touching the cropper at run time.
             h(ImageCropDialog, { open: false, src: null, onApply: () => {}, onCancel: () => {} }),
@@ -1723,6 +1729,8 @@ import { RecurrenceField } from '@noix-dev/brix-react/recurrence-field';
 // The rule builder, a door because a date rule's value is the date picker.
 import { RuleBuilder } from '@noix-dev/brix-react/rule-builder';
 import { GanttChart } from '@noix-dev/brix-react/gantt-chart';
+// The workflow builder, a door because its conditions are the rule builder.
+import { WorkflowBuilder } from '@noix-dev/brix-react/workflow-builder';
 // The QR code, through its own subpath: the door that carries `uqr`, installed in this application;
 // section 10's application does not declare it. The generator is loaded with `import()`.
 import { QrCode } from '@noix-dev/brix-react/qr-code';
@@ -1865,6 +1873,7 @@ createRoot(document.getElementById('app')).render(
         <RecurrenceField defaultValue="FREQ=WEEKLY;BYDAY=TH" start="2026-12-10" aria-label="Repeats" />
         <RuleBuilder fields={[{ key: 'job.readySince', label: 'Ready since', type: 'date' }]} label="Rules" />
         <GanttChart tasks={[{ key: 'fit', label: 'Fit the groupset', start: '2026-12-10', end: '2026-12-11' }]} label="Frame rebuild" today="2026-12-10" />
+        <WorkflowBuilder defaultValue={{ version: 1, trigger: null, steps: [] }} label="Workflow" />
     </UiLabelsProvider>,
 );
 JS
@@ -2106,6 +2115,8 @@ grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
 # button's `data-slot`, `rule-builder-add-group`, written in
 # `components/rule-builder/RuleBuilder.tsx` alone, the Gantt chart's its separator's
 # `data-slot`, `gantt-chart-separator`, written in `components/gantt-chart/GanttChart.tsx` alone,
+# the workflow builder's its Tidy button's `data-testid`, `workflow-tidy`, written in
+# `components/workflow-builder/WorkflowBuilder.tsx` alone,
 # and the QR code's its skeleton's
 # `data-slot`, `qr-code-skeleton`, written in `components/qr-code/QrCode.tsx` alone, and the map's
 # its attribution's `data-slot`, `location-map-attribution`, written in
@@ -2128,6 +2139,7 @@ REACT_DOOR_FAMILY_WITNESSES=(
     'recurrence-field-builder|recurrence-field-builder|RecurrenceField|recurrence-field'
     'rule-builder-add-group|rule-builder-add-group|RuleBuilder|rule-builder'
     'gantt-chart-separator|gantt-chart-separator|GanttChart|gantt-chart'
+    'workflow-tidy|workflow-tidy|WorkflowBuilder|workflow-builder'
     'qr-code-skeleton|qr-code-skeleton|QrCode|qr-code'
     'location-map-attribution|location-map-attribution|LocationMap|location-map'
     'point-map-fit|point-map-fit|PointMap|point-map'
@@ -2400,7 +2412,7 @@ const noDoorFamilyFromBarrel = {
         // writes for one of them (the family imports the first two by subpath, so the stand-in's id
         // carries `react-aria/useCalendar` and the like, which the `[\/]` after the name matches).
         const dates = ids.filter((id) =>
-            /[\/]@noix-dev[\/]brix-react[\/].*[\/](date-picker|date-range-picker|date-time-picker|calendar-view|month-navigator|recurrence-field|rule-builder|gantt-chart)[\/]|(^|[\/\0:])(react-aria([\/?:]|$)|react-stately([\/?:]|$)|@internationalized[\/])/.test(id),
+            /[\/]@noix-dev[\/]brix-react[\/].*[\/](date-picker|date-range-picker|date-time-picker|calendar-view|month-navigator|recurrence-field|rule-builder|gantt-chart|workflow-builder)[\/]|(^|[\/\0:])(react-aria([\/?:]|$)|react-stately([\/?:]|$)|@internationalized[\/])/.test(id),
         );
         if (dates.length > 0) {
             throw new Error(

@@ -8456,6 +8456,47 @@ they leave. Figures are the gate's own maths, in house order where six are given
   task later before it puts the task back, because the menu library returns the focus to the row
   only after its menu closes. Neither the order nor the second look is measured in a browser.
 
+## Workflow builder: what no browser has seen, and what is left
+
+- **No browser has drawn it.** The families' suites and both playground pages' suites run in jsdom;
+  the canvas's layout at a zoom, the connectors, the wheel, the pointer drag in the outline, the
+  canvas's keyboard carry, its slot and the carried block's lift, the "+"'s 24px hit area, the add menu's search, the template field's chips and its
+  caret, the phone's sheet, the right-to-left scene and the touch size have not been looked at, and
+  the playground's contrast walk has not been run over the page.
+- **The canvas's carry has no pointer drag into the structure**: a pointer drag only places a
+  block. The keyboard carry, and the outline's pointer drag, move it in the structure.
+- **The canvas's hint bar and refusal line sit in a foot the page does not draw**, held at the
+  canvas's start and bottom edge as it scrolls (`WORKFLOW_CANVAS_FOOT`), with the outline's
+  strings; no one has seen it over a scrolled canvas.
+- **No hand bend can be made.** Stored bends are drawn and kept, and stray ones reported; the page's
+  bend handles were not built.
+- **The add menu claims no "one menu at a time"**, as the row menu does (`claimRowMenu`), and is
+  not closed by a scroll that moves its opener; it opens from a row menu that has already closed,
+  so it has no trigger of its own. That is accepted: `MenuRoot` is modal, so while it is open
+  nothing behind it scrolls and no second menu opens.
+- **The add menu's search field and its "no match" line are inside `role="menu"`.** The engine
+  writes the role on the panel itself, in both packages (the React menu parts take a consumer's
+  `role` off before the library sees it), so the two cannot be put outside it without a panel of
+  the family's own. A screen reader meets a search box and a status line among menu items, which
+  the menu pattern does not list. ArrowUp on the first row goes back to the field.
+- **A data field's chosen option is relabelled "Step: Field" in the list too**, not only in the
+  trigger: `SearchSelect` draws `selectedLabel` only for a value no option holds, so passing it for
+  a held value changes nothing. The list's row reads the step's name beside its own heading.
+  Changing which wins is a change to the search select, and is left to the owner.
+- **A template field's chips are a list under the text box, not chips inside it**: the box stays a
+  plain `Textarea` (the owner's option A), so the text shows the raw `{{path}}`. A token naming a
+  field its step does not give is `notOutput`, not `outOfScope`, as a data field's reference is.
+- **A move makes no room on the canvas**, so a moved branch can land over another block until
+  "Tidy up" is pressed.
+- **The React builder, outline and canvas build handlers while rendering that read refs**, which
+  React's lint rules name: one `react-hooks/refs` disable in `WorkflowBuilder.tsx` (the add menu's
+  built-in kinds), two in `WorkflowOutline.tsx` (the rows and the row menu), three in
+  `WorkflowCanvas.tsx` (the block menu's "Add a step after" and Move, and a branch label's "Add a
+  step"), and one `exhaustive-deps` each in `WorkflowOutline.tsx` and `WorkflowCanvas.tsx` (a
+  carried step that leaves), each with its reason, as the tree diagram does.
+- **An edit session ends on blur or after a second**: typing that pauses longer is two undo steps.
+- **The proof was not run** for the door; its lists name it.
+
 ## Pie chart: what no browser has seen, and what is left
 
 - **No browser has drawn it.** The families' suites and both playground pages' suites run in jsdom;

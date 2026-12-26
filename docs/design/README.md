@@ -11426,6 +11426,141 @@ functions. Where the page left a choice open, or the build had to part from it:
 - **No contract entry**, as the page measured. The figures were not re-measured in a browser
   (`docs/residuals.md`, "Rule builder").
 
+**W as built, and how it differs from the page.** `WorkflowBuilder` shipped in both packages behind
+the W-17 A door, with every built-in kind (W-3 A), over the page's `WorkflowDocument`. The model,
+the catalogue (`defineWorkflowCatalogue`), the rows, the series-parallel layout, the connectors,
+the scope, the problems, the history and every edit are core's (`workflow.ts`), so an application
+can read, check and change a saved object with no door at all. The carry is core's tree carry with
+the W-8 A predicate (`accepts`, landed first, on `treeCarryKey` and `treePointerPlace`). Where the
+page left a choice open, or the build had to part from it:
+
+- **A load writes nothing and calls nothing back**: no update, no `change`. It reports once, through
+  `load-report` (`onLoadReport`) and `problems` (`onProblems`). A step with no position is placed
+  for drawing and badged "Placed", and a change writes **only the positions it touches**: an add
+  writes the added steps' and the room it made, a move the moved branch's, a nudge the one block's,
+  a remove drops the removed keys, and only `tidy` writes every position. A settings, note, off,
+  rules or branch change leaves `canvas` as it was loaded. A placed step keeps its badge until a
+  change writes its position. Unknown keys are kept at every level.
+- **The labels are 150 keys**, against the page's 77: the built-in kinds' names, summaries and
+  settings, the problems' sentences and the run's words each have a key, and sixteen rule-builder
+  words moved to `labels/common.ts`, because the panel draws `RuleBuilder` and a family reads only
+  its own constant. The review took out four words nothing read and added Move up, Move down and the
+  retry's backoff; the second review added the add menu's search, its "no match" line and its
+  "Flow" heading, "Insert field", and the `notOutput` problem.
+- **A key is a dot-free slug, and never `trigger`.** New keys and a copy's keys are slugged
+  (`parts.check` becomes `parts-check`), the reserved `trigger` takes a suffix, and a reference is
+  read by its path against the scope's fields, so a loaded key with a dot in it still resolves. A
+  duplicate points the references inside the copy at the copy and keys its rule groups anew.
+- **The add menu is a menu with a search field**, a private part of the family
+  (`WorkflowAddMenu`) on the menu family's parts, opened at a point as the row menu is: the
+  catalogue's entries with no `group` first, then each `group` heading in catalogue order, then the
+  built-in kinds the `kinds` prop offers under "Flow" (the caller's `kinds` take their own
+  headings). An entry's `description` is its row's second line. The search field takes the focus
+  as the menu opens and filters by name and second line, ArrowDown goes to the first row shown, a
+  printable key typed there never reaches the menu's type-ahead, and "No step matches" stands in
+  for the rows when none is left; ArrowUp on the first row shown goes back to the search field.
+  Escape closes it, and the focus goes back to what opened it. The search field takes the inset ring
+  with no gap (`WORKFLOW_ADD_SEARCH`), the recipe's third kind, because the panel scrolls. It keeps
+  `role="menu"`, as the page draws it, and the search field and the "no match" line sit inside that
+  panel, because the engine writes the role on the panel itself (`docs/residuals.md`). It takes no
+  row-menu claim and does not close on a scroll, and that is accepted: `MenuRoot` is modal, so
+  nothing behind it scrolls or opens a second menu while it is open.
+- **The canvas carries a block by keyboard, by the outline's rule.** Space on a block, or Move in
+  its menu (Shift+F10, the ContextMenu key: Settings, "Add a step after", Move, Duplicate, Turn
+  off, Delete), lifts it; the arrows walk core's `treeCarryKey` over the outline's carry rows with
+  `workflowAccepts`, the place it would land is drawn as the page's slot (`WORKFLOW_SLOT`, the data
+  table's drop mark, its words a span of their own so a long name ends in an ellipsis) on the
+  connector it would land on, with the "+" hidden meanwhile, Space or Enter drops, Tab drops and
+  moves on, and Escape or the focus leaving puts it back. A held Space or Enter acts once. The
+  carried block takes the outline's lifted row's look (`WORKFLOW_BLOCK_LIFTED`: a 2px inset
+  `--primary` edge and its shadow), not the pointer's grab. A direction
+  `accepts` refuses says the caller's reason, in the alert region and in the refusal line under the
+  canvas for 6 seconds, beside the outline's hint bar; both sit in a foot held at the canvas's start
+  and bottom edge as it scrolls (`WORKFLOW_CANVAS_FOOT`), a place the page does not draw. A dropped
+  block is placed again by the layout, as a move in the outline places it.
+- **A branch's label is a treeitem**, as the page says: in flow order under its step, with the
+  step's blocks under it, and its menu holds Settings and "Add a step", which adds at the branch's
+  start. That is the keyboard's "+" between the branches; the "+" itself stays a pointer target
+  (`aria-hidden`), drawn at the page's 20px with a 24px hit area from a pseudo-element 2px past each
+  side, the target size WCAG 2.5.8 asks for. It, the slot and a branch's label are centred by
+  `-translate-x-1/2` on a physical `left` that is already mirrored in a right-to-left page, so no
+  mirrored `translate` is written.
+  ArrowLeft climbs from a block to its branch's label and from the label to the step, and never
+  shuts anything, because nothing on the canvas shuts. A block is nudged with Alt and the arrows
+  (8px, 40px with Shift), drawn where it goes while the key is held and written as one place when
+  it is released; the page draws no lifted look for a nudge, and none is drawn. A pointer drag
+  places a block and selects nothing. The canvas has no palette and no hand-bend handles.
+- **The canvas is drawn at the zoom**, as the tree diagram is: every place and size is multiplied
+  by it and only a block's content is scaled, so the focus and the selected rings stay 2px. A
+  branch label's gap above its connector is in canvas units, so it scales; the slot's box and words
+  scale with the zoom too, and its dashed edge stays 2px.
+- **A data field is a `SearchSelect`** over `workflowScope`, grouped by step and filtered by
+  `accepts`, stored as `{ "$data": path }`; the chosen option reads "Step: Field". A reference out
+  of scope is kept and drawn as the page's danger chip beside the select, and the field is invalid
+  with its words. A step whose entry lists no `outputs` offers its outputs open: a reference to it
+  is kept with no problem and read "Step: path". A reference to a field a step does not give is a
+  problem of its own, `notOutput` ("Refers to a field that step does not give"), not `outOfScope`
+  ("Refers to a step that does not run before this one"). A step that runs before and is known to
+  give nothing (a delay, a call, a loop after its body, an entry whose `outputs` is `[]`) has a scope
+  group with no fields, so a reference to it is `notOutput` too. A step no catalogue entry names
+  is headed, in the list and in a chip, by its title in the builder's words ("For each …", "Wait
+  1 day"), never by its kind's key. The chosen option is relabelled
+  "Step: Field" in the list as well as the trigger: `SearchSelect`'s `selectedLabel` is drawn only
+  for a value no option holds, so it cannot carry the trigger's words (`docs/residuals.md`).
+- **A template field is a plain `Textarea` that stores `{{tokens}}`** (the owner's option A, in
+  place of the page's rich editor merge fields, so the door takes no editor and no new peer). Under
+  it each token is drawn as a chip in the neutral tone (`WORKFLOW_TOKEN`, `--foreground` on an
+  opaque `--muted`, the twenty-fourth of `pairs`), a token out of scope as the danger chip, and an
+  "Insert field" search select over the same grouped, filtered scope puts `{{path}}` at the caret
+  as one undo step. A token out of scope, or naming a field its step does not give, is a problem in
+  the panel's list (`outOfScope`, `notOutput`) and on the step; a duplicate points the copy's tokens
+  at the copy.
+- **The step panel sits beside the outline from `md`; under `md` it is a bottom sheet** (`Dialog`
+  with `sheet`), and the outline is drawn whatever the stored view says (W-16 A). Opening a step,
+  from a row, a block or a problem link, moves the focus to the panel's first field, and the panel
+  lists every problem of its step that no field below shows.
+- **Typing is one undo step**: a text, number, template, note, retry or case value field writes an
+  edit per keystroke, and the builder records one history step for the run until the field loses
+  the focus or a second passes (999ms continues it, 1000ms ends it). Only the retry's number fields
+  carry a run; its unit and backoff selects are a step each. A load ends a run.
+- **Branches move in their slot**: a branch's menu offers Move up and Move down among its own
+  slot's branches, to the slot's neighbouring branch rather than the next in the list (core's
+  `moveBranch`), and Delete only while the slot keeps its minimum
+  (`workflowCanRemoveBranch`); core refuses the removal too. Branches are not carried.
+- **The retry has its wait and its backoff** ("The same time", "Twice as long") once a step is
+  retried; a case value keeps its type; a rule's `$data` value is read in the step's words.
+- **The outline follows the table density** (56, 48, 44 and 36px, the summary inline when dense)
+  and the touch size (52px), in the tokens' `density.css` and `control-size.css`, as a
+  `min-height`, so a row whose summary wraps grows. Under the table density an "Add a step" row
+  keeps its own 32px; the touch size's 52px reaches every row, the "Add a step" rows and the branch
+  rows included, as the page's touch rule reads.
+- **The phone sheet takes the focus to its first field** (`initialFocus="first-field"`), not to
+  its Close button.
+- **A move makes no room** on the canvas: the moved branch is placed again by the layout, the
+  blocks around it stay where they are.
+- **A loop's body joins below the loop** on the canvas, as a condition's branches do, with no line
+  drawn back to the loop's head.
+- **Redo is the Undo glyph mirrored** (`Undo2` with `-scale-x-100`), because the package ships no
+  Redo glyph.
+- **The shipped parts keep their own `data-slot`**: the header's buttons and the panel's switch and
+  buttons are named by `data-testid` (`workflow-undo`, `workflow-redo`, `workflow-tidy`,
+  `workflow-panel-off`, `workflow-panel-close`, `workflow-panel-delete`). The first build put a
+  `data-slot` on them, which the Vue fallthrough wrote over the part's own, so a Vue button lost
+  its touch size; the React parts already kept theirs.
+- **The playground page arrived in two commits**: the Vue page with the Vue door, the React page
+  with the React port.
+- **No contract entry**, as the page measured: every pairing the family draws was an entry
+  already, and names it as a site. The canvas's slot is a site of the data table's drop-mark
+  entries (the sixty-ninth of `pairs`, the hundred-and-seventeenth and hundred-and-nineteenth of
+  `indicators`); it is never focused, so the drop-mark ring entry is not its site. The danger chip
+  is the eleventh of `pairs` on the panel's `--card` and the twenty-third on the sheet's
+  `--popover`; the token chips and the hint bar's keycaps the twenty-fourth (`--foreground` on an
+  opaque `--muted`); the hint bar's words the twenty-fifth (`--muted-foreground` on the page); the
+  refusal line the thirtieth (`--destructive` on the page); a branch label's outset ring the
+  eighty-sixth of `indicators` (`--ring` against the page); and a carried block's inset edge the
+  thirty-third (`--primary` against `--card`). The figures were not re-measured in a browser
+  (`docs/residuals.md`, "Workflow builder").
+
 ## Stage 25: the remaining chart and diagram kinds (`stage-25-charts-and-graphs.html`, 2026-12-25)
 
 **Status: approved on 2026-12-25.** The owner took every recommendation (A in every

@@ -133,3 +133,14 @@ renders, so a server render and its hydration agree. A size set on a subtree rea
 there, and a calendar already open when the size changes keeps two months until it is opened
 again. A second family that needs the size in script should read it the same way, at the moment
 the layout is decided, and say so in its docblock.
+
+## Amendment (2026-12-26): a density that sets a minimum
+
+The workflow builder's outline row is the first part whose table density is a `min-height` rather
+than a `height` (`density.css`), because the row's own `min-h-12` is a minimum and a `height` under
+it never shrinks the row. Density's rule and the touch size's rule therefore set the same property
+at the same weight, and the touch size wins only because `control-size.css` is imported after
+`density.css`. The ruling holds (touch wins the size), but by source order rather than by a
+`min-height` against a `height`, so the two files' order is now part of it for this row.
+`tokens/tests/control-size-css.test.ts` resolves the row from both files and the row's own utility,
+and its shrink guard names this row as the one density rule that sets a `min-height`.

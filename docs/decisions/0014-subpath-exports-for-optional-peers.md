@@ -584,3 +584,28 @@ separator's `data-slot`, written in `GanttChart.tsx` alone), and the React date 
 
 **Not run.** The proof was not run for either door, and no run exported `GanttChart` from either
 barrel on purpose, so the claim that the graph checks catch it rests on the date fields' runs.
+
+## Amendment (2026-12-25): the workflow builder door, a door for what it imports
+
+`@noix-dev/brix-vue/workflow-builder` and `@noix-dev/brix-react/workflow-builder` export
+`WorkflowBuilder` (and the types of its slot or render-prop arguments), and neither barrel names it.
+It is a door for the rule builder's reason, as stage 24's approved page decided (W-17 A): a branch's
+condition and a `rules` setting are drawn by `RuleBuilder`, imported from `../rule-builder`, whose
+date rule draws a `DatePicker`. It declares no peer of its own and names no library itself, which
+each package's entry suite holds. The model, the catalogue, the layout, the problems and every edit
+are core's (`workflow.ts`), with no library, so a caller that only reads, checks or writes the saved
+object needs no door at all.
+
+The Vue door is in `DOORS_COVERED`: its example renders under a server and hydrates without a
+warning (ADR 0034).
+
+The proof names it the usual ways. Its first Vue application and its React application import it
+from its subpath and render it with an empty object. The React application asserts a family
+witness held to the one-writer rule, the Tidy button's `data-testid`, `workflow-tidy`, written in
+`WorkflowBuilder.tsx` alone, and the bare React application's date check names the family's
+directory beside the rule builder. The bare Vue application needs no new line, for the month
+navigator's reason.
+
+**Not measured for this door.** The proof was not run for this amendment, and no run exported
+`WorkflowBuilder` from either barrel on purpose, so the claim that the graph checks catch it rests
+on the date fields' runs, which reach the libraries through the same file.
