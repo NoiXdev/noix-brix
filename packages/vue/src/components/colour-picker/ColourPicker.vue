@@ -90,6 +90,19 @@ declare const process: { env: { NODE_ENV?: string } };
  * not a hex is not drawn, and of two that hold the same colour the first is. An empty palette
  * draws no grid, and opening the panel focuses the custom row's disclosure.
  *
+ * A LABELLED SWATCH IN THE FIELD. When the value is a palette swatch that has a label, the field
+ * shows the label first and the hex after it in the muted ink (`Teal · #14B8A6`), and the
+ * trigger's name ends with the label ("Choose a colour, Frame colour, Teal"), so the panel it
+ * names carries it too. The hex alone is then the trigger's description, so the label is not read
+ * twice, and the dot between them is hidden from assistive technology. A value no labelled swatch
+ * holds (no colour, a custom colour, a swatch without a label, the built-in fifty, which carry
+ * none) is shown and named as before.
+ *
+ * REQUIRED. With `required` (the picker's own, or its `FormField`'s) the panel has no "No colour"
+ * entry, because a required field must not offer the one choice it refuses. Nothing else in the
+ * panel empties the value: the custom row refuses an empty hex as it refuses any text that is not
+ * one. The caller can still set `''`, which the field shows as "No colour".
+ *
  * THE STORED SPELLING. `hexCase` decides how a picked colour is written: `upper` (`#RRGGBB`, the
  * default and today's output), `lower` (`#rrggbb`), or `preserve`, where a swatch emits its value
  * exactly as the palette spells it (`abc` stays `abc`, and is announced so when it has no label)
@@ -151,7 +164,10 @@ const props = withDefaults(
              * apart.
              */
             label?: string;
-            /** Marks the field as required. */
+            /**
+             * Marks the field as required, and takes the "No colour" entry out of the panel: a
+             * required field offers no way to empty it. The caller can still set `''`.
+             */
             required?: boolean;
             /** Greys the field out; the panel does not open. */
             disabled?: boolean;
@@ -244,9 +260,7 @@ const text = computed<ColourPickerLabels>(() => ({
  * `aria-label`, not an `aria-labelledby` pointing at the label: see the docblock.
  */
 const triggerName = computed(() =>
-    label.value
-        ? `${text.value.colourPickerChoose}, ${label.value}`
-        : text.value.colourPickerChoose,
+    [text.value.colourPickerChoose, label.value, swatchLabel.value].filter(Boolean).join(', '),
 );
 
 const COLUMNS = 10;
@@ -282,6 +296,14 @@ const shown = computed(() =>
 const isEmpty = computed(() => shown.value.trim() === '');
 const isCustom = computed(
     () => colour.value !== null && !swatches.value.some((s) => s.normal === colour.value),
+);
+/** A swatch's label, trimmed; undefined when it has none or only blanks. */
+const labelOf = (swatch: { label?: string } | undefined) => swatch?.label?.trim() || undefined;
+/** The label of the palette swatch the value is, when that swatch has one; else undefined. */
+const swatchLabel = computed(() =>
+    colour.value === null
+        ? undefined
+        : labelOf(swatches.value.find((s) => s.normal === colour.value)),
 );
 
 // --- The panel. ---
@@ -336,7 +358,7 @@ const swatchValue = (swatch: { value: string; normal: string }) =>
     props.hexCase === 'preserve' ? swatch.value : (spell(swatch.value) ?? swatch.normal);
 /** A swatch's accessible name: its label, or its hex as it would be emitted. */
 const swatchName = (swatch: { value: string; normal: string; label?: string }) =>
-    swatch.label ?? swatchValue(swatch);
+    labelOf(swatch) ?? swatchValue(swatch);
 
 function onListKeydown(event: KeyboardEvent): void {
     const last = swatches.value.length - 1;
@@ -503,7 +525,15 @@ const FIELD_FOCUS_OVER_HALO =
                             :class="cn(DOT, isEmpty && 'border-muted-foreground border-dashed')"
                             :style="colour ? { backgroundColor: colour } : undefined"
                         />
+                        <span v-if="swatchLabel" class="flex-1 truncate tabular-nums">
+                            {{ `${swatchLabel} `
+                            }}<span class="text-muted-foreground"
+                                ><span aria-hidden="true">{{ '· ' }}</span
+                                ><span :id="valueId">{{ shown }}</span></span
+                            >
+                        </span>
                         <span
+                            v-else
                             :id="valueId"
                             :class="
                                 cn(
@@ -607,6 +637,7 @@ const FIELD_FOCUS_OVER_HALO =
                             />
                         </div>
                         <button
+                            v-if="!required"
                             type="button"
                             :aria-pressed="isEmpty"
                             class="text-muted-foreground hover:bg-muted hover:text-foreground mt-2 flex w-full items-center gap-2 rounded-[calc(var(--radius)-6px)] px-2 py-1.5 text-left text-sm transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-pressed:text-foreground aria-pressed:font-semibold"

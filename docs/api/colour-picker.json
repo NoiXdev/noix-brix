@@ -43,7 +43,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Marks the field as required.",
+            "description": "Marks the field as required, and takes the \"No colour\" entry out of the panel: a required field offers no way to empty it. The caller can still set `''`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -201,7 +201,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Marks the field as required.",
+            "description": "Marks the field as required, and takes the \"No colour\" entry out of the panel: a required field offers no way to empty it. The caller can still set `''`.",
             "kind": "prop",
             "source": "brix"
           },

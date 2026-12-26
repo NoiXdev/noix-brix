@@ -43,7 +43,10 @@ export type ColourPickerProps = Omit<
      * The visible label. It also names the trigger, so two pickers on one form can be told apart.
      */
     label?: string;
-    /** Marks the field as required. */
+    /**
+     * Marks the field as required, and takes the "No colour" entry out of the panel: a required
+     * field offers no way to empty it. The caller can still set `''`.
+     */
     required?: boolean;
     /** Greys the field out; the panel does not open. */
     disabled?: boolean;
@@ -108,6 +111,11 @@ const UNSET_WELL = '#000001';
  */
 const FIELD_FOCUS_OVER_HALO =
     'aria-invalid:focus-within:ring-2 aria-invalid:focus-within:ring-ring aria-invalid:focus-within:ring-offset-2 aria-invalid:focus-within:ring-offset-background dark:aria-invalid:focus-within:ring-ring';
+
+/** A swatch's label, trimmed; undefined when it has none or only blanks. */
+function labelOf(swatch: { label?: string } | undefined): string | undefined {
+    return swatch?.label?.trim() || undefined;
+}
 
 /**
  * A colour field: a round swatch and the hex beside it, and a panel of fifty swatches, a
@@ -201,6 +209,19 @@ const FIELD_FOCUS_OVER_HALO =
  * columns and its look, so a palette of another length fills rows of ten. A swatch whose value is
  * not a hex is not drawn, and of two that hold the same colour the first is. An empty palette
  * draws no grid, and opening the panel focuses the custom row's disclosure.
+ *
+ * A LABELLED SWATCH IN THE FIELD. When the value is a palette swatch that has a label, the field
+ * shows the label first and the hex after it in the muted ink (`Teal · #14B8A6`), and the
+ * trigger's name ends with the label ("Choose a colour, Frame colour, Teal"), so the panel it
+ * names carries it too. The hex alone is then the trigger's description, so the label is not read
+ * twice, and the dot between them is hidden from assistive technology. A value no labelled swatch
+ * holds (no colour, a custom colour, a swatch without a label, the built-in fifty, which carry
+ * none) is shown and named as before.
+ *
+ * REQUIRED. With `required` (the picker's own, or its `FormField`'s) the panel has no "No colour"
+ * entry, because a required field must not offer the one choice it refuses. Nothing else in the
+ * panel empties the value: the custom row refuses an empty hex as it refuses any text that is not
+ * one. The caller can still set `''`, which the field shows as "No colour".
  *
  * THE STORED SPELLING. `hexCase` decides how a picked colour is written: `upper` (`#RRGGBB`, the
  * default and today's output), `lower` (`#rrggbb`), or `preserve`, where a swatch emits its value
@@ -299,13 +320,6 @@ export function ColourPicker(props: ColourPickerProps) {
     });
     const stored = model ?? '';
 
-    /**
-     * The trigger's name is the panel's name (the shell names the panel after it), so on a form
-     * with two of these it carries the field as well as the action. It is the trigger's own
-     * `aria-label`, not an `aria-labelledby` pointing at the label: see the docblock.
-     */
-    const triggerName = label ? `${text.colourPickerChoose}, ${label}` : text.colourPickerChoose;
-
     const generated = useId();
     const fieldId = field?.id ?? id ?? generated;
     const hintId = `${generated}-hint`;
@@ -329,6 +343,16 @@ export function ColourPicker(props: ColourPickerProps) {
         colour === null ? stored : hexCase === 'preserve' ? stored : (spell(colour) ?? colour);
     const isEmpty = shown.trim() === '';
     const isCustom = colour !== null && !swatches.some((s) => s.normal === colour);
+    /** The label of the palette swatch the value is, when that swatch has one; else undefined. */
+    const swatchLabel =
+        colour === null ? undefined : labelOf(swatches.find((s) => s.normal === colour));
+
+    /**
+     * The trigger's name is the panel's name (the shell names the panel after it), so on a form
+     * with two of these it carries the field as well as the action. It is the trigger's own
+     * `aria-label`, not an `aria-labelledby` pointing at the label: see the docblock.
+     */
+    const triggerName = [text.colourPickerChoose, label, swatchLabel].filter(Boolean).join(', ');
     /** The custom row's text for the held colour: as the field shows it, or empty. */
     const heldText = colour === null ? '' : shown;
 
@@ -380,7 +404,7 @@ export function ColourPicker(props: ColourPickerProps) {
         hexCase === 'preserve' ? swatch.value : (spell(swatch.value) ?? swatch.normal);
     /** A swatch's accessible name: its label, or its hex as it would be emitted. */
     const swatchName = (swatch: { value: string; normal: string; label?: string }) =>
-        swatch.label ?? swatchValue(swatch);
+        labelOf(swatch) ?? swatchValue(swatch);
 
     function onListKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
         const last = swatches.length - 1;
@@ -522,15 +546,25 @@ export function ColourPicker(props: ColourPickerProps) {
                                     )}
                                     style={colour ? { backgroundColor: colour } : undefined}
                                 />
-                                <span
-                                    id={valueId}
-                                    className={cn(
-                                        'flex-1 truncate tabular-nums',
-                                        isEmpty && 'text-muted-foreground',
-                                    )}
-                                >
-                                    {isEmpty ? text.colourPickerNone : shown}
-                                </span>
+                                {swatchLabel ? (
+                                    <span className="flex-1 truncate tabular-nums">
+                                        {`${swatchLabel} `}
+                                        <span className="text-muted-foreground">
+                                            <span aria-hidden="true">{'· '}</span>
+                                            <span id={valueId}>{shown}</span>
+                                        </span>
+                                    </span>
+                                ) : (
+                                    <span
+                                        id={valueId}
+                                        className={cn(
+                                            'flex-1 truncate tabular-nums',
+                                            isEmpty && 'text-muted-foreground',
+                                        )}
+                                    >
+                                        {isEmpty ? text.colourPickerNone : shown}
+                                    </span>
+                                )}
                                 {nodeOr(
                                     chevronIcon,
                                     <ChevronDownIcon className="text-muted-foreground" />,
@@ -642,17 +676,19 @@ export function ColourPicker(props: ColourPickerProps) {
                                         />
                                     </div>
                                 ) : null}
-                                <button
-                                    type="button"
-                                    aria-pressed={isEmpty}
-                                    className="text-muted-foreground hover:bg-muted hover:text-foreground mt-2 flex w-full items-center gap-2 rounded-[calc(var(--radius)-6px)] px-2 py-1.5 text-left text-sm transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-pressed:text-foreground aria-pressed:font-semibold"
-                                    onClick={() => pick('')}
-                                >
-                                    <span className="border-muted-foreground grid size-5 flex-none place-items-center rounded-full border border-dashed">
-                                        {nodeOr(clearIcon, <XIcon className="size-3" />)}
-                                    </span>
-                                    {text.colourPickerNone}
-                                </button>
+                                {required ? null : (
+                                    <button
+                                        type="button"
+                                        aria-pressed={isEmpty}
+                                        className="text-muted-foreground hover:bg-muted hover:text-foreground mt-2 flex w-full items-center gap-2 rounded-[calc(var(--radius)-6px)] px-2 py-1.5 text-left text-sm transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-pressed:text-foreground aria-pressed:font-semibold"
+                                        onClick={() => pick('')}
+                                    >
+                                        <span className="border-muted-foreground grid size-5 flex-none place-items-center rounded-full border border-dashed">
+                                            {nodeOr(clearIcon, <XIcon className="size-3" />)}
+                                        </span>
+                                        {text.colourPickerNone}
+                                    </button>
+                                )}
                             </div>
                         }
                     />

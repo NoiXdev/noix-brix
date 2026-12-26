@@ -5,7 +5,7 @@ import { PALETTE } from '@noix-dev/brix-core';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
 import * as barrel from '../../index';
-import { ColourPicker, Dialog } from '../../index';
+import { ColourPicker, Dialog, FormField } from '../../index';
 import type { ComponentProps } from 'react';
 
 installDomShims();
@@ -1138,6 +1138,124 @@ describe('ColourPicker', () => {
             expect(panel()).toBeNull();
             expect(onOpenChange).not.toHaveBeenCalled();
         });
+    });
+});
+
+describe('ColourPicker, a required field and a labelled swatch', () => {
+    const workshop = [
+        { value: '#0D4F4F', label: 'Frame teal' },
+        { value: '#C0392B', label: 'Repair red' },
+        { value: '#F1C40F' },
+    ];
+    const valueText = () => trigger().textContent!.replace(/\s+/g, ' ').trim();
+    const description = () =>
+        trigger()
+            .getAttribute('aria-describedby')!
+            .split(' ')
+            .map((id) => document.getElementById(id)?.textContent?.trim())
+            .join(' | ');
+    const offersNone = () => panelButtons().some((b) => b.textContent?.includes('No colour'));
+
+    it('offers no "No colour" entry when it is required', async () => {
+        mountPicker({ value: '#0D4F4F', required: true });
+        await open();
+        expect(offersNone()).toBe(false);
+        expect(panelButtons().some((b) => b.hasAttribute('aria-pressed'))).toBe(false);
+    });
+
+    it('offers the entry again once it is not required', async () => {
+        mountPicker({ value: '#0D4F4F' });
+        await open();
+        expect(offersNone()).toBe(true);
+    });
+
+    it('hides the entry when the field it sits in is required, whatever its own prop', async () => {
+        render(
+            <FormField label="Frame colour" required>
+                {() => <ColourPicker defaultValue="#0D4F4F" required={false} />}
+            </FormField>,
+        );
+        await open();
+        expect(offersNone()).toBe(false);
+    });
+
+    it("trims a label in the swatch's name as in the field", async () => {
+        mountPicker({ value: '#0D4F4F', palette: [{ value: '#0D4F4F', label: '  Frame teal  ' }] });
+        expect(valueText()).toBe('Frame teal · #0D4F4F');
+        await open();
+        const option = document.querySelector('[role="option"]');
+        expect(option?.getAttribute('aria-label')).toBe('Frame teal');
+    });
+
+    it('leaves no other way to empty a required field: an empty hex is refused', async () => {
+        const { emitted } = mountPicker({ value: '#0D4F4F', required: true });
+        await open();
+        fireEvent.click(disclosure());
+        await settle();
+        type(hexInput(), '');
+        key(hexInput(), 'Enter');
+        await settle();
+        expect(emitted).toEqual([]);
+        expect(hexInput().getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('still shows an empty value the caller sets as no colour', () => {
+        mountPicker({ value: '', required: true });
+        expect(valueText()).toBe('No colour');
+    });
+
+    it("shows a labelled swatch's label first and its hex after it, muted", () => {
+        mountPicker({ value: '#0d4f4f', palette: workshop, label: 'Frame colour' });
+        expect(valueText()).toBe('Frame teal · #0D4F4F');
+        const hex = document.getElementById(trigger().getAttribute('aria-describedby')!)!;
+        expect(hex.textContent).toBe('#0D4F4F');
+        expect(hex.parentElement!.parentElement!.textContent).toBe('Frame teal · #0D4F4F');
+        expect(hex.parentElement!.className).toBe('text-muted-foreground');
+        expect(hex.previousElementSibling!.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('names the trigger, and so the panel, by the label, and describes it by the hex alone', async () => {
+        mountPicker({ value: '#C0392B', palette: workshop, label: 'Frame colour' });
+        expect(trigger().getAttribute('aria-label')).toBe(
+            'Choose a colour, Frame colour, Repair red',
+        );
+        expect(description()).toBe('#C0392B');
+        await open();
+        const named = document.getElementById(panel()!.getAttribute('aria-labelledby')!);
+        expect(named).toBe(trigger());
+    });
+
+    it('names the trigger by the label without a field label too', () => {
+        mountPicker({ value: '#C0392B', palette: workshop });
+        expect(trigger().getAttribute('aria-label')).toBe('Choose a colour, Repair red');
+    });
+
+    it('stays as it was for a swatch without a label, a custom colour and no colour', () => {
+        const { rerender } = render(
+            <ColourPicker value="#F1C40F" palette={workshop} label="Frame colour" />,
+        );
+        expect(valueText()).toBe('#F1C40F');
+        expect(trigger().getAttribute('aria-label')).toBe('Choose a colour, Frame colour');
+        rerender(<ColourPicker value="#123456" palette={workshop} label="Frame colour" />);
+        expect(valueText()).toBe('#123456');
+        expect(trigger().getAttribute('aria-label')).toBe('Choose a colour, Frame colour');
+        rerender(<ColourPicker value="" palette={workshop} label="Frame colour" />);
+        expect(valueText()).toBe('No colour');
+        expect(description()).toBe('No colour');
+    });
+
+    it('follows the value from one labelled swatch to the next', async () => {
+        const { emitted } = mountPicker({ value: '#0D4F4F', palette: workshop });
+        await open();
+        fireEvent.click(swatch('Repair red'));
+        await settle();
+        expect(emitted).toEqual(['#C0392B']);
+        expect(valueText()).toBe('Repair red · #C0392B');
+    });
+
+    it('spells the hex after the label as hexCase says', () => {
+        mountPicker({ value: '#0D4F4F', palette: workshop, hexCase: 'lower' });
+        expect(valueText()).toBe('Frame teal · #0d4f4f');
     });
 });
 

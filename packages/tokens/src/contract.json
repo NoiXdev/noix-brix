@@ -843,7 +843,7 @@
         }
       },
       "min": 4.5,
-      "site": "duration-field/DurationField.vue, money-field/MoneyField.vue, input/Input.vue — the unit or mark beside the text and every field box's placeholder, over the page on the field's ground: transparent in light, a 30% wash of --input in dark; also date-time-picker/DateTimePicker.vue — the zone a date and time field names in its box, and search-select/SearchSelect.vue — the trigger's placeholder, hint and unavailable tag, on the same ground; cron-field/CronField.vue — the placeholder and the builder button's glyph on the field's ground, over the page; recipient-field/ — the placeholder on the field box's ground over the page"
+      "site": "duration-field/DurationField.vue, money-field/MoneyField.vue, input/Input.vue — the unit or mark beside the text and every field box's placeholder, over the page on the field's ground: transparent in light, a 30% wash of --input in dark; also date-time-picker/DateTimePicker.vue — the zone a date and time field names in its box, and search-select/SearchSelect.vue — the trigger's placeholder, hint and unavailable tag, on the same ground; cron-field/CronField.vue — the placeholder and the builder button's glyph on the field's ground, over the page; recipient-field/ — the placeholder on the field box's ground over the page; colour-picker/ColourPicker.vue — \"No colour\", the chevron and the hex after a labelled swatch's label in the trigger, on the field box's ground over the page"
     },
     {
       "text": "--muted-foreground",
@@ -856,7 +856,7 @@
         }
       },
       "min": 4.5,
-      "site": "duration-field/DurationField.vue, money-field/MoneyField.vue, input/Input.vue — the unit or mark beside the text and every field box's placeholder, over a card on the field's ground: transparent in light, a 30% wash of --input in dark; also date-time-picker/DateTimePicker.vue — the zone a date and time field names in its box, and search-select/SearchSelect.vue — the trigger's placeholder, hint and unavailable tag, on the same ground; cron-field/CronField.vue — the same on a card; recipient-field/ — the placeholder on the field box's ground over a card; gantt-chart/ganttChartClasses.ts — the add field's placeholder on the field ground over a card"
+      "site": "duration-field/DurationField.vue, money-field/MoneyField.vue, input/Input.vue — the unit or mark beside the text and every field box's placeholder, over a card on the field's ground: transparent in light, a 30% wash of --input in dark; also date-time-picker/DateTimePicker.vue — the zone a date and time field names in its box, and search-select/SearchSelect.vue — the trigger's placeholder, hint and unavailable tag, on the same ground; cron-field/CronField.vue — the same on a card; recipient-field/ — the placeholder on the field box's ground over a card; colour-picker/ColourPicker.vue — \"No colour\", the chevron and the hex after a labelled swatch's label in the trigger, on the field box's ground over a card; gantt-chart/ganttChartClasses.ts — the add field's placeholder on the field ground over a card"
     },
     {
       "text": "--popover-foreground",
