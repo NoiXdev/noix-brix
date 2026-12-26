@@ -56,6 +56,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-25-charts-and-graphs.html`                                    | the remaining chart and diagram kinds, nine new families: approved on 2026-12-25                        | —    |
 | `stage-26-availability-press.html`                                   | block press in the availability grid's day columns and phone bars, coloured titles: approved 2026-12-25 | —    |
 | `stage-27-stat-tile-edge.html`                                       | an accent edge on the stat tile's start side in a state tone (#228): approved 2026-12-26                | —    |
+| `slider-number-field.html`                                           | a number field beside the slider's track for an exact value (#242): proposed 2026-12-26                 | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                                | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                               | —    |

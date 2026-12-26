@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — a number field beside the slider's track</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Proposal, drawn for the owner's approval before any code is written
+   (issue #242): an opt-in number field on `Slider`, so a person who knows the
+   exact value types it, and the track stays for a rough choice. Nothing here
+   is built.
+
+   Every colour is a role. The slider is restated from its class strings in
+   slider/sliderClasses.ts (SLIDER, SLIDER_VALUE, SLIDER_CONTROL, SLIDER_TRACK,
+   SLIDER_RANGE, SLIDER_THUMB, SLIDER_THUMB_INVALID, SLIDER_BOUNDS) and the
+   field box from input/Input.vue (the resting `--muted-foreground` edge, the
+   transparent ground with `dark:bg-input/30`, the recipe's outset ring, the
+   invalid edge and halo). Every pane carries its theme, and its `dark` class
+   where it is dark, on itself. Parts that are NEW carry `data-new`, outlined
+   by the review bar.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.ns code,table.ch code,.lede code,.st code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+pre.code{margin-top:var(--s3);padding:12px 14px;border-radius:10px;background:var(--code-surface,var(--muted));color:var(--code-foreground,var(--foreground));font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto;max-width:100%}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:3px}
+
+/* ---- panes ---------------------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground);margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px 28px}
+.card{background:var(--card);color:var(--card-foreground);border-radius:12px;padding:14px 16px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+
+/* ---- the form field's label line, restated -------------------------------- */
+.ff{display:grid;gap:8px;min-width:0}
+.ff .ll{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:14px;font-weight:500;line-height:1}
+.ff .hint{font-size:12px;color:var(--muted-foreground)}
+.ff .err{font-size:12px;color:var(--destructive)}
+
+/* ---- the slider, restated (sliderClasses.ts) ------------------------------- */
+.sl{display:grid;gap:6px;min-width:0;--thumb:1rem;--track:.25rem}
+.sl .val{text-align:end;font-size:14px;line-height:1;font-weight:600;color:var(--foreground);font-variant-numeric:tabular-nums}
+.sl .row{display:flex;align-items:center;gap:12px;min-width:0}
+.sl .ctl{position:relative;display:flex;align-items:center;height:20px;flex:1;min-width:0}
+.sl .trk{position:relative;height:var(--track);flex:1;overflow:hidden;border-radius:99px;background:var(--muted)}
+.sl .rng{position:absolute;top:0;bottom:0;background:var(--primary)}
+.sl .th{position:absolute;top:50%;width:var(--thumb);height:var(--thumb);margin-left:calc(var(--thumb) / -2);transform:translateY(-50%);border-radius:50%;background:var(--background);box-shadow:inset 0 0 0 2px var(--primary)}
+.sl .th.foc{box-shadow:inset 0 0 0 2px var(--primary),0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.sl .bnd{position:relative;height:16px;font-size:12px;line-height:16px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.sl .bnd span:last-child{position:absolute;right:0}
+.sl.inv .th{box-shadow:inset 0 0 0 2px var(--destructive),0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dark .sl.inv .th{box-shadow:inset 0 0 0 2px var(--destructive),0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+.sl.off{opacity:.5}
+
+/* ---- NEW: the number field (`editable`), the field box restated ------------ */
+.nf{display:inline-flex;align-items:center;gap:4px;flex:none;height:32px;width:var(--w,4.75rem);padding:0 10px;border:1px solid var(--muted-foreground);border-radius:8px;background:transparent;font-size:14px;font-variant-numeric:tabular-nums;color:var(--foreground)}
+.dark .nf{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.nf .tx{flex:1;min-width:0;text-align:end}
+.nf .un{color:var(--muted-foreground)}
+.nf .caret{display:inline-block;width:1px;height:16px;margin-left:1px;vertical-align:middle;background:var(--foreground)}
+.nf.foc{border-color:var(--ring);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.nf.inv{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dark .nf.inv{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+.nf.inv.foc{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* the touch size: Input's 48px box, 12px corner and 18px type beside the 28px thumb */
+.touch .sl{--thumb:1.75rem;--track:.375rem}
+.touch .sl .ctl{height:48px}
+.touch .nf{height:48px;border-radius:12px;font-size:18px;padding:0 16px;width:var(--w,6.25rem)}
+/* N-1 B: the field at the end of the label line, in the readout's place */
+.ff .ll .nf{height:28px;margin-block:-8px}
+/* the narrow column, a phone */
+.narrow{max-width:320px}
+</style>
+</head>
+<body class="mark">
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme (the states pane)</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>A number field beside the slider's track</h1>
+<p class="lede"><b>PROPOSED, not approved.</b> Issue #242 asks <code>Slider</code> for an editable value. Today the slider draws its value as read-only text. A person who knows the exact value they want has to drag or step until the readout shows it, and on a narrow screen a drag rarely lands on one exact step. An application that needs an exact value puts a <code>Slider</code> with <code>hideValue</code> and an <code>Input</code> side by side in one <code>FormField</code>, parses and range-checks the text itself, and names the thumb by the field's label. The ask is an opt-in prop, for example <code>editable</code>, that draws a number field in place of the readout, bound to the same value. Each choice below is numbered, with the recommended option first.</p>
+<p class="lede">The examples come from the bicycle workshop: a tyre pressure in bar (2 to 8, step 0.5), a chain-wear threshold in percent (0 to 1, step 0.05) and a price band for a used-bike search (0 to 3000, step 50). Every figure was measured with <code>packages/tokens/src/contrast.ts</code> over the roles <code>css.ts</code> reads from the shipped themes, in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark). The two dark preludes read the same in every theme. Entries are named by their spelling and by their place in <code>contract.json</code> today (124 <code>pairs</code>, 155 <code>indicators</code>).</p>
+<p class="toc"><a class="lk" href="#look">The look</a><a class="lk" href="#states">States, range, touch</a><a class="lk" href="#typing">Typing rules</a><a class="lk" href="#naming">Naming</a><a class="lk" href="#figures">Figures</a><a class="lk" href="#decisions">Open choices</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= look ======================= -->
+<section class="sec" id="look">
+  <header>
+    <p class="n">Slider · the number field (#242)</p>
+    <h2>The field at the end of the track's row, in every theme and mode</h2>
+    <p><b>The proposal.</b> <code>editable</code> (N-1 A) draws a field box at the inline end of the control row, after the track, with 12px between them. The readout is not drawn, neither at the end of the label line nor in its own row, because the field shows the value. The box is <code>Input</code>'s: 32px high, the resting <code>--muted-foreground</code> edge, a transparent ground in light and a 30% <code>--input</code> wash in dark, and <code>text-sm</code> with tabular figures, aligned to the end. Its width comes from the longest value the slider can take at its step (N-2 A), here 4.75rem. With <code>unit</code> (N-6 A), a unit stands after the number inside the box, in <code>--muted-foreground</code>. The end labels under the track keep <code>format</code> or <code>minLabel</code> and <code>maxLabel</code>. In each pane, the first field sits inside a <code>FormField</code> on the page and the second on a card.</p>
+  </header>
+  <div data-look></div>
+</section>
+
+<!-- ======================= states ======================= -->
+<section class="sec" id="states">
+  <header>
+    <p class="n">Slider · the field's states, a range, the touch size</p>
+    <h2>Focus, an invalid text, disabled, two thumbs, a 48px row, a phone</h2>
+    <p>The field takes the control-state recipe like every field box. Focus draws the outset <code>--ring</code> with its 2px <code>--background</code> gap and recolours the edge. A text that is not a number, once the field is left, draws the full-strength <code>--destructive</code> edge and the halo. A <code>FormField</code>'s <code>aria-invalid</code> draws the same edge on the field and the thumb's invalid look. A disabled slider fades as a whole, and the field does not fade a second time. A range draws two fields (N-4 A): "From" before the track and "To" after it, in the order of the thumbs. At <code>data-brix-control-size="touch"</code>, the field takes <code>Input</code>'s touch box (48px, a 12px corner, 18px type) beside the 28px thumb on its 48px row. Use the review bar to change this pane's theme.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="grid" data-states></div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <div class="pane" data-pane="light">
+    <p class="pl">The other places for the field (N-1 B, C), light</p>
+    <div class="grid" data-places></div>
+  </div>
+</section>
+
+<!-- ======================= typing ======================= -->
+<section class="sec" id="typing">
+  <header>
+    <p class="n">Slider · typing rules</p>
+    <h2>What a typed text does, key by key</h2>
+    <p>The field is a text field (<code>type="text"</code> with <code>inputmode="decimal"</code>), not a native number input, for three reasons. A native number input reads the decimal separator by the browser's own rules, not the page's language. It changes its value on a mouse wheel. It draws spin buttons that would duplicate the thumb's arrows. The value is read and written in the page's language: "6,5" in German and "6.5" in English. The model value is changed only when the text is committed (N-3 A).</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>What happens</th><th>Example (2 to 8, step 0.5)</th><th>What the field does</th></tr></thead>
+    <tbody>
+      <tr><td>Typing</td><td>"6", "6.", "6.5"</td><td>Nothing is emitted, and the thumb stays where it is. A partial text is never clamped while it is typed, so "1" on the way to "10" is not turned into "2".</td></tr>
+      <tr><td>Enter or leaving the field, with a number in range</td><td>"6.5"</td><td>The value is snapped to the nearest step from <code>min</code> (the thumb's own rule) and written back in the field's format. <code>update:modelValue</code> and <code>commit</code> are emitted once each, only if the value changed. Enter never submits the form around the field.</td></tr>
+      <tr><td>A number off the step</td><td>"6.3"</td><td>The value is snapped to 6.5 and the field shows "6.5" (N-2 A, clamp and snap).</td></tr>
+      <tr><td>A number out of range</td><td>"12"</td><td>The value is clamped to 8 and the field shows "8" (N-2 A). The person sees the corrected value, and the thumb moves to the end.</td></tr>
+      <tr><td>Text that is not a number</td><td>"6.5 bar", "abc", ""</td><td>Nothing is emitted, and the text stays as typed. Once the field is left, it draws the invalid edge and the message <code>sliderNotANumber</code> ("Enter a number from {min} to {max}.") through the surrounding field (N-5 A). An empty field is not a number either. A slider always holds a value, so an empty text is put back on Escape or corrected by typing.</td></tr>
+      <tr><td>Escape</td><td>after "6.3"</td><td>The field shows the current value again and clears its invalid state. The focus stays in the field. An Escape with nothing to put back is not taken, so a dialog around the field still closes on it.</td></tr>
+      <tr><td>ArrowUp and ArrowDown</td><td>in the field</td><td>They step the value by <code>step</code> and commit at once, as the thumb's arrows do; a shifted arrow, Page Up and Page Down step by ten. Home and End move the caret, as in any text field. They do not jump to the ends.</td></tr>
+      <tr><td>The thumb moves</td><td>a drag, a key, a press on the track</td><td>The field shows the new value as it moves, unless it holds the focus with an uncommitted text, which is kept until it is committed or put back.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= naming ======================= -->
+<section class="sec" id="naming">
+  <header>
+    <p class="n">Slider · naming</p>
+    <h2>Two controls, one name, told apart by their roles</h2>
+    <p><b>The proposal (N-7 A).</b> The thumb stays a <code>role="slider"</code> named by the field's label, as today. The field is a text box named by the same label (<code>aria-labelledby</code> the label), and both take the field's <code>aria-describedby</code> and <code>aria-invalid</code>. A screen reader says "Tyre pressure, slider, 4 bar" on the thumb and "Tyre pressure, edit text, 4" on the field, so the two roles tell the controls apart without a new word. The field's <code>id</code> is the <code>FormField</code>'s, so a press on the label focuses the field, which a <code>&lt;label for&gt;</code> cannot do for a thumb. Each is a tab stop: first the thumb, then the field. With a range, the root stays the <code>role="group"</code> named by the label, and the two fields take "From" and "To" from the label contract (<code>sliderFrom</code>, <code>sliderTo</code>), the thumbs' own names.</p>
+  </header>
+  <pre class="code">&lt;FormField label="Tyre pressure" hint="Lower for gravel, higher for the road."&gt;
+  &lt;Slider v-model="pressure" :min="2" :max="8" :step="0.5" unit="bar" editable /&gt;
+&lt;/FormField&gt;
+
+&lt;!-- drawn (single thumb) --&gt;
+&lt;span role="slider" aria-labelledby="label" aria-describedby="hint" aria-valuenow="4" …&gt;
+&lt;input id="field-id" type="text" inputmode="decimal" aria-labelledby="label"
+       aria-describedby="hint" value="4"&gt;&lt;span aria-hidden="true"&gt;bar&lt;/span&gt;</pre>
+</section>
+
+<!-- ======================= figures ======================= -->
+<section class="sec" id="figures">
+  <header>
+    <p class="n">Slider · figures</p>
+    <h2>What the field reads by, every one an entry already</h2>
+    <p>The field draws nothing the field boxes do not draw already, on the page or on a card. <b>No contract entry would arrive.</b> The build would name <code>slider/</code> as a site of each entry below. A field inside a dialog reads the field box's entries over <code>--popover</code> (the hundred-and-fifth and hundred-and-sixth of <code>pairs</code>).</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Part</th><th>Spelling</th><th>Entry</th><th>Over the page</th><th>Over a card</th></tr></thead>
+    <tbody>
+      <tr><td>The typed number</td><td><code>--foreground</code> on the field box's ground (transparent in light, 30% <code>--input</code> in dark)</td><td>the 99th and 100th of <code>pairs</code>, 4.5:1</td><td class="fig">19.79 17.49 17.80 13.62 17.39 13.85</td><td class="fig">19.79 15.24 17.80 12.67 17.39 12.75</td></tr>
+      <tr><td>The unit</td><td><code>--muted-foreground</code> on that ground</td><td>the 66th and 67th of <code>pairs</code>, 4.5:1</td><td class="fig">5.51 7.04 5.60 6.95 5.54 7.23</td><td class="fig">5.51 6.14 5.60 6.46 5.54 6.65</td></tr>
+      <tr><td>The resting edge</td><td><code>--muted-foreground</code></td><td>the 40th and 39th of <code>indicators</code>, 3:1; on its own ground in dark, the 91st and 92nd</td><td class="fig">5.49 7.66 5.60 7.80 5.54 8.32</td><td class="fig">5.49 6.93 5.60 7.20 5.54 7.61</td></tr>
+      <tr><td>The focus ring</td><td><code>--ring</code>, outset past a <code>--background</code> gap</td><td>the 86th and 83rd of <code>indicators</code>, 3:1</td><td class="fig">9.34 13.38 9.65 7.00 4.09 8.21</td><td class="fig">9.34 12.11 9.65 6.46 4.09 7.51</td></tr>
+      <tr><td>The invalid edge</td><td><code>--destructive</code>, full strength</td><td>the 42nd and 36th of <code>indicators</code>, 3:1; on its own ground in dark, the 93rd and 94th</td><td class="fig">4.90 6.89 6.57 6.32 5.69 7.50</td><td class="fig">4.90 6.24 6.57 5.83 5.69 6.86</td></tr>
+      <tr><td>The message</td><td><code>--destructive</code> plain, the field's error line</td><td>the 30th and 31st of <code>pairs</code>, 4.5:1</td><td class="fig">4.90 6.89 6.57 6.32 5.69 7.50</td><td class="fig">4.90 6.24 6.57 5.83 5.69 6.86</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>The lowest readings</b> are the focus ring in noix light, 4.09, and the invalid edge and message in kingfisher light, 4.90. Every reading clears its floor. The track, the fill, the thumb, the end labels and the label line are drawn as today, by their own entries. The halo (<code>--destructive</code> at 20% and 40%) is weight, not the state, as on every field box, and is no entry.</p>
+</section>
+
+<!-- ======================= decisions ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">Slider · open choices</p>
+    <h2>What the owner decides</h2>
+    <p>Each with the recommendation first.</p>
+  </header>
+  <ol class="dec">
+    <li><b>N-1, where the field sits.</b> <span class="prop rec">recommended</span> A, at the inline end of the control row, after the track, in place of the readout, which is not drawn. The track and the field are then on one line and read as one control, and the field sits at the end of the row the eye already follows. The other ways are B, the field at the end of the label line, where the readout is inside a <code>FormField</code>. It keeps the row's full width for the track, but it puts a 28px box on a text line and leaves a slider outside a field with no place for it. C, the field in a row of its own under the end labels, which reads as a second field.</li>
+    <li><b>N-2, width, out of range and off the step.</b> <span class="prop rec">recommended</span> A, a width from the longest text the slider can take (<code>min</code>, <code>max</code> and the step's decimals, in the page's format, plus the unit), and a committed number clamped to <code>min</code>..<code>max</code> and snapped to the step, which is what the issue asks and what the thumb can show. The other way is B, a number out of range refused as invalid and left as typed, which keeps what the person wrote but asks them to correct a value the slider could have corrected.</li>
+    <li><b>N-3, when the value changes.</b> <span class="prop rec">recommended</span> A, on Enter and on leaving the field, one <code>update:modelValue</code> and one <code>commit</code> per committed text, as a drag emits <code>commit</code> once when it ends. The other way is B, every keystroke that parses moving the thumb at once, which emits a value for each partial number ("1" on the way to "10") and has to leave those unclamped.</li>
+    <li><b>N-4, a range.</b> <span class="prop rec">recommended</span> A, two fields, "From" before the track and "To" after it, in the thumbs' order. A "From" that passes "To" is clamped to it, as the thumbs never pass. The other ways are B, both fields after the track with an en dash between them, which keeps the track's start in line with the label but separates "From" from the thumb it sets; and C, no field for a range.</li>
+    <li><b>N-5, a text that is not a number.</b> <span class="prop rec">recommended</span> A, once the field is left: the invalid edge on the field, <code>aria-invalid</code> on it, and the label contract's new word <code>sliderNotANumber</code> ("Enter a number from {min} to {max}.") shown as the field's error. Inside a <code>FormField</code>, the message goes through a new <code>setControlError</code> on its context, beside <code>setLabelEnd</code>; a caller's own <code>error</code> wins over it. Outside one, the slider draws it under its row in the field's error look. The word arrives in all six catalogues. The other way is B, the text put back to the current value when the field is left, which needs no word and no context but silently drops what was typed.</li>
+    <li><b>N-6, the unit.</b> <span class="prop rec">recommended</span> A, a <code>unit</code> string drawn after the number inside the box, hidden from assistive technology (the thumb's <code>aria-valuetext</code> says it), because a <code>format</code> function's text cannot be taken apart into a number and a unit. The other way is B, no unit in the field. The end labels and the thumb keep <code>format</code>, and the field shows the bare number.</li>
+    <li><b>N-7, naming.</b> <span class="prop rec">recommended</span> A, both controls named by the label and told apart by their roles, the <code>FormField</code>'s <code>id</code> on the field, as drawn above. The other ways are B, the field named by the label and a new word ("Tyre pressure, exact value"), which needs a word in six catalogues to say what the role already says; and C, the thumb taken out of the tab order, with the field as the only stop and its arrows stepping the value. That is one stop instead of two, but a keyboard user can no longer reach the slider itself.</li>
+    <li><b>N-8, the touch size.</b> <span class="prop rec">recommended</span> A, <code>Input</code>'s touch box (48px, a 12px corner, 18px type), which already lines up with the slider's 48px touch row, with the width recomputed for the larger type. The other way is B, the 32px box on the 48px row, which is under the touch target the size exists for.</li>
+  </ol>
+  <p class="ns"><b>What the build would add beyond the page.</b> In both packages: the props <code>editable?: boolean</code> and <code>unit?: string</code> on <code>Slider</code>, with their docblocks; the field's class strings, restated from <code>Input</code> in <code>sliderClasses.ts</code>; the label word <code>sliderNotANumber</code> in core's slider labels and in all six catalogues; <code>setControlError</code> on the <code>FormField</code> context; and core helpers to parse and write a number in the page's language and to snap and clamp a typed value. Tests in both packages would cover the typing rules, the naming, the range and the touch rule. A touch rule for the field would go in <code>control-size.css</code>, and <code>handlerOrder</code> would get a row for the field's listeners. The API data and both playground pages would gain an "Editable value" block. No new contract entry would arrive. <code>slider/</code> would be named as a site of every entry in the table.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+  // A slider row. o: { at: [0..1] or [from, to], field: text or [from, to], unit, w, focus: 'thumb'|'field'|'to',
+  // invalid: 'field'|'both', bounds: [min, max], off, place: 'row'|'label'|'below', label, hint, err }
+  function field(text,o,which){
+    var cls='nf'+(o.focus===which?' foc':'')+((o.invalid==='both'||o.invalid===which)?' inv':'');
+    var caret=o.focus===which?'<i class="caret"></i>':'';
+    var w=o.w?' style="--w:'+o.w+'"':'';
+    return '<span class="'+cls+'"'+w+' data-new><span class="tx">'+esc(text)+caret+'</span>'+(o.unit?'<span class="un">'+esc(o.unit)+'</span>':'')+'</span>';
+  }
+  function slider(o){
+    var range=Array.isArray(o.at);
+    var a=range?o.at[0]:0,b=range?o.at[1]:o.at;
+    var thumbs=(range?[a,b]:[b]).map(function(p,i){
+      var f=(o.focus==='thumb'&&i===0)?' foc':'';
+      return '<span class="th'+f+'" style="left:calc(var(--thumb) / 2 + (100% - var(--thumb)) * '+p+')"></span>';
+    }).join('');
+    var ctl='<span class="ctl"><span class="trk"><span class="rng" style="left:'+(a*100)+'%;right:'+((1-b)*100)+'%"></span></span>'+thumbs+'</span>';
+    var row;
+    if(o.place==='label'||o.place==='below'){
+      row='<div class="row">'+ctl+'</div>';
+    } else if(range){
+      row='<div class="row">'+field(o.field[0],o,'from')+ctl+field(o.field[1],o,'to')+'</div>';
+    } else {
+      row='<div class="row">'+ctl+field(o.field,o,'field')+'</div>';
+    }
+    var bnd=o.bounds?'<div class="bnd"><span>'+esc(o.bounds[0])+'</span><span>'+esc(o.bounds[1])+'</span></div>':'';
+    var below=o.place==='below'?'<div class="row" style="justify-content:flex-end">'+field(o.field,o,'field')+'</div>':'';
+    var sl='<div class="sl'+(o.invalid==='both'?' inv':'')+(o.off?' off':'')+'">'+row+bnd+below+'</div>';
+    var end=o.place==='label'?field(o.field,o,'field'):'';
+    var foot=o.err?'<span class="err">'+esc(o.err)+'</span>':(o.hint?'<span class="hint">'+esc(o.hint)+'</span>':'');
+    return '<div class="ff"><div class="ll"><span>'+esc(o.label)+'</span>'+end+'</div>'+sl+foot+'</div>';
+  }
+
+  var PRESSURE={label:'Tyre pressure',at:1/3,field:'4',unit:'bar',bounds:['2 bar','8 bar'],hint:'Lower for gravel, higher for the road.'};
+  var WEAR={label:'Chain wear to flag',at:0.75,field:'0.75',unit:'%',w:'5.25rem',bounds:['0%','1%'],hint:'Jobs over this reading get a new chain.'};
+  function ext(a,b){var o={};for(var k in a)o[k]=a[k];for(var k2 in b)o[k2]=b[k2];return o}
+
+  // ---- the look, every theme and mode --------------------------------------------------------------
+  var html='';
+  THEMES.forEach(function(th){
+    ['light','dark'].forEach(function(mode){
+      html+='<div class="pane'+(mode==='dark'?' dark':'')+'" data-brix-theme="'+th[0]+'"><p class="pl">'+th[1]+' · '+mode+'</p><div class="grid">'+
+        slider(PRESSURE)+'<div class="card">'+slider(WEAR)+'</div></div></div>';
+    });
+  });
+  document.querySelector('[data-look]').innerHTML=html;
+
+  // ---- the states pane --------------------------------------------------------------------------------
+  var S=[
+    ['Focus in the field, a text being typed (nothing emitted yet)',slider(ext(PRESSURE,{field:'6.',focus:'field'}))],
+    ['Focus on the thumb: the field shows the value as it moves',slider(ext(PRESSURE,{at:0.5,field:'5',focus:'thumb'}))],
+    ['N-5 A: a text that is not a number, once the field is left',slider(ext(PRESSURE,{field:'6.5 bar',invalid:'field',err:'Enter a number from 2 to 8.'}))],
+    ['The field given aria-invalid by a FormField: the field and the thumb',slider(ext(PRESSURE,{invalid:'both',err:'Set a pressure for this tyre.'}))],
+    ['Disabled: the whole slider fades once',slider(ext(PRESSURE,{off:true}))],
+    ['N-4 A: a range, "From" before the track and "To" after it',slider({label:'Price band',at:[0.1,0.5],field:['300','1500'],unit:'',w:'4.25rem',bounds:['0','3000'],hint:'Used bikes in this band are listed first.'})],
+    ['N-4 A, the "To" field focused',slider({label:'Price band',at:[0.1,0.5],field:['300','1500'],w:'4.25rem',focus:'to',bounds:['0','3000']})],
+    ['N-8 A: the touch size, a 48px field beside the 28px thumb','<div class="touch">'+slider(PRESSURE)+'</div>'],
+    ['A phone column, 320px wide','<div class="narrow">'+slider({label:'Price band',at:[0.1,0.5],field:['300','1500'],w:'4.25rem',bounds:['0','3000']})+'</div>']
+  ];
+  document.querySelector('[data-states]').innerHTML=S.map(function(s){return '<div><p class="st">'+esc(s[0])+'</p>'+s[1]+'</div>'}).join('');
+  var P=[
+    ['N-1 A (recommended): at the end of the track row',slider(PRESSURE)],
+    ['N-1 B: at the end of the label line, where the readout is',slider(ext(PRESSURE,{place:'label'}))],
+    ['N-1 C: in a row of its own, under the end labels',slider(ext(PRESSURE,{place:'below'}))]
+  ];
+  document.querySelector('[data-places]').innerHTML=P.map(function(s){return '<div><p class="st">'+esc(s[0])+'</p>'+s[1]+'</div>'}).join('');
+
+  // The dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String((x.dataset.mark==='on')===on))});
+      return;
+    }
+    var v=e.target.closest('[data-bar-v]');if(!v)return;
+    state.theme=v.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(state.theme===x.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · the states pane in light and dark';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
