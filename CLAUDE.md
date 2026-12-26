@@ -2810,7 +2810,13 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   ArrowUp does. `Combobox` and `SearchSelect` both clamp, because a user moves between the
   two interchangeably and a list that wraps under one of them is a list that loses its place.
   Arriving from no highlight at all is not an end: ArrowUp with nothing highlighted goes to
-  the last row in both. `ResultWindow` clamps as well, in both packages; it always highlights a
+  the last row in both. A printable key on `SearchSelect`'s closed trigger is no end either: it
+  opens the list with the key as its term and the focus in the search field (the select-only
+  combobox's type-ahead), in both packages. Space still opens it empty; Ctrl or Meta with a key
+  and Alt with a plain letter or digit stay shortcuts, while a character AltGr or Option types
+  opens it; a repeat, a composing key, or any key while `disabled` or `loading` opens nothing.
+  The combobox, the multi-select and the tag input need none: their closed control is the text
+  field itself. `ResultWindow` clamps as well, in both packages; it always highlights a
   row while it shows rows, so it has no arrival from nothing. `MultiSelect` and the tag input's
   suggestion list clamp too, with the same arrival, in both packages, and so does the recipient
   field's, whose Home and End go to the first and the last row while the list is open (and move
@@ -3177,9 +3183,11 @@ code:
   Enter, the popover trigger's click or the select list's keys, which the React parts veto. In a family the package draws itself there is
   no veto (`Label`'s double-click guard is one exception: it stands down when the
   consumer's `onMouseDown` already prevented the default; the data table's rows and the
-  breadcrumbs' crumbs as drop targets are the other, in both packages: they stand down for a
+  breadcrumbs' crumbs as drop targets are another, in both packages: they stand down for a
   `dragover` or `drop` the consumer's handler on the root already prevented, because the
-  innermost target wins). In the families that wrap
+  innermost target wins; and `SearchSelect`'s type-ahead is a third, in both packages: a
+  printable key on the closed trigger opens nothing when the consumer's keydown handler
+  prevented its default). In the families that wrap
   `radix-ui` (ADR 0023: seven, and `nav`, whose flyout panel is an eighth importer and is
   private, so no consumer prop reaches its library part and what follows has nothing to act on
   there, and `date-picker`, the ninth, whose `DateField.tsx` is private too: a picker's other
