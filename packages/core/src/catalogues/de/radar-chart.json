@@ -1,0 +1,15 @@
+{
+  "radarChartSummary": "Achsen: {axes}, Reihen: {count}",
+  "radarChartAxis": "{axis}: {values}",
+  "radarChartOf": "{value} von {max}",
+  "radarChartSeries": "Reihen",
+  "radarChartAxisHead": "Achse",
+  "chartShowChart": "Diagramm",
+  "chartShowTable": "Tabelle",
+  "chartViewLabel": "Anzeigen als",
+  "chartEmptyTitle": "Keine Daten",
+  "chartLoading": "Diagramm wird geladen",
+  "chartMarkPosition": "{index} von {count}",
+  "chartTableCaption": "{label}: die Daten",
+  "statTileRetry": "Erneut versuchen"
+}

@@ -166,6 +166,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Heatmap', 'heatmap'),
             shipped('Treemap and sunburst', 'treemap-chart'),
             shipped('Sankey chart', 'sankey-chart'),
+            shipped('Radar chart', 'radar-chart'),
             shipped('Meter', 'meter'),
             shipped('Sparkline', 'sparkline'),
             shipped('Stat tile', 'stat-tile'),

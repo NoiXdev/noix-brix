@@ -1,0 +1,15 @@
+{
+  "radarChartSummary": "Axe: {axes}, serii: {count}",
+  "radarChartAxis": "{axis}: {values}",
+  "radarChartOf": "{value} din {max}",
+  "radarChartSeries": "Serii",
+  "radarChartAxisHead": "Axă",
+  "chartShowChart": "Grafic",
+  "chartShowTable": "Tabel",
+  "chartViewLabel": "Afișează ca",
+  "chartEmptyTitle": "Nu există date",
+  "chartLoading": "Se încarcă graficul",
+  "chartMarkPosition": "{index} din {count}",
+  "chartTableCaption": "{label}: datele",
+  "statTileRetry": "Încercați din nou"
+}

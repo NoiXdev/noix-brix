@@ -153,6 +153,8 @@ export { PieChart, type PieChartProps } from './components/pie-chart';
 export type { PieCentre, PieSlice } from './components/pie-chart';
 export { SunburstChart, TreemapChart } from './components/treemap-chart';
 export type { ShareNode, SunburstChartProps, TreemapChartProps } from './components/treemap-chart';
+export { RadarChart, type RadarChartProps } from './components/radar-chart';
+export type { RadarAxis, RadarSeries } from './components/radar-chart';
 export { CalendarHeatmap, MatrixHeatmap } from './components/heatmap';
 export type {
     CalendarHeatmapDays,

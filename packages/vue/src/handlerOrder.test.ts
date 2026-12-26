@@ -120,6 +120,7 @@ import SegmentedBar from './components/segmented-bar/SegmentedBar.vue';
 import PieChart from './components/pie-chart/PieChart.vue';
 import SunburstChart from './components/treemap-chart/SunburstChart.vue';
 import TreemapChart from './components/treemap-chart/TreemapChart.vue';
+import RadarChart from './components/radar-chart/RadarChart.vue';
 import SankeyChart from './components/sankey-chart/SankeyChart.vue';
 import CalendarHeatmap from './components/heatmap/CalendarHeatmap.vue';
 import MatrixHeatmap from './components/heatmap/MatrixHeatmap.vue';
@@ -2888,6 +2889,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
         "The root is a bare group: a consumer listener lands there alone. The slices' focus, pointerenter and click, their group's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice and the retry button are on internal elements no consumer listener reaches.",
     'treemap-chart':
         "Each root is a bare group: a consumer listener lands there alone. The tiles' and the arcs' focus, pointerenter and click, their group's keydown, focusout, pointerdown and pointerleave, the trail's and the centre's buttons, the Chart and Table choice and the retry button are on internal elements no consumer listener reaches.",
+    'radar-chart':
+        "The root is a bare group: a consumer listener lands there alone. The axes' focus and pointerenter, their group's keydown, focusout and pointerleave, the legend's buttons, the Chart and Table choice and the retry button are on internal elements no consumer listener reaches.",
     'timeline-rows':
         "The root is a bare div: a consumer listener lands there alone. The blocks' keydown, keyup, focus, focusout, pointerdown, click and dblclick are on internal buttons no consumer listener reaches, and their hit areas' pointerdown, click and dblclick on internal spans beside them; the pointer engine guards the box inside the root, and a drag's and a carry's own listeners are on the window.",
     'section-nav':
@@ -3283,6 +3286,19 @@ describe('where a part has no own handler', () => {
                         children: [{ id: 'pads', label: 'Pads', value: 4 }],
                     },
                     label: 'Stock value',
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+        },
+        'radar-chart': {
+            radar: () =>
+                h(RadarChart, {
+                    axes: [
+                        { id: 'brakes', label: 'Brakes' },
+                        { id: 'gears', label: 'Gears' },
+                        { id: 'tyres', label: 'Tyres' },
+                    ],
+                    series: [{ id: 'after', label: 'After', values: [5, 4, 5] }],
+                    label: 'Bench check',
                     ...onAll(NO_OWN_EVENTS),
                 }),
         },
@@ -3756,6 +3772,7 @@ describe('the families', () => {
             'progress-bar',
             'prose',
             'qr-code',
+            'radar-chart',
             'record-avatar',
             'result-window',
             'sankey-chart',

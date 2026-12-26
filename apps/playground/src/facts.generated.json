@@ -917,6 +917,16 @@
     "source": "brix",
     "tests": 3
   },
+  "radar-chart": {
+    "composes": {},
+    "deps": ["@noix-dev/brix-core"],
+    "files": 6,
+    "fixed": 0,
+    "lines": 1081,
+    "roles": 12,
+    "source": "brix",
+    "tests": 1
+  },
   "radio-group": {
     "composes": {},
     "deps": [],

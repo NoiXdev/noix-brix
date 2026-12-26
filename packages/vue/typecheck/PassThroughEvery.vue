@@ -124,6 +124,7 @@ import {
     ProgressBar,
     Prose,
     ProseTable,
+    RadarChart,
     RadioGroup,
     Rating,
     RecipientField,
@@ -1326,6 +1327,10 @@ function noop(): void {}
     <QrCode v-bind="need(QrCode)" title="x" />
     <QrCode v-bind="need(QrCode)" @click="noop" />
     <QrCode v-bind="need(QrCode)" @focus="noop" />
+    <RadarChart v-bind="need(RadarChart)" id="x" />
+    <RadarChart v-bind="need(RadarChart)" title="x" />
+    <RadarChart v-bind="need(RadarChart)" @click="noop" />
+    <RadarChart v-bind="need(RadarChart)" @focus="noop" />
     <ChoiceCards v-bind="need(ChoiceCards)" id="x" />
     <ChoiceCards v-bind="need(ChoiceCards)" title="x" />
     <ChoiceCards v-bind="need(ChoiceCards)" @click="noop" />

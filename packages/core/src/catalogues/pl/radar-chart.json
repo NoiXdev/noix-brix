@@ -1,0 +1,15 @@
+{
+  "radarChartSummary": "Osie: {axes}, serie: {count}",
+  "radarChartAxis": "{axis}: {values}",
+  "radarChartOf": "{value} z {max}",
+  "radarChartSeries": "Serie",
+  "radarChartAxisHead": "Oś",
+  "chartShowChart": "Wykres",
+  "chartShowTable": "Tabela",
+  "chartViewLabel": "Pokaż jako",
+  "chartEmptyTitle": "Brak danych",
+  "chartLoading": "Wczytywanie wykresu",
+  "chartMarkPosition": "{index} z {count}",
+  "chartTableCaption": "{label}: dane",
+  "statTileRetry": "Spróbuj ponownie"
+}

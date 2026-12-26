@@ -5969,6 +5969,13 @@
             "description": "The labels the QR code family reads, with their English defaults."
           },
           {
+            "name": "RADAR_CHART_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the radar chart family reads, with their English defaults."
+          },
+          {
             "name": "RECIPIENT_FIELD_LABELS",
             "kind": "constant",
             "signature": null,
@@ -6308,6 +6315,7 @@
           "ProgressBarLabels",
           "ProseLabels",
           "QrCodeLabels",
+          "RadarChartLabels",
           "RecipientFieldLabels",
           "RecurrenceFieldLabels",
           "RepeatableRowsLabels",
@@ -9342,6 +9350,116 @@
           "SankeyLayoutOptions",
           "SankeyLinkInput",
           "SankeyNodeInput"
+        ]
+      },
+      {
+        "id": "series-shapes",
+        "title": "Series shapes",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "SERIES_SHAPES",
+            "kind": "constant",
+            "signature": "readonly [\"circle\", \"square\", \"triangle\", \"diamond\", \"cross\"]",
+            "value": null,
+            "description": "The five shapes, in the order the series take them: the first series a circle, and so on."
+          },
+          {
+            "name": "seriesShape",
+            "kind": "function",
+            "signature": "(index: number) => SeriesShape",
+            "value": null,
+            "description": "The shape of the series at `index`: the five in turn, from the sixth series round again."
+          },
+          {
+            "name": "seriesShapePath",
+            "kind": "function",
+            "signature": "(shape: SeriesShape, x: number, y: number, size: number) => SeriesShapePath",
+            "value": null,
+            "description": "A point of `shape` centred on `x` and `y`, `size` its half-width (the circle's radius): a square of 1.7 times `size` a side, a triangle and a diamond reaching a little past it, so the five read as one size, and a cross of two diagonals `size` from the centre each way."
+          }
+        ],
+        "types": ["SeriesShape", "SeriesShapePath"]
+      },
+      {
+        "id": "radar-chart",
+        "title": "Radar chart",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "RADAR_CHART_HEIGHT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "244",
+            "description": "The drawing's height, in its own units."
+          },
+          {
+            "name": "RADAR_CHART_LABEL_RADIUS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "118",
+            "description": "The radius the axis names are placed on, past the outer ring."
+          },
+          {
+            "name": "RADAR_CHART_MAX_SERIES",
+            "kind": "constant",
+            "signature": "number",
+            "value": null,
+            "description": "The most series drawn (Y-2 A): one per series colour."
+          },
+          {
+            "name": "RADAR_CHART_RADIUS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "100",
+            "description": "The outer ring's radius, round the drawing's middle."
+          },
+          {
+            "name": "RADAR_CHART_RINGS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "5",
+            "description": "How many rings are drawn: the outer one is the scale's top, the others at equal steps in."
+          },
+          {
+            "name": "RADAR_CHART_WIDTH",
+            "kind": "constant",
+            "signature": "number",
+            "value": "300",
+            "description": "The drawing's width, in its own units: the `viewBox` is `0 0 300 244`."
+          },
+          {
+            "name": "radarChartLayout",
+            "kind": "function",
+            "signature": "<A extends RadarChartAxisInput, S extends RadarChartSeriesInput>(axes: readonly A[], series: readonly S[]) => RadarChartLayout<A, S>",
+            "value": null,
+            "description": "The radar's rings, spokes, axis names and lines: `axes` clockwise from twelve, and the first five of `series` (Y-2 A), each with its slot's shape, on the shared scale of `radarScaleTop`. Fewer than three axes draw no radar: the caller says it is empty."
+          },
+          {
+            "name": "radarPoints",
+            "kind": "function",
+            "signature": "(values: readonly number[], count: number, top: number) => RadarChartPoint[]",
+            "value": null,
+            "description": "A series' points on `count` axes at a scale's `top`: each value as far out as its share of the top. A value under 0, one that is not a finite number, and one the series does not give, are drawn at the middle; one over the top at the outer ring."
+          },
+          {
+            "name": "radarScaleTop",
+            "kind": "function",
+            "signature": "(axes: readonly RadarChartAxisInput[], series: readonly RadarChartSeriesInput[]) => number",
+            "value": null,
+            "description": "The scale's top: the largest `max` an axis names and the largest value of any series, so no point is drawn past the outer ring. A scale with nothing above 0 reads as 1."
+          }
+        ],
+        "types": [
+          "RadarChartAxisInput",
+          "RadarChartAxisLayout",
+          "RadarChartLabelPlace",
+          "RadarChartLayout",
+          "RadarChartPoint",
+          "RadarChartSeriesInput",
+          "RadarChartSeriesLayout"
         ]
       },
       {

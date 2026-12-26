@@ -138,6 +138,7 @@ describe('the root barrel', () => {
             'ProgressBar',
             'Prose',
             'ProseTable',
+            'RadarChart',
             'RadioGroup',
             'Rating',
             'RecipientField',

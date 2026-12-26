@@ -12130,6 +12130,61 @@ for a graph that keeps its own document. The event is not named `change`, so tha
   `NETWORK_PATH`), whose reached node takes the lifted look. The page's "Pinned" is shipped as
   `networkNodePinned`, "{node}, pinned", the node's name with the word after it.
 
+### 25d as built: the radar
+
+`radar-chart` shipped in the barrel of both packages, from section Y as approved, drawn in SVG from
+core's `radarChartLayout`; what the shipped code does that the page does not say, or says
+otherwise:
+
+- **The held axis is cued by its spoke alone.** The page draws the focused axis's spoke in
+  `--muted-foreground` at 1.5px (`RADAR_SPOKE_ACTIVE`) and no ring, so no `CHART_MARK_FOCUS` is
+  drawn: an axis has no shape of its own to ring. The spoke is the radio circle's
+  `--muted-foreground` against `--card` entry (5.49 at worst, kingfisher light), enforced at 3:1.
+  This is the one chart kind whose focus cue is not X-8's ring, and the owner's to confirm.
+- **While an axis holds the focus the pointer lights no spoke.** With the spoke as the only focus
+  cue, a pointer that lit a second spoke would leave two identical spokes and a readout that
+  follows the pointer while the status line says the focused axis. So a pointer over a wedge holds
+  its axis only while no axis has the focus; with the focus inside, also after Escape, the pointer
+  changes nothing, and once the focus leaves it holds again. The other ways (a weaker hover spoke,
+  or the pointer moving the roving focus) were not taken; the owner's to confirm with the spoke.
+- **On paper the held spoke is a spoke at rest** (`print:stroke-border print:[stroke-width:1]` in
+  `RADAR_SPOKE_ACTIVE`): it goes with the readout, which is off paper (X-11 A), so a page printed
+  while an axis is held draws no cue that nothing on the page explains.
+- **An axis's place is a wedge** round its spoke, half way to each neighbour and out to the outer
+  ring, transparent: it takes the focus, the roving `tabindex` and a pointer's hover, and draws
+  nothing.
+- **The tint is opaque**: `color-mix(in srgb, var(--series-n) 10%, var(--card))`, the page's mix
+  without its `fill-opacity: .9`, so a tint is exactly the 10% wash over a card the area entries
+  read (the hundred-and-twelfth to the hundred-and-sixteenth of `indicators`, whose sites name the
+  radar). Where two tints overlap the later one covers the earlier; the lines are drawn after
+  every tint, each in its 5px casing of the card, so no line is read on a tint.
+- **The shapes are core's** (`SERIES_SHAPES`, `seriesShapePath`), so the scatter in the chart
+  door draws the same five: circle, square, triangle, diamond and cross, the cross stroked at
+  2.2px and the others filled inside a 1px `--card` stroke, at the page's size 3.4.
+- **Five rings, one scale.** The scale runs from 0 to the largest `max`, or the largest value where
+  no axis names one (1 when nothing is above 0), and the hidden series count in it, so the scale
+  does not move when a series is hidden. Past the fifth, series are ignored and left out of the
+  scale. A value under 0, not a finite number or not given is drawn at the middle, and one that is
+  not a finite number reads as a dash.
+- **Fewer than three axes, or no series, is the empty state.**
+- **No press.** The page names none, so Enter and Space stay the page's; the arrows clamp (core's
+  `chartMarkKey`) and Escape lets the held axis go under `carryEscapeGuard`, as on the pie.
+- **The axis names are HTML**, placed by core's label place (a side and a vertical place, chosen
+  at sin ±0.1 and cos ±0.6) with `inset-inline-*`, so right to left only the drawing is mirrored
+  and the names read in their own direction. The readout opens in the drawing's top corner away
+  from the held axis's name.
+- **The legend is a group of toggles** (`LEGEND_BUTTON`) named "Series", each with its series'
+  shape; a hidden series' mark is an empty ring of the secondary ink. `hiddenSeries` is a named
+  model (`v-model:hidden-series`; `hiddenSeries`, `onHiddenSeriesChange`, `defaultHiddenSeries`).
+- **Five keys beyond the common chart words**: the summary, an axis's name, "{value} of {max}",
+  the legend's name ("Series") and the table's first head ("Axis"). The table's rows are the axes
+  and its columns the shown series.
+- **The loading look is three muted bars**, as for every kind but a pie and a heatmap.
+- **No new contract entry.** The rings and spokes are the `--border` against `--card` entry
+  (recorded), the held spoke the `--muted-foreground` against `--card` entry, the axis names the
+  `--muted-foreground` on `--card` pair, the tints the area entries and the lines and points the
+  `series` entry, by their casing; each of those names the radar as a site.
+
 ## Stage 26: block press in the availability grid's other views (`stage-26-availability-press.html`, 2026-12-25)
 
 **Status: approved on 2026-12-25.** The owner took every recommendation on the page (E-1 A,

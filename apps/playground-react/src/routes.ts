@@ -20,6 +20,7 @@ import { ChartView } from './views/ChartView';
 import { SegmentedBarView } from './views/SegmentedBarView';
 import { PieChartView } from './views/PieChartView';
 import { TreemapChartView } from './views/TreemapChartView';
+import { RadarChartView } from './views/RadarChartView';
 import { HeatmapView } from './views/HeatmapView';
 import { SankeyChartView } from './views/SankeyChartView';
 import { MeterView } from './views/MeterView';
@@ -180,6 +181,7 @@ export const routes: FamilyRoute[] = [
     { path: '/segmented-bar', family: 'segmented-bar', view: SegmentedBarView },
     { path: '/pie-chart', family: 'pie-chart', view: PieChartView },
     { path: '/treemap-chart', family: 'treemap-chart', view: TreemapChartView },
+    { path: '/radar-chart', family: 'radar-chart', view: RadarChartView },
     { path: '/heatmap', family: 'heatmap', view: HeatmapView },
     { path: '/sankey-chart', family: 'sankey-chart', view: SankeyChartView },
     { path: '/meter', family: 'meter', view: MeterView },

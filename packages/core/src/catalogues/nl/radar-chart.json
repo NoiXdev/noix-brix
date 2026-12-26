@@ -1,0 +1,15 @@
+{
+  "radarChartSummary": "Assen: {axes}, reeksen: {count}",
+  "radarChartAxis": "{axis}: {values}",
+  "radarChartOf": "{value} van {max}",
+  "radarChartSeries": "Reeksen",
+  "radarChartAxisHead": "As",
+  "chartShowChart": "Grafiek",
+  "chartShowTable": "Tabel",
+  "chartViewLabel": "Weergeven als",
+  "chartEmptyTitle": "Geen gegevens",
+  "chartLoading": "Grafiek wordt geladen",
+  "chartMarkPosition": "{index} van {count}",
+  "chartTableCaption": "{label}: de gegevens",
+  "statTileRetry": "Opnieuw proberen"
+}

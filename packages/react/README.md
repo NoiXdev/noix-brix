@@ -368,6 +368,14 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   arrows move within a column and to the nearest node of the next, and clamp, Home and End reach a
   column's ends, Escape lets go, and Enter or a click calls `onNodePress` where it is given.
   `table="toggle"`, `printTable`, `loading`, `error` and `onRetry` as on the pie chart.
+- `RadarChart`, with the types `RadarAxis` and `RadarSeries`: series of values over three or more
+  axes, drawn in SVG, each a 2px closed line in a casing of the card over its 10% tint, with a
+  point of the series' shape at every axis. At most five series are drawn, on one scale from 0 to
+  the largest `max`, and the readout reads a value against its axis's own top. One tab stop: the
+  arrows move between the axes and clamp, Home and End reach the ends, and Escape lets go. The
+  legend's toggles hide a series (`hiddenSeries`, `onHiddenSeriesChange`, `defaultHiddenSeries`).
+  `table="toggle"`, `printTable`, `loading`, `error` and `onRetry` as on `PieChart`. It does not
+  use the chart library.
 - `Meter` and `MeterList`, with the type `MeterItem`: one horizontal bar for a value out of a
   `max` (100 by default), with a `label` and a readout of the value and its share, drawn in HTML,
   and the same bar option by option for results counted per option. The track is `role="meter"`,

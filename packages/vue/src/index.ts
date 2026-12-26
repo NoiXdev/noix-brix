@@ -463,6 +463,12 @@ export {
     type TreemapChartProps,
 } from './components/treemap-chart';
 export {
+    RadarChart,
+    type RadarAxis,
+    type RadarChartProps,
+    type RadarSeries,
+} from './components/radar-chart';
+export {
     CalendarHeatmap,
     MatrixHeatmap,
     type CalendarHeatmapDays,

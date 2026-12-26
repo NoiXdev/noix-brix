@@ -72,6 +72,7 @@ import { SEARCH_SELECT_LABELS } from './labels/search-select';
 import { SECTION_NAV_LABELS } from './labels/section-nav';
 import { SEGMENTED_BAR_LABELS } from './labels/segmented-bar';
 import { PIE_CHART_LABELS } from './labels/pie-chart';
+import { RADAR_CHART_LABELS } from './labels/radar-chart';
 import { HEATMAP_LABELS } from './labels/heatmap';
 import { TREEMAP_CHART_LABELS } from './labels/treemap-chart';
 import { SANKEY_CHART_LABELS } from './labels/sankey-chart';
@@ -335,6 +336,16 @@ export interface UiLabels {
     lineChartSummaryRange: string;
     /** The word for a stacked chart's column total, in its computed description. */
     stackedBarChartTotal: string;
+    /** A radar chart's computed summary; `{axes}` (how many axes), `{count}` (the series drawn). */
+    radarChartSummary: string;
+    /** An axis of a radar as it is read; `{axis}`, then `{values}` (each shown series' value). */
+    radarChartAxis: string;
+    /** A radar's value read against its axis's top; `{value}` and `{max}`, both formatted. */
+    radarChartOf: string;
+    /** The accessible name of a radar chart's legend, the group of series toggles. */
+    radarChartSeries: string;
+    /** The head of a radar chart table's first column, the axes' names. */
+    radarChartAxisHead: string;
     /** One part of a segmented bar as it is read; `{label}`, `{value}` (with its unit), `{share}`. */
     segmentedBarPart: string;
     /** The one mark a chart of parts folds the rest into, past its five colours. */
@@ -3176,6 +3187,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SEGMENTED_BAR_LABELS,
     ...PIE_CHART_LABELS,
     ...TREEMAP_CHART_LABELS,
+    ...RADAR_CHART_LABELS,
     ...HEATMAP_LABELS,
     ...SANKEY_CHART_LABELS,
     ...METER_LABELS,

@@ -1,0 +1,293 @@
+{
+  "schema": 1,
+  "family": "radar-chart",
+  "title": "Radar chart",
+  "group": "Data",
+  "summary": "A radar: series of values over three or more axes, each a closed line over its tint.",
+  "playground": {
+    "vue": "/radar-chart",
+    "react": "/radar-chart"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "RadarChart",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A radar: series of values over three or more axes, the axes clockwise from twelve in the caller's order, every series a 2px closed line in its colour over its 10% tint, in a casing of the card so each line keeps its ground, with a point of the series' shape (core's `SERIES_SHAPES`) at every axis. The rings and the spokes are the grid's `--border`, the axis names the secondary ink.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "axes",
+            "type": "RadarAxis[]",
+            "required": true,
+            "default": null,
+            "description": "The axes, clockwise from twelve in their order; fewer than three draw nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "series",
+            "type": "RadarSeries[]",
+            "required": true,
+            "default": null,
+            "description": "The series, each a closed line over the axes; only the first five are drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the group, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hiddenSeries",
+            "type": "string[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The ids of the series that are hidden (`v-model:hidden-series`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Turns a value into text; the number in `locale` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale numbers are written in; the provided language (`createUiLanguage`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:hiddenSeries"],
+        "events": [
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "The error's \"Try again\" was pressed.",
+            "source": "brix"
+          },
+          {
+            "name": "update:hiddenSeries",
+            "payload": "ids: string[]",
+            "description": "A legend press asks for this list of hidden series ids.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["RadarAxis", "RadarChartProps", "RadarSeries"],
+    "example": "<script setup lang=\"ts\">\nimport { RadarChart, type RadarAxis, type RadarSeries } from '@noix-dev/brix-vue';\n\nconst checks: RadarAxis[] = [\n    { id: 'brakes', label: 'Brakes', max: 5 },\n    { id: 'gears', label: 'Gears', max: 5 },\n    { id: 'wheels', label: 'Wheels', max: 5 },\n    { id: 'frame', label: 'Frame', max: 5 },\n    { id: 'lights', label: 'Lights', max: 5 },\n    { id: 'tyres', label: 'Tyres', max: 5 },\n];\nconst bike: RadarSeries[] = [\n    { id: 'before', label: 'Before the service', values: [2, 3, 4, 5, 1, 2] },\n    { id: 'after', label: 'After the service', values: [5, 4, 5, 5, 4, 5] },\n];\n</script>\n\n<template>\n    <RadarChart :axes=\"checks\" :series=\"bike\" label=\"Bench check\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "RadarChart",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A radar: series of values over three or more axes, the axes clockwise from twelve in the caller's order, every series a 2px closed line in its colour over its 10% tint, in a casing of the card so each line keeps its ground, with a point of the series' shape (core's `SERIES_SHAPES`) at every axis. The rings and the spokes are the grid's `--border`, the axis names the secondary ink.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "axes",
+            "type": "RadarAxis[]",
+            "required": true,
+            "default": null,
+            "description": "The axes, clockwise from twelve in their order; fewer than three draw nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "series",
+            "type": "RadarSeries[]",
+            "required": true,
+            "default": null,
+            "description": "The series, each a closed line over the axes; only the first five are drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the group, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hiddenSeries",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The ids of the series that are hidden.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onHiddenSeriesChange",
+            "type": "(ids: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "A legend press asks for this list of hidden series ids.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultHiddenSeries",
+            "type": "string[]",
+            "required": false,
+            "default": "NO_IDS",
+            "description": "The hidden series ids while the parent gives none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Turns a value into text; the number in `locale` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale numbers are written in; the provided language (`UiLanguageProvider`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The error's \"Try again\" was pressed; without it the error draws no button.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["RadarChartProps", "RadarAxis", "RadarSeries"],
+    "example": "import { RadarChart, type RadarAxis, type RadarSeries } from '@noix-dev/brix-react';\n\nconst checks: RadarAxis[] = [\n    { id: 'brakes', label: 'Brakes', max: 5 },\n    { id: 'gears', label: 'Gears', max: 5 },\n    { id: 'wheels', label: 'Wheels', max: 5 },\n    { id: 'frame', label: 'Frame', max: 5 },\n    { id: 'lights', label: 'Lights', max: 5 },\n    { id: 'tyres', label: 'Tyres', max: 5 },\n];\nconst bike: RadarSeries[] = [\n    { id: 'before', label: 'Before the service', values: [2, 3, 4, 5, 1, 2] },\n    { id: 'after', label: 'After the service', values: [5, 4, 5, 5, 4, 5] },\n];\n\nexport function Example() {\n    return <RadarChart axes={checks} series={bike} label=\"Bench check\" />;\n}\n"
+  }
+}

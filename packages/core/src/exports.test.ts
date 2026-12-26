@@ -359,6 +359,21 @@ describe('package exports', () => {
         expect(Object.keys(barrel.TREEMAP_CHART_LABELS)).toHaveLength(20);
     });
 
+    it("offers the radar chart's layout, the series shapes and the labels from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'radarChartLayout',
+            'radarPoints',
+            'radarScaleTop',
+            'seriesShape',
+            'seriesShapePath',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(barrel.SERIES_SHAPES).toHaveLength(5);
+        expect(Object.keys(barrel.RADAR_CHART_LABELS)).toHaveLength(13);
+    });
+
     it("offers the heatmaps' layout, keys and labels from the barrel", async () => {
         const barrel = await import('./index');
         for (const name of [

@@ -58,6 +58,8 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
         "A pie slice's name is only its three placeholders, a colon and a comma in both languages.",
     treemapTile:
         "A treemap tile's name is only its three placeholders, a colon and a comma in both languages.",
+    radarChartAxis:
+        "A radar axis's name is only its two placeholders and a colon in both languages.",
     heatmapDay: "A heatmap day's name is only its two placeholders and a colon in both languages.",
     heatmapCell:
         "A heatmap cell's name is only its three placeholders, a comma and a colon in both languages.",
@@ -144,6 +146,8 @@ const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
         "A pie slice's name is only its three placeholders, a colon and a comma in both languages.",
     treemapTile:
         "A treemap tile's name is only its three placeholders, a colon and a comma in both languages.",
+    radarChartAxis:
+        "A radar axis's name is only its two placeholders and a colon in both languages.",
     heatmapDay: "A heatmap day's name is only its two placeholders and a colon in both languages.",
     heatmapCell:
         "A heatmap cell's name is only its three placeholders, a comma and a colon in both languages.",
@@ -290,6 +294,8 @@ const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
         "A pie slice's name is only its three placeholders, a colon and a comma in both languages.",
     treemapTile:
         "A treemap tile's name is only its three placeholders, a colon and a comma in both languages.",
+    radarChartAxis:
+        "A radar axis's name is only its two placeholders and a colon in both languages.",
     heatmapDay: "A heatmap day's name is only its two placeholders and a colon in both languages.",
     heatmapCell:
         "A heatmap cell's name is only its three placeholders, a comma and a colon in both languages.",
@@ -386,6 +392,8 @@ const SAME_IN_ROMANIAN_AND_ENGLISH: Record<string, string> = {
         "A pie slice's name is only its three placeholders, a colon and a comma in both languages.",
     treemapTile:
         "A treemap tile's name is only its three placeholders, a colon and a comma in both languages.",
+    radarChartAxis:
+        "A radar axis's name is only its two placeholders and a colon in both languages.",
     heatmapDay: "A heatmap day's name is only its two placeholders and a colon in both languages.",
     heatmapCell:
         "A heatmap cell's name is only its three placeholders, a comma and a colon in both languages.",
