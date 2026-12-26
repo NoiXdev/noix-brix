@@ -339,7 +339,7 @@ describe('package exports', () => {
         for (const name of ['pieChartLayout', 'pieSlicePath', 'pieSliceLift', 'pieReadoutAnchor']) {
             expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
         }
-        expect(Object.keys(barrel.PIE_CHART_LABELS)).toHaveLength(17);
+        expect(Object.keys(barrel.PIE_CHART_LABELS)).toHaveLength(18);
     });
 
     it("offers the meter's shares, leading options, reading and labels from the barrel", async () => {
