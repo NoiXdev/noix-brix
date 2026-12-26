@@ -189,6 +189,7 @@ function setMenuOpen(open: boolean): void {
                     v-for="item in props.items"
                     :key="item.value"
                     :data-testid="`${props.testid}-item-${item.value}`"
+                    :tone="item.danger === true ? 'destructive' : undefined"
                     @select="emit('select', item.value)"
                 >
                     <span>{{ item.label }}</span>

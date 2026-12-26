@@ -34,7 +34,7 @@
             "type": "SplitButtonItem[]",
             "required": true,
             "default": null,
-            "description": "The alternatives the arrow's menu offers, each a `value` and a `label`, optionally with a hint. With none it is one plain button.",
+            "description": "The alternatives the arrow's menu offers, each a `value` and a `label`, optionally with a hint or `danger`. With none it is one plain button.",
             "kind": "prop",
             "source": "brix"
           },
@@ -132,7 +132,7 @@
             "type": "SplitButtonItem[]",
             "required": true,
             "default": null,
-            "description": "The alternatives the arrow's menu offers, each a `value` and a `label`, optionally with a hint. With none it is one plain button.",
+            "description": "The alternatives the arrow's menu offers, each a `value` and a `label`, optionally with a hint or `danger`. With none it is one plain button.",
             "kind": "prop",
             "source": "brix"
           },

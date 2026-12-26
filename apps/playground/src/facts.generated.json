@@ -441,7 +441,7 @@
     "files": 6,
     "fixed": 0,
     "lines": 1308,
-    "roles": 2,
+    "roles": 0,
     "source": "brix",
     "tests": 1
   },
@@ -676,12 +676,12 @@
       "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2747, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "@vueuse/core", "reka-ui"],
-    "files": 20,
+    "files": 21,
     "fixed": 0,
-    "lines": 2495,
-    "roles": 10,
+    "lines": 2659,
+    "roles": 11,
     "source": "brix",
-    "tests": 1
+    "tests": 2
   },
   "message-list": {
     "composes": {
@@ -1034,8 +1034,8 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 7,
     "fixed": 0,
-    "lines": 2738,
-    "roles": 7,
+    "lines": 2792,
+    "roles": 6,
     "source": "brix",
     "tests": 2
   },
@@ -1214,7 +1214,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 815,
+    "lines": 836,
     "roles": 0,
     "source": "brix",
     "tests": 1
@@ -1438,8 +1438,8 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 10,
     "fixed": 0,
-    "lines": 2454,
-    "roles": 15,
+    "lines": 2453,
+    "roles": 14,
     "source": "brix",
     "tests": 5
   },

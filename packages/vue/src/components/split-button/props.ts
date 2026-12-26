@@ -6,8 +6,8 @@ export interface SplitButtonProps {
     /** What the main part of the button runs: a `value` and a `label`. */
     primary: SplitButtonItem;
     /**
-     * The alternatives the arrow's menu offers, each a `value` and a `label`, optionally with
-     * a hint. With none it is one plain button.
+     * The alternatives the arrow's menu offers, each a `value` and a `label`, optionally with a
+     * hint or `danger`. With none it is one plain button.
      */
     items: SplitButtonItem[];
     /** Greys both parts out; nothing can be chosen. */

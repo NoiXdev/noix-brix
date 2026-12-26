@@ -464,6 +464,15 @@
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
+          },
+          {
+            "name": "tone",
+            "type": "'destructive'",
+            "required": false,
+            "default": null,
+            "description": "`destructive` draws the row in the destructive ink at rest: a delete, a revoke.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -1554,6 +1563,15 @@
             "description": "",
             "kind": "prop",
             "source": "radix-ui"
+          },
+          {
+            "name": "tone",
+            "type": "'destructive'",
+            "required": false,
+            "default": null,
+            "description": "`destructive` draws the row in the destructive ink at rest: a delete, a revoke.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],

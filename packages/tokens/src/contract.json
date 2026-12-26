@@ -654,7 +654,7 @@
       "on": "--accent",
       "over": "--accent",
       "min": 4.5,
-      "site": "search-select/SearchSelect.vue — the row the keyboard highlights: its label, description and hint on its --accent fill (a row the pointer highlights is --muted, see CLAUDE.md); recipient-field/ — the suggestion row the keyboard highlights, both lines, on its --accent fill; rich-editor/ — the highlighted row of the Field menu, of a consumer's toolbar menu and of the field list; recurrence-field/RecurrenceField.vue — the row of a place select's list that the keyboard highlights, on its --accent fill"
+      "site": "search-select/SearchSelect.vue — the row the keyboard highlights: its label, description and hint on its --accent fill (a row the pointer highlights is --muted, see CLAUDE.md); recipient-field/ — the suggestion row the keyboard highlights, both lines, on its --accent fill; rich-editor/ — the highlighted row of the Field menu, of a consumer's toolbar menu and of the field list; recurrence-field/RecurrenceField.vue — the row of a place select's list that the keyboard highlights, on its --accent fill; menu/menuClasses.ts — every highlighted menu row (`menuRowClass`): its label and hint on the --accent wash, a row in the destructive tone included, which drops that ink while highlighted"
     },
     {
       "text": "--destructive-foreground",
@@ -698,7 +698,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "result-window/ — a failure line; session/ — the panel's error line; notification-list/ — the error line (`error`), above the rows it keeps; pin-field/ — the mismatch message under the second row: plain --destructive ink on a --popover panel; cron-field/CronField.vue — the builder's draft error line, on the dialog's panel; task-list/TaskList.vue — a failed task's state word and its error line on the panel; sortable-list/ — a grouped list's refusal line under the list, in a popover panel; location-field/ — a refusal's message under the boxes of the field's map dialog, on the bare panel; address-field/AddressField.vue — its dialog's refusal and part errors on the panel"
+      "site": "result-window/ — a failure line; session/ — the panel's error line; notification-list/ — the error line (`error`), above the rows it keeps; pin-field/ — the mismatch message under the second row: plain --destructive ink on a --popover panel; cron-field/CronField.vue — the builder's draft error line, on the dialog's panel; task-list/TaskList.vue — a failed task's state word and its error line on the panel; sortable-list/ — a grouped list's refusal line under the list, in a popover panel; location-field/ — a refusal's message under the boxes of the field's map dialog, on the bare panel; address-field/AddressField.vue — its dialog's refusal and part errors on the panel; menu/menuClasses.ts — a menu row in `MenuItem`'s destructive tone at rest (`menuItemDestructiveClass`), its label and its glyph: the danger rows of dropdown/, row-actions/ and context-menu/, a split-button/ entry with `danger`, and user-menu/'s leaving row. Highlighted, the row takes the ordinary --accent-foreground, because --destructive on --accent reads 4.495 in kingfisher light"
     },
     {
       "text": "--primary-on-wash",
@@ -1732,7 +1732,7 @@
       "ink": "--ring",
       "against": "--accent",
       "min": 3,
-      "site": "result-window/ — the command palette's chosen row: the listbox recipe's inset ring, on the row's --accent fill. An inset ring is painted inside the border box, so the fill is the ground it sits on: 8.56 10.22 8.44 5.14 3.61 5.92 in house order, noix light the thinnest, enforced since the owner's palette decision of 2026-12-25; recipient-field/ — the suggestion row the keyboard highlights: the inset ring on its --accent fill; task-list/TaskList.vue — the same inset ring on a hovered and focused action; rich-editor/ — the inset ring on the highlighted row of the Field menu, a consumer's toolbar menu and the field list; recurrence-field/RecurrenceField.vue — the row of a place select's list that the keyboard highlights: the listbox recipe's inset ring on its --accent fill"
+      "site": "result-window/ — the command palette's chosen row: the listbox recipe's inset ring, on the row's --accent fill. An inset ring is painted inside the border box, so the fill is the ground it sits on: 8.56 10.22 8.44 5.14 3.61 5.92 in house order, noix light the thinnest, enforced since the owner's palette decision of 2026-12-25; recipient-field/ — the suggestion row the keyboard highlights: the inset ring on its --accent fill; task-list/TaskList.vue — the same inset ring on a hovered and focused action; rich-editor/ — the inset ring on the highlighted row of the Field menu, a consumer's toolbar menu and the field list; recurrence-field/RecurrenceField.vue — the row of a place select's list that the keyboard highlights: the listbox recipe's inset ring on its --accent fill; menu/menuClasses.ts — the inset ring of a highlighted menu row (`menuRowClass`), the listbox recipe's, on its --accent wash, a row in the destructive tone included"
     },
     {
       "ink": "--destructive",

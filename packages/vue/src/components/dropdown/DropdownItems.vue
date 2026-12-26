@@ -42,11 +42,11 @@ import type { DropdownItem } from './dropdown';
  * and one whose `href` is empty or can run script (`@noix-dev/brix-core`'s `menuHref`), is drawn
  * disabled with no `href`, because a browser follows a disabled anchor that has one.
  *
- * COLOUR. A `danger` row is `text-destructive`, the ink `RowActions` uses, and only while it is
- * enabled: the shared disabled form is `opacity-50` over the ordinary ink, and a tinted disabled
- * row would read as a different kind of unavailable. The highlighted ink wins over it by the
- * row's own `data-highlighted:text-accent-foreground`, which is what keeps the label legible on
- * the accent wash.
+ * COLOUR. A `danger` row is `MenuItem`'s `tone="destructive"`, as in `RowActions`: the destructive
+ * ink, and only while the row is enabled: the shared disabled form is `opacity-50` over the
+ * ordinary ink, and a tinted disabled row would read as a different kind of unavailable. The
+ * highlighted ink wins over it by the row's own `data-highlighted:text-accent-foreground`, which is
+ * what keeps the label legible on the accent wash.
  */
 defineProps<{ items: DropdownItem[] }>();
 
@@ -123,7 +123,7 @@ function ticked(next: boolean | 'indeterminate'): boolean {
             v-if="item.kind === 'action'"
             :data-testid="item.testid"
             :disabled="item.disabled"
-            :class="item.danger === true && item.disabled !== true ? 'text-destructive' : undefined"
+            :tone="item.danger === true ? 'destructive' : undefined"
             :aria-labelledby="item.hint === undefined ? undefined : labelId(index)"
             :aria-describedby="item.hint === undefined ? undefined : hintId(index)"
             @select="item.handler()"
@@ -143,7 +143,7 @@ function ticked(next: boolean | 'indeterminate'): boolean {
             as-child
             :data-testid="item.testid"
             :disabled="!linkLive(item)"
-            :class="item.danger === true && linkLive(item) ? 'text-destructive' : undefined"
+            :tone="item.danger === true ? 'destructive' : undefined"
             :aria-labelledby="item.hint === undefined ? undefined : labelId(index)"
             :aria-describedby="item.hint === undefined ? undefined : hintId(index)"
         >

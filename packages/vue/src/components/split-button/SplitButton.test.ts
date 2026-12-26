@@ -83,6 +83,21 @@ describe('SplitButton', () => {
         expect(menuItem('edit')?.textContent).toContain('Save and keep editing');
     });
 
+    it('draws a danger entry in the destructive tone at rest, and the others in none', async () => {
+        const wrapper = mountButton({
+            items: [...items, { value: 'discard', label: 'Discard the quote', danger: true }],
+        });
+        await openMenu(wrapper);
+        expect(menuItem('discard')?.classList.contains('text-destructive')).toBe(true);
+        expect(menuItem('discard')?.textContent).toBe('Discard the quote');
+        expect(menuItem('edit')?.classList.contains('text-destructive')).toBe(false);
+        // The main part ignores it, as it ignores `hint`.
+        wrapper.unmount();
+        mounted.splice(0);
+        const main = mountButton({ primary: { ...primary, danger: true } });
+        expect(main.get('[data-testid="save"]').classes()).not.toContain('text-destructive');
+    });
+
     it('marks the arrow as a menu trigger and names it from the label contract', async () => {
         const wrapper = mountButton();
         const arrow = arrowOf(wrapper);

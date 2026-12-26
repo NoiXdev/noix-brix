@@ -39,6 +39,8 @@ export type MenuGroupProps = DropdownMenuGroupProps;
 
 export type MenuItemProps = DropdownMenuItemProps & {
     class?: HTMLAttributes['class'];
+    /** `destructive` draws the row in the destructive ink at rest: a delete, a revoke. */
+    tone?: 'destructive';
 };
 
 export type MenuLabelProps = DropdownMenuLabelProps;

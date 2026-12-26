@@ -185,24 +185,24 @@ function saves(item: LinkRow): boolean {
  * image, or when `image` is empty. The trigger shows the avatar only and is named for the
  * person.
  *
- * Application state enters by props and leaves by callbacks: it knows no store, route or
- * sign-out call. `onSelect` carries the id of the row chosen, the leaving row's included. A
- * disabled row reports nothing by the pointer or by a key, and the arrow keys skip it. The
- * leaving row is the destructive ink at rest, and while highlighted it takes the menu's
- * ordinary highlighted ink. A hint on a disabled row drops the quiet ink and keeps the size.
- * A row that draws a hint carries `aria-describedby` pointing at it, as the rows of `RowActions`
- * and `Dropdown` do, whether or not the row is disabled: the arrow keys skip a disabled row, so
- * the reason it gives would otherwise reach only a pointer. The id is built from `useId` and the
- * row's position, never from the row's own `id`, so two menus on a page never share one. The row
- * is named by its label (and on a link that opens a new tab, the words that say so) through
- * `aria-labelledby`, so the hint is its description and not read a second time in its name.
- * A row with `opens` (`'dialog'` or `'menu'`) writes `aria-haspopup` with that value and draws, at
- * its end, the chevron a sub-menu's trigger draws (`aria-hidden`, the row's own ink, the same in
- * either reading direction as that trigger's), after the hint when there is one. Choosing it still
- * calls `onSelect`; the caller opens what it opens. `'menu'` means the caller opens a
- * `role="menu"` panel on select: the row is not a sub-menu (compose `MenuSub` for that) and
- * ArrowRight does not open it. A link row takes no `opens`.
- * `onOpenChange` reports opening and closing; the menu keeps its own state and takes no `open`.
+ * Application state enters by props and leaves by callbacks: it knows no store, route or sign-out
+ * call. `onSelect` carries the id of the row chosen, the leaving row's included. A disabled row
+ * reports nothing by the pointer or by a key, and the arrow keys skip it. The leaving row is
+ * `MenuItem`'s `tone="destructive"`: the destructive ink at rest, and while highlighted the menu's
+ * ordinary highlighted ink. A hint on a disabled row drops the quiet ink and keeps the size. A row
+ * that draws a hint carries `aria-describedby` pointing at it, as the rows of `RowActions` and
+ * `Dropdown` do, whether or not the row is disabled: the arrow keys skip a disabled row, so the
+ * reason it gives would otherwise reach only a pointer. The id is built from `useId` and the row's
+ * position, never from the row's own `id`, so two menus on a page never share one. The row is named
+ * by its label (and on a link that opens a new tab, the words that say so) through
+ * `aria-labelledby`, so the hint is its description and not read a second time in its name. A row
+ * with `opens` (`'dialog'` or `'menu'`) writes `aria-haspopup` with that value and draws, at its
+ * end, the chevron a sub-menu's trigger draws (`aria-hidden`, the row's own ink, the same in either
+ * reading direction as that trigger's), after the hint when there is one. Choosing it still calls
+ * `onSelect`; the caller opens what it opens. `'menu'` means the caller opens a `role="menu"` panel
+ * on select: the row is not a sub-menu (compose `MenuSub` for that) and ArrowRight does not open
+ * it. A link row takes no `opens`. `onOpenChange` reports opening and closing; the menu keeps its
+ * own state and takes no `open`.
  *
  * EMPTY AND MISSING. With no `items` the panel holds the identity and, if given, the leaving row
  * behind its one separator; with neither there is no separator and no row, and the panel is the
@@ -630,7 +630,7 @@ export function UserMenu({
                                 <MenuSeparator />
                                 <MenuItem
                                     data-testid={`user-menu-${leave.id}`}
-                                    className="text-destructive"
+                                    tone="destructive"
                                     onSelect={() => onSelect?.(leave.id)}
                                 >
                                     <span>{leave.label}</span>

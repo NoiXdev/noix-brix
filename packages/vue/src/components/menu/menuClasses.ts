@@ -43,6 +43,16 @@
  *
  * Disabled is the recipe's `opacity-50`, with `pointer-events-none` so a fade is not the only
  * thing saying no.
+ *
+ * THE DESTRUCTIVE TONE (`MenuItem`'s `tone="destructive"`) is `--destructive` on the panel at rest,
+ * a gated pair (4.90 at worst, kingfisher light). It is the resting ink only: highlighted, the
+ * row's own `data-highlighted:text-accent-foreground` outranks it, because `--destructive` on the
+ * `--accent` wash is **4.495** in kingfisher light, under the 4.5 a 12.5px label needs (4.64 to
+ * 5.75 in the other five theme/mode pairs). So a highlighted destructive row is every other
+ * highlighted row: `--accent-foreground` on `--accent` (11.22 at worst, graphite dark) inside the
+ * inset `--ring` (3.61 at worst, noix light), both enforced. A disabled row takes no tone: the
+ * shared fade over the ordinary ink, so a disabled delete does not read as a different kind of
+ * unavailable.
  */
 export const menuPanelClass =
     'bg-popover text-popover-foreground ring-foreground/10 z-50 max-h-(--reka-dropdown-menu-content-available-height) min-w-64 overflow-x-hidden overflow-y-auto rounded-lg p-1 shadow-md ring-1 outline-none';
@@ -50,6 +60,9 @@ export const menuPanelClass =
 /** The look of any row: shape, ink, the highlighted wash and ring, the disabled fade. */
 export const menuRowClass =
     'group/item relative flex cursor-default items-center gap-4 rounded-md px-2.5 py-2 text-[12.5px] outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-inset data-highlighted:ring-ring data-disabled:pointer-events-none data-disabled:opacity-50';
+
+/** The destructive tone's resting ink: a delete, a revoke, leaving. See the note above. */
+export const menuItemDestructiveClass = 'text-destructive';
 
 /** An action row's layout: a label and, apart from it, a hint. A consumer class can undo it. */
 export const menuItemLayoutClass = 'justify-between whitespace-nowrap';

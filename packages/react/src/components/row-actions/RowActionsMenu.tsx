@@ -418,25 +418,15 @@ export function RowActionsMenu({
         };
     }, [open, closeMenu, returnTarget, anchorElement]);
 
-    function itemClass(action: RowAction | RowLinkAction): string | undefined {
-        if (action.disabled === true) {
-            // Nothing. A disabled row is the shared recipe's `opacity-50` over
-            // `--popover-foreground` and no more: an ink on top of that opacity halves the label
-            // against the panel (1.96-2.92 where the shared form reads 3.33-5.12, in the six
-            // theme/mode pairs). Both are WCAG-exempt, so no gate sees it, and
-            // `portability.test.ts` cannot: it checks the opacity token, not an ink change. A
-            // disabled row in one menu reading as a different kind of unavailable from a disabled
-            // row in the next is exactly what the recipe exists to prevent.
-            //
-            // `cursor-not-allowed` and `data-disabled:pointer-events-auto` are not there either:
-            // both existed so a `title` tooltip could be hovered, and the reason is on the row.
-            return undefined;
-        }
-        // The destructive ink is the row's resting ink only. Highlighted, the row takes the shared
-        // `accent-foreground` (12.80 to 16.42): `--destructive` on the `--accent` wash is **4.495**
-        // in kingfisher light, under the 4.5 a 12.5px label needs (it is 4.64 to 5.76 in the
-        // other five pairs, and 4.90 to 6.86 on the popover at rest).
-        return action.danger === true ? 'text-destructive' : undefined;
+    // A danger row is `MenuItem`'s destructive tone, which is its resting ink only and is not
+    // drawn on a disabled row: that row is the shared recipe's `opacity-50` over
+    // `--popover-foreground` and no more, because an ink under that fade halves the label against
+    // the panel (1.96-2.92 where the shared form reads 3.33-5.12, in the six theme/mode pairs).
+    // Highlighted, the row takes the shared `accent-foreground`: `--destructive` on the `--accent`
+    // wash is **4.495** in kingfisher light, under the 4.5 a 12.5px label needs
+    // (`menu/menuClasses.ts` has the figures).
+    function toneOf(action: RowAction | RowLinkAction): 'destructive' | undefined {
+        return action.danger === true ? 'destructive' : undefined;
     }
 
     /**
@@ -504,7 +494,7 @@ export function RowActionsMenu({
                 disabled={action.disabled === true}
                 aria-labelledby={labelledBy}
                 aria-describedby={describedBy}
-                className={itemClass(action)}
+                tone={toneOf(action)}
                 onSelect={() => {
                     // The caller's element, else the kebab: the first hold in a task wins (FOCUS
                     // BACK). The cursor path's trigger is the hidden anchor, which cannot take the
@@ -549,7 +539,7 @@ export function RowActionsMenu({
                                     disabled={child.disabled === true}
                                     aria-labelledby={hinted ? labelId(where) : undefined}
                                     aria-describedby={hinted ? hintId(where) : undefined}
-                                    className={itemClass(child)}
+                                    tone={toneOf(child)}
                                     onSelect={() => {
                                         holdFocusReturn(returnTarget());
                                         child.handler();
@@ -592,7 +582,7 @@ export function RowActionsMenu({
                     disabled={!live}
                     aria-labelledby={labelledBy}
                     aria-describedby={describedBy}
-                    className={itemClass(action)}
+                    tone={toneOf(action)}
                 >
                     <Row
                         {...link?.props}

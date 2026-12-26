@@ -344,25 +344,14 @@ function linkDoor(action: RowMenuAction): DrawnLink {
     return anchorDoor(action.href, { target: action.target, download: action.download });
 }
 
-function itemClass(action: RowAction | RowLinkAction): string | undefined {
-    if (action.disabled === true) {
-        // Nothing. A disabled row is the shared recipe's `opacity-50` over
-        // `--popover-foreground` and no more: an earlier revision added `text-muted-foreground`
-        // on top of that opacity, which halved the label against the panel — 1.96-2.92 where the
-        // shared form reads 3.33-5.12, in the six theme/mode pairs. Both are WCAG-exempt, so no
-        // gate saw it, and `portability.test.ts` cannot: it checks the opacity token, not an ink
-        // change. A disabled row in one menu reading as a different kind of unavailable from a
-        // disabled row in the next is exactly what the recipe exists to prevent.
-        //
-        // `cursor-not-allowed` and `data-disabled:pointer-events-auto` went with it: both were
-        // there so a `title` tooltip could be hovered, and the reason is now on the row itself.
-        return undefined;
-    }
-    // The destructive ink is the row's resting ink only. Highlighted, the row takes the shared
-    // `accent-foreground` (12.80 to 16.42): `--destructive` on the `--accent` wash is **4.495**
-    // in kingfisher light, under the 4.5 a 12.5px label needs (it is 4.64 to 5.76 in the other
-    // five pairs, and 4.90 to 6.86 on the popover at rest).
-    return action.danger === true ? 'text-destructive' : undefined;
+// A danger row is `MenuItem`'s destructive tone, which is its resting ink only and is not drawn
+// on a disabled row: that row is the shared recipe's `opacity-50` over `--popover-foreground` and
+// no more, because an ink under that fade halves the label against the panel (1.96-2.92 where the
+// shared form reads 3.33-5.12, in the six theme/mode pairs). Highlighted, the row takes the shared
+// `accent-foreground`: `--destructive` on the `--accent` wash is **4.495** in kingfisher light,
+// under the 4.5 a 12.5px label needs (`menu/menuClasses.ts` has the figures).
+function toneOf(action: RowAction | RowLinkAction): 'destructive' | undefined {
+    return action.danger === true ? 'destructive' : undefined;
 }
 
 /**
@@ -475,7 +464,7 @@ const Bare: FunctionalComponent = (_own, { slots }) => slots.default?.();
                             :aria-describedby="
                                 child.hint === undefined ? undefined : hintId(`${index}-${at}`)
                             "
-                            :class="itemClass(child)"
+                            :tone="toneOf(child)"
                             @select="choose(child.handler)"
                         >
                             <ActionLabel
@@ -500,7 +489,7 @@ const Bare: FunctionalComponent = (_own, { slots }) => slots.default?.();
                     :disabled="!linkLive(action)"
                     :aria-labelledby="action.hint === undefined ? undefined : labelId(index)"
                     :aria-describedby="action.hint === undefined ? undefined : hintId(index)"
-                    :class="itemClass(action)"
+                    :tone="toneOf(action)"
                 >
                     <component
                         :is="linkDoor(action).is"
@@ -524,7 +513,7 @@ const Bare: FunctionalComponent = (_own, { slots }) => slots.default?.();
                     :disabled="action.disabled === true"
                     :aria-labelledby="action.hint === undefined ? undefined : labelId(index)"
                     :aria-describedby="action.hint === undefined ? undefined : hintId(index)"
-                    :class="itemClass(action)"
+                    :tone="toneOf(action)"
                     @select="choose(action.handler)"
                 >
                     <ActionLabel

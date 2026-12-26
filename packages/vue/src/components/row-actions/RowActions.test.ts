@@ -1101,6 +1101,40 @@ describe('RowActions link actions', () => {
         }
     });
 
+    // Fails if: a danger link row that cannot be followed keeps the destructive ink, which only
+    // an enabled row draws (`MenuItem`'s tone): it is drawn disabled, and takes the plain fade.
+    it('draws a danger link row with an empty or a script href disabled and untoned', async () => {
+        const wrapper = mount(RowActions, {
+            props: {
+                actions: [
+                    { label: 'Scrap the frame', href: '', danger: true, testid: 'scrap-empty' },
+                    {
+                        label: 'Scrap the wheel',
+                        href: 'javascript:void(0)',
+                        danger: true,
+                        testid: 'scrap-script',
+                    },
+                    {
+                        label: 'Scrap the fork',
+                        href: '/jobs/1042/scrap',
+                        danger: true,
+                        testid: 'scrap',
+                    },
+                ] satisfies RowMenuAction[],
+            },
+            slots: { default: '<span>Job 1042</span>' },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        await openKebab(wrapper);
+        for (const testid of ['scrap-empty', 'scrap-script']) {
+            expect(item(testid).hasAttribute('href'), testid).toBe(false);
+            expect(item(testid).getAttribute('aria-disabled'), testid).toBe('true');
+            expect(item(testid).classList.contains('text-destructive'), testid).toBe(false);
+        }
+        expect(item('scrap').classList.contains('text-destructive')).toBe(true);
+    });
+
     // Fails if: a new-tab link loses rel="noopener".
     it('adds rel="noopener" to a new-tab link', async () => {
         await openKebab(mountLinks());
@@ -1652,6 +1686,37 @@ describe('RowActions: a submenu row', () => {
         expect(toBench).toHaveBeenCalledTimes(1);
         expect(menuOf()).toBeNull();
         expect(focusedTestid()).toBe('kebab');
+    });
+
+    // Fails if: a submenu's row loses `danger`, which is `MenuItem`'s destructive tone on an
+    // enabled row and the plain fade on a disabled one, as at the top level.
+    it('draws a danger row of a submenu in the destructive tone, and a disabled one untoned', async () => {
+        const rows: RowMenuAction[] = [
+            {
+                label: 'Move to',
+                testid: 'move-to',
+                children: [
+                    { label: 'Scrap bin', handler: () => {}, danger: true, testid: 'scrap' },
+                    {
+                        label: 'Old scrap bin',
+                        handler: () => {},
+                        danger: true,
+                        disabled: true,
+                        testid: 'old-scrap',
+                    },
+                    { label: 'Bench one', handler: () => {}, testid: 'bench-one' },
+                ],
+            },
+        ];
+        const wrapper = mountRow(rows as RowAction[]);
+        await openKebab(wrapper);
+        item('move-to').focus();
+        await press(item('move-to'), 'ArrowRight');
+        expect(item('scrap').classList.contains('text-destructive')).toBe(true);
+        expect(item('scrap').textContent).toBe('Scrap bin');
+        expect(item('old-scrap').classList.contains('text-destructive')).toBe(false);
+        expect(item('old-scrap').hasAttribute('data-disabled')).toBe(true);
+        expect(item('bench-one').classList.contains('text-destructive')).toBe(false);
     });
 
     it('draws a submenu with no rows as disabled', async () => {

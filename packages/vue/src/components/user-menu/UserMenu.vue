@@ -59,9 +59,8 @@ import type { UserMenuProps } from './props';
  *
  * Application state enters by props and leaves by events: it knows no store, route or sign-out
  * call. `select` carries the id of the row chosen, the leaving row's included; a disabled row
- * reports nothing. The leaving row is the destructive ink at rest, and while highlighted it
- * takes the menu's ordinary highlighted ink (the menu rows' own classes decide that, as
- * `RowActions`'s danger row does).
+ * reports nothing. The leaving row is `MenuItem`'s `tone="destructive"`: the destructive ink at
+ * rest, and while highlighted the menu's ordinary highlighted ink, as `RowActions`'s danger row.
  *
  * ATTRIBUTES go to the trigger, which is the only element this family owns on the page: the
  * root is the menu's own, which draws no element, so a consumer's `class`, `id`, `data-*` and
@@ -586,7 +585,7 @@ function stopAtSlot(event: KeyboardEvent): void {
                     <MenuSeparator />
                     <MenuItem
                         :data-testid="`user-menu-${leave.id}`"
-                        class="text-destructive"
+                        tone="destructive"
                         @select="emit('select', leave.id)"
                     >
                         <span>{{ leave.label }}</span>

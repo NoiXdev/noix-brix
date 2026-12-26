@@ -20,7 +20,7 @@ export type SplitButtonProps = Omit<ComponentPropsWithRef<'div'>, 'children' | '
     primary: SplitButtonItem;
     /**
      * The alternatives the arrow's menu offers, each a `value` and a `label`, optionally with a
-     * hint. With none it is one plain button.
+     * hint or `danger`. With none it is one plain button.
      */
     items: SplitButtonItem[];
     /** Greys both parts out; nothing can be chosen. */
@@ -199,6 +199,7 @@ export function SplitButton({
                             <MenuItem
                                 key={item.value}
                                 data-testid={`${testid}-item-${item.value}`}
+                                tone={item.danger === true ? 'destructive' : undefined}
                                 onSelect={() => onSelect?.(item.value)}
                             >
                                 <span>{item.label}</span>

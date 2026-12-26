@@ -69,11 +69,11 @@ function hintClass(disabled: boolean | undefined): string {
  * (`@noix-dev/brix-core`'s `menuHref`), is drawn disabled with no `href`, because a browser follows
  * a disabled anchor that has one.
  *
- * COLOUR. A `danger` row is `text-destructive`, the ink `RowActions` uses, and only while it is
- * enabled: the shared disabled form is `opacity-50` over the ordinary ink, and a tinted disabled
- * row would read as a different kind of unavailable. The highlighted ink wins over it by the
- * row's own `data-highlighted:text-accent-foreground`, which is what keeps the label legible on
- * the accent wash.
+ * COLOUR. A `danger` row is `MenuItem`'s `tone="destructive"`, as in `RowActions`: the destructive
+ * ink, and only while the row is enabled: the shared disabled form is `opacity-50` over the
+ * ordinary ink, and a tinted disabled row would read as a different kind of unavailable. The
+ * highlighted ink wins over it by the row's own `data-highlighted:text-accent-foreground`, which is
+ * what keeps the label legible on the accent wash.
  */
 export function DropdownItems({
     items,
@@ -122,11 +122,7 @@ export function DropdownItems({
                                 key={key}
                                 data-testid={item.testid}
                                 disabled={item.disabled}
-                                className={
-                                    item.danger === true && item.disabled !== true
-                                        ? 'text-destructive'
-                                        : undefined
-                                }
+                                tone={item.danger === true ? 'destructive' : undefined}
                                 aria-labelledby={labelId(index, item.hint)}
                                 aria-describedby={
                                     item.hint === undefined ? undefined : hintId(index)
@@ -162,9 +158,7 @@ export function DropdownItems({
                                 asChild
                                 data-testid={item.testid}
                                 disabled={!live}
-                                className={
-                                    item.danger === true && live ? 'text-destructive' : undefined
-                                }
+                                tone={item.danger === true ? 'destructive' : undefined}
                                 aria-labelledby={labelId(index, item.hint)}
                                 aria-describedby={
                                     item.hint === undefined ? undefined : hintId(index)
