@@ -484,6 +484,13 @@ export {
     type SankeyNode,
 } from './components/sankey-chart';
 export {
+    BoxPlot,
+    Histogram,
+    type BoxPlotGroup,
+    type BoxPlotProps,
+    type HistogramProps,
+} from './components/distribution-chart';
+export {
     Meter,
     MeterList,
     type MeterItem,

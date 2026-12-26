@@ -376,6 +376,13 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   legend's toggles hide a series (`hiddenSeries`, `onHiddenSeriesChange`, `defaultHiddenSeries`).
   `table="toggle"`, `printTable`, `loading`, `error` and `onRetry` as on `PieChart`. It does not
   use the chart library.
+- `BoxPlot` and `Histogram`, with the type `BoxPlotGroup`: how the values of each group spread, a
+  box from the first to the third quartile with its median, whiskers within 1.5 times the box and
+  hollow outliers, from `values` or the caller's `summary`, a column per group or a row with
+  `orientation="horizontal"`; and how many values fall in each bin, of a round width by default, a
+  count or given edges with `bins`. Drawn in SVG at the box's width. One tab stop: the arrows move
+  along the marks in the reading direction and clamp, Home and End reach the ends, and Escape lets
+  go. `table="toggle"`, `printTable`, `loading`, `error` and `onRetry` as on the pie chart.
 - `Meter` and `MeterList`, with the type `MeterItem`: one horizontal bar for a value out of a
   `max` (100 by default), with a `label` and a readout of the value and its share, drawn in HTML,
   and the same bar option by option for results counted per option. The track is `role="meter"`,

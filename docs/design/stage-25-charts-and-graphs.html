@@ -216,7 +216,7 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
 <h1>Stage 25 — the remaining chart and diagram kinds</h1>
 <p class="lede"><b>APPROVED by the owner on 2026-12-25, with every recommendation, the build order X-13 A among them.</b> Every chart and diagram kind brix does not draw yet, as the owner asked ("all of them"): <b>P</b> pie and donut, <b>H</b> the calendar heatmap and the matrix heatmap, <b>S</b> scatter and bubble, <b>F</b> funnel, <b>V</b> waterfall, <b>N</b> a network graph, <b>K</b> sankey, <b>T</b> treemap and sunburst, <b>Y</b> radar, and <b>Q</b> box plot and histogram; <b>X</b> is what every kind shares. The letters avoid the ones earlier stages already use in this record (B, G, R and W), and the options inside each choice are A, B, C, with the recommended one first. Each choice is numbered, and every one is listed again at the foot of the page.</p>
 <p class="lede">The examples come from the bicycle workshop: repair jobs by type, jobs finished per day, bench check-ins by hour, bills against time on the bench, quotes that became paid jobs, one job's bill, where the parts went, the stock's value by category, a bench check before and after, and which parts fit which bikes. Every figure was measured with <code>packages/tokens/src/contrast.ts</code> and <code>perceptual.ts</code> over the roles read with <code>css.ts</code>, in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark), under the light selector and both dark preludes, which agree for every reading here; ratios to two places, ΔEok distances to four, never rounded before the minimum is taken. A figure under its floor is marked <span class="under">red</span>; a ratio between 3 and 4.5 on a 3:1 floor is <span class="soft">amber</span>. The contract today holds 119 <code>pairs</code>, 146 <code>indicators</code> (147 once stage 23's G-23 lands) and 71 <code>roles</code>.</p>
-<p class="toc"><a class="lk" href="#x">X Shared rules</a><a class="lk" href="#p">P Pie and donut</a><a class="lk" href="#h">H Heatmaps</a><a class="lk" href="#q">Q Box plot and histogram</a><a class="lk" href="#f">F Funnel</a><a class="lk" href="#v">V Waterfall</a><a class="lk" href="#y">Y Radar</a><a class="lk" href="#s">S Scatter and bubble</a><a class="lk" href="#t">T Treemap and sunburst</a><a class="lk" href="#k">K Sankey</a><a class="lk" href="#n">N Network graph</a><a class="lk" href="#cost">Contract, labels, stages</a><a class="lk" href="#decisions">Open choices</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+<p class="toc"><a class="lk" href="#x">X Shared rules</a><a class="lk" href="#p">P Pie and donut</a><a class="lk" href="#h">H Heatmaps</a><a class="lk" href="#q">Q Box plot and histogram</a><a class="lk" href="#q-rows">Q rows</a><a class="lk" href="#f">F Funnel</a><a class="lk" href="#v">V Waterfall</a><a class="lk" href="#y">Y Radar</a><a class="lk" href="#s">S Scatter and bubble</a><a class="lk" href="#t">T Treemap and sunburst</a><a class="lk" href="#k">K Sankey</a><a class="lk" href="#n">N Network graph</a><a class="lk" href="#cost">Contract, labels, stages</a><a class="lk" href="#decisions">Open choices</a><span>·</span><a class="lk" href="index.html">Index</a></p>
 
 <!-- ======================= X ======================= -->
 <section class="sec" id="x">
@@ -423,6 +423,34 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
   <div data-figs='["s1 card","tint fg s1","tint edge s1","primary card","grid card","ring card"]'></div>
 </section>
 
+<!-- ======================= Q on a phone: rows, approved 2026-12-27 ======================= -->
+<section class="sec" id="q-rows">
+  <header>
+    <p class="n">Stage 25 · box plot · Q, a row per group</p>
+    <h2>Q — the box plot's rows <span class="prop">approved 2026-12-27</span></h2>
+    <p><b>Approved as built (owner, 2026-12-27).</b> Q's words say <code>orientation</code> is <code>vertical</code> or <code>horizontal</code>, "which a phone takes", and draw neither. The build takes rows by itself in a drawing narrower than 480px (<code>BAR_CHART_NARROW</code>) when no <code>orientation</code> is given, and with <code>orientation="horizontal"</code> at any width; <code>orientation="vertical"</code> keeps columns on a phone.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="cols">
+      <div class="vr"><p class="st">360px · Drivetrain focused, its readout over its row (the lower half)</p><div class="phone"><div data-draw="boxRows" data-o='{"focus":3}'></div></div></div>
+      <div class="vr"><p class="st">360px · at rest</p><div class="phone"><div data-draw="boxRows"></div></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <div class="pane" data-pane="light" dir="rtl"><p class="pl">Right to left · light</p><div class="cols"><div class="vr"><p class="st">360px · the values grow from the inline start, Drivetrain focused</p><div class="phone"><div data-draw="boxRows" data-o='{"rtl":true,"focus":3}'></div></div></div></div></div>
+  <p class="st">The points are numbered by the review's eight; one that does not apply to this shape is left out.</p>
+  <ul class="kb">
+    <li><b>1. Rows.</b> A 44px row per group, the box 24px across with the series tint, its 1.5px edge and the 2.5px median, whiskers with 12px caps, outliers 7px hollow circles. No press is listened for, so nothing has to reach 44px at the touch size beyond the row itself.</li>
+    <li><b>2. Names.</b> In a column at the inline start, as wide as the longest name needs and at most 35% of the drawing, on one line in 11px <code>--muted-foreground</code>; a longer name is neither wrapped nor cut today and runs under the plot (the review's M7).</li>
+    <li><b>3. The axis.</b> Along the foot, every tick of the value scale with a grid line, mirrored right to left so the values grow from the inline start. The axis holds 0 only where the values reach it.</li>
+    <li><b>4. Focus and readout.</b> The ring is 6 units past the whiskers' reach (X-8 A's ring is 2 past a 1px gap: the box's ring has to clear its caps), drawn only once a key has moved the focus. The readout opens under the held row from the inline start, or over it for a row in the lower half, so it stays inside a phone.</li>
+    <li><b>6. Outliers, caps, no data.</b> Outliers sit on the row's middle line; a group whose values hold no finite number keeps its row and draws nothing in it (Wheel build, the last row), and is not in the table or the count.</li>
+    <li><b>7. Keys.</b> ArrowUp and ArrowDown move between the rows and clamp, Home and End go to the first and the last; ArrowLeft and ArrowRight do nothing on rows. The waterfall's rows take the same keys.</li>
+    <li><b>8. The switch.</b> Automatic under 480px of the chart's own box when <code>orientation</code> is not given, as the funnel's and the waterfall's are. The width is measured once mounted, so a server and the first render draw columns at 640px and a phone redraws them as rows after hydration; <code>orientation="horizontal"</code> draws rows from the first render.</li>
+  </ul>
+</section>
+
 <!-- ======================= F ======================= -->
 <section class="sec" id="f">
   <header>
@@ -470,6 +498,7 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
   </ul>
   <div data-figs='["rise card","fall card","total card","rise fall dE normal","rise fall dE deuteranopia","rise fall dE protanopia","rise fall dE tritanopia","fg total dE normal","fg total dE deuteranopia","fg total dE protanopia","fg total dE tritanopia","total muted dE deuteranopia avoided","total primary dE tritanopia avoided","tick mark card"]'></div>
 </section>
+
 
 <!-- ======================= Y ======================= -->
 <section class="sec" id="y">
@@ -1170,6 +1199,39 @@ type GraphChange =
     return boxWrap(head('Bill for job 2417','EUR · labour, parts, discount, deposit')+'<div style="position:relative">'+svg+ro+'</div>'+legend([{l:'Adds',c:'var(--success)'},{l:'Takes off',c:'var(--destructive)'},{l:'Total',c:'var(--foreground)'}],{list:true}),{w:o.w});
   }
 
+  // ---- Q and V on a phone, as built and approved 2026-12-27: rows ---------------------------
+  // Drawn from core's layouts (distribution.ts boxPlotLayout's horizontal branch, waterfallChart.ts
+  // waterfallChartLayout's narrow branch) at a 300px drawing, so the figures are the build's.
+  function rowsReadout(style,h,rows){
+    return '<div class="ro" style="'+style+'"><b dir="auto">'+esc(h)+'</b>'+rows.map(function(r){
+      return '<span class="rr"><span></span><span dir="auto">'+esc(r.l)+'</span><span class="rv">'+esc(r.v)+'</span></span>';
+    }).join('')+'</div>';
+  }
+  function boxRows(o){
+    o=o||{};var W=300,ROW=44,top=8,out=[];
+    var G=[['Tune-up',[0.8,1.1,1.4,1.8,2.6],[3.4]],['Brakes',[0.5,0.9,1.2,1.6,2.2],[]],['Wheels',[0.4,0.7,1.0,1.5,2.4],[3.1,3.6]],['Drivetrain',[1.2,1.8,2.3,3.0,4.1],[]],['E-bike',[1.5,2.2,2.9,3.6,4.6],[5.4]],['Wheel build',null,[]]];
+    var x0=72,x1=288,y1=top+G.length*ROW,H=y1+26;
+    var px=function(v){return f1(x0+v/6*(x1-x0))};
+    [0,2,4,6].forEach(function(v){out.push('<path d="M'+px(v)+' '+top+'V'+y1+'" class="gl"/><text x="'+px(v)+'" y="'+(y1+16)+'" text-anchor="middle" class="ax">'+v+' h</text>')});
+    var ro='';
+    G.forEach(function(g,i){
+      var cy=top+ROW*(i+.5),c=SER(0);
+      if(!g[1])return; // a group with no finite value keeps its row and draws nothing (M6)
+      var s=g[1];
+      out.push('<text x="0" y="'+f1(cy+4)+'" class="ax">'+esc(g[0])+'</text>');
+      if(o.focus===i){
+        out.push('<rect x="'+f1(px(s[0])-6)+'" y="'+f1(cy-18)+'" width="'+f1(px(s[4])-px(s[0])+12)+'" height="36" rx="6" fill="none" stroke="var(--ring)" stroke-width="2" data-new/>');
+        var above=i*2>=G.length;
+        ro=rowsReadout('inset-inline-start:0;'+(above?'bottom:'+f1(H-(cy-18)+4):'top:'+f1(cy+18+4))+'px','Drivetrain',[{l:'Median',v:'2.3 h'},{l:'Middle half',v:'1.8 h to 3.0 h'},{l:'Whiskers',v:'1.2 h to 4.1 h'},{l:'Outliers',v:'none'}]);
+      }
+      out.push('<path d="M'+px(s[0])+' '+f1(cy)+'H'+px(s[1])+'M'+px(s[3])+' '+f1(cy)+'H'+px(s[4])+'M'+px(s[0])+' '+f1(cy-6)+'v12M'+px(s[4])+' '+f1(cy-6)+'v12" stroke="'+c+'" stroke-width="1.5" fill="none"/>');
+      out.push('<rect x="'+px(s[1])+'" y="'+f1(cy-12)+'" width="'+f1(px(s[3])-px(s[1]))+'" height="24" rx="2" fill="'+tint(0)+'" stroke="'+c+'" stroke-width="1.5"/>');
+      out.push('<path d="M'+px(s[2])+' '+f1(cy-12)+'v24" stroke="var(--foreground)" stroke-width="2.5"/>');
+      g[2].forEach(function(v){out.push('<circle cx="'+px(v)+'" cy="'+f1(cy)+'" r="3.5" fill="var(--card)" stroke="'+c+'" stroke-width="1.5"/>')});
+    });
+    var svg='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" class="plot" aria-hidden="true" direction="ltr">'+(o.rtl?rtlize(out.join(''),W):out.join(''))+'</svg>';
+    return boxWrap(head('Time on the bench by job type','December · 148 jobs')+'<div style="position:relative">'+svg+ro+'</div>',{w:o.w});
+  }
   // ---- K: sankey -----------------------------------------------------------------------------
   function sankey(o){
     o=o||{};var W=500,H=250,nw=10,out=[],hid=uid('h');
@@ -1360,7 +1422,7 @@ type GraphChange =
   function empty(){
     return boxWrap(head("Repair jobs by type","December")+"<div class=\"empty\" data-new><span style=\"color:var(--muted-foreground);display:grid\">"+G.chart.replace("<svg","<svg width=\"24\" height=\"24\"")+"</span><b>No data</b><small>No repair jobs were finished in December.</small></div>");
   }
-  var DRAW={pie:pie,pieTable:pieTable,loading:loading,error:error,empty:empty,calHeat:calHeat,matrix:matrix,boxplot:boxplot,histogram:histogram,funnel:funnel,waterfall:waterfall,radar:radar,scatter:scatter,treemap:treemap,sunburst:sunburst,sankey:sankey,network:network};
+  var DRAW={pie:pie,pieTable:pieTable,loading:loading,error:error,empty:empty,calHeat:calHeat,matrix:matrix,boxplot:boxplot,histogram:histogram,funnel:funnel,waterfall:waterfall,boxRows:boxRows,radar:radar,scatter:scatter,treemap:treemap,sunburst:sunburst,sankey:sankey,network:network};
   document.querySelectorAll("[data-draw]").forEach(function(el){
     var fn=DRAW[el.dataset.draw];if(!fn)throw new Error("no drawing "+el.dataset.draw);
     el.outerHTML=fn(el.dataset.o?JSON.parse(el.dataset.o):{});

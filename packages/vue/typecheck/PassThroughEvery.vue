@@ -19,6 +19,7 @@ import {
     BlockingScreen,
     Board,
     Box,
+    BoxPlot,
     Breadcrumbs,
     BuildStamp,
     Button,
@@ -75,6 +76,7 @@ import {
     FrameListDetail,
     FrameSidebar,
     FrameSplit,
+    Histogram,
     IconPicker,
     IdleTimer,
     Input,
@@ -628,6 +630,14 @@ function noop(): void {}
     <Disclosure v-bind="need(Disclosure)" title="x" />
     <Disclosure v-bind="need(Disclosure)" @click="noop" />
     <Disclosure v-bind="need(Disclosure)" @focus="noop" />
+    <BoxPlot v-bind="need(BoxPlot)" id="x" />
+    <BoxPlot v-bind="need(BoxPlot)" title="x" />
+    <BoxPlot v-bind="need(BoxPlot)" @click="noop" />
+    <BoxPlot v-bind="need(BoxPlot)" @focus="noop" />
+    <Histogram v-bind="need(Histogram)" id="x" />
+    <Histogram v-bind="need(Histogram)" title="x" />
+    <Histogram v-bind="need(Histogram)" @click="noop" />
+    <Histogram v-bind="need(Histogram)" @focus="noop" />
     <DropArea v-bind="need(DropArea)" id="x" />
     <DropArea v-bind="need(DropArea)" title="x" />
     <DropArea v-bind="need(DropArea)" @click="noop" />

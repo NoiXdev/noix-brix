@@ -124,6 +124,8 @@ import RadarChart from './components/radar-chart/RadarChart.vue';
 import SankeyChart from './components/sankey-chart/SankeyChart.vue';
 import CalendarHeatmap from './components/heatmap/CalendarHeatmap.vue';
 import MatrixHeatmap from './components/heatmap/MatrixHeatmap.vue';
+import BoxPlot from './components/distribution-chart/BoxPlot.vue';
+import Histogram from './components/distribution-chart/Histogram.vue';
 import TimelineRows from './components/timeline-rows/TimelineRows.vue';
 import GanttChart from './components/gantt-chart/GanttChart.vue';
 import Meter from './components/meter/Meter.vue';
@@ -2917,6 +2919,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
     session:
         'The idle timer is a bare div. The dialogs are two Dialog parts in a fragment root, so a consumer listener lands on no element (Vue warns): there is no same-element order to keep.',
     'segmented-bar': 'A bar and a legend with no listener; a consumer listener lands on the root.',
+    'distribution-chart':
+        "Each root is a bare group: a consumer listener lands there alone. The marks' focus and pointerenter, their group's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice and the retry button are on internal elements no consumer listener reaches.",
     heatmap:
         "Each root is a bare group: a consumer listener lands there alone. The cells' focus, pointerenter and click, their grid's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice, the table's buttons and the retry button are on internal elements no consumer listener reaches.",
     'sankey-chart':
@@ -3274,6 +3278,20 @@ describe('where a part has no own handler', () => {
                             title: 'Wheel truing',
                         },
                     ],
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+        },
+        'distribution-chart': {
+            box: () =>
+                h(BoxPlot, {
+                    label: 'Time on the bench',
+                    groups: [{ id: 'brakes', label: 'Brakes', values: [1, 2, 3] }],
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+            histogram: () =>
+                h(Histogram, {
+                    label: 'Bill amounts',
+                    values: [12, 18, 22],
                     ...onAll(NO_OWN_EVENTS),
                 }),
         },
@@ -3794,6 +3812,7 @@ describe('the families', () => {
             'containers',
             'description-list',
             'detail-layout',
+            'distribution-chart',
             'file-preview',
             'form-field',
             'frames',

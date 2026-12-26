@@ -410,6 +410,24 @@ describe('package exports', () => {
         expect(barrel.SANKEY_CHART_LABELS.chartOther).toBe(barrel.PIE_CHART_LABELS.chartOther);
     });
 
+    it("offers the bar charts' scale and keys, the distributions' figures and labels", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'roundStep',
+            'chartValueScale',
+            'wrapLabel',
+            'chartListKey',
+            'boxSummary',
+            'histogramBins',
+            'boxPlotLayout',
+            'orderedSummary',
+            'histogramLayout',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(Object.keys(barrel.DISTRIBUTION_CHART_LABELS)).toHaveLength(23);
+    });
+
     it("offers the meter's shares, leading options, reading and labels from the barrel", async () => {
         const barrel = await import('./index');
         for (const name of ['leadingIndexes', 'meterShares', 'readMeter']) {

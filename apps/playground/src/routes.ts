@@ -535,6 +535,12 @@ export const routes = [
         component: () => import('./views/RadarChartView.vue'),
     },
     {
+        path: '/distribution-chart',
+        name: 'distribution-chart',
+        meta: { nav: 'Distribution chart' },
+        component: () => import('./views/DistributionChartView.vue'),
+    },
+    {
         path: '/pie-chart',
         name: 'pie-chart',
         meta: { nav: 'Pie chart' },

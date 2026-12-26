@@ -1,0 +1,527 @@
+{
+  "schema": 1,
+  "family": "distribution-chart",
+  "title": "Distribution chart",
+  "group": "Data",
+  "summary": "Distributions: how the values of a few groups spread, as box plots, or of one set, as a histogram.",
+  "playground": {
+    "vue": "/distribution-chart",
+    "react": "/distribution-chart"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "BoxPlot",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A box plot: how the values of each group spread, a box from the first to the third quartile with the median across it, whiskers to the furthest values within 1.5 times the box, and the values past them as hollow circles (core's `boxSummary`, the inclusive quartiles). A group is drawn from its `values` or from the `summary` the caller worked out, in `--series-1` or its own `role`; a column per group, or with `orientation=\"horizontal\"` a row per group; with no `orientation` a box narrower than 480px (a phone) draws rows by itself.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "groups",
+            "type": "BoxPlotGroup[]",
+            "required": true,
+            "default": null,
+            "description": "The groups, in the order they are drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "orientation",
+            "type": "'vertical' | 'horizontal'",
+            "required": false,
+            "default": "undefined",
+            "description": "`vertical`, a column per group, or `horizontal`, a row per group. Not given, a box narrower than 480px (a phone) draws rows and a wider one columns.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the group, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "((value: number) => string)",
+            "required": false,
+            "default": "undefined",
+            "description": "Turns a value into text; the number in `locale`, then `unit`, when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The unit written after a value the chart formats itself (`h`, `EUR`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "\"hidden\" | \"toggle\"",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale numbers and shares are written in; the provided language\n(`createUiLanguage`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "The error's \"Try again\" was pressed.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "Histogram",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A histogram: how many values fall in each bin, a `--primary` bar per bin, 1px apart, from the count axis up its inline start. The bins are of a round width by default (core's `histogramBins`, Freedman and Diaconis's rule rounded to 1, 2, 2.5 or 5 times a power of ten), or `bins` of equal width for a count, or between the edges a list gives. Each bin's share of the values counted adds up to exactly 100 %.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "values",
+            "type": "number[]",
+            "required": true,
+            "default": null,
+            "description": "The values the bins count.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "bins",
+            "type": "number | number[]",
+            "required": false,
+            "default": "undefined",
+            "description": "A count of equal bins, or their edges; a round width by default (core's `histogramBins`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatBin",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Turns a bin's edge into text; `formatValue` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the group, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "((value: number) => string)",
+            "required": false,
+            "default": "undefined",
+            "description": "Turns a value into text; the number in `locale`, then `unit`, when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The unit written after a value the chart formats itself (`h`, `EUR`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "\"hidden\" | \"toggle\"",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale numbers and shares are written in; the provided language\n(`createUiLanguage`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "The error's \"Try again\" was pressed.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["BoxPlotGroup", "BoxPlotProps", "HistogramProps"],
+    "example": "<script setup lang=\"ts\">\nimport { BoxPlot, Histogram, type BoxPlotGroup } from '@noix-dev/brix-vue';\n\nconst hours: BoxPlotGroup[] = [\n    { id: 'tune-up', label: 'Tune-up', values: [0.8, 1.1, 1.2, 1.4, 1.6, 1.8, 2.6, 3.4] },\n    { id: 'brakes', label: 'Brakes', values: [0.5, 0.9, 1.1, 1.2, 1.4, 1.6, 2.2] },\n    { id: 'drivetrain', label: 'Drivetrain', values: [1.2, 1.8, 2.1, 2.3, 2.7, 3, 4.1] },\n];\nconst bills = [42, 68, 85, 96, 104, 112, 118, 131, 140, 156, 172, 215];\n</script>\n\n<template>\n    <BoxPlot :groups=\"hours\" label=\"Hours on the bench by job type\" />\n    <Histogram :values=\"bills\" label=\"Bill amounts\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "BoxPlot",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A box plot: how the values of each group spread, a box from the first to the third quartile with the median across it, whiskers to the furthest values within 1.5 times the box, and the values past them as hollow circles (core's `boxSummary`, the inclusive quartiles). A group is drawn from its `values` or from the `summary` the caller worked out, in `--series-1` or its own `role`; a column per group, or with `orientation=\"horizontal\"` a row per group; with no `orientation` a box narrower than 480px (a phone) draws rows by itself.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "groups",
+            "type": "BoxPlotGroup[]",
+            "required": true,
+            "default": null,
+            "description": "The groups, in the order they are drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the group, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "orientation",
+            "type": "'vertical' | 'horizontal'",
+            "required": false,
+            "default": null,
+            "description": "`vertical`, a column per group, or `horizontal`, a row per group. Not given, a box narrower than 480px (a phone) draws rows and a wider one columns.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Turns a value into text; the number in `locale`, then `unit`, when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The unit written after a value the chart formats itself (`h`, `EUR`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale numbers and shares are written in; the provided language (`UiLanguageProvider`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The error's \"Try again\" was pressed; without it the error draws no button.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "Histogram",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A histogram: how many values fall in each bin, a `--primary` bar per bin, 1px apart, from the count axis up its inline start. The bins are of a round width by default (core's `histogramBins`, Freedman and Diaconis's rule rounded to 1, 2, 2.5 or 5 times a power of ten), or `bins` of equal width for a count, or between the edges a list gives. Each bin's share of the values counted adds up to exactly 100 %.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "values",
+            "type": "number[]",
+            "required": true,
+            "default": null,
+            "description": "The values the bins count.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the group, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "bins",
+            "type": "number | number[]",
+            "required": false,
+            "default": null,
+            "description": "A count of equal bins, or their edges; a round width by default (core's `histogramBins`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatBin",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Turns a bin's edge into text; `formatValue` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Turns a value into text; the number in `locale`, then `unit`, when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The unit written after a value the chart formats itself (`h`, `EUR`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale numbers and shares are written in; the provided language (`UiLanguageProvider`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The error's \"Try again\" was pressed; without it the error draws no button.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["BoxPlotGroup", "BoxPlotProps", "HistogramProps"],
+    "example": "import { BoxPlot, Histogram, type BoxPlotGroup } from '@noix-dev/brix-react';\n\nconst hours: BoxPlotGroup[] = [\n    { id: 'tune-up', label: 'Tune-up', values: [0.8, 1.1, 1.2, 1.4, 1.6, 1.8, 2.6, 3.4] },\n    { id: 'brakes', label: 'Brakes', values: [0.5, 0.9, 1.1, 1.2, 1.4, 1.6, 2.2] },\n    { id: 'drivetrain', label: 'Drivetrain', values: [1.2, 1.8, 2.1, 2.3, 2.7, 3, 4.1] },\n];\nconst bills = [42, 68, 85, 96, 104, 112, 118, 131, 140, 156, 172, 215];\n\nexport function Example() {\n    return (\n        <>\n            <BoxPlot groups={hours} label=\"Hours on the bench by job type\" />\n            <Histogram values={bills} label=\"Bill amounts\" />\n        </>\n    );\n}\n"
+  }
+}

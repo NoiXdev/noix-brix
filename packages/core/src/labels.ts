@@ -76,6 +76,7 @@ import { RADAR_CHART_LABELS } from './labels/radar-chart';
 import { HEATMAP_LABELS } from './labels/heatmap';
 import { TREEMAP_CHART_LABELS } from './labels/treemap-chart';
 import { SANKEY_CHART_LABELS } from './labels/sankey-chart';
+import { DISTRIBUTION_CHART_LABELS } from './labels/distribution-chart';
 import { METER_LABELS } from './labels/meter';
 import { PROGRESS_BAR_LABELS } from './labels/progress-bar';
 import { TASK_LIST_LABELS } from './labels/task-list';
@@ -471,6 +472,36 @@ export interface UiLabels {
     sankeyLinkValue: string;
     /** A sankey node folded into "Other", wherever it is named; `{other}` (`chartOther`), `{label}`. */
     sankeyOtherNode: string;
+    /** A box plot readout's and table's median. */
+    boxPlotMedian: string;
+    /** A box plot readout's and table's middle half, from the first to the third quartile. */
+    boxPlotMiddle: string;
+    /** A box plot readout's and table's whiskers, from the lowest to the highest within reach. */
+    boxPlotWhiskers: string;
+    /** A box plot readout's and table's outliers, the values past the whiskers. */
+    boxPlotOutliers: string;
+    /** What a box plot says for a group with no outliers. */
+    boxPlotNone: string;
+    /** A box plot group as it is read; `{label}`, `{median}`, `{low}`, `{high}` (formatted). */
+    boxPlotGroup: string;
+    /** A box plot's range of two values, in its readout and table; `{low}`, `{high}`. */
+    boxPlotRange: string;
+    /** A box plot's computed summary; `{count}`, how many groups it draws. */
+    boxPlotSummary: string;
+    /** The head of a box plot table's group column. */
+    boxPlotGroupHead: string;
+    /** A histogram bin's range, its readout's heading and its table row; `{from}`, `{to}`. */
+    histogramBin: string;
+    /** The head of a histogram table's bin column. */
+    histogramBinHead: string;
+    /** A histogram bin as it is read; `{range}` (the bin's range), `{count}`, `{share}`. */
+    histogramBinName: string;
+    /** A histogram readout's and table's count of values in a bin. */
+    histogramCount: string;
+    /** A histogram readout's and table's share of the values in a bin. */
+    histogramShare: string;
+    /** A histogram's computed summary; `{count}`, the values counted, `{bins}`, the bins. */
+    histogramSummary: string;
     /** A meter's value as it is read, after its name; `{value}` (with its unit), `{share}`. */
     meterValueText: string;
     /** The word on a meter list's leading option, read in that option's name as well. */
@@ -3206,6 +3237,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...RADAR_CHART_LABELS,
     ...HEATMAP_LABELS,
     ...SANKEY_CHART_LABELS,
+    ...DISTRIBUTION_CHART_LABELS,
     ...METER_LABELS,
     ...PROGRESS_BAR_LABELS,
     ...TASK_LIST_LABELS,

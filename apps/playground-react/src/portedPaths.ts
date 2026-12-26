@@ -40,6 +40,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/radar-chart', family: 'radar-chart' },
     { path: '/heatmap', family: 'heatmap' },
     { path: '/sankey-chart', family: 'sankey-chart' },
+    { path: '/distribution-chart', family: 'distribution-chart' },
     { path: '/meter', family: 'meter' },
     { path: '/progress-bar', family: 'progress-bar' },
     { path: '/sparkline', family: 'sparkline' },

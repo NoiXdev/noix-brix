@@ -83,6 +83,7 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
         'A sankey node folded into Other is only its two placeholders and a colon in both languages.',
     meterValueText:
         "A meter's value text is only its two placeholders and a comma in both languages.",
+    boxPlotMedian: 'The readout\'s "Median" is the same word in German and English.',
     progressBarAnnounce:
         "A progress bar's announcement is only its two placeholders and a colon in both languages.",
     taskTrayName: "A tray's name is only its two placeholders and a comma in both languages.",

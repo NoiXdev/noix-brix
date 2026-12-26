@@ -11832,6 +11832,66 @@ say, or says otherwise:
 - **A step's range never reads past the largest value**: a threshold above the data reads up
   to it ("Step: 1 to 1 of 1", core's `heatmapStepRange`).
 
+### 25c as built: the box plot and the histogram
+
+`distribution-chart` shipped in both packages, `BoxPlot` and `Histogram` in the barrel, their
+figures and layouts in core (`distribution.ts`), with the value scale, the label wrapping, the
+mirroring and the keys every bar-shaped kind of 25c shares in `barChartScale.ts`; what the shipped
+code does that the page does not say, or says otherwise:
+
+- **No contract entry is new.** The box's 10% tint, its edge against the tint and the median on it
+  are the five tint pairs and the five tint indicators 25a added, whose sites now name
+  `distribution-chart/distributionClasses.ts`; the box edge, the whiskers and the outliers against
+  the card are the `series` entry; the bars are `--primary` against `--card`, the ticks, names and
+  edges `--muted-foreground` on a card, the grid the recorded `--border` against a card, the
+  readout the panel's inks on `--popover` and the ring `--ring` against `--card` (4.09 at worst,
+  noix light). Each of those names the family as a site.
+- **The held bin's bar on its band is measured by hand and by no entry.** The band is the bar
+  chart's column band, `color-mix(in srgb, var(--muted) 50%, var(--card))`, and `--primary` reads
+  8.95 11.14 9.25 6.02 5.57 6.97 against it in house order (noix light the thinnest), with the
+  gate's maths over the sRGB mix; the ring on it is the flush card's ring entry.
+- **The quartiles are the inclusive ones** (core's `boxSummary`), the whiskers end at the furthest
+  value within 1.5 times the box, and a group whose `values` hold no finite number draws nothing:
+  it is not a mark, not a table row and not counted in the summary ("Groups: {count}").
+- **The bins.** By default Freedman and Diaconis's width rounded to 1, 2, 2.5 or 5 times a power of
+  ten, starting on a multiple of it, Sturges's count where the middle half is 0, and at most 60;
+  a count gives equal bins from the lowest to the highest value; a list gives those edges, sorted.
+  The last bin holds its upper edge, and a value outside the edges is not counted.
+- **Neither chart takes a press.** The page shows none, so Enter and Space stay the page's.
+- **The rows are built from the page's words and approved as built** (owner, 2026-12-27;
+  [`#q-rows`](stage-25-charts-and-graphs.html#q-rows), drawn at 360px in light, dark and right to
+  left). The page names `orientation="horizontal"`, "which a phone takes", and draws
+  none: a 44px row per group, a 24px box, 12px whisker caps, the names at the inline start (at most
+  35%, one line, not wrapped), the value axis along the foot, mirrored right to left, and ArrowUp
+  and ArrowDown between the groups, as on the waterfall's rows. With no `orientation` a drawing
+  narrower than 480px takes rows by itself (owner, 2026-12-27); `orientation="vertical"` keeps
+  columns on a phone. A row's readout opens under it, or over it in the lower half, from the
+  inline start.
+- **On a phone the rows arrive after hydration.** The width is measured once mounted
+  (`useChartFrame`), so a server and the first render draw columns at 640px, and a phone without
+  `orientation` redraws them as rows; `orientation="horizontal"` draws rows from the first render
+  (`docs/residuals.md`).
+- **A caller's five figures are sorted** (core's `orderedSummary`), so a `summary` given out of
+  order never draws a box of negative width.
+- **The value axis holds 0 only where the values reach it.** A box plot is read by position, so
+  bike weights of 9.5 to 14 kg draw on an axis of 8 to 14; the histogram, a length, keeps 0.
+- **The ring stands 6 units past the box and its whiskers' reach (`BOX_PLOT_RING_OFFSET`), the
+  histogram's 2 (`HISTOGRAM_RING_OFFSET`)**, as the page's drawings place them, where X-8 A's words
+  give a 2px ring past a 1px gap: the box's ring has to clear its 18px whisker caps, and reaches
+  them under a slot narrow enough to make the box thinner than its caps. The histogram's overlaps
+  the bin beside it by 1.5px and is drawn last, as X-8 A allows.
+- **The readout heading is the group's name or the bin's range alone**, and the rows are the
+  page's: Median, Middle half, Whiskers and Outliers ("none" where there are none), and Count and
+  Share.
+- **Six label keys the page does not name**, in all six catalogues: `boxPlotRange` ("{low} to
+  {high}"), `boxPlotSummary`, `boxPlotGroupHead` and `histogramBinHead` (the tables' first heads),
+  `histogramBinName` (a bin's name, "{range}: count {count}, {share}") and `histogramShare`.
+- **Every negative figure is written with U+2212** (core's `minusSign` over the number format), so a
+  tick, a value and a readout never mix it with a hyphen.
+- **The drawing is laid out at 640px from left to right on a server and in the first render**, and
+  again at its box's width and direction once mounted (`useChartFrame`), as the other kinds of
+  25c are; a box plot's box is at most 36px wide and the hit target is the group's whole column.
+
 ### Stage 25, N: the network graph, read-only (25g), as built (2026-12-26)
 
 **Status: the read-only half built in both packages**; editing (N-9) is stage 25h. `NetworkGraph`

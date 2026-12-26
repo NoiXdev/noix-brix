@@ -5696,6 +5696,13 @@
             "description": "The labels the diff view family reads, with their English defaults."
           },
           {
+            "name": "DISTRIBUTION_CHART_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the distribution chart family reads, with their English defaults."
+          },
+          {
             "name": "DROP_AREA_LABELS",
             "kind": "constant",
             "signature": null,
@@ -6279,6 +6286,7 @@
           "DescriptionListLabels",
           "DialogLabels",
           "DiffViewLabels",
+          "DistributionChartLabels",
           "DropAreaLabels",
           "DurationFieldLabels",
           "EmptyStateLabels",
@@ -9512,6 +9520,211 @@
           }
         ],
         "types": ["ScatterKeyAction", "ScatterPlace", "ScatterWalkPoint"]
+      },
+      {
+        "id": "bar-chart-scale",
+        "title": "Bar chart scale",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "BAR_CHART_NARROW",
+            "kind": "constant",
+            "signature": "number",
+            "value": "480",
+            "description": "Under this width the funnel and the waterfall draw their phone layout (F-3 A, V)."
+          },
+          {
+            "name": "BAR_CHART_WIDTH",
+            "kind": "constant",
+            "signature": "number",
+            "value": "640",
+            "description": "The width a bar-shaped chart is laid out at before its box is measured, and on a server."
+          },
+          {
+            "name": "chartListKey",
+            "kind": "function",
+            "signature": "(event: ChartMarkKeyEvent, index: number, count: number, axis: ChartListAxis, rtl?: boolean) => ChartMarkAction | null",
+            "value": null,
+            "description": "What a key does on a chart whose marks are a list laid along one axis (the listbox rule of \"Keyboard ends\", stage 25, X-7 A): along `inline` (a histogram's bins, a waterfall's steps, a box plot's groups) ArrowRight goes to the next mark and ArrowLeft to the one before in the reading direction, so right to left ArrowLeft goes on; along `block` (a funnel's steps, a horizontal box plot) ArrowDown goes on and ArrowUp back. The arrows of the other axis are the page's. Home, End, Escape, Enter and Space, the clamping at the ends and the modifiers are `chartMarkKey`'s."
+          },
+          {
+            "name": "chartValueScale",
+            "kind": "function",
+            "signature": "(low: number, high: number, count?: number, whole?: boolean, zero?: boolean) => ChartValueScale",
+            "value": null,
+            "description": "A value axis over `low` to `high` in about `count` round steps (`roundStep`), its ends on a step. It holds 0 unless `zero` is false, which a chart that encodes position rather than length asks (the box plot). With nothing between the ends, the axis runs from the value to one step past it; values that are not finite read as 0. `whole` keeps the step a whole number, for counts."
+          },
+          {
+            "name": "labelWidth",
+            "kind": "function",
+            "signature": "(text: string, size?: number) => number",
+            "value": null,
+            "description": "An estimate of a label's width in pixels at a font size, from its length, never a measurement, so a server and a client agree: a character is taken at 0.6 of the size."
+          },
+          {
+            "name": "minusSign",
+            "kind": "function",
+            "signature": "(text: string) => string",
+            "value": null,
+            "description": "A formatted number with its hyphen-minus written as the minus sign (U+2212), so a chart's ticks, totals and changes carry one sign for \"less than zero\" whichever locale formatted them."
+          },
+          {
+            "name": "mirrorBox",
+            "kind": "function",
+            "signature": "<T extends ChartBox>(box: T, width: number, rtl: boolean) => T",
+            "value": null,
+            "description": "A box mirrored right to left round the drawing's middle."
+          },
+          {
+            "name": "mirrorLine",
+            "kind": "function",
+            "signature": "(line: ChartLine, width: number, rtl: boolean) => ChartLine",
+            "value": null,
+            "description": "A line mirrored right to left round the drawing's middle."
+          },
+          {
+            "name": "mirrorText",
+            "kind": "function",
+            "signature": "<T extends ChartTextPlace>(place: T, width: number, rtl: boolean) => T",
+            "value": null,
+            "description": "A text's place mirrored right to left: its `x` moves and a start or an end anchor turns over."
+          },
+          {
+            "name": "mirrorX",
+            "kind": "function",
+            "signature": "(x: number, width: number, rtl: boolean) => number",
+            "value": null,
+            "description": "A place across the drawing, mirrored right to left round the drawing's middle."
+          },
+          {
+            "name": "ringAround",
+            "kind": "function",
+            "signature": "(box: ChartBox, by: number, radius: number) => ChartRing",
+            "value": null,
+            "description": "A box grown by `by` on every side, with a corner."
+          },
+          {
+            "name": "roundStep",
+            "kind": "function",
+            "signature": "(raw: number) => number",
+            "value": null,
+            "description": "The smallest round step at or above `raw`: 1, 2, 2.5 or 5 times a power of ten. A step that is not a finite number above 0 reads as 1."
+          },
+          {
+            "name": "scaleShare",
+            "kind": "function",
+            "signature": "(scale: Pick<ChartValueScale, \"min\" | \"max\">, value: number) => number",
+            "value": null,
+            "description": "Where a value falls between two ends of a scale, as a share from 0 to 1."
+          },
+          {
+            "name": "tenth",
+            "kind": "function",
+            "signature": "(value: number) => number",
+            "value": null,
+            "description": "A number rounded to a tenth, so the drawing's attributes stay short and agree everywhere."
+          },
+          {
+            "name": "wrapLabel",
+            "kind": "function",
+            "signature": "(text: string, width: number, size?: number, lines?: number) => string[]",
+            "value": null,
+            "description": "A label broken into at most `lines` lines that fit `width` by the estimate (`labelWidth`), at its spaces; what is left past the last line stays on it. A word longer than the width keeps a line of its own."
+          }
+        ],
+        "types": [
+          "ChartAnchor",
+          "ChartBox",
+          "ChartLine",
+          "ChartListAxis",
+          "ChartRing",
+          "ChartTextPlace",
+          "ChartTick",
+          "ChartValueScale"
+        ]
+      },
+      {
+        "id": "distribution",
+        "title": "Distribution",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "BOX_PLOT_OUTLIER_RADIUS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "3.5",
+            "description": "The radius of an outlier's hollow circle: 7px across."
+          },
+          {
+            "name": "BOX_PLOT_RING_OFFSET",
+            "kind": "constant",
+            "signature": "number",
+            "value": "6",
+            "description": "How far a box plot's focus ring stands past its box and whiskers (the page's Q-2 drawing)."
+          },
+          {
+            "name": "boxPlotLayout",
+            "kind": "function",
+            "signature": "(groups: readonly (BoxSummary | null)[], options: BoxPlotLayoutOptions) => BoxPlotLayout",
+            "value": null,
+            "description": "A box plot's layout: a column per group with the value axis up its inline start, or a row per group with the axis along its foot, each group's box from the first to the third quartile, its median across it, its whiskers and caps, and its outliers. A group with no summary keeps its place and draws nothing. The axis holds every group's whiskers and outliers, and not 0 unless the values reach it: a box plot says where values lie, not how long a bar is."
+          },
+          {
+            "name": "boxSummary",
+            "kind": "function",
+            "signature": "(values: readonly number[]) => BoxSummary | null",
+            "value": null,
+            "description": "The box plot's figures of a group of values: the quartiles by the inclusive method, the whiskers at the furthest values within 1.5 times the middle half of the box, and the values beyond them as outliers. Values that are not finite numbers are left out; with none left there is no summary."
+          },
+          {
+            "name": "HISTOGRAM_MAX_BINS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "60",
+            "description": "The most bins the rule of a round width makes; a wider bin is taken past it."
+          },
+          {
+            "name": "HISTOGRAM_RING_OFFSET",
+            "kind": "constant",
+            "signature": "number",
+            "value": "2",
+            "description": "How far a histogram bin's focus ring stands past its bar: a 1px gap and half the 2px ring."
+          },
+          {
+            "name": "histogramBins",
+            "kind": "function",
+            "signature": "(values: readonly number[], bins?: number | readonly number[]) => HistogramBin[]",
+            "value": null,
+            "description": "A histogram's bins of `values`: of a round width by default (Freedman and Diaconis's rule, rounded to 1, 2, 2.5 or 5 times a power of ten, starting on a multiple of it), or `bins` of equal width from the lowest value to the highest when it is a count, or between the given edges when it is a list. A value at an edge falls in the bin it starts; the last bin holds its upper edge too. A value outside the given edges, or not a finite number, is not counted. With no value there are no bins."
+          },
+          {
+            "name": "histogramLayout",
+            "kind": "function",
+            "signature": "(bins: readonly HistogramBin[], options: HistogramLayoutOptions) => HistogramLayout",
+            "value": null,
+            "description": "A histogram's layout: a bar per bin, 1px apart, from the count axis up its inline start, in the reading direction, and the bins' edges under them, every one or every few, so that no two touch."
+          },
+          {
+            "name": "orderedSummary",
+            "kind": "function",
+            "signature": "(summary: BoxSummary) => BoxSummary",
+            "value": null,
+            "description": "A caller's five figures in their order: `low`, `q1`, `median`, `q3` and `high` sorted ascending, and the outliers lowest first, so a summary given out of order never draws a box of negative width. A summary already in order comes back equal."
+          }
+        ],
+        "types": [
+          "BoxPlotLayout",
+          "BoxPlotLayoutOptions",
+          "BoxPlotMark",
+          "BoxSummary",
+          "DistributionLayoutOptions",
+          "HistogramBin",
+          "HistogramLayout",
+          "HistogramLayoutOptions",
+          "HistogramMark"
+        ]
       },
       {
         "id": "meter",
