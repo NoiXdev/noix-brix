@@ -517,6 +517,12 @@ export const routes = [
         component: () => import('./views/MeterView.vue'),
     },
     {
+        path: '/heatmap',
+        name: 'heatmap',
+        meta: { nav: 'Heatmap' },
+        component: () => import('./views/HeatmapView.vue'),
+    },
+    {
         path: '/pie-chart',
         name: 'pie-chart',
         meta: { nav: 'Pie chart' },

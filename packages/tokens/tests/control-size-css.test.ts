@@ -833,6 +833,25 @@ describe('control size CSS beside a page density', () => {
         });
     });
 
+    it("pins the heatmaps' drawing scale, which their lengths and focus ring read", () => {
+        const declared = (selector: string) =>
+            Object.fromEntries(
+                rules
+                    .filter((rule) => rule.selectors.includes(selector))
+                    .flatMap((rule) => rule.declarations.map((d) => [d.property, d.value])),
+            );
+        const T = "[data-brix-control-size='touch'] ";
+        // A calendar's 12px days at 24px, and a matrix's 34 by 26px cells at 47 by 36px.
+        expect(declared(`${T}[data-slot='calendar-heatmap']`)).toEqual({
+            '--brix-heatmap-scale': '2',
+        });
+        expect(declared(`${T}[data-slot='matrix-heatmap']`)).toEqual({
+            '--brix-heatmap-scale': '1.3847',
+        });
+        expect(Math.round(26 * 1.3847)).toBeGreaterThanOrEqual(36);
+        expect(Math.round(34 * 1.3847)).toBeGreaterThanOrEqual(44);
+    });
+
     it("pins the message list box's touch rules, a part density never sets", () => {
         // Density sets a message row's padding, type, line gap, date and marker glyphs; the touch
         // rules set the row's box, its size and its tick. Neither names a part the other sets.

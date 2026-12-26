@@ -1537,3 +1537,12 @@
 [data-brix-control-size='touch'] [data-slot='gantt-chart-link-dot'] {
     display: none;
 }
+/* A heatmap draws its drawing at a scale of its own units (H-4 A): a calendar's 12px days are 24px
+   at the touch size, and a matrix's 34 by 26px cells 47 by 36px, at least the 44 by 36 the
+   approved page asks. The weeks and the columns scroll sideways and the names stay put. */
+[data-brix-control-size='touch'] [data-slot='calendar-heatmap'] {
+    --brix-heatmap-scale: 2;
+}
+[data-brix-control-size='touch'] [data-slot='matrix-heatmap'] {
+    --brix-heatmap-scale: 1.3847;
+}

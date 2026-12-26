@@ -117,6 +117,8 @@ import Sparkline from './components/sparkline/Sparkline.vue';
 import Spinner from './components/spinner/Spinner.vue';
 import SegmentedBar from './components/segmented-bar/SegmentedBar.vue';
 import PieChart from './components/pie-chart/PieChart.vue';
+import CalendarHeatmap from './components/heatmap/CalendarHeatmap.vue';
+import MatrixHeatmap from './components/heatmap/MatrixHeatmap.vue';
 import TimelineRows from './components/timeline-rows/TimelineRows.vue';
 import GanttChart from './components/gantt-chart/GanttChart.vue';
 import Meter from './components/meter/Meter.vue';
@@ -2831,6 +2833,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
     session:
         'The idle timer is a bare div. The dialogs are two Dialog parts in a fragment root, so a consumer listener lands on no element (Vue warns): there is no same-element order to keep.',
     'segmented-bar': 'A bar and a legend with no listener; a consumer listener lands on the root.',
+    heatmap:
+        "Each root is a bare group: a consumer listener lands there alone. The cells' focus, pointerenter and click, their grid's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice, the table's buttons and the retry button are on internal elements no consumer listener reaches.",
     'pie-chart':
         "The root is a bare group: a consumer listener lands there alone. The slices' focus, pointerenter and click, their group's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice and the retry button are on internal elements no consumer listener reaches.",
     'timeline-rows':
@@ -3180,6 +3184,24 @@ describe('where a part has no own handler', () => {
                             title: 'Wheel truing',
                         },
                     ],
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+        },
+        heatmap: {
+            calendar: () =>
+                h(CalendarHeatmap, {
+                    label: 'Jobs finished',
+                    days: { '2026-12-07': 5 },
+                    start: '2026-12-07',
+                    end: '2026-12-13',
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+            matrix: () =>
+                h(MatrixHeatmap, {
+                    label: 'Bikes checked in',
+                    rows: [{ id: 'mon', label: 'Monday' }],
+                    columns: [{ id: '9', label: '09' }],
+                    values: [3],
                     ...onAll(NO_OWN_EVENTS),
                 }),
         },
@@ -3636,6 +3658,7 @@ describe('the families', () => {
             'file-preview',
             'form-field',
             'frames',
+            'heatmap',
             'icon',
             'json-viewer',
             'keycap',

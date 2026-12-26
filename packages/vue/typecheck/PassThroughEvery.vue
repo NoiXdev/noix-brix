@@ -22,6 +22,7 @@ import {
     Breadcrumbs,
     BuildStamp,
     Button,
+    CalendarHeatmap,
     Callout,
     Card,
     CardAction,
@@ -84,6 +85,7 @@ import {
     LimitedTextarea,
     LocationField,
     LogViewer,
+    MatrixHeatmap,
     MenuCheckboxItem,
     MenuContent,
     MenuGroup,
@@ -616,6 +618,14 @@ function noop(): void {}
     <GanttChart v-bind="need(GanttChart)" title="x" />
     <GanttChart v-bind="need(GanttChart)" @click="noop" />
     <GanttChart v-bind="need(GanttChart)" @focus="noop" />
+    <CalendarHeatmap v-bind="need(CalendarHeatmap)" id="x" />
+    <CalendarHeatmap v-bind="need(CalendarHeatmap)" title="x" />
+    <CalendarHeatmap v-bind="need(CalendarHeatmap)" @click="noop" />
+    <CalendarHeatmap v-bind="need(CalendarHeatmap)" @focus="noop" />
+    <MatrixHeatmap v-bind="need(MatrixHeatmap)" id="x" />
+    <MatrixHeatmap v-bind="need(MatrixHeatmap)" title="x" />
+    <MatrixHeatmap v-bind="need(MatrixHeatmap)" @click="noop" />
+    <MatrixHeatmap v-bind="need(MatrixHeatmap)" @focus="noop" />
     <IconPicker v-bind="need(IconPicker)" id="x" />
     <IconPicker v-bind="need(IconPicker)" title="x" />
     <IconPicker v-bind="need(IconPicker)" @click="noop" />

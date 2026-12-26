@@ -658,6 +658,10 @@ const NOT_A_TARGET = new Set([
     "[data-slot='gantt-chart-grip'][data-edge='start']",
     "[data-slot='gantt-chart-grip'][data-edge='end']",
     "[data-slot='gantt-chart-link-dot']",
+    // The heatmaps set the scale they draw at: a day or a cell is the drawing's own rect, sized by
+    // it, and the hidden table's buttons are the equivalent at the normal size.
+    "[data-slot='calendar-heatmap']",
+    "[data-slot='matrix-heatmap']",
 ]);
 
 describe('touch hit targets', () => {

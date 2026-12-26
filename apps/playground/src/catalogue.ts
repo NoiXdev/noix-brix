@@ -163,6 +163,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Chart', 'chart'),
             shipped('Segmented bar', 'segmented-bar'),
             shipped('Pie chart', 'pie-chart'),
+            shipped('Heatmap', 'heatmap'),
             shipped('Meter', 'meter'),
             shipped('Sparkline', 'sparkline'),
             shipped('Stat tile', 'stat-tile'),

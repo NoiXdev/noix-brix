@@ -443,6 +443,14 @@ export {
     type PieChartProps,
 } from './components/pie-chart';
 export {
+    CalendarHeatmap,
+    MatrixHeatmap,
+    type CalendarHeatmapDays,
+    type CalendarHeatmapProps,
+    type HeatmapCategory,
+    type MatrixHeatmapProps,
+} from './components/heatmap';
+export {
     Meter,
     MeterList,
     type MeterItem,
