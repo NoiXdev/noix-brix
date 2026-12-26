@@ -1029,6 +1029,7 @@
   "messageReaderBcc": "Bcc",
   "messageReaderMore": "und {count} weitere",
   "messageReaderShowFewer": "Weniger anzeigen",
+  "messageReaderBack": "Zurück zu {label}",
   "messageReaderAttachments": "Anhänge: {count}",
   "messageReaderBlocked": "Externe Bilder wurden blockiert.",
   "messageReaderBlockedCount": "Bilder auf einem anderen Server: {count}",

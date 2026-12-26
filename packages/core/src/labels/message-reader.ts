@@ -12,6 +12,7 @@ const messageReader = {
     messageReaderBcc: 'Bcc',
     messageReaderMore: 'and {count} more',
     messageReaderShowFewer: 'Show fewer',
+    messageReaderBack: 'Back to {label}',
     messageReaderAttachments: 'Attachments: {count}',
     messageReaderBlocked: 'Remote images were blocked.',
     messageReaderBlockedCount: 'Images on another server: {count}',

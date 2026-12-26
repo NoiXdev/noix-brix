@@ -9207,18 +9207,41 @@ the schemes match and such an address is dropped as the page's own, so this cost
   the row's start, the glyph at 14px (`size-3.5 shrink-0 opacity-80`), as the row actions' menu
   draws them, so a reason still goes to the row's end. The menu row's own layout puts its children
   at its two ends, for a label and a hint, which pushed the label away from its glyph.
-- **An action may carry `children`** (#250), one level deep. In "More" it is the menu family's
-  sub-menu row and sub-panel, with the family's chevron, and follows the reading direction read
-  from the page as "More" opens, as the row actions' submenu does. **Decided: as a visible button
-  it opens a menu of its children on that button**, in the look of the `Dropdown` family's trigger:
-  the button alone, with no caret, because that trigger, the shipped menu button with words, draws
-  none (the split button's arrow and the select trigger's chevron are other controls), so a caret on
-  an action button would be a look of its own, left to the owner; the engine's `aria-haspopup` says
-  it opens a menu. In React that menu opens on the
-  pointer going down, as every composed React menu does. A child's choice reports the child's key;
-  the parent reports nothing. An empty `children` draws the action disabled, and a parent with a
-  `disabledReason` opens nothing and is drawn as any reasoned action. Not built: the issue's
-  in-place sub-panel with a back row on a phone, a new look (`docs/residuals.md`).
+- **An action may carry `children`** (#250), one level deep. A child's choice reports the child's
+  key and the parent reports nothing, so keys are unique across the header, children included. An
+  empty `children` draws the action disabled, and a parent with a `disabledReason` opens nothing
+  and is drawn as any reasoned action.
+  - **In "More" on a wide header** it is the menu family's sub-menu row and sub-panel, with the
+    family's chevron, and follows the reading direction read from the page as "More" opens, as the
+    row actions' submenu does. Enter, Space and the arrow into it open the sub-panel.
+  - **As a visible button, owner decision of 2026-12-26: it opens a menu of its children on that
+    button and draws a trailing caret**, the shipped `ChevronDownIcon` at `size-3.5 shrink-0`
+    (`MESSAGE_HEADER_CARET`), `aria-hidden`, in the button's own ink and at the gap the button
+    keeps between its glyph and its label, with no other styling. Enter, Space and ArrowDown open
+    it, `aria-expanded` says whether it is open, and a choice or Escape gives the focus back to the
+    button. In React it opens on the pointer going down, as every composed React menu does. Its
+    menu takes no reading direction, because it has no level to enter; a nested level would have
+    to take it, as "More" does.
+  - **On a narrow header, owner decision of 2026-12-26: the sub-panel replaces the panel in place,
+    with a back row.** It is keyed on the header's own narrow state (under 480px of its width), not
+    on the touch control size: the trouble is the width two side-by-side panels need (256px and
+    256px at 375px), which the header already measures, and a touch kiosk with a wide header has
+    the room. The parent's row is an ordinary menu row with the family's chevron at its end; Enter,
+    Space, a press or the arrow into it in the reading direction show its children in place of
+    the panel's rows, under a back row, and move the focus to the first child. The back row is an
+    ordinary menu row with `ChevronLeftIcon` at its start (`ChevronRightIcon` right to left), at the
+    "More" row's glyph size, showing the parent's label, and named "Back to {label}"
+    (`messageReaderBack`, a new key in the label contract and the six catalogues); it, or the arrow
+    out, shows the rows again and moves the focus to the parent's row. Escape closes "More" from
+    either view, and "More" always opens on its rows.
+  - **Crossing 480px with a menu open, decided by the lane, for the owner:** the focus is never
+    left on the page. A visible parent whose menu is open and that folds into "More" loses its
+    menu, as the engine unmounts it, and the focus goes to "More"; a "More" row that is redrawn (a
+    parent's row between the in-place row and the sub-menu row) hands the focus to its new row, and
+    the in-place view, on widening, to its parent's row, else to the panel's first row. The open
+    menu itself is not carried over.
+  - **Not verified in a browser**: the in-place view, the caret and the focus hand-over were
+    settled in jsdom only.
 - **One action may carry emphasis** (#251), `primary: true`: it is the default (primary) button at
   size `sm`, and the others stay outline, or ghost when icon-only. The first worded action that
   sets it wins, and it is not read on an icon-only action, which stays ghost. Below 480px the first

@@ -7948,11 +7948,6 @@ frame; the suites exercise the wiring against a jsdom frame's own blank document
 - **Focus after "Show them"** moves to the body's wrapper, as B7 asks, and the wrapper has no ring
   of its own (`outline-none`), so a keyboard user loses the visible cue there; not seen with a
   screen reader. Kept as the spec says, for the owner: an outset ring on the wrapper would fit.
-- **A sub-panel in "More" on a phone.** An action with `children` opens the menu family's
-  sub-panel beside "More"'s panel, placed by the engine's collision handling, which may overlap the
-  panel when the two do not fit side by side (a 256px panel and a 256px sub-panel at 375px). The
-  panel replaced in place by its sub-panel, with a back row, would be a new look and is not built;
-  neither has been seen in a browser.
 
 ## Availability grid: what no browser has seen, and what is left
 

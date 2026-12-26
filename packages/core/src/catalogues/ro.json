@@ -1029,6 +1029,7 @@
   "messageReaderBcc": "Bcc",
   "messageReaderMore": "și încă {count}",
   "messageReaderShowFewer": "Afișați mai puțini",
+  "messageReaderBack": "Înapoi la {label}",
   "messageReaderAttachments": "Atașamente: {count}",
   "messageReaderBlocked": "Imaginile externe au fost blocate.",
   "messageReaderBlockedCount": "Imagini de pe alt server: {count}",

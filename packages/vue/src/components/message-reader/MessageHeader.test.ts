@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSSRApp, defineComponent, h, nextTick } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import type { MessageAddress } from '@noix-dev/brix-core';
+import { ChevronLeftIcon, ChevronRightIcon } from '../icon';
 import MessageHeader from './MessageHeader.vue';
 import type { MessageAction } from './types';
 
@@ -623,6 +624,216 @@ describe('MessageHeader', () => {
             expect(held.attributes('disabled')).toBeUndefined();
             expect(held.attributes('aria-disabled')).toBe('true');
             expect(held.attributes('aria-haspopup')).toBeUndefined();
+        });
+
+        // Fails if: the visible parent draws no caret, or one in another size or in an ink of its
+        // own, or one assistive technology reads.
+        it('draws a trailing caret on a visible parent, in its own ink, at 14px', () => {
+            const header = render({ actions: [MOVE, { key: 'reply', label: 'Reply' }] });
+            const button = header.get('[data-action="move"]').element;
+            const caret = button.lastElementChild!;
+            expect(caret.tagName.toLowerCase()).toBe('svg');
+            expect(caret.getAttribute('class')).toBe('size-3.5 shrink-0');
+            expect(caret.getAttribute('aria-hidden')).toBe('true');
+            expect(header.get('[data-action="reply"]').find('svg').exists()).toBe(false);
+        });
+
+        // Fails if: the visible parent does not say whether its menu is open, does not open on
+        // the keys a menu trigger takes, or does not take the focus back after a choice or Escape.
+        it('opens a visible parent by keyboard, says so, and takes the focus back', async () => {
+            for (const key of ['Enter', ' ', 'ArrowDown']) {
+                const header = render({ actions: [MOVE, { key: 'reply', label: 'Reply' }] });
+                const button = header.get('[data-action="move"]').element as HTMLElement;
+                expect(button.getAttribute('aria-expanded')).toBe('false');
+                button.focus();
+                await press(button, key);
+                await settle();
+                expect(button.getAttribute('aria-expanded')).toBe('true');
+                expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
+                await press(document.activeElement, 'Escape');
+                await settle();
+                expect(button.getAttribute('aria-expanded')).toBe('false');
+                expect(document.activeElement).toBe(button);
+                await press(button, key);
+                await settle();
+                row('bench-two')!.click();
+                await settle();
+                expect(header.emitted('action')).toEqual([['bench-two']]);
+                expect(document.activeElement).toBe(button);
+                wrapper!.unmount();
+                wrapper = undefined;
+                document.body.innerHTML = '';
+            }
+        });
+
+        // Fails if: Enter or Space on a parent row in a wide "More" does not open its sub-panel.
+        it('opens the sub-panel in a wide More on Enter and on Space', async () => {
+            for (const key of ['Enter', ' ']) {
+                const header = render({ actions: [...ACTIONS, MOVE] });
+                await openMore(header);
+                row('move')!.focus();
+                await press(row('move'), key);
+                await settle();
+                expect(subPanel()).not.toBeNull();
+                expect(document.activeElement).toBe(row('bench-one'));
+                expect(header.emitted('action')).toBeUndefined();
+                wrapper!.unmount();
+                wrapper = undefined;
+                document.body.innerHTML = '';
+            }
+        });
+
+        describe('on a narrow header', () => {
+            let resize: (width: number) => Promise<void>;
+            afterEach(() => vi.unstubAllGlobals());
+            function stubResize(): void {
+                // The header's observer is the first; the menu's panel builds its own after it.
+                let callback: ResizeObserverCallback | undefined;
+                vi.stubGlobal(
+                    'ResizeObserver',
+                    class {
+                        constructor(cb: ResizeObserverCallback) {
+                            callback ??= cb;
+                        }
+                        observe() {}
+                        disconnect() {}
+                    },
+                );
+                resize = async (width: number) => {
+                    callback!(
+                        [{ contentRect: { width } } as ResizeObserverEntry],
+                        {} as ResizeObserver,
+                    );
+                    await settle();
+                };
+            }
+            const glyph = (icon: typeof ChevronLeftIcon) =>
+                (mount(icon).element as Element).querySelector('path')?.getAttribute('d');
+            const back = () =>
+                document.body.querySelector<HTMLElement>('[data-message-header-back]');
+            const rows = () =>
+                [...document.body.querySelectorAll('[role="menu"] [role="menuitem"]')].map(
+                    (item) => item.getAttribute('data-action') ?? 'back',
+                );
+
+            // Fails if: a parent's children open as a sub-panel beside the panel on a narrow
+            // header, or the back row is missing, misnamed, or the focus is not moved both ways.
+            it('replaces the panel in place, under a back row, and moves the focus both ways', async () => {
+                stubResize();
+                const header = render({ actions: [{ key: 'reply', label: 'Reply' }, MOVE] });
+                await resize(360);
+                await openMore(header);
+                const parent = row('move')!;
+                expect(parent.getAttribute('data-slot')).toBe('menu-item');
+                expect(parent.getAttribute('aria-haspopup')).toBeNull();
+                parent.focus();
+                await press(parent, 'Enter');
+                await settle();
+                expect(subPanel()).toBeNull();
+                expect(rows()).toEqual(['back', 'bench-one', 'bench-two', 'paint-booth']);
+                expect(back()!.getAttribute('aria-label')).toBe('Back to Move to bench');
+                expect(back()!.textContent?.trim()).toBe('Move to bench');
+                expect(back()!.querySelector('svg path')?.getAttribute('d')).toBe(
+                    glyph(ChevronLeftIcon),
+                );
+                expect(document.activeElement).toBe(row('bench-one'));
+                expect(header.emitted('action')).toBeUndefined();
+                back()!.click();
+                await settle();
+                expect(rows()).toEqual(['move']);
+                expect(document.activeElement).toBe(row('move'));
+                await press(row('move'), 'ArrowRight');
+                await settle();
+                expect(document.activeElement).toBe(row('bench-one'));
+                await press(row('bench-one'), 'ArrowLeft');
+                await settle();
+                expect(document.activeElement).toBe(row('move'));
+                await press(row('move'), ' ');
+                await settle();
+                row('bench-two')!.click();
+                await settle();
+                expect(header.emitted('action')).toEqual([['bench-two']]);
+                expect(document.body.querySelector('[role="menu"]')).toBeNull();
+            });
+
+            // Fails if: the back row's glyph or the arrows do not follow a right-to-left page.
+            it('mirrors the back row and the arrows on a right-to-left page', async () => {
+                document.body.setAttribute('dir', 'rtl');
+                try {
+                    stubResize();
+                    const header = render({ actions: [{ key: 'reply', label: 'Reply' }, MOVE] });
+                    await resize(360);
+                    await openMore(header);
+                    row('move')!.focus();
+                    await press(row('move'), 'ArrowRight');
+                    await settle();
+                    expect(back()).toBeNull();
+                    await press(row('move'), 'ArrowLeft');
+                    await settle();
+                    expect(back()!.querySelector('svg path')?.getAttribute('d')).toBe(
+                        glyph(ChevronRightIcon),
+                    );
+                    expect(document.activeElement).toBe(row('bench-one'));
+                    await press(row('bench-one'), 'ArrowRight');
+                    await settle();
+                    expect(document.activeElement).toBe(row('move'));
+                } finally {
+                    document.body.removeAttribute('dir');
+                }
+            });
+
+            // Fails if: the in-place view outlives "More", or Escape inside it leaves "More" open.
+            it('closes More from the in-place view on Escape, and opens on the rows again', async () => {
+                stubResize();
+                const header = render({ actions: [{ key: 'reply', label: 'Reply' }, MOVE] });
+                await resize(360);
+                await openMore(header);
+                row('move')!.focus();
+                await press(row('move'), 'Enter');
+                await settle();
+                await press(document.activeElement, 'Escape');
+                await settle();
+                expect(document.body.querySelector('[role="menu"]')).toBeNull();
+                expect(document.activeElement).toBe(header.get('[data-action="more"]').element);
+                await openMore(header);
+                expect(rows()).toEqual(['move']);
+            });
+
+            // Fails if: the header narrowing while a shown parent's menu is open leaves the focus
+            // on the page once that parent folds into "More".
+            it('hands the focus to More when an open parent folds into it', async () => {
+                stubResize();
+                const header = render({ actions: [{ key: 'reply', label: 'Reply' }, MOVE] });
+                await resize(720);
+                const button = header.get('[data-action="move"]').element as HTMLElement;
+                button.focus();
+                await press(button, 'Enter');
+                await settle();
+                expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
+                await resize(360);
+                await settle();
+                expect(document.activeElement).toBe(header.get('[data-action="more"]').element);
+                expect(document.activeElement).not.toBe(document.body);
+            });
+
+            // Fails if: the header widening while the in-place view holds the focus leaves it on
+            // the page rather than on the parent's row, now a sub-menu row.
+            it('hands the focus to the parent row when the header widens in the in-place view', async () => {
+                stubResize();
+                const header = render({
+                    actions: [{ key: 'reply', label: 'Reply' }, ...ACTIONS.slice(1, 5), MOVE],
+                });
+                await resize(360);
+                await openMore(header);
+                row('move')!.focus();
+                await press(row('move'), 'Enter');
+                await settle();
+                expect(document.activeElement).toBe(row('bench-one'));
+                await resize(720);
+                await settle();
+                expect(document.activeElement).toBe(row('move'));
+                expect(row('move')!.getAttribute('data-slot')).toBe('menu-sub-trigger');
+            });
         });
     });
 

@@ -5,7 +5,10 @@ import type { Component } from 'vue';
  * The header emits `action` with the key, from the row or from "More".
  */
 export interface MessageAction {
-    /** What `action` carries when the action is pressed. */
+    /**
+     * What `action` carries when the action is pressed. Keys are unique across the whole header,
+     * children included, because a child's choice reports its own key alone.
+     */
     key: string;
     /** The button's words, or its accessible name with `iconOnly`. */
     label: string;

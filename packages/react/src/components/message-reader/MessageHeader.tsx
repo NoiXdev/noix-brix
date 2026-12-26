@@ -1,5 +1,5 @@
 import { Fragment, createElement, useEffect, useId, useRef, useState } from 'react';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, FocusEvent, KeyboardEvent, ReactNode } from 'react';
 import {
     MESSAGE_HEADER_COLLAPSE_AFTER,
     MESSAGE_HEADER_NARROW,
@@ -19,7 +19,7 @@ import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useControllableState } from '../../lib/useControllableState';
 import { Button } from '../button';
-import { EllipsisIcon } from '../icon';
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, EllipsisIcon } from '../icon';
 import {
     MenuContent,
     MenuItem,
@@ -35,6 +35,7 @@ import {
     MESSAGE_HEADER,
     MESSAGE_HEADER_ACTIONS,
     MESSAGE_HEADER_ACTIONS_BELOW,
+    MESSAGE_HEADER_CARET,
     MESSAGE_HEADER_ADDRESS,
     MESSAGE_HEADER_DATE,
     MESSAGE_HEADER_FROM,
@@ -192,13 +193,20 @@ function names(
  * nothing (the menu part writes the row's `aria-disabled` itself, so the row carries
  * `data-disabled-reason` instead). A row's glyph and label are one group at the row's start, the
  * glyph at 14px (`size-3.5`), so a reason still goes to the row's end. An action with `children`
- * opens them, one level deep, and a child's choice calls `onAction` with the child's key. In "More"
- * it is a row with the menu family's chevron that opens a sub-panel: Enter, Space and the arrow
- * into it in the reading direction (ArrowRight, or ArrowLeft right to left) open it, and the other
- * arrow closes it and puts the focus back on its row; the direction is read from the page as "More"
- * opens. As a button it opens a menu of its children on the pointer going down, the button alone
- * with no caret, as the `Dropdown` family's trigger. An empty `children` draws it disabled; with a
- * `disabledReason` it opens nothing.
+ * opens them, one level deep, and a child's choice calls `onAction` with the child's key, so keys
+ * are unique across the header, children included. In "More" on a wide header it is a row with the
+ * menu family's chevron that opens a sub-panel: Enter, Space and the arrow into it in the reading
+ * direction (ArrowRight, or ArrowLeft right to left) open it, and the other arrow closes it and
+ * puts the focus back on its row. On a narrow header (under 480px, where a phone puts it) the row
+ * replaces the panel's rows in place with its children, under a back row that shows the parent's
+ * label and is named by `messageReaderBack`: the same keys and a press enter, the focus moves to
+ * the first child, and the back row or the other arrow returns to the parent's row. Escape closes
+ * "More" from either view, and the direction is read from the page as "More" opens. As a button
+ * it opens a menu of its children on the pointer going down, with a trailing caret, and takes the
+ * focus back after a choice or Escape. An empty `children` draws it disabled; with a
+ * `disabledReason` it opens nothing. The header crossing 480px with a menu open never leaves the
+ * focus on the page: a parent that folds into "More" hands it to "More", and a redrawn row of
+ * "More" to its new row, else to the panel's first row.
  *
  * Other props and `className` land on the root. The width is read after mount.
  */
@@ -255,7 +263,17 @@ export function MessageHeader({
     // The reading direction, read from the page as "More" opens: the menu engine reads only a
     // direction provider of its own, and would take a right-to-left page as left to right.
     const [dir, setDir] = useState<'ltr' | 'rtl'>('ltr');
+    // Whether "More" is open, and the key of the parent a narrow "More" shows in place.
+    const [moreOpen, setMoreOpen] = useState(false);
+    const [entered, setEntered] = useState<string | null>(null);
+    // The key of the shown parent whose menu is open, and of the "More" row last focused.
+    const openParent = useRef<string | null>(null);
+    const moreFocus = useRef<string | null>(null);
+    // Where the focus goes once a change of view is drawn: the first child, or a row by its key.
+    const focusAfter = useRef<{ first: true } | { key: string } | null>(null);
     const onMoreOpen = (open: boolean) => {
+        setMoreOpen(open);
+        setEntered(null);
         const element = block.current;
         if (!open || element === null) return;
         const read =
@@ -267,7 +285,10 @@ export function MessageHeader({
         if (typeof ResizeObserver === 'undefined' || !element) return;
         const observer = new ResizeObserver((entries) => {
             const width = entries[0]?.contentRect.width ?? 0;
-            setNarrow(width > 0 && width < MESSAGE_HEADER_NARROW);
+            const next = width > 0 && width < MESSAGE_HEADER_NARROW;
+            setNarrow(next);
+            // The header widening leaves the in-place view of a narrow "More".
+            if (!next) setEntered(null);
         });
         observer.observe(element);
         return () => observer.disconnect();
@@ -306,6 +327,92 @@ export function MessageHeader({
     // The narrow count, where a value that is not a finite number is 1 rather than the wide default.
     const narrowCount = Number.isFinite(narrowVisibleActions) ? narrowVisibleActions : 1;
     const split = splitMessageActions(actions, narrow ? narrowCount : visibleActions);
+    const inPlace = narrow ? entered : null;
+    const shownKeys = split.shown.map((action) => action.key).join('\n');
+
+    const byKey = (within: HTMLElement | null, key: string | null): HTMLElement | null =>
+        within === null || key === null
+            ? null
+            : ([...within.querySelectorAll<HTMLElement>('[data-action]')].find(
+                  (element) => element.dataset.action === key,
+              ) ?? null);
+    /** The open "More" panel, which its button names. */
+    const morePanel = (): HTMLElement | null => {
+        const id = byKey(block.current, 'more')?.getAttribute('aria-controls');
+        return id ? document.getElementById(id) : null;
+    };
+    /** The first row of a panel that takes the focus, after the back row where there is one. */
+    const firstRow = (within: HTMLElement): HTMLElement | null => {
+        const rows = [...within.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+        const open = rows.filter((row) => !row.hasAttribute('data-disabled'));
+        return open.find((row) => !row.hasAttribute('data-message-header-back')) ?? open[0] ?? null;
+    };
+    /** Show a parent's children in place of the panel's rows; the focus goes to the first. */
+    const enter = (action: MessageAction, event: Event | { preventDefault(): void }) => {
+        event.preventDefault();
+        focusAfter.current = { first: true };
+        setEntered(action.key);
+    };
+    /** Show the panel's rows again; the focus goes to the parent's row. */
+    const leave = (event: Event | { preventDefault(): void }) => {
+        event.preventDefault();
+        if (entered !== null) focusAfter.current = { key: entered };
+        setEntered(null);
+    };
+    useEffect(() => {
+        const after = focusAfter.current;
+        focusAfter.current = null;
+        const panel = after === null ? null : morePanel();
+        if (after === null || panel === null) return;
+        ('first' in after ? firstRow(panel) : byKey(panel, after.key))?.focus();
+        // Runs once the view a press asked for is drawn, and reads only refs and the page.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [inPlace]);
+    const onPanelKey = (event: KeyboardEvent<HTMLElement>) => {
+        if (!narrow || event.altKey || event.ctrlKey || event.metaKey) return;
+        const forward = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+        const backward = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+        if (inPlace !== null && event.key === backward) {
+            leave(event);
+            return;
+        }
+        if (inPlace !== null || event.key !== forward) return;
+        const key = (event.target as HTMLElement).closest<HTMLElement>('[data-action]')?.dataset
+            .action;
+        const action = split.more.find((each) => each.key === key);
+        if (action !== undefined && opens(action) && !shut(action)) enter(action, event);
+    };
+    const onPanelFocus = (event: FocusEvent<HTMLElement>) => {
+        // Only a row of the panel's own list is recorded, so the parent's row stands for the
+        // in-place view.
+        if (inPlace !== null) return;
+        const key = (event.target as HTMLElement).closest<HTMLElement>('[data-action]')?.dataset
+            .action;
+        if (key !== undefined) moreFocus.current = key;
+    };
+    // The header crossing 480px redraws the rows a menu here may hold the focus on. Once the
+    // engine has handed the focus on (its own return runs on a timer), a focus left on the page
+    // goes to the row or the button that now stands for the one it was on.
+    useEffect(() => {
+        if (openParent.current === null && !moreOpen) return;
+        const timer = setTimeout(() => {
+            const active = document.activeElement;
+            const element = block.current;
+            if ((active !== null && active !== document.body) || element === null) return;
+            const panel = moreOpen ? morePanel() : null;
+            const target =
+                panel !== null
+                    ? (byKey(panel, moreFocus.current) ?? firstRow(panel))
+                    : (byKey(element, openParent.current) ??
+                      byKey(element, 'more') ??
+                      element.querySelector<HTMLElement>('button'));
+            openParent.current = null;
+            target?.focus();
+        }, 0);
+        return () => clearTimeout(timer);
+        // Runs when the width or the split changes, not on every open or close.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [narrow, shownKeys]);
     const hasMeta = attachments > 0 || (meta !== undefined && meta !== null && meta !== false);
 
     /** A row's glyph and label, one group at the row's start; faded where it gives a reason. */
@@ -372,7 +479,13 @@ export function MessageHeader({
                 {!action.iconOnly && action.label}
             </>
         );
-        if (trigger) return <Button {...own}>{content}</Button>;
+        if (trigger)
+            return (
+                <Button {...own}>
+                    {content}
+                    <ChevronDownIcon className={MESSAGE_HEADER_CARET} aria-hidden="true" />
+                </Button>
+            );
         return (
             <Button
                 {...own}
@@ -396,7 +509,13 @@ export function MessageHeader({
         >
             {split.shown.map((action, index) =>
                 opens(action) && !shut(action) ? (
-                    <MenuRoot key={action.key}>
+                    <MenuRoot
+                        key={action.key}
+                        onOpenChange={(open) => {
+                            if (open) openParent.current = action.key;
+                            else if (openParent.current === action.key) openParent.current = null;
+                        }}
+                    >
                         <MenuTrigger asChild>{actionButton(action, true)}</MenuTrigger>
                         <MenuContent>
                             {action.children!.map((child, at) => menuRow(child, `b${index}-${at}`))}
@@ -419,26 +538,70 @@ export function MessageHeader({
                             <EllipsisIcon />
                         </Button>
                     </MenuTrigger>
-                    <MenuContent>
-                        {split.more.map((action, index) =>
-                            opens(action) ? (
-                                <MenuSub key={action.key}>
-                                    <MenuSubTrigger
-                                        disabled={shut(action)}
-                                        data-action={action.key}
-                                    >
-                                        {labelOf(action)}
-                                    </MenuSubTrigger>
-                                    <MenuSubContent>
-                                        {action.children!.map((child, at) =>
-                                            menuRow(child, `${index}-${at}`),
-                                        )}
-                                    </MenuSubContent>
-                                </MenuSub>
-                            ) : (
-                                menuRow(action, String(index))
-                            ),
-                        )}
+                    <MenuContent onKeyDown={onPanelKey} onFocus={onPanelFocus}>
+                        {inPlace !== null
+                            ? split.more.map((action, index) =>
+                                  action.key !== inPlace ? null : (
+                                      // A narrow header's sub-panel, in place of the rows.
+                                      <Fragment key={action.key}>
+                                          <MenuItem
+                                              data-message-header-back=""
+                                              aria-label={formatLabel(labels.messageReaderBack, {
+                                                  label: action.label,
+                                              })}
+                                              onSelect={leave}
+                                          >
+                                              <span className={MESSAGE_HEADER_MENU_LABEL}>
+                                                  {dir === 'rtl' ? (
+                                                      <ChevronRightIcon
+                                                          aria-hidden="true"
+                                                          className={MESSAGE_HEADER_MENU_ICON}
+                                                      />
+                                                  ) : (
+                                                      <ChevronLeftIcon
+                                                          aria-hidden="true"
+                                                          className={MESSAGE_HEADER_MENU_ICON}
+                                                      />
+                                                  )}
+                                                  <span>{action.label}</span>
+                                              </span>
+                                          </MenuItem>
+                                          {action.children!.map((child, at) =>
+                                              menuRow(child, `${index}-${at}`),
+                                          )}
+                                      </Fragment>
+                                  ),
+                              )
+                            : split.more.map((action, index) =>
+                                  narrow && opens(action) ? (
+                                      // On a narrow header a parent's row shows its children in place.
+                                      <MenuItem
+                                          key={action.key}
+                                          disabled={shut(action)}
+                                          data-action={action.key}
+                                          onSelect={(event) => enter(action, event)}
+                                      >
+                                          {labelOf(action)}
+                                          <ChevronRightIcon aria-hidden="true" />
+                                      </MenuItem>
+                                  ) : opens(action) ? (
+                                      <MenuSub key={action.key}>
+                                          <MenuSubTrigger
+                                              disabled={shut(action)}
+                                              data-action={action.key}
+                                          >
+                                              {labelOf(action)}
+                                          </MenuSubTrigger>
+                                          <MenuSubContent>
+                                              {action.children!.map((child, at) =>
+                                                  menuRow(child, `${index}-${at}`),
+                                              )}
+                                          </MenuSubContent>
+                                      </MenuSub>
+                                  ) : (
+                                      menuRow(action, String(index))
+                                  ),
+                              )}
                     </MenuContent>
                 </MenuRoot>
             )}

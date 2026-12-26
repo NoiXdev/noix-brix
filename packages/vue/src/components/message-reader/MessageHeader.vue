@@ -84,12 +84,19 @@ defineOptions({ inheritAttrs: false });
  * disabled action with a reason stays focusable and says why: a button by the shipped
  * `disabledReason`, a row in "More" by being described by its reason, faded, and choosing nothing.
  * An action with `children` opens them, one level deep, and a child's choice emits `action` with
- * the child's key. In "More" it is a row with the menu family's chevron that opens a sub-panel:
- * Enter, Space and the arrow into it in the reading direction (ArrowRight, or ArrowLeft right to
- * left) open it, and the other arrow closes it and puts the focus back on its row; the direction is
- * read from the page as "More" opens. As a button it opens a menu of its children, the button alone
- * with no caret, as the `Dropdown` family's trigger. An empty `children` draws it disabled; with a
- * `disabledReason` it opens nothing. A row's glyph and label are one group at the row's start, the
+ * the child's key, so keys are unique across the header, children included. In "More" on a wide
+ * header it is a row with the menu family's chevron that opens a sub-panel: Enter, Space and the
+ * arrow into it in the reading direction (ArrowRight, or ArrowLeft right to left) open it, and the
+ * other arrow closes it and puts the focus back on its row. On a narrow header (under 480px, where
+ * a phone puts it) the row replaces the panel's rows in place with its children, under a back row
+ * that shows the parent's label and is named by `messageReaderBack`: the same keys and a press
+ * enter, the focus moves to the first child, and the back row or the other arrow returns to the
+ * parent's row. Escape closes "More" from either view, and the direction is read from the page as
+ * "More" opens. As a button it opens a menu of its children, with a trailing caret, and takes the
+ * focus back after a choice or Escape. An empty `children` draws it disabled; with a
+ * `disabledReason` it opens nothing. The header crossing 480px with a menu open never leaves the
+ * focus on the page: a parent that folds into "More" hands it to "More", and a redrawn row of
+ * "More" to its new row, else to the panel's first row. A row's glyph and label are one group at the row's start, the
  * glyph at 14px (`size-3.5`), so a reason still goes to the row's end.
  *
  * Attributes and `class` land on the root. The width is read after mount, so a server and the
@@ -320,6 +327,7 @@ const hasMeta = () => props.attachments > 0 || hasContent(slots.meta);
             :split="split"
             :below="narrow"
             :more-label="labels.moreActions"
+            :back-label="labels.messageReaderBack"
             :emphasis="emphasis"
             @action="emit('action', $event)"
         />

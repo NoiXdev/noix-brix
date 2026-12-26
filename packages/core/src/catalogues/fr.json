@@ -1029,6 +1029,7 @@
   "messageReaderBcc": "Cci",
   "messageReaderMore": "et {count} de plus",
   "messageReaderShowFewer": "Afficher moins",
+  "messageReaderBack": "Retour à {label}",
   "messageReaderAttachments": "Pièces jointes : {count}",
   "messageReaderBlocked": "Les images distantes ont été bloquées.",
   "messageReaderBlockedCount": "Images sur un autre serveur : {count}",

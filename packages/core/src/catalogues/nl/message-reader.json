@@ -7,6 +7,7 @@
   "messageReaderBcc": "Bcc",
   "messageReaderMore": "en nog {count}",
   "messageReaderShowFewer": "Minder tonen",
+  "messageReaderBack": "Terug naar {label}",
   "messageReaderAttachments": "Bijlagen: {count}",
   "messageReaderBlocked": "Externe afbeeldingen zijn geblokkeerd.",
   "messageReaderBlockedCount": "Afbeeldingen op een andere server: {count}",

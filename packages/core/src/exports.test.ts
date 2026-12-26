@@ -611,7 +611,7 @@ describe('package exports', () => {
         expect(barrel.MESSAGE_RECIPIENT_LISTS).toEqual(['to', 'cc', 'bcc']);
         expect(barrel.MESSAGE_FRAME_ROLES).toHaveLength(7);
         expect(Object.keys(barrel.MESSAGE_PAPER_ROLES)).toEqual([...barrel.MESSAGE_FRAME_ROLES]);
-        expect(Object.keys(barrel.MESSAGE_READER_LABELS)).toHaveLength(18);
+        expect(Object.keys(barrel.MESSAGE_READER_LABELS)).toHaveLength(19);
         expect(barrel.MESSAGE_READER_LABELS.messageReaderMore).toBe('and {count} more');
     });
 

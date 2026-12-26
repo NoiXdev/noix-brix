@@ -2151,6 +2151,11 @@ export interface UiLabels {
     messageReaderMore: string;
     /** A message header's toggle that folds the recipients again. */
     messageReaderShowFewer: string;
+    /**
+     * The back row of a message header's sub-panel in "More" on a narrow header, which shows the
+     * parent's label; this is its name and takes `{label}`.
+     */
+    messageReaderBack: string;
     /** A message header's attachment count; takes `{count}`. */
     messageReaderAttachments: string;
     /** A message body's banner while remote pictures are blocked. */

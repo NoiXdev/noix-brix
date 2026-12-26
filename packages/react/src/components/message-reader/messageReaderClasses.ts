@@ -28,6 +28,12 @@ export const MESSAGE_HEADER_MENU_FADED = 'opacity-50';
 export const MESSAGE_HEADER_MENU_LABEL = 'flex items-center gap-2.5';
 /** A "More" row's glyph: 14px, a little quieter than the label's ink, as the row actions' menu. */
 export const MESSAGE_HEADER_MENU_ICON = 'size-3.5 shrink-0 opacity-80';
+/**
+ * The trailing caret of a shown action that opens a menu of its children: 14px, in the button's
+ * own ink and at the gap the button keeps between its glyph and its label (owner decision of
+ * 2026-12-26).
+ */
+export const MESSAGE_HEADER_CARET = 'size-3.5 shrink-0';
 /** The sender's row: the face, the name and address, the date at its end. */
 export const MESSAGE_HEADER_FROM = 'order-1 flex min-w-0 basis-full items-start gap-2.5';
 /** The sender's name and address. */

@@ -1029,6 +1029,7 @@
   "messageReaderBcc": "UDW",
   "messageReaderMore": "i jeszcze {count}",
   "messageReaderShowFewer": "Pokaż mniej",
+  "messageReaderBack": "Wróć do: {label}",
   "messageReaderAttachments": "Załączniki: {count}",
   "messageReaderBlocked": "Zablokowano obrazy zewnętrzne.",
   "messageReaderBlockedCount": "Obrazy na innym serwerze: {count}",
