@@ -322,6 +322,21 @@ const TRIGGER_WIDTH = {
  * by whole segments, for `value`. A disabled item is not skipped there: leave it out of `items` to
  * skip it.
  *
+ * A RUN-TIME ACCENT. The current marker (the underline, or the pill's edge) is drawn in
+ * `--primary`, so a colour known only at run time, such as a branch's own, reaches it through the
+ * tokens package's runtime accent and needs nothing of the bar's own: `applyAccent(element,
+ * colour)` from `@noix-dev/brix-tokens/accent` (ADR 0033), on the element round the bar or any
+ * element above it, and `clearAccent(element)` when that element goes away. It needs a
+ * `data-brix-theme` at or above the element, or the theme's grounds passed in. It rebinds the
+ * whole primary family on that subtree, so the current tab's text, the count tag and the focus
+ * ring follow the marker; the text and the ring are moved in lightness until they clear their
+ * floors, so the text stays on its gated pair. The marker is the colour itself, never moved: it is
+ * a non-text indicator, held to 3:1 against the page, and whether a colour clears that is the
+ * caller's to read in the report `applyAccent` returns (its `ok`, and each entry's `passes`). The
+ * pill's current tab sits on `--accent-tint`. Under `applyAccent` that tint is written as an
+ * opaque value and can be measured; the case no figure measures is the theme's own tint, where a
+ * theme writes it as a `color-mix()` (kingfisher dark) and no accent is applied.
+ *
  * A count with `countLabel`, or one above `countCap`, keeps its number visible and hidden from
  * assistive technology, and an `sr-only` span holds what is read: `countLabel`, else the full
  * number. Above the cap the visible number reads `<cap>+`. A `countCap` that is not a positive

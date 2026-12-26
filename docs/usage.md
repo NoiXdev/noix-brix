@@ -993,6 +993,12 @@ light and a blue in dark, and becomes the colour.
 - **On a server nothing happens**: `applyAccent` returns `undefined` and
   `clearAccent` does nothing. `accentRoles` and `accentCss` are pure and work
   anywhere.
+- **A tab bar's current marker follows it.** `Tabs` (either kind, either
+  variant) draws the current tab's underline or pill edge in `--primary`, so an
+  accent on the element round the bar recolours the marker, and the current
+  tab's text, count tag and focus ring with it. The bar has no prop or variable
+  of its own for this. The marker is the colour itself: read the report for
+  its 3:1 against the page, in both modes.
 
 ADR 0033 has the reasons. The functions are not in the generated functions
 reference, which covers core and the component packages.
