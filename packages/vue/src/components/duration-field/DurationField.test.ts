@@ -55,6 +55,12 @@ const unit = (wrapper: VueWrapper) => wrapper.get('[data-slot="duration-field-un
 const box = (wrapper: VueWrapper) => wrapper.get('[data-slot="input"]');
 
 describe('DurationField', () => {
+    it('keeps its one column within the space it is given', async () => {
+        // A shrinkable track: a wide control inside shrinks rather than widening the field.
+        const { wrapper } = await mountField();
+        expect(wrapper.element.classList).toContain('grid-cols-[minmax(0,1fr)]');
+    });
+
     it('is on the root barrel', () => {
         expect(barrel.DurationField).toBe(DurationField);
     });

@@ -107,6 +107,14 @@ function typeRow(index: number, value: string) {
 }
 
 describe('CronField, the field', () => {
+    it('keeps its one column within the space it is given', () => {
+        // A shrinkable track: a wide control inside shrinks rather than widening the field.
+        const { container } = render(<CronField aria-label="Service check" />);
+        expect((container.firstElementChild as HTMLElement).classList).toContain(
+            'grid-cols-[minmax(0,1fr)]',
+        );
+    });
+
     it('is on the root barrel', () => {
         expect(barrel.CronField).toBe(CronField);
     });

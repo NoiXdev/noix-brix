@@ -102,6 +102,14 @@ async function outsidePress() {
 }
 
 describe('AddressField, reading', () => {
+    it('keeps its one column within the space it is given', () => {
+        // A shrinkable track: a wide control inside shrinks rather than widening the field.
+        const { container } = render(<AddressField label="Workshop address" />);
+        expect((container.firstElementChild as HTMLElement).classList).toContain(
+            'grid-cols-[minmax(0,1fr)]',
+        );
+    });
+
     it('reads the parts as lines, the street with its number, the postcode with its city', async () => {
         await mountField();
         expect(lines()).toEqual(['Hafenstraße 12', '20457 Hamburg', 'Germany']);

@@ -321,7 +321,7 @@ function returnFocus(): void {
 </script>
 
 <template>
-    <div :class="cn('grid gap-1.5', props.class)">
+    <div :class="cn('grid grid-cols-[minmax(0,1fr)] gap-1.5', props.class)">
         <Label :id="headingId" as="span">{{ heading }}</Label>
         <!-- The lines are a group named by the heading, so a screen reader announces them as the
              address and not as loose text. -->

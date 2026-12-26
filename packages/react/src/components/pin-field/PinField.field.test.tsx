@@ -60,7 +60,7 @@ describe('PinField inside a form field', () => {
     it('keeps its own label alone', () => {
         // bare
         expect(markup(<PinField />)).toMatchInlineSnapshot(`
-          "<div data-slot="form-field" class="grid content-start gap-1.5">
+          "<div data-slot="form-field" class="grid grid-cols-[minmax(0,1fr)] content-start gap-1.5">
           <div role="group" aria-label="Security code" class="flex gap-2">
           <input data-slot="input" inputmode="numeric" autocomplete="off" maxlength="1" tabindex="0" aria-label="Digit 1 of 6" class="h-[46px] w-10 rounded-lg border text-center text-lg font-semibold tabular-nums transition-colors border-muted-foreground text-foreground dark:bg-input/30 bg-transparent outline-none focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-offset-background focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" type="password" value="">
           <input data-slot="input" inputmode="numeric" autocomplete="off" maxlength="1" tabindex="-1" aria-label="Digit 2 of 6" class="h-[46px] w-10 rounded-lg border text-center text-lg font-semibold tabular-nums transition-colors border-muted-foreground text-foreground dark:bg-input/30 bg-transparent outline-none focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-offset-background focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" type="password" value="">
@@ -74,7 +74,7 @@ describe('PinField inside a form field', () => {
         // labelled
         expect(markup(<PinField label="Workshop PIN" length={4} value="12" id="pin" />))
             .toMatchInlineSnapshot(`
-          "<div data-slot="form-field" class="grid content-start gap-1.5">
+          "<div data-slot="form-field" class="grid grid-cols-[minmax(0,1fr)] content-start gap-1.5">
           <label id="id1" data-slot="label" class="gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed">Workshop PIN</label>
           <div id="pin" role="group" aria-labelledby="id1" class="flex gap-2">
           <input data-slot="input" inputmode="numeric" autocomplete="off" maxlength="1" tabindex="-1" aria-label="Digit 1 of 4" class="h-[46px] w-10 rounded-lg border text-center text-lg font-semibold tabular-nums transition-colors border-muted-foreground text-foreground dark:bg-input/30 bg-transparent outline-none focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-offset-background focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50" type="password" value="1">
@@ -87,7 +87,7 @@ describe('PinField inside a form field', () => {
         // single and disabled
         expect(markup(<PinField label="Workshop PIN" variant="single" disabled />))
             .toMatchInlineSnapshot(`
-          "<div data-slot="form-field" class="grid content-start gap-1.5">
+          "<div data-slot="form-field" class="grid grid-cols-[minmax(0,1fr)] content-start gap-1.5">
           <label id="id1" for="id2" data-slot="label" class="gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed">Workshop PIN</label>
           <div class="relative flex w-fit gap-2">
           <input id="id2" inputmode="numeric" maxlength="6" autocomplete="off" spellcheck="false" disabled="" class="peer absolute inset-0 size-full cursor-text text-base opacity-0 caret-transparent outline-none disabled:cursor-not-allowed" type="password" value="">

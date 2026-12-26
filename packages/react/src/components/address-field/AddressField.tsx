@@ -368,7 +368,7 @@ export function AddressField({
     }
 
     return (
-        <div {...rest} className={cn('grid gap-1.5', className)}>
+        <div {...rest} className={cn('grid grid-cols-[minmax(0,1fr)] gap-1.5', className)}>
             <Label id={headingId} as="span">
                 {heading}
             </Label>

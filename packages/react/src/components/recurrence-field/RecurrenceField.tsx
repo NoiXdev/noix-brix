@@ -770,7 +770,7 @@ export function RecurrenceField({
             ref={root}
             data-slot="recurrence-field"
             data-kept={isKept ? '' : undefined}
-            className={cn('grid gap-1.5', className)}
+            className={cn('grid grid-cols-[minmax(0,1fr)] gap-1.5', className)}
             style={style}
         >
             <Select value={chosen} disabled={disabled} onValueChange={choose}>

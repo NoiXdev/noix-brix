@@ -91,6 +91,12 @@ const chip = (weekday: number) =>
     inDialog(`[data-slot="chip"][data-weekday="${weekday}"]`) as HTMLButtonElement;
 
 describe('RecurrenceField, the field', () => {
+    it('keeps its one column within the space it is given', async () => {
+        // A shrinkable track: a wide control inside shrinks rather than widening the field.
+        const { wrapper } = await mountField();
+        expect(wrapper.element.classList).toContain('grid-cols-[minmax(0,1fr)]');
+    });
+
     it('shows no repeat for an empty value', async () => {
         const { wrapper } = await mountField({ modelValue: '' });
         expect(wrapper.find('[data-slot="recurrence-field"]').exists()).toBe(true);

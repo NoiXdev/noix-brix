@@ -825,7 +825,7 @@ const weekdaysDescribedBy = computed(
         ref="root"
         data-slot="recurrence-field"
         :data-kept="isKept ? '' : undefined"
-        :class="cn('grid gap-1.5', props.class)"
+        :class="cn('grid grid-cols-[minmax(0,1fr)] gap-1.5', props.class)"
         :style="attrs.style as HTMLAttributes['style']"
     >
         <Select :model-value="chosen" :disabled="props.disabled" @update:model-value="choose">

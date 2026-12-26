@@ -36,7 +36,28 @@ describe('FormField', () => {
                 {() => null}
             </FormField>,
         );
-        expect(root(container).className).toBe('grid content-start gap-1.5');
+        expect(root(container).className).toBe(
+            'grid grid-cols-[minmax(0,1fr)] content-start gap-1.5',
+        );
+    });
+
+    it('keeps its one column within the space it is given (minmax(0,1fr))', () => {
+        // The implicit track is `auto`, which grows to the min-content width of a wide control
+        // (a date field at the touch size, a select with a long chosen label) and pushes every
+        // field of a stacked form past its container. A shrinkable track holds the column to
+        // the field's width, and the control, the label, the hint and the error shrink or wrap
+        // inside it.
+        const { container } = render(
+            <FormField id="bike" label="Bike" hint="The frame number" error="Required">
+                {({ attrs }) => <input {...attrs} />}
+            </FormField>,
+        );
+        expect(root(container).classList).toContain('grid-cols-[minmax(0,1fr)]');
+        // Nothing in the field asks for a second column: every part is a direct child of the
+        // root, one to a row, and none is kept from wrapping.
+        for (const part of root(container).children) {
+            expect(part.className).not.toMatch(/col-span|col-start|whitespace-nowrap|truncate/);
+        }
     });
 
     it('marks its root and its label so the page-density styles can find them', () => {
@@ -875,6 +896,6 @@ describe('FormField', () => {
 
 /** The base revision's markup, recorded before this change. */
 const BASE_HINT =
-    '<div data-slot="form-field" class="grid content-start gap-1.5"><label id="f-label" for="f" data-slot="label" class="gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed">Frame number</label><input id="f" aria-labelledby="f-label" aria-describedby="f-hint"><p id="f-hint" data-slot="form-field-hint" class="text-muted-foreground text-xs">On the seat tube</p></div>';
+    '<div data-slot="form-field" class="grid grid-cols-[minmax(0,1fr)] content-start gap-1.5"><label id="f-label" for="f" data-slot="label" class="gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed">Frame number</label><input id="f" aria-labelledby="f-label" aria-describedby="f-hint"><p id="f-hint" data-slot="form-field-hint" class="text-muted-foreground text-xs">On the seat tube</p></div>';
 const BASE_ERROR =
-    '<div data-slot="form-field" class="grid content-start gap-1.5"><label id="f-label" for="f" data-slot="label" class="gap-2 leading-none group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed text-[10.5px] font-extrabold tracking-[0.1em] text-muted-foreground uppercase">Frame number</label><input id="f" aria-labelledby="f-label" aria-describedby="f-error" aria-invalid="true"><p id="f-error" role="alert" class="text-destructive text-sm">Enter a frame number</p></div>';
+    '<div data-slot="form-field" class="grid grid-cols-[minmax(0,1fr)] content-start gap-1.5"><label id="f-label" for="f" data-slot="label" class="gap-2 leading-none group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed text-[10.5px] font-extrabold tracking-[0.1em] text-muted-foreground uppercase">Frame number</label><input id="f" aria-labelledby="f-label" aria-describedby="f-error" aria-invalid="true"><p id="f-error" role="alert" class="text-destructive text-sm">Enter a frame number</p></div>';

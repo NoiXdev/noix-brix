@@ -156,6 +156,12 @@ const CAPS_LABEL = 'text-[10.5px] font-extrabold tracking-[0.1em] text-muted-for
  * The `id` prop only fixes the value the control receives (for an external `<label htmlFor>` or
  * a test hook); it does not put the id on anything. Without it one comes from `useId`.
  *
+ * The field is one column that never grows past the space it is given (`minmax(0,1fr)`), so a
+ * wide control (a date field at the touch size, a select with a long chosen label) shrinks inside
+ * it rather than pushing the field, and every field stacked with it, past its container.
+ * Its minimum content width is therefore 0: in a flex row, which would squeeze it below its
+ * control, the caller gives the field a width, a basis or a `min-w-*` of its own.
+ *
  * Every other DOM prop lands on the root, ahead of `data-slot`, which a consumer cannot replace.
  * `className` is merged with the root's own classes and wins a conflict.
  */
@@ -256,7 +262,7 @@ export function FormField({
         <div
             {...rest}
             data-slot="form-field"
-            className={cn('grid content-start gap-1.5', className)}
+            className={cn('grid grid-cols-[minmax(0,1fr)] content-start gap-1.5', className)}
         >
             {end !== undefined ? (
                 <div

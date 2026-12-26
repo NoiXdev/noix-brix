@@ -70,6 +70,12 @@ declare const process: { env: { NODE_ENV?: string } };
  *
  * The `id` prop only fixes the value the slot receives (for an external `<label for>` or a
  * test hook); it does not put the id on anything. Without it one is generated.
+ *
+ * The field is one column that never grows past the space it is given (`minmax(0,1fr)`), so a
+ * wide control (a date field at the touch size, a select with a long chosen label) shrinks inside
+ * it rather than pushing the field, and every field stacked with it, past its container.
+ * Its minimum content width is therefore 0: in a flex row, which would squeeze it below its
+ * control, the caller gives the field a width, a basis or a `min-w-*` of its own.
  */
 const props = defineProps<FormFieldProps & /* @vue-ignore */ Omit<ElementPassThrough, 'id'>>();
 
@@ -216,7 +222,7 @@ function FieldLabel() {
 </script>
 
 <template>
-    <div data-slot="form-field" class="grid content-start gap-1.5">
+    <div data-slot="form-field" class="grid grid-cols-[minmax(0,1fr)] content-start gap-1.5">
         <div
             v-if="hasEnd"
             data-slot="form-field-label-line"

@@ -427,7 +427,11 @@ export function CronField({
     );
 
     return (
-        <div data-slot="cron-field" className={cn('grid gap-1.5', className)} style={style}>
+        <div
+            data-slot="cron-field"
+            className={cn('grid grid-cols-[minmax(0,1fr)] gap-1.5', className)}
+            style={style}
+        >
             <div
                 data-slot="input"
                 aria-invalid={invalid ? 'true' : undefined}

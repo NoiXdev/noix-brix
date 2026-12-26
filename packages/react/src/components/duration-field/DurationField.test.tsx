@@ -62,6 +62,14 @@ const status = (container: HTMLElement) =>
     container.querySelector('[data-slot="duration-field-status"]');
 
 describe('DurationField', () => {
+    it('keeps its one column within the space it is given', () => {
+        // A shrinkable track: a wide control inside shrinks rather than widening the field.
+        const { container } = render(<DurationField aria-label="Labour time" />);
+        expect((container.firstElementChild as HTMLElement).classList).toContain(
+            'grid-cols-[minmax(0,1fr)]',
+        );
+    });
+
     it('is on the root barrel', () => {
         expect(barrel.DurationField).toBe(DurationField);
     });

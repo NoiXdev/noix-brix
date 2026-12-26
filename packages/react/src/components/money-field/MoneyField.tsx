@@ -298,7 +298,11 @@ export function MoneyField({
         undefined;
 
     return (
-        <div data-slot="money-field" className={cn('grid gap-1.5', className)} style={style}>
+        <div
+            data-slot="money-field"
+            className={cn('grid grid-cols-[minmax(0,1fr)] gap-1.5', className)}
+            style={style}
+        >
             <div
                 ref={boxRef}
                 data-slot="input"

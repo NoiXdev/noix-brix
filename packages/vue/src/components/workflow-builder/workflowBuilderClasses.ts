@@ -264,7 +264,7 @@ export const WORKFLOW_PANEL_TITLE =
     'me-auto min-w-0 truncate text-sm font-semibold text-foreground';
 
 /** A field of the panel: its label above its control. */
-export const WORKFLOW_FIELD = 'grid gap-1.5';
+export const WORKFLOW_FIELD = 'grid grid-cols-[minmax(0,1fr)] gap-1.5';
 
 /** A field's label. */
 export const WORKFLOW_FIELD_LABEL = 'text-xs font-medium text-foreground';

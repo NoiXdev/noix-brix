@@ -98,6 +98,16 @@ const chip = (weekday: number) =>
     inDialog(`[data-slot="chip"][data-weekday="${weekday}"]`) as HTMLElement;
 
 describe('RecurrenceField, the field', () => {
+    it('keeps its one column within the space it is given', () => {
+        // A shrinkable track: a wide control inside shrinks rather than widening the field.
+        const { container } = render(
+            <RecurrenceField start="2027-01-18" aria-label="Service check" />,
+        );
+        expect((container.firstElementChild as HTMLElement).classList).toContain(
+            'grid-cols-[minmax(0,1fr)]',
+        );
+    });
+
     it('shows no repeat for an empty value', async () => {
         await mountField({ value: '' });
         expect(document.querySelector('[data-slot="recurrence-field"]')).not.toBeNull();

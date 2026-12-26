@@ -68,6 +68,14 @@ const order = (container: HTMLElement) =>
     );
 
 describe('MoneyField', () => {
+    it('keeps its one column within the space it is given', () => {
+        // A shrinkable track: a wide control inside shrinks rather than widening the field.
+        const { container } = render(<MoneyField currency="EUR" aria-label="Deposit" />);
+        expect((container.firstElementChild as HTMLElement).classList).toContain(
+            'grid-cols-[minmax(0,1fr)]',
+        );
+    });
+
     it('is on the root barrel', () => {
         expect(barrel.MoneyField).toBe(MoneyField);
     });

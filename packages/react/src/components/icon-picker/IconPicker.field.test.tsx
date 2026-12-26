@@ -67,7 +67,7 @@ describe('IconPicker inside a form field', () => {
     it('keeps its own label alone', () => {
         // bare
         expect(markup(<IconPicker />)).toMatchInlineSnapshot(`
-          "<div data-slot="form-field" class="grid content-start gap-1.5">
+          "<div data-slot="form-field" class="grid grid-cols-[minmax(0,1fr)] content-start gap-1.5">
           <div data-slot="input" class="border-muted-foreground dark:bg-input/30 relative flex h-9 w-full min-w-0 items-center rounded-lg border bg-transparent transition-colors focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2 has-[button[aria-invalid=true]]:border-destructive has-[button[aria-invalid=true]]:ring-destructive/20 dark:has-[button[aria-invalid=true]]:ring-destructive/40 has-[button[aria-invalid=true]]:ring-3">
           <button id="id1" type="button" aria-label="Choose a symbol" aria-describedby="id1-value" class="flex h-full w-full min-w-0 items-center gap-2 rounded-lg bg-transparent px-2.5 text-left text-base outline-none disabled:pointer-events-none md:text-sm" aria-haspopup="dialog" aria-expanded="false" data-state="closed">
           <span id="id1-value" class="flex-1 truncate text-muted-foreground">No symbol</span>
@@ -93,7 +93,7 @@ describe('IconPicker inside a form field', () => {
                 />,
             ),
         ).toMatchInlineSnapshot(`
-          "<div data-slot="form-field" class="grid content-start gap-1.5">
+          "<div data-slot="form-field" class="grid grid-cols-[minmax(0,1fr)] content-start gap-1.5">
           <label for="symbol" data-slot="label" class="gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed">Mechanic symbol<span aria-hidden="true" class="text-destructive">*</span>
           </label>
           <div data-slot="input" class="border-muted-foreground dark:bg-input/30 relative flex h-9 w-full min-w-0 items-center rounded-lg border bg-transparent transition-colors focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2 has-[button[aria-invalid=true]]:border-destructive has-[button[aria-invalid=true]]:ring-destructive/20 dark:has-[button[aria-invalid=true]]:ring-destructive/40 has-[button[aria-invalid=true]]:ring-3">
@@ -111,7 +111,7 @@ describe('IconPicker inside a form field', () => {
         `);
         // disabled
         expect(markup(<IconPicker label="Mechanic symbol" disabled />)).toMatchInlineSnapshot(`
-          "<div data-slot="form-field" class="grid content-start gap-1.5">
+          "<div data-slot="form-field" class="grid grid-cols-[minmax(0,1fr)] content-start gap-1.5">
           <label for="id1" data-slot="label" class="gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed">Mechanic symbol</label>
           <div data-slot="input" class="border-muted-foreground relative flex h-9 w-full min-w-0 items-center rounded-lg border transition-colors focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2 has-[button[aria-invalid=true]]:border-destructive has-[button[aria-invalid=true]]:ring-destructive/20 dark:has-[button[aria-invalid=true]]:ring-destructive/40 has-[button[aria-invalid=true]]:ring-3 bg-input/50 dark:bg-input/80 cursor-not-allowed opacity-50">
           <button id="id1" type="button" aria-label="Choose a symbol, Mechanic symbol" aria-describedby="id1-value" class="flex h-full w-full min-w-0 items-center gap-2 rounded-lg bg-transparent px-2.5 text-left text-base outline-none disabled:pointer-events-none md:text-sm" disabled="" aria-haspopup="dialog" aria-expanded="false" data-state="closed">

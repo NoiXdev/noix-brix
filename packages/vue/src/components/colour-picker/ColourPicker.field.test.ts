@@ -77,7 +77,7 @@ describe('ColourPicker inside a form field', () => {
     it('keeps its own label alone', () => {
         // bare
         expect(markup({}, {})).toMatchInlineSnapshot(`
-          "<div data-slot="form-field" class="grid content-start gap-1.5">
+          "<div data-slot="form-field" class="grid grid-cols-[minmax(0,1fr)] content-start gap-1.5">
           <!--v-if-->
           <!-- The field box is the \`input\` slot: it is what a page's density settings size. -->
           <div data-slot="input" class="border-muted-foreground dark:bg-input/30 relative flex h-9 w-full min-w-0 items-center rounded-lg border bg-transparent transition-colors focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2 has-[button[aria-invalid=true]]:border-destructive has-[button[aria-invalid=true]]:ring-destructive/20 dark:has-[button[aria-invalid=true]]:ring-destructive/40 has-[button[aria-invalid=true]]:ring-3">
@@ -109,7 +109,7 @@ describe('ColourPicker inside a form field', () => {
                 { id: 'frame', name: 'frame' },
             ),
         ).toMatchInlineSnapshot(`
-          "<div data-slot="form-field" class="grid content-start gap-1.5">
+          "<div data-slot="form-field" class="grid grid-cols-[minmax(0,1fr)] content-start gap-1.5">
           <label data-slot="label" for="frame" class="gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed">Frame colour <span aria-hidden="true" class="text-destructive">*</span>
           </label>
           <!-- The field box is the \`input\` slot: it is what a page's density settings size. -->
@@ -131,7 +131,7 @@ describe('ColourPicker inside a form field', () => {
         `);
         // disabled
         expect(markup({ label: 'Frame colour', disabled: true }, {})).toMatchInlineSnapshot(`
-          "<div data-slot="form-field" class="grid content-start gap-1.5">
+          "<div data-slot="form-field" class="grid grid-cols-[minmax(0,1fr)] content-start gap-1.5">
           <label data-slot="label" for="id1" class="gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed">Frame colour <!--v-if-->
           </label>
           <!-- The field box is the \`input\` slot: it is what a page's density settings size. -->

@@ -489,7 +489,7 @@ export function ColourPicker(props: ColourPickerProps) {
         <FormFieldContext value={null}>
             <div
                 data-slot="form-field"
-                className={cn('grid content-start gap-1.5', className)}
+                className={cn('grid grid-cols-[minmax(0,1fr)] content-start gap-1.5', className)}
                 style={style}
             >
                 {!field && label ? (

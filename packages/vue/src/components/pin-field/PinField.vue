@@ -969,7 +969,7 @@ const CONFIRM_MISMATCH = 'text-destructive text-sm';
 <template>
     <div
         data-slot="form-field"
-        :class="cn('grid content-start gap-1.5', props.class)"
+        :class="cn('grid grid-cols-[minmax(0,1fr)] content-start gap-1.5', props.class)"
         :style="attrs.style as never"
     >
         <Label
