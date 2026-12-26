@@ -3486,7 +3486,7 @@ code:
   sixth: its menu opens the same way (probed), and its suite opens it with `pointerDown` and pins
   the bare click too. The data table's row kebab (`rowActions`) is a seventh, `RowActionsMenu`'s
   kebab: `RowActionsMenu`'s suite opens it with `pointerDown`, and the table's opens it so and
-  pins the bare click.
+  pins the bare click. `MessageHeader`'s "More actions" and a visible action with `children` are an eighth and a ninth: its suite opens both with `pointerDown`, and pins the bare click on both.
 - **Every family that draws a `to` link draws it through one link door, and React keeps one prop
   beside it** (ADR 0029). The door carries the application's link component and the prop that
   takes the address (`to` or `href`), or `navigate(to, event)` and `href(to)` for a router with
