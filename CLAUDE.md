@@ -2390,7 +2390,7 @@ are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Twenty-three kinds of
 site keep `ring-2 ring-inset`, with no offset and no gap — **sixty-seven declarations**, out of
-the **one hundred and forty-nine** lines that grep prints. Four more are declarations but not of a
+the **one hundred and fifty** lines that grep prints. Four more are declarations but not of a
 focus ring: the board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`,
 `BOARD_COLUMN_OVER`), an edge, the calendar view's tentative dot
 (`calendar-view/calendarClasses.ts`, `CALENDAR_DOT_TENTATIVE`), a 1.5px ring that draws the dot
@@ -2398,8 +2398,8 @@ hollow, a muted conversation's outlined count (`chat/chatClasses.ts`,
 `CONVERSATION_LIST_COUNT_MUTED`), the message list's thread count's 1px `--border` ring, and the
 workflow canvas's "+" on a connector (`workflow-builder/workflowBuilderClasses.ts`,
 `WORKFLOW_PLUS`), a 1px `--muted-foreground` edge round a 20px circle; none of them is this
-exception. The other seventy-eight are not declarations:
-seventy-six assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+exception. The other seventy-nine are not declarations:
+seventy-seven assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, `Combobox`, the inline snapshot that pins its markup without `creatable`, `DiffView` and `ResultWindow`, three in `JsonViewer`'s, the third the inline snapshot that pins its markup with the toolbar off, two in `TimePicker`'s, an assertion and
 an inline snapshot, three in its field suite's, `TimePicker.field.test.ts`, inline snapshot lines of
@@ -2414,7 +2414,7 @@ assertion on the retry button's ring, in its panel suite, and the base
 suites' pinned markup, three each in `ColourPicker.base.test.ts` and `SearchSelect.base.test.ts`
 and five in `DateTimePicker.base.test.ts`, two snapshot lines in the link door's pin suite,
 `lib/linkDoor.pin.test.ts`, one assertion on a highlighted action row's ring in
-`SearchSelect.actions.test.ts`, one on a flush card's inset ring in `DataTable.cards.test.ts`,
+`SearchSelect.actions.test.ts`, one on a flush card's inset ring in `DataTable.cards.test.ts`, one on a highlighted menu row's ring in `MenuItem.tone.test.ts`,
 one on the collapsible tree heading's ring in `TreeNavSection.test.ts`, two in
 `messageListCascade.test.ts`, on the message list's active row ring and on its listbox's own, two
 snapshot lines in `TimelineRows.test.ts`, the pinned rows over several days, one in
@@ -2699,18 +2699,18 @@ canvas's blocks keep the recipe's outset ring: they stand apart, as the tree dia
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and forty-seven** lines: **sixty-seven**
+`grep -rn ring-inset packages/react/src` prints **one hundred and forty-eight** lines: **sixty-seven**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's twenty-one, one each of the fourth to the eighth, the ninth's
 two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two, the sixteenth's three, the seventeenth's one, the eighteenth's one, the nineteenth's one, the twentieth's one, the twenty-first's one, the twenty-second's one and the twenty-third's one), the board tray's over-limit edge, the calendar view's tentative dot, a muted conversation's outlined count and the workflow canvas's "+", which are not focus rings, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **seventy-three** lines in the suites, four of them in
+docblock in `AutoFillDialog.tsx`) and **seventy-four** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in
 `DataTable.test.tsx`, four in `DataTable.tree.test.tsx`, one each in `DataTable.menu.test.tsx` and `RowActions.test.tsx`, two
 in `ColumnMenuOrder.test.tsx`, two in `CalendarView.test.tsx`, one in `ResultWindow.test.tsx`, three in
 `TimePicker.field.test.tsx`, three in `JsonViewer.test.tsx` (the third the inline snapshot of its markup
 with the toolbar off), one in `NotificationList.panel.test.tsx` and eleven in
-the base suites of the colour picker, the search select and the date-time picker (three, three and five), one in `lib/linkDoor.pin.test.tsx`, one in `SearchSelect.actions.test.tsx`, one in `DataTable.cards.test.tsx`, one in `TreeNavSection.test.tsx`, two in `messageListCascade.test.tsx`, one in `TimelineRows.test.tsx`, one in `TreeDiagram.test.tsx`, one in `WorkflowBuilder.test.tsx` and one inline snapshot each in `SelectField.test.tsx` and `UserMenu.slots.test.tsx`. The counts above are the
+the base suites of the colour picker, the search select and the date-time picker (three, three and five), one in `lib/linkDoor.pin.test.tsx`, one in `SearchSelect.actions.test.tsx`, one in `DataTable.cards.test.tsx`, one in `MenuItem.tone.test.tsx`, one in `TreeNavSection.test.tsx`, two in `messageListCascade.test.tsx`, one in `TimelineRows.test.tsx`, one in `TreeDiagram.test.tsx`, one in `WorkflowBuilder.test.tsx` and one inline snapshot each in `SelectField.test.tsx` and `UserMenu.slots.test.tsx`. The counts above are the
 Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot
