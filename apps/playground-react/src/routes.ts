@@ -127,6 +127,7 @@ import { DetailLayoutView } from './views/DetailLayoutView';
 import { PageHeaderView } from './views/PageHeaderView';
 import { SettingsView } from './views/SettingsView';
 import { SaveBarView } from './views/SaveBarView';
+import { WorkflowBuilderView } from './views/WorkflowBuilderView';
 
 /**
  * Every family page of the React reference, one entry per family. Each family's commit appends its entry.
@@ -232,6 +233,7 @@ export const routes: FamilyRoute[] = [
     { path: '/search-field', family: 'search-field', view: SearchFieldView },
     { path: '/filter-bar', family: 'filter-bar', view: FilterBarView },
     { path: '/rule-builder', family: 'rule-builder', view: RuleBuilderView },
+    { path: '/workflow-builder', family: 'workflow-builder', view: WorkflowBuilderView },
     { path: '/message-list', family: 'message-list', view: MessageListView },
     { path: '/message-reader', family: 'message-reader', view: MessageReaderView },
     { path: '/label', family: 'label', view: LabelView },

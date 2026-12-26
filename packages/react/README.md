@@ -134,6 +134,7 @@ import { GanttChart } from '@noix-dev/brix-react/gantt-chart';
 import { MonthNavigator } from '@noix-dev/brix-react/month-navigator';
 import { RecurrenceField } from '@noix-dev/brix-react/recurrence-field';
 import { RuleBuilder } from '@noix-dev/brix-react/rule-builder';
+import { WorkflowBuilder } from '@noix-dev/brix-react/workflow-builder';
 ```
 
 An application that never imports the paths installs and builds without the library.
@@ -743,6 +744,18 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   the builder's). `invalid` shows "Choose a value" under a rule with none; `readonly` draws
   every rule as its words; `formatValue` words a value your way. A rule the fields do not know is kept. Core's `ruleWords`, `ruleProblems` and the
   editing functions (`addRule`, `removeRule`, `updateRule`) do the same work outside it.
+- `WorkflowBuilder`, from `@noix-dev/brix-react/workflow-builder` (see "Families behind their own
+  path" above; it draws the rule builder): a trigger and its steps, with conditions, loops, waits,
+  parallel paths and an end, edited in an outline and on a canvas over one serialisable object,
+  core's `WorkflowDocument`, that holds the positions too (`value`, `onValueChange`,
+  `defaultValue`). A load calls nothing back, and the object keeps every key it does not know;
+  `onValueChange` gets the next object and the change. `catalogue` (core's
+  `defineWorkflowCatalogue`) supplies the triggers, actions, events, kinds and rule fields;
+  `onProblems` reports what stops it from running, `onLoadReport` what a load found, and `run`
+  draws a run read from your own engine. `readonly`, `history` (undo and redo, 50 back),
+  `storeView` (with `false`, `view` and `collapsed` are props of their own), `accepts`, and the
+  render props `settings`, `step` and `empty`. Core's `applyWorkflowChange`, `workflowProblems`
+  and `workflowRows` do the same work outside it.
 - `Comments`: `CommentMessage`, `CommentThread`, `isBlankBody`, `levelByKey`, `levelOptions`,
   `levelTone`, `narrowestLevel` and `toneInk`, with the types `CommentNode` and `CommentLevel`,
   and `CommentComposer` from `@noix-dev/brix-react/comment-composer` (see "Families behind their

@@ -27,6 +27,7 @@
     "./recurrence-field": "./src/components/recurrence-field/index.ts",
     "./rich-editor": "./src/components/rich-editor/index.ts",
     "./rule-builder": "./src/components/rule-builder/index.ts",
+    "./workflow-builder": "./src/components/workflow-builder/index.ts",
     "./styles.css": "./src/styles.css",
     "./package.json": "./package.json"
   },

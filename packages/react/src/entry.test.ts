@@ -737,6 +737,7 @@ describe('the comment composer door', () => {
         expect(under('components/month-navigator/')).toEqual([]);
         expect(under('components/recurrence-field/')).toEqual([]);
         expect(under('components/rule-builder/')).toEqual([]);
+        expect(under('components/workflow-builder/')).toEqual([]);
         const named = (test: (name: string) => boolean) => [...packages].filter(test);
         expect(named((name) => name.startsWith('@tiptap/'))).toEqual([]);
         expect(named((name) => name === 'chart.js')).toEqual([]);
@@ -1177,6 +1178,39 @@ describe('the rule builder door', () => {
     it('is not reachable from the root barrel', () => {
         expect(read('./index.ts')).not.toMatch(/rule-builder/);
         expect(Object.keys(barrel)).not.toContain('RuleBuilder');
+    });
+});
+
+// The workflow builder door, restated from the Vue package's own case: its panel draws the rule
+// builder, which is a door, so it is a door for what it imports (ADR 0014's amendment of
+// 2026-12-25).
+describe('the workflow builder door', () => {
+    const read = (relative: string): string =>
+        readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+
+    it('exports exactly WorkflowBuilder', async () => {
+        const door = await import('./components/workflow-builder');
+        expect(Object.keys(door)).toEqual(['WorkflowBuilder']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const manifest: { exports: Record<string, string> } = JSON.parse(read('../package.json'));
+        expect(manifest.exports['./workflow-builder']).toBe(
+            './src/components/workflow-builder/index.ts',
+        );
+    });
+
+    it('takes its condition editor from the rule builder family and names no library itself', () => {
+        const panel = read('./components/workflow-builder/WorkflowPanel.tsx');
+        expect(panel).toMatch(/from '\.\.\/rule-builder\/RuleBuilder'/);
+        expect(panel).not.toMatch(
+            /from '(?:@internationalized\/date|react-aria|react-stately|radix-ui)(?:\/[^']*)?'/,
+        );
+    });
+
+    it('is not reachable from the root barrel', () => {
+        expect(read('./index.ts')).not.toMatch(/workflow-builder/);
+        expect(Object.keys(barrel)).not.toContain('WorkflowBuilder');
     });
 });
 

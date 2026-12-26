@@ -90,6 +90,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/search-field', family: 'search-field' },
     { path: '/filter-bar', family: 'filter-bar' },
     { path: '/rule-builder', family: 'rule-builder' },
+    { path: '/workflow-builder', family: 'workflow-builder' },
     { path: '/message-list', family: 'message-list' },
     { path: '/message-reader', family: 'message-reader' },
     { path: '/label', family: 'label' },

@@ -6,7 +6,7 @@
   "summary": "A workflow builder: a trigger and its steps, with conditions, loops, waits, parallel paths and an end, edited in an outline and on a canvas over one serialisable object that holds the positions too.",
   "playground": {
     "vue": "/workflow-builder",
-    "react": null
+    "react": "/workflow-builder"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -197,5 +197,251 @@
     "types": ["WorkflowBuilderAccepts", "WorkflowSettingsSlotProps", "WorkflowStepSlotProps"],
     "example": "<script setup lang=\"ts\">\nimport { defineWorkflowCatalogue, emptyWorkflow, type WorkflowDocument } from '@noix-dev/brix-core';\nimport { WorkflowBuilder } from '@noix-dev/brix-vue/workflow-builder';\nimport { ref } from 'vue';\n\n// What the workshop does when a repair job is done.\nconst workshop = defineWorkflowCatalogue({\n    triggers: [{ type: 'job.done', label: 'A repair job is marked done' }],\n    actions: [\n        {\n            type: 'text.send',\n            label: 'Send a text',\n            settings: [{ key: 'message', label: 'Message', type: 'template', required: true }],\n        },\n        { type: 'mail.send', label: 'Send an email' },\n    ],\n    fields: [{ key: 'customer.wantsText', label: 'Wants a text', type: 'boolean' }],\n});\nconst workflow = ref<WorkflowDocument>({\n    ...emptyWorkflow(),\n    trigger: { key: 't', kind: 'trigger', type: 'job.done' },\n    steps: [{ key: 'text', kind: 'action', type: 'text.send', settings: { message: 'Ready' } }],\n});\n</script>\n\n<template>\n    <WorkflowBuilder v-model=\"workflow\" :catalogue=\"workshop\" label=\"Pick-up messages\" />\n    <pre>{{ JSON.stringify(workflow, null, 2) }}</pre>\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react/workflow-builder",
+    "peers": ["@internationalized/date", "react-aria", "react-stately"],
+    "components": [
+      {
+        "name": "WorkflowBuilder",
+        "importPath": "@noix-dev/brix-react/workflow-builder",
+        "peers": ["@internationalized/date", "react-aria", "react-stately"],
+        "description": "A workflow builder (stage 24, part W): a trigger and its steps, with conditions, loops, waits, parallel paths and an end, edited in an outline and on a canvas over **one serialisable object** that holds the canvas positions too. A load calls nothing: the object comes back exactly as it was given, unknown keys and positions kept, until a person changes something; every change is one `onValueChange` with the change as its second argument. The caller's catalogue (`defineWorkflowCatalogue`) supplies the triggers, actions, events, kinds of its own and the rule fields; the conditions are edited with `RuleBuilder`. It never runs a workflow: `run` draws one the application read from its own engine.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "WorkflowDocument",
+            "required": false,
+            "default": null,
+            "description": "The workflow: the saved object, positions included. Give it and the caller owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "WorkflowDocument",
+            "required": false,
+            "default": null,
+            "description": "The workflow the builder starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: WorkflowDocument, change: WorkflowChange) => void",
+            "required": false,
+            "default": null,
+            "description": "The next object and what changed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onChange",
+            "type": "(change: WorkflowChange) => void",
+            "required": false,
+            "default": null,
+            "description": "What changed, after every update.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onProblems",
+            "type": "(problems: WorkflowProblem[]) => void",
+            "required": false,
+            "default": null,
+            "description": "The workflow's problems, on load and whenever they change.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onLoadReport",
+            "type": "(report: WorkflowLoadReport) => void",
+            "required": false,
+            "default": null,
+            "description": "What a load found (steps placed, unknown steps, stray bends, duplicate keys).",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onStepOpen",
+            "type": "(key: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A step's or a branch's panel was opened.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The builder's name: its heading, and the name of the outline and the canvas.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "catalogue",
+            "type": "WorkflowCatalogue<unknown>",
+            "required": false,
+            "default": null,
+            "description": "The caller's triggers, actions, events, kinds and rule fields.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "kinds",
+            "type": "readonly string[]",
+            "required": false,
+            "default": null,
+            "description": "The built-in kinds \"Add a step\" offers; every one when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readonly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the workflow with nothing to change: no handles, buttons or menus.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "run",
+            "type": "WorkflowRun",
+            "required": false,
+            "default": null,
+            "description": "A run to draw on top, read from the application's own engine; never written.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "storeView",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Writes the view and the shut branches into the object; with `false` they are the `view` and `collapsed` props.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "view",
+            "type": "WorkflowView",
+            "required": false,
+            "default": null,
+            "description": "The view, while `storeView` is `false`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultView",
+            "type": "WorkflowView",
+            "required": false,
+            "default": null,
+            "description": "The view the builder starts on while it keeps its own, with `storeView` off.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onViewChange",
+            "type": "(view: WorkflowView) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the next view, with `storeView` off.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "collapsed",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The shut steps and branches, while `storeView` is `false`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultCollapsed",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The shut steps and branches the builder starts on, with `storeView` off.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onCollapsedChange",
+            "type": "(collapsed: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the next shut steps and branches, with `storeView` off.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "history",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Undo and redo, 50 changes back.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "surface",
+            "type": "'card' | 'page'",
+            "required": false,
+            "default": "'card'",
+            "description": "The ground the builder sits on: a card of its own, or the page.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "accepts",
+            "type": "WorkflowBuilderAccepts",
+            "required": false,
+            "default": null,
+            "description": "The caller's refusal of a place, on top of the structure's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "settings",
+            "type": "(props: WorkflowSettingsSlotProps) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The settings of a step whose entry has no `settings` and no `form`.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "step",
+            "type": "(props: WorkflowStepSlotProps) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A row's and a block's text.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "empty",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Drawn while the workflow has no steps.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["WorkflowBuilderAccepts", "WorkflowSettingsSlotProps", "WorkflowStepSlotProps"],
+    "example": "import { defineWorkflowCatalogue, emptyWorkflow, type WorkflowDocument } from '@noix-dev/brix-core';\nimport { WorkflowBuilder } from '@noix-dev/brix-react/workflow-builder';\nimport { useState } from 'react';\n\n// What the workshop does when a repair job is done.\nconst workshop = defineWorkflowCatalogue({\n    triggers: [{ type: 'job.done', label: 'A repair job is marked done' }],\n    actions: [\n        {\n            type: 'text.send',\n            label: 'Send a text',\n            settings: [{ key: 'message', label: 'Message', type: 'template', required: true }],\n        },\n        { type: 'mail.send', label: 'Send an email' },\n    ],\n    fields: [{ key: 'customer.wantsText', label: 'Wants a text', type: 'boolean' }],\n});\n\nexport function Example() {\n    const [workflow, setWorkflow] = useState<WorkflowDocument>({\n        ...emptyWorkflow(),\n        trigger: { key: 't', kind: 'trigger', type: 'job.done' },\n        steps: [{ key: 'text', kind: 'action', type: 'text.send', settings: { message: 'Ready' } }],\n    });\n    return (\n        <>\n            <WorkflowBuilder\n                value={workflow}\n                onValueChange={setWorkflow}\n                catalogue={workshop}\n                label=\"Pick-up messages\"\n            />\n            <pre>{JSON.stringify(workflow, null, 2)}</pre>\n        </>\n    );\n}\n"
+  }
 }
