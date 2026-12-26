@@ -174,6 +174,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Sortable list', 'sortable-list'),
             shipped('Sortable tree', 'sortable-tree'),
             shipped('Tree diagram', 'tree-diagram'),
+            shipped('Network graph', 'network-graph'),
             shipped('Board', 'board'),
             shipped('Dashboard grid', 'dashboard-grid'),
             shipped('Filter bar', 'filter-bar'),

@@ -601,6 +601,12 @@ export const routes = [
         component: () => import('./views/TreeDiagramView.vue'),
     },
     {
+        path: '/network-graph',
+        name: 'network-graph',
+        meta: { nav: 'Network graph' },
+        component: () => import('./views/NetworkGraphView.vue'),
+    },
+    {
         path: '/board',
         name: 'board',
         meta: { nav: 'Board' },

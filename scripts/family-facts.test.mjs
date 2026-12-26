@@ -111,6 +111,7 @@ describe('familyFacts, over the real tree', () => {
             'morph-select',
             'multi-select',
             'nav',
+            'network-graph',
             'notification-list',
             'numeric-keypad',
             'page-header',

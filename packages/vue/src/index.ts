@@ -305,6 +305,7 @@ export {
     type RowLinkAction,
     type RowMenuAction,
     type RowActionsProps,
+    type RowSubmenuAction,
 } from './components/row-actions';
 export { SaveBar, type SaveBarProps } from './components/save-bar';
 export { ContextMenu, type ContextMenuProps } from './components/context-menu';
@@ -400,6 +401,18 @@ export {
     type TreeDiagramTone,
     type TreeDiagramProps,
 } from './components/tree-diagram';
+export {
+    NetworkGraph,
+    type NetworkGraphProps,
+    type GraphChange,
+    type GraphDocument,
+    type GraphEdge,
+    type GraphLayoutName,
+    type GraphLoadReport,
+    type GraphNode,
+    type GraphPosition,
+    type GraphView,
+} from './components/network-graph';
 export {
     Select,
     SelectContent,

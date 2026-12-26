@@ -3,7 +3,10 @@
 import type { RowMenuAction } from '../row-actions/rowActions';
 
 export interface ContextMenuProps {
-    /** The menu's actions, in order: commands and links, as on row actions. */
+    /**
+     * The menu's actions, in order: commands, links and submenus of commands, as on row
+     * actions. A submenu's rows report through `select` as a top-level command does.
+     */
     actions: RowMenuAction[];
     /** The menu's accessible name. Defaults to the contract's `tableActions`. */
     label?: string;

@@ -1621,3 +1621,96 @@ describe('RowActions: the kebab tooltip', () => {
         expect(kebabOf(wrapper).attributes('aria-expanded')).toBe('true');
     });
 });
+
+describe('RowActions: a submenu row', () => {
+    const toBench = vi.fn();
+    const submenu: RowMenuAction[] = [
+        { label: 'Rename', handler: () => {}, testid: 'rename' },
+        {
+            label: 'Move to',
+            testid: 'move-to',
+            children: [
+                { label: 'Bench one', handler: toBench, testid: 'bench-one' },
+                { label: 'Bench two', handler: () => {}, testid: 'bench-two', disabled: true },
+            ],
+        },
+        { label: 'Nowhere', testid: 'nowhere', children: [] },
+    ];
+
+    it('opens its rows with ArrowRight, runs the chosen one and hands the focus back', async () => {
+        const wrapper = mountRow(submenu as RowAction[]);
+        await openKebab(wrapper);
+        const trigger = item('move-to');
+        expect(trigger.getAttribute('data-slot')).toBe('menu-sub-trigger');
+        expect(item('bench-one')).toBeNull();
+        trigger.focus();
+        await press(trigger, 'ArrowRight');
+        expect(document.body.querySelector('[data-slot="menu-sub-content"]')).not.toBeNull();
+        expect(item('bench-two').hasAttribute('data-disabled')).toBe(true);
+        item('bench-one').click();
+        await afterFocusReturn();
+        expect(toBench).toHaveBeenCalledTimes(1);
+        expect(menuOf()).toBeNull();
+        expect(focusedTestid()).toBe('kebab');
+    });
+
+    it('draws a submenu with no rows as disabled', async () => {
+        const wrapper = mountRow(submenu as RowAction[]);
+        await openKebab(wrapper);
+        expect(item('nowhere').hasAttribute('data-disabled')).toBe(true);
+    });
+
+    it('closes the sub-panel with ArrowLeft and puts the focus back on its row', async () => {
+        const wrapper = mountRow(submenu as RowAction[]);
+        await openKebab(wrapper);
+        item('move-to').focus();
+        await press(item('move-to'), 'ArrowRight');
+        expect(document.activeElement).toBe(item('bench-one'));
+        await press(item('bench-one'), 'ArrowLeft');
+        await afterFocusReturn();
+        expect(document.body.querySelector('[data-slot="menu-sub-content"]')).toBeNull();
+        expect(menuOf()).not.toBeNull();
+        expect(focusedTestid()).toBe('move-to');
+    });
+
+    it('follows a right-to-left page: ArrowLeft opens the sub-panel and ArrowRight closes it', async () => {
+        document.body.setAttribute('dir', 'rtl');
+        try {
+            const wrapper = mountRow(submenu as RowAction[]);
+            await openKebab(wrapper);
+            item('move-to').focus();
+            await press(item('move-to'), 'ArrowRight');
+            expect(document.body.querySelector('[data-slot="menu-sub-content"]')).toBeNull();
+            await press(item('move-to'), 'ArrowLeft');
+            expect(document.activeElement).toBe(item('bench-one'));
+            await press(item('bench-one'), 'ArrowRight');
+            await afterFocusReturn();
+            expect(document.body.querySelector('[data-slot="menu-sub-content"]')).toBeNull();
+            expect(focusedTestid()).toBe('move-to');
+        } finally {
+            document.body.removeAttribute('dir');
+        }
+    });
+
+    it('draws a command that carries children as a command, and leaves a link out of a submenu', async () => {
+        const run = vi.fn();
+        const odd = [
+            { label: 'Rename', handler: run, testid: 'rename', children: [] },
+            {
+                label: 'Move to',
+                testid: 'move-to',
+                children: [{ label: 'The shop page', href: '/shop', testid: 'shop' }],
+            },
+        ] as unknown as RowAction[];
+        const wrapper = mountRow(odd);
+        await openKebab(wrapper);
+        expect(item('rename').getAttribute('data-slot')).toBe('menu-item');
+        item('rename').click();
+        expect(run).toHaveBeenCalledOnce();
+        await afterFocusReturn();
+        await openKebab(wrapper);
+        // Its one row is a link, which a submenu does not draw, so it has no rows and is disabled.
+        expect(item('move-to').hasAttribute('data-disabled')).toBe(true);
+        expect(item('shop')).toBeNull();
+    });
+});

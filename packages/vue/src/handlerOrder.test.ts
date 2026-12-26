@@ -83,6 +83,7 @@ import SortableTree from './components/sortable-tree/SortableTree.vue';
 import RuleBuilder from './components/rule-builder/RuleBuilder.vue';
 import WorkflowBuilder from './components/workflow-builder/WorkflowBuilder.vue';
 import TreeDiagram from './components/tree-diagram/TreeDiagram.vue';
+import NetworkGraph from './components/network-graph/NetworkGraph.vue';
 import TimeZoneSelect from './components/time-zone-select/TimeZoneSelect.vue';
 import TimePicker from './components/time-picker/TimePicker.vue';
 import DatePicker from './components/date-picker/DatePicker.vue';
@@ -1900,6 +1901,32 @@ const ROWS: Row[] = [
         veto: 'none',
     },
     {
+        family: 'network-graph',
+        part: 'the root',
+        mount: () =>
+            h(NetworkGraph, {
+                modelValue: {
+                    version: 1,
+                    nodes: [
+                        { key: 'road', label: 'Road bike' },
+                        { key: 'tube', label: 'Inner tube' },
+                    ],
+                    edges: [{ key: 'a', from: 'road', to: 'tube' }],
+                    positions: { road: { x: 100, y: 100 }, tube: { x: 400, y: 100 } },
+                },
+                label: 'Parts map',
+                fit: false,
+                ...on('keydown'),
+            } as never),
+        target: (root) => $(root, '[data-slot="network-graph-node"]'),
+        event: 'keydown',
+        init: { key: 'End' },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) =>
+            document.activeElement === root.querySelectorAll('[data-slot="network-graph-node"]')[1],
+        veto: 'none',
+    },
+    {
         family: 'gantt-chart',
         part: 'the root',
         mount: () =>
@@ -2785,6 +2812,7 @@ const DOCUMENT_LEVEL: Record<string, string> = {
         "The same two as row-actions: each row is registered with core's registry while it has a menu, and the open menu is the row actions' menu. While a row is carried by the keyboard, core's carry guard listens for Escape on the window in the capture phase; a pointer drag's listeners are the pointer engine's, on the window.",
     'tree-diagram':
         "While a node is carried by the keyboard, core's carry guard listens for Escape on the window in the capture phase; a pointer drag's listeners are the pointer engine's, on the window, and the open menu is the row actions' menu.",
+    'network-graph': "The open menu is the row actions' menu; the graph itself adds none.",
     'tree-nav':
         "The same two as row-actions: each row is registered with core's registry while the tree has actions, and the open menu is the row actions' menu. A drag adds a document dragend listener, which prevents nothing.",
 };
@@ -3515,6 +3543,7 @@ describe('the families', () => {
             'tree-nav: the root, dragover',
             'sortable-tree: the root, keydown',
             'tree-diagram: the root, keydown',
+            'network-graph: the root, keydown',
             'gantt-chart: the root, keydown',
             'breadcrumbs: the nav, dragover',
             'breadcrumbs: the nav, drop',
@@ -3634,6 +3663,7 @@ describe('the families', () => {
         expect(Object.keys(DOCUMENT_LEVEL).sort()).toEqual([
             'context-menu',
             'data-table',
+            'network-graph',
             'row-actions',
             'sortable-tree',
             'tree-diagram',

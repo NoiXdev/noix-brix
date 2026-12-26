@@ -29,6 +29,7 @@ describe('the catalogue', () => {
             { name: 'Sortable list', status: 'shipped', route: 'sortable-list' },
             { name: 'Sortable tree', status: 'shipped', route: 'sortable-tree' },
             { name: 'Tree diagram', status: 'shipped', route: 'tree-diagram' },
+            { name: 'Network graph', status: 'shipped', route: 'network-graph' },
             { name: 'Board', status: 'shipped', route: 'board' },
             { name: 'Dashboard grid', status: 'shipped', route: 'dashboard-grid' },
             { name: 'Filter bar', status: 'shipped', route: 'filter-bar' },

@@ -25,7 +25,7 @@
             "type": "RowMenuAction[]",
             "required": true,
             "default": null,
-            "description": "The row's actions, in order: each a label and a handler, or a label and an `href` (a `RowLinkAction`), optionally with a hint, danger ink or disabled. They fill both the kebab menu and the right-click menu.",
+            "description": "The row's actions, in order: each a label and a handler, a label and an `href` (a `RowLinkAction`), or a label and `children` (a `RowSubmenuAction`, a row that opens a submenu of commands, which reaches every host of the row menu), optionally with a hint, danger ink or disabled. They fill both the kebab menu and the right-click menu. A submenu opens with Enter, Space or the arrow into it in the reading direction, the other arrow closes it back onto its row, and Escape closes the whole menu.",
             "kind": "prop",
             "source": "brix"
           },
@@ -74,7 +74,7 @@
         "exposed": []
       }
     ],
-    "types": ["RowAction", "RowLinkAction", "RowMenuAction", "RowActionsProps"],
+    "types": ["RowAction", "RowLinkAction", "RowMenuAction", "RowActionsProps", "RowSubmenuAction"],
     "example": "<script setup lang=\"ts\">\nimport { RowActions } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst status = ref('In workshop');\nconst actions = [\n    { label: 'Mark as ready', handler: () => (status.value = 'Ready') },\n    { label: 'Order a part', handler: () => (status.value = 'Waiting for a part') },\n    { label: 'Open job card', href: '/jobs/1042' },\n];\n</script>\n\n<template>\n    <RowActions :actions=\"actions\">Job 1042: {{ status }}</RowActions>\n</template>\n"
   },
   "react": {
@@ -94,7 +94,7 @@
             "type": "RowMenuAction[]",
             "required": true,
             "default": null,
-            "description": "The row's actions, in order: each a label and a handler, or a label and an `href` (a `RowLinkAction`), optionally with a hint, danger ink or disabled. They fill both the kebab menu and the right-click menu.",
+            "description": "The row's actions, in order: each a label and a handler, a label and an `href` (a `RowLinkAction`), or a label and `children` (a `RowSubmenuAction`, a row that opens a submenu of commands, which reaches every host of the row menu), optionally with a hint, danger ink or disabled. They fill both the kebab menu and the right-click menu. A submenu opens with Enter, Space or the arrow into it in the reading direction, the other arrow closes it back onto its row, and Escape closes the whole menu.",
             "kind": "prop",
             "source": "brix"
           },
@@ -159,7 +159,7 @@
         "exposed": []
       }
     ],
-    "types": ["RowActionsProps", "RowAction", "RowLinkAction", "RowMenuAction"],
+    "types": ["RowActionsProps", "RowAction", "RowLinkAction", "RowMenuAction", "RowSubmenuAction"],
     "example": "import { RowActions } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [status, setStatus] = useState('In workshop');\n    const actions = [\n        { label: 'Mark as ready', handler: () => setStatus('Ready') },\n        { label: 'Order a part', handler: () => setStatus('Waiting for a part') },\n        { label: 'Open job card', href: '/jobs/1042' },\n    ];\n    return <RowActions actions={actions}>Job 1042: {status}</RowActions>;\n}\n"
   }
 }

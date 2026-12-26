@@ -20,7 +20,13 @@ import {
 } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import RowActionsMenu from '../row-actions/RowActionsMenu.vue';
-import { isLinkAction, type RowMenuAction } from '../row-actions/rowActions';
+import {
+    isLinkAction,
+    isSubmenuAction,
+    submenuRows,
+    type RowAction,
+    type RowMenuAction,
+} from '../row-actions/rowActions';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import type { ContextMenuProps } from './props';
 
@@ -101,18 +107,25 @@ function readTarget(): void {
 onMounted(readTarget);
 onUpdated(readTarget);
 
-/** The actions, each command reporting its choice after its own handler. */
+/** A command that reports its choice after its own handler. */
+function reporting(action: RowAction): RowAction {
+    return {
+        ...action,
+        handler: () => {
+            action.handler();
+            emit('select', action.testid ?? action.label);
+        },
+    };
+}
+
+/** The actions, each command (a submenu's rows too) reporting its choice after its own handler. */
 const menuActions = computed<RowMenuAction[]>(() =>
     props.actions.map((action) =>
-        isLinkAction(action)
-            ? action
-            : {
-                  ...action,
-                  handler: () => {
-                      action.handler();
-                      emit('select', action.testid ?? action.label);
-                  },
-              },
+        isSubmenuAction(action)
+            ? { ...action, children: submenuRows(action).map(reporting) }
+            : isLinkAction(action)
+              ? action
+              : reporting(action),
     ),
 );
 

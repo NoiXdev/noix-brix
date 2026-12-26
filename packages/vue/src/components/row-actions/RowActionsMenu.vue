@@ -12,9 +12,25 @@ import {
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, h, onBeforeUnmount, ref, useId, watch, type FunctionalComponent } from 'vue';
 import { useAnchorDoor, type DrawnLink } from '../../lib/routerLink';
-import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
+import {
+    MenuContent,
+    MenuItem,
+    MenuRoot,
+    MenuSub,
+    MenuSubContent,
+    MenuSubTrigger,
+    MenuTrigger,
+    menuItemHintClass,
+} from '../menu';
 import { Tooltip } from '../tooltip';
-import { isLinkAction, type RowMenuAction } from './rowActions';
+import {
+    isLinkAction,
+    isSubmenuAction,
+    submenuRows,
+    type RowAction,
+    type RowLinkAction,
+    type RowMenuAction,
+} from './rowActions';
 
 // It draws no element of its own: the kebab and the portalled panel are its whole output.
 defineOptions({ inheritAttrs: false });
@@ -42,6 +58,17 @@ defineOptions({ inheritAttrs: false });
  * draws no `href`, because a browser follows a disabled anchor that has one, and so does one whose
  * `href` can run script (`javascript:`, `vbscript:`, `data:`; `@noix-dev/brix-core`'s `menuHref`).
  * Every other address is the application's and is drawn as given (`mailto:`, `tel:`, `blob:`).
+ *
+ * SUBMENUS. A `RowSubmenuAction` is a row that opens a sub-panel of its `children`, the menu
+ * family's `MenuSub`: Enter, Space and the arrow into it in the reading direction (ArrowRight, or
+ * ArrowLeft right to left) open it and move the focus in; the other arrow closes it and puts the
+ * focus back on its row, and Escape closes the whole menu. Its rows are command rows like any
+ * other, and choosing one closes the whole menu; a link row among them is not drawn
+ * (`submenuRows`). A submenu with no rows is drawn disabled. The reading direction is `dir` where
+ * the host gives one, else the computed direction of the element the menu belongs to (the kebab,
+ * or `scrollAnchor`'s or `returnFocus`'s element), read as the menu opens, because the menu
+ * engine reads only a direction provider of its own and would take a right-to-left page as left
+ * to right.
  *
  * ICONS. An action's `icon` is drawn before its label at 14px (`size-3.5`), `aria-hidden`, with the
  * label beside it in one group so the row's `justify-between` still puts a hint at the end. A row
@@ -88,6 +115,11 @@ const props = withDefaults(
          * kebab (`Tooltip as="label"`) in place of its `aria-label`, so the name is read once.
          */
         kebabTooltip?: boolean;
+        /**
+         * The reading direction the menu's arrow keys follow, a submenu's included. Defaults to the
+         * computed direction of the element the menu belongs to, read as it opens (SUBMENUS).
+         */
+        dir?: 'ltr' | 'rtl';
     }>(),
     {
         kebabTestid: 'kebab',
@@ -96,6 +128,7 @@ const props = withDefaults(
         scrollAnchor: undefined,
         kebab: true,
         kebabTooltip: false,
+        dir: undefined,
     },
 );
 
@@ -196,7 +229,7 @@ function focusPlacedElsewhere(): boolean {
         focused instanceof HTMLElement &&
         focused !== document.body &&
         focused.isConnected &&
-        focused.closest('[data-slot="menu-content"]') === null
+        focused.closest('[data-slot="menu-content"], [data-slot="menu-sub-content"]') === null
     );
 }
 
@@ -254,6 +287,15 @@ function onScrollAnywhere(event: Event): void {
     }
 }
 
+/** The direction read from the page as the menu opened (SUBMENUS). */
+const readDir = ref<'ltr' | 'rtl'>('ltr');
+function directionOf(el: Element | null): 'ltr' | 'rtl' {
+    if (el === null) return 'ltr';
+    const read = getComputedStyle(el).direction || el.closest('[dir]')?.getAttribute('dir');
+    return read === 'rtl' ? 'rtl' : 'ltr';
+}
+const menuDir = computed(() => props.dir ?? readDir.value);
+
 let release: (() => void) | undefined;
 watch(
     open,
@@ -266,6 +308,7 @@ watch(
             // Read before the claim: in a switch, focus still sits in the menu being replaced.
             before = typeof document === 'undefined' ? null : focusBeforeRowMenu(document);
             openedReturn = props.returnFocus;
+            if (props.dir === undefined) readDir.value = directionOf(anchorElement());
             release = claimRowMenu(closeMenu, returnTarget);
             // Capture: a scroll inside any box (a table's own) does not bubble.
             window.addEventListener('scroll', onScrollAnywhere, true);
@@ -301,7 +344,7 @@ function linkDoor(action: RowMenuAction): DrawnLink {
     return anchorDoor(action.href, { target: action.target, download: action.download });
 }
 
-function itemClass(action: RowMenuAction): string | undefined {
+function itemClass(action: RowAction | RowLinkAction): string | undefined {
     if (action.disabled === true) {
         // Nothing. A disabled row is the shared recipe's `opacity-50` over
         // `--popover-foreground` and no more: an earlier revision added `text-muted-foreground`
@@ -330,7 +373,7 @@ function itemClass(action: RowMenuAction): string | undefined {
  * panel where the row's own reads 3.33-5.12. The reason an action is unavailable is the last
  * thing to dim twice.
  */
-function hintClass(action: RowMenuAction): string {
+function hintClass(action: RowAction | RowLinkAction): string {
     return action.disabled === true ? 'text-[11px]' : menuItemHintClass;
 }
 
@@ -352,7 +395,7 @@ const ActionLabel: FunctionalComponent<{ action: RowMenuAction; id?: string }> =
 ActionLabel.props = ['action', 'id'];
 
 /** A hint's own id, so the row can point `aria-describedby` at it. */
-function hintId(index: number): string {
+function hintId(index: number | string): string {
     return `${uid}-hint-${index}`;
 }
 
@@ -360,7 +403,7 @@ function hintId(index: number): string {
  * A hinted row's label id. The row is named by its label alone (`aria-labelledby`), so the hint,
  * which it draws beside the label, is its description and not also part of its name.
  */
-function labelId(index: number): string {
+function labelId(index: number | string): string {
     return `${uid}-label-${index}`;
 }
 
@@ -381,7 +424,7 @@ const Bare: FunctionalComponent = (_own, { slots }) => slots.default?.();
 </script>
 
 <template>
-    <MenuRoot :open="open" @update:open="onUpdateOpen">
+    <MenuRoot :open="open" :dir="menuDir" @update:open="onUpdateOpen">
         <component :is="props.kebabTooltip ? KebabTip : Bare" v-if="props.kebab">
             <MenuTrigger as-child>
                 <button
@@ -413,8 +456,45 @@ const Bare: FunctionalComponent = (_own, { slots }) => slots.default?.();
             @interact-outside="holdForSwitch"
         >
             <template v-for="(action, index) in props.actions" :key="action.testid ?? index">
+                <MenuSub v-if="isSubmenuAction(action)">
+                    <MenuSubTrigger
+                        :data-testid="action.testid"
+                        :disabled="action.disabled === true || submenuRows(action).length === 0"
+                    >
+                        <ActionLabel :action="action" />
+                    </MenuSubTrigger>
+                    <MenuSubContent class="min-w-36">
+                        <MenuItem
+                            v-for="(child, at) in submenuRows(action)"
+                            :key="child.testid ?? at"
+                            :data-testid="child.testid"
+                            :disabled="child.disabled === true"
+                            :aria-labelledby="
+                                child.hint === undefined ? undefined : labelId(`${index}-${at}`)
+                            "
+                            :aria-describedby="
+                                child.hint === undefined ? undefined : hintId(`${index}-${at}`)
+                            "
+                            :class="itemClass(child)"
+                            @select="choose(child.handler)"
+                        >
+                            <ActionLabel
+                                :id="
+                                    child.hint === undefined ? undefined : labelId(`${index}-${at}`)
+                                "
+                                :action="child"
+                            />
+                            <span
+                                v-if="child.hint !== undefined"
+                                :id="hintId(`${index}-${at}`)"
+                                :class="hintClass(child)"
+                                >{{ child.hint }}</span
+                            >
+                        </MenuItem>
+                    </MenuSubContent>
+                </MenuSub>
                 <MenuItem
-                    v-if="isLinkAction(action)"
+                    v-else-if="isLinkAction(action)"
                     as-child
                     :data-testid="action.testid"
                     :disabled="!linkLive(action)"

@@ -56,10 +56,56 @@ export interface RowLinkAction {
     icon?: Component;
 }
 
-/** One row of a row menu: a command or a link. Every `RowAction[]` is a `RowMenuAction[]`. */
-export type RowMenuAction = RowAction | RowLinkAction;
+/**
+ * A row that opens a submenu of commands, drawn with the menu family's sub-menu: Enter, Space and
+ * the arrow that points into it in the reading direction (ArrowRight, or ArrowLeft right to left)
+ * open it and move the focus in; the other arrow closes it and puts the focus back on this row, and
+ * Escape closes the whole menu. It has no handler of its own; its rows mean what a `RowAction`
+ * means, and are commands only: a link row among them is not drawn. `disabled` fades it and opens
+ * nothing, and a submenu with no rows is drawn disabled. It reaches every host of the row menu:
+ * `RowActions`, `ContextMenu` and the data table's row menu.
+ */
+export interface RowSubmenuAction {
+    label: string;
+    /** The submenu's rows, in order. */
+    children: RowAction[];
+    /** Stable `data-testid` for the row that opens the submenu, and its render key. */
+    testid?: string;
+    /** Renders the row greyed out; the submenu does not open. */
+    disabled?: boolean;
+    /** A glyph drawn before the label, as on a `RowAction`. */
+    icon?: Component;
+}
+
+/**
+ * One row of a row menu: a command, a link or a submenu of commands. Every `RowAction[]` is a
+ * `RowMenuAction[]`.
+ */
+export type RowMenuAction = RowAction | RowLinkAction | RowSubmenuAction;
 
 /** True for a link row. Private to the family. */
 export function isLinkAction(action: RowMenuAction): action is RowLinkAction {
     return 'href' in action;
+}
+
+/**
+ * True for a row that opens a submenu: one with a list of `children` and neither a `handler` nor an
+ * `href`, so a command or a link that carries some other `children` is still drawn as what it is.
+ * Private to the family.
+ */
+export function isSubmenuAction(action: RowMenuAction): action is RowSubmenuAction {
+    return (
+        Array.isArray((action as Partial<RowSubmenuAction>).children) &&
+        !('handler' in action) &&
+        !('href' in action)
+    );
+}
+
+/**
+ * A submenu's rows that can be drawn: its commands. A link row given among them at run time, which
+ * the type does not allow, is left out rather than drawn as a command with nothing to call.
+ * Private to the family.
+ */
+export function submenuRows(action: RowSubmenuAction): RowAction[] {
+    return action.children.filter((child) => typeof child.handler === 'function');
 }

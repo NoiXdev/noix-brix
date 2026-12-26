@@ -112,6 +112,7 @@ import {
     NavSection,
     NavSidebar,
     NavTabBar,
+    NetworkGraph,
     NotificationList,
     NumericKeypad,
     PageHeader,
@@ -784,6 +785,10 @@ function noop(): void {}
     <NavTabBar v-bind="need(NavTabBar)" title="x" />
     <NavTabBar v-bind="need(NavTabBar)" @click="noop" />
     <NavTabBar v-bind="need(NavTabBar)" @focus="noop" />
+    <NetworkGraph v-bind="need(NetworkGraph)" id="x" />
+    <NetworkGraph v-bind="need(NetworkGraph)" title="x" />
+    <NetworkGraph v-bind="need(NetworkGraph)" @click="noop" />
+    <NetworkGraph v-bind="need(NetworkGraph)" @focus="noop" />
     <NotificationList v-bind="need(NotificationList)" id="x" />
     <NotificationList v-bind="need(NotificationList)" title="x" />
     <NotificationList v-bind="need(NotificationList)" @click="noop" />

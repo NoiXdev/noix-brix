@@ -1,0 +1,238 @@
+{
+  "schema": 1,
+  "family": "network-graph",
+  "title": "Network graph",
+  "group": "Data",
+  "summary": "A network of free nodes and links, read: a parts map, who works with whom, what feeds what.",
+  "playground": {
+    "vue": "/network-graph",
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "NetworkGraph",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A network of free nodes and links, read: a parts map, who works with whom, what feeds what. The graph is one `GraphDocument` (`modelValue`), drawn on the tree diagram's canvas: every node is a pill with its group's dot, every link a straight line (bowed apart where two nodes share several, an arrowhead when directed, 1.5, 2.5 or 4px by weight). A node with a stored position is drawn there; the rest are placed by core's seeded `force` layout or its `layered` one, the same on a server as in the page. The graph reads the document and never writes it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "GraphDocument",
+            "required": true,
+            "default": null,
+            "description": "The graph: its nodes, its edges and their stored positions. Read, never written here.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The graph's name, as a screen reader hears it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "'force' | 'layered'",
+            "required": false,
+            "default": "'force'",
+            "description": "The layout that places nodes without a stored position: `force` (the default) or `layered`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "orientation",
+            "type": "'down' | 'across'",
+            "required": false,
+            "default": "'down'",
+            "description": "The layered layout's direction: `down` (the default) or `across`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "seed",
+            "type": "number",
+            "required": false,
+            "default": "1",
+            "description": "The force layout's seed: 1.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selected",
+            "type": "string[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The selected nodes (written `v-model:selected`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selection",
+            "type": "'single' | 'multiple' | 'none'",
+            "required": false,
+            "default": "'single'",
+            "description": "`single` (the default), `multiple` or `none`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "path",
+            "type": "[string, string] | null",
+            "required": false,
+            "default": "undefined",
+            "description": "The drawn path's two ends (written `v-model:path`), or `null`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pathBy",
+            "type": "'links' | 'weight'",
+            "required": false,
+            "default": "'links'",
+            "description": "The path drawn: the fewest `links` (the default) or the lightest by `weight`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "query",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The filter's text (written `v-model:query`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "minimap",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draw the minimap in the box's bottom end corner.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "toolbar",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draw the head (the filter and the legend) and the zoom plate.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draw the visually hidden table of the nodes and their links after the canvas.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "fit",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Fit the graph into the box when it is first drawn: on.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "surface",
+            "type": "'page' | 'card'",
+            "required": false,
+            "default": "'page'",
+            "description": "The ground the graph sits on: on `card`, the plate, the minimap and the label plates take it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draw the skeleton in the box's place, `aria-busy`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string | null",
+            "required": false,
+            "default": "null",
+            "description": "Draw this line in the box's place, with Try again while `retry` is listened to.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:query", "v-model:selected", "v-model:path"],
+        "events": [
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "Try again on the error line.",
+            "source": "brix"
+          },
+          {
+            "name": "update:query",
+            "payload": "value: string",
+            "description": "The filter's text changed.",
+            "source": "brix"
+          },
+          {
+            "name": "update:selected",
+            "payload": "value: string[]",
+            "description": "The selection changed.",
+            "source": "brix"
+          },
+          {
+            "name": "node-press",
+            "payload": "node: GraphNode",
+            "description": "Enter or Space on a node, or a press on it.",
+            "source": "brix"
+          },
+          {
+            "name": "update:path",
+            "payload": "value: [string, string] | null",
+            "description": "The drawn path changed: its two ends, or `null`.",
+            "source": "brix"
+          },
+          {
+            "name": "load-report",
+            "payload": "report: GraphLoadReport",
+            "description": "The document holds what is drawn nowhere: a missing end or a duplicate key.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "empty",
+            "props": "",
+            "description": "What a graph with no nodes draws."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [
+      "GraphChange",
+      "GraphDocument",
+      "GraphEdge",
+      "GraphLoadReport",
+      "GraphNode",
+      "GraphPosition",
+      "GraphView"
+    ],
+    "example": "<script setup lang=\"ts\">\nimport { NetworkGraph, type GraphDocument, type GraphNode } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst parts: GraphDocument = {\n    version: 1,\n    nodes: [\n        { key: 'road', label: 'Road bike', group: 'Bikes' },\n        { key: 'gravel', label: 'Gravel bike', group: 'Bikes' },\n        { key: 'tube', label: 'Inner tube', group: 'Wheels' },\n        { key: 'pads', label: 'Disc brake pads', group: 'Brakes' },\n    ],\n    edges: [\n        { key: 'a', from: 'road', to: 'tube' },\n        { key: 'b', from: 'gravel', to: 'tube' },\n        { key: 'c', from: 'gravel', to: 'pads' },\n    ],\n};\nconst selected = ref<string[]>([]);\nconst pressed = ref('nothing');\nconst onPress = (node: GraphNode) => (pressed.value = node.label);\n</script>\n\n<template>\n    <NetworkGraph\n        v-model:selected=\"selected\"\n        label=\"Parts map\"\n        :model-value=\"parts\"\n        @node-press=\"onPress\"\n    />\n    <p>Pressed: {{ pressed }}</p>\n</template>\n"
+  },
+  "react": null
+}
