@@ -2065,7 +2065,7 @@ which is why the proof asserts one copy in its Vue, React and Nuxt applications.
 
 It also means the `exports` map **is** the public API, that a syntax a consumer's toolchain
 cannot read is a breaking change, and that `src/index.ts` is the only door for the families in the barrel and **not** for
-seventeen — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
+eighteen — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
 from the number written here before, because it was stale by three the first time anyone checked.
 `DatePicker`, `DateRangePicker` and `DateTimePicker` ship as `@noix-dev/brix-vue/date-picker`,
 `@noix-dev/brix-vue/date-range-picker` and `@noix-dev/brix-vue/date-time-picker`, and carry
@@ -2083,6 +2083,9 @@ takes the week-start rule from `date-picker/CalendarPanel.vue` and declares no p
 `DatePicker`, and it declares no peer of its own either (the ADR's amendment of 2026-12-19).
 `RuleBuilder` ships as `@noix-dev/brix-vue/rule-builder` for the same reason: a date rule's value
 is a `DatePicker`, and it declares no peer of its own (the ADR's amendment of 2026-12-25).
+`WorkflowBuilder` ships as `@noix-dev/brix-vue/workflow-builder` for the same reason one step
+further out: its branch conditions and `rules` settings are a `RuleBuilder`, and it declares no
+peer of its own (the ADR's third amendment of 2026-12-25).
 `RichEditor`, `CodeEditor`, the two bar charts and the line chart ship as `@noix-dev/brix-vue/rich-editor`,
 `@noix-dev/brix-vue/code-editor` and `@noix-dev/brix-vue/chart`, and carry the fourteen editor packages (the eight they always need, with
 `@codemirror/lint` for the code editor's diagnostics and the rich editor's five preset libraries,
@@ -2158,7 +2161,8 @@ once listed here as planned — `rich-editor`, `code-editor`, `chart` — have a
 **The React package takes the same doors under the same names** (ADR 0014's two amendments of
 2026-12-08 and its amendment of 2026-12-09), and which of its families are doors is read from
 `packages/react/package.json`'s `exports` map, never from a count written here. Today that map
-names `calendar-view`, `month-navigator`, `recurrence-field`, `rule-builder` and `gantt-chart` (doors for the
+names `calendar-view`, `month-navigator`, `recurrence-field`, `rule-builder`, `gantt-chart` and
+`workflow-builder` (doors for the
 date libraries they reach through `../date-picker`),
 `image-crop-dialog` and `image-upload` (`cropperjs`, `^2.3.1`), `chart` (`chart.js`,
 `^4.6.1`), `code-editor` (`codemirror`, `@codemirror/state`, `@codemirror/view`,
@@ -2169,14 +2173,16 @@ and `@tiptap/extension-link`, and for the presets the same five as the Vue door,
 `date-range-picker` and `date-time-picker` (`react-aria`, `^3.54.0`, `react-stately`, `^3.52.0`,
 and `@internationalized/date`, `^3.12.4`; ADR 0026), `qr-code` (`uqr`, `^0.1.3`; ADR 0036), and
 `location-map` and `point-map` (`leaflet`, `^1.9.4`; ADR 0014's amendment of 2026-12-20), every library declared in the same three
-places as in the Vue package and, where the Vue package declares it too, at the same range. Three of
+places as in the Vue package and, where the Vue package declares it too, at the same range. Four of
 them carry no library of their own and are doors for what they import: `ImageUpload` imports the
-crop dialog, and `CommentComposer` and `ChatComposer` import the rich editor; the range and the date-and-time picker
+crop dialog, `CommentComposer` and `ChatComposer` import the rich editor, and `WorkflowBuilder`
+imports the rule builder; the range and the date-and-time picker
 reach their libraries only through `../date-picker`, as in Vue, and so do `calendar-view` and
 `month-navigator`, which take only the calendar's week-start rule and the private date defaults
 from there, `recurrence-field`, which takes the week-start rule and draws a `DatePicker`, and
 `rule-builder`, which draws a `DatePicker` for a date rule's value, and `gantt-chart`, which takes
-only the calendar's week-start rule from there. The React families drive their
+only the calendar's week-start rule from there, and `workflow-builder` reaches them through
+`../rule-builder`. The React families drive their
 libraries with no wrapping package, so nothing stands for `vue-chartjs` and `@tiptap/core` is
 declared where the Vue package declares `@tiptap/vue-3`; and the date doors declare `react-aria`
 and `react-stately`, which the Vue ones do not, because the React calendar is React Aria's where
@@ -2189,7 +2195,8 @@ library**: `chart.js` only under `components/chart/`, the CodeMirror and Lezer p
 `components/date-picker/CalendarPanel.tsx`, `uqr` only in `components/qr-code/loadGenerator.ts`,
 `leaflet` only in `components/location-map/loadMap.ts` (and its stylesheet only in
 `components/location-map/LocationMap.tsx` and `components/point-map/PointMap.tsx`), of the comments directory only
-`CommentComposer.tsx` imports the rich editor, and of the chat directory only `ChatComposer.tsx`. The proof holds it the same two ways: its React
+`CommentComposer.tsx` imports the rich editor, of the chat directory only `ChatComposer.tsx`, and of
+the workflow-builder directory only `WorkflowPanel.tsx` imports the rule builder. The proof holds it the same two ways: its React
 application, with all twenty-one libraries, renders every door, and asserts a bundle witness for
 each family (written in exactly one shipped file) and for each library (written in no file of
 `packages/react/src`), and one installed copy each of `@internationalized/date` and
@@ -2335,16 +2342,18 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 `--background` and `--card` are the same colour in all three themes (1.00), and in dark they
 are **1.08–1.10** apart.
 
-**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Twenty-two kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **sixty-five declarations**, out of
-the **one hundred and forty-five** lines that grep prints. Three more are declarations but not of a
+**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Twenty-three kinds of
+site keep `ring-2 ring-inset`, with no offset and no gap — **sixty-seven declarations**, out of
+the **one hundred and forty-nine** lines that grep prints. Four more are declarations but not of a
 focus ring: the board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`,
 `BOARD_COLUMN_OVER`), an edge, the calendar view's tentative dot
 (`calendar-view/calendarClasses.ts`, `CALENDAR_DOT_TENTATIVE`), a 1.5px ring that draws the dot
-hollow, and a muted conversation's outlined count (`chat/chatClasses.ts`,
-`CONVERSATION_LIST_COUNT_MUTED`), the message list's thread count's 1px `--border` ring; none of
-them is this exception. The other seventy-seven are not declarations:
-seventy-five assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+hollow, a muted conversation's outlined count (`chat/chatClasses.ts`,
+`CONVERSATION_LIST_COUNT_MUTED`), the message list's thread count's 1px `--border` ring, and the
+workflow canvas's "+" on a connector (`workflow-builder/workflowBuilderClasses.ts`,
+`WORKFLOW_PLUS`), a 1px `--muted-foreground` edge round a 20px circle; none of them is this
+exception. The other seventy-eight are not declarations:
+seventy-six assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, `Combobox`, the inline snapshot that pins its markup without `creatable`, `DiffView` and `ResultWindow`, three in `JsonViewer`'s, the third the inline snapshot that pins its markup with the toolbar off, two in `TimePicker`'s, an assertion and
 an inline snapshot, three in its field suite's, `TimePicker.field.test.ts`, inline snapshot lines of
@@ -2363,7 +2372,7 @@ and five in `DateTimePicker.base.test.ts`, two snapshot lines in the link door's
 one on the collapsible tree heading's ring in `TreeNavSection.test.ts`, two in
 `messageListCascade.test.ts`, on the message list's active row ring and on its listbox's own, two
 snapshot lines in `TimelineRows.test.ts`, the pinned rows over several days, one in
-`TreeDiagram.test.ts`, on the outline row's ring, and one inline snapshot each in `SelectField.test.ts` and `UserMenu.slots.test.ts`, the pinned panels)
+`TreeDiagram.test.ts`, on the outline row's ring, one in `WorkflowBuilder.test.ts`, on the add menu's search field's ring, and one inline snapshot each in `SelectField.test.ts` and `UserMenu.slots.test.ts`, the pinned panels)
 and two comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
 is why this sentence's own figures were wrong once already**: writing a comment that names the
@@ -2397,10 +2406,10 @@ which is exactly why the ring is there. Measured inset against the row's own was
 the owner's palette decision of 2026-12-25 darkened that theme's `--ring`); against the popover
 beyond the row, **4.09–12.11**.
 
-**The third kind is a control inside a popover panel, and it is twenty declarations in seven
+**The third kind is a control inside a popover panel, and it is twenty-one declarations in eight
 families** (the slice that added the colour, icon and time pickers, slice G's column menu, the
-notification list's panel, the time picker's footer, the task list, and the availability grid's
-day list):
+notification list's panel, the time picker's footer, the task list, the availability grid's
+day list, and the workflow builder's add menu):
 `ColourPicker.vue`'s
 listbox, its "Custom" disclosure and its "No colour" entry;
 `TimePicker.vue`'s option rows; `IconPicker.vue`'s search field, which draws it behind
@@ -2425,7 +2434,10 @@ ring is the command palette's entry, 3.61 at worst in noix light); and
 declaration: a crowded day's "+n" opens the calendar view's "+n more" panel restated, whose rows
 are buttons that sit edge to edge in `PopoverPanel`'s scrolling panel (a hovered row's 50%
 `--muted` wash under the ring is the activatable row's entry over a card, 3.94 at worst in noix
-light, which the shipped themes' `--popover` equals); and
+light, which the shipped themes' `--popover` equals);
+`workflow-builder/workflowBuilderClasses.ts`'s add menu search field (`WORKFLOW_ADD_SEARCH`), one
+declaration, which turns `Input`'s outset ring inset and drops its gap through tailwind-merge: it
+sits at the top of the "Add a step" menu's panel, which scrolls; and
 `TimePicker.vue`'s clock button, which is the one with a reason of its own, below. The
 panel (`PopoverPanel`) is `overflow-y-auto` with `p-2`, and a scrolling axis clips the other one
 too; inside it the time columns (`overflow-auto`, no padding) and the symbol list (`p-0.5`, 2px)
@@ -2630,21 +2642,29 @@ an outset ring and its gap would land on the next row or clip at the scroller's 
 noix light, enforced) and on a hovered row's 50% wash (3.94), and a row under the "into" mark draws
 it on the drop wash, the data table's drop-mark entry, enforced at 3.55 in noix light.
 
+**The twenty-third kind is one declaration in one family**: a workflow builder's outline row
+(`WORKFLOW_ROW`, `workflow-builder/workflowBuilderClasses.ts`), the sortable tree's row string
+restated at 48px. The rows sit edge to edge and the outline is one tab stop with a roving
+`tabindex`, so an outset ring and its gap would land on the next row. Its ink is `--ring` over the
+page or a card at rest (4.09 at worst, noix light), on a hovered row's 50% `--muted` wash (3.94),
+and on a row under the "into" mark, the data table's drop-mark entry (3.55 in noix light). The
+canvas's blocks keep the recipe's outset ring: they stand apart, as the tree diagram's cards do.
+
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and forty-three** lines: **sixty-five**
+`grep -rn ring-inset packages/react/src` prints **one hundred and forty-seven** lines: **sixty-seven**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
-kind's six, the third kind's twenty, one each of the fourth to the eighth, the ninth's
-two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two, the sixteenth's three, the seventeenth's one, the eighteenth's one, the nineteenth's one, the twentieth's one, the twenty-first's one and the twenty-second's one), the board tray's over-limit edge, the calendar view's tentative dot and a muted conversation's outlined count, which are not focus rings, **three**
+kind's six, the third kind's twenty-one, one each of the fourth to the eighth, the ninth's
+two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two, the sixteenth's three, the seventeenth's one, the eighteenth's one, the nineteenth's one, the twentieth's one, the twenty-first's one, the twenty-second's one and the twenty-third's one), the board tray's over-limit edge, the calendar view's tentative dot, a muted conversation's outlined count and the workflow canvas's "+", which are not focus rings, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **seventy-two** lines in the suites, four of them in
+docblock in `AutoFillDialog.tsx`) and **seventy-three** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in
 `DataTable.test.tsx`, four in `DataTable.tree.test.tsx`, one each in `DataTable.menu.test.tsx` and `RowActions.test.tsx`, two
 in `ColumnMenuOrder.test.tsx`, two in `CalendarView.test.tsx`, one in `ResultWindow.test.tsx`, three in
 `TimePicker.field.test.tsx`, three in `JsonViewer.test.tsx` (the third the inline snapshot of its markup
 with the toolbar off), one in `NotificationList.panel.test.tsx` and eleven in
-the base suites of the colour picker, the search select and the date-time picker (three, three and five), one in `lib/linkDoor.pin.test.tsx`, one in `SearchSelect.actions.test.tsx`, one in `DataTable.cards.test.tsx`, one in `TreeNavSection.test.tsx`, two in `messageListCascade.test.tsx`, one in `TimelineRows.test.tsx`, one in `TreeDiagram.test.tsx` and one inline snapshot each in `SelectField.test.tsx` and `UserMenu.slots.test.tsx`. The counts above are the
+the base suites of the colour picker, the search select and the date-time picker (three, three and five), one in `lib/linkDoor.pin.test.tsx`, one in `SearchSelect.actions.test.tsx`, one in `DataTable.cards.test.tsx`, one in `TreeNavSection.test.tsx`, two in `messageListCascade.test.tsx`, one in `TimelineRows.test.tsx`, one in `TreeDiagram.test.tsx`, one in `WorkflowBuilder.test.tsx` and one inline snapshot each in `SelectField.test.tsx` and `UserMenu.slots.test.tsx`. The counts above are the
 Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot
@@ -2909,7 +2929,7 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   the panel calls the chain's `closeAll` from there.
 
 - **A tree view clamps on its vertical axis, and its horizontal axis opens, enters, shuts or
-  climbs.** `TreeNav` is the first, `SortableTree` the second, `TreeDiagram` the third and the Gantt chart's task column the fourth, in both packages. The tree is one tab stop (the current row,
+  climbs.** `TreeNav` is the first, `SortableTree` the second, `TreeDiagram` the third, the Gantt chart's task column the fourth and the workflow builder's outline the fifth, in both packages; its canvas takes the same keys over its blocks and branch labels, except that ArrowLeft always climbs and never shuts, because nothing on the canvas shuts. The tree is one tab stop (the current row,
   else the row focused last, else the first) with a roving `tabindex`, not
   `aria-activedescendant`. ArrowUp and ArrowDown walk the drawn rows and clamp by the listbox
   rule; Home and End go to the first and the last drawn row. ArrowRight in the reading direction
@@ -2944,7 +2964,7 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
 family that moves an item by keyboard copies it: `SortableList`, `Board`, the reorder handle of
 `RepeatableRows`, the column menu's handle with `reorder` (whose Tab drops and then closes the
 panel, as Tab always does there), `DashboardGrid`'s move handle and an editable block of
-`CalendarView`'s hours views, a `TreeNav` row with `movable`, a block of `TimelineRows`, a `SortableTree` row, a `TreeDiagram` node and a `GanttChart` task's dates, ends, progress, link and place, in both packages. The grid's second axis is a second dimension: the
+`CalendarView`'s hours views, a `TreeNav` row with `movable`, a block of `TimelineRows`, a `SortableTree` row, a `TreeDiagram` node, a `GanttChart` task's dates, ends, progress, link and place, and a `WorkflowBuilder` step in its outline and on its canvas, in both packages. The grid's second axis is a second dimension: the
 four arrows move one cell (ArrowLeft and ArrowRight in the reading direction), Home and End go to
 the first and the last column the widget fits, ArrowDown stops one row below the lowest other
 widget, and what the widget would overlap is pushed down; its resize handle is a second carry whose
@@ -2980,6 +3000,11 @@ and only a drop that moved says `move`.
 The sortable tree's carry is the tree's, with two differences: Space on the row lifts it, outside a
 running type-ahead prefix, and so does "Move", first in the row's menu, while Enter selects the row;
 and a pointer drags by the handle only.
+The workflow builder's carry is the tree's over its outline's steps and branches, on the outline and
+on the canvas alike: Space on a step's row or block lifts it, outside a running type-ahead prefix,
+and so does Move in its menu; the arrows walk only the places the structure and `accepts` allow,
+and a direction `accepts` refuses says the caller's reason; the canvas draws the place as a slot
+on the connector it would land on. A trigger, a branch and a branch label are never lifted.
 The tree diagram's carry is the tree's too: "Move" in a node's menu lifts it, the diagram is laid
 out again with the node where it would land, and a pointer drags a node by its card, with the
 "into" mark on a card it would go into and a drop line between siblings. A locked node is never
