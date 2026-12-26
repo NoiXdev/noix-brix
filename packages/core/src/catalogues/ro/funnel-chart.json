@@ -1,0 +1,18 @@
+{
+  "chartShowChart": "Grafic",
+  "chartShowTable": "Tabel",
+  "chartViewLabel": "Afișează ca",
+  "chartEmptyTitle": "Nu există date",
+  "chartLoading": "Se încarcă graficul",
+  "chartMarkPosition": "{index} din {count}",
+  "chartTableCaption": "{label}: datele",
+  "funnelStepHead": "Pas",
+  "funnelValue": "Valoare",
+  "funnelOfPrevious": "Din pasul anterior",
+  "funnelOfFirst": "Din primul pas",
+  "funnelRowShare": "{share} din pasul anterior",
+  "funnelStepName": "{label}: {value}",
+  "funnelSummary": "Pași: {count}.",
+  "funnelLarger": "Un pas este mai mare decât cel anterior.",
+  "statTileRetry": "Încercați din nou"
+}

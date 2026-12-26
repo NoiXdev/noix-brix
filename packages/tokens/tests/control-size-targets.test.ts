@@ -254,6 +254,10 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
  * declares and the reason. Pinned by figure, so a change to either is a visible edit.
  */
 const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; why: string }> = {
+    "[data-slot='funnel-chart-step']": {
+        declares: { 'min-height': '2.75rem' },
+        why: "44 high, the approved page's touch row (F-3 A), the chart's own pitch rather than a control's",
+    },
     "[data-slot='gantt-chart-grip']": {
         declares: { width: '1.5rem' },
         fixed: true,

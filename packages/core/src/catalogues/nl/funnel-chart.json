@@ -1,0 +1,18 @@
+{
+  "chartShowChart": "Grafiek",
+  "chartShowTable": "Tabel",
+  "chartViewLabel": "Weergeven als",
+  "chartEmptyTitle": "Geen gegevens",
+  "chartLoading": "Grafiek wordt geladen",
+  "chartMarkPosition": "{index} van {count}",
+  "chartTableCaption": "{label}: de gegevens",
+  "funnelStepHead": "Stap",
+  "funnelValue": "Waarde",
+  "funnelOfPrevious": "Van de stap ervoor",
+  "funnelOfFirst": "Van de eerste stap",
+  "funnelRowShare": "{share} van de stap ervoor",
+  "funnelStepName": "{label}: {value}",
+  "funnelSummary": "Stappen: {count}.",
+  "funnelLarger": "Een stap is groter dan de stap ervoor.",
+  "statTileRetry": "Opnieuw proberen"
+}

@@ -81,6 +81,7 @@ describe('the root barrel', () => {
             'FrameListDetail',
             'FrameSidebar',
             'FrameSplit',
+            'FunnelChart',
             'Histogram',
             'IDLE_TIMER_ORANGE_MS',
             'IconPicker',

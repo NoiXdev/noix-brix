@@ -71,6 +71,8 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     scatterChartSizeRange:
         "A size key's range is only its two placeholders and a middle dot in both languages.",
     heatmapDay: "A heatmap day's name is only its two placeholders and a colon in both languages.",
+    funnelStepName:
+        "A funnel step's name is only its two placeholders and a colon in both languages.",
     heatmapCell:
         "A heatmap cell's name is only its three placeholders, a comma and a colon in both languages.",
     heatmapCellHeading:
@@ -170,6 +172,8 @@ const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
     scatterChartSizeRange:
         "A size key's range is only its two placeholders and a middle dot in both languages.",
     heatmapDay: "A heatmap day's name is only its two placeholders and a colon in both languages.",
+    funnelStepName:
+        "A funnel step's name is only its two placeholders and a colon in both languages.",
     heatmapCell:
         "A heatmap cell's name is only its three placeholders, a comma and a colon in both languages.",
     heatmapCellHeading:
@@ -336,6 +340,8 @@ const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
     scatterChartSizeRange:
         "A size key's range is only its two placeholders and a middle dot in both languages.",
     heatmapDay: "A heatmap day's name is only its two placeholders and a colon in both languages.",
+    funnelStepName:
+        "A funnel step's name is only its two placeholders and a colon in both languages.",
     heatmapCell:
         "A heatmap cell's name is only its three placeholders, a comma and a colon in both languages.",
     heatmapCellHeading:
@@ -444,6 +450,8 @@ const SAME_IN_ROMANIAN_AND_ENGLISH: Record<string, string> = {
     scatterChartSizeRange:
         "A size key's range is only its two placeholders and a middle dot in both languages.",
     heatmapDay: "A heatmap day's name is only its two placeholders and a colon in both languages.",
+    funnelStepName:
+        "A funnel step's name is only its two placeholders and a colon in both languages.",
     heatmapCell:
         "A heatmap cell's name is only its three placeholders, a comma and a colon in both languages.",
     heatmapCellHeading:

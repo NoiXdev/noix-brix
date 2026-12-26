@@ -1,0 +1,18 @@
+{
+  "chartShowChart": "Wykres",
+  "chartShowTable": "Tabela",
+  "chartViewLabel": "Pokaż jako",
+  "chartEmptyTitle": "Brak danych",
+  "chartLoading": "Wczytywanie wykresu",
+  "chartMarkPosition": "{index} z {count}",
+  "chartTableCaption": "{label}: dane",
+  "funnelStepHead": "Krok",
+  "funnelValue": "Wartość",
+  "funnelOfPrevious": "Z poprzedniego kroku",
+  "funnelOfFirst": "Z pierwszego kroku",
+  "funnelRowShare": "{share} poprzedniego kroku",
+  "funnelStepName": "{label}: {value}",
+  "funnelSummary": "Kroki: {count}.",
+  "funnelLarger": "Jeden krok jest większy od poprzedniego.",
+  "statTileRetry": "Spróbuj ponownie"
+}

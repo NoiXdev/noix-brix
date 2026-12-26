@@ -5766,6 +5766,13 @@
             "description": "The labels the frames family reads, with their English defaults."
           },
           {
+            "name": "FUNNEL_CHART_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the funnel chart family reads, with their English defaults."
+          },
+          {
             "name": "GANTT_CHART_LABELS",
             "kind": "constant",
             "signature": null,
@@ -6295,6 +6302,7 @@
           "FilterCheckMenuLabels",
           "FormFieldLabels",
           "FramesLabels",
+          "FunnelChartLabels",
           "GanttChartLabels",
           "HeatmapLabels",
           "IconPickerLabels",
@@ -9725,6 +9733,29 @@
           "HistogramLayoutOptions",
           "HistogramMark"
         ]
+      },
+      {
+        "id": "funnel-chart",
+        "title": "Funnel chart",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "funnelChartLayout",
+            "kind": "function",
+            "signature": "(rows: readonly FunnelRow[]) => FunnelMark[]",
+            "value": null,
+            "description": "A funnel's geometry (F-1 A): each step's bar as wide as its share of the largest step (the first, in a funnel that narrows), centred in its track, and the band from the bar before down to it. A phone's bar (F-3 A) keeps the width and starts at the track's inline start; the CSS places it."
+          },
+          {
+            "name": "funnelRows",
+            "kind": "function",
+            "signature": "(steps: readonly { value: number; }[]) => FunnelRow[]",
+            "value": null,
+            "description": "A funnel's rows, in the caller's order: each step's share of the step before and of the first, in tenths of a percent (F-2 A), the share of the step before rounded once to the whole percent a row prints, and whether it is larger than the step before. A value under 0, or not a finite number, counts as 0."
+          }
+        ],
+        "types": ["FunnelMark", "FunnelRow"]
       },
       {
         "id": "meter",

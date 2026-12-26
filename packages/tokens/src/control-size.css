@@ -1555,3 +1555,8 @@
 [data-brix-control-size='touch'] [data-slot='matrix-heatmap'] {
     --brix-heatmap-scale: 1.3847;
 }
+/* A funnel's rows are 44px at the touch size (F-3 A), 34 at the normal size: a rule on the row, so
+   no script reads the size; a phone's rows, a name line over a bar, are taller already. */
+[data-brix-control-size='touch'] [data-slot='funnel-chart-step'] {
+    min-height: 2.75rem;
+}

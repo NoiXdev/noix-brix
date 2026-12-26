@@ -77,6 +77,7 @@ import { HEATMAP_LABELS } from './labels/heatmap';
 import { TREEMAP_CHART_LABELS } from './labels/treemap-chart';
 import { SANKEY_CHART_LABELS } from './labels/sankey-chart';
 import { DISTRIBUTION_CHART_LABELS } from './labels/distribution-chart';
+import { FUNNEL_CHART_LABELS } from './labels/funnel-chart';
 import { METER_LABELS } from './labels/meter';
 import { PROGRESS_BAR_LABELS } from './labels/progress-bar';
 import { TASK_LIST_LABELS } from './labels/task-list';
@@ -502,6 +503,22 @@ export interface UiLabels {
     histogramShare: string;
     /** A histogram's computed summary; `{count}`, the values counted, `{bins}`, the bins. */
     histogramSummary: string;
+    /** The head of a funnel table's step column. */
+    funnelStepHead: string;
+    /** A funnel's value, in its readout and its table, where the caller names no `valueLabel`. */
+    funnelValue: string;
+    /** A funnel step's share of the step before, in its readout and its table. */
+    funnelOfPrevious: string;
+    /** A funnel step's share of the first step, in its readout and its table. */
+    funnelOfFirst: string;
+    /** A funnel row's share of the step before, beside its value; `{share}` (formatted). */
+    funnelRowShare: string;
+    /** A funnel step as it is read; `{label}`, `{value}` (formatted). */
+    funnelStepName: string;
+    /** A funnel's computed summary; `{count}`, how many steps it draws. */
+    funnelSummary: string;
+    /** What a funnel's summary adds when a step is larger than the one before. */
+    funnelLarger: string;
     /** A meter's value as it is read, after its name; `{value}` (with its unit), `{share}`. */
     meterValueText: string;
     /** The word on a meter list's leading option, read in that option's name as well. */
@@ -3238,6 +3255,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...HEATMAP_LABELS,
     ...SANKEY_CHART_LABELS,
     ...DISTRIBUTION_CHART_LABELS,
+    ...FUNNEL_CHART_LABELS,
     ...METER_LABELS,
     ...PROGRESS_BAR_LABELS,
     ...TASK_LIST_LABELS,

@@ -490,6 +490,7 @@ export {
     type BoxPlotProps,
     type HistogramProps,
 } from './components/distribution-chart';
+export { FunnelChart, type FunnelChartProps, type FunnelStep } from './components/funnel-chart';
 export {
     Meter,
     MeterList,

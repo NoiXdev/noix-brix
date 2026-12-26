@@ -24,6 +24,7 @@ import { RadarChartView } from './views/RadarChartView';
 import { HeatmapView } from './views/HeatmapView';
 import { SankeyChartView } from './views/SankeyChartView';
 import { DistributionChartView } from './views/DistributionChartView';
+import { FunnelChartView } from './views/FunnelChartView';
 import { MeterView } from './views/MeterView';
 import { ProgressBarView } from './views/ProgressBarView';
 import { SparklineView } from './views/SparklineView';
@@ -186,6 +187,7 @@ export const routes: FamilyRoute[] = [
     { path: '/heatmap', family: 'heatmap', view: HeatmapView },
     { path: '/sankey-chart', family: 'sankey-chart', view: SankeyChartView },
     { path: '/distribution-chart', family: 'distribution-chart', view: DistributionChartView },
+    { path: '/funnel-chart', family: 'funnel-chart', view: FunnelChartView },
     { path: '/meter', family: 'meter', view: MeterView },
     { path: '/progress-bar', family: 'progress-bar', view: ProgressBarView },
     { path: '/sparkline', family: 'sparkline', view: SparklineView },

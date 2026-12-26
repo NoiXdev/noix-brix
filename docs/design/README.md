@@ -12311,6 +12311,54 @@ page does not say, or says otherwise:
   hundred-and-twelfth to the hundred-and-sixteenth), `--border` against a card and `--ring` against
   a card; the points are the `series` entry against `--card`.
 
+### 25c as built: the funnel
+
+`funnel-chart` shipped in both packages, `FunnelChart` in the barrel, its rows and layout in core
+(`funnelChart.ts`); what the shipped code does that the page does not say, or says otherwise:
+
+- **No contract entry is new.** A bar is `--primary` against `--card`, the drop band the 10%
+  `--primary` wash against the card (the recorded "into" mark entry, 1.15-1.24, because the bars on
+  either side carry the step), a name and a value `--foreground` on the card, the share
+  `--muted-foreground` on it, the readout the panel's inks on `--popover` and the ring `--ring`
+  against the card (4.09 at worst, noix light). Each of those names the family as a site.
+- **The rows are HTML laid out by CSS, not a drawing** (owner, 2026-12-27; F-3 A, invariant 5). A
+  step is a grid row (`FUNNEL_ROW`): the name, a track holding the band and the bar, and the value
+  with its share. Core's `funnelChartLayout` gives each bar's width and start and each band's
+  `clip-path` as percents of the track, which the row carries as custom properties, so nothing is
+  measured and a server and a client draw the same rows. The phone layout is a container query
+  under 480px of the chart's own box, the touch size a `control-size.css` rule on the row
+  (`min-height: 2.75rem`, 44px), and right to left the rows' logical properties; no script reads the
+  control size or the width. Names and values are real text and wrap.
+- **The focus ring is the recipe's outset ring on the row**, `ring-2 ring-ring ring-offset-2` with
+  a `--background` gap behind `focus-visible:`, not `CHART_MARK_FOCUS`, which X-8 A names for a mark
+  drawn in SVG: the row is an element, so the recipe applies, and it is drawn for a keyboard's focus
+  only by `:focus-visible`. The page drew the ring 3 units past the bar.
+- **The readout opens under the held step's bar, or over it for a step in the second half**, from
+  the bar's inline start (on a phone the track's), inside the row's track. It stands at `z-20`, over
+  a neighbouring row that holds the keyboard's focus at `z-10` while the pointer holds this one.
+- **A step is a `button` where `step-press` is listened for**, and an `img` otherwise: the rows are
+  HTML, so a pressable one says it is a control, as the network graph's nodes do (the drawn kinds'
+  marks stay `img`).
+- **A bar is as wide as its share of the largest step, not of the first.** The page's drawing
+  divides by the first step, which is the largest in every funnel that narrows, so the two agree
+  there; a step larger than the one before would draw wider than the middle column under the
+  page's rule, and is drawn at the largest's width instead. The summary says it ("A step is larger
+  than the one before.").
+- **The row prints a whole percent** ("92% of the step before", the page's figure), rounded once
+  from the ratio (core's `ofPreviousWhole`), and the readout and the table the tenth ("92.1%"), with
+  the share of the first step beside it, F-2 A's two shares. A step after one at 0 has no share of
+  the step before ("—").
+- **Enter, Space and a click call `step-press` only where it is listened for**, and are the
+  page's otherwise, as on the pie.
+- **The loading look is four centred bars that narrow**, X-9 A's bars for the rest drawn the
+  funnel's way.
+- **The label keys.** The page's `funnelOfPrevious`, `funnelOfFirst` and `funnelLarger` keep
+  their names (`funnelLarger` and `funnelSummary` gained a full stop); the page's `funnelStep`
+  ("{label}: {value}, {share} of the step before") is split into `funnelStepName` ("{label}:
+  {value}") and `funnelRowShare` ("{share} of the step before"), because the row prints the share
+  alone. Added beside them, in all six catalogues: `funnelStepHead` and `funnelValue` (the table's
+  heads; `valueLabel` names the value, "Jobs" on the page) and `funnelSummary`.
+
 ## Stage 26: block press in the availability grid's other views (`stage-26-availability-press.html`, 2026-12-25)
 
 **Status: approved on 2026-12-25.** The owner took every recommendation on the page (E-1 A,

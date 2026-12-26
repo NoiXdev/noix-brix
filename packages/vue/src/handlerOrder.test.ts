@@ -126,6 +126,7 @@ import CalendarHeatmap from './components/heatmap/CalendarHeatmap.vue';
 import MatrixHeatmap from './components/heatmap/MatrixHeatmap.vue';
 import BoxPlot from './components/distribution-chart/BoxPlot.vue';
 import Histogram from './components/distribution-chart/Histogram.vue';
+import FunnelChart from './components/funnel-chart/FunnelChart.vue';
 import TimelineRows from './components/timeline-rows/TimelineRows.vue';
 import GanttChart from './components/gantt-chart/GanttChart.vue';
 import Meter from './components/meter/Meter.vue';
@@ -2921,6 +2922,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
     'segmented-bar': 'A bar and a legend with no listener; a consumer listener lands on the root.',
     'distribution-chart':
         "Each root is a bare group: a consumer listener lands there alone. The marks' focus and pointerenter, their group's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice and the retry button are on internal elements no consumer listener reaches.",
+    'funnel-chart':
+        "The root is a bare group: a consumer listener lands there alone. The steps' focus, pointerenter and click, their group's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice and the retry button are on internal elements no consumer listener reaches.",
     heatmap:
         "Each root is a bare group: a consumer listener lands there alone. The cells' focus, pointerenter and click, their grid's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice, the table's buttons and the retry button are on internal elements no consumer listener reaches.",
     'sankey-chart':
@@ -3292,6 +3295,14 @@ describe('where a part has no own handler', () => {
                 h(Histogram, {
                     label: 'Bill amounts',
                     values: [12, 18, 22],
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+        },
+        'funnel-chart': {
+            funnel: () =>
+                h(FunnelChart, {
+                    label: 'From quote to paid',
+                    steps: [{ id: 'quoted', label: 'Quotes sent', value: 220 }],
                     ...onAll(NO_OWN_EVENTS),
                 }),
         },
@@ -3816,6 +3827,7 @@ describe('the families', () => {
             'file-preview',
             'form-field',
             'frames',
+            'funnel-chart',
             'heatmap',
             'icon',
             'json-viewer',

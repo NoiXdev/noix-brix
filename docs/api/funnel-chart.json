@@ -1,0 +1,284 @@
+{
+  "schema": 1,
+  "family": "funnel-chart",
+  "title": "Funnel chart",
+  "group": "Data",
+  "summary": "A funnel: how many reach each step of a sequence, a row per step.",
+  "playground": {
+    "vue": "/funnel-chart",
+    "react": "/funnel-chart"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "FunnelChart",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A funnel: how many reach each step of a sequence, a row per step in the caller's order (F-1 A). Each row holds the step's name in a column at the inline start, a `--primary` bar centred in the middle as wide as its share of the largest step (the first, in a funnel that narrows), the 10% `--primary` band from the bar before down to it, and its value with its share of the step before at the inline end (core's `funnelRows`). No text is drawn on a bar. A step larger than the one before is drawn as it is and said in the summary. The rows are HTML laid out by CSS, so nothing is measured: under 480px of the chart's own box (a container query, F-3 A) each step's name and value stand above a bar that starts at the inline start and spans the width at the largest step, and at the touch size a wide row is 44px, a rule of `control-size.css` on the row.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "steps",
+            "type": "FunnelStep[]",
+            "required": true,
+            "default": null,
+            "description": "The steps, in order, the first the widest.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the group, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "valueLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "What the value counts, in the readout and the table's head (\"Jobs\"); \"Value\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Turns a value into text; the number in `locale`, then `unit`, when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The unit written after a value the chart formats itself.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale numbers and shares are written in; the provided language (`createUiLanguage`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "The error's \"Try again\" was pressed.",
+            "source": "brix"
+          },
+          {
+            "name": "step-press",
+            "payload": "step: FunnelStep",
+            "description": "A step was pressed, by Enter, Space or a click.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["FunnelChartProps", "FunnelStep"],
+    "example": "<script setup lang=\"ts\">\nimport { FunnelChart, type FunnelStep } from '@noix-dev/brix-vue';\n\nconst steps: FunnelStep[] = [\n    { id: 'quoted', label: 'Quotes sent', value: 220 },\n    { id: 'accepted', label: 'Accepted', value: 164 },\n    { id: 'dropped-off', label: 'Bike dropped off', value: 151 },\n    { id: 'repaired', label: 'Repaired', value: 147 },\n    { id: 'paid', label: 'Paid', value: 139 },\n];\n</script>\n\n<template>\n    <FunnelChart :steps=\"steps\" label=\"From quote to paid\" value-label=\"Jobs\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "FunnelChart",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A funnel: how many reach each step of a sequence, a row per step in the caller's order (F-1 A). Each row holds the step's name in a column at the inline start, a `--primary` bar centred in the middle as wide as its share of the largest step (the first, in a funnel that narrows), the 10% `--primary` band from the bar before down to it, and its value with its share of the step before at the inline end (core's `funnelRows`). No text is drawn on a bar. A step larger than the one before is drawn as it is and said in the summary. The rows are HTML laid out by CSS, so nothing is measured: under 480px of the chart's own box (a container query, F-3 A) each step's name and value stand above a bar that starts at the inline start and spans the width at the largest step, and at the touch size a wide row is 44px, a rule of `control-size.css` on the row.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "steps",
+            "type": "FunnelStep[]",
+            "required": true,
+            "default": null,
+            "description": "The steps, in order, the first the widest.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the group, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "valueLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What the value counts, in the readout and the table's head (\"Jobs\"); \"Value\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Turns a value into text; the number in `locale`, then `unit`, when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The unit written after a value the chart formats itself.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale numbers and shares are written in; the provided language (`UiLanguageProvider`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onStepPress",
+            "type": "(step: FunnelStep) => void",
+            "required": false,
+            "default": null,
+            "description": "A step was pressed, by Enter, Space or a click; without it they are the page's.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The error's \"Try again\" was pressed; without it the error draws no button.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["FunnelChartProps", "FunnelStep"],
+    "example": "import { FunnelChart, type FunnelStep } from '@noix-dev/brix-react';\n\nconst steps: FunnelStep[] = [\n    { id: 'quoted', label: 'Quotes sent', value: 220 },\n    { id: 'accepted', label: 'Accepted', value: 164 },\n    { id: 'dropped-off', label: 'Bike dropped off', value: 151 },\n    { id: 'repaired', label: 'Repaired', value: 147 },\n    { id: 'paid', label: 'Paid', value: 139 },\n];\n\nexport function Example() {\n    return <FunnelChart steps={steps} label=\"From quote to paid\" valueLabel=\"Jobs\" />;\n}\n"
+  }
+}

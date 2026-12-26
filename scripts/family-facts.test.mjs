@@ -91,6 +91,7 @@ describe('familyFacts, over the real tree', () => {
             'filter-check-menu',
             'form-field',
             'frames',
+            'funnel-chart',
             'gantt-chart',
             'heatmap',
             'icon-picker',

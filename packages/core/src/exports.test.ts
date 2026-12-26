@@ -428,6 +428,15 @@ describe('package exports', () => {
         expect(Object.keys(barrel.DISTRIBUTION_CHART_LABELS)).toHaveLength(23);
     });
 
+    it("offers the funnel's rows, layout and labels from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of ['funnelRows', 'funnelChartLayout']) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect('FUNNEL_RING_OFFSET' in barrel).toBe(false);
+        expect(Object.keys(barrel.FUNNEL_CHART_LABELS)).toHaveLength(16);
+    });
+
     it("offers the meter's shares, leading options, reading and labels from the barrel", async () => {
         const barrel = await import('./index');
         for (const name of ['leadingIndexes', 'meterShares', 'readMeter']) {

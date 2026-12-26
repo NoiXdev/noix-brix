@@ -76,6 +76,7 @@ import {
     FrameListDetail,
     FrameSidebar,
     FrameSplit,
+    FunnelChart,
     Histogram,
     IconPicker,
     IdleTimer,
@@ -713,6 +714,10 @@ function noop(): void {}
     <FrameSplit v-bind="need(FrameSplit)" title="x" />
     <FrameSplit v-bind="need(FrameSplit)" @click="noop" />
     <FrameSplit v-bind="need(FrameSplit)" @focus="noop" />
+    <FunnelChart v-bind="need(FunnelChart)" id="x" />
+    <FunnelChart v-bind="need(FunnelChart)" title="x" />
+    <FunnelChart v-bind="need(FunnelChart)" @click="noop" />
+    <FunnelChart v-bind="need(FunnelChart)" @focus="noop" />
     <GanttChart v-bind="need(GanttChart)" id="x" />
     <GanttChart v-bind="need(GanttChart)" title="x" />
     <GanttChart v-bind="need(GanttChart)" @click="noop" />

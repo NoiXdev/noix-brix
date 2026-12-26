@@ -852,6 +852,18 @@ describe('control size CSS beside a page density', () => {
         expect(Math.round(34 * 1.3847)).toBeGreaterThanOrEqual(44);
     });
 
+    it("pins the funnel's touch row, a rule on the row that no script reads", () => {
+        const declared = rules
+            .filter((rule) =>
+                rule.selectors.includes(
+                    "[data-brix-control-size='touch'] [data-slot='funnel-chart-step']",
+                ),
+            )
+            .flatMap((rule) => rule.declarations.map((d) => [d.property, d.value]));
+        expect(Object.fromEntries(declared)).toEqual({ 'min-height': '2.75rem' });
+        expect(css).not.toContain('--brix-funnel-row');
+    });
+
     it("pins the message list box's touch rules, a part density never sets", () => {
         // Density sets a message row's padding, type, line gap, date and marker glyphs; the touch
         // rules set the row's box, its size and its tick. Neither names a part the other sets.
