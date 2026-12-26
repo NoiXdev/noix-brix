@@ -1221,6 +1221,16 @@ The overlap's words are plain `--destructive` on the page, and a day cell's inse
 `--ring` against a card and against `--muted` (4.09 and 3.76 at worst, noix light), entries already.
 Figures are the gate's own, indicator path, in all three themes and both dark preludes.
 
+**No new entry arrived with the availability grid's block press.** A day's 14px entries and a
+phone's bar blocks keep their solid fills, the entries the status dot's and the radio circle's
+entries against the card; their outset ring is the recipe's against its gap (4.09 at worst, noix
+light) and against `--muted` (3.76). "+n" is `--primary-on-wash` plain on the card (5.79 at
+worst, noix light) and on `--muted` (5.32). A phone's pressed ring is `--primary` against the
+card (5.79) and against `--muted` (5.32) across its 1px `--card` gap. A titled colour or pair
+block in the hours sits on an opaque plate of its 10% wash over the card under the derived ink or
+the pair's ink, outlined in the mark or the wash: the calendar view's pairing, held by the
+derivation or by the pair's owner, and no entry.
+
 **One more family, and no new entry, arrived with the timeline rows.** Its box is a card, and
 everything it draws there was an entry already and names it as a site. A block takes the badge's
 tone on the card: the title and the time are each tone's on-wash ink on its 10% wash (warning 6.94,
@@ -2289,8 +2299,8 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Twenty-two kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **sixty-four declarations**, out of
-the **one hundred and forty-four** lines that grep prints. Three more are declarations but not of a
+site keep `ring-2 ring-inset`, with no offset and no gap — **sixty-five declarations**, out of
+the **one hundred and forty-five** lines that grep prints. Three more are declarations but not of a
 focus ring: the board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`,
 `BOARD_COLUMN_OVER`), an edge, the calendar view's tentative dot
 (`calendar-view/calendarClasses.ts`, `CALENDAR_DOT_TENTATIVE`), a 1.5px ring that draws the dot
@@ -2350,9 +2360,10 @@ which is exactly why the ring is there. Measured inset against the row's own was
 the owner's palette decision of 2026-12-25 darkened that theme's `--ring`); against the popover
 beyond the row, **4.09–12.11**.
 
-**The third kind is a control inside a popover panel, and it is nineteen declarations in six
+**The third kind is a control inside a popover panel, and it is twenty declarations in seven
 families** (the slice that added the colour, icon and time pickers, slice G's column menu, the
-notification list's panel, the time picker's footer, and the task list):
+notification list's panel, the time picker's footer, the task list, and the availability grid's
+day list):
 `ColourPicker.vue`'s
 listbox, its "Custom" disclosure and its "No colour" entry;
 `TimePicker.vue`'s option rows; `IconPicker.vue`'s search field, which draws it behind
@@ -2373,6 +2384,11 @@ and a row's action buttons, three declarations: the list is drawn in `TaskTray`'
 whose rows reach its edges and whose grouped region scrolls, and keeps the same inset ring where a
 caller docks it, so it reads as one thing wherever it sits (a hovered action's `--accent` under the
 ring is the command palette's entry, 3.61 at worst in noix light); and
+`availability-grid/availabilityGridClasses.ts`'s day list row (`AVAILABILITY_MORE_ROW`), one
+declaration: a crowded day's "+n" opens the calendar view's "+n more" panel restated, whose rows
+are buttons that sit edge to edge in `PopoverPanel`'s scrolling panel (a hovered row's 50%
+`--muted` wash under the ring is the activatable row's entry over a card, 3.94 at worst in noix
+light, which the shipped themes' `--popover` equals); and
 `TimePicker.vue`'s clock button, which is the one with a reason of its own, below. The
 panel (`PopoverPanel`) is `overflow-y-auto` with `p-2`, and a scrolling axis clips the other one
 too; inside it the time columns (`overflow-auto`, no padding) and the symbol list (`p-0.5`, 2px)
@@ -2580,9 +2596,9 @@ it on the drop wash, the data table's drop-mark entry, enforced at 3.55 in noix 
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and forty-two** lines: **sixty-four**
+`grep -rn ring-inset packages/react/src` prints **one hundred and forty-three** lines: **sixty-five**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
-kind's six, the third kind's nineteen, one each of the fourth to the eighth, the ninth's
+kind's six, the third kind's twenty, one each of the fourth to the eighth, the ninth's
 two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two, the sixteenth's three, the seventeenth's one, the eighteenth's one, the nineteenth's one, the twentieth's one, the twenty-first's one and the twenty-second's one), the board tray's over-limit edge, the calendar view's tentative dot and a muted conversation's outlined count, which are not focus rings, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
 docblock in `AutoFillDialog.tsx`) and **seventy-two** lines in the suites, four of them in
@@ -2744,7 +2760,15 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   and ArrowDown go to the nearest row holding a block, at the block closest in time, and whose
   Home and End go to the row's ends. `AvailabilityGrid`'s blocks, given `onBlockPress`, are the
   same tab stop with the same keys (core's `timelineFocusKey` and `timelineFocusMove`), in both
-  packages, and Enter presses a block once however long it is held.
+  packages, in the hours and on a phone's bars, where the blocks are buttons and a tap within
+  20px of one (capped at a third of the free gap, across a closure too) presses it; Enter
+  presses a block once however long it is held. In the day columns a day's blocks are inner
+  tab stops of the day, not a stop of their own: Tab from the stop's day walks that day's
+  entries and its "+n", then leaves the grid, Escape on one returns to its day, the arrows on
+  an entry move nothing, and the stop follows the focus, so a day whose entry or "+n" takes
+  it becomes the stop. The "+n" list's rows wrap under ArrowUp and ArrowDown (core's
+  `movePanelFocus`), a press on one closes the list, and Escape in it closes the list and
+  returns to "+n", also where a portal target of `null` draws it inside the day.
   A windowed `DataTable`'s rows (`virtual`) clamp under `PageUp` and `PageDown` as under the
   arrows, moving by the rows that fit under the header, and every one of those keys reaches a row
   that is not drawn, which is scrolled into view, drawn and focused, in both packages. The page
@@ -3254,8 +3278,10 @@ code:
   shell: `FilterCheckMenu` closes on Tab, `TimePicker` without `footer` keeps Tab and Shift+Tab,
   cancelled, on its one stop (with `footer` its stops are the column's one, Clear and Done, and
   the loop takes Tab on Done and Shift+Tab on the column), `TaskTray` moves focus through its
-  panel's controls with ArrowDown and ArrowUp, wrapping, and leaves Tab to the shell's loop, and
-  the other popover families loop focus inside the panel, each as its Vue twin does. `panelTabTarget` and `tabStops` (`packages/core/src/panelTabLoop.ts`)
+  panel's controls with ArrowDown and ArrowUp, wrapping, and leaves Tab to the shell's loop, as
+  `AvailabilityGrid`'s day list does over its rows (a row's Escape is left to the panel, which
+  returns to "+n"), and the other popover families loop focus inside the panel, each as its
+  Vue twin does. `panelTabTarget` and `tabStops` (`packages/core/src/panelTabLoop.ts`)
   are the Tab loop a panel with a region of controls beside its rows draws (`UserMenu` with
   `content`), because neither menu engine gives one. The toast's clock is the same kind of helper: `toastClockLength` and `startToastClock`
   are in `packages/core/src/toastClock.ts`, and both `ToastHost`s draw their countdown from it.
