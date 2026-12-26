@@ -4656,6 +4656,13 @@
             "description": "The labels the Gantt chart family reads, with their English defaults."
           },
           {
+            "name": "HEATMAP_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the heatmap family reads, with their English defaults."
+          },
+          {
             "name": "ICON_PICKER_LABELS",
             "kind": "constant",
             "signature": null,
@@ -5143,6 +5150,7 @@
           "FormFieldLabels",
           "FramesLabels",
           "GanttChartLabels",
+          "HeatmapLabels",
           "IconPickerLabels",
           "ImageCropDialogUiLabels",
           "ImageUploadUiLabels",
@@ -7741,6 +7749,150 @@
           }
         ],
         "types": ["PieChartLayout", "PieChartPart", "PieSliceShape"]
+      },
+      {
+        "id": "heatmap",
+        "title": "Heatmap",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "calendarHeatmapKeyAction",
+            "kind": "function",
+            "signature": "(event: ChartMarkKeyEvent, index: number, layout: CalendarHeatmapLayout, rtl?: boolean) => ChartMarkAction | null",
+            "value": null,
+            "description": "What a key does on a calendar heatmap, a grid of weeks by weekdays that clamps on both axes (stage 25, H; \"Keyboard ends\"): ArrowUp and ArrowDown move a day within its week and stay at the week's first and last row; ArrowLeft and ArrowRight move a week in the reading direction (`rtl`) and stay where the next week has no such day; PageUp and PageDown move to the same date a month before or after, the month's last day when it is shorter, and to the range's first or last day past it; Home and End go to the range's first and last day. A key at an end still moves, to the day it is on. Escape, Enter and Space as on the matrix (`heatmapKeyAction`). `index` is the held day's place in the range, `-1` for none, from which every key starts at the last day. Any key with Alt, Ctrl or Meta is the browser's (`null`)."
+          },
+          {
+            "name": "calendarHeatmapWeeks",
+            "kind": "function",
+            "signature": "(start: string, end: string, weekStart?: number) => CalendarHeatmapLayout | null",
+            "value": null,
+            "description": "A calendar heatmap's days from `start` to `end`, both 'YYYY-MM-DD' and both inclusive, as weeks (the columns) of weekdays (the rows), the first row at `weekStart` (0 Sunday to 6 Saturday, 1 when not a whole number in that range). A month is named above the week its first day falls in, and the range's own first month above the first week, unless the next month's name would start within three weeks of it. `null` when either end does not read as a real date or `start` is after `end`. Day numbers are UTC, so a day is the same on every server and every client."
+          },
+          {
+            "name": "HEATMAP_CELL_HEIGHT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "26",
+            "description": "A matrix cell's height."
+          },
+          {
+            "name": "HEATMAP_CELL_RADIUS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "3",
+            "description": "The corner radius of a matrix cell."
+          },
+          {
+            "name": "HEATMAP_CELL_WIDTH",
+            "kind": "constant",
+            "signature": "number",
+            "value": "34",
+            "description": "A matrix cell's width."
+          },
+          {
+            "name": "HEATMAP_DAY_RADIUS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "2",
+            "description": "The corner radius of a calendar day."
+          },
+          {
+            "name": "HEATMAP_DAY_SIZE",
+            "kind": "constant",
+            "signature": "number",
+            "value": "12",
+            "description": "A calendar day's side."
+          },
+          {
+            "name": "HEATMAP_EDGE",
+            "kind": "constant",
+            "signature": "number",
+            "value": "3",
+            "description": "The room round the cells for the focus ring: its 1px gap and its 2px stroke."
+          },
+          {
+            "name": "HEATMAP_GAP",
+            "kind": "constant",
+            "signature": "number",
+            "value": "3",
+            "description": "The ground left between two cells."
+          },
+          {
+            "name": "HEATMAP_RING_OFFSET",
+            "kind": "constant",
+            "signature": "number",
+            "value": "2",
+            "description": "The focus ring's middle, past a cell's edge: the 1px gap and half of the 2px ring."
+          },
+          {
+            "name": "HEATMAP_STEPS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "4",
+            "description": "The steps of the sequential scale above zero, the contract's `sequential` ramp."
+          },
+          {
+            "name": "HEATMAP_TOP",
+            "kind": "constant",
+            "signature": "number",
+            "value": "18",
+            "description": "The room above the cells for the month or the column names."
+          },
+          {
+            "name": "heatmapKeyAction",
+            "kind": "function",
+            "signature": "(event: ChartMarkKeyEvent, index: number, grid: { rows: number; columns: number; }, rtl?: boolean) => ChartMarkAction | null",
+            "value": null,
+            "description": "What a key does on a matrix heatmap, a grid that clamps on both axes (stage 25, H; \"Keyboard ends\"): the arrows move a cell, ArrowLeft and ArrowRight in the reading direction (`rtl`), and stay at an edge; Home and End go to the row's ends, and with Ctrl to the first and the last cell, the numeric keypad's keys. A key at an edge still moves, to the cell it is on, so the caller can prevent its default. Escape lets go of the cell it holds; Enter or Space presses it, once however long it is held (a repeat is `held`). `index` is the held cell, row-major, `-1` for none, from which every key starts at the first cell. An arrow with Ctrl, and any key with Alt or Meta, is the browser's (`null`), and so is any key on an empty grid and Escape with nothing held."
+          },
+          {
+            "name": "heatmapStep",
+            "kind": "function",
+            "signature": "(value: HeatmapValue, scale: HeatmapScale) => number",
+            "value": null,
+            "description": "A value's step on `scale`: `-1` for no data (`null`, or anything not a finite number), `0` for zero and under, and 1 to 4 above it, the first step whose bound the value does not pass."
+          },
+          {
+            "name": "heatmapStepRange",
+            "kind": "function",
+            "signature": "(step: number, scale: HeatmapScale) => { from: number; to: number; } | null",
+            "value": null,
+            "description": "The values a step holds, as the readout prints them (\"Step: 5 to 6 of 9\"): above the bound below it, up to its own. With whole numbers both ends are whole (the next number above the bound below, and its own bound rounded down), so equal ranges of 9 read 1 to 2, 3 to 4, 5 to 6 and 7 to 9; otherwise they are the bounds themselves. Neither end passes the largest value, so a threshold above the data reads up to it (\"Step: 1 to 1 of 1\"). `null` for a step outside 1 to 4."
+          },
+          {
+            "name": "heatmapSteps",
+            "kind": "function",
+            "signature": "(values: Iterable<HeatmapValue>, thresholds?: readonly number[]) => HeatmapScale",
+            "value": null,
+            "description": "The scale's steps for `values` (stage 25, H-3 A). Zero stands apart; above it are four steps, equal ranges of the largest value (with a largest value of 9: up to 2.25, 4.5, 6.75 and 9), or, with `thresholds`, the caller's three upper bounds and then the largest value. Thresholds are used only when there are exactly three, finite, above 0 and rising; otherwise the ranges are equal. A bound is inclusive: with thresholds `[2, 4, 6]` a 2 is the first step and a 7 the fourth."
+          },
+          {
+            "name": "matrixHeatmapCells",
+            "kind": "function",
+            "signature": "(rows: number, columns: number) => MatrixHeatmapLayout",
+            "value": null,
+            "description": "A matrix heatmap's cells, `rows` by `columns`, row-major, and the drawing's size."
+          },
+          {
+            "name": "matrixHeatmapLabelEvery",
+            "kind": "function",
+            "signature": "(labels: readonly string[], fontSize?: number) => number",
+            "value": null,
+            "description": "Every how many columns a matrix names one, so that its names do not run into each other: the longest name's width estimated from its characters (never measured, so a server and a client agree) against a column's pitch."
+          }
+        ],
+        "types": [
+          "CalendarHeatmapDay",
+          "CalendarHeatmapLayout",
+          "CalendarHeatmapMonth",
+          "HeatmapPlace",
+          "HeatmapScale",
+          "HeatmapValue",
+          "MatrixHeatmapCell",
+          "MatrixHeatmapLayout"
+        ]
       },
       {
         "id": "meter",

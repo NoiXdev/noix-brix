@@ -1,0 +1,20 @@
+{
+  "chartShowChart": "Grafic",
+  "chartShowTable": "Tabel",
+  "chartViewLabel": "Afișează ca",
+  "chartEmptyTitle": "Nu există date",
+  "chartLoading": "Se încarcă graficul",
+  "chartTableCaption": "{label}: datele",
+  "heatmapLess": "Mai puțin",
+  "heatmapMore": "Mai mult",
+  "heatmapNoData": "Fără date",
+  "heatmapDay": "{date}: {value}",
+  "heatmapCell": "{row}, {column}: {value}",
+  "heatmapCellHeading": "{row}, {column}",
+  "heatmapStep": "Treapta: de la {from} la {to} din {max}",
+  "heatmapSummary": "De la {start} la {end}, zile cu date: {count}",
+  "heatmapMatrixSummary": "Rânduri: {rows}, coloane: {columns}, cea mai mare valoare: {max}",
+  "heatmapDate": "Zi",
+  "heatmapValue": "Valoare",
+  "statTileRetry": "Încercați din nou"
+}

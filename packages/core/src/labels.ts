@@ -72,6 +72,7 @@ import { SEARCH_SELECT_LABELS } from './labels/search-select';
 import { SECTION_NAV_LABELS } from './labels/section-nav';
 import { SEGMENTED_BAR_LABELS } from './labels/segmented-bar';
 import { PIE_CHART_LABELS } from './labels/pie-chart';
+import { HEATMAP_LABELS } from './labels/heatmap';
 import { METER_LABELS } from './labels/meter';
 import { PROGRESS_BAR_LABELS } from './labels/progress-bar';
 import { TASK_LIST_LABELS } from './labels/task-list';
@@ -370,6 +371,28 @@ export interface UiLabels {
      * number; `{labels}`, by a comma.
      */
     pieChartLeftOut: string;
+    /** The word before a heatmap key's lightest step. */
+    heatmapLess: string;
+    /** The word after a heatmap key's darkest step. */
+    heatmapMore: string;
+    /** What a heatmap says of a day or a cell with no data, in its name, readout, table and key. */
+    heatmapNoData: string;
+    /** A calendar heatmap's day as it is read; `{date}` (written out), `{value}` (formatted). */
+    heatmapDay: string;
+    /** A matrix heatmap's cell as it is read; `{row}`, `{column}` (their names), `{value}`. */
+    heatmapCell: string;
+    /** The heading of a matrix heatmap cell's readout; `{row}`, `{column}`, their names. */
+    heatmapCellHeading: string;
+    /** The step a heatmap's value falls in, in its readout; `{from}`, `{to}`, `{max}`. */
+    heatmapStep: string;
+    /** A calendar heatmap's computed summary; `{start}`, `{end}` (written out), `{count}`. */
+    heatmapSummary: string;
+    /** A matrix heatmap's computed summary; `{rows}`, `{columns}` (counts), `{max}` (formatted). */
+    heatmapMatrixSummary: string;
+    /** The head of a calendar heatmap table's day column. */
+    heatmapDate: string;
+    /** The heatmaps' value: their readout's row and a calendar table's value column. */
+    heatmapValue: string;
     /** A meter's value as it is read, after its name; `{value}` (with its unit), `{share}`. */
     meterValueText: string;
     /** The word on a meter list's leading option, read in that option's name as well. */
@@ -2981,6 +3004,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SPARKLINE_LABELS,
     ...SEGMENTED_BAR_LABELS,
     ...PIE_CHART_LABELS,
+    ...HEATMAP_LABELS,
     ...METER_LABELS,
     ...PROGRESS_BAR_LABELS,
     ...TASK_LIST_LABELS,

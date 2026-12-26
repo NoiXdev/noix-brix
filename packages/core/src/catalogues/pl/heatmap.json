@@ -1,0 +1,20 @@
+{
+  "chartShowChart": "Wykres",
+  "chartShowTable": "Tabela",
+  "chartViewLabel": "Pokaż jako",
+  "chartEmptyTitle": "Brak danych",
+  "chartLoading": "Wczytywanie wykresu",
+  "chartTableCaption": "{label}: dane",
+  "heatmapLess": "Mniej",
+  "heatmapMore": "Więcej",
+  "heatmapNoData": "Brak danych",
+  "heatmapDay": "{date}: {value}",
+  "heatmapCell": "{row}, {column}: {value}",
+  "heatmapCellHeading": "{row}, {column}",
+  "heatmapStep": "Poziom: od {from} do {to} z {max}",
+  "heatmapSummary": "Od {start} do {end}, dni z danymi: {count}",
+  "heatmapMatrixSummary": "Wiersze: {rows}, kolumny: {columns}, najwyższa wartość: {max}",
+  "heatmapDate": "Dzień",
+  "heatmapValue": "Wartość",
+  "statTileRetry": "Spróbuj ponownie"
+}

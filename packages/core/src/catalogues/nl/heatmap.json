@@ -1,0 +1,20 @@
+{
+  "chartShowChart": "Grafiek",
+  "chartShowTable": "Tabel",
+  "chartViewLabel": "Weergeven als",
+  "chartEmptyTitle": "Geen gegevens",
+  "chartLoading": "Grafiek wordt geladen",
+  "chartTableCaption": "{label}: de gegevens",
+  "heatmapLess": "Minder",
+  "heatmapMore": "Meer",
+  "heatmapNoData": "Geen gegevens",
+  "heatmapDay": "{date}: {value}",
+  "heatmapCell": "{row}, {column}: {value}",
+  "heatmapCellHeading": "{row}, {column}",
+  "heatmapStep": "Stap: {from} tot {to} van {max}",
+  "heatmapSummary": "{start} tot {end}, dagen met gegevens: {count}",
+  "heatmapMatrixSummary": "Rijen: {rows}, kolommen: {columns}, hoogste waarde: {max}",
+  "heatmapDate": "Dag",
+  "heatmapValue": "Waarde",
+  "statTileRetry": "Opnieuw proberen"
+}
