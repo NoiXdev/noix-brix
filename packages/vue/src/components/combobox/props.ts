@@ -34,4 +34,10 @@ export interface ComboboxProps<T extends string | number = number> {
      * compared trimmed and folded as the search folds (case, accents and `ß`).
      */
     creatable?: boolean;
+    /**
+     * Draws the clear button while a value is chosen; `true` by default. `false` is for a field
+     * that always holds a value: no clear button and no Tab stop for one, nothing reports `null`,
+     * and a chevron at the field's end shows that it opens a list.
+     */
+    clearable?: boolean;
 }

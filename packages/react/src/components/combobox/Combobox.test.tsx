@@ -1209,3 +1209,111 @@ describe('Combobox: a pick, a clear or a create cancels the search on its way', 
         expect(onSearch).toHaveBeenLastCalledWith('Pri');
     });
 });
+
+describe('Combobox: clearable', () => {
+    const chevron = (): HTMLElement | null =>
+        document.querySelector<HTMLElement>('[data-slot="combobox-chevron"]');
+
+    it('draws the clear button and no chevron by default', () => {
+        render(<Combobox value={2} options={options} />);
+        expect(screen.getByRole('button', { name: 'Clear selection' })).toBeTruthy();
+        expect(chevron()).toBeNull();
+    });
+
+    it('with clearable off draws no clear button, no Tab stop for one, and reports no null', () => {
+        const onValueChange = vi.fn();
+        render(
+            <Combobox
+                defaultValue={2}
+                options={options}
+                clearable={false}
+                onValueChange={onValueChange}
+            />,
+        );
+        expect(screen.queryAllByRole('button')).toHaveLength(0);
+        expect(input().getAttribute('clearable')).toBeNull();
+        key('ArrowDown');
+        fireEvent.click(option(1));
+        expect(onValueChange.mock.calls).toEqual([[1]]);
+    });
+
+    it('with clearable off draws the search select chevron, hidden, with or without a value', () => {
+        const { rerender } = render(<Combobox value={null} options={options} clearable={false} />);
+        expect(chevron()!.getAttribute('aria-hidden')).toBe('true');
+        expect(chevron()!.className).toBe('shrink-0 text-muted-foreground');
+        expect(chevron()!.querySelector('svg')).not.toBeNull();
+        rerender(<Combobox value={2} options={options} clearable={false} />);
+        expect(chevron()).not.toBeNull();
+    });
+
+    it('opens the list on a press on the chevron and keeps the focus in the input', () => {
+        render(<Host clearable={false} defaultValue={2} />);
+        input().focus();
+        key('Escape');
+        expect(input().getAttribute('aria-expanded')).toBe('false');
+
+        const allowed = fireEvent.mouseDown(chevron()!);
+        expect(allowed).toBe(false);
+        expect(input().getAttribute('aria-expanded')).toBe('true');
+        expect(document.activeElement).toBe(input());
+    });
+
+    it('shuts the open list on a second press on the chevron, the focus kept', () => {
+        render(<Host clearable={false} defaultValue={2} />);
+        fireEvent.mouseDown(chevron()!);
+        expect(input().getAttribute('aria-expanded')).toBe('true');
+        fireEvent.mouseDown(chevron()!);
+        expect(input().getAttribute('aria-expanded')).toBe('false');
+        expect(document.activeElement).toBe(input());
+    });
+
+    it('opens the list from a field that does not hold the focus, and moves the focus there', () => {
+        render(<Host clearable={false} />);
+        expect(document.activeElement).not.toBe(input());
+        fireEvent.mouseDown(chevron()!);
+        expect(input().getAttribute('aria-expanded')).toBe('true');
+        expect(document.activeElement).toBe(input());
+    });
+
+    it('with clearable off keeps the value when text typed over it is left behind', () => {
+        const onValueChange = vi.fn();
+        render(
+            <Combobox
+                defaultValue={2}
+                options={options}
+                clearable={false}
+                onValueChange={onValueChange}
+            />,
+        );
+        input().focus();
+        fireEvent.change(input(), { target: { value: 'Tomas Riveraxyz' } });
+        fireEvent.blur(input(), { relatedTarget: null });
+        expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it('picks through the chevron with defaultValue and no onValueChange', () => {
+        render(<Combobox defaultValue={2} options={options} clearable={false} />);
+        fireEvent.mouseDown(chevron()!);
+        fireEvent.click(option(3));
+        expect(input().value).toBe('Priya Nair');
+    });
+
+    it('opens nothing on a press on the chevron while disabled', () => {
+        render(<Combobox value={2} options={options} clearable={false} disabled />);
+        fireEvent.mouseDown(chevron()!);
+        expect(input().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('takes a glyph of its own for the chevron', () => {
+        render(
+            <Combobox
+                value={null}
+                options={options}
+                clearable={false}
+                chevronIcon={<i data-testid="own-chevron" />}
+            />,
+        );
+        expect(screen.getByTestId('own-chevron')).toBeTruthy();
+        expect(chevron()!.querySelector('svg')).toBeNull();
+    });
+});

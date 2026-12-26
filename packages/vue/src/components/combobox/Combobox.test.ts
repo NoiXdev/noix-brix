@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { provideUiLabels } from '../../labels';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, nextTick } from 'vue';
 import Combobox from './Combobox.vue';
 
 const options = [
@@ -838,5 +838,92 @@ describe('Combobox: a pick, a clear or a create cancels the search on its way', 
         vi.advanceTimersByTime(300);
 
         expect(wrapper.emitted('search')).toEqual([['Pri']]);
+    });
+});
+
+describe('Combobox: clearable', () => {
+    it('draws the clear button and no chevron by default', () => {
+        const wrapper = mountInDocument({ modelValue: 2 });
+        expect(wrapper.find('[data-slot="combobox-clear"]').exists()).toBe(true);
+        expect(wrapper.find('[data-slot="combobox-chevron"]').exists()).toBe(false);
+    });
+
+    it('with clearable off draws no clear button, no Tab stop for one, and reports no null', async () => {
+        const wrapper = mountInDocument({ modelValue: 2, clearable: false });
+        expect(wrapper.find('[data-slot="combobox-clear"]').exists()).toBe(false);
+        expect(wrapper.findAll('button')).toHaveLength(0);
+        expect(wrapper.find('[aria-label="Clear selection"]').exists()).toBe(false);
+        await wrapper.get('[role="combobox"]').trigger('keydown', { key: 'ArrowDown' });
+        await wrapper.get('[data-testid="combobox-option-1"]').trigger('click');
+        expect(wrapper.emitted('update:modelValue')).toEqual([[1]]);
+    });
+
+    it('with clearable off draws the search select chevron, hidden, with or without a value', async () => {
+        const wrapper = mountInDocument({ modelValue: null, clearable: false });
+        const chevron = wrapper.get('[data-slot="combobox-chevron"]');
+        expect(chevron.attributes('aria-hidden')).toBe('true');
+        expect(chevron.classes()).toEqual(['shrink-0', 'text-muted-foreground']);
+        expect(chevron.find('svg').exists()).toBe(true);
+        await wrapper.setProps({ modelValue: 2 });
+        expect(wrapper.find('[data-slot="combobox-chevron"]').exists()).toBe(true);
+    });
+
+    it('opens the list on a press on the chevron and keeps the focus in the input', async () => {
+        const wrapper = mountInDocument({ modelValue: 2, clearable: false });
+        const input = wrapper.get('[role="combobox"]');
+        (input.element as HTMLInputElement).focus();
+        await input.trigger('keydown', { key: 'Escape' });
+        expect(input.attributes('aria-expanded')).toBe('false');
+
+        const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+        wrapper.get('[data-slot="combobox-chevron"]').element.dispatchEvent(press);
+        await nextTick();
+        expect(press.defaultPrevented).toBe(true);
+        expect(input.attributes('aria-expanded')).toBe('true');
+        expect(document.activeElement).toBe(input.element);
+    });
+
+    it('shuts the open list on a second press on the chevron, the focus kept', async () => {
+        const wrapper = mountInDocument({ modelValue: 2, clearable: false });
+        const input = wrapper.get('[role="combobox"]');
+        const chevron = wrapper.get('[data-slot="combobox-chevron"]');
+        await chevron.trigger('mousedown');
+        expect(input.attributes('aria-expanded')).toBe('true');
+        await chevron.trigger('mousedown');
+        expect(input.attributes('aria-expanded')).toBe('false');
+        expect(document.activeElement).toBe(input.element);
+    });
+
+    it('opens the list from a field that does not hold the focus, and moves the focus there', async () => {
+        const wrapper = mountInDocument({ modelValue: null, clearable: false });
+        const input = wrapper.get('[role="combobox"]');
+        expect(document.activeElement).not.toBe(input.element);
+        await wrapper.get('[data-slot="combobox-chevron"]').trigger('mousedown');
+        expect(input.attributes('aria-expanded')).toBe('true');
+        expect(document.activeElement).toBe(input.element);
+    });
+
+    it('with clearable off keeps the value when text typed over it is left behind', async () => {
+        const wrapper = mountInDocument({ modelValue: 2, clearable: false });
+        const input = wrapper.get('[role="combobox"]');
+        (input.element as HTMLInputElement).focus();
+        await input.setValue('Tomas Riveraxyz');
+        await wrapper.get('[data-slot="combobox"]').trigger('focusout', { relatedTarget: null });
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    });
+
+    it('opens nothing on a press on the chevron while disabled', async () => {
+        const wrapper = mountInDocument({ modelValue: 2, clearable: false, disabled: true });
+        await wrapper.get('[data-slot="combobox-chevron"]').trigger('mousedown');
+        expect(wrapper.get('[role="combobox"]').attributes('aria-expanded')).toBe('false');
+    });
+
+    it('takes a glyph of its own for the chevron', () => {
+        const wrapper = mount(Combobox, {
+            props: { modelValue: null, options, clearable: false },
+            slots: { 'chevron-icon': () => h('i', { 'data-testid': 'own-chevron' }) },
+        });
+        expect(wrapper.find('[data-testid="own-chevron"]').exists()).toBe(true);
+        expect(wrapper.find('[data-slot="combobox-chevron"] svg').exists()).toBe(false);
     });
 });

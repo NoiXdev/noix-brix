@@ -5,7 +5,7 @@ import { onClickOutside, useDebounceFn } from '@vueuse/core';
 import { computed, nextTick, ref, useAttrs, useId, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
-import { XIcon } from '../icon';
+import { ChevronDownIcon, XIcon } from '../icon';
 import { OPTION_CREATE, OPTION_CREATE_ACTIVE } from '../search-select/optionRowClasses';
 import type { FieldPassThrough } from '../../lib/passThrough';
 import type { ComboboxProps } from './props';
@@ -26,6 +26,10 @@ import type { ComboboxProps } from './props';
  * With `creatable`, a typed term that names no option is offered as a last row, the search
  * select's quick-create row: choosing it reports `create` with the trimmed term and closes the
  * list. The component only reports: it adds nothing to `options` and does not change the value.
+ *
+ * `clearable` (`true` by default) draws a clear button while a value is chosen. With `false` the
+ * field has none and reports no `null`, and draws the search select's chevron at its end in its
+ * place, hidden from assistive technology; a press on it opens the list.
  *
  * `id` and `aria-describedby` land on the input — which is what a `FormField` hands its
  * control — and `class` on the outer box.
@@ -51,6 +55,7 @@ const props = withDefaults(
         loading: false,
         disabled: false,
         creatable: false,
+        clearable: true,
     },
 );
 const emit = defineEmits<{
@@ -70,6 +75,8 @@ const emit = defineEmits<{
 defineSlots<{
     /** The glyph on the clear button. Defaults to the package's own cross. */
     'clear-icon'?: () => unknown;
+    /** The glyph on the chevron drawn with `clearable` off. Defaults to the package's own. */
+    'chevron-icon'?: () => unknown;
 }>();
 
 const labels = useFamilyLabels(COMBOBOX_LABELS);
@@ -187,6 +194,25 @@ function clear(): void {
     term.value = '';
     // The button disappears with the value; keep the keyboard where it was.
     input.value?.focus();
+}
+
+/**
+ * A press on the chevron opens the list and keeps the focus in the input, also where the input
+ * already holds it with the list shut (after Escape), which a focus alone would not reopen. A
+ * press while the list is open shuts it.
+ */
+function onChevronMousedown(event: MouseEvent): void {
+    event.preventDefault();
+    if (props.disabled) {
+        return;
+    }
+    // A second press shuts the list again, as the search select's trigger does.
+    if (open.value) {
+        close();
+        return;
+    }
+    input.value?.focus();
+    show();
 }
 
 function move(to: number): void {
@@ -344,7 +370,7 @@ watch(
                 @keydown="onKeydown"
             />
             <button
-                v-if="props.modelValue !== null && !props.disabled"
+                v-if="props.clearable && props.modelValue !== null && !props.disabled"
                 data-slot="combobox-clear"
                 type="button"
                 :aria-label="labels.clearSelection"
@@ -355,6 +381,18 @@ watch(
                     <XIcon />
                 </slot>
             </button>
+            <!-- The search select's chevron, drawn where the field can never be cleared. -->
+            <span
+                v-if="!props.clearable"
+                data-slot="combobox-chevron"
+                aria-hidden="true"
+                class="shrink-0 text-muted-foreground"
+                @mousedown="onChevronMousedown"
+            >
+                <slot name="chevron-icon">
+                    <ChevronDownIcon />
+                </slot>
+            </span>
         </div>
         <ul
             v-if="showsList"

@@ -91,6 +91,15 @@
             "description": "Offers a quick-create row for a typed term that matches no option's label exactly, compared trimmed and folded as the search folds (case, accents and `ß`).",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "clearable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the clear button while a value is chosen; `true` by default. `false` is for a field that always holds a value: no clear button and no Tab stop for one, nothing reports `null`, and a chevron at the field's end shows that it opens a list.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
@@ -119,6 +128,11 @@
             "name": "clear-icon",
             "props": "",
             "description": "The glyph on the clear button. Defaults to the package's own cross."
+          },
+          {
+            "name": "chevron-icon",
+            "props": "",
+            "description": "The glyph on the chevron drawn with `clearable` off. Defaults to the package's own."
           }
         ],
         "exposed": []
@@ -248,11 +262,29 @@
             "source": "brix"
           },
           {
+            "name": "clearable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the clear button while a value is chosen; `true` by default. `false` is for a field that always holds a value: no clear button and no Tab stop for one, nothing reports `null`, and a chevron at the field's end shows that it opens a list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "clearIcon",
             "type": "ReactNode",
             "required": false,
             "default": null,
             "description": "The glyph on the clear button. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the package's own cross, as a Vue slot that renders nothing falls back to its default; `0` is content.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "chevronIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph on the chevron drawn with `clearable` off. Anything that draws nothing falls back to the package's own chevron, as `clearIcon` does.",
             "kind": "render",
             "source": "brix"
           }

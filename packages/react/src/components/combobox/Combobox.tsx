@@ -5,6 +5,7 @@ import type {
     ComponentPropsWithRef,
     FocusEvent,
     KeyboardEvent,
+    MouseEvent,
     ReactNode,
 } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -13,7 +14,7 @@ import { nodeOr } from '../../lib/slotContent';
 import { useClickOutside } from '../../lib/useClickOutside';
 import { useControllableState } from '../../lib/useControllableState';
 import { useDebouncedCallback } from '../../lib/useDebouncedCallback';
-import { XIcon } from '../icon';
+import { ChevronDownIcon, XIcon } from '../icon';
 import { OPTION_CREATE, OPTION_CREATE_ACTIVE } from '../search-select/optionRowClasses';
 
 interface Option<T extends string | number> {
@@ -71,11 +72,22 @@ export type ComboboxProps<T extends string | number = number> = Omit<
      */
     creatable?: boolean;
     /**
+     * Draws the clear button while a value is chosen; `true` by default. `false` is for a field
+     * that always holds a value: no clear button and no Tab stop for one, nothing reports `null`,
+     * and a chevron at the field's end shows that it opens a list.
+     */
+    clearable?: boolean;
+    /**
      * The glyph on the clear button. Anything that draws nothing (`undefined`, `null`, `false`,
      * `true`, an empty or whitespace-only string, an empty fragment) draws the package's own
      * cross, as a Vue slot that renders nothing falls back to its default; `0` is content.
      */
     clearIcon?: ReactNode;
+    /**
+     * The glyph on the chevron drawn with `clearable` off. Anything that draws nothing falls back
+     * to the package's own chevron, as `clearIcon` does.
+     */
+    chevronIcon?: ReactNode;
 };
 
 /**
@@ -95,6 +107,10 @@ export type ComboboxProps<T extends string | number = number> = Omit<
  * select's quick-create row: choosing it reports `onCreate` with the trimmed term and closes the
  * list. The component only reports: it adds nothing to `options` and does not change the value.
  *
+ * `clearable` (`true` by default) draws a clear button while a value is chosen. With `false` the
+ * field has none and reports no `null`, and draws the search select's chevron at its end in its
+ * place, hidden from assistive technology; a press on it opens the list.
+ *
  * `id` and `aria-describedby` land on the input — which is what a `FormField` hands its
  * control — and `className` and `style` on the outer box. Every other DOM prop lands on the
  * input too, and a handler a consumer passes (`onFocus`, `onClick`, `onChange`, `onKeyDown`)
@@ -113,7 +129,9 @@ export function Combobox<T extends string | number = number>({
     loading = false,
     disabled = false,
     creatable = false,
+    clearable = true,
     clearIcon,
+    chevronIcon,
     className,
     style,
     ref,
@@ -260,6 +278,21 @@ export function Combobox<T extends string | number = number>({
         inputRef.current?.focus();
     }
 
+    // A press on the chevron opens the list and keeps the focus in the input, also where the input
+    // already holds it with the list shut (after Escape), which a focus alone would not reopen. A
+    // press while the list is open shuts it.
+    function handleChevronMouseDown(event: MouseEvent<HTMLSpanElement>): void {
+        event.preventDefault();
+        if (disabled) return;
+        // A second press shuts the list again, as the search select's trigger does.
+        if (open) {
+            close();
+            return;
+        }
+        inputRef.current?.focus();
+        show();
+    }
+
     function move(to: number): void {
         const last = rowCount - 1;
         if (last < 0) return;
@@ -399,7 +432,7 @@ export function Combobox<T extends string | number = number>({
                     onChange={handleChange}
                     onKeyDown={handleKeyDown}
                 />
-                {model !== null && !disabled ? (
+                {clearable && model !== null && !disabled ? (
                     <button
                         data-slot="combobox-clear"
                         type="button"
@@ -409,6 +442,17 @@ export function Combobox<T extends string | number = number>({
                     >
                         {nodeOr(clearIcon, <XIcon />)}
                     </button>
+                ) : null}
+                {/* The search select's chevron, drawn where the field can never be cleared. */}
+                {!clearable ? (
+                    <span
+                        data-slot="combobox-chevron"
+                        aria-hidden="true"
+                        className="shrink-0 text-muted-foreground"
+                        onMouseDown={handleChevronMouseDown}
+                    >
+                        {nodeOr(chevronIcon, <ChevronDownIcon />)}
+                    </span>
                 ) : null}
             </div>
             {showsList ? (
