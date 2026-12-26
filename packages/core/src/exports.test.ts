@@ -818,6 +818,52 @@ describe('package exports', () => {
         );
     });
 
+    it("offers the network graph's object, its layouts, its walks and its labels from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'graphAdjacency',
+            'graphArrowDirection',
+            'graphArrowPath',
+            'graphCentres',
+            'graphDraw',
+            'graphDrawn',
+            'graphFilter',
+            'graphFit',
+            'graphForceLayout',
+            'graphGroupRole',
+            'graphGroups',
+            'graphLayeredLayout',
+            'graphLayout',
+            'graphLinkWidths',
+            'graphLoadReport',
+            'graphNearest',
+            'graphNeighbours',
+            'graphPath',
+            'graphReadingOrder',
+            'graphReportEmpty',
+            'graphUsablePositions',
+            'isGraphDocument',
+        ] as const) {
+            expect(typeof barrel[name], name).toBe('function');
+        }
+        expect(barrel.GRAPH_NODE).toEqual({ width: 150, height: 32 });
+        expect(barrel.GRAPH_FORCE_LIMIT).toBe(500);
+        expect(barrel.GRAPH_FORCE_DENSE).toBe(170);
+        expect(Object.keys(barrel.NETWORK_GRAPH_LABELS)).toHaveLength(40);
+        // The zoom plate's words are the location map's and the tree diagram's, the loading, empty,
+        // table, "Other" and Try again words every chart kind's.
+        expect(barrel.NETWORK_GRAPH_LABELS.chartLoading).toBe(barrel.PIE_CHART_LABELS.chartLoading);
+        expect(barrel.NETWORK_GRAPH_LABELS.statTileRetry).toBe(
+            barrel.STAT_TILE_LABELS.statTileRetry,
+        );
+        expect(barrel.NETWORK_GRAPH_LABELS.treeDiagramFit).toBe(
+            barrel.TREE_DIAGRAM_LABELS.treeDiagramFit,
+        );
+        expect(barrel.NETWORK_GRAPH_LABELS.locationMapZoomIn).toBe(
+            barrel.LOCATION_MAP_LABELS.locationMapZoomIn,
+        );
+    });
+
     it("offers the numeric keypad's forwarded-key rules, its claim and its labels from the barrel", async () => {
         const barrel = await import('./index');
         expect(typeof barrel.keypadKeyOf).toBe('function');

@@ -97,6 +97,7 @@ import { SORTABLE_TREE_LABELS } from './labels/sortable-tree';
 import { RULE_BUILDER_LABELS } from './labels/rule-builder';
 import { TREE_DIAGRAM_LABELS } from './labels/tree-diagram';
 import { WORKFLOW_BUILDER_LABELS } from './labels/workflow-builder';
+import { NETWORK_GRAPH_LABELS } from './labels/network-graph';
 import { TIMER_CHIP_LABELS } from './labels/timer-chip';
 import { TOAST_LABELS } from './labels/toast';
 import { UPDATE_NOTICE_LABELS } from './labels/update-notice';
@@ -2920,6 +2921,62 @@ export interface UiLabels {
     workflowBuilderBackoffFixed: string;
     /** A retry waits twice as long as the one before. */
     workflowBuilderBackoffDouble: string;
+    /** The name and placeholder of the network graph's filter field. */
+    networkFilter: string;
+    /** The network graph filter's count of hits; takes `{count}`. */
+    networkFilterHits: string;
+    /** The network graph filter's switch that keeps the hits' neighbours. */
+    networkNeighbours: string;
+    /** The network graph node menu row that starts a path from that node. */
+    networkPathFrom: string;
+    /** Said of each node the focus reaches while a network graph path waits for its end; takes `{label}`. */
+    networkPathTo: string;
+    /** The network graph's line for a drawn path; takes `{from}`, `{to}` and `{count}`. */
+    networkPathSteps: string;
+    /** The network graph's line when two nodes have no path; takes `{from}` and `{to}`. */
+    networkPathNone: string;
+    /** The badge on the node a network graph path starts at. */
+    networkFrom: string;
+    /** The badge on the node a network graph path ends at. */
+    networkTo: string;
+    /** A network graph node's name; takes `{label}`, `{group}` and `{count}`. */
+    networkNode: string;
+    /** A network graph node's name when it has no group; takes `{label}` and `{count}`. */
+    networkNodeNoGroup: string;
+    /** A network graph node's name with the nodes it links to; takes `{node}` and `{labels}`. */
+    networkNodeLinks: string;
+    /** The heading of the network graph table's column of links. */
+    networkLinks: string;
+    /** The heading of the network graph table's column of nodes. */
+    networkTableNode: string;
+    /** The heading of the network graph table's column of groups. */
+    networkTableGroup: string;
+    /** The network graph node menu row that lists its neighbours to go to. */
+    networkGoToNeighbour: string;
+    /** The network graph node menu row that shows only it and its neighbours. */
+    networkShowNeighbours: string;
+    /** The network graph node menu row that takes a drawn path away. */
+    networkPathClear: string;
+    /** The network graph's hint while a path waits for its end. */
+    networkPathHint: string;
+    /** The name of a network graph node's menu; takes `{label}`. */
+    networkMenu: string;
+    /** The name of the network graph's legend of groups. */
+    networkGroups: string;
+    /** The name of the network graph's minimap. */
+    networkMinimap: string;
+    /** The network graph's summary and its table's caption; takes `{nodes}` and `{links}`. */
+    networkSummary: string;
+    /** The name of the network graph's layout choice in its head. */
+    networkLayout: string;
+    /** The network graph layout that keeps every stored position and places only the rest. */
+    networkLayoutFree: string;
+    /** The network graph layout that lays every node out again by force, the pinned ones kept. */
+    networkLayoutForce: string;
+    /** The network graph layout that lays every node out again in layers, the pinned ones kept. */
+    networkLayoutLayered: string;
+    /** The network graph button that leaves "Show its neighbours" and shows every node again. */
+    networkAroundClear: string;
 }
 
 /**
@@ -3029,6 +3086,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...RULE_BUILDER_LABELS,
     ...TREE_DIAGRAM_LABELS,
     ...WORKFLOW_BUILDER_LABELS,
+    ...NETWORK_GRAPH_LABELS,
 });
 
 // Defined beside the family modules, so a core module that fills a template does not reach the

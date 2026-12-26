@@ -182,14 +182,14 @@ export const presenceUnknown: UiLabels['presenceUnknown'] = 'Unknown';
 export const presenceHidden: UiLabels['presenceHidden'] = 'Status hidden';
 
 /**
- * The `locationMapZoomIn` label's English default, read by the location map, the point map and the tree
- * diagram.
+ * The `locationMapZoomIn` label's English default, read by the location map, the point map, the tree
+ * diagram and the network graph.
  */
 export const locationMapZoomIn: UiLabels['locationMapZoomIn'] = 'Zoom in';
 
 /**
- * The `locationMapZoomOut` label's English default, read by the location map, the point map and the tree
- * diagram.
+ * The `locationMapZoomOut` label's English default, read by the location map, the point map, the tree
+ * diagram and the network graph.
  */
 export const locationMapZoomOut: UiLabels['locationMapZoomOut'] = 'Zoom out';
 
@@ -269,10 +269,16 @@ export const chartMarkPosition: UiLabels['chartMarkPosition'] = '{index} of {cou
 
 /** The `chartTableCaption` label's English default. */
 export const chartTableCaption: UiLabels['chartTableCaption'] = '{label}: the data';
-/** The `treeDiagramFit` label's English default, read by the tree diagram and the workflow builder. */
+/**
+ * The `treeDiagramFit` label's English default, read by the tree diagram, the workflow builder and the network
+ * graph.
+ */
 export const treeDiagramFit: UiLabels['treeDiagramFit'] = 'Fit to the box';
 
-/** The `treeDiagramZoom` label's English default, read by the tree diagram and the workflow builder. */
+/**
+ * The `treeDiagramZoom` label's English default, read by the tree diagram, the workflow builder and the network
+ * graph.
+ */
 export const treeDiagramZoom: UiLabels['treeDiagramZoom'] = 'Zoom {percent}%';
 
 /** The `sortableTreeHintInto` label's English default, read by the sortable tree and the workflow builder. */

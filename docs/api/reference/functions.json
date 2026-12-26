@@ -4782,6 +4782,13 @@
             "description": "The labels the navigation family reads, with their English defaults."
           },
           {
+            "name": "NETWORK_GRAPH_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the network graph family reads, with their English defaults."
+          },
+          {
             "name": "NOTIFICATION_LIST_LABELS",
             "kind": "constant",
             "signature": null,
@@ -5166,6 +5173,7 @@
           "MorphSelectLabels",
           "MultiSelectLabels",
           "NavLabels",
+          "NetworkGraphLabels",
           "NotificationListLabels",
           "NumericKeypadLabels",
           "PaginationLabels",
@@ -8755,6 +8763,234 @@
           "TreeDiagramRect",
           "TreeDiagramSearchRow",
           "TreeDiagramView"
+        ]
+      },
+      {
+        "id": "network-graph",
+        "title": "Network graph",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "GRAPH_ARROW_SHARE",
+            "kind": "constant",
+            "signature": "number",
+            "value": "0.4",
+            "description": "The largest share of its link an arrowhead may take, however far the canvas is zoomed out."
+          },
+          {
+            "name": "GRAPH_FORCE_DENSE",
+            "kind": "constant",
+            "signature": "number",
+            "value": "170",
+            "description": "Up to this many nodes a force layout's median link is its full `length`; past it, shorter."
+          },
+          {
+            "name": "GRAPH_FORCE_LIMIT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "500",
+            "description": "Above this many nodes the force layout is off and the layered one places the rest."
+          },
+          {
+            "name": "GRAPH_FORCE_STEPS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "300",
+            "description": "The force layout's number of steps."
+          },
+          {
+            "name": "GRAPH_GROUP_ROLES",
+            "kind": "constant",
+            "signature": "number",
+            "value": "5",
+            "description": "How many groups take a series role; the rest are drawn as \"Other\", the hollow dot."
+          },
+          {
+            "name": "GRAPH_NODE",
+            "kind": "constant",
+            "signature": "Readonly<{ width: 150; height: 32; }>",
+            "value": null,
+            "description": "A node's pill at zoom 1: stage 23's."
+          },
+          {
+            "name": "graphAdjacency",
+            "kind": "function",
+            "signature": "(edges: readonly Pick<GraphEdge, \"from\" | \"to\">[]) => Map<string, string[]>",
+            "value": null,
+            "description": "Every node's neighbours, built once per drawn graph: the keys linked to it, each once, in edge order, a link to itself left out, so `graphNeighbours` for every node costs one walk of the edges."
+          },
+          {
+            "name": "graphArrowDirection",
+            "kind": "function",
+            "signature": "(key: string, dir?: \"ltr\" | \"rtl\") => GraphDirection | null",
+            "value": null,
+            "description": "The logical direction an arrow key moves in, in the page's reading direction."
+          },
+          {
+            "name": "graphArrowPath",
+            "kind": "function",
+            "signature": "(tip: GraphArrowTip, width: number, scale?: number) => string",
+            "value": null,
+            "description": "An arrowhead's path at its tip, for a link `width` wide, its size multiplied by `scale`: a canvas drawn at a zoom passes `1 / zoom`, so the arrowhead keeps its size on screen at every zoom. Its length never passes `GRAPH_ARROW_SHARE` of the tip's `reach`, so a short link zoomed far out is not covered by its own arrowhead."
+          },
+          {
+            "name": "graphCentres",
+            "kind": "function",
+            "signature": "(nodes: readonly Pick<GraphNode, \"key\">[], edges: readonly Pick<GraphEdge, \"from\" | \"to\">[], options?: GraphCentresOptions) => Record<string, GraphPoint>",
+            "value": null,
+            "description": "Every node's centre, by the layout `layout` names: the expensive half of `graphLayout`, which a component runs once per document and never again for a change of reading direction."
+          },
+          {
+            "name": "graphDraw",
+            "kind": "function",
+            "signature": "(nodes: readonly GraphNode[], edges: readonly GraphEdge[], centres: Readonly<Record<string, GraphPoint>>, options?: GraphDrawPlacedOptions) => GraphLayoutResult",
+            "value": null,
+            "description": "The graph as drawn from its centres (`graphCentres`): every node placed, the canvas moved so the drawing starts `margin` from its top and inline start and mirrored for `rtl`, and every link between two drawn nodes as a straight line cut at both boxes, parallel links bowed apart by 24px each, a link to itself as a loop above its node. Cheap: no layout runs here."
+          },
+          {
+            "name": "graphDrawn",
+            "kind": "function",
+            "signature": "(document: Pick<GraphDocument, \"nodes\" | \"edges\">) => { nodes: GraphNode[]; edges: GraphEdge[]; }",
+            "value": null,
+            "description": "The nodes and the edges a document draws: the first of each key, edges whose ends exist."
+          },
+          {
+            "name": "graphFilter",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The filter: the nodes whose label holds `query` (ignoring case) and, with `neighbours`, every node linked to one, less the nodes of `hiddenGroups`. A query of only spaces shows everything. With `around`, the key-based mode \"Show its neighbours\" sets, the query is not read: the node `around` names and the nodes linked to it are shown, and `around` is the one hit. The node `around` names stays shown while its own group is hidden, because it is the node that was asked for; a node linked to it in a hidden group is not shown."
+          },
+          {
+            "name": "graphFit",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The zoom that fits every place, or the places of `keys`, into `box` with `margin` round them (held between the bounds, never above 1), and the scroll offsets that centre them there."
+          },
+          {
+            "name": "graphForceLayout",
+            "kind": "function",
+            "signature": "(nodes: readonly Pick<GraphNode, \"key\">[], edges: readonly Pick<GraphEdge, \"from\" | \"to\">[], options?: GraphForceOptions) => Record<string, GraphPoint>",
+            "value": null,
+            "description": "The force layout: a fixed number of steps of spring and charge with a cooling schedule, over at most 500 nodes, with no quadtree. Every node with a stored position stays where it is; the rest start from a hash of their key and the seed. The result is every node's centre, rounded to the pixel. Above `GRAPH_FORCE_LIMIT` nodes the layered layout places the free nodes instead."
+          },
+          {
+            "name": "graphGroupRole",
+            "kind": "function",
+            "signature": "(groups: readonly string[], group: string | undefined) => string | null",
+            "value": null,
+            "description": "A group's series role (`--series-1` … `--series-5`), or `null` past the fifth: \"Other\"."
+          },
+          {
+            "name": "graphGroups",
+            "kind": "function",
+            "signature": "(nodes: readonly Pick<GraphNode, \"group\">[]) => string[]",
+            "value": null,
+            "description": "The groups in the order their first node gives them."
+          },
+          {
+            "name": "graphLayeredLayout",
+            "kind": "function",
+            "signature": "(nodes: readonly Pick<GraphNode, \"key\">[], edges: readonly Pick<GraphEdge, \"from\" | \"to\">[], options?: GraphLayeredOptions) => Record<string, GraphPoint>",
+            "value": null,
+            "description": "The layered layout: layers by the longest path (a link that closes a loop is turned round, in node order, and an undirected link is read from `from` to `to`), crossings lowered by barycentres over four sweeps, down or across. Every node with a stored position stays where it is; the rest take their layer's place. The result is every node's centre."
+          },
+          {
+            "name": "graphLayout",
+            "kind": "function",
+            "signature": "(nodes: readonly GraphNode[], edges: readonly GraphEdge[], options?: GraphDrawOptions) => GraphLayoutResult",
+            "value": null,
+            "description": "The graph as drawn: `graphDraw` over `graphCentres`, for a caller that needs both at once."
+          },
+          {
+            "name": "graphLinkWidths",
+            "kind": "function",
+            "signature": "(edges: readonly Pick<GraphEdge, \"key\" | \"weight\">[]) => Map<string, number>",
+            "value": null,
+            "description": "The stroke width of each edge's weight band: 1.5, 2.5 or 4, all 1.5 when every weight is one."
+          },
+          {
+            "name": "graphLoadReport",
+            "kind": "function",
+            "signature": "(document: Pick<GraphDocument, \"nodes\" | \"edges\">) => GraphLoadReport",
+            "value": null,
+            "description": "What `document` holds that is drawn nowhere: missing ends and duplicate keys, in order."
+          },
+          {
+            "name": "graphNearest",
+            "kind": "function",
+            "signature": "(centres: readonly { key: string; x: number; y: number; }[], from: string, direction: GraphDirection) => string | undefined",
+            "value": null,
+            "description": "The node nearest to `from` whose centre lies within 45° of `direction` (the edge of the cone included), or `undefined` when none does: the arrow clamps. Nearer wins; of two as near, the one nearer the direction's own line, then the earlier in `centres`."
+          },
+          {
+            "name": "graphNeighbours",
+            "kind": "function",
+            "signature": "(edges: readonly Pick<GraphEdge, \"from\" | \"to\">[], key: string) => string[]",
+            "value": null,
+            "description": "The keys of the nodes linked to `key`, each once, in edge order."
+          },
+          {
+            "name": "graphPath",
+            "kind": "function",
+            "signature": "(edges: readonly Pick<GraphEdge, \"key\" | \"from\" | \"to\" | \"weight\" | \"directed\">[], from: string, to: string, by?: \"links\" | \"weight\") => GraphPathResult | null",
+            "value": null,
+            "description": "The fewest-links path from `from` to `to` (`by: 'links'`, the default), or the lightest (`by: 'weight'`, Dijkstra over each edge's weight, one where none is given, a negative one read as zero), or `null` when there is none. A directed edge is walked from `from` to `to` only, every other edge both ways; of two equal paths the one through the earlier edges wins."
+          },
+          {
+            "name": "graphReadingOrder",
+            "kind": "function",
+            "signature": "(centres: readonly { key: string; x: number; y: number; }[], tolerance?: number) => string[]",
+            "value": null,
+            "description": "The keys in reading order: by row from the top, then from the inline start. Centres within `tolerance` of the row's first one (half a pill's height, 16) share its row, so a node 3px lower than its neighbour is still read after it."
+          },
+          {
+            "name": "graphReportEmpty",
+            "kind": "function",
+            "signature": "(report: GraphLoadReport) => boolean",
+            "value": null,
+            "description": "Whether a report holds anything."
+          },
+          {
+            "name": "graphUsablePositions",
+            "kind": "function",
+            "signature": "(positions: Readonly<Record<string, GraphPosition>> | undefined) => Record<string, GraphPosition>",
+            "value": null,
+            "description": "The stored positions a layout may use: those with a finite `x` and `y`; the rest are ignored."
+          },
+          {
+            "name": "isGraphDocument",
+            "kind": "function",
+            "signature": "(value: unknown) => value is GraphDocument",
+            "value": null,
+            "description": "Whether `value` has the shape of a version 1 document: nodes with a string key and label, edges with a string key, from and to, and positions with finite numbers. Unknown keys are allowed."
+          }
+        ],
+        "types": [
+          "GraphArrowTip",
+          "GraphCentresOptions",
+          "GraphChange",
+          "GraphDirection",
+          "GraphDocument",
+          "GraphDrawOptions",
+          "GraphDrawPlacedOptions",
+          "GraphEdge",
+          "GraphFilterResult",
+          "GraphForceOptions",
+          "GraphLayeredOptions",
+          "GraphLayoutName",
+          "GraphLayoutOptions",
+          "GraphLayoutResult",
+          "GraphLinkDrawing",
+          "GraphLoadReport",
+          "GraphNode",
+          "GraphPathResult",
+          "GraphPlace",
+          "GraphPoint",
+          "GraphPosition",
+          "GraphView"
         ]
       },
       {
