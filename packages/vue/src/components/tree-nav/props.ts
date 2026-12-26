@@ -7,8 +7,13 @@ import type { HTMLAttributes } from 'vue';
 export interface TreeNavProps {
     /** The rows, flat: a row names its parent by `parentKey`; siblings keep this order. */
     rows: TreeNavRow[];
-    /** The key of the current page's row. */
+    /** The key of the current page's row. Not read in `mode="select"`, where `selected` is. */
     current?: string;
+    /**
+     * What a row is: a page of the application (`navigation`, the default) or a record to pick
+     * (`select`), whose rows are `aria-selected`, select on a press and on Enter, and draw no link.
+     */
+    mode?: 'navigation' | 'select';
     /** Whether a shut folder draws the sum of every count below it. */
     sumShut?: boolean;
     /** A row's menu. A row whose list is empty draws no kebab and opens no menu. */

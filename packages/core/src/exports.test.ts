@@ -707,6 +707,8 @@ describe('package exports', () => {
             'treeNavLoadFailedReason',
             'treeNavLoadError',
             'treeNavRetry',
+            'treeNavExpand',
+            'treeNavCollapse',
             'sortableListHintDrop',
             'sortableListRemoved',
         ]);

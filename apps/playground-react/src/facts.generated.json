@@ -1418,12 +1418,12 @@
       "icon": { "deps": [], "files": 79, "fixed": 0, "lines": 2684, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 11,
+    "files": 12,
     "fixed": 0,
-    "lines": 5040,
+    "lines": 5495,
     "roles": 19,
     "source": "brix",
-    "tests": 5
+    "tests": 6
   },
   "update-notice": {
     "composes": {

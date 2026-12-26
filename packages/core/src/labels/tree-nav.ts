@@ -46,6 +46,8 @@ const treeNav = {
     treeNavLoadFailedReason: '{name}: {reason}',
     treeNavLoadError: 'Could not be loaded',
     treeNavRetry: 'Try again',
+    treeNavExpand: 'Expand {name}',
+    treeNavCollapse: 'Collapse {name}',
     sortableListHintDrop,
     sortableListRemoved,
 } satisfies Partial<UiLabels>;

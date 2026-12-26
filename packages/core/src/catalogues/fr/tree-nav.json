@@ -24,5 +24,7 @@
   "treeNavLoadFailed": "Impossible de charger {name}",
   "treeNavLoadFailedReason": "{name} : {reason}",
   "treeNavLoadError": "Échec du chargement",
-  "treeNavRetry": "Réessayer"
+  "treeNavRetry": "Réessayer",
+  "treeNavExpand": "Développer {name}",
+  "treeNavCollapse": "Réduire {name}"
 }

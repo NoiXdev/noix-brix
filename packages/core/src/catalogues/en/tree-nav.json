@@ -24,5 +24,7 @@
   "treeNavLoadFailed": "{name} could not be loaded",
   "treeNavLoadFailedReason": "{name}: {reason}",
   "treeNavLoadError": "Could not be loaded",
-  "treeNavRetry": "Try again"
+  "treeNavRetry": "Try again",
+  "treeNavExpand": "Expand {name}",
+  "treeNavCollapse": "Collapse {name}"
 }

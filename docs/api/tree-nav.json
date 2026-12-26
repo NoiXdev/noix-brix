@@ -34,7 +34,16 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "The key of the current page's row.",
+            "description": "The key of the current page's row. Not read in `mode=\"select\"`, where `selected` is.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "mode",
+            "type": "'navigation' | 'select'",
+            "required": false,
+            "default": "'navigation'",
+            "description": "What a row is: a page of the application (`navigation`, the default) or a record to pick (`select`), whose rows are `aria-selected`, select on a press and on Enter, and draw no link.",
             "kind": "prop",
             "source": "brix"
           },
@@ -100,9 +109,18 @@
             "description": "The keys of the open folders.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "selected",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The key of the selected row, in `mode=\"select\"`.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
-        "models": ["v-model:open"],
+        "models": ["v-model:open", "v-model:selected"],
         "events": [
           {
             "name": "update:open",
@@ -113,7 +131,13 @@
           {
             "name": "select",
             "payload": "key: string",
-            "description": "A row without a link was pressed, or Enter was pressed on it: its key.",
+            "description": "A row without a link was pressed, or Enter was pressed on it: its key. In `mode=\"select\"`, after the `selected` model is set to it.",
+            "source": "brix"
+          },
+          {
+            "name": "update:selected",
+            "payload": "value: string | undefined",
+            "description": "Emitted with the new value when `selected` changes.",
             "source": "brix"
           },
           {
@@ -216,7 +240,7 @@
         "name": "TreeNav",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "A folder tree for the navigation column: rows given flat, each naming its parent by `parentKey`, drawn as the column's rows (nav's own class strings) under `NavSidebar`, one tree per `TreeNavSection` or on its own. The Vue `TreeNav`, in the fixed translation: `open`, `onOpenChange` and `defaultOpen` for the model, `onSelect` and `onDrop` for its events, and an `icon` render prop for its slot.",
+        "description": "A folder tree for the navigation column: rows given flat, each naming its parent by `parentKey`, drawn as the column's rows (nav's own class strings) under `NavSidebar`, one tree per `TreeNavSection` or on its own. The Vue `TreeNav`, in the fixed translation: `open`, `onOpenChange` and `defaultOpen` for the model, `selected`, `onSelectedChange` and `defaultSelected` for the selected row, `onSelect` and `onDrop` for its events, and an `icon` render prop for its slot.",
         "domTarget": null,
         "props": [
           {
@@ -242,7 +266,43 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The key of the current page's row.",
+            "description": "The key of the current page's row. Not read in `mode=\"select\"`, where `selected` is.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "mode",
+            "type": "'navigation' | 'select'",
+            "required": false,
+            "default": "'navigation'",
+            "description": "What a row is: a page of the application (`navigation`, the default) or a record to pick (`select`), whose rows are `aria-selected`, select on a press and on Enter, and draw no link.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selected",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The key of the selected row, in `mode=\"select\"` (the Vue `v-model:selected`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSelectedChange",
+            "type": "(selected: string | undefined) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the key of the row a tree that selects selects.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultSelected",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The selected row while the parent gives no `selected`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -332,7 +392,7 @@
             "type": "(key: string) => void",
             "required": false,
             "default": null,
-            "description": "A row without a link was pressed, or Enter was pressed on it: its key.",
+            "description": "A row without a link was pressed, or Enter was pressed on it: its key. In `mode=\"select\"`, after `onSelectedChange` is called with it.",
             "kind": "callback",
             "source": "brix"
           },

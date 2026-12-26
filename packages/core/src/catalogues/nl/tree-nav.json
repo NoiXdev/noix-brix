@@ -24,5 +24,7 @@
   "treeNavLoadFailed": "{name} kon niet worden geladen",
   "treeNavLoadFailedReason": "{name}: {reason}",
   "treeNavLoadError": "Kon niet worden geladen",
-  "treeNavRetry": "Opnieuw proberen"
+  "treeNavRetry": "Opnieuw proberen",
+  "treeNavExpand": "{name} uitvouwen",
+  "treeNavCollapse": "{name} samenvouwen"
 }

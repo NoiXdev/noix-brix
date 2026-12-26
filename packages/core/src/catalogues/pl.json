@@ -941,6 +941,8 @@
   "treeNavLoadFailedReason": "{name}: {reason}",
   "treeNavLoadError": "Nie udało się wczytać",
   "treeNavRetry": "Spróbuj ponownie",
+  "treeNavExpand": "Rozwiń: {name}",
+  "treeNavCollapse": "Zwiń: {name}",
   "moveTo": "Przenieś do…",
   "dataTableDragCount": "Elementy: {count}",
   "uploadFiles": "Prześlij pliki",

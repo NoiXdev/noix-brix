@@ -941,6 +941,8 @@
   "treeNavLoadFailedReason": "{name}: {reason}",
   "treeNavLoadError": "Kon niet worden geladen",
   "treeNavRetry": "Opnieuw proberen",
+  "treeNavExpand": "{name} uitvouwen",
+  "treeNavCollapse": "{name} samenvouwen",
   "moveTo": "Verplaatsen naar…",
   "dataTableDragCount": "Items: {count}",
   "uploadFiles": "Bestanden uploaden",

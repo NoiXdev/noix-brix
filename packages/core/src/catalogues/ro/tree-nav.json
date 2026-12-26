@@ -24,5 +24,7 @@
   "treeNavLoadFailed": "Nu s-a putut încărca {name}",
   "treeNavLoadFailedReason": "{name}: {reason}",
   "treeNavLoadError": "Nu a putut fi încărcat",
-  "treeNavRetry": "Încercați din nou"
+  "treeNavRetry": "Încercați din nou",
+  "treeNavExpand": "Extindeți {name}",
+  "treeNavCollapse": "Restrângeți {name}"
 }

@@ -12098,3 +12098,42 @@ the root without the prop, the logical side under `dir="rtl"`, the interactive t
 and error states and the summary size; both playground pages have an "An accent edge" block. The
 usage examples are unchanged, because they set no optional prop. Not seen in a browser: the edge
 against the hover ground and the focus ring, and its place in a right-to-left page.
+
+## Tree navigation: a tree that selects, as built (issue 248, no page, 2026-12-26)
+
+**Status: built in both packages on 2026-12-26**, with no page of its own, because it gives the
+tree no look it does not have: the selected row takes the current row's look
+(`navRowCurrentClass`, `navIconCurrentClass`), and the chevron keeps `TREE_NAV_TOGGLE`.
+
+`mode?: 'navigation' | 'select'`, `navigation` by default. In `select` the root is
+`aria-multiselectable="false"`, a `selected` model (Vue `v-model:selected`; React `selected`,
+`onSelectedChange` and `defaultSelected`) names the chosen row, which is `aria-selected="true"`
+and every other row `aria-selected="false"`; a failed row carries neither, because it is not a
+record. No row is `aria-current`, and `current` is not read, so one key never means two things. A
+press, Enter, or Space outside a running type-ahead prefix (once however long it is held), on a row
+that is not disabled, sets the model and then emits `select`, as before; Space inside a prefix is
+still part of the name being typed.
+No row is a link (`to` is not drawn), so every row is a `div` that takes the pointer cursor
+(`navRowInteractiveClass`) unless it is disabled. The selected row's folders open as the current
+row's do, and it is the tab stop.
+
+**The chevron** is a `button` (`type="button"`, `tabindex="-1"`) named "Expand {name}" or
+"Collapse {name}" (`treeNavExpand`, `treeNavCollapse`, in all six catalogues), and keeps its name
+while its spinner shows. **It is not a tab stop, and that answers the issue**: the issue asks for
+it to be reachable "by Tab or by the tree's arrow keys", and the tree's arrow keys are the answer
+taken, as decided on review. The tree view pattern already opens and shuts a folder with
+ArrowRight and ArrowLeft on one tab stop, so a second stop per folder would only break that
+pattern; the arrows do the chevron's work without putting the focus on it. The name serves a
+pointer, a voice control and a screen reader's reading cursor. **It never keeps the focus**: a
+press calls `preventDefault` on `mousedown`, so the focus does not move to it, and focus that
+reaches it some other way (a screen reader's cursor, a script's `focus()`) is handed to its row
+on `focus`. So it draws no ring of its own and needs none: the row holds the focus, with its ring
+(the sixth kind) and the tree's keys. A press opens or shuts without selecting and puts the focus
+on its row. **Its hit area is 24px** (WCAG 2.5.8) round the 15px glyph, an empty `after:` box
+4.5px past each edge (`TREE_NAV_TOGGLE_TARGET`), which draws nothing, so the look is unchanged;
+it takes a press 4.5px into the row beside it.
+A real button is valid there because no row of a tree that selects is a link. So that the
+chevron's name does not join the row's, the row is named by `aria-labelledby` over its label, its
+spoken count and its end. Without `mode` nothing changes: the chevron stays an `aria-hidden`
+`span`, and the suites pin that. Not seen in a browser: the chevron's name in a screen reader's
+reading cursor, and the focus a press on it hands back.

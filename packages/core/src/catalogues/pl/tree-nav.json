@@ -24,5 +24,7 @@
   "treeNavLoadFailed": "Nie udało się wczytać folderu {name}",
   "treeNavLoadFailedReason": "{name}: {reason}",
   "treeNavLoadError": "Nie udało się wczytać",
-  "treeNavRetry": "Spróbuj ponownie"
+  "treeNavRetry": "Spróbuj ponownie",
+  "treeNavExpand": "Rozwiń: {name}",
+  "treeNavCollapse": "Zwiń: {name}"
 }

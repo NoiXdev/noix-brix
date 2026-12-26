@@ -30,7 +30,7 @@ export interface TreeNavRowEndProps {
     row: TreeNavRow;
     /** The row's level in the tree, 1 for a top row, as its `aria-level`. */
     level: number;
-    /** Whether the row is the current page's. */
+    /** Whether the row is the current page's, or in `mode="select"` the selected one. */
     current: boolean;
     /** Whether the row is an open folder. */
     open: boolean;

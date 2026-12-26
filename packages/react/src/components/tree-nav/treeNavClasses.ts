@@ -31,6 +31,12 @@ export const TREE_NAV_ROW_DROP =
  */
 export const TREE_NAV_TOGGLE =
     'inline-grid size-[15px] shrink-0 place-items-center -me-1 rounded-[4px] text-muted-foreground hover:text-foreground';
+/**
+ * A tree that selects gives its chevron button a 24px hit area round the 15px glyph, drawn by
+ * nothing: an empty box 4.5px past each edge.
+ */
+export const TREE_NAV_TOGGLE_TARGET =
+    'relative after:absolute after:-inset-[4.5px] after:content-[""]';
 /** The turning span inside the toggle: right in a shut folder (left in a right-to-left page), down open. */
 export const TREE_NAV_TOGGLE_GLYPH = 'inline-flex transition-transform duration-150';
 export const TREE_NAV_TOGGLE_OPEN = 'rotate-90';

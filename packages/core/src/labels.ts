@@ -1972,6 +1972,10 @@ export interface UiLabels {
     treeNavLoadError: string;
     /** The failed row's second line, which loads the folder again. */
     treeNavRetry: string;
+    /** A shut folder's chevron in a selecting tree, a named button; takes `{name}`. */
+    treeNavExpand: string;
+    /** An open folder's chevron in a selecting tree, a named button; takes `{name}`. */
+    treeNavCollapse: string;
     /** A message row's name part for an unread message. */
     messageListUnread: string;
     /** A message row's name part for a flagged message. */

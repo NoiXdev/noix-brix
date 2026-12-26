@@ -941,6 +941,8 @@
   "treeNavLoadFailedReason": "{name} : {reason}",
   "treeNavLoadError": "Échec du chargement",
   "treeNavRetry": "Réessayer",
+  "treeNavExpand": "Développer {name}",
+  "treeNavCollapse": "Réduire {name}",
   "moveTo": "Déplacer vers…",
   "dataTableDragCount": "Éléments : {count}",
   "uploadFiles": "Envoyer des fichiers",

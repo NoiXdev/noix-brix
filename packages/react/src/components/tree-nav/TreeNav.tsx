@@ -135,6 +135,7 @@ import {
     TREE_NAV_TOGGLE_SHUT,
     TREE_NAV_TOGGLE_SPACER,
     TREE_NAV_TOGGLE_SPINNER,
+    TREE_NAV_TOGGLE_TARGET,
 } from './treeNavClasses';
 import { TREE_NAV_SECTION } from './treeNavContext';
 import type {
@@ -152,8 +153,19 @@ export type TreeNavProps = Omit<
     ref?: Ref<HTMLUListElement>;
     /** The rows, flat: a row names its parent by `parentKey`; siblings keep this order. */
     rows: TreeNavRow[];
-    /** The key of the current page's row. */
+    /** The key of the current page's row. Not read in `mode="select"`, where `selected` is. */
     current?: string;
+    /**
+     * What a row is: a page of the application (`navigation`, the default) or a record to pick
+     * (`select`), whose rows are `aria-selected`, select on a press and on Enter, and draw no link.
+     */
+    mode?: 'navigation' | 'select';
+    /** The key of the selected row, in `mode="select"` (the Vue `v-model:selected`). */
+    selected?: string;
+    /** Called with the key of the row a tree that selects selects. */
+    onSelectedChange?: (selected: string | undefined) => void;
+    /** The selected row while the parent gives no `selected`. */
+    defaultSelected?: string;
     /** Whether a shut folder draws the sum of every count below it. */
     sumShut?: boolean;
     /** A row's menu. A row whose list is empty draws no kebab and opens no menu. */
@@ -176,7 +188,10 @@ export type TreeNavProps = Omit<
     onOpenChange?: (open: string[]) => void;
     /** The open folders while the parent gives no `open`. */
     defaultOpen?: string[];
-    /** A row without a link was pressed, or Enter was pressed on it: its key. */
+    /**
+     * A row without a link was pressed, or Enter was pressed on it: its key. In `mode="select"`,
+     * after `onSelectedChange` is called with it.
+     */
     onSelect?: (key: string) => void;
     /** Something was dropped on a row that takes it: the row's key and the drop event. */
     onDrop?: (payload: { key: string; event: DragEvent }) => void;
@@ -278,13 +293,30 @@ function startOf(el: HTMLElement, edge: 'top' | 'bottom' = 'top'): RowMenuPoint 
  * A folder tree for the navigation column: rows given flat, each naming its parent by
  * `parentKey`, drawn as the column's rows (nav's own class strings) under `NavSidebar`, one tree
  * per `TreeNavSection` or on its own. The Vue `TreeNav`, in the fixed translation: `open`,
- * `onOpenChange` and `defaultOpen` for the model, `onSelect` and `onDrop` for its events, and an
- * `icon` render prop for its slot.
+ * `onOpenChange` and `defaultOpen` for the model, `selected`, `onSelectedChange` and
+ * `defaultSelected` for the selected row, `onSelect` and `onDrop` for its events, and an `icon`
+ * render prop for its slot.
  *
  * ROLES. The root is a `tree` and every row a `treeitem` with its level, its place among its
  * siblings, `aria-expanded` on a folder and `aria-owns` naming its open group. The current row is
- * `aria-current="page"`; nothing is `aria-selected`. `current` is the caller's: the family reads
- * no router. When it changes (and on mount) the folders that hold it are opened, once.
+ * `aria-current="page"`; nothing is `aria-selected`, unless the tree selects (below). `current` is
+ * the caller's: the family reads no router. When it changes (and on mount) the folders that hold
+ * it are opened, once.
+ *
+ * A TREE THAT SELECTS (`mode="select"`) picks a record rather than a page. Its root is
+ * `aria-multiselectable="false"`, `selected` names the chosen row, which is `aria-selected="true"`
+ * and every other row `aria-selected="false"` (a failed row neither), and no row is
+ * `aria-current`: `current` is not read. A press or Enter on a row that is not disabled calls
+ * `onSelectedChange` and then `onSelect`; no row is a link, so `to` is not drawn. The selected
+ * row takes the current row's look, its folders open as the current row's do, and it is the tab
+ * stop. A folder's chevron is a named button, "Expand {name}" or "Collapse {name}"
+ * (`treeNavExpand`, `treeNavCollapse`), for a pointer and for a screen reader's reading cursor; it
+ * stays out of the tab order, because the tree is one tab stop and ArrowRight and ArrowLeft open
+ * and shut the folder, and it never keeps the focus: a press, or focus that reaches it some other
+ * way (a screen reader's cursor), puts the focus on its row. Its hit area is 24px, wider than the
+ * glyph. Space outside a running type-ahead prefix selects the row too. The row is named by its
+ * label, its spoken count and its end (`aria-labelledby`), so the chevron's name is not part of
+ * the row's.
  *
  * A ROW WITH `to` is a link drawn through the application's link door, as `NavItem`, and
  * `onNavigate` (here, or the column's) routes a plain press; a row without one, one whose route
@@ -299,7 +331,8 @@ function startOf(el: HTMLElement, edge: 'top' | 'bottom' = 'top'): RowMenuPoint 
  * key for a row's menu. An arrow, Home or End with Alt, Ctrl or Meta is the browser's. A held key
  * moves but never opens or shuts. Shutting a folder that holds the focus hands it to the folder.
  *
- * THE CHEVRON AND THE KEBAB are `aria-hidden` pointer targets inside the row, never tab stops. A
+ * THE CHEVRON AND THE KEBAB are `aria-hidden` pointer targets inside the row, never tab stops (in
+ * a tree that selects the chevron is a named button, above). A
  * press on them never follows the row's link. The kebab takes the count's place on hover, on focus
  * and while the menu is open, and opens `actions(row)`; a right-click opens the same menu. On a
  * screen with no hover the current row draws its kebab after its count.
@@ -380,6 +413,10 @@ export function TreeNav({
     ref,
     rows,
     current,
+    mode = 'navigation',
+    selected: selectedProp,
+    onSelectedChange,
+    defaultSelected,
     sumShut = true,
     actions,
     canDrop,
@@ -424,6 +461,20 @@ export function TreeNav({
         defaultValue: defaultOpen ?? NO_KEYS,
         onChange: onOpenChange,
     });
+    const [selected, setSelected] = useControllableState<string | undefined>({
+        value: selectedProp,
+        defaultValue: defaultSelected,
+        onChange: onSelectedChange,
+    });
+    /** Whether the tree picks a record (`mode="select"`) rather than a page. */
+    const selecting = mode === 'select';
+    /** The row drawn as chosen: the selected one in a tree that selects, else the current one. */
+    const chosen = selecting ? selected : current;
+    /** A row was pressed or Enter was pressed on it: a tree that selects selects it first. */
+    const choose = (key: string) => {
+        if (selecting) setSelected(key);
+        onSelect?.(key);
+    };
     // The open list as of the latest request, for several requests in one handler.
     const openNow = useRef(open);
     useLayoutEffect(() => {
@@ -575,15 +626,14 @@ export function TreeNav({
     // place it under folders they did not name before (rows that arrive after the key). In a
     // layout effect, so the shut folders are never painted.
     const currentChain =
-        current === undefined
-            ? undefined
-            : [current, ...treeNavAncestors(rows, current)].join('\n');
+        chosen === undefined ? undefined : [chosen, ...treeNavAncestors(rows, chosen)].join('\n');
     useLayoutEffect(() => {
-        if (current === undefined) return;
+        if (chosen === undefined) return;
         const have = new Set(openNow.current);
-        const missing = treeNavAncestors(rows, current).filter((folder) => !have.has(folder));
+        const missing = treeNavAncestors(rows, chosen).filter((folder) => !have.has(folder));
         if (missing.length > 0) changeOpen([...openNow.current, ...missing]);
-        // The chain names `current` and its folders; a new copy of the same rows changes nothing.
+        // The chain names the chosen row and its folders; a new copy of the same rows changes
+        // nothing.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [currentChain]);
 
@@ -609,7 +659,7 @@ export function TreeNav({
     }, [walked, rows]);
 
     const [lastFocused, setLastFocused] = useState<string>();
-    const entry = treeNavEntry(walked, current, lastFocused);
+    const entry = treeNavEntry(walked, chosen, lastFocused);
 
     // ---- The menu ------------------------------------------------------------------------------
 
@@ -758,7 +808,13 @@ export function TreeNav({
             return;
         }
         if (event.key === 'Enter') {
-            if (!modified && el.tagName === 'DIV' && !row.disabled) onSelect?.(key);
+            if (!modified && el.tagName === 'DIV' && !row.disabled) choose(key);
+            return;
+        }
+        if (selecting && event.key === ' ' && !modified && prefix.current === '') {
+            // In a tree that selects, Space outside a running type-ahead prefix selects the row.
+            event.preventDefault();
+            if (!event.repeat && !row.disabled) choose(key);
             return;
         }
         if (modified) return;
@@ -1619,7 +1675,7 @@ export function TreeNav({
             : (row.countLabel ?? String(count.count));
     };
 
-    function countOf(key: string, withMenu: boolean): ReactNode {
+    function countOf(key: string, withMenu: boolean, id?: string): ReactNode {
         const count = counts.get(key);
         if (count === undefined) return null;
         const tone = count.tone;
@@ -1651,7 +1707,9 @@ export function TreeNav({
                 >
                     {count.count > cap ? `${cap}+` : String(count.count)}
                 </span>
-                <span className="sr-only">{spokenCount(key)}</span>
+                <span id={id} className="sr-only">
+                    {spokenCount(key)}
+                </span>
             </>
         );
     }
@@ -1668,15 +1726,32 @@ export function TreeNav({
             );
         }
         const key = tree.row.key;
+        // In a tree that selects the chevron is a named button, out of the tab order: a press on
+        // it hands the focus back to its row, where the tree's keys are.
+        const Toggle = selecting ? 'button' : 'span';
+        const named = selecting
+            ? {
+                  type: 'button' as const,
+                  tabIndex: -1,
+                  // It never keeps the focus: the row holds it, with the tree's keys and its ring.
+                  onMouseDown: (event: MouseEvent<HTMLElement>) => event.preventDefault(),
+                  onFocus: () => focusRow(key),
+                  'aria-label': formatLabel(
+                      tree.open ? labels.treeNavCollapse : labels.treeNavExpand,
+                      { name: tree.row.label },
+                  ),
+              }
+            : { 'aria-hidden': 'true' as const };
         return (
-            <span
-                aria-hidden="true"
+            <Toggle
+                {...named}
                 data-slot="tree-nav-toggle"
-                className={TREE_NAV_TOGGLE}
-                onClick={(event) => {
+                className={cn(TREE_NAV_TOGGLE, selecting && TREE_NAV_TOGGLE_TARGET)}
+                onClick={(event: MouseEvent<HTMLElement>) => {
                     event.preventDefault();
                     event.stopPropagation();
                     setOpen(key, !openNow.current.includes(key));
+                    if (selecting) focusRow(key);
                 }}
             >
                 {/* A folder that waits for its children draws the spinner in the chevron's place. */}
@@ -1692,7 +1767,7 @@ export function TreeNav({
                         <CaretGlyph direction="right" strokeWidth="2" className="size-3.5" />
                     </span>
                 )}
-            </span>
+            </Toggle>
         );
     }
 
@@ -1799,7 +1874,7 @@ export function TreeNav({
 
     function pressOf(link: DrawnLink | null, row: TreeNavRow) {
         if (link === null) {
-            return row.disabled ? undefined : () => onSelect?.(row.key);
+            return row.disabled ? undefined : () => choose(row.key);
         }
         return (event: MouseEvent<HTMLElement>) => {
             // Read before the routing, which cancels the press it routes.
@@ -1810,7 +1885,7 @@ export function TreeNav({
     }
 
     /** The caller's content at a row's end, in a box that keeps its width; nothing when empty. */
-    function rowEndOf(tree: TreeRow<TreeNavRow>, isCurrent: boolean): ReactNode {
+    function rowEndOf(tree: TreeRow<TreeNavRow>, isCurrent: boolean, id?: string): ReactNode {
         if (rowEnd === undefined) return null;
         const drawn = rowEnd({
             row: tree.row,
@@ -1820,7 +1895,7 @@ export function TreeNav({
         });
         if (!drewSomething(drawn)) return null;
         return (
-            <span data-slot="tree-nav-row-end" className={TREE_NAV_ROW_END}>
+            <span id={id} data-slot="tree-nav-row-end" className={TREE_NAV_ROW_END}>
                 {drawn}
             </span>
         );
@@ -1829,12 +1904,25 @@ export function TreeNav({
     function rowOf(tree: TreeRow<TreeNavRow>): ReactNode {
         const row = tree.row;
         const key = row.key;
-        const link = row.disabled
-            ? null
-            : linkDoor(row.to, { onNavigate: navigate, addressOnly: true });
-        const isCurrent = current === key;
+        const link =
+            row.disabled || selecting
+                ? null
+                : linkDoor(row.to, { onNavigate: navigate, addressOnly: true });
+        const isCurrent = chosen === key;
+        // A tree that selects names a row by its parts, so its chevron's name stays out of the
+        // row's.
+        const named = selecting && !collapsed;
+        const nameId = `${uid}-n${place.get(key)}`;
+        const end = collapsed ? null : rowEndOf(tree, isCurrent, named ? `${nameId}-e` : undefined);
+        const nameIds = named
+            ? [
+                  `${nameId}-l`,
+                  ...(counts.has(key) ? [`${nameId}-c`] : []),
+                  ...(end !== null ? [`${nameId}-e`] : []),
+              ]
+            : [];
         const withMenu = !collapsed && actionsOf(key).length > 0;
-        const count = countOf(key, withMenu);
+        const count = countOf(key, withMenu, named ? `${nameId}-c` : undefined);
         const spoken = spokenCount(key);
         const railName = spoken !== '' ? `${row.label}, ${spoken}` : row.label;
         const Row = (link === null ? 'div' : link.as) as ElementType;
@@ -1860,7 +1948,9 @@ export function TreeNav({
                 aria-expanded={!collapsed && tree.hasChildren ? String(tree.open) : undefined}
                 aria-owns={groupDrawn(tree) ? `${uid}-g${place.get(key)}` : undefined}
                 aria-busy={drawnPhases.get(key) === 'loading' ? 'true' : undefined}
-                aria-current={isCurrent ? 'page' : undefined}
+                aria-current={isCurrent && !selecting ? 'page' : undefined}
+                aria-selected={selecting ? String(isCurrent) : undefined}
+                aria-labelledby={named ? nameIds.join(' ') : undefined}
                 aria-disabled={row.disabled ? 'true' : undefined}
                 aria-label={collapsed && link !== null ? railName : undefined}
                 title={collapsed ? row.label : undefined}
@@ -1870,7 +1960,7 @@ export function TreeNav({
                     navRowClass,
                     navRowDepthClass(collapsed ? 0 : tree.level - 1),
                     TREE_NAV_ROW,
-                    link !== null && navRowInteractiveClass,
+                    (link !== null || (selecting && !row.disabled)) && navRowInteractiveClass,
                     isCurrent && navRowCurrentClass,
                     collapsed && navRowCollapsedClass,
                     row.disabled && TREE_NAV_ROW_DISABLED,
@@ -1896,6 +1986,7 @@ export function TreeNav({
                 ) : null}
                 {!collapsed ? (
                     <span
+                        id={named ? `${nameId}-l` : undefined}
                         data-slot="tree-nav-label"
                         className={cn(navLabelClass, row.strong && TREE_NAV_LABEL_STRONG)}
                     >
@@ -1905,7 +1996,7 @@ export function TreeNav({
                     <span className="sr-only">{railName}</span>
                 ) : null}
                 {count}
-                {collapsed ? null : rowEndOf(tree, isCurrent)}
+                {end}
                 {withMenu ? moreOf(key, isCurrent, count !== null) : null}
             </Row>
         );
@@ -1988,6 +2079,7 @@ export function TreeNav({
                     else if (ref) ref.current = el;
                 }}
                 role="tree"
+                aria-multiselectable={selecting ? 'false' : undefined}
                 data-slot="tree-nav"
                 className={cn(TREE_NAV, pointerDragging && TREE_NAV_DRAGGING, className)}
                 onKeyDown={handleKeyDown}
