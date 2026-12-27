@@ -66,6 +66,7 @@ import {
     type TreeNavNode,
     type TreeRow,
 } from '@noix-dev/brix-core';
+import type { Slot } from 'vue';
 import {
     computed,
     nextTick,
@@ -85,6 +86,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { usePageLanguage } from '../../lib/pageLanguage';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { usePointerDrag } from '../../lib/pointerDrag';
+import { hasContent } from '../../lib/slotContent';
 import { Button } from '../button';
 import ColumnMenu from '../data-table/ColumnMenu.vue';
 import { resolveWeekStart } from '../date-picker/CalendarPanel.vue';
@@ -330,11 +332,13 @@ const emit = defineEmits<{
     'range-change': [range: GanttChartRange];
 }>();
 
-defineSlots<{
+const slots = defineSlots<{
     task?(scope: GanttTaskScope<T>): unknown;
     bar?(scope: GanttTaskScope<T>): unknown;
     empty?(): unknown;
 }>();
+/** A slot of only whitespace or comments draws the default, as the line chart's does. */
+const showEmptySlot = computed(() => hasContent(slots.empty as Slot | undefined));
 
 const attrs = useAttrs();
 const labels = useFamilyLabels(GANTT_CHART_LABELS);
@@ -3374,7 +3378,8 @@ const treeLabel = computed(() => props.label ?? labels.value.ganttChartTasks);
                         data-slot="gantt-chart-empty"
                         :class="GANTT_CHART_EMPTY"
                     >
-                        <slot name="empty">{{ labels.ganttChartEmpty }}</slot>
+                        <slot v-if="showEmptySlot" name="empty" />
+                        <template v-else>{{ labels.ganttChartEmpty }}</template>
                     </div>
                 </div>
             </div>

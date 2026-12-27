@@ -47,7 +47,7 @@ import {
     type TreeNavMove,
     type TreeRow,
 } from '@noix-dev/brix-core';
-import type { VNodeChild } from 'vue';
+import type { Slot, VNodeChild } from 'vue';
 import {
     computed,
     nextTick,
@@ -65,6 +65,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
 import { usePointerDrag } from '../../lib/pointerDrag';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import CaretGlyph from '../../lib/CaretGlyph.vue';
+import { hasContent } from '../../lib/slotContent';
 import { stateToneDotClasses } from '../badge';
 import Button from '../button/Button.vue';
 import Dropdown from '../dropdown/Dropdown.vue';
@@ -171,6 +172,8 @@ const slots = defineSlots<{
     node?: (props: TreeDiagramNodeSlotProps) => VNodeChild;
     empty?: () => VNodeChild;
 }>();
+/** A slot of only whitespace or comments draws the default, as the line chart's does. */
+const showEmptySlot = computed(() => hasContent(slots.empty as Slot | undefined));
 
 const attrs = useAttrs();
 const labels = useFamilyLabels(TREE_DIAGRAM_LABELS);
@@ -1705,9 +1708,8 @@ function rootAttrs(): Record<string, unknown> {
 
         <template v-if="nodes.length === 0">
             <div data-slot="tree-diagram-empty">
-                <slot name="empty"
-                    ><div :class="C.TREE_DIAGRAM_EMPTY">{{ labels.treeDiagramEmpty }}</div></slot
-                >
+                <slot v-if="showEmptySlot" name="empty" />
+                <div v-else :class="C.TREE_DIAGRAM_EMPTY">{{ labels.treeDiagramEmpty }}</div>
             </div>
         </template>
 

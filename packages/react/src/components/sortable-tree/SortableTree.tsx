@@ -44,6 +44,7 @@ import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useControllableState } from '../../lib/useControllableState';
 import { usePointerDrag, type FamilyPointerDrag } from '../../lib/usePointerDrag';
+import { hasContent } from '../../lib/slotContent';
 import { EllipsisIcon, GripVerticalIcon, LockIcon } from '../icon';
 import { Keycap } from '../keycap/Keycap';
 import { RowActionsMenu, type RowMenuPoint } from '../row-actions/RowActionsMenu';
@@ -1322,7 +1323,11 @@ export function SortableTree({
             {/* Outside the tree: a line is no treeitem, and a tree holds treeitems only. */}
             {rows.length === 0 ? (
                 <div data-slot="sortable-tree-empty">
-                    {empty ?? <div className={SORTABLE_TREE_EMPTY}>{labels.sortableTreeEmpty}</div>}
+                    {hasContent(empty) ? (
+                        empty
+                    ) : (
+                        <div className={SORTABLE_TREE_EMPTY}>{labels.sortableTreeEmpty}</div>
+                    )}
                 </div>
             ) : null}
             {carry?.by === 'key' ? (

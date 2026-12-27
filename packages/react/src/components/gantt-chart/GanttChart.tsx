@@ -83,6 +83,7 @@ import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { usePointerDrag } from '../../lib/usePointerDrag';
+import { hasContent } from '../../lib/slotContent';
 import { Button } from '../button';
 import { ColumnMenu } from '../data-table/ColumnMenu';
 import { resolveWeekStart } from '../date-picker/CalendarPanel';
@@ -3234,7 +3235,7 @@ export function GanttChart<T extends GanttTask = GanttTask>({
                         </div>
                         {rows.length === 0 ? (
                             <div data-slot="gantt-chart-empty" className={GANTT_CHART_EMPTY}>
-                                {empty ?? labels.ganttChartEmpty}
+                                {hasContent(empty) ? empty : labels.ganttChartEmpty}
                             </div>
                         ) : null}
                     </div>

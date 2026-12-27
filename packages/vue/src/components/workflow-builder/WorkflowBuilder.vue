@@ -28,13 +28,14 @@ import {
     type WorkflowProblem,
     type WorkflowView,
 } from '@noix-dev/brix-core';
-import type { VNodeChild } from 'vue';
+import type { Slot, VNodeChild } from 'vue';
 import { computed, nextTick, onMounted, ref, shallowRef, toRaw, useAttrs, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import { hasContent } from '../../lib/slotContent';
 import Badge from '../badge/Badge.vue';
 import Button from '../button/Button.vue';
 import Callout from '../callout/Callout.vue';
@@ -124,6 +125,8 @@ const slots = defineSlots<{
     /** Drawn while the workflow has no steps. */
     empty?: () => VNodeChild;
 }>();
+/** A slot of only whitespace or comments draws the default, as the line chart's does. */
+const showEmptySlot = computed(() => hasContent(slots.empty as Slot | undefined));
 
 const attrs = useAttrs();
 const labels = useFamilyLabels(WORKFLOW_BUILDER_LABELS);
@@ -522,7 +525,8 @@ const stepText = computed(() => slots.step);
         </Callout>
 
         <div v-if="!hasSteps && !locked" data-slot="workflow-empty" :class="WORKFLOW_EMPTY">
-            <slot name="empty">{{ labels.workflowBuilderEmpty }}</slot>
+            <slot v-if="showEmptySlot" name="empty" />
+            <template v-else>{{ labels.workflowBuilderEmpty }}</template>
         </div>
 
         <div :class="cn(WORKFLOW_BODY, selected === null && WORKFLOW_BODY_ALONE)">

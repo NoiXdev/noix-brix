@@ -61,6 +61,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useControllableState } from '../../lib/useControllableState';
 import { usePointerDrag, type FamilyPointerDrag } from '../../lib/usePointerDrag';
+import { hasContent } from '../../lib/slotContent';
 import { stateToneDotClasses } from '../badge';
 import { Button } from '../button/Button';
 import { Dropdown } from '../dropdown/Dropdown';
@@ -1895,7 +1896,11 @@ export function TreeDiagram<S extends Selection = Selection>({
 
             {nodes.length === 0 ? (
                 <div data-slot="tree-diagram-empty">
-                    {empty ?? <div className={C.TREE_DIAGRAM_EMPTY}>{labels.treeDiagramEmpty}</div>}
+                    {hasContent(empty) ? (
+                        empty
+                    ) : (
+                        <div className={C.TREE_DIAGRAM_EMPTY}>{labels.treeDiagramEmpty}</div>
+                    )}
                 </div>
             ) : outline ? (
                 <div

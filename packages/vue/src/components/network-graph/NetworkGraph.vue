@@ -48,7 +48,7 @@ import {
     type GraphPlace,
     type GraphPoint,
 } from '@noix-dev/brix-core';
-import type { VNodeChild } from 'vue';
+import type { Slot, VNodeChild } from 'vue';
 import {
     computed,
     nextTick,
@@ -68,6 +68,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { useListened } from '../../lib/listened';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { useBreakpoint } from '../../lib/useBreakpoint';
+import { hasContent } from '../../lib/slotContent';
 import Button from '../button/Button.vue';
 import Checkbox from '../checkbox/Checkbox.vue';
 import Dialog from '../dialog/Dialog.vue';
@@ -203,7 +204,9 @@ const emit = defineEmits<{
     retry: [];
 }>();
 
-defineSlots<{ empty?: () => VNodeChild }>();
+const slots = defineSlots<{ empty?: () => VNodeChild }>();
+/** A slot of only whitespace or comments draws the default, as the line chart's does. */
+const showEmptySlot = computed(() => hasContent(slots.empty as Slot | undefined));
 
 const attrs = useAttrs();
 const labels = useFamilyLabels(NETWORK_GRAPH_LABELS);
@@ -1845,7 +1848,8 @@ function rootAttrs(): Record<string, unknown> {
             data-slot="network-graph-empty"
             :class="C.NETWORK_EMPTY"
         >
-            <slot name="empty"><EmptyState :title="labels.chartEmptyTitle" /></slot>
+            <slot v-if="showEmptySlot" name="empty" />
+            <EmptyState v-else :title="labels.chartEmptyTitle" />
         </div>
 
         <div v-else-if="view === 'chart'" :class="T.TREE_DIAGRAM_WRAP">

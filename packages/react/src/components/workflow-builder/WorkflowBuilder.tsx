@@ -42,6 +42,7 @@ import {
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useBreakpoint } from '../../lib/useBreakpoint';
+import { hasContent } from '../../lib/slotContent';
 import { Badge } from '../badge/Badge';
 import { Button } from '../button/Button';
 import { Callout } from '../callout/Callout';
@@ -604,7 +605,7 @@ export function WorkflowBuilder({
 
             {!hasSteps && !locked ? (
                 <div data-slot="workflow-empty" className={WORKFLOW_EMPTY}>
-                    {empty ?? labels.workflowBuilderEmpty}
+                    {hasContent(empty) ? empty : labels.workflowBuilderEmpty}
                 </div>
             ) : null}
 

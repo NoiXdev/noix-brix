@@ -29,7 +29,7 @@ import {
     type TreePointerTarget,
     type TreeRow,
 } from '@noix-dev/brix-core';
-import type { FunctionalComponent, VNode, VNodeChild } from 'vue';
+import type { FunctionalComponent, Slot, VNode, VNodeChild } from 'vue';
 import {
     computed,
     h,
@@ -49,6 +49,7 @@ import { consumerFirst } from '../../lib/consumerFirst';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { usePointerDrag } from '../../lib/pointerDrag';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import { hasContent } from '../../lib/slotContent';
 import { EllipsisIcon, GripVerticalIcon, LockIcon } from '../icon';
 import Keycap from '../keycap/Keycap.vue';
 import RowActionsMenu from '../row-actions/RowActionsMenu.vue';
@@ -183,6 +184,8 @@ const slots = defineSlots<{
     /** The caller's content at a row's end, after its second value, before its buttons. */
     'row-end'?: (props: SortableTreeRowEndProps) => VNodeChild;
 }>();
+/** A slot of only whitespace or comments draws the default, as the line chart's does. */
+const showEmptySlot = computed(() => hasContent(slots.empty as Slot | undefined));
 
 /** The menu's "Move" glyph: arrows up and down, as the tree navigation draws it. */
 const MoveGlyph: FunctionalComponent = () =>
@@ -1233,9 +1236,8 @@ const Rows: FunctionalComponent = () => visible.value.map(rowOf);
     </div>
     <!-- Outside the tree: a line is no treeitem, and a tree holds treeitems only. -->
     <div v-if="props.rows.length === 0" data-slot="sortable-tree-empty">
-        <slot name="empty">
-            <div :class="SORTABLE_TREE_EMPTY">{{ labels.sortableTreeEmpty }}</div>
-        </slot>
+        <slot v-if="showEmptySlot" name="empty" />
+        <div v-else :class="SORTABLE_TREE_EMPTY">{{ labels.sortableTreeEmpty }}</div>
     </div>
     <div v-if="carry?.by === 'key'" data-slot="sortable-tree-hint" :class="SORTABLE_TREE_HINT">
         <span :class="SORTABLE_TREE_HINT_GROUP">
