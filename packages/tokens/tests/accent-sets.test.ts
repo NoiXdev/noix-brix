@@ -217,6 +217,24 @@ describe('the accent sets, walked by the gate', () => {
         }
     });
 
+    // The sequential ramp is recorded for a theme that leaves --sequential unbound, because a
+    // consumer's brand primary is not chosen for it (#255). These sets are this repository's own
+    // palettes, so the scale they draw through their primary is held to the floor as it was.
+    it('keeps every step of the sequential scale at its floor under every set', () => {
+        let seen = 0;
+        for (const { theme, accent, report } of walked) {
+            for (const { kind, label, mode, value, floor } of report.readings) {
+                if (kind !== 'ramp') continue;
+                seen += 1;
+                expect(
+                    value,
+                    `${theme} ${accent} ${mode}: ${label} is ${value.toFixed(4)}`,
+                ).toBeGreaterThanOrEqual(floor);
+            }
+        }
+        expect(seen).toBeGreaterThan(0);
+    });
+
     it('reads the today ring on a selected day in the fill ink, under amber dark too', () => {
         // The set's dark --primary is #fb923c, kingfisher's --brand-alt-light, so the orange ring
         // the date panel drew on a selected today was the fill's own colour (1.00). The ring takes

@@ -31,9 +31,11 @@ import {
  * that binds one, it is read at its own value; under one that does not, it is read at the value
  * of the role it falls back to, which is what `var(--info, var(--primary))` draws there. The
  * optional roles come in groups (`group`: the three info roles are one, the solid destructive
- * fill's ink another), and a theme that binds any role of a group binds every role of that group
- * under all three selectors; `partialOptionalRoles` names each it leaves out. A theme may bind one
- * group and leave another unbound.
+ * fill's ink another, the sequential scale's colour a third), and a theme that binds any role of a
+ * group binds every role of that group under all three selectors; `partialOptionalRoles` names
+ * each it leaves out. A theme may bind one group and leave another unbound. A set or a ramp the
+ * contract records rather than enforces is enforced for a theme that binds an optional role it
+ * names: that theme chose the colour for the job.
  *
  * What it does not do, and the report does not say it did: accent sets are not walked, the
  * `recorded` ranges of the contract are not applied (they describe the palettes in this
@@ -146,7 +148,9 @@ interface NamedSet extends SetEntry {
  * with a role of its own for zero below the first share. Each step is held apart from the one
  * below it by `minDistance` in ΔEok under every vision, zero from the first share included, so
  * a reader can tell every step from its neighbour. A wash of a role is what a `set` cannot
- * spell, which is why a ramp is a kind of its own.
+ * spell, which is why a ramp is a kind of its own. `enforced: false` and `recorded` apply as a
+ * set's do: only to a theme that leaves the group of an optional `role` unbound, where the role
+ * is its fallback, a colour chosen for another job; a theme that binds it is held to the floor.
  */
 interface RampEntry {
     name: string;
@@ -156,6 +160,8 @@ interface RampEntry {
     zero: string;
     minDistance: number;
     visions: Vision[];
+    enforced?: boolean;
+    recorded?: [number, number];
 }
 
 const contract = contractJson as unknown as {
@@ -449,6 +455,10 @@ export function checkTheme(css: string, options: { theme: string }): ThemeReport
 
         // A ramp's steps, zero first, each read against the one below it.
         for (const ramp of contract.ramps) {
+            const bindsRole = contract.optionalRoles.some(
+                (role) => role.token === ramp.role && boundGroups.has(role.group),
+            );
+            const rampEnforced = ramp.enforced !== false || bindsRole;
             const steps = [
                 { label: ramp.zero, colour: () => read(ramp.zero) },
                 ...ramp.shares.map((share) => ({
@@ -464,7 +474,8 @@ export function checkTheme(css: string, options: { theme: string }): ThemeReport
                             kind: 'ramp',
                             label: `${ramp.name}: ${below.label} and ${step.label} under ${vision}`,
                             floor: ramp.minDistance,
-                            enforced: true,
+                            enforced: rampEnforced,
+                            ...(rampEnforced ? {} : { recorded: ramp.recorded }),
                         },
                         () => perceptualDistance(below.colour(), step.colour(), vision),
                     );

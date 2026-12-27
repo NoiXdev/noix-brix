@@ -131,3 +131,49 @@ entries without it still reads them.
 **If this turns out wrong.** If a group is the wrong unit, the rule is one set of lines in
 `themeCheck.ts` and a field in `contract.json`. If the ink should be required, the name moves into
 `roles`, which is the breaking change this amendment avoided (D-1 B).
+
+## Amendment (2026-12-27): the sequential scale's colour
+
+**Context.** 1.9.0 added the `sequential` ramp: `--muted`, then `--primary` at 30, 53, 77 and 100%
+over `--card`, each step held 0.09 apart from the one below it in ΔEok under every vision. The
+shipped themes clear it, 0.0994 at worst. A consumer's light `--primary` of `#7c3aed` over a white
+card reads 0.086 under deuteranopia and 0.071 under protanopia between the last two steps, and
+darkening it barely moves the reading, so `checkTheme(...).ok` turned false on upgrade for a theme
+that draws none of the charts, and could pass only by changing the hue of its brand colour (#255).
+A brand primary is not chosen to keep a scale apart, which is the case `info-success` already
+meets.
+
+**Decision.**
+
+- **A fifth optional role, `--sequential`, in a group of its own, falling back to `--primary`**,
+  aliased `--color-sequential: var(--sequential, var(--primary))` with the utilities
+  `bg-sequential`, `fill-sequential` and the rest. `roles` stays at 71, `pairs` at 124 and
+  `indicators` at 156: the ramp and the three step indicators (30, 53 and 77% over a card) are
+  respelled with the new role, and with no theme binding it every figure is unchanged.
+- **A ramp's distance follows the group of the role it names, as a set's does.** The `sequential`
+  entry is `enforced: false` with a `why` and a `recorded` range, 0.099 to 0.17, which covers the
+  shipped themes in every vision and selector. For a theme that leaves `--sequential` unbound
+  `checkTheme` reports the readings and never fails on them; for one that binds it the ramp is
+  enforced at 0.09. `RampEntry` takes `enforced` and `recorded`, which are optional. This
+  repository's own gate holds the shipped themes to the floor and to the range, and asks for no
+  promotion when they clear it everywhere: the entry is recorded for the consumer's brand primary,
+  not for these palettes. The 77% step against the card stays enforced at 3:1 for every theme.
+- **Every part that draws the scale names the new role**: the heatmaps' steps and key
+  (`HEATMAP_STEP_FILL`, `HEATMAP_STEP_SWATCH`), a treemap by value (`TREEMAP_STEP_FILL`) and a lit
+  sankey link (`SANKEY_LINK_LIT`), raw values with the fallback
+  (`var(--sequential,var(--primary))`) and the last step as the utility, in both packages, with
+  the strings equal.
+- **The shipped themes bind nothing**, so no pixel moves.
+
+**Consequence.** A consumer's theme that failed only on the ramp passes again, its distances
+reported. One that wants the scale held binds `--sequential` in light and both dark preludes, and
+keeps its primary for everything else; the issue's violet with a `#1e3a8a` scale in light and a
+`#93c5fd` one in dark passes. An application that already declares `--sequential` sees the
+scale take it, and one that defines `--color-sequential` in its own `@theme` collides with the
+alias. Inside an accent section an unbound scale follows the section's primary and a bound one
+keeps the theme's hue.
+
+**If this turns out wrong.** If the scale should not follow a brand colour at all, the steps can be
+built along lightness instead of alpha over the card (the issue's second suggestion), which changes
+the ramp's shape and every figure, and is its own decision. If the role is the wrong unit, it is
+one entry of `optionalRoles` and two fields of the ramp.

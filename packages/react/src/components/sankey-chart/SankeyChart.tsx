@@ -146,7 +146,8 @@ const LOADING_BARS = [
  * group's colour: at most five groups keep a series colour and the rest are one hatched "Other"
  * inside a 1.5px ring of the secondary ink (`maxCategories`), whose nodes are named "Other:" with
  * their label; nodes that name no group share the first series colour. A link rests as a 20% wash
- * of the secondary ink over the card; the links of the node held light in a 30% wash of `--primary`.
+ * of the secondary ink over the card; the links of the node held light in a 30% wash of
+ * `--sequential`, the sequential scale's first step (a theme's `--primary`, unless it binds that).
  * A crowded column narrows its gaps, and makes the drawing taller where even that cannot hold it,
  * and draws only the names that do not collide, the largest first. Under each bar a transparent
  * hit area takes the pointer, 24px each way where it has room, and a press on it focuses the bar.

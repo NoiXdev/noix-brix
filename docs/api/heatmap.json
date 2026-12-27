@@ -17,7 +17,7 @@
         "name": "CalendarHeatmap",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A calendar heatmap: a number for each day from `start` to `end`, drawn as weeks (the columns, in the reading direction) of weekdays (the rows, from `weekStart`), the months named above, on its own card box. Each day takes a step of the sequential scale: zero is `--muted`, the four steps above it `--primary` at 30, 53, 77 and 100 % over the card, as equal ranges of the largest value or by the caller's three `thresholds` (core's `heatmapSteps`); a day given as `null` has no data and is drawn hatched, and a day of the range that is missing is zero. No day carries text; the key under the drawing reads Less, the five steps, More and No data.",
+        "description": "A calendar heatmap: a number for each day from `start` to `end`, drawn as weeks (the columns, in the reading direction) of weekdays (the rows, from `weekStart`), the months named above, on its own card box. Each day takes a step of the sequential scale: zero is `--muted`, the four steps above it `--sequential` at 30, 53, 77 and 100 % over the card (a theme's `--primary`, unless it binds that optional role), as equal ranges of the largest value or by the caller's three `thresholds` (core's `heatmapSteps`); a day given as `null` has no data and is drawn hatched, and a day of the range that is missing is zero. No day carries text; the key under the drawing reads Less, the five steps, More and No data.",
         "domTarget": null,
         "props": [
           {
@@ -175,7 +175,7 @@
         "name": "MatrixHeatmap",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A matrix heatmap: a number for each pair of two categories (a weekday by an hour, a part by a bench), the rows down its side and the columns across its top in the reading direction, on its own card box. Each cell takes a step of the sequential scale: zero is `--muted`, the four steps above it `--primary` at 30, 53, 77 and 100 % over the card, as equal ranges of the largest value or by the caller's three `thresholds` (core's `heatmapSteps`); a `null` cell has no data and is drawn hatched, and a cell missing from `values` is zero. No cell carries text unless `showValues` prints each value above zero on a card plate over its cell, because no ink is readable on every step. The key under the drawing reads Less, the five steps, More and No data.",
+        "description": "A matrix heatmap: a number for each pair of two categories (a weekday by an hour, a part by a bench), the rows down its side and the columns across its top in the reading direction, on its own card box. Each cell takes a step of the sequential scale: zero is `--muted`, the four steps above it `--sequential` at 30, 53, 77 and 100 % over the card (a theme's `--primary`, unless it binds that optional role), as equal ranges of the largest value or by the caller's three `thresholds` (core's `heatmapSteps`); a `null` cell has no data and is drawn hatched, and a cell missing from `values` is zero. No cell carries text unless `showValues` prints each value above zero on a card plate over its cell, because no ink is readable on every step. The key under the drawing reads Less, the five steps, More and No data.",
         "domTarget": null,
         "props": [
           {
@@ -347,7 +347,7 @@
         "name": "CalendarHeatmap",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "A calendar heatmap: a number for each day from `start` to `end`, drawn as weeks (the columns, in the reading direction) of weekdays (the rows, from `weekStart`), the months named above, on its own card box. Each day takes a step of the sequential scale: zero is `--muted`, the four steps above it `--primary` at 30, 53, 77 and 100 % over the card, as equal ranges of the largest value or by the caller's three `thresholds` (core's `heatmapSteps`); a day given as `null` has no data and is drawn hatched, and a day of the range that is missing is zero. No day carries text; the key under the drawing reads Less, the five steps, More and No data.",
+        "description": "A calendar heatmap: a number for each day from `start` to `end`, drawn as weeks (the columns, in the reading direction) of weekdays (the rows, from `weekStart`), the months named above, on its own card box. Each day takes a step of the sequential scale: zero is `--muted`, the four steps above it `--sequential` at 30, 53, 77 and 100 % over the card (a theme's `--primary`, unless it binds that optional role), as equal ranges of the largest value or by the caller's three `thresholds` (core's `heatmapSteps`); a day given as `null` has no data and is drawn hatched, and a day of the range that is missing is zero. No day carries text; the key under the drawing reads Less, the five steps, More and No data.",
         "domTarget": null,
         "props": [
           {
@@ -513,7 +513,7 @@
         "name": "MatrixHeatmap",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "A matrix heatmap: a number for each pair of two categories (a weekday by an hour, a part by a bench), the rows down its side and the columns across its top in the reading direction, on its own card box. Each cell takes a step of the sequential scale: zero is `--muted`, the four steps above it `--primary` at 30, 53, 77 and 100 % over the card, as equal ranges of the largest value or by the caller's three `thresholds` (core's `heatmapSteps`); a `null` cell has no data and is drawn hatched, and a cell missing from `values` is zero. No cell carries text unless `showValues` prints each value above zero on a card plate over its cell, because no ink is readable on every step. The key under the drawing reads Less, the five steps, More and No data.",
+        "description": "A matrix heatmap: a number for each pair of two categories (a weekday by an hour, a part by a bench), the rows down its side and the columns across its top in the reading direction, on its own card box. Each cell takes a step of the sequential scale: zero is `--muted`, the four steps above it `--sequential` at 30, 53, 77 and 100 % over the card (a theme's `--primary`, unless it binds that optional role), as equal ranges of the largest value or by the caller's three `thresholds` (core's `heatmapSteps`); a `null` cell has no data and is drawn hatched, and a cell missing from `values` is zero. No cell carries text unless `showValues` prints each value above zero on a card plate over its cell, because no ink is readable on every step. The key under the drawing reads Less, the five steps, More and No data.",
         "domTarget": null,
         "props": [
           {

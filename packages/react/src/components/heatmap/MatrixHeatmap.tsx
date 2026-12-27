@@ -291,7 +291,8 @@ const MatrixTable = memo(function MatrixTable({
  * A matrix heatmap: a number for each pair of two categories (a weekday by an hour, a part by a
  * bench), the rows down its side and the columns across its top in the reading direction, on its
  * own card box. Each cell takes a step of the sequential scale: zero is `--muted`, the four steps
- * above it `--primary` at 30, 53, 77 and 100 % over the card, as equal ranges of the largest value
+ * above it `--sequential` at 30, 53, 77 and 100 % over the card (a theme's `--primary`, unless it
+ * binds that optional role), as equal ranges of the largest value
  * or by the caller's three `thresholds` (core's `heatmapSteps`); a `null` cell has no data and is
  * drawn hatched, and a cell missing from `values` is zero. No cell carries text unless
  * `showValues` prints each value above zero on a card plate over its cell, because no ink is

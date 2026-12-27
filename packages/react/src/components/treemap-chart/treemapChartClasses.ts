@@ -38,15 +38,16 @@ export const TREEMAP_HATCH_GROUND = 'fill-card';
 export const TREEMAP_HATCH_STRIPE = 'fill-muted-foreground';
 /**
  * The sequential scale with `colourBy="value"` (X-3 A, the contract's `sequential` ramp):
- * `--primary` at 30, 53, 77 and 100 % over the card, mixed in sRGB as the gate composites it.
+ * `--sequential` at 30, 53, 77 and 100 % over the card, mixed in sRGB as the gate composites it.
+ * `--sequential` is an optional role: a theme that leaves it unbound draws its `--primary`.
  * A tile on it draws no words (X-4 A).
  */
 export const TREEMAP_STEP_FILL = [
     'fill-muted',
-    '[fill:color-mix(in_srgb,var(--primary)_30%,var(--card))]',
-    '[fill:color-mix(in_srgb,var(--primary)_53%,var(--card))]',
-    '[fill:color-mix(in_srgb,var(--primary)_77%,var(--card))]',
-    'fill-primary',
+    '[fill:color-mix(in_srgb,var(--sequential,var(--primary))_30%,var(--card))]',
+    '[fill:color-mix(in_srgb,var(--sequential,var(--primary))_53%,var(--card))]',
+    '[fill:color-mix(in_srgb,var(--sequential,var(--primary))_77%,var(--card))]',
+    'fill-sequential',
 ] as const;
 /**
  * The trail back up the levels, the breadcrumbs' look restated on buttons, because a crumb here

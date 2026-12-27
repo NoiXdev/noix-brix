@@ -253,7 +253,8 @@ const CalendarTable = memo(function CalendarTable({
  * A calendar heatmap: a number for each day from `start` to `end`, drawn as weeks (the columns, in
  * the reading direction) of weekdays (the rows, from `weekStart`), the months named above, on its
  * own card box. Each day takes a step of the sequential scale: zero is `--muted`, the four steps
- * above it `--primary` at 30, 53, 77 and 100 % over the card, as equal ranges of the largest value
+ * above it `--sequential` at 30, 53, 77 and 100 % over the card (a theme's `--primary`, unless it
+ * binds that optional role), as equal ranges of the largest value
  * or by the caller's three `thresholds` (core's `heatmapSteps`); a day given as `null` has no data
  * and is drawn hatched, and a day of the range that is missing is zero. No day carries text; the
  * key under the drawing reads Less, the five steps, More and No data.

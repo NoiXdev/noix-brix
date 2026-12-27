@@ -305,6 +305,11 @@
       "token": "--destructive-foreground",
       "fallback": "--background",
       "group": "destructive"
+    },
+    {
+      "token": "--sequential",
+      "fallback": "--primary",
+      "group": "sequential"
     }
   ],
   "series": {
@@ -2622,34 +2627,34 @@
       "recorded": [2.73, 11.85]
     },
     {
-      "ink": "--primary",
+      "ink": "--sequential",
       "alpha": 0.3,
       "over": "--card",
       "against": "--card",
       "min": 3,
       "enforced": false,
-      "why": "A step of the sequential scale is told by its neighbours and by the value the readout, the status line and the table carry, never by its edge against the card alone: the ramps entry holds each step apart from the next, and a faint first step is what an ordered scale is for. Recorded so that a theme that moves --primary or the card until a step vanishes is named.",
-      "site": "stage 25: heatmap/heatmapClasses.ts (HEATMAP_STEP_FILL, and HEATMAP_STEP_SWATCH in the key), and treemap-chart/treemapChartClasses.ts (TREEMAP_STEP_FILL, a tile with colourBy=\"value\") — the sequential scale's 30% step, --primary at 30% over a card, read against the card; and sankey-chart/sankeyChartClasses.ts (SANKEY_LINK_LIT), a lit sankey link, the same 30% wash; 1.71 2.18 1.69 1.74 1.57 1.81 in house order",
+      "why": "A step of the sequential scale is told by its neighbours and by the value the readout, the status line and the table carry, never by its edge against the card alone: the ramps entry holds each step apart from the next, and a faint first step is what an ordered scale is for. Recorded so that a theme that moves --sequential (its --primary, where it leaves that role unbound) or the card until a step vanishes is named.",
+      "site": "stage 25: heatmap/heatmapClasses.ts (HEATMAP_STEP_FILL, and HEATMAP_STEP_SWATCH in the key), and treemap-chart/treemapChartClasses.ts (TREEMAP_STEP_FILL, a tile with colourBy=\"value\") — the sequential scale's 30% step, --sequential (unbound, so its --primary) at 30% over a card, read against the card; and sankey-chart/sankeyChartClasses.ts (SANKEY_LINK_LIT), a lit sankey link, the same 30% wash; 1.71 2.18 1.69 1.74 1.57 1.81 in house order",
       "recorded": [1.57, 2.18]
     },
     {
-      "ink": "--primary",
+      "ink": "--sequential",
       "alpha": 0.53,
       "over": "--card",
       "against": "--card",
       "min": 3,
       "enforced": false,
-      "why": "A step of the sequential scale is told by its neighbours and by the value the readout, the status line and the table carry, never by its edge against the card alone: the ramps entry holds each step apart from the next, and a faint first step is what an ordered scale is for. Recorded so that a theme that moves --primary or the card until a step vanishes is named.",
-      "site": "stage 25: heatmap/heatmapClasses.ts (HEATMAP_STEP_FILL, and HEATMAP_STEP_SWATCH in the key), and treemap-chart/treemapChartClasses.ts (TREEMAP_STEP_FILL, a tile with colourBy=\"value\") — the sequential scale's 53% step, --primary at 53% over a card, read against the card; 2.77 4.22 2.76 2.79 2.34 3.02 in house order",
+      "why": "A step of the sequential scale is told by its neighbours and by the value the readout, the status line and the table carry, never by its edge against the card alone: the ramps entry holds each step apart from the next, and a faint first step is what an ordered scale is for. Recorded so that a theme that moves --sequential (its --primary, where it leaves that role unbound) or the card until a step vanishes is named.",
+      "site": "stage 25: heatmap/heatmapClasses.ts (HEATMAP_STEP_FILL, and HEATMAP_STEP_SWATCH in the key), and treemap-chart/treemapChartClasses.ts (TREEMAP_STEP_FILL, a tile with colourBy=\"value\") — the sequential scale's 53% step, --sequential (unbound, so its --primary) at 53% over a card, read against the card; 2.77 4.22 2.76 2.79 2.34 3.02 in house order",
       "recorded": [2.34, 4.23]
     },
     {
-      "ink": "--primary",
+      "ink": "--sequential",
       "alpha": 0.77,
       "over": "--card",
       "against": "--card",
       "min": 3,
-      "site": "stage 25, enforced at 3:1 because it clears the floor in every theme and both modes: heatmap/heatmapClasses.ts (HEATMAP_STEP_FILL, and HEATMAP_STEP_SWATCH in the key), and treemap-chart/treemapChartClasses.ts (TREEMAP_STEP_FILL, a tile with colourBy=\"value\") — the sequential scale's 77% step, --primary at 77% over a card, read against the card; 5.05 7.54 5.02 4.39 3.67 4.94 in house order"
+      "site": "stage 25, enforced at 3:1 because it clears the floor in every theme and both modes: heatmap/heatmapClasses.ts (HEATMAP_STEP_FILL, and HEATMAP_STEP_SWATCH in the key), and treemap-chart/treemapChartClasses.ts (TREEMAP_STEP_FILL, a tile with colourBy=\"value\") — the sequential scale's 77% step, --sequential (unbound, so its --primary) at 77% over a card, read against the card; 5.05 7.54 5.02 4.39 3.67 4.94 in house order"
     },
     {
       "ink": "--muted-foreground",
@@ -2666,13 +2671,16 @@
   "ramps": [
     {
       "name": "sequential",
-      "role": "--primary",
+      "role": "--sequential",
       "over": "--card",
       "shares": [0.3, 0.53, 0.77, 1],
       "zero": "--muted",
       "minDistance": 0.09,
       "visions": ["normal", "deuteranopia", "protanopia", "tritanopia"],
-      "site": "stage 25: heatmap/heatmapClasses.ts (HEATMAP_STEP_FILL, and HEATMAP_STEP_SWATCH in the key), and treemap-chart/treemapChartClasses.ts (TREEMAP_STEP_FILL, a tile with colourBy=\"value\") — the sequential scale of every heatmap and of a treemap coloured by value: --muted for zero, then --primary at 30, 53, 77 and 100% over a card, each step held apart from the one below it; 0.0994 at worst (graphite dark, deuteranopia, between 77 and 100%)"
+      "site": "stage 25: heatmap/heatmapClasses.ts (HEATMAP_STEP_FILL, and HEATMAP_STEP_SWATCH in the key), and treemap-chart/treemapChartClasses.ts (TREEMAP_STEP_FILL, a tile with colourBy=\"value\") — the sequential scale of every heatmap and of a treemap coloured by value: --muted for zero, then --sequential at 30, 53, 77 and 100% over a card, each step held apart from the one below it, and a lit sankey link (sankey-chart/sankeyChartClasses.ts, SANKEY_LINK_LIT) the 30% step; the shipped themes bind no --sequential, so it reads as each one's --primary: 0.0994 at worst (graphite dark, deuteranopia, between 77 and 100%), 0.169 at best",
+      "enforced": false,
+      "why": "--sequential is an optional role. A theme that leaves it unbound draws its --primary here, and a primary chosen as a brand colour is not chosen to keep its last two steps apart: a saturated violet over a white card reads 0.071 under protanopia between 77 and 100%, and a darker shade of it barely moves that reading. So for such a theme the distance is recorded rather than enforced, at this repository's range, and the exported checkTheme reports it without failing the theme. A theme that binds --sequential chose the scale's colour itself, so for it the ramp is enforced at 0.09 in every vision, and checkTheme fails it below that. The shipped themes clear 0.09 everywhere, and this repository's own gate holds them to it as well as to the range.",
+      "recorded": [0.099, 0.17]
     }
   ]
 }

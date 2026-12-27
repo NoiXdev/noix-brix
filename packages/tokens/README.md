@@ -159,13 +159,16 @@ repository have the rest.
 
 ## Check a theme of your own
 
-A theme you write binds the same 71 roles in both modes. Four more are optional,
-in two groups: `--info`, `--info-foreground` and `--info-on-wash`, which fall back
-to `--primary`, `--primary-foreground` and `--primary-on-wash`, and
+A theme you write binds the same 71 roles in both modes. Five more are optional,
+in three groups: `--info`, `--info-foreground` and `--info-on-wash`, which fall
+back to `--primary`, `--primary-foreground` and `--primary-on-wash`;
 `--destructive-foreground`, the ink on a solid `--destructive` fill, which falls
-back to `--background`. The shipped themes bind none of them. A theme that binds
-one role of a group binds every role of that group, in both modes, and may leave
-the other group unbound.
+back to `--background`; and `--sequential`, the colour of the charts' sequential
+scale, which falls back to `--primary`. The shipped themes bind none of them. A
+theme that binds one role of a group binds every role of that group, in both
+modes, and may leave the other groups unbound. Bind `--sequential` when your
+primary cannot keep the scale's steps apart; the check enforces the scale only
+for a theme that binds it.
 The package exports the contract and a check, so you can test that yours does:
 
 ```ts

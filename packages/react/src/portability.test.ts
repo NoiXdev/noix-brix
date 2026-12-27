@@ -236,7 +236,7 @@ describe('portability', () => {
         const named = new Set<string>();
         for (const match of source.matchAll(/var\((--[\w-]+)\)/g)) named.add(match[1]!);
         const utility =
-            /(?:bg|text|border|ring|from|via|to|shadow|outline|decoration|divide|accent|caret|fill|stroke)-(brand(?:-[a-z]+)*|primary(?:-[a-z-]+)*|info(?:-[a-z-]+)*)\b/g;
+            /(?:bg|text|border|ring|from|via|to|shadow|outline|decoration|divide|accent|caret|fill|stroke)-(brand(?:-[a-z]+)*|primary(?:-[a-z-]+)*|info(?:-[a-z-]+)*|sequential(?:-[a-z-]+)*)\b/g;
         for (const match of source.matchAll(utility)) named.add(`--${match[1]}`);
         return [...named];
     };
@@ -278,12 +278,16 @@ describe('portability', () => {
             [],
         );
         expect(unknownRoles('class="bg-info/10 text-info-onwash"')).toEqual(['--info-onwash']);
+        expect(unknownRoles('class="fill-sequential bg-sequential-step"')).toEqual([
+            '--sequential-step',
+        ]);
         expect(
             bareOptionalRoles(
                 'a:var(--info, var(--primary)) b:var(--info-on-wash, var(--primary-on-wash)) ' +
                     'f:bg-[var(--info,var(--primary))] g:bg-[var(--info,_var(--primary))] ' +
                     'h:var( --info-foreground ,  var( --primary-foreground ) ) ' +
-                    'i:var(--destructive-foreground, var(--background))',
+                    'i:var(--destructive-foreground, var(--background)) ' +
+                    'k:[fill:color-mix(in_srgb,var(--sequential,var(--primary))_30%,var(--card))]',
                 fallbacks,
             ),
         ).toEqual([]);
@@ -291,7 +295,7 @@ describe('portability', () => {
             bareOptionalRoles(
                 'a:var(--info) b:var(--info-foreground) c:var(--info-on-wash, #000) ' +
                     'd:var(--info, var(--primary-on-wash)) e:var(--information) ' +
-                    'j:var(--destructive-foreground)',
+                    'j:var(--destructive-foreground) l:var(--sequential)',
                 fallbacks,
             ),
         ).toEqual([
@@ -300,6 +304,7 @@ describe('portability', () => {
             'var(--info-on-wash, #000)',
             'var(--info, var(--primary-on-wash))',
             'var(--destructive-foreground)',
+            'var(--sequential)',
         ]);
     });
 

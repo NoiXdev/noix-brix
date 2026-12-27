@@ -170,9 +170,10 @@ describe('token contract', () => {
     /**
      * A theme binds an optional role's group whole or not at all (ADR 0031's amendment of
      * 2026-12-24), so a group is the unit a theme chooses. The solid destructive fill's ink is a
-     * group of its own, so that a theme that binds the info three need not bind it.
+     * group of its own, so that a theme that binds the info three need not bind it, and so is the
+     * sequential scale's colour (the amendment of 2026-12-27).
      */
-    it('groups the optional roles: the info three, and the solid destructive ink alone', () => {
+    it('groups the optional roles: the info three, the solid destructive ink and the sequential colour', () => {
         const groups = new Map<string, string[]>();
         for (const role of optionalRoles) {
             groups.set(role.group, [...(groups.get(role.group) ?? []), role.token]);
@@ -180,9 +181,12 @@ describe('token contract', () => {
         expect(Object.fromEntries(groups)).toEqual({
             info: ['--info', '--info-foreground', '--info-on-wash'],
             destructive: ['--destructive-foreground'],
+            sequential: ['--sequential'],
         });
         const ink = optionalRoles.find((role) => role.token === '--destructive-foreground');
         expect(ink?.fallback).toBe('--background');
+        const scale = optionalRoles.find((role) => role.token === '--sequential');
+        expect(scale?.fallback).toBe('--primary');
     });
 
     it('asks for both modes on every role', () => {
@@ -488,7 +492,7 @@ describe('token contract', () => {
         it("holds the sequential scale to the series entry's own threshold", () => {
             const sequential = ramps.find((ramp) => ramp.name === 'sequential');
             expect(sequential).toMatchObject({
-                role: '--primary',
+                role: '--sequential',
                 over: '--card',
                 shares: [0.3, 0.53, 0.77, 1],
                 zero: '--muted',

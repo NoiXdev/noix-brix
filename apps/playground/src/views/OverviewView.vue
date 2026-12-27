@@ -55,13 +55,14 @@ const chartRoles = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5'];
 /**
  * The optional roles, each with the role it falls back to (`optionalRoles` in `contract.json`).
  * A tile names both, so a theme that binds none of them shows its primary family here, and the
- * page's own ground for the solid destructive fill's ink.
+ * page's own ground for the solid destructive fill's ink, and its primary for the sequential scale.
  */
 const optionalRoles = [
     { role: 'info', fallback: 'primary' },
     { role: 'info-foreground', fallback: 'primary-foreground' },
     { role: 'info-on-wash', fallback: 'primary-on-wash' },
     { role: 'destructive-foreground', fallback: 'background' },
+    { role: 'sequential', fallback: 'primary' },
 ];
 
 /**
@@ -152,7 +153,8 @@ const checklist = [
                   beside a section; both are rebound inside a `data-brix-accent` subtree. The three
                   info roles are optional: a theme that binds none of them draws info in its primary
                   family. So is the ink on a solid destructive fill, which is the page's own
-                  background in a theme that leaves it unbound."
+                  background in a theme that leaves it unbound, and the sequential scale's colour,
+                  which is the primary there."
         >
             <div class="grid gap-4">
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">

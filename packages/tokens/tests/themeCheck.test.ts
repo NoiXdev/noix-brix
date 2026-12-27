@@ -428,11 +428,12 @@ describe('optional roles', () => {
         expect(formatThemeReport(report)).toContain('--info-on-wash');
     });
 
-    it('names the three info roles, and the solid destructive ink in a group of its own', () => {
+    it('names the three info roles, and the solid destructive ink and the sequential colour in groups of their own', () => {
         expect(tokensOf('info')).toEqual(['--info', '--info-foreground', '--info-on-wash']);
         expect(tokensOf('destructive')).toEqual(['--destructive-foreground']);
+        expect(tokensOf('sequential')).toEqual(['--sequential']);
         expect(new Set(optional.map((role) => role.group))).toEqual(
-            new Set(['info', 'destructive']),
+            new Set(['info', 'destructive', 'sequential']),
         );
     });
 
@@ -686,14 +687,26 @@ describe('formatThemeReport', () => {
 /**
  * `ramps` holds ordered scales: one role washed over a ground at rising shares, with a role of its
  * own for zero. Each step is read against the one below it, zero against the first share
- * included, in every vision, and held to the entry's distance (stage 25, X-3 A).
+ * included, in every vision (stage 25, X-3 A). The sequential scale is drawn in `--sequential`, an
+ * optional role that reads as `--primary` where a theme leaves it unbound; there the distance is
+ * recorded rather than enforced, and a theme that binds it is held to 0.09 (#255).
  */
 describe('the ramps', () => {
     const VISIONS = ['normal', 'deuteranopia', 'protanopia', 'tritanopia'];
     const ramp = (report: ReturnType<typeof checkTheme>) =>
         report.readings.filter((reading) => reading.kind === 'ramp');
+    /** A theme on graphite's values whose light `--primary` is a saturated violet. */
+    const violet = renamed('harbor').replace(
+        /(\[data-brix-theme='harbor'\] \{[\s\S]*?--primary:)([^;]*);/,
+        '$1 #7c3aed;',
+    );
+    /** `--sequential` bound to `light` in light and to `dark` under both dark preludes. */
+    const sequential = (light: string, dark = '#93c5fd'): string =>
+        `${LIGHT('harbor')} { --sequential: ${light}; }\n` +
+        `${DARK_ABOVE('harbor')},\n${DARK_SAME('harbor')} { --sequential: ${dark}; }\n`;
+    const LAST_STEP = 'sequential: 77% --sequential over --card and 100% --sequential over --card';
 
-    it('measures the sequential scale step by step in every theme and vision', () => {
+    it('measures the sequential scale step by step in every theme and vision, recorded', () => {
         for (const theme of ['graphite', 'kingfisher', 'noix']) {
             const css = readFileSync(
                 resolve(import.meta.dirname, `../src/themes/${theme}.css`),
@@ -703,14 +716,16 @@ describe('the ramps', () => {
             // Four neighbouring steps, four visions, three selectors.
             expect(readings, theme).toHaveLength(4 * VISIONS.length * 3);
             expect(readings[0]!.label).toBe(
-                'sequential: --muted and 30% --primary over --card under normal',
+                'sequential: --muted and 30% --sequential over --card under normal',
             );
             expect(readings.map((reading) => reading.label)).toContain(
-                'sequential: 77% --primary over --card and 100% --primary over --card under tritanopia',
+                `${LAST_STEP} under tritanopia`,
             );
+            // No shipped theme binds --sequential, so the scale is its primary and recorded.
             for (const reading of readings) {
                 expect(reading.floor).toBe(0.09);
-                expect(reading.enforced).toBe(true);
+                expect(reading.enforced).toBe(false);
+                expect(reading.recorded).toEqual([0.099, 0.17]);
                 expect(reading.passes, `${theme} ${reading.label}`).toBe(true);
             }
         }
@@ -722,22 +737,81 @@ describe('the ramps', () => {
         expect(worst).toBeCloseTo(0.0994, 4);
     });
 
-    it('a theme whose --primary is its card fails it, and the report prints three decimals', () => {
-        const css = renamed('harbor').replace(
-            /(\[data-brix-theme='harbor'\] \{[\s\S]*?--primary:)([^;]*);/,
-            '$1 var(--card);',
+    it('passes a violet primary that leaves --sequential unbound, the scale recorded', () => {
+        const report = checkTheme(violet, { theme: 'harbor' });
+        const short = ramp(report).filter((reading) => !reading.passes);
+        // The issue's readings: the last two steps under deuteranopia and protanopia, in light.
+        expect(short.map((reading) => [reading.mode, reading.label])).toEqual([
+            ['light', `${LAST_STEP} under deuteranopia`],
+            ['light', `${LAST_STEP} under protanopia`],
+        ]);
+        expect(short[0]!.value).toBeCloseTo(0.086, 3);
+        expect(short[1]!.value).toBeCloseTo(0.071, 3);
+        for (const reading of short) expect(reading.enforced).toBe(false);
+        expect(report.partialOptionalRoles).toEqual([]);
+        expect(report.ok).toBe(true);
+    });
+
+    it('fails a theme that binds a --sequential too close to keep the last steps apart', () => {
+        const report = checkTheme(`${violet}\n${sequential('#7c3aed')}`, { theme: 'harbor' });
+        expect(report.partialOptionalRoles).toEqual([]);
+        const failing = ramp(report).filter((reading) => reading.enforced && !reading.passes);
+        expect(failing.map((reading) => [reading.mode, reading.label])).toEqual([
+            ['light', `${LAST_STEP} under deuteranopia`],
+            ['light', `${LAST_STEP} under protanopia`],
+        ]);
+        for (const reading of ramp(report)) expect(reading.enforced).toBe(true);
+        expect(report.ok).toBe(false);
+        expect(formatThemeReport(report)).toContain(`${LAST_STEP} under protanopia: 0.071 < 0.090`);
+    });
+
+    // The values docs/usage.md gives, "The sequential scale's colour".
+    it('passes the violet primary once it binds a dark blue --sequential that clears the scale', () => {
+        const report = checkTheme(`${violet}\n${sequential('#1e3a8a')}`, { theme: 'harbor' });
+        expect(report.partialOptionalRoles).toEqual([]);
+        const readings = ramp(report);
+        expect(readings).toHaveLength(4 * VISIONS.length * 3);
+        for (const reading of readings) {
+            expect(reading.enforced, reading.label).toBe(true);
+            expect(reading.passes, `${reading.mode} ${reading.label}`).toBe(true);
+        }
+        expect(report.ok).toBe(true);
+        // The buttons keep the violet: only the scale moved.
+        const button = report.readings.find(
+            (reading) =>
+                reading.mode === 'light' &&
+                reading.label.startsWith('--primary-foreground on --primary'),
         );
+        expect(button?.passes).toBe(true);
+    });
+
+    it('fails a --sequential bound in light and left out of dark', () => {
+        const css = `${violet}\n${LIGHT('harbor')} { --sequential: #1e3a8a; }\n`;
+        const report = checkTheme(css, { theme: 'harbor' });
+        expect(report.partialOptionalRoles.map((entry) => entry.token)).toEqual([
+            '--sequential',
+            '--sequential',
+        ]);
+        expect(report.partialOptionalRoles.map((entry) => entry.selector).sort()).toEqual(
+            [DARK_ABOVE('harbor'), DARK_SAME('harbor')].sort(),
+        );
+        expect(report.ok).toBe(false);
+    });
+
+    it('a theme whose --sequential is its card fails it, and the report prints three decimals', () => {
+        const css = `${renamed('harbor')}\n${LIGHT('harbor')}, ${DARK_ABOVE('harbor')},\n${DARK_SAME('harbor')} { --sequential: var(--card); }\n`;
         const report = checkTheme(css, { theme: 'harbor' });
         const light = ramp(report).filter((reading) => reading.mode === 'light');
         const steps = light.filter((reading) => !reading.label.startsWith('sequential: --muted'));
         expect(steps).toHaveLength(3 * VISIONS.length);
         for (const reading of steps) {
             expect(reading.value, reading.label).toBe(0);
+            expect(reading.enforced, reading.label).toBe(true);
             expect(reading.passes, reading.label).toBe(false);
         }
         expect(report.ok).toBe(false);
         expect(formatThemeReport(report)).toContain(
-            'sequential: 30% --primary over --card and 53% --primary over --card under normal: 0.000 < 0.090',
+            'sequential: 30% --sequential over --card and 53% --sequential over --card under normal: 0.000 < 0.090',
         );
     });
 });

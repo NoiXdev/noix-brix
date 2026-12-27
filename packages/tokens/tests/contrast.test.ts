@@ -757,6 +757,48 @@ describe('the named sets', () => {
     });
 });
 
+/**
+ * The ramps (`ramps`), read off the same report under the kind `ramp`. An entry recorded rather
+ * than enforced is held to the range it was recorded at, as a named set's distance half is. The
+ * sequential scale is recorded only because a theme that leaves `--sequential` unbound draws it in
+ * its brand primary (#255); this repository's palettes chose theirs knowing the scale, so they are
+ * held to its floor as well, and no promotion is asked for when they clear it everywhere.
+ */
+describe('the ramps', () => {
+    const named = (contract as unknown as { ramps: { name: string; enforced?: boolean }[] }).ramps;
+    const readings = Object.keys(registry).flatMap((theme) =>
+        reportOf(theme)
+            .readings.filter((reading) => reading.kind === 'ramp')
+            .map((reading) => ({ theme, ...reading })),
+    );
+
+    it('measures every ramp in every theme and mode', () => {
+        for (const ramp of named) {
+            const own = readings.filter((reading) => reading.label.startsWith(`${ramp.name}: `));
+            expect(new Set(own.map((reading) => `${reading.theme} ${reading.selector}`)).size).toBe(
+                Object.keys(registry).length * MODES.length,
+            );
+        }
+    });
+
+    it('holds every step to its floor, and a recorded ramp to its range', () => {
+        expect(readings.length).toBeGreaterThan(0);
+        for (const { theme, selector, label, value, floor, enforced, recorded } of readings) {
+            const where = `${theme} ${labelOf(theme, selector)}: ${label} is ${value.toFixed(4)}`;
+            expect(value, where).toBeGreaterThanOrEqual(floor);
+            if (enforced) continue;
+            expect(recorded, `${label} carries a recorded range`).toBeDefined();
+            const [low, high] = recorded!;
+            expect(value, `${where}, recorded ${low}-${high}`).toBeGreaterThanOrEqual(
+                low - SET_RECORDED_TOLERANCE,
+            );
+            expect(value, `${where}, recorded ${low}-${high}`).toBeLessThanOrEqual(
+                high + SET_RECORDED_TOLERANCE,
+            );
+        }
+    });
+});
+
 describe('the set gate on a partly bound theme', () => {
     /**
      * A theme that binds only some of the roles is not measured on only those. The fixture

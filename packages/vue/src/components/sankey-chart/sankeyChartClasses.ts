@@ -34,8 +34,12 @@ export const SANKEY_HATCH_GROUND = 'fill-card';
 export const SANKEY_HATCH_STRIPE = 'fill-muted-foreground';
 /** A link at rest: a 20% wash of the secondary ink over the card, a recorded indicator. */
 export const SANKEY_LINK = '[fill:color-mix(in_srgb,var(--muted-foreground)_20%,var(--card))]';
-/** A link of the node held: the sequential scale's first step, 30% --primary over the card. */
-export const SANKEY_LINK_LIT = '[fill:color-mix(in_srgb,var(--primary)_30%,var(--card))]';
+/**
+ * A link of the node held: the sequential scale's first step, 30% `--sequential` over the card
+ * (its `--primary`, where a theme leaves that role unbound).
+ */
+export const SANKEY_LINK_LIT =
+    '[fill:color-mix(in_srgb,var(--sequential,var(--primary))_30%,var(--card))]';
 /** A node's name and value beside its bar, placed over the drawing in the reading direction. */
 export const SANKEY_LABEL =
     'pointer-events-none absolute grid -translate-y-1/2 whitespace-nowrap leading-[1.3]';

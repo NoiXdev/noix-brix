@@ -8577,8 +8577,9 @@ they leave. Figures are the gate's own maths, in house order where six are given
   does not have.
 - **The runtime accent does not see `ramps`.** `pnpm accent:entries` writes the accent's slice of
   the contract from `pairs` and `indicators` only, so an accent set that rebinds `--primary` is not
-  measured on the sequential scale's step distances at run time; the repository's `theme:check`
-  walks the shipped sets over the ramp, and a consumer's own accent is theirs to measure.
+  measured on the sequential scale's step distances at run time (an unbound `--sequential` follows
+  the set's `--primary`); the repository's `theme:check` walks the shipped sets over the ramp, and
+  a consumer's own accent is theirs to measure.
 - **The ring's bevel and a near-whole slice's closed ring are measured in core only.** The suite
   holds every point and every arc's centre within the radius plus the offset at 0.1 %, 1 %, 50 %,
   99 % and 99.9 %, and, sampling each arc, holds that no ring point lies inside its slice, that
@@ -8603,6 +8604,11 @@ they leave. Figures are the gate's own maths, in house order where six are given
 - **The ramp is held in the gate, not in the browser.** `ramps` measures the five steps' distances
   over `--card`; the family draws them only on its own card box, and a caller who puts the chart's
   box on another ground is not measured.
+- **The scale is `--sequential`, which the approved page names `--primary`.** The steps moved onto
+  the optional role (#255, ADR 0031's amendment of 2026-12-27), which reads as `--primary` in every
+  shipped theme, so nothing drawn moved; `docs/design/stage-25-charts-and-graphs.html` keeps the
+  page's own spelling. For a theme that leaves the role unbound the ramp's distances are recorded,
+  not enforced, so a consumer's primary that brings two steps within 0.09 is reported and drawn.
 - **The status line and a cell's name join with a colon and a comma written by the labels**
   (`heatmapDay`, `heatmapCell`); the date and the number are the locale's, through
   `Intl.DateTimeFormat` and the number format, in UTC.

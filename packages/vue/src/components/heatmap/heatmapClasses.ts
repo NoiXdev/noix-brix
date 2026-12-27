@@ -41,22 +41,23 @@ export const HEATMAP_DAY = 'outline-none [rx:2]';
 export const HEATMAP_CELL = 'outline-none [rx:3]';
 /**
  * The sequential scale (X-3 A, the contract's `sequential` ramp): `--muted` for zero, then
- * `--primary` at 30, 53, 77 and 100 % over the card, mixed in sRGB as the gate composites it.
+ * `--sequential` at 30, 53, 77 and 100 % over the card, mixed in sRGB as the gate composites it.
+ * `--sequential` is an optional role: a theme that leaves it unbound draws its `--primary`.
  */
 export const HEATMAP_STEP_FILL = [
     'fill-muted',
-    '[fill:color-mix(in_srgb,var(--primary)_30%,var(--card))]',
-    '[fill:color-mix(in_srgb,var(--primary)_53%,var(--card))]',
-    '[fill:color-mix(in_srgb,var(--primary)_77%,var(--card))]',
-    'fill-primary',
+    '[fill:color-mix(in_srgb,var(--sequential,var(--primary))_30%,var(--card))]',
+    '[fill:color-mix(in_srgb,var(--sequential,var(--primary))_53%,var(--card))]',
+    '[fill:color-mix(in_srgb,var(--sequential,var(--primary))_77%,var(--card))]',
+    'fill-sequential',
 ] as const;
 /** The key's swatches, the same five steps as backgrounds. */
 export const HEATMAP_STEP_SWATCH = [
     'bg-muted',
-    'bg-[color-mix(in_srgb,var(--primary)_30%,var(--card))]',
-    'bg-[color-mix(in_srgb,var(--primary)_53%,var(--card))]',
-    'bg-[color-mix(in_srgb,var(--primary)_77%,var(--card))]',
-    'bg-primary',
+    'bg-[color-mix(in_srgb,var(--sequential,var(--primary))_30%,var(--card))]',
+    'bg-[color-mix(in_srgb,var(--sequential,var(--primary))_53%,var(--card))]',
+    'bg-[color-mix(in_srgb,var(--sequential,var(--primary))_77%,var(--card))]',
+    'bg-sequential',
 ] as const;
 /** The no-data hatch pattern's two rects: the card under a 2.4px stripe of the secondary ink. */
 export const HEATMAP_HATCH_GROUND = 'fill-card';

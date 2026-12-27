@@ -1532,7 +1532,8 @@ Do not reach for white. It reads 2.87:1 on graphite's and kingfisher's dark
 for white. In dark the ink is dark, which `--background` is there.
 
 The optional roles come in groups, and the all-or-nothing rule above is per
-group: the three info roles are one, `--destructive-foreground` is another. A
+group: the three info roles are one, `--destructive-foreground` is another, and
+`--sequential` (below) is a third. A
 theme that binds `--destructive-foreground` binds it in light and both dark
 selectors, and may leave the info roles unbound, or the other way round. Raw CSS
 writes its fallback: `var(--destructive-foreground, var(--background))`.
@@ -1572,6 +1573,47 @@ collides with the alias the package declares. The usual pattern is
 `--color-destructive-foreground: hsl(var(--destructive-foreground))`, which
 also needs the bare triplet above. Drop it and bind
 `--destructive-foreground` to a whole colour in the theme, or leave it unbound.
+
+### The sequential scale's colour
+
+A fifth optional role, `--sequential`, is the colour of the charts' sequential
+scale: the heatmaps' cells and their key, a treemap with `colourBy="value"`, and
+the links a sankey lights for the node held. Zero is `--muted`, and the four
+steps above it are `--sequential` at 30, 53, 77 and 100% over the card. It falls
+back to `--primary`, so a theme that leaves it unbound draws the scale in its
+primary, as it did before the role had a name. The shipped themes leave it
+unbound.
+
+The check holds each step at least 0.09 apart from the one below it in
+perceived colour (ΔEok), in normal vision and under the three simulated
+deficiencies. A primary is chosen as a brand colour, not for that, and some
+cannot clear it by shade: a saturated violet such as `#7c3aed` over a white card
+reads 0.071 under protanopia between the last two steps, and darkening it barely
+moves the figure. So for a theme that leaves `--sequential` unbound the scale's
+distances are reported and never fail the check. A theme that binds it chose the
+scale's colour for the job, and the check enforces them. To keep a violet
+primary for the buttons and draw the scale apart, bind the role in light and
+both dark selectors:
+
+```css
+[data-brix-theme='harbor'] {
+  /* ...every role... */
+  --primary: #7c3aed;
+  --sequential: #1e3a8a;
+}
+
+.dark [data-brix-theme='harbor'],
+[data-brix-theme='harbor'].dark {
+  /* ...every role... */
+  --sequential: #93c5fd;
+}
+```
+
+The 77% step is also held at 3:1 against the card, whoever binds the role. Raw
+CSS writes the fallback: `var(--sequential, var(--primary))`, and the utilities
+are `bg-sequential`, `fill-sequential` and the rest. As with info, an unbound
+scale follows a `[data-brix-accent]` section's hue and a bound one keeps the
+theme's.
 
 ### Check your theme
 
@@ -1620,8 +1662,9 @@ or `node10` the compiler rejects the package's source.
 `report.ok` is true when no role is missing in either mode, all three selectors
 exist, no enforced entry is under its floor and no enforced entry is unreadable.
 It is false when the theme binds some of the roles of an optional group and not
-all of them, in either mode (`report.partialOptionalRoles` lists them), and when
-a theme that binds the info roles reads under the info-success distance.
+all of them, in either mode (`report.partialOptionalRoles` lists them), when
+a theme that binds the info roles reads under the info-success distance, and
+when a theme that binds `--sequential` reads under the sequential scale's.
 The report also holds the figure and the floor of every reading, so a failure
 names the pairing, the mode, the selector and the number.
 
@@ -1634,9 +1677,11 @@ What the check does **not** cover:
 - **The recorded ranges** are not applied. The contract marks some entries as
   recorded rather than enforced, with the range they read in the three shipped
   palettes. Your theme gets their figures in the report, never a failure: those
-  ranges describe other palettes. One entry is the exception: the distance
+  ranges describe other palettes. Two entries are the exception: the distance
   between info and success is recorded for a theme that binds no info role, and
-  enforced for a theme that binds them.
+  enforced for a theme that binds them, and the sequential scale's distances are
+  recorded for a theme that leaves `--sequential` unbound, and enforced for a
+  theme that binds it.
 - **Pairings the contract does not list.** Passing means the contract's
   pairings are readable, not that your theme is accessible. A component can draw
   a combination of roles that no entry measures.
