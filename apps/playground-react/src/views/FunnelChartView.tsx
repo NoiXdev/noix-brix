@@ -11,8 +11,8 @@ export function FunnelChartView() {
             family="funnel-chart"
             crumb="Data · Funnel chart"
             title="Funnel chart"
-            lead="How many reach each step of a sequence, a row per step, drawn in SVG so it lives in
-              the barrel, with a data table behind it."
+            lead="How many reach each step of a sequence, drawn as HTML rows, one per step,
+              so it lives in the barrel, with a data table behind it."
             variants={
                 <>
                     <DemoBlock

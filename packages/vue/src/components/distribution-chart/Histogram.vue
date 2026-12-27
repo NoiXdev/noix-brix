@@ -332,18 +332,18 @@ const quiet = computed(() => props.loading || Boolean(props.error) || marks.valu
                     :class="cn(READOUT, DISTRIBUTION_CHART_PRINT_HIDDEN)"
                     :style="chartReadoutAt(held.shape.hit, layout.width, layout.height)"
                 >
-                    <span :class="READOUT_HEADING">{{ held.range }}</span>
+                    <span dir="ltr" :class="READOUT_HEADING">{{ held.range }}</span>
                     <span :class="DISTRIBUTION_CHART_ROW">
                         <span :class="DISTRIBUTION_CHART_ROW_LABEL">{{
                             labels.histogramCount
                         }}</span>
-                        <span :class="READOUT_VALUE">{{ held.count }}</span>
+                        <span dir="ltr" :class="READOUT_VALUE">{{ held.count }}</span>
                     </span>
                     <span :class="DISTRIBUTION_CHART_ROW">
                         <span :class="DISTRIBUTION_CHART_ROW_LABEL">{{
                             labels.histogramShare
                         }}</span>
-                        <span :class="READOUT_VALUE">{{ held.share }}</span>
+                        <span dir="ltr" :class="READOUT_VALUE">{{ held.share }}</span>
                     </span>
                 </div>
             </div>

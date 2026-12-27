@@ -317,7 +317,7 @@ export function FunnelChart({
                                                     <span className={FUNNEL_CHART_ROW_LABEL}>
                                                         {valueHead}
                                                     </span>
-                                                    <span className={READOUT_VALUE}>
+                                                    <span dir="ltr" className={READOUT_VALUE}>
                                                         {mark.value}
                                                     </span>
                                                 </span>
@@ -325,7 +325,7 @@ export function FunnelChart({
                                                     <span className={FUNNEL_CHART_ROW_LABEL}>
                                                         {labels.funnelOfPrevious}
                                                     </span>
-                                                    <span className={READOUT_VALUE}>
+                                                    <span dir="ltr" className={READOUT_VALUE}>
                                                         {mark.ofPrevious}
                                                     </span>
                                                 </span>
@@ -333,7 +333,7 @@ export function FunnelChart({
                                                     <span className={FUNNEL_CHART_ROW_LABEL}>
                                                         {labels.funnelOfFirst}
                                                     </span>
-                                                    <span className={READOUT_VALUE}>
+                                                    <span dir="ltr" className={READOUT_VALUE}>
                                                         {mark.ofFirst}
                                                     </span>
                                                 </span>
@@ -343,6 +343,7 @@ export function FunnelChart({
                                     <span aria-hidden="true" className={FUNNEL_FIGURES}>
                                         <span
                                             data-slot="funnel-chart-value"
+                                            dir="ltr"
                                             className={FUNNEL_VALUE}
                                         >
                                             {mark.value}

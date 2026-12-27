@@ -405,25 +405,33 @@ export function BoxPlot({
                                     <span className={DISTRIBUTION_CHART_ROW_LABEL}>
                                         {labels.boxPlotMedian}
                                     </span>
-                                    <span className={READOUT_VALUE}>{held.median}</span>
+                                    <span dir="ltr" className={READOUT_VALUE}>
+                                        {held.median}
+                                    </span>
                                 </span>
                                 <span className={DISTRIBUTION_CHART_ROW}>
                                     <span className={DISTRIBUTION_CHART_ROW_LABEL}>
                                         {labels.boxPlotMiddle}
                                     </span>
-                                    <span className={READOUT_VALUE}>{held.middle}</span>
+                                    <span dir="ltr" className={READOUT_VALUE}>
+                                        {held.middle}
+                                    </span>
                                 </span>
                                 <span className={DISTRIBUTION_CHART_ROW}>
                                     <span className={DISTRIBUTION_CHART_ROW_LABEL}>
                                         {labels.boxPlotWhiskers}
                                     </span>
-                                    <span className={READOUT_VALUE}>{held.whiskers}</span>
+                                    <span dir="ltr" className={READOUT_VALUE}>
+                                        {held.whiskers}
+                                    </span>
                                 </span>
                                 <span className={DISTRIBUTION_CHART_ROW}>
                                     <span className={DISTRIBUTION_CHART_ROW_LABEL}>
                                         {labels.boxPlotOutliers}
                                     </span>
-                                    <span className={READOUT_VALUE}>{held.outliers}</span>
+                                    <span dir="ltr" className={READOUT_VALUE}>
+                                        {held.outliers}
+                                    </span>
                                 </span>
                             </div>
                         ) : null}

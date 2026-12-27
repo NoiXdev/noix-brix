@@ -148,6 +148,9 @@ describe('FunnelChart', () => {
         expect(readout.textContent).toBe(
             'Bike dropped offJobs151Of the step before92.1%Of the first step68.6%',
         );
+        // Each figure is isolated left to right, so a signed amount and its unit keep their order.
+        expect(one(root, 'funnel-chart-readout').querySelectorAll('[dir="ltr"]')).toHaveLength(3);
+        expect(one(root, 'funnel-chart-value').getAttribute('dir')).toBe('ltr');
         expect(classesOf(readout)).toContain('top-full');
         // Over a neighbouring row that holds the keyboard's focus at 10.
         expect(classesOf(readout)).toContain('z-20');

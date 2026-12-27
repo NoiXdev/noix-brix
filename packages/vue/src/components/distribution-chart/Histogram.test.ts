@@ -67,6 +67,13 @@ describe('Histogram', () => {
         expect(wrapper.get('[data-slot="histogram-readout"]').text()).toBe(
             '25 to 50Count7Share43.8%',
         );
+        // Each figure is isolated left to right, so a signed amount and its unit keep their order.
+        expect(
+            wrapper
+                .get('[data-slot="histogram-readout"]')
+                .findAll('[dir="ltr"]')
+                .map((figure) => figure.text()),
+        ).toHaveLength(3);
         const ring = wrapper.get('[data-slot="histogram-focus"]');
         expect(ring.classes()).toEqual([...CHART_MARK_FOCUS.split(' '), 'print:hidden']);
         await group.trigger('keydown', { key: 'Escape' });

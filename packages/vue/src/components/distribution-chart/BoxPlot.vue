@@ -377,25 +377,25 @@ const quiet = computed(() => props.loading || Boolean(props.error) || marks.valu
                         <span :class="DISTRIBUTION_CHART_ROW_LABEL">{{
                             labels.boxPlotMedian
                         }}</span>
-                        <span :class="READOUT_VALUE">{{ held.median }}</span>
+                        <span dir="ltr" :class="READOUT_VALUE">{{ held.median }}</span>
                     </span>
                     <span :class="DISTRIBUTION_CHART_ROW">
                         <span :class="DISTRIBUTION_CHART_ROW_LABEL">{{
                             labels.boxPlotMiddle
                         }}</span>
-                        <span :class="READOUT_VALUE">{{ held.middle }}</span>
+                        <span dir="ltr" :class="READOUT_VALUE">{{ held.middle }}</span>
                     </span>
                     <span :class="DISTRIBUTION_CHART_ROW">
                         <span :class="DISTRIBUTION_CHART_ROW_LABEL">{{
                             labels.boxPlotWhiskers
                         }}</span>
-                        <span :class="READOUT_VALUE">{{ held.whiskers }}</span>
+                        <span dir="ltr" :class="READOUT_VALUE">{{ held.whiskers }}</span>
                     </span>
                     <span :class="DISTRIBUTION_CHART_ROW">
                         <span :class="DISTRIBUTION_CHART_ROW_LABEL">{{
                             labels.boxPlotOutliers
                         }}</span>
-                        <span :class="READOUT_VALUE">{{ held.outliers }}</span>
+                        <span dir="ltr" :class="READOUT_VALUE">{{ held.outliers }}</span>
                     </span>
                 </div>
             </div>

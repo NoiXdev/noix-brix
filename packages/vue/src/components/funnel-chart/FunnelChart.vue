@@ -307,24 +307,26 @@ const quiet = computed(() => props.loading || Boolean(props.error) || marks.valu
                                 <span :class="READOUT_HEADING">{{ mark.step.label }}</span>
                                 <span :class="FUNNEL_CHART_ROW">
                                     <span :class="FUNNEL_CHART_ROW_LABEL">{{ valueHead }}</span>
-                                    <span :class="READOUT_VALUE">{{ mark.value }}</span>
+                                    <span dir="ltr" :class="READOUT_VALUE">{{ mark.value }}</span>
                                 </span>
                                 <span :class="FUNNEL_CHART_ROW">
                                     <span :class="FUNNEL_CHART_ROW_LABEL">{{
                                         labels.funnelOfPrevious
                                     }}</span>
-                                    <span :class="READOUT_VALUE">{{ mark.ofPrevious }}</span>
+                                    <span dir="ltr" :class="READOUT_VALUE">{{
+                                        mark.ofPrevious
+                                    }}</span>
                                 </span>
                                 <span :class="FUNNEL_CHART_ROW">
                                     <span :class="FUNNEL_CHART_ROW_LABEL">{{
                                         labels.funnelOfFirst
                                     }}</span>
-                                    <span :class="READOUT_VALUE">{{ mark.ofFirst }}</span>
+                                    <span dir="ltr" :class="READOUT_VALUE">{{ mark.ofFirst }}</span>
                                 </span>
                             </span>
                         </span>
                         <span aria-hidden="true" :class="FUNNEL_FIGURES">
-                            <span data-slot="funnel-chart-value" :class="FUNNEL_VALUE">{{
+                            <span data-slot="funnel-chart-value" dir="ltr" :class="FUNNEL_VALUE">{{
                                 mark.value
                             }}</span>
                             <span

@@ -226,6 +226,13 @@ describe('WaterfallChart', () => {
         expect(wrapper.get('[data-slot="waterfall-chart-readout"]').text()).toBe(
             'Loyalty discountChange− 30Running total245',
         );
+        // Each figure is isolated left to right, so a signed amount and its unit keep their order.
+        expect(
+            wrapper
+                .get('[data-slot="waterfall-chart-readout"]')
+                .findAll('[dir="ltr"]')
+                .map((figure) => figure.text()),
+        ).toHaveLength(2);
         await list.trigger('keydown', { key: 'End' });
         expect(wrapper.get('[data-slot="waterfall-chart-readout"]').text()).toBe(
             'Due on pick-upRunning total195',

@@ -341,18 +341,24 @@ export function Histogram({
                                 className={cn(READOUT, DISTRIBUTION_CHART_PRINT_HIDDEN)}
                                 style={chartReadoutAt(held.shape.hit, layout.width, layout.height)}
                             >
-                                <span className={READOUT_HEADING}>{held.range}</span>
+                                <span dir="ltr" className={READOUT_HEADING}>
+                                    {held.range}
+                                </span>
                                 <span className={DISTRIBUTION_CHART_ROW}>
                                     <span className={DISTRIBUTION_CHART_ROW_LABEL}>
                                         {labels.histogramCount}
                                     </span>
-                                    <span className={READOUT_VALUE}>{held.count}</span>
+                                    <span dir="ltr" className={READOUT_VALUE}>
+                                        {held.count}
+                                    </span>
                                 </span>
                                 <span className={DISTRIBUTION_CHART_ROW}>
                                     <span className={DISTRIBUTION_CHART_ROW_LABEL}>
                                         {labels.histogramShare}
                                     </span>
-                                    <span className={READOUT_VALUE}>{held.share}</span>
+                                    <span dir="ltr" className={READOUT_VALUE}>
+                                        {held.share}
+                                    </span>
                                 </span>
                             </div>
                         ) : null}

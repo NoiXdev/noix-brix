@@ -156,6 +156,14 @@ describe('FunnelChart', () => {
         expect(readout.text()).toBe(
             'Bike dropped offJobs151Of the step before92.1%Of the first step68.6%',
         );
+        // Each figure is isolated left to right, so a signed amount and its unit keep their order.
+        expect(
+            wrapper
+                .get('[data-slot="funnel-chart-readout"]')
+                .findAll('[dir="ltr"]')
+                .map((figure) => figure.text()),
+        ).toHaveLength(3);
+        expect(wrapper.get('[data-slot="funnel-chart-value"]').attributes('dir')).toBe('ltr');
         expect(readout.classes()).toContain('top-full');
         // Over a neighbouring row that holds the keyboard's focus at 10.
         expect(readout.classes()).toContain('z-20');

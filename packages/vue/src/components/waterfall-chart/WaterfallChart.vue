@@ -401,13 +401,13 @@ const quiet = computed(() => props.loading || Boolean(props.error) || marks.valu
                     <span :class="READOUT_HEADING">{{ held.step.label }}</span>
                     <span v-if="held.change !== null" :class="WATERFALL_CHART_ROW">
                         <span :class="WATERFALL_CHART_ROW_LABEL">{{ labels.waterfallChange }}</span>
-                        <span :class="READOUT_VALUE">{{ held.change }}</span>
+                        <span dir="ltr" :class="READOUT_VALUE">{{ held.change }}</span>
                     </span>
                     <span :class="WATERFALL_CHART_ROW">
                         <span :class="WATERFALL_CHART_ROW_LABEL">{{
                             labels.waterfallRunningTotal
                         }}</span>
-                        <span :class="READOUT_VALUE">{{ held.total }}</span>
+                        <span dir="ltr" :class="READOUT_VALUE">{{ held.total }}</span>
                     </span>
                 </div>
             </div>

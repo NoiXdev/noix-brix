@@ -210,6 +210,13 @@ describe('BoxPlot', () => {
         expect(wrapper.get('[data-slot="box-plot-readout"]').text()).toBe(
             'BrakesMedian1.2 hMiddle half0.9 h to 1.6 hWhiskers0.5 h to 2.2 hOutliersnone',
         );
+        // Each figure is isolated left to right, so a signed amount and its unit keep their order.
+        expect(
+            wrapper
+                .get('[data-slot="box-plot-readout"]')
+                .findAll('[dir="ltr"]')
+                .map((figure) => figure.text()),
+        ).toHaveLength(4);
         await list.trigger('keydown', { key: 'Escape' });
         expect(wrapper.find('[data-slot="box-plot-readout"]').exists()).toBe(false);
         expect(wrapper.find('[data-slot="box-plot-focus"]').exists()).toBe(true);

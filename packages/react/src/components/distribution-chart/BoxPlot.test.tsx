@@ -191,6 +191,8 @@ describe('BoxPlot', () => {
         expect(one(root, 'box-plot-readout').textContent).toBe(
             'BrakesMedian1.2 hMiddle half0.9 h to 1.6 hWhiskers0.5 h to 2.2 hOutliersnone',
         );
+        // Each figure is isolated left to right, so a signed amount and its unit keep their order.
+        expect(one(root, 'box-plot-readout').querySelectorAll('[dir="ltr"]')).toHaveLength(4);
         fireEvent.keyDown(list, { key: 'Escape' });
         expect(root.querySelector('[data-slot="box-plot-readout"]')).toBeNull();
         expect(root.querySelector('[data-slot="box-plot-focus"]')).not.toBeNull();

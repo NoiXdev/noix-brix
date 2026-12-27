@@ -57,6 +57,8 @@ describe('Histogram', () => {
             'print:hidden',
         ]);
         expect(one(root, 'histogram-readout').textContent).toBe('25 to 50Count7Share43.8%');
+        // Each figure is isolated left to right, so a signed amount and its unit keep their order.
+        expect(one(root, 'histogram-readout').querySelectorAll('[dir="ltr"]')).toHaveLength(3);
         expect(classesOf(one(root, 'histogram-focus'))).toEqual([
             ...CHART_MARK_FOCUS.split(' '),
             'print:hidden',

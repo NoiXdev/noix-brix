@@ -407,14 +407,18 @@ export function WaterfallChart({
                                         <span className={WATERFALL_CHART_ROW_LABEL}>
                                             {labels.waterfallChange}
                                         </span>
-                                        <span className={READOUT_VALUE}>{held.change}</span>
+                                        <span dir="ltr" className={READOUT_VALUE}>
+                                            {held.change}
+                                        </span>
                                     </span>
                                 ) : null}
                                 <span className={WATERFALL_CHART_ROW}>
                                     <span className={WATERFALL_CHART_ROW_LABEL}>
                                         {labels.waterfallRunningTotal}
                                     </span>
-                                    <span className={READOUT_VALUE}>{held.total}</span>
+                                    <span dir="ltr" className={READOUT_VALUE}>
+                                        {held.total}
+                                    </span>
                                 </span>
                             </div>
                         ) : null}

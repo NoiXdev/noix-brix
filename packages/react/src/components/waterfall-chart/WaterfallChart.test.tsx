@@ -180,6 +180,10 @@ describe('WaterfallChart', () => {
         expect(one(root, 'waterfall-chart-readout').textContent).toBe(
             'Loyalty discountChange− 30Running total245',
         );
+        // Each figure is isolated left to right, so a signed amount and its unit keep their order.
+        expect(one(root, 'waterfall-chart-readout').querySelectorAll('[dir="ltr"]')).toHaveLength(
+            2,
+        );
         fireEvent.keyDown(list, { key: 'Escape' });
         expect(root.querySelector('[data-slot="waterfall-chart-readout"]')).toBeNull();
     });
