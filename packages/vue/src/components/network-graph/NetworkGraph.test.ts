@@ -598,6 +598,12 @@ describe('NetworkGraph', () => {
             { empty: () => h('p', 'No parts yet') },
         );
         expect(own.get('[data-slot="network-graph-empty"]').text()).toBe('No parts yet');
+        // A slot that draws nothing falls back, as the React twin's `empty={false}` does.
+        const blank = mountGraph(
+            { modelValue: { version: 1, nodes: [], edges: [] } },
+            { empty: () => null },
+        );
+        expect(blank.get('[data-slot="network-graph-empty"]').text()).toContain('No data');
     });
 
     it('zooms with the plate and the keys, and draws the minimap on request, both hidden in print', async () => {

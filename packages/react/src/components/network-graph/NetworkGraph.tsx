@@ -89,6 +89,7 @@ import {
 } from '../table';
 import * as T from '../tree-diagram/treeDiagramClasses';
 import * as C from './networkGraphClasses';
+import { hasContent } from '../../lib/slotContent';
 
 type Selection = 'single' | 'multiple' | 'none';
 type PathEnds = [string, string] | null;
@@ -1970,7 +1971,8 @@ export function NetworkGraph({
                 </div>
             ) : drawn.nodes.length === 0 ? (
                 <div data-slot="network-graph-empty" className={C.NETWORK_EMPTY}>
-                    {empty ?? <EmptyState title={labels.chartEmptyTitle} />}
+                    {/* Nothing (`false`, `null`, blank text) draws the fallback. */}
+                    {hasContent(empty) ? empty : <EmptyState title={labels.chartEmptyTitle} />}
                 </div>
             ) : view === 'chart' ? (
                 <div className={T.TREE_DIAGRAM_WRAP}>

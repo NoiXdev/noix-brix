@@ -616,6 +616,11 @@ describe('NetworkGraph', () => {
         expect(slot('network-graph-empty')!.textContent).toContain('No data');
         empty.again({ empty: <p>No parts yet</p> });
         expect(slot('network-graph-empty')!.textContent).toBe('No parts yet');
+        // Nothing given draws the fallback, as an empty Vue slot does.
+        for (const nothing of [false, '', null]) {
+            empty.again({ empty: nothing });
+            expect(slot('network-graph-empty')!.textContent).toContain('No data');
+        }
     });
 
     it('zooms with the plate and the keys, and draws the minimap on request, both hidden in print', () => {
