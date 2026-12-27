@@ -291,8 +291,27 @@ describe('AvailabilityGrid, the table', () => {
         draw({ row: ({ row }) => <b>{row.name.toUpperCase()}</b> });
         const head = $('[role="rowheader"]')!;
         expect(head.textContent).toContain('JONAS WEBER');
-        expect(head.querySelector('.sr-only')!.textContent).toBe('Jonas Weber, Mechanic, frames');
+        const name = document.getElementById(head.getAttribute('aria-labelledby')!)!;
+        expect(name.hidden).toBe(true);
+        expect(name.textContent).toBe('Jonas Weber, Mechanic, frames, In a meeting');
     });
+
+    it.each(['full', 'compact'] as const)(
+        'reads a control in the row prop as written, %s',
+        (layout) => {
+            draw({
+                layout,
+                row: ({ row }) => <button type="button">Show {row.name}</button>,
+            });
+            const button = $('[role="rowheader"] button')!;
+            expect(button.textContent).toBe('Show Jonas Weber');
+            expect(button.closest('[aria-hidden="true"]')).toBeNull();
+            expect(button.closest('[hidden]')).toBeNull();
+            expect(
+                $('[role="rowheader"]')!.querySelector('.sr-only:not(:empty)')!.textContent,
+            ).toBe(', In a meeting');
+        },
+    );
 
     it('draws the now line in today only', () => {
         const view = draw();
@@ -565,6 +584,74 @@ describe('AvailabilityGrid, the toolbar and the suggestion', () => {
                 b.textContent?.includes('Use this time'),
             ),
         ).toBe(false);
+    });
+});
+
+describe('AvailabilityGrid, a long name on a phone', () => {
+    const LONG = 'Wheel truing and spoke tension bench, back workshop';
+    const bench: AvailabilityRow[] = [
+        { id: 'truing', name: LONG, secondary: 'Wheels', kind: 'resource', blocks: [] },
+    ];
+    /** jsdom lays nothing out: the long name's text overflows its box, every other element fits. */
+    const proto = HTMLElement.prototype;
+    const KEYS = ['scrollWidth', 'clientWidth'] as const;
+    const saved = new Map(KEYS.map((key) => [key, Object.getOwnPropertyDescriptor(proto, key)]));
+    let cut = false;
+    beforeEach(() => {
+        cut = false;
+        for (const key of KEYS) {
+            Object.defineProperty(proto, key, {
+                configurable: true,
+                get(this: HTMLElement) {
+                    const long = this.childElementCount === 0 && this.textContent === LONG;
+                    return key === 'scrollWidth' && long && cut ? 300 : 100;
+                },
+            });
+        }
+    });
+    afterEach(() => {
+        for (const key of KEYS) {
+            const descriptor = saved.get(key);
+            if (descriptor) Object.defineProperty(proto, key, descriptor);
+            else Reflect.deleteProperty(proto, key);
+        }
+    });
+    const name = () =>
+        [...$('[role="rowheader"]')!.querySelectorAll<HTMLElement>('span')].find(
+            (span) => span.childElementCount === 0 && span.textContent === LONG,
+        )!;
+
+    it('replaces the name and its secondary line with the row slot, and keeps them spoken', () => {
+        draw({
+            rows: bench,
+            layout: 'compact',
+            row: ({ row }) => <b>{row.name.toUpperCase()}</b>,
+        });
+        const head = $('[role="rowheader"]')!;
+        expect(head.querySelector('b')!.textContent).toBe(LONG.toUpperCase());
+        expect(head.querySelector('b')!.closest('[aria-hidden="true"]')).toBeNull();
+        const name = document.getElementById(head.getAttribute('aria-labelledby')!)!;
+        expect(name.textContent).toBe(`${LONG}, Wheels`);
+        expect(head.querySelector('[tabindex]')).toBeNull();
+        expect($('[data-slot="tooltip-name"]')).toBeNull();
+    });
+
+    it('says nothing more while the name fits', async () => {
+        draw({ rows: bench, layout: 'compact' });
+        await act(async () => {});
+        expect(name().hasAttribute('tabindex')).toBe(false);
+        expect(name().getAttribute('aria-labelledby')).toBeNull();
+        expect($('[data-slot="tooltip-name"]')).toBeNull();
+    });
+
+    it('is a tab stop named by its whole wording while it is cut', async () => {
+        cut = true;
+        draw({ rows: bench, layout: 'compact' });
+        await act(async () => {});
+        expect(name().getAttribute('tabindex')).toBe('0');
+        const label = document.getElementById(name().getAttribute('aria-labelledby')!);
+        expect(label?.dataset.slot).toBe('tooltip-name');
+        expect(label?.textContent).toBe(LONG);
     });
 });
 

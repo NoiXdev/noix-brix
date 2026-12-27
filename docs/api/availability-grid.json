@@ -232,7 +232,7 @@
           {
             "name": "row",
             "props": "{ row: AvailabilityRow }",
-            "description": "Replaces the name cell's two lines (not the avatar, and not the row's name for a screen reader)."
+            "description": "Replaces the name cell's two lines, on a phone too (not the avatar). Its content is read as written and may hold a control; the row header keeps the row's name, secondary line and presence word as its name."
           },
           {
             "name": "empty",
@@ -508,7 +508,7 @@
             "type": "ReactNode | ((scope: { row: AvailabilityRow }) => ReactNode)",
             "required": false,
             "default": null,
-            "description": "Replaces the name cell's two lines (not the avatar, and not the row's name for a screen reader).",
+            "description": "Replaces the name cell's two lines, on a phone too (not the avatar). Its content is read as written and may hold a control; the row header keeps the row's name, secondary line and presence word as its name.",
             "kind": "render",
             "source": "brix"
           },

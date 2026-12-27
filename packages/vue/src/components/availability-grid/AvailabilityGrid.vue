@@ -209,7 +209,13 @@ declare const process: { env: { NODE_ENV?: string } };
  * time order and how the row stands over the range. Blocks are not tab stops unless the caller
  * listens for a press on one (below); a block's tooltip is then also its name. A polite line says the summary once the range rests for 500ms, and the day
  * when it changes. On a phone (`layout`, `compactBelow`), one bar per row fits `compactHours` of
- * `date` to the width, and Earlier, Later, Shorter and Longer move the range.
+ * `date` to the width, and Earlier, Later, Shorter and Longer move the range. A phone's name cut
+ * short is a tooltip's trigger (`only-when-truncated`, `as="label"`): while it is cut it takes a
+ * tab stop and shows the whole name on hover and on keyboard focus. The `row` slot replaces a
+ * phone's name and secondary line too, and then no tooltip is drawn. What the slot draws is read
+ * as written, in both layouts, so a control in it is a tab stop that is announced (a tap control
+ * that shows a long name, say); the row header is still named by the row's name, secondary line
+ * and presence word.
  *
  * CREATE ON A PRESS: given `onSlotPress` (written `@slot-press`), a press on a row's empty time (a
  * click, not a drag) calls it with `{ rowId, start, day }`: the row, the instant on the `snap` grid
@@ -308,7 +314,11 @@ const emit = defineEmits<{
 }>();
 
 defineSlots<{
-    /** Replaces the name cell's two lines (not the avatar, and not the row's name for a screen reader). */
+    /**
+     * Replaces the name cell's two lines, on a phone too (not the avatar). Its content is read as
+     * written and may hold a control; the row header keeps the row's name, secondary line and
+     * presence word as its name.
+     */
     row?: (scope: { row: AvailabilityRow }) => unknown;
     /** Replaces the empty state's title and text. */
     empty?: () => unknown;
@@ -328,6 +338,8 @@ const listensForSlots = computed(() => props.onSlotPress !== undefined);
 const listensForBlocks = computed(() => props.onBlockPress !== undefined);
 const uid = useId();
 const captionId = `${uid}-caption`;
+/** The id of the hidden name a row header is labelled by when the `row` slot draws its content. */
+const nameId = (layout: 'c' | 'f', index: number): string => `${uid}-${layout}name-${index}`;
 
 // --- the clock ---------------------------------------------------------------------------------
 
@@ -1061,6 +1073,14 @@ function presenceWord(row: AvailabilityRow): string {
     return labels.value[key];
 }
 
+/**
+ * A row header's name when the `row` slot draws its content: the name, the secondary line and the
+ * presence word, as the header says them without the slot.
+ */
+function spokenName(row: AvailabilityRow): string {
+    return [row.name, row.secondary, presenceWord(row)].filter(Boolean).join(', ');
+}
+
 /** A row's avatar is the presence family's, without a badge when the viewer may not see it. */
 function facePresence(row: AvailabilityRow) {
     return (row.access ?? 'shown') === 'no-permission' ? undefined : row.presence;
@@ -1566,6 +1586,7 @@ const lengthText = computed(() =>
                             <div
                                 role="rowheader"
                                 data-slot="availability-grid-name"
+                                :aria-labelledby="$slots.row ? nameId('c', rowIndex) : undefined"
                                 :class="AVAILABILITY_COMPACT_NAME"
                             >
                                 <RecordAvatar
@@ -1586,12 +1607,27 @@ const lengthText = computed(() =>
                                     size="xs"
                                     decorative
                                 />
-                                <span :class="AVAILABILITY_COMPACT_NAME_TEXT">{{ row.name }}</span>
-                                <span
-                                    v-if="row.secondary"
-                                    :class="AVAILABILITY_COMPACT_SECONDARY"
-                                    >{{ row.secondary }}</span
-                                >
+                                <span v-if="$slots.row" :class="AVAILABILITY_NAME_LINES">
+                                    <slot name="row" :row="row" />
+                                    <span :id="nameId('c', rowIndex)" hidden>{{
+                                        spokenName(row)
+                                    }}</span>
+                                </span>
+                                <template v-else>
+                                    <Tooltip only-when-truncated as="label">
+                                        <template #trigger>
+                                            <span :class="AVAILABILITY_COMPACT_NAME_TEXT">{{
+                                                row.name
+                                            }}</span>
+                                        </template>
+                                        <template #content>{{ row.name }}</template>
+                                    </Tooltip>
+                                    <span
+                                        v-if="row.secondary"
+                                        :class="AVAILABILITY_COMPACT_SECONDARY"
+                                        >{{ row.secondary }}</span
+                                    >
+                                </template>
                                 <span v-if="presenceWord(row)" class="sr-only"
                                     >, {{ presenceWord(row) }}</span
                                 >
@@ -1872,6 +1908,9 @@ const lengthText = computed(() =>
                                 <div
                                     role="rowheader"
                                     data-slot="availability-grid-name"
+                                    :aria-labelledby="
+                                        $slots.row ? nameId('f', rowIndex) : undefined
+                                    "
                                     :class="AVAILABILITY_NAME"
                                 >
                                     <RecordAvatar
@@ -1891,15 +1930,10 @@ const lengthText = computed(() =>
                                         decorative
                                     />
                                     <span v-if="$slots.row" :class="AVAILABILITY_NAME_LINES">
-                                        <span aria-hidden="true"
-                                            ><slot name="row" :row="row"
-                                        /></span>
-                                        <span class="sr-only"
-                                            >{{ row.name
-                                            }}<template v-if="row.secondary"
-                                                >, {{ row.secondary }}</template
-                                            ></span
-                                        >
+                                        <slot name="row" :row="row" />
+                                        <span :id="nameId('f', rowIndex)" hidden>{{
+                                            spokenName(row)
+                                        }}</span>
                                     </span>
                                     <span v-else :class="AVAILABILITY_NAME_LINES">
                                         <span :class="AVAILABILITY_NAME_TEXT">{{ row.name }}</span>

@@ -247,7 +247,11 @@ export interface AvailabilityGridProps extends Omit<
     scale?: 'hours' | 'days';
     /** With `scale="days"`: the month `date` falls in, or this many days from `date` (1 to 62). */
     dayColumns?: 'month' | number;
-    /** Replaces the name cell's two lines (not the avatar, and not the row's name for a screen reader). */
+    /**
+     * Replaces the name cell's two lines, on a phone too (not the avatar). Its content is read as
+     * written and may hold a control; the row header keeps the row's name, secondary line and
+     * presence word as its name.
+     */
     row?: ReactNode | ((scope: { row: AvailabilityRow }) => ReactNode);
     /** Replaces the empty state's title and text. */
     empty?: ReactNode | (() => ReactNode);
@@ -383,7 +387,12 @@ function minutesAt(axis: AvailabilityAxis, element: Element | null, x: number): 
  * time order and how the row stands over the range. Blocks are not tab stops unless the caller
  * listens for a press on one (below); a block's tooltip is then also its name. A polite line says the summary once the range rests for 500ms, and the day
  * when it changes. On a phone (`layout`, `compactBelow`), one bar per row fits `compactHours` of
- * `date` to the width, and Earlier, Later, Shorter and Longer move the range.
+ * `date` to the width, and Earlier, Later, Shorter and Longer move the range. A phone's name cut
+ * short is a tooltip's trigger (`onlyWhenTruncated`, `as="label"`): while it is cut it takes a tab
+ * stop and shows the whole name on hover and on keyboard focus. `row` replaces a phone's name and
+ * secondary line too, and then no tooltip is drawn. What `row` draws is read as written, in both
+ * layouts, so a control in it is a tab stop that is announced (a tap control that shows a long
+ * name, say); the row header is still named by the row's name, secondary line and presence word.
  *
  * CREATE ON A PRESS: given `onSlotPress`, a press on a row's empty time (a click, not a drag) calls
  * it with `{ rowId, start, day }`: the row, the instant on the `snap` grid at or before the press
@@ -483,6 +492,8 @@ export function AvailabilityGrid({
     const labels = useFamilyLabels(AVAILABILITY_GRID_LABELS);
     const uid = useId();
     const captionId = `${uid}-caption`;
+    /** The id of the hidden name a row header is labelled by when `row` draws its content. */
+    const nameId = (layout: 'c' | 'f', index: number): string => `${uid}-${layout}name-${index}`;
 
     // --- the clock ---------------------------------------------------------------------------------
     // False on the server and while hydrating, true on the client: the clock and the runtime's
@@ -1145,6 +1156,13 @@ export function AvailabilityGrid({
         return labels[key];
     };
 
+    /**
+     * A row header's name when `row` draws its content: the name, the secondary line and the
+     * presence word, as the header says them without it.
+     */
+    const spokenName = (row: AvailabilityRow): string =>
+        [row.name, row.secondary, presenceWord(row)].filter(Boolean).join(', ');
+
     /** A row's avatar is the presence family's, without a badge when the viewer may not see it. */
     const facePresence = (row: AvailabilityRow) =>
         (row.access ?? 'shown') === 'no-permission' ? undefined : row.presence;
@@ -1641,6 +1659,11 @@ export function AvailabilityGrid({
                                         <div
                                             role="rowheader"
                                             data-slot="availability-grid-name"
+                                            aria-labelledby={
+                                                rowSlot !== undefined
+                                                    ? nameId('c', rowIndex)
+                                                    : undefined
+                                            }
                                             className={AVAILABILITY_COMPACT_NAME}
                                         >
                                             {row.kind === 'resource' ? (
@@ -1663,14 +1686,40 @@ export function AvailabilityGrid({
                                                     decorative
                                                 />
                                             )}
-                                            <span className={AVAILABILITY_COMPACT_NAME_TEXT}>
-                                                {row.name}
-                                            </span>
-                                            {row.secondary ? (
-                                                <span className={AVAILABILITY_COMPACT_SECONDARY}>
-                                                    {row.secondary}
+                                            {rowSlot !== undefined ? (
+                                                <span className={AVAILABILITY_NAME_LINES}>
+                                                    {rowLines(row)}
+                                                    <span id={nameId('c', rowIndex)} hidden>
+                                                        {spokenName(row)}
+                                                    </span>
                                                 </span>
-                                            ) : null}
+                                            ) : (
+                                                <>
+                                                    <Tooltip
+                                                        onlyWhenTruncated
+                                                        as="label"
+                                                        trigger={
+                                                            <span
+                                                                className={
+                                                                    AVAILABILITY_COMPACT_NAME_TEXT
+                                                                }
+                                                            >
+                                                                {row.name}
+                                                            </span>
+                                                        }
+                                                        content={row.name}
+                                                    />
+                                                    {row.secondary ? (
+                                                        <span
+                                                            className={
+                                                                AVAILABILITY_COMPACT_SECONDARY
+                                                            }
+                                                        >
+                                                            {row.secondary}
+                                                        </span>
+                                                    ) : null}
+                                                </>
+                                            )}
                                             {presenceWord(row) ? (
                                                 <span className="sr-only">
                                                     , {presenceWord(row)}
@@ -2054,6 +2103,11 @@ export function AvailabilityGrid({
                                             <div
                                                 role="rowheader"
                                                 data-slot="availability-grid-name"
+                                                aria-labelledby={
+                                                    rowSlot !== undefined
+                                                        ? nameId('f', rowIndex)
+                                                        : undefined
+                                                }
                                                 className={AVAILABILITY_NAME}
                                             >
                                                 {row.kind === 'resource' ? (
@@ -2077,14 +2131,9 @@ export function AvailabilityGrid({
                                                 )}
                                                 {rowSlot !== undefined ? (
                                                     <span className={AVAILABILITY_NAME_LINES}>
-                                                        <span aria-hidden="true">
-                                                            {rowLines(row)}
-                                                        </span>
-                                                        <span className="sr-only">
-                                                            {row.name}
-                                                            {row.secondary
-                                                                ? `, ${row.secondary}`
-                                                                : null}
+                                                        {rowLines(row)}
+                                                        <span id={nameId('f', rowIndex)} hidden>
+                                                            {spokenName(row)}
                                                         </span>
                                                     </span>
                                                 ) : (

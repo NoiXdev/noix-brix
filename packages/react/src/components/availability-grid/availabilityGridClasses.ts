@@ -354,7 +354,12 @@ export const AVAILABILITY_DAY_CLOSED =
 export const AVAILABILITY_COMPACT_ROW =
     'grid gap-1 border-b border-border px-3 py-2 last:border-b-0';
 export const AVAILABILITY_COMPACT_NAME = 'flex min-w-0 items-center gap-2 text-[12.5px]';
-export const AVAILABILITY_COMPACT_NAME_TEXT = 'truncate font-semibold text-foreground';
+/**
+ * A phone's name: cut short with an ellipsis, where it is a tooltip's trigger that takes a tab stop
+ * while it is cut, so it draws the recipe's ring with its gap (the tooltip's cut-text pattern).
+ */
+export const AVAILABILITY_COMPACT_NAME_TEXT =
+    'truncate rounded-sm font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 export const AVAILABILITY_COMPACT_SECONDARY = 'truncate text-muted-foreground';
 
 /** The phone's bar: the row's timeline fitted to the width. */
