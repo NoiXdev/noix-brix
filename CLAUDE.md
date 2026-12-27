@@ -2995,10 +2995,12 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   buttons, whose arrows go to the nearest node whose centre lies within 45 degrees of that
   direction (ArrowLeft and ArrowRight in the reading direction) and do nothing when none does
   (core's `graphNearest`), whose Home and End go to the first and the last node in reading order,
-  and whose Enter or Space selects the node and presses it once however long it is held. A
+  and whose Enter or Space selects the node and presses it once however long it is held; with
+  `editable`, Space lifts the node instead (the carried-item rule below) and Enter still presses. A
   printable key is type-ahead over the names; `+` or `=` and `-` zoom only while no prefix runs,
-  and inside one they, and Space, are part of it ("E-bike"). An arrow, Home or End with Alt, Ctrl
-  or Meta is the browser's. It is the numeric keypad's clamp generalised
+  and inside one they, and Space, are part of it ("E-bike"). While "Path from here…" waits for
+  its other end, Space chooses that end, as Enter does, and lifts nothing. An arrow, Home or End
+  with Alt, Ctrl or Meta is the browser's. It is the numeric keypad's clamp generalised
   from a grid to free positions, not a fifth pattern.
   The calendar view's compact strip clamps too, in both packages: one tab stop of seven
   `aria-pressed` days whose ArrowLeft and ArrowRight follow the reading direction and stop at the
@@ -3113,7 +3115,8 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
 family that moves an item by keyboard copies it: `SortableList`, `Board`, the reorder handle of
 `RepeatableRows`, the column menu's handle with `reorder` (whose Tab drops and then closes the
 panel, as Tab always does there), `DashboardGrid`'s move handle and an editable block of
-`CalendarView`'s hours views, a `TreeNav` row with `movable`, a block of `TimelineRows`, a `SortableTree` row, a `TreeDiagram` node, a `GanttChart` task's dates, ends, progress, link and place, and a `WorkflowBuilder` step in its outline and on its canvas, in both packages. The grid's second axis is a second dimension: the
+`CalendarView`'s hours views, a `TreeNav` row with `movable`, a block of `TimelineRows`, a `SortableTree` row, a `TreeDiagram` node, a `GanttChart` task's dates, ends, progress, link and place, a `WorkflowBuilder` step in its outline and on its canvas, and a `NetworkGraph` node with
+`editable`, in both packages. The grid's second axis is a second dimension: the
 four arrows move one cell (ArrowLeft and ArrowRight in the reading direction), Home and End go to
 the first and the last column the widget fits, ArrowDown stops one row below the lowest other
 widget, and what the widget would overlap is pushed down; its resize handle is a second carry whose
@@ -3154,6 +3157,11 @@ on the canvas alike: Space on a step's row or block lifts it, outside a running 
 and so does Move in its menu; the arrows walk only the places the structure and `accepts` allow,
 and a direction `accepts` refuses says the caller's reason; the canvas draws the place as a slot
 on the connector it would land on. A trigger, a branch and a branch label are never lifted.
+The network graph's carry has no handle and two free axes: Space on the node or the menu's
+Move lifts it, the arrows move it 16px (4px with Shift; ArrowLeft and ArrowRight in the
+reading direction), and Space or Enter drops it and pins it where it is drawn; only a drop
+that moved says `edit` (`onEdit`) with a move. A pointer drags a node by its card, and
+Escape cancels that drag and a link drawn from the end dot, whose release presses nothing.
 The tree diagram's carry is the tree's too: "Move" in a node's menu lifts it, the diagram is laid
 out again with the node where it would land, and a pointer drags a node by its card, with the
 "into" mark on a card it would go into and a drop line between siblings. A locked node is never
@@ -3188,7 +3196,9 @@ and files dropped on a `DropArea`, are pointer gestures (ADR 0039); their keyboa
 selection action of the caller's ("Move to…", `moveTo`) and the caller's upload buttons
 (`pickFiles`), never a key on the row. A Gantt chart's pointer link, drawn from a selected bar's
 end dots, and its row handle's drag are pointer gestures too; their keyboard way is the row menu's
-"Link to…" and "Move in the plan" carries, never a key on the dot or the handle.
+"Link to…" and "Move in the plan" carries, never a key on the dot or the handle. A network
+graph's link drawn from the selected node's end dot is a pointer gesture too; its keyboard way
+is the node menu's "Link to…", never a key on the dot.
 
 ## Measuring this system in a browser
 
