@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { CHART_SERIES_COLOURS, chartMarkKey, foldOther } from './chartMarks';
+import { describe, expect, it, vi } from 'vitest';
+import { CHART_SERIES_COLOURS, chartMarkKey, foldOther, onNextKeydown } from './chartMarks';
 
 const value = (n: number) => n;
 
@@ -78,5 +78,29 @@ describe('chartMarkKey', () => {
         }
         expect(chartMarkKey({ key: 'a' }, 0, 4)).toBeNull();
         expect(chartMarkKey({ key: 'ArrowRight' }, -1, 0)).toBeNull();
+    });
+});
+
+describe('onNextKeydown', () => {
+    it('calls back once, on the next keydown anywhere, before the page hears it', () => {
+        const onKey = vi.fn();
+        const order: string[] = [];
+        const page = (): void => {
+            order.push(onKey.mock.calls.length ? 'page after' : 'page before');
+        };
+        document.body.addEventListener('keydown', page);
+        onNextKeydown(onKey);
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        expect(onKey).toHaveBeenCalledTimes(1);
+        expect(order).toEqual(['page after', 'page after']);
+        document.body.removeEventListener('keydown', page);
+    });
+
+    it('calls nothing once disarmed', () => {
+        const onKey = vi.fn();
+        onNextKeydown(onKey)();
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+        expect(onKey).not.toHaveBeenCalled();
     });
 });

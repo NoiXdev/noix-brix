@@ -536,7 +536,7 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
   </header>
   <div class="pane" data-pane="light">
     <p class="pl">Light</p>
-    <div class="cols"><div class="vr"><p class="st">Y-2 A · before and after, the focused axis's spoke in <code>--muted-foreground</code></p><div data-draw="radar" data-o='{"focus":4}'></div></div></div>
+    <div class="cols"><div class="vr"><p class="st">Y-2 A · before and after, the focused axis's spoke in <code>--muted-foreground</code></p><div data-draw="radar" data-o='{"focus":4}'></div></div><div class="vr" data-new><p class="st">changed 2026-12-27 (owner decision) · the keyboard's focus also rings the axis name: 2px of <code>--ring</code>, 2px out, the card between; never for a pointer, off paper</p><div data-draw="radar" data-o='{"focus":4,"nameRing":true}'></div></div></div>
   </div>
   <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
   <ul class="kb">
@@ -1389,7 +1389,9 @@ type GraphChange =
     var S=[[2,3,4,5,1,2],[5,4,5,5,4,5]],names=['Before','After'];
     function pt(i,v){var a=i/n*Math.PI*2;return [f1(cx+R*v/5*Math.sin(a)),f1(cy-R*v/5*Math.cos(a))]}
     for(var lv=1;lv<=5;lv++)out.push('<path d="M'+ax.map(function(_,i){return pt(i,lv).join(' ')}).join('L')+'Z" class="gl" fill="none"/>');
-    ax.forEach(function(t,i){var p=pt(i,5);out.push('<path d="M'+cx+' '+cy+'L'+p.join(' ')+'" class="'+(o.focus===i?'spoke':'gl')+'"'+(o.focus===i?' data-new':'')+'/>');var q=pt(i,5.9);out.push('<text x="'+q[0]+'" y="'+(+q[1]+4)+'" text-anchor="middle" class="ax">'+t+'</text>')});
+    ax.forEach(function(t,i){var p=pt(i,5);out.push('<path d="M'+cx+' '+cy+'L'+p.join(' ')+'" class="'+(o.focus===i?'spoke':'gl')+'"'+(o.focus===i?' data-new':'')+'/>');var q=pt(i,5.9);out.push('<text x="'+q[0]+'" y="'+(+q[1]+4)+'" text-anchor="middle" class="ax">'+t+'</text>');
+      // owner decision 2026-12-27: the focused name's ring, 2px of --ring 2px out from the name's box, rounded 3px, the card between.
+      if(o.nameRing&&o.focus===i){var w=t.length*6.6;out.push('<rect x="'+f1(+q[0]-w/2-3)+'" y="'+f1(+q[1]+4-9-3)+'" width="'+f1(w+6)+'" height="17" rx="4" fill="none" stroke="var(--ring)" stroke-width="2" data-new/>')}});
     S.forEach(function(s,si){var d='M'+s.map(function(v,i){return pt(i,v).join(' ')}).join('L')+'Z';out.push('<path d="'+d+'" fill="'+tint(si)+'" fill-opacity=".9" stroke="none"/>')});
     S.forEach(function(s,si){var d='M'+s.map(function(v,i){return pt(i,v).join(' ')}).join('L')+'Z';out.push('<path d="'+d+'" fill="none" stroke="var(--card)" stroke-width="5" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="'+SER(si)+'" stroke-width="2" stroke-linejoin="round"/>');
       s.forEach(function(v,i){var p=pt(i,v);out.push(shape(si?'square':'circle',+p[0],+p[1],3.4,SER(si)))})});

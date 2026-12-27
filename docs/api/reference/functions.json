@@ -8861,6 +8861,13 @@
             "signature": "<T>(items: readonly T[], max: number, valueOf: (item: T) => number) => FoldedParts<T>",
             "value": null,
             "description": "The parts of a whole, split into those drawn in their own colour and those folded into one \"Other\" mark (stage 25, X-2 A)."
+          },
+          {
+            "name": "onNextKeydown",
+            "kind": "function",
+            "signature": "(onKey: () => void) => () => void",
+            "value": null,
+            "description": "Calls `onKey` once, on the next keydown anywhere in the document, seen in the capture phase before any listener of the page. A chart arms it as a pointer goes down on its marks, so the ring it hides for that pointer comes back for the next key, a Tab into the chart included, and a press that never moved the focus leaves no stale state behind. Returns the call that disarms it, for the next press and for unmounting. Without a document (a server) it does nothing."
           }
         ],
         "types": ["ChartMarkAction", "ChartMarkKeyEvent", "FoldedParts"]

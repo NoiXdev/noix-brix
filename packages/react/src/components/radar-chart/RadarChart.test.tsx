@@ -5,6 +5,7 @@ import type { RadarChartProps } from './RadarChart';
 import type { RadarAxis, RadarSeries } from './radarTypes';
 import {
     RADAR_CASING,
+    RADAR_CHART_LABEL_FOCUS,
     RADAR_LINE,
     RADAR_POINT,
     RADAR_POINT_CROSS,
@@ -194,6 +195,50 @@ describe('RadarChart', () => {
         fireEvent.keyDown(axis, { key: 'Escape' });
         expect(heard).toEqual(['Escape']);
         document.removeEventListener('keydown', dialog, true);
+    });
+
+    it('rings the focused axis’s name for the keyboard, never for a pointer, and keeps it after Escape', () => {
+        const root = draw();
+        const names = () => all(root, 'radar-chart-axis-name');
+        const ringed = () =>
+            names()
+                .map((name, index) => (name.getAttribute('data-focus') === '' ? index : -1))
+                .filter((index) => index >= 0);
+        const group = one(root, 'radar-chart-axes');
+        act(() => all(root, 'radar-chart-axis')[0]!.focus());
+        expect(ringed()).toEqual([0]);
+        expect(classesOf(names()[0]!)).toEqual(
+            expect.arrayContaining(RADAR_CHART_LABEL_FOCUS.split(' ')),
+        );
+        expect(RADAR_CHART_LABEL_FOCUS).toContain('outline-ring');
+        expect(RADAR_CHART_LABEL_FOCUS).toContain('print:outline-none');
+        fireEvent.keyDown(group, { key: 'ArrowRight' });
+        expect(ringed()).toEqual([1]);
+        expect(classesOf(names()[0]!)).not.toContain('outline-ring');
+        fireEvent.keyDown(group, { key: 'Escape' });
+        expect(ringed()).toEqual([1]);
+
+        // A pointer that puts the focus on an axis draws no ring, until a key moves it.
+        act(() => all(root, 'radar-chart-axis')[1]!.blur());
+        expect(ringed()).toEqual([]);
+        fireEvent.pointerDown(group);
+        act(() => all(root, 'radar-chart-axis')[3]!.focus());
+        expect(ringed()).toEqual([]);
+        fireEvent.keyDown(group, { key: 'ArrowLeft' });
+        expect(ringed()).toEqual([2]);
+    });
+
+    it('gives the ring back for a Tab in after a pointer press that left the focus outside', () => {
+        const root = draw();
+        const ringed = () =>
+            all(root, 'radar-chart-axis-name')
+                .map((name, index) => (name.getAttribute('data-focus') === '' ? index : -1))
+                .filter((index) => index >= 0);
+        // A press on the axes that moves no focus there leaves nothing stale behind it.
+        fireEvent.pointerDown(one(root, 'radar-chart-axes'));
+        fireEvent.keyDown(document.body, { key: 'Tab' });
+        act(() => all(root, 'radar-chart-axis')[0]!.focus());
+        expect(ringed()).toEqual([0]);
     });
 
     it('leaves Enter, Space and an arrow with a modifier to the page', () => {

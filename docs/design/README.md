@@ -12294,7 +12294,8 @@ otherwise:
   `--muted-foreground` at 1.5px (`RADAR_SPOKE_ACTIVE`) and no ring, so no `CHART_MARK_FOCUS` is
   drawn: an axis has no shape of its own to ring. The spoke is the radio circle's
   `--muted-foreground` against `--card` entry (5.49 at worst, kingfisher light), enforced at 3:1.
-  This is the one chart kind whose focus cue is not X-8's ring, and the owner's to confirm.
+  Since the owner's decision of 2026-12-27 the focused axis's name takes a focus ring beside it
+  (below, "Stage 25: the owner's decisions of 2026-12-27").
 - **While an axis holds the focus the pointer lights no spoke.** With the spoke as the only focus
   cue, a pointer that lit a second spoke would leave two identical spokes and a readout that
   follows the pointer while the status line says the focused axis. So a pointer over a wedge holds
@@ -12337,7 +12338,8 @@ otherwise:
 - **No new contract entry.** The rings and spokes are the `--border` against `--card` entry
   (recorded), the held spoke the `--muted-foreground` against `--card` entry, the axis names the
   `--muted-foreground` on `--card` pair, the tints the area entries and the lines and points the
-  `series` entry, by their casing; each of those names the radar as a site.
+  `series` entry, by their casing; each of those names the radar as a site. The name's focus ring
+  (2026-12-27) is the `--ring` against `--card` entry, which names the radar too.
 
 ### 25d as built: the scatter
 
@@ -12414,6 +12416,16 @@ page does not say, or says otherwise:
   whitespace or comments) draws the default, by the line chart's `hasContent` in Vue and `nodeOr`
   in React. Without it the `EmptyState` with "No data" stays. An empty chart draws no
   summary, status line or table, with the slot or without it.
+- **The radar's focused axis name takes a focus ring**, beside its 1.5px spoke: 2px of `--ring`
+  drawn as an outline 2px out from the name's box, rounded 3px (`RADAR_CHART_LABEL_FOCUS`), so the
+  card shows between the two: the `--ring` against `--card` entry, 4.09 at worst (noix light), the
+  geometry of X-8 A's ring on a label rather than on a shape. The names are HTML over the drawing,
+  so the ring sits on the name itself and needs no measuring. It follows the focus, as the pie's
+  ring does, and stays after Escape lets the axis go; it is drawn only while the keyboard holds the
+  focus (a pointer that goes down on the axes hides it until the next key anywhere, core's
+  `onNextKeydown`, so a Tab back into the chart rings the name even after a press that moved no
+  focus) and never on paper (`print:outline-none`). The spoke still lights for the pointer and
+  the keys alike.
 
 ## Stage 26: block press in the availability grid's other views (`stage-26-availability-press.html`, 2026-12-25)
 

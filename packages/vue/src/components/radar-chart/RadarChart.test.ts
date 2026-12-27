@@ -5,6 +5,7 @@ import RadarChart from './RadarChart.vue';
 import type { RadarAxis, RadarSeries } from './radarTypes';
 import {
     RADAR_CASING,
+    RADAR_CHART_LABEL_FOCUS,
     RADAR_LINE,
     RADAR_POINT,
     RADAR_POINT_CROSS,
@@ -211,6 +212,56 @@ describe('RadarChart', () => {
         });
         axesOf(wrapper)[2]!.element.dispatchEvent(second);
         expect(second.defaultPrevented).toBe(false);
+        wrapper.unmount();
+    });
+
+    it('rings the focused axis’s name for the keyboard, never for a pointer, and keeps it after Escape', async () => {
+        const wrapper = draw();
+        const names = () => wrapper.findAll('[data-slot="radar-chart-axis-name"]');
+        const ringed = () =>
+            names()
+                .map((name, index) => (name.attributes('data-focus') === '' ? index : -1))
+                .filter((index) => index >= 0);
+        (axesOf(wrapper)[0]!.element as SVGElement).focus();
+        await nextTick();
+        expect(ringed()).toEqual([0]);
+        expect(names()[0]!.classes()).toEqual(
+            expect.arrayContaining(RADAR_CHART_LABEL_FOCUS.split(' ')),
+        );
+        expect(RADAR_CHART_LABEL_FOCUS).toContain('outline-ring');
+        expect(RADAR_CHART_LABEL_FOCUS).toContain('print:outline-none');
+        await key(wrapper, 'ArrowRight');
+        expect(ringed()).toEqual([1]);
+        expect(names()[0]!.classes()).not.toContain('outline-ring');
+        await key(wrapper, 'Escape');
+        expect(ringed()).toEqual([1]);
+
+        // A pointer that puts the focus on an axis draws no ring, until a key moves it.
+        (axesOf(wrapper)[1]!.element as SVGElement).blur();
+        await nextTick();
+        expect(ringed()).toEqual([]);
+        await wrapper.get('[data-slot="radar-chart-axes"]').trigger('pointerdown');
+        (axesOf(wrapper)[3]!.element as SVGElement).focus();
+        await nextTick();
+        expect(ringed()).toEqual([]);
+        await key(wrapper, 'ArrowLeft');
+        expect(ringed()).toEqual([2]);
+        wrapper.unmount();
+    });
+
+    it('gives the ring back for a Tab in after a pointer press that left the focus outside', async () => {
+        const wrapper = draw();
+        const ringed = () =>
+            wrapper
+                .findAll('[data-slot="radar-chart-axis-name"]')
+                .map((name, index) => (name.attributes('data-focus') === '' ? index : -1))
+                .filter((index) => index >= 0);
+        // A press on the axes that moves no focus there leaves nothing stale behind it.
+        await wrapper.get('[data-slot="radar-chart-axes"]').trigger('pointerdown');
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        (axesOf(wrapper)[0]!.element as SVGElement).focus();
+        await nextTick();
+        expect(ringed()).toEqual([0]);
         wrapper.unmount();
     });
 

@@ -8,6 +8,7 @@ import {
     chartMarkKey,
     createNumberFormat,
     formatLabel,
+    onNextKeydown,
     radarChartLayout,
     seriesShapePath,
     type SeriesShape,
@@ -48,6 +49,7 @@ import {
     RADAR_CHART_LABEL,
     RADAR_CHART_LABEL_ABOVE,
     RADAR_CHART_LABEL_CENTRE,
+    RADAR_CHART_LABEL_FOCUS,
     RADAR_CHART_LABEL_MIDDLE,
     RADAR_CHART_LEGEND,
     RADAR_CHART_LOADING,
@@ -89,7 +91,8 @@ import {
  * order and clamp at the ends (ArrowRight and ArrowDown to the next, ArrowLeft and ArrowUp to the
  * one before), Home and End go to the first and the last. The held axis's spoke turns the secondary
  * ink, and the readout beside the drawing lists every shown series at it; a polite status line says
- * it as the keyboard reaches it. Escape lets the held axis go and is hidden from a dialog or a panel
+ * it as the keyboard reaches it. While the keyboard holds the focus, the focused axis's name takes
+ * a focus ring (`--ring`, 2px out from the name), never for a pointer's and not on paper. Escape lets the held axis go and is hidden from a dialog or a panel
  * around the chart (core's `carryEscapeGuard`); the next Escape is theirs. A pointer over an axis's
  * wedge holds that axis, while no axis holds the focus.
  *
@@ -143,6 +146,17 @@ const axesEl = ref<SVGGElement | null>(null);
 /** The axis that takes the tab stop. */
 const rover = ref(0);
 const focusInside = ref(false);
+/** A pointer went down on the axes: the focused name takes no ring until the next key. */
+const byPointer = ref(false);
+let disarmKey = (): void => {};
+/** Any next key, a Tab back into the chart included, gives the ring back (`onNextKeydown`). */
+function onPointerDown(): void {
+    byPointer.value = true;
+    disarmKey();
+    disarmKey = onNextKeydown(() => {
+        byPointer.value = false;
+    });
+}
 const status = ref('');
 const axisEls: Array<SVGPathElement | null> = [];
 function axisRef(element: unknown, index: number): void {
@@ -241,14 +255,18 @@ function labelStyle(place: { x: number; y: number; side: string }): Record<strin
         : { insetInlineStart: `${place.x * 100}%`, top };
 }
 
-function labelClass(place: { side: string; place: string }): string {
+function labelClass(place: { side: string; place: string }, index: number): string {
     return cn(
         RADAR_CHART_LABEL,
+        index === ringed.value && RADAR_CHART_LABEL_FOCUS,
         place.side === 'middle' && RADAR_CHART_LABEL_MIDDLE,
         place.place === 'above' && RADAR_CHART_LABEL_ABOVE,
         place.place === 'centre' && RADAR_CHART_LABEL_CENTRE,
     );
 }
+
+/** The axis whose name takes the focus ring: the focused one, while the keyboard holds it. */
+const ringed = computed(() => (focusInside.value && !byPointer.value ? focused.value : -1));
 
 /** The readout sits in the drawing's top corner away from the held axis's name. */
 function readoutStyle(): Record<string, string> {
@@ -276,6 +294,7 @@ function onFocusOut(event: FocusEvent): void {
     if (next && (event.currentTarget as Node).contains(next)) return;
     focusInside.value = false;
     focused.value = -1;
+    byPointer.value = false;
     active.value = -1;
 }
 
@@ -294,7 +313,10 @@ watch(
     () => focusInside.value && active.value >= 0,
     (holding) => (holding ? guard.arm() : guard.disarm()),
 );
-onBeforeUnmount(() => guard.dispose());
+onBeforeUnmount(() => {
+    guard.dispose();
+    disarmKey();
+});
 
 function onKeydown(event: KeyboardEvent): void {
     const from = focused.value >= 0 ? focused.value : active.value;
@@ -308,6 +330,7 @@ function onKeydown(event: KeyboardEvent): void {
         return;
     }
     event.preventDefault();
+    byPointer.value = false;
     hold(action.index);
     status.value = axisMarks.value[action.index]!.said;
     void nextTick(() => axisEls[action.index]?.focus());
@@ -450,6 +473,7 @@ function lit(index: number): boolean {
                                 data-slot="radar-chart-axes"
                                 @keydown="onKeydown"
                                 @focusout="onFocusOut"
+                                @pointerdown="onPointerDown"
                                 @pointerleave="onPointerLeave"
                             >
                                 <path
@@ -470,11 +494,12 @@ function lit(index: number): boolean {
                         </g>
                     </svg>
                     <span
-                        v-for="axis in axisMarks"
+                        v-for="(axis, index) in axisMarks"
                         :key="`name-${axis.axis.id}`"
                         data-slot="radar-chart-axis-name"
+                        :data-focus="index === ringed ? '' : undefined"
                         aria-hidden="true"
-                        :class="labelClass(axis.label)"
+                        :class="labelClass(axis.label, index)"
                         :style="labelStyle(axis.label)"
                         >{{ axis.axis.label }}</span
                     >

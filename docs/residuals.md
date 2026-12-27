@@ -8707,11 +8707,13 @@ they leave. Figures are the gate's own maths, in house order where six are given
 
 ## Radar chart: the focus cue and the pointer
 
-- **The pointer is ignored while an axis holds the focus**, because the lit spoke is the only focus
-  cue (no `CHART_MARK_FOCUS` ring) and a second lit spoke would leave the keyboard user two
-  identical cues and a readout that disagrees with the status line. A weaker hover spoke, or the
-  pointer moving the roving focus, would let the pointer read while the focus is inside; both are
-  the owner's, with the spoke itself.
+- **The pointer is ignored while an axis holds the focus**, because a second lit spoke would leave
+  the keyboard user two lit spokes and a readout that disagrees with the status line. Since
+  2026-12-27 the focused axis's name also takes a focus ring (`RADAR_CHART_LABEL_FOCUS`), so the
+  spoke is no longer the only cue; a weaker hover spoke, or the pointer moving the roving focus,
+  would let the pointer read while the focus is inside, and both are still the owner's.
+- **No browser has drawn the name's ring.** Its outline, its 2px offset round an 11px name at the
+  drawing's edge and its `print:outline-none` are checked as classes in jsdom only.
 
 ## Stage 25 chart kinds: no `empty` slot (resolved 2026-12-27)
 

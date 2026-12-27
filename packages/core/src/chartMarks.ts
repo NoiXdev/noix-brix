@@ -110,3 +110,20 @@ export function chartMarkKey(
             return null;
     }
 }
+
+/**
+ * Calls `onKey` once, on the next keydown anywhere in the document, seen in the capture phase
+ * before any listener of the page. A chart arms it as a pointer goes down on its marks, so the ring
+ * it hides for that pointer comes back for the next key, a Tab into the chart included, and a
+ * press that never moved the focus leaves no stale state behind. Returns the call that disarms
+ * it, for the next press and for unmounting. Without a document (a server) it does nothing.
+ */
+export function onNextKeydown(onKey: () => void): () => void {
+    if (typeof document === 'undefined') return () => {};
+    const listener = (): void => {
+        document.removeEventListener('keydown', listener, true);
+        onKey();
+    };
+    document.addEventListener('keydown', listener, true);
+    return () => document.removeEventListener('keydown', listener, true);
+}

@@ -48,6 +48,13 @@ export const RADAR_AXIS = 'fill-transparent outline-none';
 /** An axis's name, in the secondary ink on the card, placed beside its end of the spoke. */
 export const RADAR_CHART_LABEL =
     'pointer-events-none absolute whitespace-nowrap text-[11px] leading-none text-muted-foreground';
+/**
+ * The focus ring on the name of the axis the keyboard holds, beside its lit spoke: 2px of `--ring`
+ * 2px out from the name's box, so the card shows between them (`--ring` against `--card`, X-8 A).
+ * Only while the keyboard holds the focus, never for a pointer's; off paper.
+ */
+export const RADAR_CHART_LABEL_FOCUS =
+    'rounded-[3px] outline-2 outline-offset-2 outline-ring print:outline-none';
 /** A name above or under its point is centred on it, in either reading direction. */
 export const RADAR_CHART_LABEL_MIDDLE = '-translate-x-1/2 rtl:translate-x-1/2';
 export const RADAR_CHART_LABEL_ABOVE = '-translate-y-full';
