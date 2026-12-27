@@ -22,8 +22,8 @@ const retries = ref(0);
         crumb="Data · Heatmap"
         title="Heatmap"
         lead="A number for each day of a calendar, or for each pair of two categories, on a
-              sequential scale of the primary colour over its own card, with a data table behind
-              it. Drawn in SVG, in the barrel."
+              sequential scale of `--sequential` (the primary, while a theme leaves it unbound)
+              over its own card, with a data table behind it. Drawn in SVG, in the barrel."
     >
         <template #variants>
             <DemoBlock

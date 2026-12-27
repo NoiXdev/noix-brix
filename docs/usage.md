@@ -1613,7 +1613,9 @@ The 77% step is also held at 3:1 against the card, whoever binds the role. Raw
 CSS writes the fallback: `var(--sequential, var(--primary))`, and the utilities
 are `bg-sequential`, `fill-sequential` and the rest. As with info, an unbound
 scale follows a `[data-brix-accent]` section's hue and a bound one keeps the
-theme's.
+theme's. To keep the primary, leave the role unbound rather than binding
+`--sequential: var(--primary)`: a bound `var()` is resolved on the theme element,
+so the scale no longer follows an accent's `--primary`.
 
 ### Check your theme
 

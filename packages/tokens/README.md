@@ -151,8 +151,9 @@ colour itself is drawn (`--primary`, and `--accent-base` and an unbound
 `--info`, which are the colour). The sheet is derived from the theme's grounds
 when it is applied: call `applyAccent` again when the theme changes; a mode
 switch needs nothing.
-The info roles a theme binds, the chart and progress colours, the code selection,
-the alternate ramp, `--brand-ink` and `--sidebar-ring` keep the theme's hue. A
+The info roles a theme binds, the sequential colour a theme binds, the chart and
+progress colours, the code selection, the alternate ramp, `--brand-ink` and
+`--sidebar-ring` keep the theme's hue. A
 runtime accent wins over a named accent set on the same element. In a shadow
 root, put the `dark` class inside the root. ADR 0033 and `docs/usage.md` in the
 repository have the rest.

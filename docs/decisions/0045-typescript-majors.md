@@ -88,7 +88,7 @@ the shipped source held four more names than the issue's two, all in Vue files: 
 nothing read (`ChatStream`, `FunnelChart`), which are removed, and two unread loop or callback
 parameters (`MatrixHeatmap`, `FileUpload`). The repository's own `tsconfig.base.json` sets both as
 well, which held every workspace, tests, examples and applications included, for the cost of seven
-more names in suites and in the stepper's usage example. An unused name that is part of a public
+more names in suites and in the stepper's two usage examples. An unused name that is part of a public
 signature, or a position before a used parameter, stays with an underscore (`InputProps<_T>`,
 `_doc`, `_row`), which both flags exempt; one that is not is removed.
 
