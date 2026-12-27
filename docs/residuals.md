@@ -8458,8 +8458,14 @@ they leave. Figures are the gate's own maths, in house order where six are given
   a server draws it the same; a wide or a narrow font overflows it or leaves room.
 - **The pan, the wheel and the minimap** are driven in no suite; a pinch is not handled at all, by
   the owner's acceptance.
-- **Editing is not built** (stage 25h), by the owner's acceptance: no move, link, rename, add,
-  remove, pin, history or "Lay out again", and nothing emits a `GraphChange`.
+- **Editing is built and seen in jsdom only** (stage 25h, `editable`, both packages): the move,
+  the link, the rename, the add, the remove, the pin and the history each write a `GraphChange`,
+  and the drags of a node and of a link from its end dot, the double press that adds and the name
+  dialog are driven in the suites, never in a browser. What it leaves, as built
+  (`docs/design/README.md`, "Stage 25, N: the network graph, editing (25h), as built"): no "Lay
+  out again", because the head's layout choice never writes the document; a touch does not drag a
+  node, so a phone moves one with Move in its menu; and a keyboard carry keeps no node where it is
+  drawn, so a node carried past the top or the inline start draws the rest further in.
 - **The focus ring keeps the recipe's 2px gap**, not X-8's 1px, by the owner's acceptance.
 - **Escape does not clear a drawn path**, by the owner's acceptance: it cancels a pick, and the
   menu's Clear the path clears a path.
