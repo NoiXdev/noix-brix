@@ -1346,7 +1346,7 @@ and both dark preludes.
 **Five pairs, eight indicators and a ramp arrived with stage 25's groundwork**, the
 hundred-and-twentieth to the hundred-and-twenty-fourth of `pairs` and the hundred-and-forty-eighth
 to the hundred-and-fifty-fifth of `indicators`, ahead of the kinds that draw them (25b's heatmap,
-25c's box plot, 25e's treemap). The pairs, enforced at 4.5:1, are `--foreground` on each series'
+25c's box plot). The pairs, enforced at 4.5:1, are `--foreground` on each series'
 10% wash over `--card`, 10.76 at worst (`--series-5`, graphite dark). Five indicators are each
 series against its own wash, spelled the wash as the ink and the series as the ground, as the
 calendar's ring entries are; the first four are enforced at 3:1, because each clears it in every
@@ -1403,6 +1403,15 @@ entries (the sixty-eighth and thirty-second); and the error line and Try again a
 family as a site. A hidden group's legend toggle under the pointer is `--muted-foreground` on
 `--muted`, the badge hue `neutral`'s pairing (item 2 below), which no entry measures, as on the
 line chart's legend.
+
+**One more family, and no new entry, arrived with the treemap and the sunburst** (25e). A tile's
+name and value are `--foreground` on its series' 10% wash over `--card` (`TREEMAP_NAME`,
+`TREEMAP_VALUE`), its start edge the series against its own wash (`TREEMAP_EDGE`), a
+`colourBy="value"` tile the `sequential` ramp's steps (`TREEMAP_STEP_FILL`), the sunburst's arcs the
+`series` entry against `--card`, "Other" the recorded hatch entry with the `--muted-foreground`
+ring against a card, the level trail the breadcrumbs' inks on the page, and the focus ring
+`CHART_MARK_FOCUS`, `--ring` against `--card` (4.09 at worst, noix light). Each of those entries
+names the family as a site.
 
 #### Five pairings this system drew that nothing measured
 
@@ -2137,7 +2146,7 @@ peer of its own (the ADR's third amendment of 2026-12-25).
 `@codemirror/lint` for the code editor's diagnostics and the rich editor's five preset libraries,
 each loaded with `import()` only for its prop, from a module the editor itself reaches only by
 `import()`, so a plain editor bundles none of the presets' code and a consumer's type check reads
-none of their types) and `chart.js` with `vue-chartjs`. The barrel's own chart kinds (stage 25: `pie-chart` and `heatmap` today) draw in SVG from core's layouts and reach no chart library, so they are not behind the door. `entry.test.*` forbids the door's directory and its exports in the barrel, not the word. `CommentComposer` ships as `@noix-dev/brix-vue/comment-composer` and is
+none of their types) and `chart.js` with `vue-chartjs`. The barrel's own chart kinds (stage 25: `pie-chart`, `heatmap` and `treemap-chart` today) draw in SVG from core's layouts and reach no chart library, so they are not behind the door. `entry.test.*` forbids the door's directory and its exports in the barrel, not the word. `CommentComposer` ships as `@noix-dev/brix-vue/comment-composer` and is
 the second door of `ImageUpload`'s kind and the first one step further out: it carries no library
 and does not import a library-bearing family's library either — it statically imports
 `rich-editor`, whose own optional peers are the three tiptap packages it always needs and the five
@@ -2755,7 +2764,7 @@ aria-expanded:ring-1` — a 1px ring with no offset. It is **not** a focus indic
   row). It stays because it is decoration on a row whose _text_ carries the state at
   **5.40–10.94**, and because it is dashed, which is a shape cue. An edge anything depended on
   would be at full strength.
-- A chart's mark drawn in SVG (`PieChart`'s slices and the heatmaps' cells, stage 25) takes its ring as a path of its
+- A chart's mark drawn in SVG (`PieChart`'s slices, the heatmaps' cells, the treemap's tiles and the sunburst's arcs, stage 25) takes its ring as a path of its
   own, `CHART_MARK_FOCUS` in `lib/chartReadout.ts` of each package
   (`pointer-events-none fill-none stroke-ring [stroke-width:2]`), because a shape draws no
   `outline` and no `box-shadow`, so the recipe's utilities do nothing on it. The ring is the
@@ -2770,7 +2779,9 @@ aria-expanded:ring-1` — a 1px ring with no offset. It is **not** a focus indic
   4.5 for a matrix cell, drawn once after the grid on the same terms, and in screen units: its
   stroke keeps 2px by `vector-effect: non-scaling-stroke` (`HEATMAP_RING`) and its box is CSS
   geometry over `--brix-heatmap-scale` (`heatmapRingStyle`), so at the touch size it is still 2px
-  past a 1px gap, as the tree diagram's ring is 2px at every zoom.
+  past a 1px gap, as the tree diagram's ring is 2px at every zoom. A treemap's ring is a rect 2 out
+  from its tile (`TREEMAP_RING_OFFSET`), rounded 5, and a sunburst's the arc's outline 2 out
+  (`pieSlicePath` with `PIE_CHART_RING_OFFSET`), drawn once after every mark on the same terms.
 
 ### Disabled
 
@@ -3059,7 +3070,14 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   under `multiple`, Shift+Space takes the range), Enter is `node-open` (`onNodeOpen`), Shift with an
   arrow extends the selection and Ctrl+A selects every drawn node. `+`, `=` and `-` zoom, `/` goes
   to the filter, and PageUp and PageDown pan (Shift for the inline axis); none of them starts
-  type-ahead. Its menu's "Move" lifts, as the tree navigation's does.
+  type-ahead. Its menu's "Move" lifts, as the tree navigation's does. `TreemapChart` and `SunburstChart`
+  take the same keys over the shown level, with no `*` and no carry: Enter goes into a branch and
+  presses a leaf (`tile-press`, `arc-press`) only where that is listened for, ArrowLeft climbs and,
+  at the top of the shown level, goes up a level; the sunburst's ArrowUp and ArrowDown walk its two
+  rings depth first and ArrowRight enters an arc's outer ring, and a drilled sunburst's centre is a
+  button that goes up. A held key never goes into or up a level. A level change by a press moves
+  the focus into the new level and says it; a request made for a controlled `path` waits for that
+  path and is dropped on any other key, pointer or focus move.
 
 **A carried item is not a fifth pattern but the listbox rule with a lift around it**, and every
 family that moves an item by keyboard copies it: `SortableList`, `Board`, the reorder handle of
