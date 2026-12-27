@@ -1,7 +1,7 @@
 // The props types of the family's components, apart from the components so that a module
 // that names one never names a `.vue` file for a type.
 import type { TimelineBlock, TimelineRow, TimelineRowsAnswer, TimelineRowsChange } from './types';
-import type { TimelineTime } from '@noix-dev/brix-core';
+import type { BreakpointName, TimelineTime } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 
 export interface TimelineRowsProps<T extends TimelineTime = string> {
@@ -30,6 +30,14 @@ export interface TimelineRowsProps<T extends TimelineTime = string> {
      * `'press'`, a single press or tap that did not become a drag. The focus never opens.
      */
     openOn?: 'double' | 'press';
+    /**
+     * `auto` draws each row's label as a line above its row below `compactBelow` (beside it on the
+     * server and the first frame); `full` keeps the label beside its row and `compact` above it
+     * always.
+     */
+    layout?: 'auto' | 'full' | 'compact';
+    /** Where `auto` turns compact: a breakpoint name, or a media query stating the wide side. */
+    compactBelow?: BreakpointName | string;
     /**
      * A block was moved or resized (written `@change`): its id, its row, its new start and
      * end, how, the block and where it was. `false` puts it back; a string puts it back and

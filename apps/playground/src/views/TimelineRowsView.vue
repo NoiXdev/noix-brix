@@ -19,6 +19,7 @@ import {
     benchRows,
     benchTimeline,
     landsInShut,
+    namedBenchRows,
 } from '../fixtures/benchRows';
 import {
     NIGHT_ZONE,
@@ -235,6 +236,25 @@ function keepNight(change: TimelineRowsChange): void {
                 note="A job with `locked` keeps its place and draws no handles; the others move."
             >
                 <TimelineRows :rows="benchRows" :blocks="lockedJobs" />
+            </DemoBlock>
+
+            <DemoBlock
+                title="A long label"
+                note="A label cut short in its column shows whole in a tooltip on hover; the row's name is the whole label."
+            >
+                <TimelineRows :rows="namedBenchRows" :blocks="benchTimeline" readonly />
+            </DemoBlock>
+
+            <DemoBlock
+                title="The label above its row"
+                note="With `layout` set to `compact`, which `auto` draws below `compactBelow` (`sm`), each label wraps on a line above its row and the hours take the box's width, at least 40px an hour."
+            >
+                <TimelineRows
+                    :rows="namedBenchRows"
+                    :blocks="benchTimeline"
+                    layout="compact"
+                    readonly
+                />
             </DemoBlock>
         </template>
 

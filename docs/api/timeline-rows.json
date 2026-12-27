@@ -93,6 +93,24 @@
             "source": "brix"
           },
           {
+            "name": "layout",
+            "type": "'auto' | 'full' | 'compact'",
+            "required": false,
+            "default": "'auto'",
+            "description": "`auto` draws each row's label as a line above its row below `compactBelow` (beside it on the server and the first frame); `full` keeps the label beside its row and `compact` above it always.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "compactBelow",
+            "type": "BreakpointName | string",
+            "required": false,
+            "default": "'sm'",
+            "description": "Where `auto` turns compact: a breakpoint name, or a media query stating the wide side.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "onChange",
             "type": "(change: TimelineRowsChange<TimelineBlock<T>>) => TimelineRowsAnswer",
             "required": false,
@@ -228,6 +246,24 @@
             "required": false,
             "default": "'double'",
             "description": "What opens a block besides Enter: `'double'`, a double click (the default), or `'press'`, a single press or tap that did not become a drag. The focus never opens.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "'auto' | 'full' | 'compact'",
+            "required": false,
+            "default": "'auto'",
+            "description": "`auto` draws each row's label as a line above its row below `compactBelow` (beside it on the server and the first frame); `full` keeps the label beside its row and `compact` above it always.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "compactBelow",
+            "type": "BreakpointName | string",
+            "required": false,
+            "default": "'sm'",
+            "description": "Where `auto` turns compact: a breakpoint name, or a media query stating the wide side.",
             "kind": "prop",
             "source": "brix"
           },

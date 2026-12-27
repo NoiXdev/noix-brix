@@ -39,6 +39,7 @@ import {
     type TimelinePlace,
     type TimelineRowWindow,
     type TimelineSpan,
+    type BreakpointName,
     type TimelineTime,
     type TimelineWords,
 } from '@noix-dev/brix-core';
@@ -60,9 +61,11 @@ import {
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
+import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useControllableState } from '../../lib/useControllableState';
 import { usePointerDrag } from '../../lib/usePointerDrag';
 import { Keycap } from '../keycap';
+import { Tooltip } from '../tooltip';
 import {
     TIMELINE_ROWS_AXIS,
     TIMELINE_ROWS_BLOCK,
@@ -78,6 +81,7 @@ import {
     TIMELINE_ROWS_CLOSED_AFTER,
     TIMELINE_ROWS_CLOSED_BEFORE,
     TIMELINE_ROWS_CONTENT,
+    TIMELINE_ROWS_CONTENT_COMPACT,
     TIMELINE_ROWS_COPY,
     TIMELINE_ROWS_COPY_BLOCK,
     TIMELINE_ROWS_DAY_LABEL,
@@ -86,6 +90,7 @@ import {
     TIMELINE_ROWS_DAYS_HEAD,
     TIMELINE_ROWS_DAYS_PAD,
     TIMELINE_ROWS_DAYS_SCROLL,
+    TIMELINE_ROWS_DAYS_SCROLL_COMPACT,
     TIMELINE_ROWS_EDGE,
     TIMELINE_ROWS_HANDLE,
     TIMELINE_ROWS_HANDLE_BAR,
@@ -98,21 +103,27 @@ import {
     TIMELINE_ROWS_HEAD_TIMELINE,
     TIMELINE_ROWS_HINT,
     TIMELINE_ROWS_HINT_GROUP,
+    TIMELINE_ROWS_HOUR_COMPACT,
     TIMELINE_ROWS_HOUR_DAY,
     TIMELINE_ROWS_HOUR_DAYS,
     TIMELINE_ROWS_HOUR_LABEL,
     TIMELINE_ROWS_HOUR_LABEL_UNDER_DAY,
     TIMELINE_ROWS_HOUR_LINE,
     TIMELINE_ROWS_LABEL,
+    TIMELINE_ROWS_LABEL_ABOVE,
     TIMELINE_ROWS_LABEL_SECONDARY,
+    TIMELINE_ROWS_LABEL_SECONDARY_ABOVE,
     TIMELINE_ROWS_LABEL_TEXT,
+    TIMELINE_ROWS_LABEL_TEXT_ABOVE,
     TIMELINE_ROWS_LANE,
     TIMELINE_ROWS_LIFTED,
     TIMELINE_ROWS_NAME,
+    TIMELINE_ROWS_NAME_ABOVE,
     TIMELINE_ROWS_PAD,
     TIMELINE_ROWS_PLATE,
     TIMELINE_ROWS_ROOT,
     TIMELINE_ROWS_ROW,
+    TIMELINE_ROWS_ROW_COMPACT,
     TIMELINE_ROWS_SCROLL,
     TIMELINE_ROWS_STATUS,
     TIMELINE_ROWS_TIMELINE,
@@ -156,6 +167,14 @@ export type TimelineRowsProps<T extends TimelineTime = string> = Omit<
      * single press or tap that did not become a drag. The focus never opens.
      */
     openOn?: 'double' | 'press';
+    /**
+     * `auto` draws each row's label as a line above its row below `compactBelow` (beside it on the
+     * server and the first frame); `full` keeps the label beside its row and `compact` above it
+     * always.
+     */
+    layout?: 'auto' | 'full' | 'compact';
+    /** Where `auto` turns compact: a breakpoint name, or a media query stating the wide side. */
+    compactBelow?: BreakpointName | string;
     /**
      * A block was moved or resized: its id, its row, its new start and end, how, the block and
      * where it was. `false` puts it back; a string puts it back and is said as the reason; a
@@ -284,6 +303,14 @@ function runtimeZone(): string | undefined {
  * read. A change is written back as ISO strings with the zone's offset then (core's
  * `availabilityInstant`).
  *
+ * A LONG LABEL is cut short in its column and shown whole in a tooltip while it is cut, on hover
+ * (`Tooltip`'s `onlyWhenTruncated`); the label is no tab stop, so the tooltip has no keyboard
+ * trigger, and a screen reader hears the whole label in the row's name. On a narrow screen
+ * (`layout`, `compactBelow`, `'sm'` by default) each label is drawn as a full-width line above its
+ * row instead, wrapping, and the axis takes the box's whole width: at least 40px an hour or the
+ * box, whichever is wider. Over several days that line sticks at the scroller's start and is as
+ * wide as the box. The order, the names and the keys are the same in both layouts.
+ *
  * READ AS a group per row, named by its label and its second line (two references, so a reader
  * hears a pause between them), holding one button per block whose name is its title, its row and
  * its two times. The blocks are one tab stop with a roving `tabIndex`: ArrowLeft and ArrowRight go
@@ -303,6 +330,8 @@ export function TimelineRows<T extends TimelineTime = string>({
     locale: localeProp,
     readonly = false,
     openOn = 'double',
+    layout: layoutProp = 'auto',
+    compactBelow = 'sm',
     onChange,
     selected: selectedProp,
     defaultSelected = null,
@@ -328,6 +357,21 @@ export function TimelineRows<T extends TimelineTime = string>({
     const selected = selectedValue ?? null;
 
     const step = timelineStep(stepProp);
+
+    // --- the layout: the label beside its row, or a line above it below `compactBelow` ------------
+    const wide = useBreakpoint(compactBelow, { initial: true });
+    const compact = layoutProp === 'compact' || (layoutProp !== 'full' && !wide);
+    /** The box's width in px, measured once mounted: what the line above wraps at over several days. */
+    const [boxWidth, setBoxWidth] = useState<number | null>(null);
+    useEffect(() => {
+        const element = boxRef.current;
+        if (!element) return;
+        setBoxWidth(element.clientWidth || null);
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(() => setBoxWidth(element.clientWidth || null));
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, []);
 
     // --- the form: one day's 'HH:MM', or instants over several days ---------------------------------
 
@@ -466,6 +510,16 @@ export function TimelineRows<T extends TimelineTime = string>({
     const wrapCell = (node: ReactNode) =>
         run ? <div className={TIMELINE_ROWS_CELL}>{node}</div> : node;
     const hourShare = run ? `calc(100% * 60 / ${run.total})` : undefined;
+    /** The content's style below `compactBelow`: one day's minimum, or the box's width. */
+    const contentStyle: CSSProperties | undefined = !compact
+        ? undefined
+        : run
+          ? boxWidth
+              ? ({ '--brix-timeline-box': `${boxWidth}px` } as CSSProperties)
+              : undefined
+          : ({
+                '--brix-timeline-axis-min': `${((axis.end - axis.start) / 60) * TIMELINE_ROWS_HOUR_COMPACT}px`,
+            } as CSSProperties);
     // The runtime's zone is the reader's, which a server cannot know: named only once mounted.
     const zoneName = run
         ? availabilityZoneName(locale, zone ?? (mounted ? runtimeZone() : undefined), msAt(0))
@@ -1133,8 +1187,25 @@ export function TimelineRows<T extends TimelineTime = string>({
                 </p>
             ) : null}
             <div ref={boxRef} className={TIMELINE_ROWS_BOX}>
-                <div className={run ? TIMELINE_ROWS_DAYS_SCROLL : TIMELINE_ROWS_SCROLL}>
-                    <div className={run ? TIMELINE_ROWS_DAYS_CONTENT : TIMELINE_ROWS_CONTENT}>
+                <div
+                    className={
+                        !run
+                            ? TIMELINE_ROWS_SCROLL
+                            : compact
+                              ? TIMELINE_ROWS_DAYS_SCROLL_COMPACT
+                              : TIMELINE_ROWS_DAYS_SCROLL
+                    }
+                >
+                    <div
+                        className={
+                            run
+                                ? TIMELINE_ROWS_DAYS_CONTENT
+                                : compact
+                                  ? TIMELINE_ROWS_CONTENT_COMPACT
+                                  : TIMELINE_ROWS_CONTENT
+                        }
+                        style={contentStyle}
+                    >
                         {run ? (
                             <div
                                 aria-hidden="true"
@@ -1142,7 +1213,7 @@ export function TimelineRows<T extends TimelineTime = string>({
                                 data-days={several ? 'several' : undefined}
                                 className={TIMELINE_ROWS_DAYS_HEAD}
                             >
-                                <div className={TIMELINE_ROWS_HEAD_NAME} />
+                                {compact ? null : <div className={TIMELINE_ROWS_HEAD_NAME} />}
                                 <div className={TIMELINE_ROWS_CELL}>
                                     <div
                                         className={TIMELINE_ROWS_HEAD_TIMELINE}
@@ -1186,7 +1257,7 @@ export function TimelineRows<T extends TimelineTime = string>({
                                 data-slot="timeline-rows-head"
                                 className={TIMELINE_ROWS_HEAD}
                             >
-                                <div className={TIMELINE_ROWS_HEAD_LABEL} />
+                                {compact ? null : <div className={TIMELINE_ROWS_HEAD_LABEL} />}
                                 <div className={TIMELINE_ROWS_HEAD_AXIS}>
                                     {hourMarks.map((mark) => (
                                         <span
@@ -1213,24 +1284,64 @@ export function TimelineRows<T extends TimelineTime = string>({
                                     }
                                     data-slot="timeline-rows-row"
                                     data-row={entry.row.id}
-                                    className={TIMELINE_ROWS_ROW}
+                                    className={cn(
+                                        TIMELINE_ROWS_ROW,
+                                        compact && TIMELINE_ROWS_ROW_COMPACT,
+                                    )}
                                 >
-                                    <div
-                                        data-slot="timeline-rows-label"
-                                        className={run ? TIMELINE_ROWS_NAME : TIMELINE_ROWS_LABEL}
-                                    >
-                                        <span id={nameId} className={TIMELINE_ROWS_LABEL_TEXT}>
-                                            {entry.row.label}
-                                        </span>
-                                        {second !== '' ? (
+                                    {compact ? (
+                                        <div
+                                            data-slot="timeline-rows-label"
+                                            className={cn(
+                                                TIMELINE_ROWS_LABEL_ABOVE,
+                                                run && TIMELINE_ROWS_NAME_ABOVE,
+                                            )}
+                                        >
                                             <span
-                                                id={windowId}
-                                                className={TIMELINE_ROWS_LABEL_SECONDARY}
+                                                id={nameId}
+                                                className={TIMELINE_ROWS_LABEL_TEXT_ABOVE}
                                             >
-                                                {second}
+                                                {entry.row.label}
                                             </span>
-                                        ) : null}
-                                    </div>
+                                            {second !== '' ? (
+                                                <span
+                                                    id={windowId}
+                                                    className={TIMELINE_ROWS_LABEL_SECONDARY_ABOVE}
+                                                >
+                                                    {second}
+                                                </span>
+                                            ) : null}
+                                        </div>
+                                    ) : (
+                                        <div
+                                            data-slot="timeline-rows-label"
+                                            className={
+                                                run ? TIMELINE_ROWS_NAME : TIMELINE_ROWS_LABEL
+                                            }
+                                        >
+                                            <Tooltip
+                                                onlyWhenTruncated
+                                                trigger={
+                                                    <span
+                                                        id={nameId}
+                                                        tabIndex={-1}
+                                                        className={TIMELINE_ROWS_LABEL_TEXT}
+                                                    >
+                                                        {entry.row.label}
+                                                    </span>
+                                                }
+                                                content={entry.row.label}
+                                            />
+                                            {second !== '' ? (
+                                                <span
+                                                    id={windowId}
+                                                    className={TIMELINE_ROWS_LABEL_SECONDARY}
+                                                >
+                                                    {second}
+                                                </span>
+                                            ) : null}
+                                        </div>
+                                    )}
                                     {wrapCell(
                                         <div
                                             ref={(element) => {

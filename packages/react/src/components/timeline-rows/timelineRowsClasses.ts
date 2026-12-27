@@ -54,6 +54,37 @@ export const TIMELINE_ROWS_LABEL_TEXT = 'truncate text-[13px] font-semibold text
 export const TIMELINE_ROWS_LABEL_SECONDARY =
     'truncate text-[11.5px] text-muted-foreground tabular-nums';
 
+/**
+ * Below `compactBelow` (#258, `issues-256-258.html`, B-1 C): the label as a full-width line above
+ * its row's axis, so the axis takes the box's whole width. The row turns into a column; the label
+ * wraps rather than being cut (B-4 A), with its second line after it on the same line where it
+ * fits. The inks are the column's: `--foreground` and `--muted-foreground` on the card.
+ */
+export const TIMELINE_ROWS_ROW_COMPACT = 'flex-col';
+export const TIMELINE_ROWS_LABEL_ABOVE = 'flex flex-wrap items-baseline gap-x-2 px-3 pt-2 pb-0.5';
+export const TIMELINE_ROWS_LABEL_TEXT_ABOVE =
+    'min-w-0 text-[13px] font-semibold break-words text-foreground';
+export const TIMELINE_ROWS_LABEL_SECONDARY_ABOVE =
+    'text-[11.5px] text-muted-foreground tabular-nums';
+
+/**
+ * Over several days, below `compactBelow` (B-6 A): the line above sticks at the scroller's start
+ * and is as wide as the box (`--brix-timeline-box`, measured), so it wraps at the width a reader
+ * sees while the hours scroll under it.
+ */
+export const TIMELINE_ROWS_NAME_ABOVE = 'sticky start-0 w-[var(--brix-timeline-box,100%)]';
+
+/**
+ * Below `compactBelow`, one day's content is at least 40px an hour or the box's width, whichever is
+ * wider (B-5 A): `--brix-timeline-axis-min` is the hours times `TIMELINE_ROWS_HOUR_COMPACT`.
+ */
+export const TIMELINE_ROWS_CONTENT_COMPACT = 'min-w-[max(100%,var(--brix-timeline-axis-min,0px))]';
+export const TIMELINE_ROWS_HOUR_COMPACT = 40;
+
+/** Over several days, below `compactBelow`: the scroller with no name column to clear. */
+export const TIMELINE_ROWS_DAYS_SCROLL_COMPACT =
+    'overflow-x-auto py-1 [scroll-padding-inline:18px]';
+
 /** The head's axis, which holds the hour labels, and a row's axis, which holds its blocks. */
 export const TIMELINE_ROWS_HEAD_AXIS = 'relative flex-1';
 export const TIMELINE_ROWS_AXIS = 'relative flex-1';

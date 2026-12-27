@@ -29,6 +29,20 @@ export const benchRows: TimelineRow[] = [
     { id: 'bench-2', label: 'Bench 2', window: { start: '13:00', end: '17:00' } },
 ];
 
+/** The same benches named at length, as a workshop names a station: cut short beside its row. */
+export const namedBenchRows: TimelineRow[] = [
+    {
+        id: 'bench-1',
+        label: 'Bench 1, wheel truing and spoke tension',
+        window: { start: '09:00', end: '15:00' },
+    },
+    {
+        id: 'bench-2',
+        label: 'Bench 2, suspension and fork service',
+        window: { start: '13:00', end: '17:00' },
+    },
+];
+
 /** Today's jobs on the benches: two overlap on Bench 1, so it draws two lanes. */
 export const benchTimeline: TimelineBlock[] = [
     { id: 'truing', rowId: 'bench-1', start: '09:00', end: '10:30', title: 'Wheel truing' },

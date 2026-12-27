@@ -66,7 +66,9 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { usePageLanguage } from '../../lib/pageLanguage';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { usePointerDrag } from '../../lib/pointerDrag';
+import { useBreakpoint } from '../../lib/useBreakpoint';
 import { Keycap } from '../keycap';
+import Tooltip from '../tooltip/Tooltip.vue';
 import {
     TIMELINE_ROWS_AXIS,
     TIMELINE_ROWS_BLOCK,
@@ -82,6 +84,7 @@ import {
     TIMELINE_ROWS_CLOSED_AFTER,
     TIMELINE_ROWS_CLOSED_BEFORE,
     TIMELINE_ROWS_CONTENT,
+    TIMELINE_ROWS_CONTENT_COMPACT,
     TIMELINE_ROWS_COPY,
     TIMELINE_ROWS_COPY_BLOCK,
     TIMELINE_ROWS_DAY_LABEL,
@@ -90,6 +93,7 @@ import {
     TIMELINE_ROWS_DAYS_HEAD,
     TIMELINE_ROWS_DAYS_PAD,
     TIMELINE_ROWS_DAYS_SCROLL,
+    TIMELINE_ROWS_DAYS_SCROLL_COMPACT,
     TIMELINE_ROWS_EDGE,
     TIMELINE_ROWS_HANDLE,
     TIMELINE_ROWS_HANDLE_BAR,
@@ -102,21 +106,27 @@ import {
     TIMELINE_ROWS_HEAD_TIMELINE,
     TIMELINE_ROWS_HINT,
     TIMELINE_ROWS_HINT_GROUP,
+    TIMELINE_ROWS_HOUR_COMPACT,
     TIMELINE_ROWS_HOUR_DAY,
     TIMELINE_ROWS_HOUR_DAYS,
     TIMELINE_ROWS_HOUR_LABEL,
     TIMELINE_ROWS_HOUR_LABEL_UNDER_DAY,
     TIMELINE_ROWS_HOUR_LINE,
     TIMELINE_ROWS_LABEL,
+    TIMELINE_ROWS_LABEL_ABOVE,
     TIMELINE_ROWS_LABEL_SECONDARY,
+    TIMELINE_ROWS_LABEL_SECONDARY_ABOVE,
     TIMELINE_ROWS_LABEL_TEXT,
+    TIMELINE_ROWS_LABEL_TEXT_ABOVE,
     TIMELINE_ROWS_LANE,
     TIMELINE_ROWS_LIFTED,
     TIMELINE_ROWS_NAME,
+    TIMELINE_ROWS_NAME_ABOVE,
     TIMELINE_ROWS_PAD,
     TIMELINE_ROWS_PLATE,
     TIMELINE_ROWS_ROOT,
     TIMELINE_ROWS_ROW,
+    TIMELINE_ROWS_ROW_COMPACT,
     TIMELINE_ROWS_SCROLL,
     TIMELINE_ROWS_STATUS,
     TIMELINE_ROWS_TIMELINE,
@@ -192,6 +202,14 @@ import type { TimelineRowsProps } from './props';
  * read. A change is written back as ISO strings with the zone's offset then (core's
  * `availabilityInstant`).
  *
+ * A LONG LABEL is cut short in its column and shown whole in a tooltip while it is cut, on hover
+ * (`Tooltip`'s `only-when-truncated`); the label is no tab stop, so the tooltip has no keyboard
+ * trigger, and a screen reader hears the whole label in the row's name. On a narrow screen
+ * (`layout`, `compactBelow`, `'sm'` by default) each label is drawn as a full-width line above its
+ * row instead, wrapping, and the axis takes the box's whole width: at least 40px an hour or the
+ * box, whichever is wider. Over several days that line sticks at the scroller's start and is as
+ * wide as the box. The order, the names and the keys are the same in both layouts.
+ *
  * READ AS a group per row, named by its label and its second line (two references, so a reader
  * hears a pause between them), holding one button per block whose name is its title, its row and
  * its two times. The blocks are one tab stop with a roving `tabindex`: ArrowLeft and ArrowRight go to the block before or after in the row, ArrowUp
@@ -216,6 +234,8 @@ const props = withDefaults(
         locale: undefined,
         readonly: false,
         openOn: 'double',
+        layout: 'auto',
+        compactBelow: 'sm',
         onChange: undefined,
     },
 );
@@ -240,6 +260,25 @@ const root = useTemplateRef<HTMLElement>('root');
 const box = useTemplateRef<HTMLElement>('box');
 
 const step = computed(() => timelineStep(props.step));
+
+// --- the layout: the label beside its row, or a line above it below `compactBelow` ----------------
+
+const wide = useBreakpoint(() => props.compactBelow, { initial: true });
+const compact = computed(
+    () => props.layout === 'compact' || (props.layout !== 'full' && !wide.value),
+);
+/** The box's width in px, measured once mounted: what the line above wraps at over several days. */
+const boxWidth = ref<number | null>(null);
+let boxObserver: ResizeObserver | undefined;
+onMounted(() => {
+    const element = box.value;
+    if (!element) return;
+    boxWidth.value = element.clientWidth || null;
+    if (typeof ResizeObserver === 'undefined') return;
+    boxObserver = new ResizeObserver(() => (boxWidth.value = element.clientWidth || null));
+    boxObserver.observe(element);
+});
+onBeforeUnmount(() => boxObserver?.disconnect());
 
 // --- the form: one day's 'HH:MM', or instants over several days ------------------------------------
 
@@ -388,6 +427,28 @@ const cellAttrs = computed(() => (run.value ? { class: TIMELINE_ROWS_CELL } : {}
 /** Today's form: a row's axis with no wrapper, its children as they are. */
 const Bare: FunctionalComponent = (_props, { slots }) => slots.default?.();
 const hourShare = computed(() => (run.value ? `calc(100% * 60 / ${run.value.total})` : undefined));
+/** What the content's class and style are: the compact layout's minimum, and the box's width. */
+const contentClass = computed(() => {
+    if (run.value) return TIMELINE_ROWS_DAYS_CONTENT;
+    return compact.value ? TIMELINE_ROWS_CONTENT_COMPACT : TIMELINE_ROWS_CONTENT;
+});
+const contentStyle = computed((): Record<string, string> | undefined => {
+    if (!compact.value) return undefined;
+    if (run.value) {
+        if (!boxWidth.value) return undefined;
+        const measured: Record<string, string> = { '--brix-timeline-box': `${boxWidth.value}px` };
+        return measured;
+    }
+    const hours = (axis.value.end - axis.value.start) / 60;
+    const least: Record<string, string> = {
+        '--brix-timeline-axis-min': `${hours * TIMELINE_ROWS_HOUR_COMPACT}px`,
+    };
+    return least;
+});
+const scrollClass = computed(() => {
+    if (!run.value) return TIMELINE_ROWS_SCROLL;
+    return compact.value ? TIMELINE_ROWS_DAYS_SCROLL_COMPACT : TIMELINE_ROWS_DAYS_SCROLL;
+});
 
 // The runtime's zone is the reader's, which a server cannot know: named only once mounted.
 const zoneLine = computed(() => {
@@ -1060,8 +1121,8 @@ const rootClass = computed(() => cn(TIMELINE_ROWS_ROOT, props.class));
             {{ zoneLine }}
         </p>
         <div ref="box" :class="TIMELINE_ROWS_BOX">
-            <div :class="run ? TIMELINE_ROWS_DAYS_SCROLL : TIMELINE_ROWS_SCROLL">
-                <div :class="run ? TIMELINE_ROWS_DAYS_CONTENT : TIMELINE_ROWS_CONTENT">
+            <div :class="scrollClass">
+                <div :class="contentClass" :style="contentStyle">
                     <div
                         v-if="run"
                         aria-hidden="true"
@@ -1069,7 +1130,7 @@ const rootClass = computed(() => cn(TIMELINE_ROWS_ROOT, props.class));
                         :data-days="several ? 'several' : undefined"
                         :class="TIMELINE_ROWS_DAYS_HEAD"
                     >
-                        <div :class="TIMELINE_ROWS_HEAD_NAME" />
+                        <div v-if="!compact" :class="TIMELINE_ROWS_HEAD_NAME" />
                         <div :class="TIMELINE_ROWS_CELL">
                             <div
                                 :class="TIMELINE_ROWS_HEAD_TIMELINE"
@@ -1108,7 +1169,7 @@ const rootClass = computed(() => cn(TIMELINE_ROWS_ROOT, props.class));
                         data-slot="timeline-rows-head"
                         :class="TIMELINE_ROWS_HEAD"
                     >
-                        <div :class="TIMELINE_ROWS_HEAD_LABEL" />
+                        <div v-if="!compact" :class="TIMELINE_ROWS_HEAD_LABEL" />
                         <div :class="TIMELINE_ROWS_HEAD_AXIS">
                             <span
                                 v-for="mark in hourMarks"
@@ -1130,17 +1191,41 @@ const rootClass = computed(() => cn(TIMELINE_ROWS_ROOT, props.class));
                         "
                         data-slot="timeline-rows-row"
                         :data-row="entry.row.id"
-                        :class="TIMELINE_ROWS_ROW"
+                        :class="cn(TIMELINE_ROWS_ROW, compact && TIMELINE_ROWS_ROW_COMPACT)"
                     >
                         <div
+                            v-if="compact"
                             data-slot="timeline-rows-label"
-                            :class="run ? TIMELINE_ROWS_NAME : TIMELINE_ROWS_LABEL"
+                            :class="cn(TIMELINE_ROWS_LABEL_ABOVE, run && TIMELINE_ROWS_NAME_ABOVE)"
                         >
                             <span
                                 :id="`${rootId}-row-${rowIndex}`"
-                                :class="TIMELINE_ROWS_LABEL_TEXT"
+                                :class="TIMELINE_ROWS_LABEL_TEXT_ABOVE"
                                 >{{ entry.row.label }}</span
                             >
+                            <span
+                                v-if="secondLine(entry.row) !== ''"
+                                :id="`${rootId}-window-${rowIndex}`"
+                                :class="TIMELINE_ROWS_LABEL_SECONDARY_ABOVE"
+                                >{{ secondLine(entry.row) }}</span
+                            >
+                        </div>
+                        <div
+                            v-else
+                            data-slot="timeline-rows-label"
+                            :class="run ? TIMELINE_ROWS_NAME : TIMELINE_ROWS_LABEL"
+                        >
+                            <Tooltip only-when-truncated>
+                                <template #trigger>
+                                    <span
+                                        :id="`${rootId}-row-${rowIndex}`"
+                                        tabindex="-1"
+                                        :class="TIMELINE_ROWS_LABEL_TEXT"
+                                        >{{ entry.row.label }}</span
+                                    >
+                                </template>
+                                <template #content>{{ entry.row.label }}</template>
+                            </Tooltip>
                             <span
                                 v-if="secondLine(entry.row) !== ''"
                                 :id="`${rootId}-window-${rowIndex}`"
