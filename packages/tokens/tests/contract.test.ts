@@ -463,6 +463,9 @@ describe('token contract', () => {
             minDistance: number;
             visions: string[];
             site?: string;
+            enforced?: boolean;
+            why?: string;
+            recorded?: number[];
         };
         const ramps = (contract as unknown as { ramps: Ramp[] }).ramps;
 
@@ -486,6 +489,20 @@ describe('token contract', () => {
                     ['deuteranopia', 'normal', 'protanopia', 'tritanopia'].sort(),
                 );
                 expect(ramp.site, `${ramp.name} names where it is drawn`).toBeTruthy();
+                // A ramp recorded rather than enforced says why, carries the range it reads at,
+                // and names an optional role: a theme that binds it is enforced, so the escape is
+                // only ever the fallback's (#255).
+                if (ramp.enforced === false) {
+                    expect(ramp.why?.length ?? 0, `${ramp.name} says why`).toBeGreaterThan(20);
+                    expect(ramp.recorded, `${ramp.name} carries a range`).toHaveLength(2);
+                    for (const bound of ramp.recorded!) {
+                        expect(typeof bound, ramp.name).toBe('number');
+                    }
+                    expect(
+                        optionalRoles.map((role) => role.token),
+                        `${ramp.name}: ${ramp.role} is an optional role`,
+                    ).toContain(ramp.role);
+                }
             }
         });
 
