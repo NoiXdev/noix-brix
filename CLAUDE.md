@@ -87,11 +87,12 @@ two in light), because a descendant-only rule gives no accent at all to an appli
 puts `data-brix-accent` on the root beside `data-brix-theme`.
 
 The optional roles are the same rule with an escape, one group at a time: the three info roles
-are one group and `--destructive-foreground`, the ink on a solid `--destructive`, is another. A
-theme binds no role of a group, or every role of it under the light selector and both dark
-preludes, because one bound in light and left out of dark keeps its light value there just as
-silently; it may bind one group and leave the other unbound. `theme:check` fails a partial
-binding (`partialOptionalRoles`); ADR 0031 and its amendment of 2026-12-24 record why.
+are one group, `--destructive-foreground`, the ink on a solid `--destructive`, is another, and
+`--sequential`, the sequential scale's colour, a third. A theme binds no role of a group, or every
+role of it under the light selector and both dark preludes, because one bound in light and left
+out of dark keeps its light value there just as silently; it may bind one group and leave the
+others unbound. `theme:check` fails a partial binding (`partialOptionalRoles`); ADR 0031 and its
+amendments of 2026-12-24 and 2026-12-27 record why.
 
 ### 2. A `var()` inside a custom property is substituted on the element that declares it
 
@@ -595,7 +596,8 @@ the sixty-sixth when they arrived: two entries before them have since gone, abov
 `--primary-foreground` and `--primary-on-wash`; a theme that binds one binds all three under all
 three selectors, or `theme:check` fails (the rule is per group since stage 22:
 `--destructive-foreground` is an optional role in a group of its own, falling back to
-`--background`). The shipped themes bind none, so every figure here is its
+`--background`, and so is `--sequential` since 2026-12-27, falling back to `--primary`). The
+shipped themes bind none, so every figure here is its
 primary twin's. The pairs, all enforced at 4.5:1: `--info-on-wash` on a 10% wash of `--info` over
 the page (7.89 11.35 8.21 6.04 5.03 7.08 in house order), over a card and over a popover (7.89 9.80
 8.21 5.50 5.03 6.36 on both), and `--info-foreground` on `--info` (9.34 9.63 9.65 6.23 5.79 6.05).
@@ -1355,22 +1357,32 @@ to the hundred-and-fifty-fifth of `indicators`, ahead of the kinds that draw the
 series against its own wash, spelled the wash as the ink and the series as the ground, as the
 calendar's ring entries are; the first four are enforced at 3:1, because each clears it in every
 theme and mode (`--series-1` 3.08, `--series-2` 4.62, `--series-3` 5.56 and `--series-4` 3.70 at
-worst), and `--series-5`, 2.74 at worst, is recorded at 2.73-11.85. Three are the sequential scale's first three
-steps against the card, `--primary` at 30%, 53% and 77%: the 77% step is enforced at 3:1 (3.67 at
+worst), and `--series-5`, 2.74 at worst, is recorded at 2.73-11.85. Three are the sequential
+scale's first three steps against the card, `--sequential` (unbound in every shipped theme, so its
+`--primary`) at 30%, 53% and 77%: the 77% step is enforced at 3:1 (3.67 at
 worst, noix light), and the 30% and 53% steps are recorded at 1.57-2.18 and 2.34-4.23, because a
 step is told by its neighbours and its value, not by its edge against the card. The page
 recorded all eight; promoting the five that clear their floor is the register's rule. The first
 kind of its own is `ramps`. Its `sequential`
-entry holds `--muted` for zero, then `--primary` at 30, 53, 77 and 100% over `--card`. Each step
-is held 0.09 ΔEok from the step below it in every vision, and the gate enforces it: 0.0994 at
-worst, in graphite dark under deuteranopia, between 77 and 100%. `checkTheme` reads it in every
-theme and both dark preludes. The `sets` entry `rise-fall-total` arrived with the waterfall
+entry holds `--muted` for zero, then `--sequential` at 30, 53, 77 and 100% over `--card`. Each
+step is held 0.09 ΔEok from the step below it in every vision: 0.0994 at worst, in graphite dark
+under deuteranopia, between 77 and 100%. `checkTheme` reads it in every theme and both dark
+preludes. `--sequential` is an optional role in a group of its own (#255, ADR 0031's amendment of
+2026-12-27), and the entry's distance follows it as `info-success`'s follows the info roles: for a
+theme that leaves it unbound, where the scale is its brand `--primary`, the distance is recorded
+at 0.099-0.17, and for one that binds it the gate enforces it, so the exported `checkTheme` fails
+a consumer's theme on the ramp only when that theme chose the scale's colour. This repository's
+own suites hold the shipped themes and every accent set to the 0.09 floor all the same
+(`tests/contrast.test.ts`, `tests/accent-sets.test.ts`), and ask for no promotion when they clear
+it everywhere. The `sets` entry `rise-fall-total` arrived with the waterfall
 (25c, below). Figures are the gate's own: pair path for the pairs, indicator path for the
 indicators.
 
 **One more family, and no new entry, arrived with the heatmaps** (25b): `CalendarHeatmap` and
 `MatrixHeatmap` draw the `sequential` ramp and the three step indicators above on their own card
-box (`HEATMAP_BOX`, `heatmap/heatmapClasses.ts`), which is why the ramp is read over `--card` and
+box (`HEATMAP_BOX`, `heatmap/heatmapClasses.ts`), in `var(--sequential,var(--primary))` and the
+`fill-sequential` and `bg-sequential` utilities, as the treemap's `TREEMAP_STEP_FILL` and the
+sankey's `SANKEY_LINK_LIT` do, which is why the ramp is read over `--card` and
 the family never draws it on the page. Zero is `--muted` against the card, the skeleton's recorded
 entry; no data is the hatch's 35% `--muted-foreground` stripe, the availability grid's recorded
 hatch entry, with no edge, because its name and its table row carry it. No cell carries text: a
@@ -3917,7 +3929,10 @@ The component packages admit TypeScript by major (ADR 0045): React `^5.8.3 || ^6
 Vue `^5.8.3 || ^6.0.0`, because `vue-tsc` cannot run on 7, which has no JavaScript compiler API.
 The repository itself stays on `~5.8.3`; CI runs `pnpm typescript:check` once per admitted major,
 each installed apart from the workspace, and its consumer's check is the one that sees a shipped
-import the repository's `vite/client` types would hide.
+import the repository's `vite/client` types would hide. That check sets `noUnusedLocals` and
+`noUnusedParameters`, as Vite's application templates do, and so does `tsconfig.base.json` for
+every workspace (#254, ADR 0045's amendment of 2026-12-27): a parameter kept for a signature's
+shape takes an underscore (`InputProps<_T>`, `workflowStepSummary(_doc, …)`).
 
 Every lint script carries `--max-warnings 0`, so a **warning** fails the build like an
 error, and a local `pnpm lint` gives the same verdict as CI. That is deliberate: a warning
