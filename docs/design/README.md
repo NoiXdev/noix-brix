@@ -12370,11 +12370,9 @@ page does not say, or says otherwise:
   bubble is not cut.
 - **The ring** is 2px of `--ring` at 7.5px round a point and 3px outside a bubble, the page's two
   sizes, drawn after every mark. The plot's own focus is `BAR_PLOT`'s outset ring.
-- **The keys** are core's `scatterKeyAction`. **ArrowUp goes to the next shown series and
-  ArrowDown to the previous one**: the page's S-4 A says "ArrowUp and ArrowDown to the nearest
-  point in x of the next or previous shown series", and this follows that wording literally,
-  respectively, which is the reverse of the pie's and the radar's ArrowDown-is-next; the owner's to
-  confirm. With nothing held, ArrowRight, ArrowDown and Home arrive on the first point in x of the
+- **The keys** are core's `scatterKeyAction`. **ArrowDown goes to the next shown series and
+  ArrowUp to the previous one**, as on the pie and the radar: the page's S-4 A first read the other
+  way round, and the owner changed it on 2026-12-27 (below). With nothing held, ArrowRight, ArrowDown and Home arrive on the first point in x of the
   first shown series, and ArrowLeft, ArrowUp and End on the last point of the last one, as a
   listbox does ("Keyboard ends"). ArrowUp and ArrowDown pass over a hidden or an empty series, and
   a tie in x goes to the earlier point. Enter and Space stay the page's: a point has no press.
@@ -12426,6 +12424,11 @@ page does not say, or says otherwise:
   `onNextKeydown`, so a Tab back into the chart rings the name even after a press that moved no
   focus) and never on paper (`print:outline-none`). The spoke still lights for the pointer and
   the keys alike.
+- **The scatter's ArrowDown goes to the next shown series and ArrowUp to the previous one**, as
+  the pie's and the radar's ArrowDown-is-next, in core's `scatterKeyAction` and so in both
+  packages; S-4 A on the approved page says so, marked as changed by the owner. Arriving from no
+  held point was already the listbox rule's and is unchanged: ArrowDown arrives on the first point
+  of the first shown series, ArrowUp on the last point of the last one.
 
 ## Stage 26: block press in the availability grid's other views (`stage-26-availability-press.html`, 2026-12-25)
 

@@ -79,9 +79,9 @@ function nearestIn(
  * of them are shown, and `active` is the point held, or `null`.
  *
  * ArrowLeft and ArrowRight move to the point before or after in x within the active series, and
- * clamp; ArrowUp and ArrowDown to the point nearest in x of the next and the previous shown series
- * that has a point, respectively, as the approved page words it (S-4 A), and clamp at the last and
- * the first; Home and End to the active series' ends. With nothing held, ArrowRight, ArrowDown and
+ * clamp; ArrowDown and ArrowUp to the point nearest in x of the next and the previous shown series
+ * that has a point, respectively, as on the pie and the radar (S-4 A, changed by the owner on
+ * 2026-12-27), and clamp at the last and the first; Home and End to the active series' ends. With nothing held, ArrowRight, ArrowDown and
  * Home arrive on the first point of the first shown series, and ArrowLeft, ArrowUp and End on the
  * last point of the last one, as a listbox does ("Keyboard ends"). Escape lets the active point
  * go, and only when one is held. A key with Alt, Ctrl or Meta, and any other key, is `null`: the
@@ -129,7 +129,7 @@ export function scatterKeyAction(
     if (event.key === 'Home') return within(0);
     if (event.key === 'End') return within(list.length - 1);
 
-    const step = event.key === 'ArrowUp' ? 1 : -1;
+    const step = event.key === 'ArrowDown' ? 1 : -1;
     const slot = open.indexOf(held.series);
     const next = open[Math.max(0, Math.min(open.length - 1, slot + step))]!;
     if (next === held.series) return { kind: 'move', place: held };

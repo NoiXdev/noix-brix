@@ -175,13 +175,13 @@ describe('ScatterChart', () => {
         );
         await press(wrapper, 'ArrowRight');
         expect(scatter(wrapper).active).toBe(0);
-        // ArrowUp goes to the next series and ArrowDown to the previous, as the page words it.
-        await press(wrapper, 'ArrowUp');
+        // ArrowDown goes to the next series and ArrowUp to the previous, as on the pie and the radar.
+        await press(wrapper, 'ArrowDown');
         expect(scatter(wrapper).active).toBe(2);
         expect(wrapper.get('[data-slot="scatter-chart-readout"]').text()).toContain('Job 2417');
-        await press(wrapper, 'ArrowUp');
-        expect(scatter(wrapper).active).toBe(2);
         await press(wrapper, 'ArrowDown');
+        expect(scatter(wrapper).active).toBe(2);
+        await press(wrapper, 'ArrowUp');
         await press(wrapper, 'Home');
         expect(scatter(wrapper).active).toBe(1);
     });

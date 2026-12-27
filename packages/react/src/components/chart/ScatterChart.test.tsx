@@ -209,13 +209,13 @@ describe('ScatterChart', () => {
         expect(readout()!.textContent).toContain('Job 2402 · Tune-up');
         press('ArrowRight');
         expect(scatter().active).toBe(0);
-        // ArrowUp goes to the next series and ArrowDown to the previous, as the page words it.
-        press('ArrowUp');
+        // ArrowDown goes to the next series and ArrowUp to the previous, as on the pie and the radar.
+        press('ArrowDown');
         expect(scatter().active).toBe(2);
         expect(readout()!.textContent).toContain('Job 2417');
-        press('ArrowUp');
-        expect(scatter().active).toBe(2);
         press('ArrowDown');
+        expect(scatter().active).toBe(2);
+        press('ArrowUp');
         press('Home');
         expect(scatter().active).toBe(1);
     });

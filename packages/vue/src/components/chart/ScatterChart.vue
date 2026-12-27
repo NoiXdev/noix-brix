@@ -87,7 +87,7 @@ import {
  * a size key under the legend. At most five series are drawn; a series' `role` replaces its colour.
  *
  * The plot is one tab stop, an image named by `label` and described by its summary. ArrowLeft and
- * ArrowRight move to the point before or after in x within the active series, ArrowUp and ArrowDown
+ * ArrowRight move to the point before or after in x within the active series, ArrowDown and ArrowUp
  * to the nearest point in x of the next and the previous shown series, Home and End to the series'
  * ends, all clamping (core's `scatterKeyAction`). The held point is ringed in `--ring`, the readout
  * beside it says its values, and a polite status line says them as the keyboard reaches it. Escape

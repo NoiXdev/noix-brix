@@ -109,27 +109,27 @@ describe('scatterKeyAction', () => {
         });
     });
 
-    it('moves ArrowUp to the next shown series and ArrowDown to the previous, as the page words it, and clamps', () => {
-        expect(scatterKeyAction(key('ArrowUp'), { series: 0, point: 2 }, SERIES, ALL)).toEqual({
+    it('moves ArrowDown to the next shown series and ArrowUp to the previous, as the pie and the radar do, and clamps', () => {
+        expect(scatterKeyAction(key('ArrowDown'), { series: 0, point: 2 }, SERIES, ALL)).toEqual({
             kind: 'move',
             place: { series: 1, point: 1 },
         });
         // An empty series is passed over.
-        expect(scatterKeyAction(key('ArrowUp'), { series: 1, point: 0 }, SERIES, ALL)).toEqual({
+        expect(scatterKeyAction(key('ArrowDown'), { series: 1, point: 0 }, SERIES, ALL)).toEqual({
             kind: 'move',
             place: { series: 3, point: 0 },
         });
-        expect(scatterKeyAction(key('ArrowUp'), { series: 3, point: 0 }, SERIES, ALL)).toEqual({
+        expect(scatterKeyAction(key('ArrowDown'), { series: 3, point: 0 }, SERIES, ALL)).toEqual({
             kind: 'move',
             place: { series: 3, point: 0 },
         });
-        expect(scatterKeyAction(key('ArrowDown'), { series: 0, point: 1 }, SERIES, ALL)).toEqual({
+        expect(scatterKeyAction(key('ArrowUp'), { series: 0, point: 1 }, SERIES, ALL)).toEqual({
             kind: 'move',
             place: { series: 0, point: 1 },
         });
         // A hidden series is passed over too.
         expect(
-            scatterKeyAction(key('ArrowDown'), { series: 3, point: 0 }, SERIES, [
+            scatterKeyAction(key('ArrowUp'), { series: 3, point: 0 }, SERIES, [
                 true,
                 false,
                 true,
@@ -141,7 +141,7 @@ describe('scatterKeyAction', () => {
     it('gives a tie in distance to the earlier point in x', () => {
         const series = [{ points: at(2) }, { points: at(3, 1) }];
         expect(
-            scatterKeyAction(key('ArrowUp'), { series: 0, point: 0 }, series, [true, true]),
+            scatterKeyAction(key('ArrowDown'), { series: 0, point: 0 }, series, [true, true]),
         ).toEqual({ kind: 'move', place: { series: 1, point: 1 } });
     });
 

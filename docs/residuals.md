@@ -8698,10 +8698,6 @@ they leave. Figures are the gate's own maths, in house order where six are given
   hold moves.
 - **A held point prints its ring**: the canvas is not told about paper, so a point held while the
   page is printed keeps its ring there, where X-11 A hides focus cues.
-- **The keys' wording is the page's, literally.** S-4 A says "ArrowUp and ArrowDown to the nearest
-  point in x of the next or previous shown series", so ArrowUp goes to the next series and
-  ArrowDown to the previous, the reverse of the pie's and the radar's ArrowDown-is-next. The owner
-  may read the sentence the other way.
 - **`nearestMark`, `markPixel`, `paintOrder` and `mixOver` are restated in both packages** in the
   plugin file, which is byte for byte the same in each, rather than kept in core beside the walk.
 
