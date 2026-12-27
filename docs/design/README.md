@@ -12832,3 +12832,32 @@ reader's reading of the field with its unit.
 `compactBelow`, draws the label as a wrapping line above its row (B-1 A and C, B-3 A to B-6 A);
 it takes no `labelWidth` and no opt-in wrap (B-7 A). Every pairing either change draws is an
 entry already, so no contract entry arrives.
+
+**Deviations of the shipped parts** (`TimelineRows.vue` and `TimelineRows.tsx`,
+`AvailabilityGrid.vue` and `AvailabilityGrid.tsx`, and their class files):
+
+- **The tooltip opens on hover only, as the page draws it (B-2 A): this matches.** The label's
+  span carries `tabindex="-1"`, which the page did not name. It stops `Tooltip`'s
+  `only-when-truncated` from making a cut span a tab stop (`tabindex="0"`), so the keyboard order
+  stays as it was. The cost is that a pointer press on the span focuses it. No ring is drawn,
+  because the span has no focus style and a pointer focus is not `:focus-visible`.
+- **The label is measured more often than the page says.** The page measures the label as the
+  pointer enters. The shipped tooltip also measures after mount, after a resize of the span
+  (where `ResizeObserver` exists) and once the fonts have loaded. The result is the same: the
+  tooltip exists only while the label is cut.
+- **Over several days, the line above starts at the content's width.** Below `compactBelow` the
+  line is `w-[var(--brix-timeline-box,100%)]`. Until the box is measured, the `100%` fallback is
+  the scroller's content, which is as wide as every hour. In React the measure runs in a
+  `useEffect`, so one frame can paint the line at that width before it narrows to the box. In Vue
+  the `onMounted` measure re-renders in the same tick. On the server, and in jsdom, the line
+  keeps the fallback. Only `layout="compact"` can draw this on a server, because `auto` draws
+  wide there.
+- **`auto` draws the wide layout first on a phone.** A server and the first client frame draw the
+  label beside its row, and the label moves above once the breakpoint is read (`useBreakpoint`
+  with `initial: true`). This is the same order the grid's own compact layout already uses. The
+  page did not draw the switch.
+- **`hourWidth` that is not a finite number keeps 56 and 40.** The page said only that the value
+  is held to at least 24. `NaN` and `Infinity` fall back to the defaults.
+- **The two rules are functions in the class files**: `availabilityTitleFits` and
+  `availabilityHourWidth` in `availabilityGridClasses.ts`, the same in both packages, with the
+  numbers as named constants (28, 12, 17; 56, 40, 24). Neither is exported from the barrel.

@@ -1,5 +1,5 @@
-import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import AvailabilityGrid from './AvailabilityGrid.vue';
 import {
     AVAILABILITY_BLOCK_TITLE,
@@ -114,5 +114,89 @@ describe('AvailabilityGrid, hourWidth', () => {
         const columns = draw({ scale: 'days', dayColumns: 7, hourWidth: 200 }).html();
         wrapper!.unmount();
         expect(columns).toBe(draw({ scale: 'days', dayColumns: 7 }).html());
+    });
+});
+
+describe('AvailabilityGrid, the range handles at hourWidth 72', () => {
+    /** 07:00 to 19:00 at 72px an hour: the timeline is 864px wide, from x 238. */
+    const WIDTH = 12 * 72;
+    const x = (minutes: number) => 238 + minutes * (WIDTH / 720);
+    const pointer = (type: string, at: number) =>
+        new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerId: 1,
+            pointerType: 'mouse',
+            isPrimary: true,
+            button: 0,
+            buttons: type === 'pointerup' ? 0 : 1,
+            clientX: at,
+            clientY: 20,
+        });
+    const handle = (which: 'time' | 'length') =>
+        document.querySelector<HTMLElement>(`[data-slot="availability-grid-draft-${which}"]`)!;
+
+    function drawRange() {
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+            this: Element,
+        ) {
+            const slot = (this as HTMLElement).dataset?.slot;
+            const wide = slot === 'availability-grid-axis' || slot === 'availability-grid-timeline';
+            return {
+                left: wide ? 238 : 0,
+                top: 0,
+                width: wide ? WIDTH : 0,
+                height: wide ? 48 : 0,
+                right: wide ? 238 + WIDTH : 0,
+                bottom: wide ? 48 : 0,
+                x: wide ? 238 : 0,
+                y: 0,
+                toJSON: () => ({}),
+            } as DOMRect;
+        });
+        return draw({
+            hourWidth: 72,
+            draft: { start: at('15:00'), end: at('16:00') },
+            'onUpdate:draft': () => {},
+        });
+    }
+    afterEach(() => vi.restoreAllMocks());
+
+    it('places the handles on the range, over a layer as wide as the hours', () => {
+        drawRange();
+        const layer = document.querySelector<HTMLElement>('[data-slot="availability-grid-draft"]')!;
+        expect(layer.style.width).toBe(`${WIDTH}px`);
+        expect(handle('time').style.insetInlineStart).toBe(`${(480 / 720) * 100}%`);
+        expect(handle('time').getAttribute('aria-valuenow')).toBe('480');
+        expect(handle('length').getAttribute('aria-valuenow')).toBe('60');
+    });
+
+    it('steps one snap per key, whatever the width', () => {
+        const w = drawRange();
+        handle('time').dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+        );
+        handle('length').dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+        );
+        expect(w.emitted('update:draft')).toEqual([
+            [{ start: at('15:15'), end: at('16:15') }],
+            [{ start: at('15:00'), end: at('16:15') }],
+        ]);
+    });
+
+    it('drags by the px the given width gives an hour', async () => {
+        const w = drawRange();
+        document
+            .querySelector('[data-slot="availability-grid-band"]')!
+            .dispatchEvent(pointer('pointerdown', x(480)));
+        await flushPromises();
+        // 72px further on is an hour later.
+        window.dispatchEvent(pointer('pointermove', x(480) + 72));
+        await flushPromises();
+        expect(handle('time').getAttribute('aria-valuenow')).toBe('540');
+        window.dispatchEvent(pointer('pointerup', x(480) + 72));
+        await flushPromises();
+        expect(w.emitted('update:draft')).toEqual([[{ start: at('16:00'), end: at('17:00') }]]);
     });
 });
