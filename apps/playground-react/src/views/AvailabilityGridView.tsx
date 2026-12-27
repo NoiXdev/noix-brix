@@ -101,6 +101,19 @@ export function AvailabilityGridView() {
                         />
                     </DemoBlock>
                     <DemoBlock
+                        title="A wider hour"
+                        note="`hourWidth` at 72: the same three days with an hour wide enough to read a name; a block prints its title from 28px of room at any width."
+                    >
+                        <AvailabilityGrid
+                            {...shared}
+                            date={weekDate}
+                            rows={availabilityWeekRows}
+                            days={3}
+                            hourWidth={72}
+                            data-testid="availability-grid-hour-width"
+                        />
+                    </DemoBlock>
+                    <DemoBlock
                         title="Benches, a closed morning and an overlap"
                         note="Bench 2 is closed until 11:00 for floor cleaning: a hatched band with no words,
                       its reason in the tooltip. The booking, 10:30 to 11:30, overlaps bench 1's, so

@@ -175,6 +175,8 @@ import {
     AVAILABILITY_TOOLBAR,
     AVAILABILITY_ZONE,
     blockTone,
+    availabilityHourWidth,
+    availabilityTitleFits,
 } from './availabilityGridClasses';
 import type {
     AvailabilityBlock,
@@ -243,6 +245,11 @@ export interface AvailabilityGridProps extends Omit<
     locale?: string;
     /** The toolbar title's element. */
     titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+    /**
+     * Px an hour of the full layout's hours, the same for one day and for several, at least 24;
+     * unset, 56 for one day and 40 for several. The phone's bars and the day columns keep theirs.
+     */
+    hourWidth?: number;
     /** `hours` draws the hours of `days` days; `days` one column per day (full layout only). */
     scale?: 'hours' | 'days';
     /** With `scale="days"`: the month `date` falls in, or this many days from `date` (1 to 62). */
@@ -382,6 +389,11 @@ function minutesAt(axis: AvailabilityAxis, element: Element | null, x: number): 
  * THE TOOLBAR is the calendar view's: Today, Previous day and Next day move `date` (said through
  * `onDateChange`), and carry a range that was on the shown days by as many days, its times kept.
  *
+ * THE HOURS are 56px an hour for one day and 40px for several on the full layout, or `hourWidth`
+ * (at least 24). A block prints its title, cut with an ellipsis, from 28px of text room, which is
+ * a 40px block, or 57px with the out-of-office glyph; a narrower block draws its tone alone, and its
+ * words are in the row's cell and its tooltip.
+ *
  * READ AS A TABLE: its caption names the days and the zone, each row header is the name, the
  * secondary line and the presence word, and each cell says the row's blocks and working hours in
  * time order and how the row stands over the range. Blocks are not tab stops unless the caller
@@ -480,6 +492,7 @@ export function AvailabilityGrid({
     invalid = false,
     layout = 'auto',
     compactBelow = 'sm',
+    hourWidth,
     locale: localeProp,
     titleAs: TitleTag = 'h2',
     scale = 'hours',
@@ -540,8 +553,8 @@ export function AvailabilityGrid({
     const snap = availabilitySnap(snapProp);
     /** One hour's share of the timeline, for the hour lines. */
     const hourShare = `calc(100% * 60 / ${axis.total})`;
-    /** The timeline's width at full width: 56px an hour for one day, 40px for several. */
-    const timelineWidth = (axis.total / 60) * (axis.days.length > 1 ? 40 : 56);
+    /** The timeline's width at full width: 56px an hour for one day, 40px for several, or `hourWidth`. */
+    const timelineWidth = (axis.total / 60) * availabilityHourWidth(axis.days.length, hourWidth);
     const percent = (minutes: number) => `${(minutes / axis.total) * 100}%`;
     const box = (from: number, to: number): CSSProperties => ({
         insetInlineStart: percent(from),
@@ -2759,11 +2772,14 @@ export function AvailabilityGrid({
                                                                                     }
                                                                                 />
                                                                             ) : null}
-                                                                            {(block.to -
-                                                                                block.from) *
-                                                                                (timelineWidth /
-                                                                                    axis.total) >=
-                                                                            64 ? (
+                                                                            {availabilityTitleFits(
+                                                                                (block.to -
+                                                                                    block.from) *
+                                                                                    (timelineWidth /
+                                                                                        axis.total),
+                                                                                block.kind ===
+                                                                                    'out-of-office',
+                                                                            ) ? (
                                                                                 <span
                                                                                     className={
                                                                                         AVAILABILITY_BLOCK_TITLE

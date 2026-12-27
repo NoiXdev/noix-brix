@@ -168,6 +168,8 @@ import {
     AVAILABILITY_TOOLBAR,
     AVAILABILITY_ZONE,
     blockTone,
+    availabilityHourWidth,
+    availabilityTitleFits,
 } from './availabilityGridClasses';
 import type {
     AvailabilityBlock,
@@ -203,6 +205,11 @@ declare const process: { env: { NODE_ENV?: string } };
  *
  * THE TOOLBAR is the calendar view's: Today, Previous day and Next day move `date` (emitted as
  * `update:date`), and carry a range that was on the shown days by as many days, its times kept.
+ *
+ * THE HOURS are 56px an hour for one day and 40px for several on the full layout, or `hourWidth`
+ * (at least 24). A block prints its title, cut with an ellipsis, from 28px of text room, which is
+ * a 40px block, or 57px with the out-of-office glyph; a narrower block draws its tone alone, and its
+ * words are in the row's cell and its tooltip.
  *
  * READ AS A TABLE: its caption names the days and the zone, each row header is the name, the
  * secondary line and the presence word, and each cell says the row's blocks and working hours in
@@ -297,6 +304,7 @@ const props = withDefaults(
         invalid: false,
         layout: 'auto',
         compactBelow: 'sm',
+        hourWidth: undefined,
         locale: undefined,
         titleAs: 'h2',
         scale: 'hours',
@@ -388,9 +396,9 @@ const axis = computed(() =>
 const snap = computed(() => availabilitySnap(props.snap));
 /** One hour's share of the timeline, for the hour lines. */
 const hourShare = computed(() => `calc(100% * 60 / ${axis.value.total})`);
-/** The timeline's width at full width: 56px an hour for one day, 40px for several. */
+/** The timeline's width at full width: 56px an hour for one day, 40px for several, or `hourWidth`. */
 const timelineWidth = computed(
-    () => (axis.value.total / 60) * (axis.value.days.length > 1 ? 40 : 56),
+    () => (axis.value.total / 60) * availabilityHourWidth(axis.value.days.length, props.hourWidth),
 );
 const percent = (minutes: number) => `${(minutes / axis.value.total) * 100}%`;
 const box = (from: number, to: number) => ({
@@ -2354,9 +2362,12 @@ const lengthText = computed(() =>
                                                             :class="AVAILABILITY_BLOCK_GLYPH"
                                                         /><span
                                                             v-if="
-                                                                (block.to - block.from) *
-                                                                    (timelineWidth / axis.total) >=
-                                                                64
+                                                                availabilityTitleFits(
+                                                                    (block.to - block.from) *
+                                                                        (timelineWidth /
+                                                                            axis.total),
+                                                                    block.kind === 'out-of-office',
+                                                                )
                                                             "
                                                             :class="AVAILABILITY_BLOCK_TITLE"
                                                             >{{ block.title }}</span

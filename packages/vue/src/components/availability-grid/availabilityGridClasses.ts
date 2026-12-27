@@ -144,6 +144,40 @@ export const AVAILABILITY_BLOCK_TITLE = 'min-w-0 truncate';
 export const AVAILABILITY_BLOCK_GLYPH = 'size-3 shrink-0';
 
 /**
+ * A block prints its title, cut with an ellipsis, from 28px of text room (#256,
+ * `issues-256-258.html`, A-2 A): its width less its 6px padding on each side, and less 17px more
+ * (the 12px glyph and its 5px gap) where it carries the out-of-office glyph. It is the narrowest
+ * room at which "Busy" prints whole and a name shows three letters and an ellipsis.
+ */
+export const AVAILABILITY_TITLE_ROOM = 28;
+export const AVAILABILITY_BLOCK_PAD = 12;
+export const AVAILABILITY_GLYPH_ROOM = 17;
+
+/**
+ * The full layout's hours, px an hour: 56 for one day and 40 for several, unless the caller sets
+ * `hourWidth` (A-3 A), which is held to at least 24.
+ */
+export const AVAILABILITY_HOUR_DAY = 56;
+export const AVAILABILITY_HOUR_DAYS = 40;
+export const AVAILABILITY_HOUR_MIN = 24;
+
+/** The px an hour of the full layout's hours, for `days` days and a caller's `hourWidth`. */
+export function availabilityHourWidth(days: number, hourWidth: number | undefined): number {
+    if (hourWidth === undefined || !Number.isFinite(hourWidth)) {
+        return days > 1 ? AVAILABILITY_HOUR_DAYS : AVAILABILITY_HOUR_DAY;
+    }
+    return Math.max(AVAILABILITY_HOUR_MIN, hourWidth);
+}
+
+/** Whether a block `width` px wide prints its title, with or without the out-of-office glyph. */
+export function availabilityTitleFits(width: number, glyph: boolean): boolean {
+    return (
+        width - AVAILABILITY_BLOCK_PAD - (glyph ? AVAILABILITY_GLYPH_ROOM : 0) >=
+        AVAILABILITY_TITLE_ROOM
+    );
+}
+
+/**
  * A tentative block: no fill, a 1.5px dashed edge in the tone's role at full strength over a 35%
  * hatch of it, the title in `--foreground`. Merged after the fill, which `bg-[…]` replaces. The
  * role is `--brix-block-role`, and `--brix-block-role-dark` in dark where the tone has one of its

@@ -34,6 +34,11 @@ export interface AvailabilityGridProps {
     locale?: string;
     /** The toolbar title's element. */
     titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+    /**
+     * Px an hour of the full layout's hours, the same for one day and for several, at least 24;
+     * unset, 56 for one day and 40 for several. The phone's bars and the day columns keep theirs.
+     */
+    hourWidth?: number;
     /** `hours` draws the hours of `days` days; `days` one column per day (full layout only). */
     scale?: 'hours' | 'days';
     /** With `scale="days"`: the month `date` falls in, or this many days from `date` (1 to 62). */

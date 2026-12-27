@@ -156,6 +156,15 @@
             "source": "brix"
           },
           {
+            "name": "hourWidth",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "Px an hour of the full layout's hours, the same for one day and for several, at least 24; unset, 56 for one day and 40 for several. The phone's bars and the day columns keep theirs.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "scale",
             "type": "'hours' | 'days'",
             "required": false,
@@ -482,6 +491,15 @@
             "required": false,
             "default": "'h2'",
             "description": "The toolbar title's element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hourWidth",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "Px an hour of the full layout's hours, the same for one day and for several, at least 24; unset, 56 for one day and 40 for several. The phone's bars and the day columns keep theirs.",
             "kind": "prop",
             "source": "brix"
           },
