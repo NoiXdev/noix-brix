@@ -1072,8 +1072,7 @@ and 3.58 there, and the banner has not been revisited.
 
 **Three pairs and two indicators arrived with the availability grid**, the hundred-and-seventh to the
 hundred-and-ninth of `pairs` and the hundred-and-twenty-ninth and hundred-and-thirtieth of
-`indicators`. A busy block is its tone's dot fill at full strength rather than a wash, because a
-block carries no text below 64px and the fill has to carry it alone; so its title, or "Busy", is
+`indicators`. A busy block is its tone's dot fill at full strength rather than a wash, because a block narrower than 28px of text room (40px, 57px with the out-of-office glyph, at 56px or 40px an hour or a caller's `hourWidth`) carries no text and the fill has to carry it alone; so its title, or "Busy", is
 `--card` on the neutral fill, `--muted-foreground`, enforced at 4.5:1 (5.49 6.93 5.60 7.20 5.54
 7.61 in house order, kingfisher light the thinnest), the first entry whose ink is `--card`. A
 tentative block's title is `--foreground` on the darker stripe of its 35% `--muted-foreground`
@@ -1245,7 +1244,7 @@ tone on the card: the title and the time are each tone's on-wash ink on its 10% 
 danger 5.42, success 6.70 and info 5.03 at worst, all light) and the neutral block's `--foreground`
 on an opaque `--muted` (12.18 at worst, graphite dark). The row's label is `--foreground` on the
 card (14.11, graphite dark), and its second line and the hour labels `--muted-foreground` on it
-(5.51, kingfisher light). The time outside a row's window is `--muted` against the card, the
+(5.51, kingfisher light). A label cut short beside its row shows whole in the tooltip, `--background` on `--foreground` (the twenty-seventh of `pairs`, 15.29 at worst, graphite dark); below `compactBelow` (`layout`, `sm` by default) it is a wrapping line above its row on the card, the same `--foreground` and `--muted-foreground` on `--card`, and over several days that line sticks at the scroller's start on the card too. The time outside a row's window is `--muted` against the card, the
 skeleton's recorded entry (1.09-1.18), and no block ever stands on it, because every place is
 clamped to the window; the 1px `--muted-foreground` edge at a window's bounds carries the bound,
 against the card inside (5.49, kingfisher light) and the `--muted` outside (5.03, kingfisher
