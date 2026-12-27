@@ -1178,4 +1178,69 @@ describe('GanttChart', () => {
             expect(live().trim()).toBe('The plan starts on December 1');
         });
     });
+
+    describe('onRangeChange', () => {
+        const draw = (tasks: GanttTask[], onRangeChange: GanttChartProps['onRangeChange']) => (
+            <StrictMode>
+                <GanttChart
+                    tasks={tasks}
+                    label="Frame rebuild"
+                    today="2026-12-08"
+                    onRangeChange={onRangeChange}
+                />
+            </StrictMode>
+        );
+
+        it('says nothing on mount with today unset and read from the clock', async () => {
+            const onRangeChange = vi.fn();
+            render(
+                <StrictMode>
+                    <GanttChart tasks={TASKS} label="Frame rebuild" onRangeChange={onRangeChange} />
+                </StrictMode>,
+            );
+            await settle();
+            expect(onRangeChange).not.toHaveBeenCalled();
+        });
+
+        it('says nothing for a tasks change that draws the same range', async () => {
+            const onRangeChange = vi.fn();
+            const view = render(draw(TASKS, onRangeChange));
+            await settle();
+            view.rerender(
+                draw(
+                    TASKS.map((task) =>
+                        task.key === 'order' ? { ...task, label: 'Order the steel frame' } : task,
+                    ),
+                    onRangeChange,
+                ),
+            );
+            await settle();
+            expect(onRangeChange).not.toHaveBeenCalled();
+        });
+
+        it('says a range that changed, once', async () => {
+            const onRangeChange = vi.fn();
+            const view = render(draw(TASKS, onRangeChange));
+            await settle();
+            view.rerender(
+                draw(
+                    [
+                        ...TASKS,
+                        {
+                            key: 'paint',
+                            label: 'Paint the frame',
+                            start: '2027-02-01',
+                            end: '2027-02-03',
+                        },
+                    ],
+                    onRangeChange,
+                ),
+            );
+            await settle();
+            expect(onRangeChange).toHaveBeenCalledTimes(1);
+            const [said] = onRangeChange.mock.calls[0]!;
+            expect(said.end > '2027-02-02').toBe(true);
+            expect(said.scale).toBeTruthy();
+        });
+    });
 });

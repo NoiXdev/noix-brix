@@ -16,6 +16,7 @@ import type {
     GanttChartChange,
     GanttChartLink,
     GanttChartMove,
+    GanttChartRange,
     GanttTask,
 } from './types';
 
@@ -1107,6 +1108,43 @@ describe('GanttChart', () => {
             await key(bounded, 'a', 'Home');
             await key(bounded, 'a', 'Home');
             expect(live(bounded)).toBe('The plan starts on December 1');
+        });
+    });
+
+    describe('range-change', () => {
+        const extended = (): GanttTask[] => [
+            ...TASKS,
+            { key: 'paint', label: 'Paint the frame', start: '2027-02-01', end: '2027-02-03' },
+        ];
+
+        it('says nothing on mount, also with today unset and read from the clock', async () => {
+            const w = chart({ today: undefined });
+            await flushPromises();
+            await nextTick();
+            expect(w.emitted('range-change')).toBeUndefined();
+        });
+
+        it('says nothing for a tasks change that draws the same range', async () => {
+            const w = chart();
+            await flushPromises();
+            await w.setProps({
+                tasks: TASKS.map((task) =>
+                    task.key === 'order' ? { ...task, label: 'Order the steel frame' } : task,
+                ),
+            } as never);
+            await flushPromises();
+            expect(w.emitted('range-change')).toBeUndefined();
+        });
+
+        it('says a range that changed, once', async () => {
+            const w = chart();
+            await flushPromises();
+            await w.setProps({ tasks: extended() } as never);
+            await flushPromises();
+            const said = w.emitted('range-change') as [GanttChartRange][] | undefined;
+            expect(said).toHaveLength(1);
+            expect(said![0]![0].end > '2027-02-02').toBe(true);
+            expect(said![0]![0].scale).toBeTruthy();
         });
     });
 });

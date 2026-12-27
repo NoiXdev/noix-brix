@@ -488,10 +488,16 @@ const endLimits = computed(() => {
     };
 });
 
+// The range drawn, said to the caller when it changes, never on mount. Watched as one string, so
+// a recompute that draws the same range (the tasks, a carry, today read after mount) says nothing.
 watch(
-    () => [range.value.start, range.value.end, scale.value] as const,
-    ([start, end, at]) =>
-        emit('range-change', { start: ganttDate(start), end: ganttDate(end), scale: at }),
+    () => `${range.value.start}:${range.value.end}:${scale.value}`,
+    () =>
+        emit('range-change', {
+            start: ganttDate(range.value.start),
+            end: ganttDate(range.value.end),
+            scale: scale.value,
+        }),
 );
 
 // ---- the words ----------------------------------------------------------------------------------
