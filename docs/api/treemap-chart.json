@@ -141,7 +141,13 @@
             "source": "brix"
           }
         ],
-        "slots": [],
+        "slots": [
+          {
+            "name": "empty",
+            "props": "",
+            "description": "What the chart shows when there is no data; an empty state by default."
+          }
+        ],
         "exposed": []
       },
       {
@@ -299,7 +305,13 @@
             "source": "brix"
           }
         ],
-        "slots": [],
+        "slots": [
+          {
+            "name": "empty",
+            "props": "",
+            "description": "What the chart shows when there is no data; an empty state by default."
+          }
+        ],
         "exposed": []
       }
     ],
@@ -442,6 +454,15 @@
             "default": null,
             "description": "The error's \"Try again\" was pressed; without it the error draws no button.",
             "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "empty",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What the chart shows when there is no data; an empty state by default.",
+            "kind": "render",
             "source": "brix"
           },
           {
@@ -590,6 +611,15 @@
             "default": null,
             "description": "The error's \"Try again\" was pressed; without it the error draws no button.",
             "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "empty",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What the chart shows when there is no data; an empty state by default.",
+            "kind": "render",
             "source": "brix"
           },
           {

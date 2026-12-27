@@ -18,6 +18,7 @@ import { memo, useId, useMemo, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
+import { nodeOr } from '../../lib/slotContent';
 import {
     CHART_MARK_FOCUS,
     READOUT,
@@ -86,6 +87,8 @@ import type { HeatmapCategory } from './heatmapTypes';
 import { useHeatmapMarks } from './useHeatmapMarks';
 
 export type MatrixHeatmapProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+    /** What the chart shows when there is no data; an empty state by default. */
+    empty?: ReactNode;
     /** The chart's name, which the grid, the table's caption and the summary carry. */
     label: string;
     /** The rows, top to bottom. */
@@ -334,6 +337,7 @@ export function MatrixHeatmap({
     locale: localeProp,
     onCellPress,
     onRetry,
+    empty: emptyNode,
     className,
     ...rest
 }: MatrixHeatmapProps) {
@@ -504,7 +508,7 @@ export function MatrixHeatmap({
             </div>
         );
     } else if (empty) {
-        body = <EmptyState title={labels.chartEmptyTitle} />;
+        body = nodeOr(emptyNode, <EmptyState title={labels.chartEmptyTitle} />);
     } else {
         body = (
             <>

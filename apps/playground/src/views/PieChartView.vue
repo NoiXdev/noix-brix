@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Card, PieChart, type PieSlice } from '@noix-dev/brix-vue';
+import { Card, EmptyState, PieChart, type PieSlice } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -83,6 +83,21 @@ const retries = ref(0);
             <DemoBlock title="Nothing to draw" note="Every part is at 0.">
                 <Card class="max-w-xl p-4">
                     <PieChart :slices="nothingBooked" label="Jobs by type" locale="en" />
+                </Card>
+            </DemoBlock>
+            <DemoBlock
+                title="Your own empty state"
+                note="The `empty` slot replaces the No data words."
+            >
+                <Card class="max-w-xl p-4">
+                    <PieChart :slices="nothingBooked" label="Jobs by type" locale="en">
+                        <template #empty>
+                            <EmptyState
+                                title="No jobs booked yet"
+                                description="Jobs appear here once the bench takes its first bike."
+                            />
+                        </template>
+                    </PieChart>
                 </Card>
             </DemoBlock>
         </template>

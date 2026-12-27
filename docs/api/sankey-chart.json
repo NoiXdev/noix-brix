@@ -153,7 +153,13 @@
             "source": "brix"
           }
         ],
-        "slots": [],
+        "slots": [
+          {
+            "name": "empty",
+            "props": "",
+            "description": "What the chart shows when there is no data; an empty state by default."
+          }
+        ],
         "exposed": []
       }
     ],
@@ -172,6 +178,15 @@
         "description": "A sankey: where a flow goes, as nodes in columns joined by bands as wide as their flow, with each node's name and value beside its bar and a data table of the links behind it.",
         "domTarget": null,
         "props": [
+          {
+            "name": "empty",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What the chart shows when there is no data; an empty state by default.",
+            "kind": "render",
+            "source": "brix"
+          },
           {
             "name": "nodes",
             "type": "SankeyNode[]",

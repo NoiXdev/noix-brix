@@ -18,6 +18,7 @@ import { memo, useCallback, useId, useMemo, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
+import { nodeOr } from '../../lib/slotContent';
 import {
     CHART_MARK_FOCUS,
     READOUT,
@@ -81,6 +82,8 @@ import type { CalendarHeatmapDays } from './heatmapTypes';
 import { useHeatmapMarks } from './useHeatmapMarks';
 
 export type CalendarHeatmapProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+    /** What the chart shows when there is no data; an empty state by default. */
+    empty?: ReactNode;
     /** The chart's name, which the grid, the table's caption and the summary carry. */
     label: string;
     /** Each day's value, 'YYYY-MM-DD' to a number or `null` (no data). */
@@ -295,6 +298,7 @@ export function CalendarHeatmap({
     locale: localeProp,
     onDayPress,
     onRetry,
+    empty: emptyNode,
     className,
     ...rest
 }: CalendarHeatmapProps) {
@@ -483,7 +487,7 @@ export function CalendarHeatmap({
             </div>
         );
     } else if (empty || !layout) {
-        body = <EmptyState title={labels.chartEmptyTitle} />;
+        body = nodeOr(emptyNode, <EmptyState title={labels.chartEmptyTitle} />);
     } else {
         body = (
             <>

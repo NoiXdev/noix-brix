@@ -15,9 +15,10 @@ import {
     heatmapStepRange,
     heatmapSteps,
 } from '@noix-dev/brix-core';
-import { computed, ref, useId, watch } from 'vue';
+import { computed, ref, useId, useSlots, watch } from 'vue';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
+import { hasContent } from '../../lib/slotContent';
 import {
     CHART_MARK_FOCUS,
     READOUT,
@@ -132,6 +133,14 @@ const emit = defineEmits<{
     /** The error's "Try again" was pressed. */
     (e: 'retry'): void;
 }>();
+
+defineSlots<{
+    /** What the chart shows when there is no data; an empty state by default. */
+    empty?: () => unknown;
+}>();
+const slots = useSlots();
+/** A slot of only whitespace or comments draws the default, as the line chart's does. */
+const showEmptySlot = computed(() => hasContent(slots.empty));
 
 const labels = useFamilyLabels(HEATMAP_LABELS);
 const language = useUiLanguage();
@@ -368,7 +377,10 @@ watch(
                 {{ labels.statTileRetry }}
             </button>
         </div>
-        <EmptyState v-else-if="empty" :title="labels.chartEmptyTitle" />
+        <template v-else-if="empty">
+            <slot v-if="showEmptySlot" name="empty" />
+            <EmptyState v-else :title="labels.chartEmptyTitle" />
+        </template>
         <template v-else-if="layout">
             <p :id="summaryId" data-slot="heatmap-summary" class="sr-only">{{ summaryText }}</p>
             <span data-slot="heatmap-status" role="status" aria-live="polite" class="sr-only">{{

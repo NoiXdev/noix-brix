@@ -135,7 +135,13 @@
             "source": "brix"
           }
         ],
-        "slots": [],
+        "slots": [
+          {
+            "name": "empty",
+            "props": "",
+            "description": "What the chart shows when there is no data; an empty state by default."
+          }
+        ],
         "exposed": []
       }
     ],
@@ -154,6 +160,15 @@
         "description": "A radar: series of values over three or more axes, the axes clockwise from twelve in the caller's order, every series a 2px closed line in its colour over its 10% tint, in a casing of the card so each line keeps its ground, with a point of the series' shape (core's `SERIES_SHAPES`) at every axis. The rings and the spokes are the grid's `--border`, the axis names the secondary ink.",
         "domTarget": null,
         "props": [
+          {
+            "name": "empty",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What the chart shows when there is no data; an empty state by default.",
+            "kind": "render",
+            "source": "brix"
+          },
           {
             "name": "axes",
             "type": "RadarAxis[]",

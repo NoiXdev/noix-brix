@@ -36,6 +36,8 @@ describe('the pie chart page', () => {
             'Loading',
             'Could not load',
             'Nothing to draw',
+            'Your own empty state',
+            'No jobs booked yet',
             'Chart or table, and a press',
             'Usage',
         ]) {

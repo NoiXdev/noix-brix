@@ -16,6 +16,7 @@ import { useId, useMemo, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
+import { nodeOr } from '../../lib/slotContent';
 import { CHART_MARK_FOCUS } from '../../lib/chartReadout';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useControllableState } from '../../lib/useControllableState';
@@ -119,6 +120,7 @@ export function SunburstChart({
     locale: localeProp,
     onArcPress,
     onRetry,
+    empty: emptyNode,
     className,
     ...rest
 }: SunburstChartProps) {
@@ -289,7 +291,7 @@ export function SunburstChart({
             </div>
         );
     } else if (marks.length === 0) {
-        body = <EmptyState title={labels.chartEmptyTitle} />;
+        body = nodeOr(emptyNode, <EmptyState title={labels.chartEmptyTitle} />);
     } else {
         body = (
             <>

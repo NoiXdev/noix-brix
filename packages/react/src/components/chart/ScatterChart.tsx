@@ -28,6 +28,7 @@ import {
 } from 'react';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
+import { nodeOr } from '../../lib/slotContent';
 import {
     LEGEND_BUTTON,
     READOUT,
@@ -112,6 +113,8 @@ export interface ScatterSeries {
 }
 
 export type ScatterChartProps = Omit<ComponentProps<'div'>, 'children'> & {
+    /** What the chart shows when there is no data; an empty state by default. */
+    empty?: ReactNode;
     /** The series, in order; only the first five are drawn, one per series colour and shape. */
     series: ScatterSeries[];
     /** The chart's name. */
@@ -240,6 +243,7 @@ export function ScatterChart({
     loading = false,
     error,
     onRetry,
+    empty: emptyNode,
     className,
     ...rest
 }: ScatterChartProps) {
@@ -624,7 +628,7 @@ export function ScatterChart({
                 aria-label={label}
                 className={cn(SCATTER_CHART_EMPTY, className)}
             >
-                <EmptyState title={labels.chartEmptyTitle} />
+                {nodeOr(emptyNode, <EmptyState title={labels.chartEmptyTitle} />)}
             </div>
         );
     } else {

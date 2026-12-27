@@ -11775,7 +11775,8 @@ say, or says otherwise:
   technology, as the pie's legend is.
 - **`start` and `end` are required;** the family never reads today. The chart is empty when the
   range is unreadable or reversed, when no key of `days` falls in it, or when a matrix has no row
-  or no column. It has no empty slot.
+  or no column. It takes an `empty` slot (React: `empty`) since the owner's decision of
+  2026-12-27 (below, "Stage 25: the owner's decisions of 2026-12-27").
 - **The calendar's keys.** ArrowUp and ArrowDown move a day within its week and stop at its ends,
   ArrowLeft and ArrowRight a week in the reading direction and stay put where that week has no
   such day, PageUp and PageDown a month, clamped to the range, and Home and End go to its first
@@ -12191,8 +12192,8 @@ shown; where it left a choice, or a look it does not draw, this is what was done
 - **The ring** is a rect 2 out from the bar (`SANKEY_RING_OFFSET`), past the 1px gap of X-8 A,
   drawn after every mark for the keyboard only, off paper. Escape, the held node and a press only
   where `node-press` (`onNodePress`) is listened for follow the pie's model (25a).
-- **The empty state has no slot**, as the heatmaps' has none (25b): a chart with no link to draw
-  draws the `EmptyState` X-9 names as the default, with the charts' "No data".
+- **The empty state** of a chart with no link to draw is the `EmptyState` X-9 names as the
+  default, with the charts' "No data"; the `empty` slot replaces it (2026-12-27, below).
 - **The breakpoints are the family's own.** "A phone" is 480px, where the values leave the bars;
   360px, where the table is the chart, is the page's. The loading look is three columns of
   `--muted` bars, the kind's own shape (X-9 A).
@@ -12394,8 +12395,8 @@ page does not say, or says otherwise:
   empty and table words are the common chart words the pie and the radar take.
 - **States follow the radar's**: three loading bars, the error with "Try again" when `retry` is
   listened for, the `EmptyState` when no series has a finite point, and the hidden table with
-  `table="toggle"` and `printTable`. The line chart's `empty` slot is not taken (one owner question
-  for every stage-25 kind, `docs/residuals.md`).
+  `table="toggle"` and `printTable`. The line chart's `empty` slot is taken, as on every stage-25
+  kind (the owner's decision of 2026-12-27, below).
 - **The table lists the drawn points of the shown series**, as X-6's "of what it draws" asks; a
   hidden series, and a point outside a given domain, leave it, where S-4 A's sentence says the
   hidden table "lists every point".
@@ -12403,6 +12404,16 @@ page does not say, or says otherwise:
   hundred-and-forty-eighth to the hundred-and-fifty-second of `indicators`), the area washes (the
   hundred-and-twelfth to the hundred-and-sixteenth), `--border` against a card and `--ring` against
   a card; the points are the `series` entry against `--card`.
+
+### Stage 25: the owner's decisions of 2026-12-27
+
+- **Every stage-25 kind takes an `empty` slot**, the line chart's and the data table's (X-9 A):
+  the pie, both heatmaps, the treemap and the sunburst, the sankey, the radar, the scatter, the
+  box plot and the histogram, the funnel and the waterfall; the network graph had one. In Vue it
+  is a slot named `empty`, in React an `empty` node prop; a slot or a node that holds nothing (only
+  whitespace or comments) draws the default, by the line chart's `hasContent` in Vue and `nodeOr`
+  in React. Without it the `EmptyState` with "No data" stays. An empty chart draws no
+  summary, status line or table, with the slot or without it.
 
 ## Stage 26: block press in the availability grid's other views (`stage-26-availability-press.html`, 2026-12-25)
 

@@ -129,7 +129,13 @@
             "source": "brix"
           }
         ],
-        "slots": [],
+        "slots": [
+          {
+            "name": "empty",
+            "props": "",
+            "description": "What the chart shows when there is no data; an empty state by default."
+          }
+        ],
         "exposed": []
       },
       {
@@ -257,7 +263,13 @@
             "source": "brix"
           }
         ],
-        "slots": [],
+        "slots": [
+          {
+            "name": "empty",
+            "props": "",
+            "description": "What the chart shows when there is no data; an empty state by default."
+          }
+        ],
         "exposed": []
       }
     ],
@@ -276,6 +288,15 @@
         "description": "A box plot: how the values of each group spread, a box from the first to the third quartile with the median across it, whiskers to the furthest values within 1.5 times the box, and the values past them as hollow circles (core's `boxSummary`, the inclusive quartiles). A group is drawn from its `values` or from the `summary` the caller worked out, in `--series-1` or its own `role`; a column per group, or with `orientation=\"horizontal\"` a row per group; with no `orientation` a box narrower than 480px (a phone) draws rows by itself.",
         "domTarget": null,
         "props": [
+          {
+            "name": "empty",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What the chart shows when there is no data; an empty state by default.",
+            "kind": "render",
+            "source": "brix"
+          },
           {
             "name": "groups",
             "type": "BoxPlotGroup[]",
@@ -397,6 +418,15 @@
         "description": "A histogram: how many values fall in each bin, a `--primary` bar per bin, 1px apart, from the count axis up its inline start. The bins are of a round width by default (core's `histogramBins`, Freedman and Diaconis's rule rounded to 1, 2, 2.5 or 5 times a power of ten), or `bins` of equal width for a count, or between the edges a list gives. Each bin's share of the values counted adds up to exactly 100 %.",
         "domTarget": null,
         "props": [
+          {
+            "name": "empty",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What the chart shows when there is no data; an empty state by default.",
+            "kind": "render",
+            "source": "brix"
+          },
           {
             "name": "values",
             "type": "number[]",

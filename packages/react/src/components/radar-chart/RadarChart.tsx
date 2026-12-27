@@ -20,6 +20,7 @@ import type {
 } from 'react';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
+import { nodeOr } from '../../lib/slotContent';
 import {
     LEGEND_BUTTON,
     READOUT,
@@ -78,6 +79,8 @@ import {
 } from './radarChartClasses';
 
 export type RadarChartProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+    /** What the chart shows when there is no data; an empty state by default. */
+    empty?: ReactNode;
     /** The axes, clockwise from twelve in their order; fewer than three draw nothing. */
     axes: RadarAxis[];
     /** The series, each a closed line over the axes; only the first five are drawn. */
@@ -176,6 +179,7 @@ export function RadarChart({
     summary,
     locale: localeProp,
     onRetry,
+    empty: emptyNode,
     className,
     ...rest
 }: RadarChartProps) {
@@ -355,7 +359,7 @@ export function RadarChart({
             </div>
         );
     } else if (empty) {
-        body = <EmptyState title={labels.chartEmptyTitle} />;
+        body = nodeOr(emptyNode, <EmptyState title={labels.chartEmptyTitle} />);
     } else {
         body = (
             <>

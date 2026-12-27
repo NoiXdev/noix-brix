@@ -135,7 +135,13 @@
             "source": "brix"
           }
         ],
-        "slots": [],
+        "slots": [
+          {
+            "name": "empty",
+            "props": "",
+            "description": "What the chart shows when there is no data; an empty state by default."
+          }
+        ],
         "exposed": []
       }
     ],
@@ -154,6 +160,15 @@
         "description": "A funnel: how many reach each step of a sequence, a row per step in the caller's order (F-1 A). Each row holds the step's name in a column at the inline start, a `--primary` bar centred in the middle as wide as its share of the largest step (the first, in a funnel that narrows), the 10% `--primary` band from the bar before down to it, and its value with its share of the step before at the inline end (core's `funnelRows`). No text is drawn on a bar. A step larger than the one before is drawn as it is and said in the summary. The rows are HTML laid out by CSS, so nothing is measured: under 480px of the chart's own box (a container query, F-3 A) each step's name and value stand above a bar that starts at the inline start and spans the width at the largest step, and at the touch size a wide row is 44px, a rule of `control-size.css` on the row.",
         "domTarget": null,
         "props": [
+          {
+            "name": "empty",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What the chart shows when there is no data; an empty state by default.",
+            "kind": "render",
+            "source": "brix"
+          },
           {
             "name": "steps",
             "type": "FunnelStep[]",

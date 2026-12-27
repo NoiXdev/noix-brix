@@ -12,9 +12,10 @@ import {
     seriesShapePath,
     type SeriesShape,
 } from '@noix-dev/brix-core';
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useId, useSlots, watch } from 'vue';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
+import { hasContent } from '../../lib/slotContent';
 import {
     LEGEND_BUTTON,
     READOUT,
@@ -117,6 +118,14 @@ const emit = defineEmits<{
     /** The error's "Try again" was pressed. */
     retry: [];
 }>();
+
+defineSlots<{
+    /** What the chart shows when there is no data; an empty state by default. */
+    empty?: () => unknown;
+}>();
+const slots = useSlots();
+/** A slot of only whitespace or comments draws the default, as the line chart's does. */
+const showEmptySlot = computed(() => hasContent(slots.empty));
 
 const labels = useFamilyLabels(RADAR_CHART_LABELS);
 const language = useUiLanguage();
@@ -365,7 +374,10 @@ function lit(index: number): boolean {
                 {{ labels.statTileRetry }}
             </button>
         </div>
-        <EmptyState v-else-if="empty" :title="labels.chartEmptyTitle" />
+        <template v-else-if="empty">
+            <slot v-if="showEmptySlot" name="empty" />
+            <EmptyState v-else :title="labels.chartEmptyTitle" />
+        </template>
         <template v-else>
             <p :id="summaryId" data-slot="radar-chart-summary" class="sr-only">
                 {{ summaryText }}

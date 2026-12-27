@@ -20,6 +20,7 @@ import {
 import { computed, nextTick, onBeforeUnmount, ref, useId, useSlots, watch } from 'vue';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
+import { hasContent } from '../../lib/slotContent';
 import { CHART_MARK_FOCUS, READOUT, READOUT_HEADING, READOUT_VALUE } from '../../lib/chartReadout';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useListened } from '../../lib/listened';
@@ -127,12 +128,16 @@ const emit = defineEmits<{
 defineSlots<{
     /** The hole's words, in place of the total and the held slice. */
     centre?: (props: PieCentre) => unknown;
+    /** What the chart shows when there is no data; an empty state by default. */
+    empty?: () => unknown;
 }>();
 
 const labels = useFamilyLabels(PIE_CHART_LABELS);
 const language = useUiLanguage();
 const listened = useListened();
 const slots = useSlots();
+/** A slot of only whitespace or comments draws the default, as the line chart's does. */
+const showEmptySlot = computed(() => hasContent(slots.empty));
 const id = useId();
 const hatchId = `${id}-hatch`;
 const summaryId = `${id}-summary`;
@@ -426,7 +431,10 @@ function onPointerLeave(): void {
                 {{ labels.statTileRetry }}
             </button>
         </div>
-        <EmptyState v-else-if="marks.length === 0" :title="labels.chartEmptyTitle" />
+        <template v-else-if="marks.length === 0">
+            <slot v-if="showEmptySlot" name="empty" />
+            <EmptyState v-else :title="labels.chartEmptyTitle" />
+        </template>
         <template v-else>
             <p :id="summaryId" data-slot="pie-chart-summary" class="sr-only">{{ summaryText }}</p>
             <span data-slot="pie-chart-status" role="status" aria-live="polite" class="sr-only">{{

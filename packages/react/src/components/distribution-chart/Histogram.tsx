@@ -12,6 +12,7 @@ import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { useUiLanguage } from '../../language';
 import { CHART_MARK_FOCUS, READOUT, READOUT_HEADING, READOUT_VALUE } from '../../lib/chartReadout';
 import { cn } from '../../lib/cn';
+import { nodeOr } from '../../lib/slotContent';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { chartReadoutAt, useChartFrame, useChartListMarks } from '../../lib/useChartListMarks';
 import { EmptyState, Skeleton } from '../empty-state';
@@ -50,6 +51,8 @@ import {
 } from './distributionClasses';
 
 export type HistogramProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+    /** What the chart shows when there is no data; an empty state by default. */
+    empty?: ReactNode;
     /** The values the bins count. */
     values: number[];
     /** The chart's name, which the group, the table's caption and the summary carry. */
@@ -116,6 +119,7 @@ export function Histogram({
     summary,
     locale: localeProp,
     onRetry,
+    empty: emptyNode,
     className,
     ...rest
 }: HistogramProps) {
@@ -212,7 +216,7 @@ export function Histogram({
             </div>
         );
     } else if (marks.length === 0) {
-        body = <EmptyState title={labels.chartEmptyTitle} />;
+        body = nodeOr(emptyNode, <EmptyState title={labels.chartEmptyTitle} />);
     } else {
         body = (
             <>

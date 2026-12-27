@@ -11,11 +11,12 @@ import {
     formatLabel,
 } from '@noix-dev/brix-core';
 import type { BoxSummary } from '@noix-dev/brix-core';
-import { computed, ref, useId } from 'vue';
+import { computed, ref, useId, useSlots } from 'vue';
 import { useUiLanguage } from '../../language';
 import { CHART_MARK_FOCUS, READOUT, READOUT_HEADING, READOUT_VALUE } from '../../lib/chartReadout';
 import { chartReadoutAt, useChartFrame, useChartListMarks } from '../../lib/chartListMarks';
 import { cn } from '../../lib/cn';
+import { hasContent } from '../../lib/slotContent';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useListened } from '../../lib/listened';
 import { EmptyState, Skeleton } from '../empty-state';
@@ -95,6 +96,14 @@ const emit = defineEmits<{
     /** The error's "Try again" was pressed. */
     (e: 'retry'): void;
 }>();
+
+defineSlots<{
+    /** What the chart shows when there is no data; an empty state by default. */
+    empty?: () => unknown;
+}>();
+const slots = useSlots();
+/** A slot of only whitespace or comments draws the default, as the line chart's does. */
+const showEmptySlot = computed(() => hasContent(slots.empty));
 
 const labels = useFamilyLabels(DISTRIBUTION_CHART_LABELS);
 const language = useUiLanguage();
@@ -244,7 +253,10 @@ const quiet = computed(() => props.loading || Boolean(props.error) || marks.valu
                 {{ labels.statTileRetry }}
             </button>
         </div>
-        <EmptyState v-else-if="marks.length === 0" :title="labels.chartEmptyTitle" />
+        <template v-else-if="marks.length === 0">
+            <slot v-if="showEmptySlot" name="empty" />
+            <EmptyState v-else :title="labels.chartEmptyTitle" />
+        </template>
         <template v-else>
             <p :id="summaryId" data-slot="box-plot-summary" class="sr-only">{{ summaryText }}</p>
             <span data-slot="box-plot-status" role="status" aria-live="polite" class="sr-only">{{

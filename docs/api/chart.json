@@ -574,7 +574,13 @@
             "source": "brix"
           }
         ],
-        "slots": [],
+        "slots": [
+          {
+            "name": "empty",
+            "props": "",
+            "description": "What the chart shows when there is no data; an empty state by default."
+          }
+        ],
         "exposed": []
       }
     ],
@@ -983,6 +989,15 @@
         "description": "A scatter chart: points over two value axes, each series in its colour role and its own shape (circle, square, triangle, diamond, cross: core's `SERIES_SHAPES`), every point in a 1px casing of the ground. A point with a `size` makes it a bubble chart: each bubble is its series' 10% tint inside a 1.5px edge in its role, its area in proportion to its size, the largest drawn first, with a size key under the legend. At most five series are drawn; a series' `role` replaces its colour.",
         "domTarget": null,
         "props": [
+          {
+            "name": "empty",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What the chart shows when there is no data; an empty state by default.",
+            "kind": "render",
+            "source": "brix"
+          },
           {
             "name": "series",
             "type": "ScatterSeries[]",

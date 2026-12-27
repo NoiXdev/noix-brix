@@ -129,7 +129,13 @@
             "source": "brix"
           }
         ],
-        "slots": [],
+        "slots": [
+          {
+            "name": "empty",
+            "props": "",
+            "description": "What the chart shows when there is no data; an empty state by default."
+          }
+        ],
         "exposed": []
       }
     ],
@@ -148,6 +154,15 @@
         "description": "A waterfall: how a total is built up step by step (V-1 A). Each change floats from the running total, a rise in `--success` and a fall in `--destructive`, and a `total` step (a subtotal or the end) draws the running total at that point from zero in `--foreground` (core's `waterfallBars`); a dashed line runs from each bar's level to the next. Hue is not enough, so every change prints its sign and a ▲ or ▼ above its bar, and a legend under the drawing names the three colours. Under 480px the steps are rows, their bars running in the reading direction.",
         "domTarget": null,
         "props": [
+          {
+            "name": "empty",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What the chart shows when there is no data; an empty state by default.",
+            "kind": "render",
+            "source": "brix"
+          },
           {
             "name": "steps",
             "type": "WaterfallStep[]",

@@ -23,6 +23,7 @@ import type {
 } from 'react';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
+import { nodeOr } from '../../lib/slotContent';
 import {
     CHART_MARK_FOCUS,
     READOUT,
@@ -71,6 +72,8 @@ import {
 import type { SankeyGroup, SankeyLink, SankeyNode } from './sankeyTypes';
 
 export type SankeyChartProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+    /** What the chart shows when there is no data; an empty state by default. */
+    empty?: ReactNode;
     /** The nodes; their order is where each column starts from. */
     nodes: SankeyNode[];
     /** The flows between them. */
@@ -183,6 +186,7 @@ export function SankeyChart({
     locale: localeProp,
     onNodePress,
     onRetry,
+    empty: emptyNode,
     className,
     ref: forwardedRef,
     ...rest
@@ -494,7 +498,7 @@ export function SankeyChart({
             </div>
         );
     } else if (marks.length === 0) {
-        body = <EmptyState title={labels.chartEmptyTitle} />;
+        body = nodeOr(emptyNode, <EmptyState title={labels.chartEmptyTitle} />);
     } else {
         body = (
             <>

@@ -149,6 +149,11 @@
             "name": "centre",
             "props": "PieCentre",
             "description": "The hole's words, in place of the total and the held slice."
+          },
+          {
+            "name": "empty",
+            "props": "",
+            "description": "What the chart shows when there is no data; an empty state by default."
           }
         ],
         "exposed": []
@@ -169,6 +174,15 @@
         "description": "A pie, or a donut with `hole`: the parts of one whole as slices, clockwise from twelve in the caller's order, each in a series colour, with a legend beside it and a data table behind it.",
         "domTarget": null,
         "props": [
+          {
+            "name": "empty",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What the chart shows when there is no data; an empty state by default.",
+            "kind": "render",
+            "source": "brix"
+          },
           {
             "name": "slices",
             "type": "PieSlice[]",

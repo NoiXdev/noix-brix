@@ -8713,10 +8713,8 @@ they leave. Figures are the gate's own maths, in house order where six are given
   pointer moving the roving focus, would let the pointer read while the focus is inside; both are
   the owner's, with the spoke itself.
 
-## Stage 25 chart kinds: no `empty` slot
+## Stage 25 chart kinds: no `empty` slot (resolved 2026-12-27)
 
-- **No stage-25 kind takes X-9 A's `empty` slot.** The pie, the heatmaps, the treemap and the
-  sunburst, the radar, the scatter, the box plot, the histogram, the funnel and the waterfall all
-  draw the `EmptyState` with the common "No data" title and no slot or prop to replace it, where
-  the line chart's `empty` slot is the precedent X-9 A names. One owner question for every kind: add the slot (a Vue `empty` slot and a React `empty`
-  node prop) to each, or record the exception once in the Stage 25 section.
+- **Resolved by the owner's decision of 2026-12-27.** Every stage-25 kind takes the line chart's
+  `empty` slot (a Vue `empty` slot, a React `empty` node prop); `docs/design/README.md`, "Stage 25:
+  the owner's decisions of 2026-12-27", records it. Nothing is left open here.

@@ -164,7 +164,7 @@
     "deps": ["@noix-dev/brix-core", "@noix-dev/brix-tokens", "chart.js", "vue-chartjs"],
     "files": 22,
     "fixed": 0,
-    "lines": 6869,
+    "lines": 6879,
     "roles": 13,
     "source": "brix",
     "tests": 10
@@ -428,7 +428,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 7,
     "fixed": 0,
-    "lines": 1351,
+    "lines": 1375,
     "roles": 11,
     "source": "brix",
     "tests": 2
@@ -552,7 +552,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 779,
+    "lines": 791,
     "roles": 12,
     "source": "brix",
     "tests": 1
@@ -574,7 +574,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 11,
     "fixed": 0,
-    "lines": 2579,
+    "lines": 2603,
     "roles": 22,
     "source": "brix",
     "tests": 3
@@ -854,7 +854,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 1145,
+    "lines": 1153,
     "roles": 13,
     "source": "brix",
     "tests": 1
@@ -942,7 +942,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 1081,
+    "lines": 1093,
     "roles": 12,
     "source": "brix",
     "tests": 1
@@ -1086,7 +1086,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 1285,
+    "lines": 1297,
     "roles": 10,
     "source": "brix",
     "tests": 1
@@ -1464,7 +1464,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 9,
     "fixed": 0,
-    "lines": 2228,
+    "lines": 2252,
     "roles": 26,
     "source": "brix",
     "tests": 2
@@ -1498,7 +1498,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 874,
+    "lines": 886,
     "roles": 18,
     "source": "brix",
     "tests": 1

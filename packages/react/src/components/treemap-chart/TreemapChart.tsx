@@ -19,6 +19,7 @@ import type { CSSProperties, ComponentPropsWithRef, ReactNode } from 'react';
 import { useUiLanguage } from '../../language';
 import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
+import { nodeOr } from '../../lib/slotContent';
 import { CHART_MARK_FOCUS, READOUT, READOUT_HEADING, READOUT_VALUE } from '../../lib/chartReadout';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useControllableState } from '../../lib/useControllableState';
@@ -104,6 +105,8 @@ export interface ShareChartProps {
     locale?: string;
     /** The error's "Try again" was pressed; without it the error draws no button. */
     onRetry?: () => void;
+    /** What the chart shows when there is no data; an empty state by default. */
+    empty?: ReactNode;
 }
 
 export type TreemapChartProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
@@ -172,6 +175,7 @@ export function TreemapChart({
     height = TREEMAP_CHART_HEIGHT,
     onTilePress,
     onRetry,
+    empty: emptyNode,
     className,
     ...rest
 }: TreemapChartProps) {
@@ -356,7 +360,7 @@ export function TreemapChart({
             </div>
         );
     } else if (marks.length === 0) {
-        body = <EmptyState title={labels.chartEmptyTitle} />;
+        body = nodeOr(emptyNode, <EmptyState title={labels.chartEmptyTitle} />);
     } else {
         body = (
             <>

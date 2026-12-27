@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, PieChart, type PieSlice } from '@noix-dev/brix-react';
+import { Card, EmptyState, PieChart, type PieSlice } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import { bikesOnBench, jobsByType, nothingBooked } from '../../../playground/src/fixtures/jobTypes';
@@ -86,6 +86,24 @@ export function PieChartView() {
                     <DemoBlock title="Nothing to draw" note="Every part is at 0.">
                         <Card className="max-w-xl p-4">
                             <PieChart slices={nothingBooked} label="Jobs by type" locale="en" />
+                        </Card>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Your own empty state"
+                        note="The `empty` node replaces the No data words."
+                    >
+                        <Card className="max-w-xl p-4">
+                            <PieChart
+                                slices={nothingBooked}
+                                label="Jobs by type"
+                                locale="en"
+                                empty={
+                                    <EmptyState
+                                        title="No jobs booked yet"
+                                        description="Jobs appear here once the bench takes its first bike."
+                                    />
+                                }
+                            />
                         </Card>
                     </DemoBlock>
                 </>

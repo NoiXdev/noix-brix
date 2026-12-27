@@ -20,6 +20,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, FocusEvent, KeyboardEvent, ReactNode } from 'react';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
+import { nodeOr } from '../../lib/slotContent';
 import { CHART_MARK_FOCUS, READOUT, READOUT_HEADING, READOUT_VALUE } from '../../lib/chartReadout';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { EmptyState, Skeleton } from '../empty-state';
@@ -70,6 +71,8 @@ import {
 } from './pieChartClasses';
 
 export type PieChartProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+    /** What the chart shows when there is no data; an empty state by default. */
+    empty?: ReactNode;
     /** The parts, in the order they are drawn. */
     slices: PieSlice[];
     /** The chart's name, which the group, the table's caption and the summary carry. */
@@ -156,6 +159,7 @@ export function PieChart({
     onSlicePress,
     onRetry,
     centre: centreSlot,
+    empty: emptyNode,
     className,
     ...rest
 }: PieChartProps) {
@@ -396,7 +400,7 @@ export function PieChart({
             </div>
         );
     } else if (marks.length === 0) {
-        body = <EmptyState title={labels.chartEmptyTitle} />;
+        body = nodeOr(emptyNode, <EmptyState title={labels.chartEmptyTitle} />);
     } else {
         body = (
             <>
