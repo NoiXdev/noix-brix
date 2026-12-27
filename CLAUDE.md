@@ -122,8 +122,9 @@ line numbers, and the update notice's second line and dismiss control at 85% alp
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
 all (ADR 0015), and one `syntax`, the eight code-editor colours (ADR 0016), which are held 4.5:1 off
 `--code-surface` and apart from one another under the same simulations, `sets`, named sets of
-the same shape, which today holds one, `info-success`, the info tone held apart from success,
-and `ramps`, steps of one role over one ground held apart from the step below them in ΔEok and
+the same shape, which today holds two, `info-success`, the info tone held apart from success,
+and `rise-fall-total`, a waterfall's rise, fall and total (stage 25c), and `ramps`, steps of
+one role over one ground held apart from the step below them in ΔEok and
 under the same simulations, which today holds one, `sequential` (stage 25):
 
 ```
@@ -1363,8 +1364,9 @@ kind of its own is `ramps`. Its `sequential`
 entry holds `--muted` for zero, then `--primary` at 30, 53, 77 and 100% over `--card`. Each step
 is held 0.09 ΔEok from the step below it in every vision, and the gate enforces it: 0.0994 at
 worst, in graphite dark under deuteranopia, between 77 and 100%. `checkTheme` reads it in every
-theme and both dark preludes. The `sets` entry `rise-fall-total` waits for the waterfall (25c). Figures are the gate's own: pair
-path for the pairs, indicator path for the indicators.
+theme and both dark preludes. The `sets` entry `rise-fall-total` arrived with the waterfall
+(25c, below). Figures are the gate's own: pair path for the pairs, indicator path for the
+indicators.
 
 **One more family, and no new entry, arrived with the heatmaps** (25b): `CalendarHeatmap` and
 `MatrixHeatmap` draw the `sequential` ramp and the three step indicators above on their own card
@@ -1449,6 +1451,35 @@ held point's 2px ring and the plot's outset focus ring (`BAR_PLOT`) are `--ring`
 the eighty-third of `indicators` (4.09 at worst, noix light). The axis titles and ticks, the
 readout and the size key take entries the line chart reads by. Each of those entries names the
 scatter as a site.
+
+**One more family, and no new entry, arrived with the box plot and the histogram** (25c,
+`distribution-chart`). A box's 10% series tint, its edge against the tint and the median on it are
+the tint pairs and indicators 25a added; the box edge, the whiskers and the hollow outliers are
+the `series` entry against `--card`; a bin's bar is `--primary` against `--card`, the stepper's
+entry; the ticks, names and edges are `--muted-foreground` on a card, the grid the recorded
+`--border` against a card, the readout the panel's inks on `--popover`, and the focus ring
+`CHART_MARK_FOCUS`, `--ring` against `--card` (4.09 at worst, noix light). Each of those entries
+names the family as a site. The held bin's `--primary` bar on its 50% `--muted` band over the card
+reads 8.95 11.14 9.25 6.02 5.57 6.97 in house order, by hand and by no entry.
+
+**One more family, and no new entry, arrived with the funnel** (25c). Its rows are HTML: a bar is
+`--primary` against `--card`, the drop band between two bars the 10% `--primary` wash against the
+card (the recorded "into" mark entry, 1.15-1.24, because the bars on either side carry the step),
+a name and a value `--foreground` on the card, the share `--muted-foreground` on it, the readout
+the panel's inks on `--popover`, and the recipe's outset focus ring `--ring` against its
+`--background` gap (4.09 at worst, noix light). Each of those entries names the family as a site.
+
+**One set arrived with the waterfall** (25c), the second of `sets`: `rise-fall-total`, a rise's
+`--success`, a fall's `--destructive` and a total's `--foreground` against `--card`, each enforced
+at 3:1 (5.48, 4.90 and 14.11 at worst), and 0.09 ΔEok apart in every vision, recorded at
+0.048-0.54 rather than enforced: under deuteranopia every shipped theme's green and red come within
+0.048 of each other, and the sign, the glyph, the bar hanging from the level before and the legend
+carry the step. None of its tokens is an optional role, so the exported `checkTheme` never fails a
+consumer's theme on the distance half. Everything else the waterfall reads by was an entry already
+and names it as a site: the names, axis numbers and change values `--muted-foreground` on the card,
+a total's value and the legend's words `--foreground` on it, the grid the recorded `--border`
+against the card, the dashed link `--muted-foreground` against it, the readout the panel's inks on
+`--popover`, and the ring `--ring` against the card (4.09 at worst, noix light).
 
 #### Five pairings this system drew that nothing measured
 
@@ -2184,8 +2215,8 @@ and carry the fourteen editor packages (the eight they always need, with
 each loaded with `import()` only for its prop, from a module the editor itself reaches only by
 `import()`, so a plain editor bundles none of the presets' code and a consumer's type check reads
 none of their types) and `chart.js` with `vue-chartjs`. The barrel's own chart kinds (stage 25:
-`pie-chart`, `heatmap`, `treemap-chart`, `sankey-chart` and `radar-chart` today) draw in SVG from
-core's layouts and reach no chart library, so they are not behind the door; the scatter and bubble
+`pie-chart`, `heatmap`, `treemap-chart`, `sankey-chart`, `radar-chart`, `distribution-chart`,
+`funnel-chart` and `waterfall-chart` today) draw in SVG, the funnel in HTML rows, from core's layouts and reach no chart library, so they are not behind the door; the scatter and bubble
 chart (`ScatterChart`) draws on chart.js and is in it, beside the line chart. `entry.test.*`
 forbids the door's directory and its exports in the barrel, not the word. `CommentComposer` ships
 as `@noix-dev/brix-vue/comment-composer` and is
@@ -2828,7 +2859,13 @@ aria-expanded:ring-1` — a 1px ring with no offset. It is **not** a focus indic
   (`pieSlicePath` with `PIE_CHART_RING_OFFSET`), drawn once after every mark on the same terms. A
   sankey's ring is a rect 2 out from its bar (`SANKEY_RING_OFFSET`), rounded 4, past the 1px gap the
   bar leaves; a pointer takes the bar by a transparent hit area under it (`SANKEY_HIT`), 24px square
-  where its column has room, and a press there focuses the bar without drawing the ring.
+  where its column has room, and a press there focuses the bar without drawing the ring. The 25c
+  kinds stand their rings where their approved drawings place them, past more than a 1px gap: a
+  box plot's 6 out from its box and its whiskers' reach (`BOX_PLOT_RING_OFFSET`), clearing the
+  18px caps, a histogram's 2 out from its bar (`HISTOGRAM_RING_OFFSET`), over the bin beside it by
+  1.5px and drawn last, and a waterfall's 3 out from its bar (`WATERFALL_RING_OFFSET`). The funnel's
+  rows are HTML, so they take the recipe's outset ring behind `focus-visible:`, raised over the next
+  row (`focus-visible:z-10`), and no `CHART_MARK_FOCUS`.
   Two stage-25 kinds draw no `CHART_MARK_FOCUS`. The radar's held axis is cued by its spoke alone
   (`RADAR_SPOKE_ACTIVE`, `--muted-foreground` at 1.5px, the `--muted-foreground` against `--card`
   entry), because an axis has no shape to ring; on paper it is a spoke at rest. Whether a spoke is
@@ -3030,6 +3067,16 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   `sankeyKeyAction`). Enter or Space presses once however long it is held, only where `node-press`
   (`onNodePress`) is listened for. Escape lets the held node go under `carryEscapeGuard`, as the
   pie's does. An arrow, Home or End with Alt, Ctrl or Meta is the browser's. Links are not stops.
+  `BoxPlot`, `Histogram` and `WaterfallChart` clamp too, in both packages: one tab stop with a
+  roving `tabindex` over their groups, bins or steps, whose ArrowLeft and ArrowRight go to the mark
+  before or after in the reading direction (ArrowUp and ArrowDown where a box plot or a phone's
+  waterfall draws rows), and whose Home and End go to the first and the last (core's
+  `chartListKey`); the other axis's arrows are the page's. None of them has a press: Enter and
+  Space are the page's. Escape lets the held mark go under `carryEscapeGuard`, as the pie's does.
+  `FunnelChart`'s steps are the same tab stop down the block axis, ArrowDown on and ArrowUp back,
+  and Enter or Space presses once however long it is held, only where `step-press`
+  (`onStepPress`) is listened for; a step is then a `button`. An arrow, Home or End with Alt, Ctrl
+  or Meta is the browser's.
   `RadarChart` clamps too, in both packages: one tab stop with a roving `tabindex` over its axes in
   their order, the first axis the stop until another is held, whose ArrowRight and ArrowDown go to
   the next axis and ArrowLeft and ArrowUp to the one before (not by the reading direction, though
