@@ -682,7 +682,10 @@ against the track (5.03); an invalid thumb's `--destructive` edge against the pa
 and the track (4.50, kingfisher light); the value, `--foreground` on the page and on a card (15.29 and
 14.11 at worst, graphite dark); and the end labels and the marker's caption, `--muted-foreground` on
 the page and on a card (5.51 at worst, kingfisher light). Figures are the gate's own, indicator path
-for the indicators and pair path for the pairs, in all three themes and both dark preludes.
+for the indicators and pair path for the pairs, in all three themes and both dark preludes. The
+number field beside the track (`editable`, #242) adds no entry: its box, its ink, placeholder and
+unit, its error and its rings are the field-ground, page, card and popover entries already there,
+and each of the eighteen it reads by names `slider/` as a site.
 
 **Three indicators arrived with the presence family**, the seventy-fourth to the seventy-sixth of
 `indicators`, all enforced at 3:1: an `Avatar`'s badge on a hovered or current navigation
@@ -1936,8 +1939,7 @@ figure, so each of these carries every ground it is drawn on:
 
 - `--muted-foreground`, the resting edge of every field (`Input`, `SearchField`, `Textarea`, `SelectTrigger`,
   `Combobox`, `Checkbox`, `SegmentedChoice`, `SearchSelect`, `FilePreview`, and the field boxes
-  of `TimePicker`, `ColourPicker`, `IconPicker`, `MultiSelect`, the tag input and the recipient
-  field): **5.49–8.32**
+  of `TimePicker`, `ColourPicker`, `IconPicker`, `MultiSelect`, the tag input, the recipient field and the slider's number field): **5.49–8.32**
   against the page, **5.49–7.61** against a card.
 - `--primary` as a checked or active edge (`Checkbox`'s checked box, the active pill in `Tabs`,
   the chosen option in `SegmentedChoice`): **5.79–13.38** against the page, **5.79–12.11**
@@ -2412,7 +2414,9 @@ The timeline rows over several days restate that scroller (`TIMELINE_ROWS_DAYS_S
 (`TIMELINE_ROWS_CELL`).
 
 Where focus lands on an inner element, the same recipe behind `focus-within:` is the same
-recipe (`Combobox`). `MultiSelect`, the tag input and the recipient field spell it
+recipe (`Combobox`, and the slider's number field, whose box restates the ring under
+`aria-invalid:focus-within:` so that it outranks the halo, which `sliderCascade.test.*` resolves
+in both rule orders). `MultiSelect`, the tag input and the recipient field spell it
 `has-[input:focus-visible]:` instead, because their box also holds the chips' remove buttons and a
 focused remove button must show only its own ring; that variant is a class deeper than
 `aria-invalid:`, so all three restate the
@@ -2949,6 +2953,11 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   ArrowRight in the reading direction stop at 240px and at what leaves the detail 360px, and a
   key at an end writes nothing, in both packages. It leaves an arrow, Home or End pressed with
   Alt, Ctrl or Meta to the browser, as the radio families do.
+  The slider's number field (`editable`) clamps too, in both packages: ArrowUp and ArrowDown step
+  and commit, ten steps with Shift or by PageUp and PageDown, from the typed number where there
+  is one, and stop at `min` and `max`; Enter commits and never submits the form; Escape puts the
+  value back and is taken only while there is something to put back; an arrow with Alt, Ctrl or
+  Meta, and Home and End, are the field's caret keys.
   `PointMap`'s markers clamp too, in both packages: one tab stop with a roving `tabindex` in the
   order of `points`, whose ArrowDown and ArrowRight go to the next marker and ArrowUp and ArrowLeft
   to the one before (not by the reading direction), whose Home and End go to the first and the
@@ -3006,7 +3015,8 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   end, one snap per arrow (ArrowLeft and ArrowRight in the reading direction), an hour onto the snap grid per
   PageUp and PageDown, and to the first or last place with Home and End, and a key at an end moves and
   emits nothing, in both packages. An arrow, Page key, Home or End with Alt, Ctrl or Meta is the
-  browser's.
+  browser's. A range slider's number fields stop at the other end as well: an arrow on "From"
+  at "To", or on "To" at "From", is taken and moves and emits nothing, in both packages.
 
 - **A radio-group-shaped control wraps**, which is what the ARIA radio group pattern asks
   for. `SegmentedChoice`, `RadioGroup` and `ChoiceCards` wrap, in both packages. The two radio
